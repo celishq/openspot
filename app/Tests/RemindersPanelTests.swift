@@ -148,7 +148,7 @@ final class RemindersPanelTests: AttachmentCase {
         let board = FakeClipboard()
         use(FakeReminderStore(lists: [family], defaultList: family), clipboard: board)
         board.copy("Call Ann\nabout the flat")
-        try script("copy", toml: "title = 'copy'\nuses = ['attachment', 'clipboard']\n\n[on]\n\"panel.open\" = true", """
+        try script("copy", toml: "title = 'copy'\nuses = { attachment = '', clipboard = '' }\n\n[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
           show) \(cli) attachment add clipboard; echo $? >> '\(path("done"))' ;;
         esac
@@ -226,7 +226,7 @@ final class RemindersPanelTests: AttachmentCase {
         let parts = try XCTUnwrap(model.openParts?.parts)
 
         XCTAssertEqual(parts.first { $0.id == "title" }?.title, "Nothing waiting yet")
-        XCTAssertEqual(parts.filter { $0.id.hasSuffix("-words") }.map(\.id), ["tab-words", "type-words", "back-words"])
+        XCTAssertEqual(parts.filter { $0.id.hasSuffix("-title") }.map(\.title), ["Press Tab on a link or text", "Or type a reminder", "It comes back on time"])
         XCTAssertEqual(rows, [])
         model.pressPart(try XCTUnwrap(parts.first { $0.id == "open-list" }))
 
@@ -285,7 +285,7 @@ final class RemindersPanelTests: AttachmentCase {
     func testAPickForAnotherSpotGivesItTheTimeAndKeepsNothing() async throws {
         try script("asker", toml: "title = 'Asker'\n[bindings]\npicker = { spot = 'reminders' }", """
         case "$1" in
-          show) printf 'text=x\\ntitle=Asker\\n' ;;
+          show) printf 'text=x\\nvalue=Asker\\n' ;;
           *) '\(tools.path)/openspot' run picker.pick title="A thing" --out until > '\(folder.path)/out'; echo $? >> '\(folder.path)/done' ;;
         esac
         """)

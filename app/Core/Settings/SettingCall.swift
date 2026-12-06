@@ -14,6 +14,7 @@ public enum SettingCall: NounCall {
     case slow(Bool)
     case theme(String)
     case restore(String)
+    case undo(String)
     case registries([String])
 
     static let noun = CommandNoun("setting", group: .app, verbs: [
@@ -22,7 +23,7 @@ public enum SettingCall: NounCall {
         },
         CommandVerb(
             "set", "[--spot id] <key> [value]",
-            "Keeps a value for the spot, or removes it with no value. The person's choices of a spot: menubar, window (true or false), attachment (true or false, which hides the chip of a source), menu (true or false, which hides the actions it adds to context menus), open, float and key.<command> (a key such as ctrl+option+k, or shake; none takes it away). Of the spot openspot: login, link, slow (true or false), panel-key, fix-key, theme (the name of a theme) and registries (domains, such as openspot.sh, split by commas)."
+            "Keeps a value for the spot, or removes it with no value. The person's choices of a spot: menubar, window (true or false), attachment (true or false, which hides the attachment of a source), menu (true or false, which hides the actions it adds to context menus), open, float and key.<command> (a key such as ctrl+option+k, or shake; none takes it away). Of the spot openspot: login, link, slow (true or false), panel-key, fix-key, theme (the name of a theme) and registries (domains, such as openspot.sh, split by commas)."
         ) { words in
             pair(words, sets: true) { spot, key, value in reserved(spot, key, value, isInShow: words.isInShow) ?? Self.set(spot: spot, key: key, value: value) }
         },
@@ -35,7 +36,7 @@ public enum SettingCall: NounCall {
         },
         CommandVerb(
             "list", "[--spot id] [--json]",
-            "Prints each row of Settings, of the app and of each spot, or of one spot (openspot for the app): item, spot, key (what setting set takes), title, value (a secret prints set), kind (key, field, toggle, choice, secret, text, files or list), section (general, developer, keys, look, account or spot), icon and detail. --json prints them as JSON.",
+            "Prints each row of Settings, of the app and of each spot, or of one spot (openspot for the app): item, spot, key (what setting set takes), title, value (a secret prints set), kind (key, field, toggle, choice, secret, text, files, list or form), section (general, keyboard, look or spot), icon and detail. --json prints them as JSON.",
             rule: CallRule(use: .spots, used: "read the settings of each spot")
         ) { words in
             words.form.map { Self.list(spot: words.fit?.value(CallWords.spotWord), form: $0) }
@@ -99,6 +100,11 @@ public enum SettingCall: NounCall {
                 return CallFault.refused("`restore-within` takes \(Config.restoreTimes.map { "`\($0.name)`" }.joined(separator: ", ")), such as `openspot setting set --spot openspot restore-within \"5 minutes\"`.")
             }
             return changing(.restore(value), "changes how the panel opens")
+        case .undo:
+            guard let value, Config.undoTimes.contains(where: { $0.name == value }) else {
+                return CallFault.refused("`undo-within` takes \(Config.undoTimes.map { "`\($0.name)`" }.joined(separator: ", ")), such as `openspot setting set --spot openspot undo-within \"20 seconds\"`.")
+            }
+            return changing(.undo(value), "changes how long an action waits for Undo")
         case .registries:
             let domains = (value ?? "").split(whereSeparator: { $0 == "," || $0 == " " }).map(String.init)
             guard domains.allSatisfy(AccountHandle.isDomain) else {
@@ -110,7 +116,7 @@ public enum SettingCall: NounCall {
         case .slow: return on("changes how fast the panel moves", Self.slow)
         case nil: break
         }
-        if let place = SpotPlace(rawValue: key), place.hasTile, [.manifest, .items].contains(place.source) {
+        if let place = SpotPlace(rawValue: key), place.hasTile, [.manifest, .items, .sheet].contains(place.source) {
             return on("changes \(place.change)") { .place(spot: spot, place: place, isOn: $0) }
         }
         switch key {
@@ -166,6 +172,11 @@ public enum SettingCall: NounCall {
         }
         case .restore(let name): CommandAnswer.work { [places = context.places, app = context.app] in
             let config = try places.config.change { $0.set(restoreWithin: name) }
+            await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)
+            return ""
+        }
+        case .undo(let name): CommandAnswer.work { [places = context.places, app = context.app] in
+            let config = try places.config.change { $0.set(undoWithin: name) }
             await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)
             return ""
         }

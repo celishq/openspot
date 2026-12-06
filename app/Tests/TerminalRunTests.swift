@@ -33,7 +33,7 @@ final class TerminalRunTests: XCTestCase {
 
     func testARunRefusesASpotThatReachesTheAccountKey() async throws {
         let ran = folder.appendingPathComponent("ran")
-        var store = try spot("store", toml: "uses = ['account']", "touch '\(ran.path)'; echo title=Store")
+        var store = try spot("store", toml: "uses = { account = '' }", "touch '\(ran.path)'; echo title=Store")
         store = store.builtIn()
         store.uses.insert(.account)
         var frames: [String] = []
@@ -71,7 +71,7 @@ final class TerminalRunTests: XCTestCase {
         _ = await TerminalRun(spot: reads, handler: nil, input: nil).start { said.append($0) }
         _ = await TerminalRun(spot: opens, handler: nil, input: nil).start { said.append($0) }
 
-        XCTAssertEqual(said, ["show sheet.open\n", "press\n"])
+        XCTAssertEqual(said, ["show openspot.sheet.open\n", "press\n"])
     }
 
     func testARunWithNoCallOfASpotWithNoSheetCallsPressWithNoItem() async throws {
@@ -86,14 +86,14 @@ final class TerminalRunTests: XCTestCase {
     func testARunOfAStayingScriptEndsWithTheFrameThatEndsItsCall() async throws {
         let spot = try spot("relay", toml: "stay = true", """
         . "$OPENSPOT_SH"
-        main() { printf 'text=peer\\ntitle=%s\\n' "$1"; }
+        main() { printf 'text=peer\\nvalue=%s\\n' "$1"; }
         openspot_serve main "$@"
         """)
         var frames: [String] = []
 
         let end = await TerminalRun(spot: spot, handler: "ping", input: nil).start { frames.append($0) }
 
-        XCTAssertEqual(frames, ["text=peer\ntitle=ping\n\n"])
+        XCTAssertEqual(frames, ["text=peer\nvalue=ping\n\n"])
         XCTAssertEqual(end.code, 0)
     }
 }

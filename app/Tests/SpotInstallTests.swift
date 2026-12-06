@@ -18,7 +18,7 @@ final class SpotInstallTests: XCTestCase {
         )
         try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
         try source.appendingPathComponent("clock.spot").signSpot()
-        try "#!/bin/sh\npbcopy\n".writeScript(to: source.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = ['clipboard']")
+        try "#!/bin/sh\npbcopy\n".writeScript(to: source.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = { clipboard = '' }")
         try source.appendingPathComponent("paste.spot").signSpot()
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("timer.spot/timer.sh"), toml: "title = 'Timer'")
     }
@@ -155,8 +155,21 @@ final class SpotInstallTests: XCTestCase {
         XCTAssertEqual(try places.lock.entries().map(\.paths), [["clock-3.spot"]])
     }
 
+    func testKeepBothGivesTheCopyTheIdOfItsFolder() async throws {
+        try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "id = 'clock'\ntitle = 'Clock'")
+        try source.appendingPathComponent("clock.spot").signSpot()
+        try mine()
+
+        _ = try await install("clock", .keepBoth)
+
+        let scan = try SpotsFolder(url: spots).scan()
+        XCTAssertEqual(scan.refused, [])
+        XCTAssertEqual(scan.spots.map(\.id).sorted(), ["clock", "clock-2"])
+        XCTAssertEqual(scan.spots.first { $0.id == "clock-2" }?.name, "Clock")
+    }
+
     func testAnInstallFromTheSourceOfAKeptBothCopyLeavesTheCopy() async throws {
-        try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\nuses = ['spots']")
+        try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\nuses = { spots = '' }")
         try source.appendingPathComponent("clock.spot").signSpot()
         _ = try await install("clock", isConfirmed: true)
         _ = try await install("clock", .keepBoth, isConfirmed: true)
@@ -168,12 +181,12 @@ final class SpotInstallTests: XCTestCase {
         } catch {}
         _ = try await install("clock", isConfirmed: true)
 
-        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("clock-2.spot/clock-2.sh").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("clock-2.spot/clock.sh").path))
         XCTAssertEqual(try places.lock.entries().map(\.paths).sorted { $0[0] < $1[0] }, [["clock-2.spot"], ["clock.spot"]])
     }
 
     func testASpotAddFromTheSourceOfAKeptBothCopyLeavesTheCopy() async throws {
-        try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\nuses = ['spots']")
+        try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\nuses = { spots = '' }")
         try source.appendingPathComponent("clock.spot").signSpot()
         _ = try await install("clock", isConfirmed: true)
         _ = try await install("clock", .keepBoth, isConfirmed: true)
@@ -186,12 +199,12 @@ final class SpotInstallTests: XCTestCase {
 
         XCTAssertNotEqual(asked.code, 0, "a spot add with a use passed with no yes")
         XCTAssertEqual(added.code, 0, added.errors)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("clock-2.spot/clock-2.sh").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("clock-2.spot/clock.sh").path))
         XCTAssertEqual(Set(try places.lock.entries().map(\.folders)), [["clock-2.spot"], ["clock.spot"]])
     }
 
     func testAKeptBothCopyMeansItselfByItsOldID() async throws {
-        try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\nuses = ['spots']")
+        try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\nuses = { spots = '' }")
         try source.appendingPathComponent("clock.spot").signSpot()
         try mine()
         _ = try await install("clock", .keepBoth, isConfirmed: true)

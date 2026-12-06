@@ -13,9 +13,38 @@ extension SpotRun {
                     return true
                 }
             }
+            if call.isPressed, call.chain.isEmpty, !call.isPreviewed, let action = try? spot.action(call.handler), action.dryRun {
+                preview(call, title: action.title ?? action.id)
+                return true
+            }
             acted()
         }
         return link.send(OpenCall(call, started: runs.now()))
+    }
+
+    private func preview(_ call: Call, title: String) {
+        switch call.purpose {
+        case .act(let act): act.first?.end(.stopped)
+        case .form(let waiting): waiting.resume(returning: nil)
+        case .ask: break
+        }
+        dryRun = DryRun(title: title, message: call.message, key: call.key)
+        answered = nil
+        var message = call.message
+        message.inputs.append(Message.dryRun)
+        var read = Call(message: message, key: Self.dryRunKey, limit: runs.showLimit, event: .sheet, purpose: .ask(.show(generation: partsGeneration, reports: true, query: "")))
+        read.isPreviewed = true
+        send(read)
+        onReport(.dryRun)
+    }
+
+    public func runDryRun() {
+        guard let previewed = dryRun else { return }
+        dryRun = nil
+        answered = nil
+        var call = Call(message: previewed.message, key: previewed.key, purpose: .act(Act(started: runs.now())))
+        call.isPreviewed = true
+        send(call)
     }
 
     private func refuse(_ call: Call, _ error: Error) {
@@ -34,7 +63,7 @@ extension SpotRun {
     private func refusal(of lines: Frame, in call: OpenCall) -> SpotError? {
         if let message = lines.root?.value(RootKey.error) { return .failed(1, message) }
         let outputs = lines.outputs
-        guard !outputs.isEmpty, let action = try? spot.action(call.request.handler), let fault = action.fault(in: outputs) else { return nil }
+        guard lines.isOut, let action = try? spot.action(call.request.handler), let fault = action.fault(in: outputs) else { return nil }
         return .fault(fault)
     }
 
@@ -52,7 +81,7 @@ extension SpotRun {
     func take(_ text: String, _ lines: Frame, of call: OpenCall) async {
         if call.answered == nil { call.answered = Date().timeIntervalSince(call.begin) }
         if call.refusal == nil { call.refusal = refusal(of: lines, in: call) }
-        if !lines.outputs.isEmpty || lines.root?.value(RootKey.error) != nil { runs.answerPushed(lines, from: spot.id) }
+        if lines.isOut || lines.root?.value(RootKey.error) != nil { runs.answerPushed(lines, from: spot.id) }
         call.made.take(lines)
         if call.made.isAct, says(call.made), !acts.contains(where: { $0 === call.made }) { showActs() }
         switch call.request.purpose {
@@ -102,7 +131,7 @@ extension SpotRun {
     }
 
     func take(answers text: String?, to query: String, of call: OpenCall, _ end: ScriptCall.End, errors: String) {
-        takeAnswers(text.map { Frame(text: $0).answers(asCard: spot.triggers.search?.isCard == true) } ?? [], to: query, isStopped: Self.isStop(end))
+        takeAnswers(text.map { Frame(text: $0).answers } ?? [], to: query, isStopped: Self.isStop(end))
         call.hasAnswer = text != nil
         finish(call, end, errors: errors)
     }

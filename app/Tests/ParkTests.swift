@@ -12,7 +12,7 @@ final class ParkTests: PanelCase {
         model.quit()
         model = SpotsModel(host: host, files: files, runs: SpotRuns(opening: SheetOpening(motionLength: motionLength), clock: clock.value, stopPause: stopPause, timeline: files.timeline))
         host.model = model
-        try script("parts", toml: "title = 'Parts'", "printf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=A\\n'")
+        try script("parts", toml: "title = 'Parts'", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'")
         try script("other", toml: "title = 'Other'", "printf 'item=o\\ntitle=Other\\n'")
         await model.reload()
         model.isShown = true
@@ -175,6 +175,16 @@ final class ParkTests: PanelCase {
         reopen()
 
         XCTAssertEqual(model.searchText, "ban")
+    }
+
+    func testTheUndoTimeIsAChoiceOfGeneralOfTenSecondsAndAnUnknownOneIsAFault() throws {
+        let row = try XCTUnwrap(AppSetting.rows([.undo: "10 seconds"]).first)
+
+        XCTAssertEqual(row.section, .general)
+        XCTAssertEqual(row.choices, ["5 seconds", "10 seconds", "20 seconds", "30 seconds"])
+        XCTAssertEqual(Config().undoTime, 10)
+        XCTAssertEqual(Config(text: "undo-within = \"30 seconds\"\n").undoTime, 30)
+        XCTAssertEqual(Config(text: "undo-within = \"forever\"\n").faults, ["config.toml: undo-within is \"5 seconds\", \"10 seconds\", \"20 seconds\", \"30 seconds\"."])
     }
 
     func testTheRestoreTimeIsAChoiceOfGeneralAndAnUnknownOneIsAFault() throws {

@@ -69,7 +69,7 @@ final class CommandNounTests: XCTestCase {
 
     func testARunThatOpenspotRefusesCountsNothing() async throws {
         let core = folder.appendingPathComponent("core", isDirectory: true)
-        try "#!/bin/sh\necho 'title=hi'\n".writeScript(to: core.appendingPathComponent("openspot.spot/keyed.sh"), toml: "title = 'Keyed'\nuses = ['account']")
+        try "#!/bin/sh\necho 'title=hi'\n".writeScript(to: core.appendingPathComponent("openspot.spot/keyed.sh"), toml: "title = 'Keyed'\nuses = { account = '' }")
         api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_CORE": core.path]), app: FakeRunningApp(), runs: runs, nouns: nouns)
 
         let answer = try await ask(["spot", "run", "openspot/keyed"])
@@ -80,10 +80,10 @@ final class CommandNounTests: XCTestCase {
 
     func testTheRuleOfAVerbRefusesItInARead() {
         XCTAssertEqual(
-            CommandLineCall(arguments: ["bell", "ring", "hi"], reason: "panel.open", nouns: nouns)?.value as? CallFault,
+            CommandLineCall(arguments: ["bell", "ring", "hi"], reason: "openspot.panel.open", nouns: nouns)?.value as? CallFault,
             .refused("`openspot bell ring` rings a bell, so it cannot run in a show. Run it from a pick or an action.")
         )
-        XCTAssertEqual(CommandLineCall(arguments: ["bell", "count"], reason: "panel.open", nouns: nouns)?.value as? BellCall, .count)
+        XCTAssertEqual(CommandLineCall(arguments: ["bell", "count"], reason: "openspot.panel.open", nouns: nouns)?.value as? BellCall, .count)
     }
 
     func testADeclaredUseOfAVerbIsAdmittedAndCountedAndAnUndeclaredOneIsRefused() async throws {
@@ -100,7 +100,7 @@ final class CommandNounTests: XCTestCase {
     func testEachVerbThatReachesTheKeyRefusesACallerThatHoldsNoKey() async throws {
         for noun in CommandNoun.all {
             for verb in noun.verbs where verb.rule.flags.contains(.reachesKey) {
-                let arguments = [noun.name] + verb.words + (verb.form == "on|off" ? ["off"] : verb.form == "<id>" ? ["x"] : [])
+                let arguments = [noun.name] + verb.words + (verb.form == "on|off" ? ["off"] : ["<id>", "<handle>"].contains(verb.form) ? ["x"] : [])
                 for caller in [nil, spot(uses: [.account])] {
                     let answer = try await ask(arguments, from: caller)
                     XCTAssertEqual(answer.errors, "Only Openspot's own spots can reach your account key.\n", arguments.joined(separator: " "))

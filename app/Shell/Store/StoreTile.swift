@@ -12,7 +12,7 @@ struct StoreTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: SpotTokens.storeTilePadding) {
             preview
-                .opacity(drag.carry?.id == card.id ? MotionTokens.hiddenOpacity : 1)
+                .spotShown(drag.carry?.id != card.id)
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }) { previewRect = $0 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .frame(height: SpotTokens.storePreviewHeight)
@@ -31,7 +31,7 @@ struct StoreTile: View {
                 Spacer(minLength: 0)
                 Group {
                     if card.mark == nil {
-                        Button("Install") { Task { await store.install(card.id) } }
+                        Button("Install") { Task { await store.open(card.id, isModal: true) } }
                     } else {
                         Label("Installed", systemImage: "checkmark")
                             .font(SpotType.detail)

@@ -21,13 +21,13 @@ content() {
   }
 }
 
-# Prints the form with this title and these values.
+# Prints the form of this action, with this title and these values.
 form() {
-  jq -nr --arg title "$1" --argjson v "$2" "$esc"'"frame=\ntype=form\ntitle=\($title)
+  jq -nr --arg action "$1" --arg title "$2" --argjson v "$3" "$esc"'"form=\($action)\ntitle=\($title)
 
 field=content
 title=Text
-type=multiline
+variant=multiline
 value=\($v.content | esc)
 required=true
 
@@ -48,15 +48,15 @@ keep_snippet() {
   openspot select "$keep_id"
 }
 
-item=$(value item)
+item=$(value openspot.item)
 
 case "$1" in
   show)
-    printf 'frame=\nhotkeys=true\n\n'
+    printf 'box=list\nrole=list\nhotkeys=true\n\n'
     printf 'button=press\ntitle=Copy\n\n'
     printf 'button=paste\ntitle=Paste\nshortcut=cmd+return\n\n'
     printf 'button=edit\ntitle=Edit\nshortcut=cmd+e\nclose=false\n\n'
-    printf 'button=delete\ntitle=Delete\nshortcut=cmd+backspace\nconfirm=Press again to delete\nclose=false\n\n'
+    printf 'button=delete\ntitle=Delete\nshortcut=cmd+backspace\nconfirm=Deleting the snippet.\nclose=false\n\n'
     printf 'button=new\ntitle=New snippet\nshortcut=cmd+n\nscope=spot\nclose=false\nplaceholder=Text to keep\n\n'
     [ -s "$data" ] || exit 0
     jq -r "$esc"'.[] | "item=\(.id | esc)\ntitle=\(.title | esc)\ndetail=\(.content | gsub("\\s+"; " ") | .[0:200] | esc)\n"' "$data"
@@ -66,7 +66,7 @@ case "$1" in
     text=$(value input.content; printf x)
     # Asks with its own form, filled with what the call gave, until the form sends a text.
     if ! openspot_has title || [ -z "${text%x}" ]; then
-      form "New snippet" "$(jq -nc --arg title "$title" --arg content "${text%x}" '{$title, $content}')"
+      form new "New snippet" "$(jq -nc --arg title "$title" --arg content "${text%x}" '{$title, $content}')"
       exit 0
     fi
     [ -n "$title" ] || title=$(first_line "${text%x}")
@@ -83,7 +83,7 @@ case "$1" in
     title=$(value input.title)
     text=$(value input.content; printf x)
     if [ -z "$title${text%x}" ]; then
-      form "Edit snippet" "$(load | jq -c --arg id "$item" '.[] | select(.id == $id)')"
+      form edit "Edit snippet" "$(load | jq -c --arg id "$item" '.[] | select(.id == $id)')"
       exit 0
     fi
     [ -n "$title" ] || title=$(first_line "${text%x}")
@@ -106,6 +106,6 @@ case "$1" in
   press)
     text=$(content "$item" && printf x) || exit 1
     printf '%s' "${text%x}" | openspot clipboard copy
-    openspot toast Copied
+    openspot notify Copied
     ;;
 esac

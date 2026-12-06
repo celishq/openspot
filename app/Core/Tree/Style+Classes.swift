@@ -54,11 +54,11 @@ extension Style {
         case "aspect-square": isSquare = true
         case "font-title": font = .title
         case "font-detail": font = .detail
-        case "font-metric": font = .metric
+        case "font-number": font = .metric
         case "font-value": font = .value
         case "font-section": font = .section
         case "font-heading": font = .heading
-        case "font-lead": font = .lead
+        case "font-subheading": font = .lead
         case "font-medium": weight = .medium
         case "font-semibold": weight = .semibold
         case "font-bold": weight = .bold
@@ -73,14 +73,14 @@ extension Style {
         case "animate-pulse": pulses = true
         case "animate-layout": animatesLayout = true
         case "overflow-y-auto": scrolls = true
-        case "text-ink": ink = .ink
+        case "text-primary": ink = .ink
         case "text-secondary": ink = .secondary
         case "text-accent": ink = .accent
         case "text-good": ink = .good
         case "text-warn": ink = .warn
         case "text-bad": ink = .bad
         case "bg-tile": fill = .tile
-        case "bg-well": fill = .well
+        case "bg-inset": fill = .well
         case "bg-track": fill = .track
         case "bg-accent": fill = .accent
         case "bg-good": fill = .good
@@ -90,6 +90,7 @@ extension Style {
         case "backdrop-blur": blursBackdrop = true
         case "rounded-card": corner = .card
         case "rounded-inner": corner = .inner
+        case "rounded-tile": corner = .tile
         case "rounded-full": corner = .full
         case "rounded-none": corner = Corner.none
         case "border": hasBorder = true
@@ -148,8 +149,8 @@ extension Style {
 
     private static func space(_ value: String) -> Length? {
         switch value {
-        case "part": .part
-        case "group": .group
+        case "inner": .part
+        case "section": .group
         default: steps.contains(value) ? Double(value).map(Length.steps) : nil
         }
     }

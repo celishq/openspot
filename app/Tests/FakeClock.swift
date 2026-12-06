@@ -20,6 +20,8 @@ final class FakeClock {
         var time = Date(timeIntervalSince1970: 1000)
         var timers: [Timer] = []
         var made = 0
+        var sleeps: [Sleep] = []
+        var count = 0
     }
 
     private final class Shared: Sendable {
@@ -32,8 +34,6 @@ final class FakeClock {
 
     private nonisolated let shared = Shared()
     private(set) var tolerances: [Duration?] = []
-    private var sleeps: [Sleep] = []
-    private var count = 0
     private let isReal: Bool
 
     init(isReal: Bool = false) {
@@ -59,7 +59,7 @@ final class FakeClock {
     }
 
     var sleepCount: Int {
-        sleeps.count
+        shared.withLock { $0.sleeps.count }
     }
 
     nonisolated var timerCount: Int {
@@ -67,8 +67,7 @@ final class FakeClock {
     }
 
     func isSleeping(for seconds: TimeInterval) -> Bool {
-        let time = time
-        return sleeps.contains { abs($0.due.timeIntervalSince(time) - seconds) < 0.001 }
+        shared.withLock { shared in shared.sleeps.contains { abs($0.due.timeIntervalSince(shared.time) - seconds) < 0.001 } }
     }
 
     nonisolated func hasTimer(for seconds: TimeInterval) -> Bool {
@@ -76,16 +75,16 @@ final class FakeClock {
     }
 
     func advance(by seconds: TimeInterval) {
-        let (time, timers) = shared.withLock { shared in
+        let (timers, sleeps) = shared.withLock { shared in
             shared.time = shared.time.addingTimeInterval(seconds)
             let due = shared.timers.filter { $0.due <= shared.time }.sorted { $0.due < $1.due }
             shared.timers.removeAll { $0.due <= shared.time }
-            return (shared.time, due)
+            let woken = shared.sleeps.filter { $0.due <= shared.time }.sorted { $0.due < $1.due }
+            shared.sleeps.removeAll { $0.due <= shared.time }
+            return (due, woken)
         }
         timers.forEach { $0.work() }
-        let due = sleeps.filter { $0.due <= time }.sorted { $0.due < $1.due }
-        sleeps.removeAll { $0.due <= time }
-        due.forEach { $0.wake.resume() }
+        sleeps.forEach { $0.wake.resume() }
     }
 
     private nonisolated static func fire(_ id: Int, in shared: Shared) {
@@ -96,34 +95,39 @@ final class FakeClock {
     }
 
     private func sleep(_ duration: Duration) async throws {
-        count += 1
-        let id = count
         let seconds = Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
-        let due = time.addingTimeInterval(seconds)
+        let id = shared.withLock { shared in
+            shared.count += 1
+            return shared.count
+        }
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (wake: CheckedContinuation<Void, Error>) in
-                if Task.isCancelled {
+                let isAdded = shared.withLock { shared in
+                    guard !Task.isCancelled else { return false }
+                    shared.sleeps.append(Sleep(id: id, due: shared.time.addingTimeInterval(seconds), wake: wake))
+                    return true
+                }
+                if !isAdded {
                     wake.resume(throwing: CancellationError())
-                } else {
-                    sleeps.append(Sleep(id: id, due: due, wake: wake))
-                    if isReal { wakeLater(id, after: duration) }
+                } else if isReal {
+                    wakeLater(id, after: duration)
                 }
             }
-        } onCancel: {
-            Task { @MainActor [weak self] in self?.cancel(id) }
+        } onCancel: { [shared] in
+            Self.take(id, from: shared)?.wake.resume(throwing: CancellationError())
         }
     }
 
     private func wakeLater(_ id: Int, after duration: Duration) {
-        Task { [weak self] in
+        Task { [shared] in
             try? await RunClock().sleep(duration, nil)
-            guard let self, let index = sleeps.firstIndex(where: { $0.id == id }) else { return }
-            sleeps.remove(at: index).wake.resume()
+            Self.take(id, from: shared)?.wake.resume()
         }
     }
 
-    private func cancel(_ id: Int) {
-        guard let index = sleeps.firstIndex(where: { $0.id == id }) else { return }
-        sleeps.remove(at: index).wake.resume(throwing: CancellationError())
+    private nonisolated static func take(_ id: Int, from shared: Shared) -> Sleep? {
+        shared.withLock { shared in
+            shared.sleeps.firstIndex { $0.id == id }.map { shared.sleeps.remove(at: $0) }
+        }
     }
 }

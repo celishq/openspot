@@ -34,8 +34,8 @@ final class SystemSettingsSpotTests: RepoSpotsCase {
             let section = try XCTUnwrap(rows.first { $0.title == "Громкость" })
             XCTAssertEqual(section.subtitle, "System Settings › Звук")
             XCTAssertEqual(section.keywords, ["громко", "тихо"])
-            XCTAssertEqual(section.place, "Звук")
-            XCTAssertNil(pane.place)
+            XCTAssertEqual(section.fields.first { $0.key == "data.place" }?.value, "Звук")
+            XCTAssertNil(pane.fields.first { $0.key == "data.place" })
             XCTAssertEqual(section.iconFile, pane.iconFile)
         }
     }
@@ -57,7 +57,7 @@ final class SystemSettingsSpotTests: RepoSpotsCase {
             let rows = try await self.rows()
             let section = try XCTUnwrap(rows.first { $0.title == "Громкость" })
 
-            _ = try await settings.perform("press", input: "input.item=\(section.run)\n", timeout: 60)
+            _ = try await settings.perform("press", input: "input.openspot.item=\(section.run)\n", timeout: 60)
 
             let opened = try String(contentsOf: home.appendingPathComponent("opened"), encoding: .utf8)
             XCTAssertEqual(opened, "x-apple.systempreferences:com.apple.Sound-Settings.extension?volume\n")

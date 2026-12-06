@@ -33,9 +33,8 @@ extension SpotsModel {
         attachmentEnd = nil
         guard !isPanelHidden, let end = attachments.end else { return }
         let clock = runs.clock
-        let wait = max(0, end.timeIntervalSince(clock.now()))
         attachmentEnd = Task { [weak self] in
-            try? await clock.sleep(.seconds(wait), .seconds(1))
+            try? await clock.sleep(until: end, leeway: .seconds(1))
             guard !Task.isCancelled else { return }
             self?.endAttachments()
         }
@@ -194,7 +193,7 @@ extension SpotsModel {
 
     private func hand(_ value: Thing, to id: String, by offer: ThingAction) {
         if offer.after == .stay {
-            sheets[id]?.take(subject: value)
+            sheets[id]?.take(subject: offer.message(for: value).inputs + (value.app.map { [.init(key: ThingAction.appInput, value: $0)] } ?? []))
             guard isShown else {
                 leaveAttachment()
                 return presentSheet(of: id) { showWindow() }
@@ -202,14 +201,8 @@ extension SpotsModel {
             return presentSheet(of: id, landed: { [weak self] isOpen in self?.leaveAttachment(cuts: isOpen) })
         }
         leaveAttachment()
-        if !offer.isDrop, isShown { host.dismiss() }
+        if isShown { host.dismiss() }
         sheets[id]?.run(offer, with: value)
-        if offer.isDrop { settleGive(on: id) }
-    }
-
-    func confirmKey(of entry: Entry) -> GlobalKey? {
-        guard entry.role == .action, let run = entry.item?.run else { return nil }
-        return GlobalKey(spot: entry.spot.id, act: .command(run), trigger: .shake)
     }
 
     func takeTab(back: Bool) -> Bool? {

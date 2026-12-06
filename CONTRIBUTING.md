@@ -4,7 +4,8 @@ Fixes and new spots are welcome. For a large change, open an issue first.
 
 ## Add a spot
 
-Add one spot folder, with its `spot.toml` and its scripts, to [`core`](core). [How Openspot works](PROTOCOL.md) shows how, one goal at a time, and its reference gives every rule.
+Add one spot folder, with its `spot.toml` and scripts, to [`core`](core). [How Openspot works](SPOTS.md) shows how, one
+goal at a time. Its reference gives every rule.
 
 ## Change the app
 
@@ -17,10 +18,12 @@ cd app && xcodegen generate
 open Openspot.xcodeproj
 ```
 
-A Debug build keeps its spots and config in `.temp/openspot`, so it does not change your own. Run `make dev-state` to reset them.
+A Debug build keeps its spots and config in `.temp/openspot`, so it doesn't change yours. To reset them, run
+`make dev-state`.
 
-macOS asks a Debug build again for each permission after every build, since the build is signed ad hoc. Run `make dev-sign` once to sign
-it with your Apple Development certificate, and the permissions you grant then hold across builds. `make dev-revoke` takes them all back.
+A Debug build is signed ad hoc, so macOS asks again for each permission after every build. To keep your permissions
+across builds, run `make dev-sign` once. It signs the build with your Apple Development certificate. To take all the
+permissions back, run `make dev-revoke`.
 
 Write a failing test first, then the code that passes it. Before you open a pull request, make sure this passes:
 
@@ -30,7 +33,7 @@ make verify
 
 ## Extend the protocol
 
-Add a word to the [protocol](PROTOCOL.md) so that an old spot never sees a word it didn't ask for.
+Extend the [protocol](SPOTS.md) so an old spot never sees a word it didn't ask for.
 
 | To add               | Add                                                                       |
 | -------------------- | ------------------------------------------------------------------------- |
@@ -40,12 +43,14 @@ Add a word to the [protocol](PROTOCOL.md) so that an old spot never sees a word 
 | A thing to draw      | A kind `<kind>=`, which an older Openspot skips and reports.              |
 | A detail of a kind   | A key, or a `type` value.                                                 |
 | A power of the Mac   | A noun, `openspot <noun> <verb>`, with its events and its `uses` word.    |
-| A complex look       | Nothing, since a spot draws it with a [view](docs/further/views.md).             |
+| A complex look       | Nothing. A spot draws it with a [view](docs/further/views.md).            |
 
 ## Follow the rules
 
 - [`AGENTS.md`](AGENTS.md) has the repo conventions.
-- [`PROTOCOL.md`](PROTOCOL.md) and the pages it maps teach how to write a spot and hold the spot contract, and
-  [`MANUAL.md`](MANUAL.md) says how to use Openspot. If your change differs from them, change them first.
+- [`SPOTS.md`](SPOTS.md) and the pages it maps teach how to write a spot, and hold the spot contract.
+- [`MANUAL.md`](MANUAL.md) shows how to use Openspot.
+
+If your change differs from these pages, change them first.
 
 By contributing, you agree that your work is under the [MIT License](LICENSE).

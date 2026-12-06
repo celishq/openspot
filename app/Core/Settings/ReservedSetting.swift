@@ -9,6 +9,6 @@ enum ReservedSetting {
     static let appKeys = Set(AppSetting.allCases.filter(\.isReserved).map(\.rawValue))
 
     static func isReserved(_ key: String) -> Bool {
-        spotKeys.contains(key) || appKeys.contains(key) || GlobalKey.Act(setting: key) != nil
+        spotKeys.contains(key) || appKeys.contains(key) || ReservedWord.settings.contains(key) || ReservedWord.isReserved(key) || GlobalKey.Act(setting: key) != nil
     }
 }

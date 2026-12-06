@@ -6,6 +6,7 @@ struct StoreCardPreview: View {
     let face: ViewTree
     let size: SpotSize
     var scale: CGFloat?
+    var state: SpotState?
 
     var body: some View {
         let frame = CGSize(width: SpotTokens.width(columns: size.columns), height: SpotTokens.height(rows: size.rows))
@@ -57,10 +58,10 @@ struct StoreCardPreview: View {
 
     private var words: some View {
         VStack(alignment: .leading, spacing: SpotType.lineGap) {
-            Text(spot.name)
+            Text(state?.title ?? spot.name)
                 .font(SpotType.title)
                 .lineLimit(1)
-            if let subtitle = spot.subtitle {
+            if let subtitle = state?.subtitle ?? spot.subtitle {
                 Text(subtitle)
                     .font(SpotType.detail)
                     .foregroundStyle(.secondary)

@@ -76,8 +76,8 @@ final class RemindersSpotTests: XCTestCase {
         let context = try context()
         context.evaluateScript("""
         var out = {}
-        handlers.press({ item: "someday", for: "asker" }, { settings: {} }).then((v) => { out.someday = v.until })
-        handlers.press({ item: "2026-11-20T08:00:00+01:00", for: "asker" }, { settings: {} }).then((v) => { out.part = v.until })
+        handlers.press({ "openspot.item": "someday", "openspot.for": "asker" }, { settings: {} }).then((v) => { out.someday = v.until })
+        handlers.press({ "openspot.item": "2026-11-20T08:00:00+01:00", "openspot.for": "asker" }, { settings: {} }).then((v) => { out.part = v.until })
         """)
 
         XCTAssertNil(context.exception)
@@ -87,18 +87,19 @@ final class RemindersSpotTests: XCTestCase {
     func testRemindPreviewsTheReminderOfTheWordsAroundItAndItsCommandAddsIt() throws {
         let spot = try XCTUnwrap(try Repo.scan("reminders"))
         XCTAssertEqual(spot.triggers.commands, ["remind"])
-        var matches = AnswerMatches()
-        let pattern = try XCTUnwrap(spot.triggers.search)
-        XCTAssertEqual(["Call Ana tomorrow 9am /remind", "/remind Call Ana", "Call /reminders", "Call Ana"].map { matches.matches(pattern, $0) }, [true, true, false, false])
         let context = try context()
         context.evaluateScript("""
         var toasts = []
+        var none = []
         openspot.call = (words) => {
           asked.push(words.join(" "))
           return { stdout: "item=reminder:new\\ntitle=Call Ana\\ndetail=Tomorrow 09:00 · Family\\n", stderr: "", code: 0 }
         }
-        var preview = written(remindRow("Call Ana tomorrow /remind 9am"))
-        handlers.command({ text: "Call Ana tomorrow 9am" }, { toast: async (text) => { toasts.push(text) } })
+        handlers.search({ "openspot.query": "Call /reminders" }).then((rows) => { none.push(rows.length) })
+        handlers.search({ "openspot.query": "Call Ana" }).then((rows) => { none.push(rows.length) })
+        var preview = ""
+        handlers.search({ "openspot.query": "Call Ana tomorrow /remind 9am" }).then((rows) => { preview = written(rows) })
+        handlers.command({ "openspot.text": "Call Ana tomorrow 9am" }, { notify: async (text) => { toasts.push(text) } })
         """)
 
         XCTAssertNil(context.exception)
@@ -106,7 +107,8 @@ final class RemindersSpotTests: XCTestCase {
         XCTAssertEqual(row.value("item"), "add-reminder")
         XCTAssertEqual(row.value("title"), "Call Ana")
         XCTAssertEqual(row.value("detail"), "Tomorrow 09:00 · Family")
-        XCTAssertEqual(row.value("words"), "Call Ana tomorrow 9am")
+        XCTAssertEqual(row.value("data.words"), "Call Ana tomorrow 9am")
+        XCTAssertEqual(context.evaluateScript("none.join(',')")?.toString(), "0,0")
         XCTAssertEqual(context.evaluateScript("asked.join('|')")?.toString(), "reminders add --dry-run Call Ana tomorrow 9am|reminders add Call Ana tomorrow 9am")
         XCTAssertEqual(context.evaluateScript("toasts.join('|')")?.toString(), "Added Call Ana.")
     }
@@ -115,10 +117,10 @@ final class RemindersSpotTests: XCTestCase {
         let blocks = try frame("emptyPage()")
         let words = { (id: String) in blocks.first { $0.value("text") == id } }
 
-        XCTAssertEqual(words("title")?.value("title"), "Nothing waiting yet")
-        XCTAssertEqual(words("line")?.value("title"), "Save it now. Get it back later.")
-        XCTAssertEqual(words("type-words")?.value("title"), "Or type a reminder")
-        XCTAssertEqual(words("type-words")?.value("detail"), "Here, or use /remind anywhere")
+        XCTAssertEqual(words("title")?.value("value"), "Nothing waiting yet")
+        XCTAssertEqual(words("line")?.value("value"), "Save it now. Get it back later.")
+        XCTAssertEqual(words("type-title")?.value("value"), "Or type a reminder")
+        XCTAssertEqual(words("type-detail")?.value("value"), "Here, or use /remind anywhere")
         XCTAssertEqual(blocks.first { $0.value("button") == "open-list" }?.value("title"), "Open Reminders")
         XCTAssertEqual(blocks.compactMap { $0.value("button") }, ["open-list"])
         XCTAssertEqual(blocks.compactMap { $0.value("item") }, [])

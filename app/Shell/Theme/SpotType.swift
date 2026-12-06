@@ -40,6 +40,8 @@ enum SpotType {
         Faces.font(part, of: faces.sizes)
     }
 
+    static let toastCountdown = Font.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit()
+
     static func toastMark(_ side: CGFloat) -> Font {
         Font.system(size: side * SpotTokens.toastSymbolScale, weight: .medium)
     }

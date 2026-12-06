@@ -15,15 +15,11 @@ final class CatalogSpotTests: BuiltInCase {
         }
     }
 
-    func testItIsAWideCardOnTheDefaultPanelThatAKeywordFinds() throws {
+    func testItIsSpotsThatAKeywordFinds() throws {
         let spot = try catalog
-        let defaults = Config(text: try String(contentsOf: repoSpots.deletingLastPathComponent().appendingPathComponent("app/defaults.toml"), encoding: .utf8))
 
         XCTAssertEqual(spot.name, "Spots")
-        XCTAssertEqual(spot.subtitle, "Arrange your spots")
         XCTAssertFalse(spot.triggers.shows)
-        XCTAssertEqual(defaults.arrangement.size(of: spot.id), .wide)
-        XCTAssertEqual(defaults.arrangement.isOnPanel(of: spot.id), true)
         XCTAssertEqual(spot.keywords, ["arrange", "edit spots"])
     }
 
@@ -39,6 +35,10 @@ final class CatalogSpotTests: BuiltInCase {
 
         let opened = await app.opened
         XCTAssertEqual(opened, ["reset place"])
+    }
+
+    func testResetPanelPositionKeepsThePanelOpen() throws {
+        XCTAssertEqual(try spot("reset-place").commands.first { $0.title == "Reset" }?.after, .stay)
     }
 
     func testTheSpotsSpotShowsWithAnEmptyFolder() throws {
@@ -69,7 +69,7 @@ final class CatalogSpotTests: BuiltInCase {
     }
 
     func testAnItemIsOnByItsValue() throws {
-        XCTAssertEqual(Frame(text: "item=apps\ntitle=Apps\nvalue=true\n").items.first?.isOn, true)
+        XCTAssertEqual(Frame(text: "item=apps\ntitle=Apps\nchecked=true\n").items.first?.isOn, true)
         XCTAssertEqual(Frame(text: "item=apps\ntitle=Apps\non=true\n").items.first?.isOn, false)
     }
 }

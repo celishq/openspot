@@ -1,9 +1,20 @@
+[scripts.access]
+title = "Allow"
+icon = "checkmark.shield"
+detail = "Openspot"
+places = []
+starts = "access"
+uses = { app = "Restarts Openspot when a permission needs it.", spots = "Reads what each spot needs." }
+
+[scripts.access.on]
+"openspot.sheet.open" = true
+
 [scripts.actions]
 main = "actions.js"
 title = "Card actions"
 icon = "ellipsis.circle"
-detail = "Add to the panel, share, set, edit, arrange, change the icon of or remove a spot"
-uses = ["spots"]
+detail = "Act on any card"
+uses = { spots = "Changes and removes your spots." }
 
 [scripts.actions.bindings]
 icon = { spot = "openspot/icon" }
@@ -54,7 +65,7 @@ close = false
 when = "hasIcon"
 
 [scripts.actions.actions.delete]
-title = "Remove"
+title = "Move to Trash"
 shortcut = "cmd+backspace"
 close = false
 offers = ["actions mine"]
@@ -65,22 +76,25 @@ title = "Forget everything"
 icon = "heart.slash"
 detail = "Openspot"
 keywords = ["reset", "erase", "start over", "delete my data"]
-uses = ["app", "account"]
+uses = { app = "Quits Openspot.", account = "Removes the account." }
 
 [scripts.forget.on]
-"sheet.open" = true
+"openspot.sheet.open" = true
 
 [scripts.icon]
 main = "icon.sh"
 title = "Icon"
 icon = "paintbrush.pointed"
-detail = "Draw the icon of a spot"
+detail = "Draw an icon for a spot"
 views = ["board.swift"]
-uses = ["spots"]
+uses = { spots = "Changes the icon of a spot." }
 
 [scripts.icon.on]
-"sheet.open" = true
-drop = ["image", "svg", "pdf", "icns"]
+"openspot.sheet.open" = true
+
+[scripts.icon.actions.picture]
+takes = ["image", "svg", "pdf", "icns"]
+inputs.files = { type = "[file]", required = true }
 
 [scripts.icon.actions.draw]
 inputs.spot = { type = "text", required = true, description = "The spot whose icon to draw" }
@@ -91,19 +105,19 @@ inputs.spot = { type = "text", required = true, description = "The spot whose ic
 [scripts.icon.actions.reset]
 inputs.spot = { type = "text", required = true, description = "The spot whose icon to take back" }
 
+[scripts.icon.actions.drawer]
+
 [scripts.new]
 main = "new.sh"
 title = "New spot"
 icon = "plus"
-detail = "Make your own"
-answers = "last"
-uses = ["clipboard", "spots", "agent"]
+detail = "Make your own spot"
+uses = { clipboard = "Copies the prompt.", spots = "Makes and changes your spots.", agent = "Runs the agent you pick." }
 edits = "spots"
-pages = ["build/*", "builds"]
 
 [scripts.new.on]
-"sheet.open" = true
-search = "\\S"
+"openspot.sheet.open" = true
+search = true
 "new.build" = true
 
 [scripts.new.bindings]
@@ -115,7 +129,7 @@ build = { type = "text", required = true, description = "The build that changed"
 [scripts.new.settings]
 agent = { type = "text", title = "Agent", icon = "sparkles", description = "The agent that Make sends the prompt to" }
 place = { type = "text", title = "App", icon = "macwindow", description = "The app the agent works in: Openspot, a terminal or an editor" }
-command = { type = "text", title = "Your agent", icon = "terminal", description = "A command of your own, such as myagent --fast, that runs in your terminals with the prompt as its last word" }
+custom = { type = "text", title = "Your agent", icon = "terminal", description = "A command of your own, such as myagent --fast, that runs in your terminals with the prompt as its last word" }
 
 [scripts.playground]
 main = "playground.sh"
@@ -132,7 +146,7 @@ main = "quit.sh"
 title = "Quit"
 icon = "power"
 detail = "Openspot"
-uses = ["app"]
+uses = { app = "Quits Openspot." }
 
 [scripts.quit.actions.quit]
 title = "Quit"
@@ -143,16 +157,17 @@ title = "Reset Panel Position"
 icon = "arrow.down.forward.and.arrow.up.backward"
 detail = "Openspot"
 keywords = ["move", "middle", "centre", "center"]
-uses = ["app"]
+uses = { app = "Puts the panel back in its place." }
 
 [scripts.reset-place.actions.reset]
 title = "Reset"
+close = false
 
 [scripts.spots]
 main = "spots.sh"
 title = "Spots"
 icon = "puzzlepiece.extension"
-detail = "Arrange your spots"
+detail = "Arrange yours"
 keywords = ["arrange", "edit spots"]
 
 [scripts.spots.actions.edit]
@@ -166,13 +181,12 @@ command = ["spots"]
 main = "store.sh"
 title = "Store"
 icon = "bag"
-detail = "Get spots"
+detail = "Discover more"
 keywords = ["store", "get spots"]
-answers = "last"
-uses = ["spots"]
+uses = { spots = "Adds the spots you pick." }
 
 [scripts.store.on]
-search = "\\S"
+search = true
 
 [scripts.store.actions.open]
 title = "Open Store"
@@ -189,64 +203,63 @@ title = "Themes"
 icon = "paintpalette"
 detail = "Change the look"
 keywords = ["theme", "look"]
-uses = ["app", "clipboard"]
-pages = ["prompt:*"]
+uses = { app = "Changes the theme.", clipboard = "Copies a theme." }
 
 [scripts.themes.on]
-"sheet.open" = true
+"openspot.sheet.open" = true
 
 [scripts.updates]
 main = "updates.sh"
 title = "Updates"
 icon = "arrow.triangle.2.circlepath"
-uses = ["app"]
+uses = { app = "Updates Openspot." }
 
 [scripts.updates.on]
-"app.launch" = true
-"app.update" = true
+"openspot.app.launch" = true
+"openspot.app.update" = true
 
 [scripts.updates.actions.update]
 title = "Update"
+confirm = "Updating Openspot."
 
 [scripts.welcome]
 main = "welcome.sh"
 title = "Welcome spot"
 icon = "hand.wave"
-uses = ["app"]
+uses = { app = "Sets up Openspot." }
 starts = "first-launch"
-pages = ["key", "agent"]
 
 [scripts.welcome.on]
-"sheet.open" = true
+"openspot.sheet.open" = true
 
 [scripts.things]
 main = "things.js"
 title = "Things"
 icon = "doc.on.doc"
-detail = "Show a file in Finder, open it, or copy or paste it, its path, a link or a text"
+detail = "Open, copy or paste anything"
 places = []
-uses = ["clipboard", "paste", "browser"]
+uses = { clipboard = "Copies a thing.", paste = "Types a thing into your app.", browser = "Opens a link." }
 
 [scripts.things.actions.file]
 title = "Copy"
 icon = "doc.on.doc"
 shortcut = "cmd+c"
 offers = ["attachments"]
-inputs.file = { type = "path", required = true, description = "The file to copy" }
+inputs.file = { type = "file", required = true, description = "The file to copy" }
 
 [scripts.things.actions.reveal]
 title = "Show in Finder"
 icon = "folder"
 shortcut = "cmd+r"
 offers = ["attachments"]
-inputs.file = { type = "path", required = true, description = "The file to show in Finder" }
+inputs.file = { type = "file", required = true, description = "The file to show in Finder" }
 
 [scripts.things.actions.path]
 title = "Copy Path"
 icon = "doc.on.doc"
 shortcut = "cmd+shift+c"
 offers = ["attachments"]
-inputs.file = { type = "path", required = true, description = "The file whose path to copy" }
+inputs.file = { type = "file", required = true, description = "The file whose path to copy" }
 
 [scripts.things.actions.open]
 title = "Open"
@@ -305,13 +318,12 @@ title = "Timeline"
 icon = "clock.arrow.circlepath"
 detail = "What you copied, newest first"
 keywords = ["timeline", "history", "clipboard history"]
-pages = ["span"]
-uses = ["timeline", "read", "clipboard", "paste"]
+uses = { timeline = "Shows the Timeline.", context = "Reads the timelines of other spots.", clipboard = "Copies an entry.", paste = "Types an entry into your app." }
 
 [scripts.timeline.on]
-"sheet.open" = true
-"sheet.text" = true
-"sheet.more" = true
+"openspot.sheet.open" = true
+"openspot.sheet.text" = true
+"openspot.sheet.more" = true
 command = ["timeline"]
 
 [scripts.timeline.actions.copies]
@@ -344,9 +356,38 @@ evening = { type = "choice", title = "Start the evening at", description = "Toda
 main = "timeline-search.js"
 title = "Timeline in search"
 icon = "clock.arrow.circlepath"
-detail = "The newest entries of the timeline that hold the words you type"
-answers = "last"
-uses = ["spots", "timeline", "read", "clipboard"]
+detail = "Search what you copied"
+uses = { spots = "Runs the spot of an entry.", timeline = "Searches the Timeline.", context = "Reads the timelines of other spots.", clipboard = "Copies an entry." }
 
 [scripts.timeline-search.on]
-search = "\\S"
+search = true
+
+[scripts.forget.actions.forget]
+
+[scripts.forget.actions.keep]
+
+[scripts.new.actions.builds]
+
+[scripts.new.actions.clear]
+
+[scripts.new.actions.copy]
+
+[scripts.new.actions.describe]
+
+[scripts.new.actions.folder]
+
+[scripts.new.actions.guide]
+
+[scripts.new.actions.make]
+
+[scripts.themes.actions.delete]
+
+[scripts.themes.actions.duplicate]
+
+[scripts.themes.actions.file]
+
+[scripts.themes.actions.prompt]
+
+[scripts.themes.actions.rename]
+
+[scripts.welcome.actions.next]

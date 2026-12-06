@@ -31,7 +31,7 @@ final class GridExampleTests: RepoSpotsCase {
     }
 
     private func grid(in folder: URL, pick: String = "", openspot: String = "echo \"$*\" >> '%@/calls'") async throws -> (ScriptProcess, SpotFrames) {
-        try "#!/bin/sh\n[ \"$1\" = toast ] && { shift; echo \"$*\" >> '\(folder.path)/toasts'; exit 0; }\n\(openspot.replacingOccurrences(of: "%@", with: folder.path))\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
+        try "#!/bin/sh\n[ \"$1\" = notify ] && { shift; echo \"$*\" >> '\(folder.path)/toasts'; exit 0; }\n\(openspot.replacingOccurrences(of: "%@", with: folder.path))\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
         try "#!/bin/sh\necho \"$*\" >> '\(folder.path)/opened'\n".writeScript(to: folder.appendingPathComponent("tools/open"))
         let program = try await swiftSpot("grid", in: folder, standIns: standIn(folder))
         let script = staying(program, as: "grid", home: folder, variables: ["GRID_PICK": pick])
@@ -47,10 +47,10 @@ final class GridExampleTests: RepoSpotsCase {
 
         XCTAssertEqual(grid.mode, .stay)
         XCTAssertEqual(grid.triggers.events, [EventName.panelOpen])
-        XCTAssertNil(grid.triggers.search)
+        XCTAssertFalse(grid.triggers.search)
         XCTAssertFalse(grid.triggers.searchesSheet)
         XCTAssertEqual(grid.triggers.filters, [:])
-        XCTAssertEqual(grid.sources, ["grid"])
+        XCTAssertEqual(grid.url.lastPathComponent, "grid")
     }
 
     func testTheGridGivesTheBlockBetweenTwoCornersAsPartsOfTheScreen() async throws {
@@ -174,7 +174,7 @@ final class GridExampleTests: RepoSpotsCase {
         script.send(text: "call=1\narg=show\n\n")
         try await wait("the end of the plain read") { frames.ends == ["1"] }
         XCTAssertEqual(notes(in: folder), "")
-        script.send(text: "call=2\narg=show\ninput.event=panel.open\n\n")
+        script.send(text: "call=2\narg=show\ninput.openspot.event=openspot.panel.open\n\n")
         try await wait("the end of the read") { frames.ends == ["1", "2"] }
 
         XCTAssertEqual(notes(in: folder), "warm\n")

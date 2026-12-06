@@ -7,12 +7,12 @@ class=gap-1.5 px-1.5 pt-2
 text=title
 parent=head
 class=font-heading
-title=Nothing waiting yet
+value=Nothing waiting yet
 
 text=line
 parent=head
-class=font-lead text-secondary
-title=Save it now. Get it back later.
+class=font-subheading text-secondary
+value=Save it now. Get it back later.
 
 box=facts
 class=gap-4 px-1.5 pt-4
@@ -21,46 +21,67 @@ box=tab
 parent=facts
 class=flex-row items-center gap-3
 
-icon=tab-icon
+picture=tab-icon
 parent=tab
-class=size-6 shrink-0 text-accent
+class=size-4 shrink-0 text-accent
 value=arrow.right.to.line
 
-text=tab-words
+box=tab-words
 parent=tab
 class=grow
-title=Press Tab on a link or text
-detail=Then choose Remind Me…
+
+text=tab-title
+parent=tab-words
+value=Press Tab on a link or text
+
+text=tab-detail
+parent=tab-words
+class=font-detail text-secondary
+value=Then choose Remind Me…
 
 box=type
 parent=facts
 class=flex-row items-center gap-3
 
-icon=type-icon
+picture=type-icon
 parent=type
-class=size-6 shrink-0 text-accent
+class=size-4 shrink-0 text-accent
 value=keyboard
 
-text=type-words
+box=type-words
 parent=type
 class=grow
-title=Or type a reminder
-detail=Here, or use /remind anywhere
+
+text=type-title
+parent=type-words
+value=Or type a reminder
+
+text=type-detail
+parent=type-words
+class=font-detail text-secondary
+value=Here, or use /remind anywhere
 
 box=back
 parent=facts
 class=flex-row items-center gap-3
 
-icon=back-icon
+picture=back-icon
 parent=back
-class=size-6 shrink-0 text-accent
+class=size-4 shrink-0 text-accent
 value=bell
 
-text=back-words
+box=back-words
 parent=back
 class=grow
-title=It comes back on time
-detail=On your Mac and iPhone
+
+text=back-title
+parent=back-words
+value=It comes back on time
+
+text=back-detail
+parent=back-words
+class=font-detail text-secondary
+value=On your Mac and iPhone
 
 box=foot
 class=gap-2 px-1.5 pt-6

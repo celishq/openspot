@@ -1,11 +1,21 @@
 main = "shortcuts.sh"
 icon = "/System/Applications/Shortcuts.app"
-detail = "Run a shortcut"
+detail = "Run your shortcuts"
 size = "small"
-uses = ["clipboard"]
-places = ["panel", "search", "window"]
+places = ["card", "search"]
+
+[uses]
+clipboard = "Copies the output of a shortcut."
 
 [on]
-"panel.open" = true
-"sheet.open" = true
-drop = ["*"]
+"openspot.panel.open" = true
+"openspot.sheet.open" = true
+
+[actions.hand]
+title = "Hand to Shortcuts"
+takes = ["*"]
+inputs.files = { type = "[file]", required = true }
+
+[actions.clipboard]
+
+[actions.edit]

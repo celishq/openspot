@@ -126,6 +126,10 @@ extension SpotsModel {
     }
 
     private func actionMenu(on target: Target, answers: inout HookAnswers, asks: Bool) -> ActionMenu? {
+        if let files = target.files {
+            let spot = target.entry.spot
+            return ActionMenu(spot: spot, item: nil, showsOpen: false, showsOwn: false, extras: spot.dropActions(files).map { CommandAction.take($0, by: spot.id) }, head: ThingHead(files))
+        }
         if let chip = target.chip {
             guard let value = chip.value else {
                 let fix: [CommandAction] = if case .failed(let failure) = chip.state, let fix = failure.fix { [.fix(fix.title)] } else { [] }
@@ -140,7 +144,7 @@ extension SpotsModel {
             showsOpen: !isOpenList || target.item != nil,
             extras: extras(on: target),
             offered: offered(on: target, answers: &answers, asks: asks),
-            locked: lockedActions[target.entry.spot.id] ?? []
+            locked: Set(locks[target.entry.spot.id]?.actions.keys.map(\.self) ?? [])
         )
     }
 
@@ -235,6 +239,10 @@ extension SpotsModel {
     }
 
     public func run(_ action: CommandAction, offeredBy owner: String, on target: Target) {
+        afterUndo(of: action, on: target) { [weak self] in self?.start(action, offeredBy: owner, on: target) }
+    }
+
+    func start(_ action: CommandAction, offeredBy owner: String, on target: Target) {
         if action.after == .close {
             closeMenu()
             if isShown { host.dismiss() }
@@ -297,9 +305,13 @@ extension SpotsModel {
 
     func pressMenu() {
         let isRunning = menu?.selectedRow.map { act(of: $0) != nil } ?? false
-        guard let row = menu?.press(isRunning: isRunning), let target = menuTarget else { return }
+        guard let row = menu?.press(), let target = menuTarget else { return }
         if let action = row.action, let owner = row.owner {
-            return run(action, offeredBy: owner, on: target)
+            return isRunning ? start(action, offeredBy: owner, on: target) : run(action, offeredBy: owner, on: target)
+        }
+        if let own = row.action?.ownID ?? (row.action == nil && target.item == nil ? target.entry.spot.soleCommand : nil), isLocked(own, of: target.entry.spot.id) {
+            closeMenu()
+            return grant(target.entry, for: own)
         }
         if let action = row.action, case .take = action.kind, action.after == .stay, target.chip != nil {
             cutMenu()
@@ -307,7 +319,7 @@ extension SpotsModel {
             closeMenu()
         }
         if let action = row.action {
-            run(action, on: target)
+            isRunning ? start(action, on: target) : run(action, on: target)
         } else if let item = target.item {
             pick(item, of: target.entry)
         } else {

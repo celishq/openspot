@@ -91,6 +91,7 @@ struct SpotCalls {
         guard let app else { return CommandAnswer.notRunning("spot open \(id)") }
         return CommandAnswer.work { [runs, spotCaller] in
             if let spotCaller, await spotCaller.install == .keep { return "" }
+            if let spotCaller, await !spotCaller.mayOpen { throw Self.unopened(by: spotCaller) }
             if await runs?.sheets[id]?.spot.isDraft == true {
                 throw SpotError.failed(1, "`\(id)` is a draft. Remove `state` from its spot.toml when it works, or run `openspot render spot \(id) <file.png>` to see it.")
             }
@@ -102,7 +103,8 @@ struct SpotCalls {
 
     func choose(for id: String) -> CommandAPI.Work {
         guard let app else { return CommandAnswer.notRunning("spot choose \(id)") }
-        return CommandAnswer.work {
+        return CommandAnswer.work { [spotCaller] in
+            if let spotCaller, await !spotCaller.mayOpen { throw Self.unopened(by: spotCaller) }
             guard await app.choose(for: id) else { throw SpotError.failed(1, "Openspot has no spot `\(id)` that takes files. Add drop to its spot.toml.") }
             return ""
         }
@@ -115,6 +117,10 @@ struct SpotCalls {
             guard await app.act(act, on: id) else { throw SpotError.failed(1, "Openspot has no spot `\(id)`. Run `openspot spot list` to see each one.") }
             return ""
         }
+    }
+
+    private static func unopened(by caller: SpotCaller) -> SpotError {
+        SpotError.failed(1, "\(caller.spot.name) opens a sheet only in a run that a person started. Send a notification instead.")
     }
 
     private static func refuseCore(_ id: String, _ act: CardAct, in places: AppPlaces) throws {
@@ -138,7 +144,7 @@ struct SpotCalls {
         }
     }
 
-    func run(_ id: String, _ arguments: [String], input: (@Sendable () async -> String)?, output: CommandOutput) -> CommandAPI.Work {
+    func run(_ id: String, _ arguments: [String], isDryRun: Bool, input: (@Sendable () async -> String)?, output: CommandOutput) -> CommandAPI.Work {
         { [places, folder, runs, caller] in
             let spots = places.spots
             let id = caller.map { places.lock.meant(id, by: $0.id) } ?? id
@@ -154,6 +160,9 @@ struct SpotCalls {
             let handler: (name: String?, inputs: [TextBlock.Field])
             do {
                 handler = try Self.handler(arguments, of: spot)
+                if isDryRun, (try? handler.name.map(spot.action))??.dryRun != true {
+                    throw SpotError.fault("\(handler.name ?? "The call") of \(spot.name) has no dry-run. Only an action with dry-run = true in spot.toml runs with --dry-run.")
+                }
             } catch {
                 return CommandAnswer(errors: SpotRuns.reason(error) + "\n", code: 2)
             }
@@ -164,7 +173,7 @@ struct SpotCalls {
             let settings = FieldValues(of: spot, in: chosen, secrets: places.secrets.values(of: spot.id)).settings
             let run = TerminalRun(
                 spot: spot, handler: handler.name, input: text, inputs: handler.inputs, settings: settings, chosen: chosen,
-                callers: runs?.callers, environment: places.environment, folder: folder, usage: usage
+                callers: runs?.callers, environment: places.environment, folder: folder, usage: usage, isDryRun: isDryRun
             )
             let begin = Date()
             var first = true
@@ -257,6 +266,17 @@ struct SpotCalls {
             }
             let spot = id.contains("/") ? place(id) : nil
             return try await Publication(places: places, account: account).publish(id, at: spot, to: place(store))
+        }
+    }
+
+    func build(_ id: String) -> CommandAPI.Work {
+        CommandAnswer.work { [places] in
+            guard let build = places.spots.readBuilds().first(where: { $0.id == id }) else {
+                throw SpotError.failed(1, "Openspot has no spot \(id) with a build. Name the command that makes its program in build of its spot.toml.")
+            }
+            guard build.isDue() else { return "\(build.name) is built already.\n" }
+            try await build.run()
+            return "Built \(build.name).\n"
         }
     }
 

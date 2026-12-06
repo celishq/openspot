@@ -17,56 +17,30 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
     public let readiness: SpotReadiness
     public let uses: [UseNeeds]
     public let accesses: [MacAccess]
-    public let missing: [MacAccess]
-    public let refused: [SpotUse]
-    public let lockedActions: [String: [MacAccess]]
+    public let lock: AccessLock
     let needs: Set<MacAccess>
     let maybe: Set<MacAccess>
     let last: [SpotUse: Date]
 
     init(_ spot: Spot, id: String? = nil, statuses: [MacAccess: AccessStatus], last: [String: Date], refused: [SpotUse: Date]?) {
         let ordered = { (set: Set<MacAccess>) in MacAccess.allCases.filter(set.contains) }
-        needs = Self.needs(of: spot.ownUses)
-        let actionNeeds = spot.actionUses.mapValues(Self.needs(of:))
+        needs = Set(spot.needs.filter { $0.action == nil }.map(\.access))
+        let lock = AccessLock(spot, statuses: statuses, refused: refused ?? [:])
+        self.lock = lock
         let every = spot.uses.reduce(Set<MacAccess>()) { $0.union($1.needs).union($1.mayNeed) }
         maybe = every.subtracting(needs)
         self.id = id ?? spot.id
         self.spot = spot
         uses = spot.uses.sorted { $0.rawValue < $1.rawValue }.map { UseNeeds(id: $0, needs: ordered($0.needs), maybe: ordered($0.mayNeed)) }
         accesses = MacAccess.allCases.filter(every.contains)
-        let missing = Self.missing(needs, statuses: statuses)
-        let undeclared = Self.undeclared(by: spot, refused: refused ?? [:])
-        let isRead = actionNeeds.values.reduce(needs) { $0.union($1) }.allSatisfy { statuses[$0] != nil }
-        readiness = !isRead ? .unread : !undeclared.isEmpty ? .review : !missing.isEmpty ? .access : refused == nil ? .unread : .ready
-        self.missing = missing
-        self.refused = undeclared
-        lockedActions = actionNeeds.mapValues { Self.missing($0, statuses: statuses) }.filter { !$0.value.isEmpty }
+        let isRead = spot.needs.allSatisfy { statuses[$0.access] != nil }
+        readiness = !isRead ? .unread : !lock.refused.isEmpty ? .review : !lock.own.isEmpty ? .access : refused == nil ? .unread : .ready
         var times: [SpotUse: Date] = [:]
         for (call, date) in last {
             guard let use = CommandLineCall.looseRule(of: call.split(separator: " ").map(String.init), spot: spot.id)?.rule.use else { continue }
             times[use] = max(times[use] ?? date, date)
         }
         self.last = times
-    }
-
-    static func lacks(_ spot: Spot, statuses: [MacAccess: AccessStatus], refused: [SpotUse: Date]) -> Bool {
-        !undeclared(by: spot, refused: refused).isEmpty || !missing(needs(of: spot.ownUses), statuses: statuses).isEmpty
-    }
-
-    static func locked(_ spot: Spot, statuses: [MacAccess: AccessStatus]) -> Set<String> {
-        Set(spot.actionUses.filter { !missing(needs(of: $0.value), statuses: statuses).isEmpty }.keys)
-    }
-
-    private static func needs(of uses: Set<SpotUse>) -> Set<MacAccess> {
-        uses.reduce(Set<MacAccess>()) { $0.union($1.needs) }
-    }
-
-    private static func missing(_ needs: Set<MacAccess>, statuses: [MacAccess: AccessStatus]) -> [MacAccess] {
-        MacAccess.allCases.filter { needs.contains($0) && [.denied, .unasked].contains(statuses[$0] ?? .unknown) }
-    }
-
-    private static func undeclared(by spot: Spot, refused: [SpotUse: Date]) -> [SpotUse] {
-        SpotUse.allCases.filter { refused[$0] != nil && !spot.uses.contains($0) }
     }
 
     var byUse: [UseNeeds] {
@@ -86,13 +60,13 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
     }
 
     public var lack: String {
-        readiness == .review ? "Tried \(refused.map(\.rawValue).joined(separator: ", ")), which it doesn’t declare" : "Needs \(MacAccess.names(missing))"
+        readiness == .review ? "Tried \(lock.refused.map(\.rawValue).joined(separator: ", ")), which it doesn’t declare" : "Needs \(MacAccess.names(lock.own))"
     }
 
     public var banner: (title: String, line: String)? {
         switch readiness {
-        case .review: ("\(title) needs your review", lack)
-        case .access: ("\(title) can’t run yet", "It needs \(MacAccess.names(missing)) from macOS.")
+        case .review: ("\(title) needs permission", "It tried \(lock.refused.map(\.rawValue).joined(separator: ", ")), which it didn’t declare.")
+        case .access: ("\(title) needs permission", "It would like to \(MacAccess.wish(lock.own)).")
         case .ready, .unread: nil
         }
     }

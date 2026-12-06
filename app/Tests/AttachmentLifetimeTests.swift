@@ -17,13 +17,17 @@ final class AttachmentLifetimeTests: AttachmentCase {
 
     private func sourceOnce(adds words: String) throws {
         let mark = path("added")
-        try script("tab", toml: "title = 'tab'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", """
+        try script("tab", toml: "title = 'tab'\nuses = { attachment = '' }\n\n[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
           show)
             [ -f '\(mark)' ] || { touch '\(mark)'; \(cli) attachment add \(words) 2>> '\(self.path("errors"))'; }
             echo 0 >> '\(path("done"))' ;;
         esac
         """)
+    }
+
+    private var isIdle: Bool {
+        model.sheets.values.allSatisfy(\.calls.isEmpty)
     }
 
     private func hide() {
@@ -36,12 +40,13 @@ final class AttachmentLifetimeTests: AttachmentCase {
         try sourceOnce(adds: "--for 60 url=https://example.com/a")
         await open()
         try await wait("the chip") { self.chips.count == 1 }
+        try await wait("the end of the first show") { self.log("done").count == 1 && self.isIdle }
         hide()
         clock.advance(by: 20)
 
         await model.reload()
         model.panelWillShow()
-        try await wait("the second open") { self.log("done").count == 2 && self.model.isShown }
+        try await wait("the second open") { self.log("done").count == 2 && self.model.isShown && self.isIdle }
 
         XCTAssertEqual(chips.map(\.value?.payload), [.url("https://example.com/a")])
         try await wait("the watch of the chip's end") { self.clock.isSleeping(for: 40) }
@@ -56,11 +61,12 @@ final class AttachmentLifetimeTests: AttachmentCase {
         try sourceOnce(adds: "--for 60 url=https://example.com/a; \(cli) attachment add --for 60 url=https://example.com/b")
         await open()
         try await wait("both chips") { self.chips.count == 2 }
+        try await wait("the end of the first show") { self.log("done").count == 1 && self.isIdle }
         hide()
 
         await model.reload()
         model.panelWillShow()
-        try await wait("the second open") { self.log("done").count == 2 && self.model.isShown }
+        try await wait("the second open") { self.log("done").count == 2 && self.model.isShown && self.isIdle }
 
         XCTAssertEqual(chips.map(\.value?.payload), [.url("https://example.com/b"), .url("https://example.com/a")])
     }
@@ -70,6 +76,7 @@ final class AttachmentLifetimeTests: AttachmentCase {
         try sourceOnce(adds: "--for 60 url=https://example.com/a")
         await open()
         try await wait("the chip") { self.chips.count == 1 }
+        try await wait("the end of the first show") { self.log("done").count == 1 && self.isIdle }
         hide()
         clock.advance(by: 61)
 
@@ -84,6 +91,7 @@ final class AttachmentLifetimeTests: AttachmentCase {
         try sourceOnce(adds: "url=https://example.com/a")
         await open()
         try await wait("the chip") { self.chips.count == 1 }
+        try await wait("the end of the first show") { self.log("done").count == 1 && self.isIdle }
         hide()
         clock.advance(by: 1)
 

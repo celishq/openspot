@@ -2,7 +2,7 @@ import Foundation
 
 public struct Reminders {
     private static let pane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Reminders")!
-    private static let refusal = "Openspot has no access to your reminders. Allow Openspot in Privacy & Security › Reminders, then try again."
+    private static let refusal = "Openspot has no permission to use your reminders. Allow Openspot in Privacy & Security › Reminders, then try again."
 
     private let store: any ReminderStore
     private let clock: CalendarClock

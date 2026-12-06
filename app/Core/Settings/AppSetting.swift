@@ -1,7 +1,7 @@
 import Foundation
 
 enum AppSetting: String, CaseIterable {
-    case panelKey = "panel-key", fixKey = "fix-key", restore = "restore-within", slow, login, link, theme, registries
+    case panelKey = "panel-key", fixKey = "fix-key", restore = "restore-within", undo = "undo-within", slow, login, link, theme, registries
 
     static let name = "Openspot"
 
@@ -18,6 +18,7 @@ enum AppSetting: String, CaseIterable {
         case .panelKey: "Open Openspot"
         case .fixKey: "Open a fix"
         case .restore: "Keep your place"
+        case .undo: "Time to undo"
         case .slow: "Slow motion"
         case .login: "Open at login"
         case .link: "Use openspot in Terminal"
@@ -28,10 +29,11 @@ enum AppSetting: String, CaseIterable {
 
     var detail: String? {
         switch self {
-        case .slow: "Every motion ten times slower"
-        case .restore: "How long a reopen after a click outside brings back where you were"
+        case .slow: "Plays every animation ten times slower"
+        case .restore: "How long Openspot remembers where you were after you click away"
+        case .undo: "How long you have to undo a deletion"
         case .link: "The command line tool"
-        case .registries: "The domains that confirm a handle, such as openspot.sh, first one first"
+        case .registries: "Domains that confirm a handle, in order, such as openspot.sh"
         default: nil
         }
     }
@@ -41,6 +43,7 @@ enum AppSetting: String, CaseIterable {
         case .panelKey: "keyboard"
         case .fixKey: "wrench.and.screwdriver"
         case .restore: "arrow.uturn.backward"
+        case .undo: "timer"
         case .slow: "tortoise"
         case .login: "power"
         case .link: "terminal"
@@ -53,21 +56,31 @@ enum AppSetting: String, CaseIterable {
         switch self {
         case .panelKey, .fixKey: .key
         case .slow, .login, .link: .toggle
-        case .restore, .theme: .choice
+        case .restore, .undo, .theme: .choice
         case .registries: .text
         }
     }
 
+    static let developerGroup = "Developer"
+
+    var group: String? {
+        self == .slow || self == .registries ? Self.developerGroup : nil
+    }
+
     var section: SettingsPage.Section {
         switch self {
-        case .slow, .registries: .developer
+        case .panelKey, .fixKey: .keyboard
         case .theme: .look
-        case .panelKey, .fixKey, .restore, .login, .link: .general
+        case .restore, .undo, .login, .link, .slow, .registries: .general
         }
     }
 
     var options: [String] {
-        self == .restore ? Config.restoreTimes.map(\.name) : []
+        switch self {
+        case .restore: Config.restoreTimes.map(\.name)
+        case .undo: Config.undoTimes.map(\.name)
+        default: []
+        }
     }
 
     static func rows(_ values: [AppSetting: String]) -> [SettingRow] {

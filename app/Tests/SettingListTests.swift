@@ -46,7 +46,7 @@ final class SettingListTests: XCTestCase {
     }
 
     private func writeWeather() throws {
-        let toml = "title = 'Weather'\nplaces = ['panel', 'menubar', 'window']\n[on]\n\"sheet.open\" = true\n[actions.refresh]\ntitle = 'Refresh'\n[settings]\ncity = { type = 'text', title = 'City' }\ntoken = { type = 'secret', title = 'Token' }"
+        let toml = "title = 'Weather'\nplaces = ['card', 'menubar']\n\(TestSpot.sheet)\n[actions.refresh]\ntitle = 'Refresh'\n[settings]\ncity = { type = 'text', title = 'City' }\ntoken = { type = 'secret', title = 'Token' }"
         try TestSpot(toml: toml, body: "echo").write(to: folder.appendingPathComponent("spots").spotFile("weather"))
         try places.config.change {
             $0.assign(Trigger(text: "ctrl+option+w"), to: "weather", act: .open)
@@ -93,13 +93,14 @@ final class SettingListTests: XCTestCase {
 
         XCTAssertEqual(Set(TextBlock.blocks(in: names).map { $0.value("name") }), ["Openspot"])
         XCTAssertEqual(rows, [
-            Row(item: "openspot/panel-key", key: "panel-key", title: "Open Openspot", value: "option+space", kind: "key", section: "general"),
-            Row(item: "openspot/fix-key", key: "fix-key", title: "Open a fix", value: "cmd+option+o", kind: "key", section: "general"),
+            Row(item: "openspot/panel-key", key: "panel-key", title: "Open Openspot", value: "option+space", kind: "key", section: "keyboard"),
+            Row(item: "openspot/fix-key", key: "fix-key", title: "Open a fix", value: "cmd+option+o", kind: "key", section: "keyboard"),
             Row(item: "openspot/restore-within", key: "restore-within", title: "Keep your place", value: "90 seconds", kind: "choice", section: "general"),
-            Row(item: "openspot/slow", key: "slow", title: "Slow motion", value: "false", kind: "toggle", section: "developer"),
+            Row(item: "openspot/undo-within", key: "undo-within", title: "Time to undo", value: "10 seconds", kind: "choice", section: "general"),
+            Row(item: "openspot/slow", key: "slow", title: "Slow motion", value: "false", kind: "toggle", section: "general"),
             Row(item: "openspot/login", key: "login", title: "Open at login", value: "true", kind: "toggle", section: "general"),
             Row(item: "openspot/theme", key: "theme", title: "Theme", value: ThemeFolder.builtInName, kind: "choice", section: "look"),
-            Row(item: "openspot/registries", key: "registries", title: "Handle registries", value: nil, kind: "text", section: "developer")
+            Row(item: "openspot/registries", key: "registries", title: "Handle registries", value: nil, kind: "text", section: "general")
         ])
     }
 
@@ -156,7 +157,7 @@ final class SettingListTests: XCTestCase {
     }
 
     func testASpotThatAnswersSearchesHasASearchRowThatTurnsItOut() async throws {
-        try TestSpot(toml: "title = 'Calc'\nplaces = []\n[on]\nsearch = '.'", body: "echo").write(to: folder.appendingPathComponent("spots").spotFile("calc"))
+        try TestSpot(toml: "title = 'Calc'\nplaces = []\n[on]\nsearch = true", body: "echo").write(to: folder.appendingPathComponent("spots").spotFile("calc"))
 
         let before = try await rows(["--spot", "calc"])
         let off = try await answer(["setting", "set", "--spot", "calc", "search", "false"])
@@ -169,13 +170,13 @@ final class SettingListTests: XCTestCase {
     }
 
     func testSettingSetRefusesAPlaceThatTheSpotDoesNotName() async throws {
-        try TestSpot(toml: "title = 'Notes'", body: "echo").write(to: folder.appendingPathComponent("spots").spotFile("notes"))
+        try TestSpot(toml: "title = 'Notes'\n[actions.left]\ntitle = 'Left'", body: "echo").write(to: folder.appendingPathComponent("spots").spotFile("notes"))
 
         let window = try await answer(["setting", "set", "--spot", "notes", "window", "true"])
         let menuBar = try await answer(["setting", "set", "--spot", "notes", "menubar", "true"])
 
         XCTAssertEqual([window.code, menuBar.code], [1, 1])
-        XCTAssertEqual(window.errors, "notes does not name \"window\" in its places, so it cannot open in a window.\n")
+        XCTAssertEqual(window.errors, "notes has no sheet, so it cannot open in a window.\n")
         XCTAssertEqual(places.config.read().arrangement.menuBar, [])
     }
 

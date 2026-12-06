@@ -12,26 +12,24 @@ final class InlineWaitsTests: PanelCase {
         takeCalls()
         try script("picker", toml: "title = 'Picker'\n[actions.pick]\noutputs.until = 'text'", """
         case "$1" in
-          show) printf 'text=s\\ntitle=Show\\n' ;;
-          pick) printf 'frame=\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=evening\\ntitle=Evening\\n' ;;
-          press) echo "out.until=$(sed -n 's/^input.item=//p')" ;;
+          show) printf 'text=s\\nvalue=Show\\n' ;;
+          pick) printf 'frame=\\n\\nitem=morning\\ntitle=Morning\\n\\nitem=evening\\ntitle=Evening\\n' ;;
+          press) printf 'out=\\nuntil=%s\\n' "$(\(TestSpot.input("item")))" ;;
         esac
         """)
         try script("logger", toml: "title = 'Logger'\n[actions.write]\ninputs.line = 'text'", """
         case "$1" in write) sed -n 's/^input.line=//p' >> '\(path("heard"))' ;; esac
         """)
         let url = spots.spotFile("asker", extension: "js")
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try """
         export default {
-          async show() { return "text=x\\ntitle=Asker\\n" },
+          async show() { return "text=x\\nvalue=Asker\\n" },
           async press(input, env) {
             const picked = await env.picker.pick()
             await env.logger.write({ line: picked ? picked.until : "none" })
           },
         }
-        """.write(to: url, atomically: true, encoding: .utf8)
-        try "title = 'Asker'\n[bindings]\npicker = { spot = 'picker' }\nlogger = { spot = 'logger' }".write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        """.writeInline(to: url, toml: "title = 'Asker'\n[bindings]\npicker = { spot = 'picker' }\nlogger = { spot = 'logger' }")
         await model.reload()
     }
 
@@ -50,8 +48,8 @@ final class InlineWaitsTests: PanelCase {
 
         let started = Date()
         let shown = try await model.runs.answer(of: asker.spot, ScriptEntry.show.name, limit: 5)
-        XCTAssertEqual(TextBlock.blocks(in: shown).first?.value("title"), "Asker")
-        XCTAssertLessThan(Date().timeIntervalSince(started), 1)
+        XCTAssertEqual(TextBlock.blocks(in: shown).first?.value("value"), "Asker")
+        XCTAssertEqual(log("heard"), [])
         try await wait("a wait past the limit") { Date().timeIntervalSince(started) > 1 }
         model.sheets["picker"]?.list.select(run: "evening")
         model.runSelectedItem()

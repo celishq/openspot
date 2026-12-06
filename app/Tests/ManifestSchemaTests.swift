@@ -53,7 +53,7 @@ final class ManifestSchemaTests: XCTestCase {
 
     func testSpotActionsListsEachActionOfASpotAndEachCommandOfItsUses() async throws {
         try "#!/bin/sh\n".writeScript(to: root.appendingPathComponent("spots").spotFile("snooze"), toml: """
-        uses = ["timer"]
+        uses = { timer = "" }
 
         [actions.snooze]
         title = "Snooze Tab"

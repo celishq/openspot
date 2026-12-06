@@ -9,9 +9,20 @@ final class IconSpotTests: BuiltInCase {
     }
 
     private func call(_ arguments: [String]) async throws {
-        let names = ["draw": "spot", "file": "spot", "reset": "spot", "drawer": "value", "drop": "file"]
-        let input = arguments.dropFirst().map { "input.\(names[arguments[0]] ?? "value")=\($0)\n" }.joined()
-        try await icon.perform(arguments[0], input: input.isEmpty ? nil : input, timeout: 60)
+        let names = ["draw": "spot", "file": "spot", "reset": "spot", "drawer": "openspot.value", "picture": "files"]
+        let input = arguments.dropFirst().map { "input.\(names[arguments[0]] ?? "openspot.value")=\($0)\n" }.joined()
+        guard ["draw", "file"].contains(arguments[0]) else {
+            try await icon.perform(arguments[0], input: input.isEmpty ? nil : input, timeout: 60)
+            return
+        }
+        runs.take(try SpotsFolder(url: root.appendingPathComponent("none"), core: repoSpots).scan())
+        let sheet = try XCTUnwrap(runs.sheets["openspot/icon"])
+        _ = try await sheet.answer(to: Message(arguments[0], inputs: arguments.dropFirst().map { TextBlock.Field(key: "spot", value: $0) }), key: "call:\(arguments[0])")
+    }
+
+    override func tearDown() async throws {
+        runs.quit()
+        try await super.tearDown()
     }
 
     private func view() async throws -> TextBlock {
@@ -89,7 +100,7 @@ final class IconSpotTests: BuiltInCase {
         try Data("png".utf8).write(to: picture)
 
         try await call(["file", "weather"])
-        try await call(["drop", picture.path])
+        try await call(["picture", picture.path])
 
         let opened = await app.opened
         let path = try XCTUnwrap(saved)

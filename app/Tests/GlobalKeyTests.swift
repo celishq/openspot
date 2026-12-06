@@ -3,7 +3,7 @@ import XCTest
 
 final class GlobalKeyTests: XCTestCase {
     private func command(toml: String) throws -> Spot {
-        let manifest = try Manifest(text: toml, folder: "/spots").script("move.sh")
+        let manifest = try Manifest.test(toml, main: "move.sh")
         let spot = try SpotFile(script: URL(fileURLWithPath: "/spots/move.sh"), manifest: manifest, id: "move")
         return try XCTUnwrap(spot.spots.first)
     }
@@ -85,8 +85,8 @@ final class GlobalKeyTests: XCTestCase {
         let file = ConfigFile(url: folder.appendingPathComponent("config.toml"))
         let config = Config(text: "[[keys]]\nspot = \"notes\"\nopen = true\nkey = \"ctrl+option+n\"\n\n[[keys]]\nspot = \"mail\"\nopen = \"yes\"\nkey = \"ctrl+option+m\"\n")
         let notes = GlobalKey(spot: "notes", act: .open, trigger: .key(try XCTUnwrap(Shortcut(text: "ctrl+option+n"))))
-        try "#!/bin/sh\n".writeScript(to: folder.spotFile("notes"))
-        try "#!/bin/sh\n".writeScript(to: folder.spotFile("hidden"), toml: "offers = ['card']")
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("notes"), toml: "[actions.left]\ntitle = 'Left'")
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("hidden"), toml: "stay = 'yes'")
 
         XCTAssertEqual(config.keys, [notes])
         XCTAssertEqual(config.faults, ["config.toml: the key of mail takes open = true, or no open line."])
@@ -116,10 +116,10 @@ final class GlobalKeyTests: XCTestCase {
 
     func testAFloatKeyStaysForEachSpotThatOffersAFloat() throws {
         let folder = try temporaryFolder()
-        try "#!/bin/sh\n".writeScript(to: folder.spotFile("shelf"), toml: "places = ['panel', 'window']")
-        try "#!/bin/sh\n".writeScript(to: folder.spotFile("notes"))
-        try "#!/bin/sh\necho text=cups\n".writeScript(to: folder.spotFile("cups"), toml: "places = ['panel', 'window']\n[on]\nevery = 60")
-        try "#!/bin/sh\n".writeScript(to: folder.spotFile("sheet"), toml: "places = ['window']")
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("shelf"), toml: "places = ['card']")
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("notes"), toml: "[actions.left]\ntitle = 'Left'")
+        try "#!/bin/sh\necho text=cups\n".writeScript(to: folder.spotFile("cups"), toml: "places = ['card']\n[on]\nevery = 60")
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("sheet"), toml: "places = []")
         let shortcut = try XCTUnwrap(Shortcut(text: "ctrl+up"))
         let shelf = GlobalKey(spot: "shelf", act: .float, trigger: .key(shortcut))
         let cups = GlobalKey(spot: "cups", act: .float, trigger: .key(shortcut))

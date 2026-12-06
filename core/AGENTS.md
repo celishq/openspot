@@ -1,12 +1,15 @@
 # spots, store and examples — conventions
 
 These rules hold for the core spots in `core/`, the spots of the built-in store in `store/` and the spots in `examples/`. A spot follows the contract in
-[PROTOCOL.md](../PROTOCOL.md), not the rules of the app's code in [AGENTS.md](../AGENTS.md).
+[SPOTS.md](../SPOTS.md), not the rules of the app's code in [AGENTS.md](../AGENTS.md).
 
 ## Rules
 
 - A spot folder describes each of its spots in its `spot.toml`, as [spot.toml](../docs/reference/spot-toml.md) shows.
   A script holds no header.
+- A spot's `detail` reads like a subtitle of an Apple app: 30 characters or fewer, sentence case, no full stop, and
+  what the person gets rather than how it works. A spot you act with starts with a verb, such as `Keep your Mac awake`,
+  and a spot you watch names what it shows, such as `Your events and reminders`. Say "your" for what is the person's.
 - A spot may hold comments.
 - A spot keeps its state in `OPENSPOT_DATA`. A folder from `mktemp` that the spot removes is not state.
 - A core or store spot does no work all day: it reads on an event, never on a clock. An example may poll, and its readme
@@ -32,7 +35,7 @@ edits = "spots"
 | Word                    | Where       | Does                                                                                           |
 | ----------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
 | `edits`                 | `spot.toml` | `edits = "spots"`: its sheet is also the Edit sheet of each spot. |
-| `starts`                | `spot.toml` | `starts = "first-launch"`: its sheet opens in place of the panel when Openspot first starts.    |
+| `starts`                | `spot.toml` | `starts = "first-launch"`: its sheet opens in place of the panel when Openspot first starts. `starts = "access"`: its sheet opens when a spot needs a permission of macOS, and draws the grant that `openspot access grant` prints. |
 | `offers`                | an action   | `offers = ["attachments"]` is open to every spot; [spot.toml](../docs/reference/spot-toml.md) says what it does. `offers = ["actions"]`: the action shows in the ⌘K menu of every card, under the spot's name, and a press calls its handler with the card's id as `item`. Origins after a space, such as `["actions mine, core"]`, fit only the cards of the person's spots (`mine`), of the spots that come with Openspot (`core`), or of the app (`builtin`), and `off-panel` fits only a spot that is off the panel, such as one that search finds. An action `<offered id>.<name>`, such as `[actions."icon.draw"]`, shows in its submenu. |
 | `when`                  | an action   | In a JavaScript spot, the name of a function that gets the card's spot id and its origin, and returns whether the offered action shows. The ⌘K menu waits 2 ms for it. |
 | `shortcut`              | an action   | The standard key of an offered action, as a button's `shortcut`.                               |

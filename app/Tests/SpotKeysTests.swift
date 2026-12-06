@@ -10,7 +10,7 @@ final class SpotKeysTests: XCTestCase {
     }
 
     private func manifest(_ toml: String) throws -> Manifest {
-        try Manifest(text: toml, folder: "/spots").script("cups.sh")
+        try Manifest.test(toml, main: "cups.sh")
     }
 
     func testASpotWhosePlacesLeaveOutThePanelHasNoCardOnThePanelAndStaysInTheScan() throws {
@@ -21,7 +21,7 @@ final class SpotKeysTests: XCTestCase {
     }
 
     func testASpotWithNoPlacesStartsOnThePanel() throws {
-        let search = try spot("places = ['panel', 'search']\n[on]\n\"panel.open\" = true")
+        let search = try spot("places = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true")
         let plain = try spot("")
         let clock = try spot("[on]\nevery = 60")
 
@@ -56,7 +56,7 @@ final class SpotKeysTests: XCTestCase {
         let folder = try temporaryFolder().appendingPathComponent("icon.spot")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let reset = "title = 'Reset Icon'\noffers = ['actions']"
-        let toml = "title = 'Icon'\n[actions.reset]\n\(reset)\nwhen = 'hasIcon'\n[scripts.shell.actions.reset]\n\(reset)\nwhen = 'hasIcon'\n[scripts.wrong.actions.reset]\n\(reset)\nwhen = 'has icon()'\n"
+        let toml = "main = 'icon.js'\ntitle = 'Icon'\n[actions.reset]\n\(reset)\nwhen = 'hasIcon'\n[scripts.shell.actions.reset]\n\(reset)\nwhen = 'hasIcon'\n[scripts.wrong.actions.reset]\n\(reset)\nwhen = 'has icon()'\n"
         try toml.write(to: folder.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
         let js = folder.appendingPathComponent("icon.js")
         try "export default { hasIcon() { return true } }\n".write(to: js, atomically: true, encoding: .utf8)
@@ -80,7 +80,6 @@ final class SpotKeysTests: XCTestCase {
 
     func testActionsIsAPlaceOfAnActionOfTheAppOnly() throws {
         let cases = [
-            ("offers = ['actions']", "unknown key in its spot.toml: offers"),
             ("[actions.go]\ntitle = 'Go'\noffers = ['card']", "offers = [\"actions\"]"),
             ("[actions.go]\ntitle = 'Go'\noffers = ['actions planets']", "mine, core, builtin or off-panel"),
             ("[actions.go]\ntitle = 'Go'\noffers = ['actions']\n[actions.'go.far']\ntitle = 'Far'\noffers = ['actions']", "submenu of go")
@@ -88,6 +87,7 @@ final class SpotKeysTests: XCTestCase {
         XCTAssertThrowsError(try spot("[actions.go]\ntitle = 'Go'\noffers = ['actions']")) { error in
             XCTAssertEqual((error as? SpotError)?.reason, "Script has offers = [\"actions\"] in [actions.go]. A spot offers only offers = [\"attachments\"]")
         }
+        XCTAssertEqual(try spot("offers = ['actions']", isApp: true).unknownKeys, ["offers"])
         for (toml, hint) in cases {
             XCTAssertThrowsError(try spot(toml, isApp: true), toml) { error in
                 XCTAssertTrue((error as? SpotError)?.reason.contains(hint) == true, "\(toml): \(error)")
@@ -96,7 +96,7 @@ final class SpotKeysTests: XCTestCase {
     }
 
     func testASpotThatOffersSearchWithNoReadingEventReadsAtEachOpenOfItsSheet() throws {
-        for toml in ["places = ['panel', 'search']", "places = ['panel', 'search']\n[on]\n\"clipboard.change\" = true"] {
+        for toml in ["places = ['card', 'search']", "places = ['card', 'search']\n[on]\n\"openspot.clipboard.change\" = true"] {
             let spot = try spot(toml)
 
             XCTAssertEqual(spot.showsInSheet, true, toml)
@@ -105,7 +105,7 @@ final class SpotKeysTests: XCTestCase {
     }
 
     func testASearchThatListsShowsItsListInASheetOnlyWithNoPanelOpenAndNoEvery() throws {
-        for toml in ["places = ['panel', 'search']\n[on]\n\"panel.open\" = true", "places = ['panel', 'search']\n[on]\nevery = 60"] {
+        for toml in ["places = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "places = ['card', 'search']\n[on]\nevery = 60"] {
             let spot = try spot(toml)
 
             XCTAssertFalse(spot.showsOfferedItems, toml)
@@ -157,17 +157,12 @@ final class SpotKeysTests: XCTestCase {
         XCTAssertEqual(throughLink?.viewDates, [:])
     }
 
-    func testTheOldViewKeyKeepsTheSpotFromLoading() {
-        XCTAssertThrowsError(try spot("view = 'cups.swift'"))
-    }
-
-    func testAnAnswersPatternIsTheWholeEvent() throws {
-        let manifest = try manifest(#"[on]\#nsearch = '^\s*([0-9,.]|(?i:today|now)\b)'"#)
+    func testASearchIsOnWithTrue() throws {
+        let manifest = try manifest("[on]\nsearch = true")
 
         let spot = try XCTUnwrap(try SpotFile(script: URL(fileURLWithPath: "/spots/calc.sh"), manifest: manifest, id: "calc").spots.first)
 
-        XCTAssertEqual(spot.triggers.search?.text, #"^\s*([0-9,.]|(?i:today|now)\b)"#)
-        XCTAssertEqual(["1,5", "Today", "notes"].map { spot.triggers.search?.matches($0) }, [true, true, false])
+        XCTAssertTrue(spot.triggers.search)
     }
 
     func testAPictureOnTheWebKeepsItsURL() throws {
@@ -202,7 +197,7 @@ final class SpotKeysTests: XCTestCase {
     func testAFrameCopiesNoHeader() throws {
         let spot = Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/spots/a.sh"), triggers: .sheet, keywords: ["one", "two"])
 
-        let framed = spot.taking(Frame(text: "frame=\ntitle=Open\ntext=x\ntitle=X\n"))
+        let framed = spot.taking(Frame(text: "frame=\ntitle=Open\n\ntext=x\nvalue=X\n"))
 
         XCTAssertTrue(framed.header === spot.header)
         XCTAssertLessThan(MemoryLayout<Spot>.size, MemoryLayout<SpotFacts>.size / 2)

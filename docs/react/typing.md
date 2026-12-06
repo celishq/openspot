@@ -1,7 +1,7 @@
 # Answer as people type
 
-You'll build Hex. Type `0xff` in the panel's search, and a row shows 255 as you type. Type `/hex 255`, press Return,
-and a message says 255 is 0xff.
+You'll build Hex. Type `0xff` in the panel's search, and an item shows 255 as you type. Type `/hex 255` and press
+Return, and a notification says 255 is 0xff.
 
 ## Make the spot
 
@@ -13,7 +13,7 @@ title = "Hex"
 icon = "number"
 
 [on]
-search = "^0x[0-9a-fA-F]+$"
+search = true
 command = ["hex"]
 ```
 
@@ -21,72 +21,60 @@ command = ["hex"]
 
 ```sh
 #!/bin/sh
-text=$(sed -n 's/^input.text=//p')
 case "$1" in
-  search) printf 'item=%s\ntitle=%d\ndetail=%s in decimal\n' "$text" "$text" "$text" ;;
+  search)
+    query=$(sed -n 's/^input.openspot.query=//p')
+    case "$query" in
+      0x[0-9a-fA-F]*) printf 'item=%s\ntitle=%d\ndetail=%s in decimal\n' "$query" "$query" "$query" ;;
+    esac
+    ;;
   command)
+    text=$(sed -n 's/^input.openspot.text=//p')
     case "$text" in
-      '' | *[!0-9]*) openspot toast "Type a number after /hex, such as /hex 255." ;;
-      *) openspot toast "$text is $(printf '0x%x' "$text")" ;;
+      '' | *[!0-9]*) openspot notify "Type a number after /hex, such as /hex 255." ;;
+      *) openspot notify "$text is $(printf '0x%x' "$text")" ;;
     esac
     ;;
 esac
 ```
+![Hex's item, 255, with 0xff in decimal under it.](../images/hex-search.png)
 
-Press `⌃Space` and type `0xff`. A row, 255, shows at the top of the search, with 0xff in decimal under it.
+Press `⌃Space` and type `0xff`. An item, 255, shows at the top of the search, with 0xff in decimal under it.
 
 ## How it works
 
-`search` is a regular expression. Each time the text in the panel's search matches it, Openspot runs `hex.sh search`
-and sends the text on stdin:
+`search = true` runs `hex.sh search`, a read, with the text as `input.openspot.query`. Your spot decides whether the
+query is for it, and prints items, which join the search, or nothing. People choose in your spot's Settings whether
+they show. [Run an action by name](../act/actions.md) says when such
+a spot gets a sheet.
 
-```ini
-input.text=0xff
-```
+## How often it runs
 
-The rows your script prints join the search's own. A newer keystroke stops the older run, so a slow answer never
-shows late. A search run only shows, so it can't change the Mac.
+| Your spot                     | Openspot asks                                                                      |
+| ----------------------------- | ---------------------------------------------------------------------------------- |
+| a JavaScript file             | At each key, inside the app.                                                       |
+| a program with `stay = true`  | At each key, over the link to the running program.                                 |
+| any other program             | Once typing pauses, about 100 ms by default, with only the latest query. It ends the earlier run first. |
 
-Hex has no sheet of its own. A spot with a `search` pattern, or with an action that has a title, gets a sheet only
-when `[on]` also names an event or `every`.
+So such a spot works best in [JavaScript](../further/javascript.md) or as one that [stays](../further/staying.md). At
+each key, it can read a small file of [its cache](../remember/cache.md) instead of a slow source.
 
-`command` gives your spot a slash command. People type `/hex`, and the search offers it as a row. Return runs
-`hex.sh command` with the word and the rest of the line:
+## A slash command
 
-```ini
-input.name=hex
-input.text=255
-```
+`command = ["hex"]` offers `/hex` in the search. Return runs `hex.sh command`, an act, with the word as
+`input.openspot.name` and the rest of the line, maybe empty, as `input.openspot.text`. The name stays `hex` when a
+person renames the command. A command word starts with a letter, and holds only letters, digits, `-` and `_`.
 
-`text` can be empty, so check it. People can rename the word in their config, and `name` is still `hex`.
+The run's first block decides what follows. `form=` asks with a [form](../act/forms.md#ask-from-an-item), `frame=` opens
+your sheet on it, and `error=` is a failure. When the run prints nothing, the panel closes as the run ends.
 
-If the run's first block has `type=form`, Openspot asks with a [form](../act/forms.md#ask-from-a-row). If it prints
-anything else, your sheet opens and shows it. If it prints nothing, the panel closes when the run ends.
+While people type the command, the items of the spot's `search` show above its item, and Return on one presses it.
 
-A command word starts with a letter, and holds only letters, digits, `-` and `_`.
+## Put your items in the search
 
-While people type a command whose `search` pattern also matches the text, such as `/hex`, the rows of your `search`
-show above the command's row. Return on such a row presses it, so a row can show what the command will do, and do it.
-
-## Put your rows in the search
-
-`places = ["panel", "search"]` at the top of `spot.toml` adds the rows of your `show` to the panel's search. With it, Ports from
-[your first spot](../first-spot.md) finds `:3000` when you type `node`, with no regular expression and no `search`
-script.
-
-A match in a row's title shows above a match in its subtitle or keywords. Among matches of the same kind, the rows
-of a spot higher in the person's [search order](../../MANUAL.md#order-the-search) show first.
-
-Your answers show first. `answers = "last"` at the top of `spot.toml` puts them under the others.
-
-## The keys
-
-| Key       | Table   | Is                                                                       |
-| --------- | ------- | ------------------------------------------------------------------------ |
-| `search`  | `[on]`  | A regular expression of the texts you answer.                            |
-| `places`  | the top | `["panel", "search"]` to add your rows to the search.                     |
-| `command` | `[on]`  | The words of your slash commands, such as `["hex"]`.                     |
-| `answers` | the top | `"last"` to show your answers under the others.                          |
+`places = ["card", "search"]` adds the items of your `show` to the panel's search. Openspot indexes them, so it runs
+nothing at each key. A match in an item's title shows above a match in its subtitle or keywords. Among matches of the
+same kind, the items of a spot higher in the [search order](../use/the-panel.md#order-the-search) show first.
 
 ## Next
 

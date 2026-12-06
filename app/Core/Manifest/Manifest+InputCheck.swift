@@ -43,7 +43,7 @@ extension Manifest {
         private static let values = Thing.Kind.allCases.map(\.rawValue)
 
         private static func names(of parameter: Parameter) -> [String] {
-            parameter.type.kind == .attachment ? values : [parameter.name]
+            parameter.type.kind == .attachment ? values.map { "\(parameter.name).\($0)" } : [parameter.name]
         }
 
         func refuse(unknown names: [String]) throws {
@@ -55,7 +55,7 @@ extension Manifest {
             if !keepingUndeclared { try refuse(unknown: given.map(\.key)) }
             var checked: [TextBlock.Field] = []
             for parameter in parameters where parameter.type.kind == .attachment {
-                let values = given.filter { Self.values.contains($0.key) && !$0.value.isEmpty }
+                let values = given.filter { Self.names(of: parameter).contains($0.key) && !$0.value.isEmpty }
                 if values.isEmpty, parameter.isRequired { throw SpotError.fault("\(owner) needs \(parameter.name), which is \(parameter.type.article).") }
                 checked += values
             }

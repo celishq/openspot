@@ -1,46 +1,79 @@
 frame=
-class=gap-part
+class=gap-inner
 
-switch=heating
+field=heating
+type=bool
 title=Heating
 value=true
 
 text=room
-title=Room
-detail=21°
+value=Room
+
+text=temperature
+class=font-detail text-secondary
+value=21°
 
 field=target
-type=slider
+type=number
+variant=slider
 title=Target
 value=40
 
-choice=colors
-type=swatches
+field=colors
+type=choice
+variant=swatches
+value=red
+
+option=sand
+parent=colors
 color=#e8c07d
+
+option=snow
+parent=colors
 color=#e8edf7
+
+option=red
+parent=colors
 color=#d4524a
+
+option=green
+parent=colors
 color=#6fbf6a
-value=#d4524a
 
 box=levels
-class=grid grid-cols-4 gap-part
+class=grid grid-cols-4 gap-inner
 
-choice=low
+field=low
+type=choice
 parent=levels
 title=Low
-type=swatches
+variant=swatches
+value=low
+
+option=low
+parent=low
 color=#5fe0d2
 
-choice=mid
+field=mid
+type=choice
 parent=levels
 title=Mid
-type=swatches
+variant=swatches
+value=mid
+
+option=mid
+parent=mid
 color=#5a64e6
 
-choice=high
+field=high
+type=choice
 parent=levels
 title=High
-type=swatches
+variant=swatches
+value=high
+
+option=high
+parent=high
 color=#d632d8
 
 button=reset

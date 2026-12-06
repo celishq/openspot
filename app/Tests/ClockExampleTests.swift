@@ -28,7 +28,7 @@ final class ClockExampleTests: RepoSpotsCase {
         }
 
         XCTAssertTrue(clock.offers(.menuBar))
-        XCTAssertEqual(answer, "frame=\nclass=gap-part\n\ntext=time\nclass=bar:flex\ntitle=22:15\ndetail=Tokyo\n")
-        XCTAssertEqual(tick, "frame=\nclass=gap-part\n\ntext=time\nclass=bar:flex\ntitle=22:15\ndetail=Tokyo\n")
+        XCTAssertEqual(answer, "frame=\nclass=gap-inner\n\ntext=time\nclass=menubar:flex\nvalue=22:15\n\ntext=time-detail\nclass=font-detail text-secondary\nvalue=Tokyo\n\n")
+        XCTAssertEqual(tick, "frame=\nclass=gap-inner\n\ntext=time\nclass=menubar:flex\nvalue=22:15\n\ntext=time-detail\nclass=font-detail text-secondary\nvalue=Tokyo\n")
     }
 }

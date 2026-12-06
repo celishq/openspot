@@ -3,7 +3,8 @@ title=Remind me of “The case for slow reading”
 detail=Opens the link again at the time you pick
 icon=https://example.com/favicon.ico
 
-items=list
+box=list
+role=list
 class=grid grid-cols-3
 
 item=later

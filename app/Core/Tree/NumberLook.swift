@@ -6,11 +6,14 @@ public enum NumberLook: Equatable, Sendable {
     case bar
     case list
 
-    init?(type: String) {
-        switch type {
+    static let series = "series"
+
+    init?(variant: String) {
+        switch variant {
         case "ring": self = .ring
         case "bar": self = .bar
         case "list": self = .list
+        case Self.series: self = .stat
         default: return nil
         }
     }

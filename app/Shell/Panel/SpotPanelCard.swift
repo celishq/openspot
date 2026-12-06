@@ -5,14 +5,13 @@ struct SpotPanelCard: View, @MainActor Equatable {
     let entry: SpotsModel.Entry
     let size: SpotSize
     let index: Int
-    let isHeld: Bool
     let takesDrag: Bool
     let isDropTarget: Bool
     let model: SpotsModel
     @GestureState private var isPressed = false
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.entry == rhs.entry && lhs.size == rhs.size && lhs.index == rhs.index && lhs.isHeld == rhs.isHeld
+        lhs.entry == rhs.entry && lhs.size == rhs.size && lhs.index == rhs.index
             && lhs.takesDrag == rhs.takesDrag && lhs.isDropTarget == rhs.isDropTarget
             && lhs.model === rhs.model
     }
@@ -22,7 +21,7 @@ struct SpotPanelCard: View, @MainActor Equatable {
             entry: entry,
             size: size,
             index: index,
-            isPressed: isPressed && !isHeld,
+            isPressed: isPressed,
             takesDrag: takesDrag,
             isDropTarget: isDropTarget,
             model: model

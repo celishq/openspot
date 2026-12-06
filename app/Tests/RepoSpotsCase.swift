@@ -113,7 +113,7 @@ class RepoSpotsCase: XCTestCase {
           'setting get') cat "\(folder.path)/setting-$3" 2>/dev/null ;;
           'setting set') if [ $# -ge 4 ]; then printf '%s' "$4" > "\(folder.path)/setting-$3"; else rm -f "\(folder.path)/setting-$3"; fi ;;
           'folder pick') cat '\(folder.path)/picked' 2>/dev/null ;;
-          'toast '*) shift; printf '%s\\n' "$*" >> '\(folder.path)/toasts' ;;
+          'notify '*) shift; printf '%s\\n' "$*" >> '\(folder.path)/toasts' ;;
           'select '*) printf '%s\\n' "$2" >> '\(folder.path)/selected' ;;
           'route '*) printf '%s\\n' "$*" >> '\(folder.path)/routes' ;;
           'spot open') printf '%s\\n' "$3" >> '\(folder.path)/opened-spots' ;;
@@ -188,7 +188,7 @@ class RepoSpotsCase: XCTestCase {
 
     @MainActor
     static func answer(of spot: Spot, _ handler: String, input: String) async throws -> Frame {
-        Frame(text: try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: spot, handler, input: input, limit: 30))
+        Frame(known: try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: spot, handler, input: input, limit: 30))
     }
 
     func action(_ id: String, of spot: Spot) async throws -> CommandAction {
@@ -220,7 +220,7 @@ class RepoSpotsCase: XCTestCase {
         """#
         let script = """
         #!/bin/sh
-        if [ "$1" = clipboard ] || [ "$1" = toast ]; then
+        if [ "$1" = clipboard ] || [ "$1" = notify ]; then
           \(Self.fakeOpenspot(in: folder))
           exit 0
         fi
@@ -249,7 +249,7 @@ class RepoSpotsCase: XCTestCase {
         var panel = try XCTUnwrap(SheetParts(output: last))
         for step in steps {
             if let value = step.value { panel.set(value, of: step.handler) }
-            last = Frame(text: try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: spot, step.handler, input: Message(step.handler, inputs: panel.inputs).text, limit: 30))
+            last = Frame(known: try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: spot, step.handler, input: Message(step.handler, inputs: panel.inputs).text, limit: 30))
             panel.take(last, answering: panel.generation)
         }
         return last

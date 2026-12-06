@@ -38,7 +38,7 @@ final class DrawProcessTests: XCTestCase {
         FileManager.default.createFile(atPath: said.path, contents: nil)
         let log = try FileHandle(forWritingTo: said)
         let host = Host(output: try FileHandle(forWritingTo: file)) { log.write(Data(($0.joined(separator: " ") + "\n").utf8)) }
-        let draw = Draw(boards: boards, home: data, host: host, ends: ends)
+        let draw = Draw(boards: boards, host: host, ends: ends)
         draw.take(.ask(id: 0, arguments: ["windowless"], input: [:]))
         return draw
     }
@@ -58,26 +58,26 @@ final class DrawProcessTests: XCTestCase {
     func testASecondDrawChangesNoBoardWhileTheFirstHoldsThem() throws {
         let file = try board("flows")
         let first = try draw("first")
-        first.take(.ask(id: 1, arguments: ["press"], input: ["input.item": "0:flows"]))
+        first.take(.ask(id: 1, arguments: ["press"], input: ["input.openspot.item": "0:flows"]))
         XCTAssertNotNil(first.desk?.studio)
         let second = try draw("second")
 
-        second.take(.ask(id: 1, arguments: ["press"], input: ["input.item": "0:flows"]))
+        second.take(.ask(id: 1, arguments: ["press"], input: ["input.openspot.item": "0:flows"]))
         second.take(.ask(id: 2, arguments: ["0:new"], input: [:]))
-        second.take(.ask(id: 3, arguments: ["press"], input: ["input.item": "0:new"]))
-        second.take(.ask(id: 4, arguments: ["delete"], input: ["input.item": "0:flows"]))
+        second.take(.ask(id: 3, arguments: ["press"], input: ["input.openspot.item": "0:new"]))
+        second.take(.ask(id: 4, arguments: ["delete"], input: ["input.openspot.item": "0:flows"]))
 
         XCTAssertNil(second.desk)
         XCTAssertEqual(files, ["flows.json"])
         XCTAssertEqual(try Board.title(at: file), "Flows")
         XCTAssertEqual(Array(try frames(of: "second").dropFirst()), (1...4).map { "end=\($0)\n" })
-        XCTAssertEqual(try said(by: "second"), Array(repeating: "toast \(Draw.busy)", count: 4))
+        XCTAssertEqual(try said(by: "second"), Array(repeating: "notify \(Draw.busy)", count: 4))
     }
 
     func testARenameFromASecondDrawIsRefusedWithAToastAndTheBoardKeepsItsTitle() throws {
         let file = try board("flows")
         let first = try draw("first")
-        first.take(.ask(id: 1, arguments: ["press"], input: ["input.item": "0:flows"]))
+        first.take(.ask(id: 1, arguments: ["press"], input: ["input.openspot.item": "0:flows"]))
         let second = try draw("second")
 
         second.take(.ask(id: 1, arguments: ["rename", "0:flows"], input: ["input.name": "Other"]))
@@ -85,7 +85,7 @@ final class DrawProcessTests: XCTestCase {
         first.desk?.finish()
 
         XCTAssertEqual(try frames(of: "second").last, "end=1\n")
-        XCTAssertEqual(try said(by: "second"), ["toast \(Draw.busy)"])
+        XCTAssertEqual(try said(by: "second"), ["notify \(Draw.busy)"])
         XCTAssertEqual(try Board.load(from: file).title, "Flows")
         XCTAssertEqual(try Board.load(from: file).figures.count, 1)
     }
@@ -93,22 +93,22 @@ final class DrawProcessTests: XCTestCase {
     func testASecondDrawStillListsTheBoardsAndAsksForANewName() throws {
         _ = try board("flows")
         let first = try draw("first")
-        first.take(.ask(id: 1, arguments: ["press"], input: ["input.item": "0:flows"]))
+        first.take(.ask(id: 1, arguments: ["press"], input: ["input.openspot.item": "0:flows"]))
         let second = try draw("second")
 
         second.take(.ask(id: 1, arguments: ["show"], input: [:]))
         second.take(.ask(id: 2, arguments: ["rename", "0:flows"], input: [:]))
 
         let frames = try frames(of: "second")
-        XCTAssertTrue(frames[1].hasPrefix("frame=\nrecents=false\nend=1\n"))
+        XCTAssertTrue(frames[1].hasPrefix("frame=\nend=1\n"))
         XCTAssertTrue(frames[1].contains("item=0:flows\ntitle=Flows\n"))
-        XCTAssertTrue(frames[2].hasPrefix("frame=\ntype=form\nend=2\ntitle=Rename board\n"))
+        XCTAssertTrue(frames[2].hasPrefix("form=rename\nend=2\ntitle=Rename board\n"))
     }
 
     func testTheBoardsAreFreeWhenTheDrawThatHeldThemEnds() throws {
         let file = try board("flows")
         let first = try draw("first")
-        first.take(.ask(id: 1, arguments: ["press"], input: ["input.item": "0:flows"]))
+        first.take(.ask(id: 1, arguments: ["press"], input: ["input.openspot.item": "0:flows"]))
         let second = try draw("second")
         second.take(.ask(id: 1, arguments: ["rename", "0:flows"], input: ["input.name": "Other"]))
 
@@ -144,7 +144,7 @@ final class DrawProcessTests: XCTestCase {
         let ended = expectation(description: "Draw ends")
         let draw = try draw("first") { ended.fulfill() }
         draw.ready()
-        draw.take(.ask(id: 1, arguments: ["press"], input: ["input.item": "0:flows"]))
+        draw.take(.ask(id: 1, arguments: ["press"], input: ["input.openspot.item": "0:flows"]))
         draw.desk?.studio?.change { $0.add(self.box()) }
         XCTAssertEqual(try Board.load(from: file).figures.count, 0)
 

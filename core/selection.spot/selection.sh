@@ -1,6 +1,6 @@
 #!/bin/sh
 # Puts what you selected in the app in front in the panel's field, where Tab offers it to each spot that takes it: each
-# file selected in Finder as a chip of its own, all of them as one chip past 6, or the text selected in any other app.
+# file selected in Finder as an attachment of its own, all of them as one attachment past 6, or the text selected in any other app.
 # It reads when the panel opens, and adds nothing when nothing is selected.
 case "$1" in
   show)

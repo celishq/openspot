@@ -4,30 +4,44 @@ public struct AccessGrant: Equatable, Sendable {
     public let spot: String?
     public let steps: [MacAccess]
     public private(set) var done: Set<MacAccess> = []
+    public private(set) var whys: [MacAccess: String] = [:]
+    public private(set) var name: String?
+    let opens: String?
+    var inSettings = false
 
-    public init(spot: String?, steps: [MacAccess]) {
+    public init(spot: String?, steps: [MacAccess], opens: String? = nil) {
         self.spot = spot
         self.steps = steps.filter { !$0.needsRestart } + steps.filter(\.needsRestart)
+        self.opens = opens
     }
 
-    init?(kept: [String]) {
-        guard let spot = kept.first else { return nil }
+    init(_ spot: Spot, id: String, steps: [MacAccess], opens: String?) {
+        self.init(spot: id, steps: steps, opens: opens)
+        name = spot.name
+        whys = Dictionary(spot.needs.compactMap { need in need.why.map { (need.access, $0) } }) { first, _ in first }
+    }
+
+    init?(kept: [String], spot found: (String) -> Spot?) {
+        guard let id = kept.first else { return nil }
         let steps = kept.dropFirst().compactMap(MacAccess.init(rawValue:))
         guard !steps.isEmpty else { return nil }
-        self.init(spot: spot.isEmpty ? nil : spot, steps: steps)
+        if let spot = found(id) { self.init(spot, id: id, steps: steps, opens: nil) } else { self.init(spot: id.isEmpty ? nil : id, steps: steps) }
     }
 
     public var step: MacAccess? {
         steps.first { !done.contains($0) }
     }
 
-    public func title(of name: String?) -> String {
-        guard let name else { return "Allow \(MacAccess.names(steps))" }
-        return steps.count == 1 ? "\(name) needs \(MacAccess.names(steps))" : "\(name) needs \(steps.count) accesses"
+    public var question: String {
+        "\(name ?? "Openspot") would like to \(MacAccess.wish(steps))"
     }
 
-    public var line: String {
-        steps.count == 1 ? "Turn it on in System Settings. This moves on by itself." : "Turn each on in System Settings. This moves on by itself."
+    public var allow: String {
+        step?.needsRestart == true ? "Quit & Reopen" : "Allow"
+    }
+
+    public func why(of access: MacAccess) -> String {
+        whys[access] ?? access.purpose
     }
 
     var kept: [String] {
@@ -38,12 +52,14 @@ public struct AccessGrant: Equatable, Sendable {
         done.formUnion(steps.filter { statuses[$0] == .allowed })
     }
 
-    var block: TextBlock {
-        let listed = { (steps: [MacAccess]) in steps.isEmpty ? nil : steps.map(\.rawValue).joined(separator: ",") }
-        let fields: [(String, String?)] = [
-            ("item", "grant"), ("spot", spot), ("steps", listed(steps)), ("step", step?.rawValue),
-            ("done", listed(steps.filter(done.contains))), ("place", step?.place), ("restart", step?.needsRestart == true ? "true" : nil)
-        ]
-        return TextBlock(fields: fields.compactMap { key, value in value.map { TextBlock.Field(key: key, value: $0) } })
+    var text: String {
+        let head: [(String, String?)] = [("item", "grant"), ("spot", spot), ("title", name ?? MacAccess.names(steps)), ("ask", question), ("step", step?.rawValue), ("allow", step == nil ? nil : allow)]
+        let blocks = [head] + steps.map { access -> [(String, String?)] in [
+            ("item", access.rawValue), ("title", access.title), ("icon", access.symbol), ("color", String(format: "#%06x", access.tint)), ("state", done.contains(access) ? "done" : access == step ? "now" : "next"),
+            ("place", access.place), ("how", access.switchLine), ("why", why(of: access))
+        ] }
+        return blocks.map { fields in
+            TextBlock(fields: fields.compactMap { key, value in value.map { TextBlock.Field(key: key, value: $0) } }).text
+        }.joined(separator: "\n")
     }
 }

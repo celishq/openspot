@@ -1,10 +1,24 @@
 main = "emoji.sh"
 title = "Emojis & Symbols"
 icon = "face.smiling"
-detail = "Copy an emoji or a symbol"
+detail = "Find emoji and symbols"
 size = "small"
-uses = ["clipboard"]
-places = ["panel", "search"]
+places = ["card", "search"]
+
+[uses]
+clipboard = "Copies an emoji."
 
 [actions.paste]
-uses = ["paste"]
+uses = { paste = "Types the emoji into your app." }
+
+[actions.tone-none]
+
+[actions.tone-light]
+
+[actions.tone-medium-light]
+
+[actions.tone-medium]
+
+[actions.tone-medium-dark]
+
+[actions.tone-dark]

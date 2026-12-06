@@ -661,7 +661,7 @@ final class SpotMotionProbe: NSObject {
         let steps = [{ post(.leftMouseDown, 0) }] + (1...20).map { step in { post(.leftMouseDragged, CGFloat(step) / 20) } } + rest + [{ post(.leftMouseUp, 1) }]
         var log: [String] = []
         func note() {
-            log.append("drag \(model.drag.map { "\($0.id) at \($0.cell.row) \($0.cell.column)" } ?? "none") landing \(model.landing ?? "none") lift \(model.lift.offset)")
+            log.append("drag \(model.drag.map { "\($0.id) at \($0.cell.row) \($0.cell.column)" } ?? "none") landing \(model.landing ?? "none") lift \(model.lift.origin)")
         }
         func run(_ left: ArraySlice<() -> Void>) {
             guard let next = left.first else {

@@ -231,7 +231,7 @@ final class StatsLogTests: SpotRunsCase {
         let count = try XCTUnwrap(runs.usage.counts["script"])
         XCTAssertEqual(count.acts, 1)
         XCTAssertNotNil(count.last)
-        XCTAssertEqual(count.reads, ["sheet.open": 1])
+        XCTAssertEqual(count.reads, ["openspot.sheet.open": 1])
         XCTAssertEqual(count.answers.total, 1)
     }
 
@@ -366,7 +366,7 @@ final class StatsLogTests: SpotRunsCase {
         failures.exit=1
         failed=\(ISO8601DateFormatter().string(from: day))
         fault=Alpha failed.\\nIt stopped.
-        tone=bad
+        color=bad
 
         use=1
         time=\(ISO8601DateFormatter().string(from: day.addingTimeInterval(60)))

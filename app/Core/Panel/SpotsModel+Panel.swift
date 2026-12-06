@@ -4,11 +4,7 @@ extension SpotsModel {
     public func press(_ key: GlobalKey) {
         asOnePress {
             use(key.spot)
-            if confirming == key, runConfirmed() { return }
-            if confirmWords(of: key) != nil, showCard(key.spot) {
-                confirming = key
-                return
-            }
+            if let words = confirmWords(of: key) { return delay(words, of: key.spot) { [weak self] in self?.run(key) } }
             run(key)
         }
     }
@@ -18,16 +14,21 @@ extension SpotsModel {
         return sheets[key.spot]?.spot.commands.first { $0.id == command }?.confirm
     }
 
-    var waitingWords: String? {
-        guard openSheetID == nil, let key = confirming, let entry = selectedEntry, entry.id == key.spot || confirmKey(of: entry) == key else { return nil }
-        return confirmWords(of: key)
+    func showDryRun(of id: String) {
+        guard let sheet = sheets[id], !sheet.isFloating else { return }
+        closeMenu()
+        if !isShown { showWindow() }
+        if openSheetID != id { pushFirst(id, moving: isShown, isDryRun: true) }
     }
 
-    func runConfirmed() -> Bool {
-        guard waitingWords != nil, let key = confirming else { return false }
-        confirming = nil
-        hidePanel(after: .close)
-        run(key)
+    var dryRunWords: String? {
+        guard let id = openSheetID else { return nil }
+        return sheets[id]?.dryRun?.title
+    }
+
+    func runOpenDryRun() -> Bool {
+        guard let id = openSheetID, let sheet = sheets[id], sheet.dryRun != nil else { return false }
+        sheet.runDryRun()
         return true
     }
 
@@ -111,7 +112,7 @@ extension SpotsModel {
     }
 
     private func runShown(_ entry: Entry) {
-        if openWaiting(entry.spot.id) { return }
+        if openWaiting(entry) { return }
         if content == .slash, entry.role == .command { return launch(entry, with: slash?.text ?? "") }
         run(seen: entry)
     }
@@ -129,7 +130,7 @@ extension SpotsModel {
 
     public func press(_ id: String) {
         asOnePress {
-            guard let entry = entry(id), !openWaiting(entry.spot.id) else { return }
+            guard let entry = entry(id), !openWaiting(entry) else { return }
             use(id)
             if let sheet = sheets[id], sheet.awaitsAnswer {
                 sheet.afterAnswer { [weak self] in self?.press(id) }
@@ -137,6 +138,10 @@ extension SpotsModel {
             }
             guard entry.kind.opensSheet else {
                 run(entry)
+                return
+            }
+            guard !entry.spot.opensToKeys else {
+                openSettings(at: .spotOf(id))
                 return
             }
             presentSheet(of: id) { showWindow() }
@@ -195,10 +200,9 @@ extension SpotsModel {
     private func runSole(_ command: String, of entry: Entry) {
         let key = assignedKeys.first { $0.spot == entry.id && $0.act == .command(command) }
             ?? GlobalKey(spot: entry.id, act: .command(command), trigger: .shake)
-        if confirmWords(of: key) != nil {
-            guard isShown else { return press(key) }
-            if confirming != key || !runConfirmed() { confirming = key }
-            return
+        if let words = confirmWords(of: key) {
+            hidePanel(after: .close)
+            return delay(words, of: entry.id) { [weak self] in self?.run(key) }
         }
         hidePanel(after: entry.spot.commands.first { $0.id == command }.map(CommandAction.command)?.after ?? .close)
         run(key)

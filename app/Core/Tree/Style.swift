@@ -59,11 +59,11 @@ public struct Style: Equatable, Sendable {
     }
 
     public enum Corner: Equatable, Sendable {
-        case card, inner, full, none
+        case card, inner, tile, full, none
     }
 
     public enum Variant: String, CaseIterable, Hashable, Sendable {
-        case sheet, card, bar, float, window, toast, details, peek
+        case sheet, card, menubar, notification, attachments, peek
         case small, wide, square, strip, large
         case hover, pressed, selected, focus
         case dark, light

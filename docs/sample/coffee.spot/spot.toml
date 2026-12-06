@@ -1,5 +1,6 @@
+main = "coffee.sh"
 title = "Coffee"
 icon = "cup.and.saucer.fill"
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true

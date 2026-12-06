@@ -45,7 +45,6 @@ public struct ActionMenu: Equatable, Sendable {
     private let found: SearchList<Row>
     public private(set) var query = ""
     public private(set) var selected = 0
-    public private(set) var confirming: String?
     public var holdsOption = false
     private var searches = true
     static let alwaysFirst = "Always first"
@@ -55,11 +54,11 @@ public struct ActionMenu: Equatable, Sendable {
         var rows: [Row] = []
         let keyTitle = item.flatMap { $0.records ? ($0.shortcut == Trigger.unset ? Self.setTitle : Self.changeTitle) : nil }
         if showsOpen, let title = item?.openTitle ?? keyTitle ?? spot.openTitle(hasItem: item != nil) {
-            rows.append(Row(title: title, keyLabel: "⏎", action: nil))
+            rows.append(Row(title: title, keyLabel: "⏎", action: nil, icon: item == nil && spot.soleCommand.map(locked.contains) == true ? Self.lock : nil))
         }
-        rows += (showsOwn ? spot.frameActions(for: item) : []).map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, icon: locked.contains($0.id) ? Self.lock : item?.icon(ofButton: $0.id)) }
+        rows += (showsOwn ? spot.frameActions(for: item) : []).map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, icon: locked.contains($0.id) ? Self.lock : nil) }
         let named = Set(rows.map(\.title))
-        rows += Self.nested(extras.filter { !named.contains($0.title) }.map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, isQuiet: true) })
+        rows += Self.nested(extras.filter { !named.contains($0.title) }.map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, isQuiet: true, icon: $0.ownID.flatMap { locked.contains($0) ? Self.lock : nil }) })
         let sorted = offered.enumerated().sorted {
             ($0.element.group == nil ? 0 : 1, $0.element.group ?? "", $0.offset) < ($1.element.group == nil ? 0 : 1, $1.element.group ?? "", $1.offset)
         }.map(\.element)
@@ -105,14 +104,12 @@ public struct ActionMenu: Equatable, Sendable {
     public mutating func enterSelected() -> Bool {
         guard submenu == nil, shown.indices.contains(selected), !shown[selected].children.isEmpty else { return false }
         submenu = Submenu(parent: selected, rows: shown[selected].children)
-        confirming = nil
         return true
     }
 
     public mutating func back() -> Bool {
         guard submenu != nil else { return false }
         submenu = nil
-        confirming = nil
         return true
     }
 
@@ -121,14 +118,12 @@ public struct ActionMenu: Equatable, Sendable {
         if submenu?.parent == index { return }
         selected = index
         submenu = nil
-        confirming = nil
         _ = enterSelected()
     }
 
     public mutating func pointSubmenu(at index: Int) {
         guard let rows = submenu?.rows, rows.indices.contains(index), submenu?.selected != index else { return }
         submenu?.selected = index
-        confirming = nil
     }
 
     public var isSearchable: Bool {
@@ -185,7 +180,6 @@ public struct ActionMenu: Equatable, Sendable {
         shown = text.isEmpty ? rows : found.matching(SearchQuery(text: text)).filter { $0.children.isEmpty }
         submenu = nil
         selected = 0
-        confirming = nil
     }
 
     public var hint: String {
@@ -217,7 +211,6 @@ public struct ActionMenu: Equatable, Sendable {
             let reach = toEdge ? shown.count : 1
             selected = min(max(selected + step * reach, 0), max(shown.count - 1, 0))
         }
-        confirming = nil
     }
 
     public mutating func select(_ action: CommandAction) {
@@ -226,15 +219,13 @@ public struct ActionMenu: Equatable, Sendable {
         selected = shown.firstIndex { $0.action == action } ?? selected
     }
 
-    public mutating func press(isRunning: Bool = false) -> Row? {
+    public mutating func press() -> Row? {
         guard let row = selectedRow else { return nil }
         if !row.children.isEmpty {
             _ = enterSelected()
             return nil
         }
-        guard !isRunning, let action = row.action, action.confirm != nil, confirming != action.id else { return row }
-        confirming = action.id
-        return nil
+        return row
     }
 
     public var putsFirst: Bool {
@@ -245,7 +236,6 @@ public struct ActionMenu: Equatable, Sendable {
     public func title(of row: Row, isRunning: Bool = false) -> String {
         if isRunning { return Self.stopTitle(of: row) }
         if putsFirst, row == selectedRow { return "\(row.title) · \(Self.alwaysFirst)" }
-        if let action = row.action, action.id == confirming, let confirm = action.confirm { return confirm }
         return row.title
     }
 

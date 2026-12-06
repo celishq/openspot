@@ -7,7 +7,7 @@ extension SpotRun {
     }
 
     public func show(selecting run: String? = nil, need: ShowNeed = .moment, event: ShowEvent? = nil) {
-        guard !isHeld || route != heldRoute else { return }
+        guard !isHeld || route != heldRoute, dryRun == nil else { return }
         let event = event ?? (need == .change ? .change : showsSheet ? .sheet : .panel)
         let wantsSheetAnswer = event == .sheet && spot.showsInSheet && shownEvent != .sheet
         if let run { selecting = run }
@@ -24,7 +24,10 @@ extension SpotRun {
         let query = list.search == .script && !script.keepsState ? list.query : ""
         let typed = query.isEmpty && event != .sheet ? typed ?? "" : query
         let search = typed.isEmpty ? nil : SearchQuery(text: typed)
-        let message = event.message(after: showsSheet ? panel?.inputs ?? [] : [], search: search)
+        var message = event.message(after: showsSheet ? panel?.inputs ?? [] : [], search: search)
+        if event == .sheet, message.handler == ScriptEntry.show.name, let opened = page.query, !opened.isEmpty {
+            message.inputs.append(.init(key: Self.queryInput, value: opened))
+        }
         let isSent = send(Call(
             message: message,
             key: Self.showKey,
@@ -97,12 +100,19 @@ extension SpotRun {
     func askAnswer() {
         let text = answerQuery
         if let older = running(Self.answerKey) { stop(older) }
+        pauses[Self.answerKey]?.cancel()
+        pauses[Self.answerKey] = nil
         guard !text.isEmpty else {
             answeredQuery = ""
             answerWaiters = []
             takeAnswers([])
             return
         }
+        guard spot.mode == .inline || script.keepsState else { return after(Self.answerPause, key: Self.answerKey) { [weak self] in self?.sendAnswer(text) } }
+        sendAnswer(text)
+    }
+
+    private func sendAnswer(_ text: String) {
         let event = ShowEvent.typed(text, inSheet: false)
         send(Call(
             message: event.message(search: runs.search(of: text)),
@@ -181,9 +191,9 @@ extension SpotRun {
         await takeAnswer(frame, frame: "", to: .show(generation: nil, reports: false, query: ""))
     }
 
-    func take(subject value: Thing?) {
-        guard value != nil || subject != nil else { return }
-        subject = value
+    func take(subject inputs: [TextBlock.Field]?) {
+        guard inputs != nil || subject != nil else { return }
+        subject = inputs
         answered = nil
         shownEvent = nil
         shownFrame = nil

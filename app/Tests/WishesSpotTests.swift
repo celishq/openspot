@@ -51,7 +51,7 @@ final class WishesSpotTests: XCTestCase {
           settings: \(settings),
           currency: "USD",
           cache: { get: (name) => store[name] ?? null, set: (name, value) => { store[name] = value } },
-          toast: async (words) => { calls.push("toast " + words) },
+          notify: async (words) => { calls.push("notify " + words) },
           select: async (id) => { calls.push("select " + id) },
           fetch: async (url) => { calls.push("fetch " + url); const body = pages[url]; return { ok: body !== undefined, status: body === undefined ? 404 : 200, url, text: async () => body ?? "" } },
           folder: { pick: async () => \(String(reflecting: picked)) },
@@ -69,6 +69,9 @@ final class WishesSpotTests: XCTestCase {
         var written = (blocks) => (blocks || []).map((b) => Object.entries(b).flatMap(([k, v]) => v === undefined || v === null ? [] : (Array.isArray(v) ? v : [v]).map((one) => `${k}=${one}`)).join("\\n")).join("\\n\\n") + "\\n"
         var result
         """)
+        let library = try XCTUnwrap(Bundle(for: InlineScript.self).url(forResource: "InlineScript", withExtension: "js"))
+        context.evaluateScript(try String(contentsOf: library, encoding: .utf8))
+        context.evaluateScript("const { words, group, item } = openspot.env(null, {}, [], {}, {}); Object.assign(env, { words, group, item })")
         context.evaluateScript(try String(contentsOf: file, encoding: .utf8).replacingOccurrences(of: "export default", with: "var handlers ="))
         XCTAssertNil(context.exception)
         return context
@@ -96,13 +99,13 @@ final class WishesSpotTests: XCTestCase {
 
         let blocks = try call(context, "show")
 
-        XCTAssertEqual(blocks.compactMap { $0.value("box") == nil ? nil : $0.value("title") }, ["Books", "Plants", "Other"])
+        XCTAssertEqual(blocks.compactMap { $0.value("class") == "font-section" ? $0.value("value") : nil }, ["Books", "Plants", "Other"])
         XCTAssertEqual(blocks.compactMap { $0.value("item") == nil ? nil : $0.value("title") }, ["The Design of Everyday Things", "Fern", "Red scarf", "Your types", "Share list"])
         let fern = try XCTUnwrap(blocks.first { $0.value("title") == "Fern" })
         XCTAssertEqual(fern.value("detail"), "€12 · plants.example · in a pot")
         XCTAssertEqual(fern.value("url"), "https://plants.example/fern")
         let peek = try XCTUnwrap(blocks.first { $0.value("picture") != nil })
-        XCTAssertEqual(peek.value("icon"), "https://shop.example/b.jpg")
+        XCTAssertEqual(peek.value("value"), "https://shop.example/b.jpg")
         XCTAssertEqual(peek.value("class"), "size-32 rounded-inner")
     }
 
@@ -111,7 +114,7 @@ final class WishesSpotTests: XCTestCase {
 
         let blocks = try call(context, "show")
 
-        XCTAssertEqual(blocks.first?.value("hotkeys"), "true")
+        XCTAssertEqual(blocks.first(where: { $0.value("role") == "list" })?.value("hotkeys"), "true")
     }
 
     func testTheListByPriceRangesTheWishesAndPutsTheOnesWithNoPriceLast() throws {
@@ -119,20 +122,20 @@ final class WishesSpotTests: XCTestCase {
 
         let blocks = try call(context, "show")
 
-        XCTAssertEqual(blocks.compactMap { $0.value("box") == nil ? nil : $0.value("title") }, ["Under €25", "Under $25", "No price"])
+        XCTAssertEqual(blocks.compactMap { $0.value("class") == "font-section" ? $0.value("value") : nil }, ["Under €25", "Under $25", "No price"])
     }
 
     func testALinkOpensAFormFilledFromThePageAndSaveKeepsItWithNoTrackingWords() throws {
         let link = "https://shop.example/p/1"
         let context = try context(files: ["Wishes.md": book], pages: [link + "?size=m": #"<meta property="og:title" content="Wool sweater"><meta property="og:image" content="https://shop.example/a.jpg"><meta property="product:price:amount" content="89"><meta property="product:price:currency" content="EUR">"#])
 
-        let form = try call(context, "press", ["route": "add", "link": link + "?utm_source=x&size=m"])
-        try call(context, "press", ["route": "add", "link": link + "?utm_source=x&size=m", "name": "Wool sweater", "price": "89 EUR", "type": hex("Clothes"), "picture": "https://shop.example/a.jpg"])
+        let form = try call(context, "save", ["openspot.route": "add", "link": link + "?utm_source=x&size=m"])
+        try call(context, "save", ["openspot.route": "add", "link": link + "?utm_source=x&size=m", "name": "Wool sweater", "price": "89 EUR", "type": hex("Clothes"), "picture": "https://shop.example/a.jpg"])
 
         XCTAssertEqual(form.first?.value("title"), "New wish")
         XCTAssertEqual(form.first { $0.value("field") == "name" }?.value("value"), "Wool sweater")
         XCTAssertEqual(form.first { $0.value("field") == "price" }?.value("value"), "89 EUR")
-        XCTAssertEqual(form.first { $0.value("choice") == "type" }?.value("value"), hex("Clothes"))
+        XCTAssertEqual(form.first { $0.value("field") == "type" }?.value("value"), hex("Clothes"))
         XCTAssertTrue(value(context, "files['Wishes.md']").contains("## Clothes\n\n- [Wool sweater](https://shop.example/p/1?size=m) — 89 EUR\n  ![](https://shop.example/a.jpg)\n"), value(context, "files['Wishes.md']"))
         XCTAssertTrue(value(context, "calls.join('|')").contains("select w"))
         XCTAssertTrue(value(context, "calls.join('|')").hasSuffix("route back"), value(context, "calls.join('|')"))
@@ -150,7 +153,7 @@ final class WishesSpotTests: XCTestCase {
         let context = try context(pages: pages)
 
         let types = try ["https://shop.example/p/10", "https://shop.example/p/11", "https://books.example/p/3", "https://shop.example/p/4", "https://sens.example/t/", "https://shop.example/p/12"].map { link in
-            try call(context, "wish", ["url": link]).first { $0.value("choice") == "type" }?.value("value")
+            try call(context, "wish", ["url": link]).first { $0.value("field") == "type" }?.value("value")
         }
 
         XCTAssertEqual(types, ["Gadgets", "Other", "Books", "Home", "Books", "Books"].map(hex))
@@ -161,7 +164,7 @@ final class WishesSpotTests: XCTestCase {
 
         let new = try XCTUnwrap(try call(context, "show").first { $0.value("button") == "new" })
         try call(context, "new")
-        let page = try call(context, "show", ["route": "add"])
+        let page = try call(context, "show", ["openspot.route": "add"])
 
         XCTAssertEqual(new.value("shortcut"), "cmd+n")
         XCTAssertEqual(new.value("scope"), "spot")
@@ -169,28 +172,37 @@ final class WishesSpotTests: XCTestCase {
         XCTAssertEqual(page.compactMap { $0.value("field") }, ["link"])
     }
 
-    func testALinkHandedFromAChipOpensTheFormAndSaveClosesTheSheet() throws {
+    func testALinkHandedFromAChipShowsTheFilledFormAndItsActionSavesAndClosesTheSheet() throws {
         let link = "https://shop.example/p/6"
         let context = try context(files: ["Wishes.md": book], pages: [link: "<title>Desk lamp</title>"])
 
-        let first = try call(context, "show", ["url": link, "title": "Desk lamp"])
-        let form = try call(context, "press", ["url": link, "link": link])
-        try call(context, "press", ["url": link, "link": link, "name": "Desk lamp", "type": hex("Home")])
+        let form = try call(context, "show", ["url": link, "openspot.title": "Desk lamp"])
+        try call(context, "save", ["url": link, "link": link, "name": "Desk lamp", "type": hex("Home")])
 
-        XCTAssertEqual(first.first?.value("send"), "true")
-        XCTAssertEqual(first.first?.value("wait"), "Reading the page")
-        XCTAssertEqual(first.first { $0.value("field") == "link" }?.value("value"), link)
+        XCTAssertEqual(form.first?.value("form"), "save")
         XCTAssertEqual(form.first { $0.value("field") == "name" }?.value("value"), "Desk lamp")
         XCTAssertTrue(value(context, "files['Wishes.md']").contains("[Desk lamp](https://shop.example/p/6)"))
         XCTAssertTrue(value(context, "calls.join('|')").hasSuffix("route close"), value(context, "calls.join('|')"))
+    }
+
+    func testTheSheetShownAgainAfterTheSaveOfAChipsLinkListsTheWishesAndSelectsNothing() throws {
+        let link = "https://shop.example/p/6"
+        let context = try context(files: ["Wishes.md": book], pages: [link: "<title>Desk lamp</title>"])
+        try call(context, "save", ["url": link, "link": link, "name": "Desk lamp", "type": hex("Home")])
+        context.evaluateScript("calls = []")
+
+        let shown = try call(context, "show", ["url": link])
+
+        XCTAssertNil(shown.first?.value("form"))
+        XCTAssertEqual(value(context, "calls.filter((one) => one.startsWith('select') || one.startsWith('notify')).length"), "0", value(context, "calls.join('|')"))
     }
 
     func testSaveReadsNoPageEvenWhenTheLinkChanged() throws {
         let link = "https://shop.example/p/8"
         let context = try context(files: ["Wishes.md": book], pages: [link: #"<title>Lamp</title><meta property="product:price:amount" content="40"><meta property="product:price:currency" content="EUR">"#])
 
-        try call(context, "press", ["route": "add", "link": link])
-        try call(context, "press", ["route": "add", "link": link + "/blue", "name": "Lamp", "price": "40 EUR", "type": hex("Home")])
+        try call(context, "save", ["openspot.route": "add", "link": link])
+        try call(context, "save", ["openspot.route": "add", "link": link + "/blue", "name": "Lamp", "price": "40 EUR", "type": hex("Home")])
 
         XCTAssertEqual(value(context, "calls.filter((one) => one.startsWith('fetch')).length"), "1")
         XCTAssertTrue(value(context, "files['Wishes.md']").contains("[Lamp](https://shop.example/p/8/blue) — 40 EUR"), value(context, "files['Wishes.md']"))
@@ -214,7 +226,7 @@ final class WishesSpotTests: XCTestCase {
 
         XCTAssertEqual(form.first { $0.value("field") == "name" }?.value("value"), "Seneka moralni lysty")
         XCTAssertEqual(form.first { $0.value("field") == "price" }?.value("value"), "320 UAH")
-        XCTAssertEqual(form.first { $0.value("choice") == "type" }?.value("value"), hex("Books"))
+        XCTAssertEqual(form.first { $0.value("field") == "type" }?.value("value"), hex("Books"))
         XCTAssertTrue(value(context, "calls.join('|')").contains("browser page \(link) --html"))
     }
 
@@ -222,14 +234,14 @@ final class WishesSpotTests: XCTestCase {
         let context = try context(files: ["Wishes.md": "# Wishes\n"])
 
         let form = try call(context, "wish", ["text": "Red boots"])
-        try call(context, "press", ["route": "add", "link": "", "name": "Red boots", "type": hex("Other")])
+        try call(context, "save", ["openspot.route": "add", "link": "", "name": "Red boots", "type": hex("Other")])
 
         XCTAssertEqual(form.first { $0.value("field") == "name" }?.value("value"), "Red boots")
         XCTAssertTrue(value(context, "files['Wishes.md']").contains("## Other\n\n- Red boots\n"), value(context, "files['Wishes.md']"))
     }
 
     func testALinkInThePanelsSearchOffersAddToWishes() throws {
-        let rows = try call(try context(), "search", ["text": "https://shop.example/x"])
+        let rows = try call(try context(), "search", ["openspot.query": "https://shop.example/x"])
 
         XCTAssertEqual(rows.first?.value("title"), "Add to Wishes")
         XCTAssertEqual(rows.first?.value("url"), "https://shop.example/x")
@@ -239,20 +251,20 @@ final class WishesSpotTests: XCTestCase {
         let context = try context(files: ["Wishes.md": book])
         let id = try XCTUnwrap(try call(context, "show").first { $0.value("title") == "The Design of Everyday Things" }?.value("item"))
 
-        let asked = try call(context, "press", ["route": "edit/\(id)", "type": "new", "link": "https://shop.example/b", "name": "Design"])
-        let back = try call(context, "press", ["route": "edit/\(id)", "newtype": "Garden"])
+        let asked = try call(context, "update", ["openspot.route": "edit/\(id)", "type": "new", "link": "https://shop.example/b", "name": "Design"])
+        let back = try call(context, "update", ["openspot.route": "edit/\(id)", "newtype": "Garden"])
 
         XCTAssertEqual(asked.first?.value("title"), "New type")
         XCTAssertEqual(back.first { $0.value("field") == "name" }?.value("value"), "Design")
-        XCTAssertEqual(back.first { $0.value("choice") == "type" }?.value("value"), hex("Garden"))
+        XCTAssertEqual(back.first { $0.value("field") == "type" }?.value("value"), hex("Garden"))
         XCTAssertTrue(value(context, "files['Wishes.md']").contains("## Garden\n"))
     }
 
     func testYourTypesListsYourOwnAndDeletingOneMovesItsWishesToOther() throws {
         let context = try context(files: ["Wishes.md": book])
 
-        let page = try call(context, "show", ["route": "types"])
-        try call(context, "remove", ["item": hex("Plants")])
+        let page = try call(context, "show", ["openspot.route": "types"])
+        try call(context, "remove", ["openspot.item": hex("Plants")])
         let after = value(context, "files['Wishes.md']")
 
         XCTAssertEqual(page.compactMap { $0.value("item") }, [hex("Plants")])
@@ -265,9 +277,9 @@ final class WishesSpotTests: XCTestCase {
         let blocks = try call(context, "show")
         let fern = try XCTUnwrap(blocks.first { $0.value("title") == "Fern" }?.value("item"))
 
-        try call(context, "edit", ["item": fern])
-        let form = try call(context, "show", ["route": "edit/\(fern)"])
-        try call(context, "remove", ["item": fern])
+        try call(context, "edit", ["openspot.item": fern])
+        let form = try call(context, "show", ["openspot.route": "edit/\(fern)"])
+        try call(context, "remove", ["openspot.item": fern])
 
         XCTAssertTrue(value(context, "calls.join('|')").contains("route push edit/\(fern)"))
         XCTAssertEqual(form.first { $0.value("field") == "notes" }?.value("value"), "in a pot")
@@ -279,7 +291,7 @@ final class WishesSpotTests: XCTestCase {
     func testShareCopiesTheListAsText() throws {
         let context = try context(files: ["Wishes.md": book])
 
-        try call(context, "press", ["item": "share"])
+        try call(context, "press", ["openspot.item": "share"])
 
         XCTAssertEqual(value(context, "clipboard"), "My wishlist\n\nBooks\n• The Design of Everyday Things — $18\n  https://shop.example/b\n\nPlants\n• Fern — €12\n  Note: in a pot\n  https://plants.example/fern\n\nOther\n• Red scarf\n")
     }
@@ -288,20 +300,20 @@ final class WishesSpotTests: XCTestCase {
         let moved = try context(files: ["Wishes.md": book], picked: "/Vault")
         try call(moved, "folder")
         let gone = try context(files: ["Wishes.md": book], settings: "{ folder: '/gone' }")
-        try call(gone, "remove", ["item": "x"])
+        try call(gone, "remove", ["openspot.item": "x"])
 
         XCTAssertEqual(value(moved, "files['/Vault/Wishes.md']"), book)
         XCTAssertEqual(value(moved, "'Wishes.md' in files"), "false")
         XCTAssertTrue(value(moved, "calls.join('|')").contains("file remove Wishes.md|"))
         XCTAssertTrue(value(moved, "calls.join('|')").contains("setting set folder /Vault"))
-        XCTAssertTrue(value(gone, "calls.join('|')").contains("toast Wishes can't write Wishes.md in /gone."))
+        XCTAssertTrue(value(gone, "calls.join('|')").contains("notify Wishes can't write Wishes.md in /gone."))
     }
 
     func testATitleWithBracketsComesBackFromWishesMdAsItWasSaved() throws {
         let context = try context(files: ["Wishes.md": "# Wishes\n"])
 
-        try call(context, "press", ["route": "add", "link": "", "name": "Design [2nd] book", "type": hex("Books")])
-        try call(context, "press", ["route": "add", "link": "", "name": "Lamp", "type": hex("Home")])
+        try call(context, "save", ["openspot.route": "add", "link": "", "name": "Design [2nd] book", "type": hex("Books")])
+        try call(context, "save", ["openspot.route": "add", "link": "", "name": "Lamp", "type": hex("Home")])
         let titles = try call(context, "show").compactMap { $0.value("item") == nil ? nil : $0.value("title") }
 
         XCTAssertTrue(titles.contains("Design [2nd] book"), "\(titles)")

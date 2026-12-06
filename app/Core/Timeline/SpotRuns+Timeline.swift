@@ -26,7 +26,7 @@ extension SpotRuns {
 
     private func waitTimeline(until due: Date?) {
         guard !hasQuit else { return }
-        timelineWatch.wait(until: [due, timelineRest].compactMap { $0 }.min(), from: now()) { [weak self] in self?.tendTimeline() }
+        timelineWatch.wait(until: [due, timelineRest].compactMap { $0 }.min()) { [weak self] in self?.tendTimeline() }
     }
 
     func timelineChanged(_ spot: String, by changer: String?) {

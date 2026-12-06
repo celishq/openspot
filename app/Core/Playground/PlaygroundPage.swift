@@ -24,14 +24,20 @@ public struct PlaygroundPage: Hashable, Identifiable, Sendable {
     }
 
     static func blocks(in guide: Guide) -> [PlaygroundPage] {
-        let frames = guide.section(named: "a-frame-of-each-kind").map { GuideTopic.all(in: $0.text, level: "### ") } ?? []
-        let rows = guide.section(named: "kinds-of-block").flatMap { Guide.tables(in: $0.text).first }?.dropFirst(2) ?? []
-        return rows.compactMap { row in
-            let cells = row.split(separator: "|").map { unlinked($0.trimmingCharacters(in: .whitespaces)) }
-            guard cells.count == 3, row.contains("| `") else { return nil }
-            let kind = plain(cells[0])
-            let frame = frames.first { plain($0.title) == kind }.map { fence(in: $0.text) } ?? ""
-            return PlaygroundPage(PlaygroundPlace(.block, kind), detail: plain(cells[1]), keys: cells[2] == "none" ? "" : cells[2], text: frame)
+        guard let page = guide.topics.first(where: { $0.sections.contains { $0.slug.hasSuffix("/each-kind-owns-its-keys") } }) else { return [] }
+        let sections = page.sections
+        let kinds = sections.first { $0.slug.hasSuffix("/each-kind-owns-its-keys") }.flatMap { section in
+            Guide.tables(in: section.text).first { $0.first?.hasPrefix("| Kind") == true }
+        }?.dropFirst(2) ?? []
+        return kinds.compactMap { row in
+            let cells = row.split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }
+            guard cells.count == 2, cells[0].hasPrefix("`"), let link = cells[0].components(separatedBy: "`openspot guide ").dropFirst().first else { return nil }
+            let anchor = String(link.prefix { $0 != "`" }.split(separator: "/").last ?? "")
+            let section = sections.first { $0.slug.hasSuffix("/" + anchor) }
+            let keys = section.flatMap { Guide.tables(in: $0.text).first { $0.first?.hasPrefix("| Key") == true } }?.dropFirst(2).flatMap { key in
+                (key.split(separator: "|").first.map(String.init) ?? "").split(separator: "`", omittingEmptySubsequences: false).enumerated().filter { $0.offset % 2 == 1 }.map { String($0.element) }
+            } ?? []
+            return PlaygroundPage(PlaygroundPlace(.block, plain(cells[0])), detail: plain(cells[1]), keys: keys.joined(separator: ", "), text: section.map { fence(in: $0.text) } ?? "")
         }
     }
 

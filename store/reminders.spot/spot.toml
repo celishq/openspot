@@ -2,15 +2,19 @@ main = "reminders.js"
 title = "Reminders"
 icon = "checklist"
 detail = "Bring links and notes back later"
-uses = ["timer", "reminders", "browser"]
-places = ["panel", "window"]
+places = ["card"]
+
+[uses]
+reminders = "Keeps each link and note in your Reminders."
+timer = "Opens a link again at its time."
+browser = "Opens a link again and closes its tab."
 
 [on]
-"sheet.open" = true
-"sheet.text" = true
-"reminders.change" = { days = 30 }
+"openspot.sheet.open" = true
+"openspot.sheet.text" = true
+"openspot.reminders.change" = { days = 30 }
 command = ["remind"]
-search = '(^|\s)/remind(\s|$)'
+search = true
 
 [actions.remind]
 title = "Remind Me…"
@@ -18,32 +22,32 @@ icon = "bell"
 offers = ["attachments"]
 takes = ["link", "text"]
 close = false
-inputs.thing = { type = "attachment", required = true, description = "The link or the text to bring back, or the link of a reminder to move" }
-inputs.title = "text"
+inputs.value = { type = "attachment", required = true, description = "The link or the text to bring back, or the link of a reminder to move" }
 
 [actions.hour]
 title = "Remind Me in an Hour"
 icon = "clock"
 offers = ["attachments"]
 takes = ["link", "text"]
-inputs.thing = { type = "attachment", required = true, description = "The link or the text to bring back, or the link of a reminder to move" }
-inputs.title = "text"
+inputs.value = { type = "attachment", required = true, description = "The link or the text to bring back, or the link of a reminder to move" }
 
 [actions.done]
 title = "Mark as Done"
 icon = "checkmark.circle"
 offers = ["attachments"]
 inputs.url = { type = "url", required = true, pattern = "^x-apple-reminderkit://", description = "The link of a reminder" }
-inputs.title = "text"
 
 [actions.remove]
 title = "Remove"
 icon = "trash"
 offers = ["attachments"]
 inputs.url = { type = "url", required = true, pattern = "^x-apple-reminderkit://", description = "The link of a reminder" }
-inputs.title = "text"
 
 [actions.back]
+
+[actions.open-list]
+
+[actions.remove-row]
 
 [actions.pick]
 inputs.title = { type = "text", description = "What the time is for, as the title of the sheet" }

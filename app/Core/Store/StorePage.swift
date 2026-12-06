@@ -15,6 +15,7 @@ public struct StorePage: Equatable, Sendable {
     public let authors: [Author]
     public let runs: [SignedRun]
     public let releases: [SignedRelease]
+    public let signer: String?
     public let isFile: Bool
     public let link: URL?
 }

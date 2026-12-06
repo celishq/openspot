@@ -17,6 +17,7 @@ final class InlineMode: ScriptMode {
     }
 
     static func frames(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables: [String: String], call: OpenCall?, in runs: SpotRuns) -> Frames {
+        let limit = runs.limit(of: message.handler, given: limit)
         let inline = InlineCall(arguments: [message.handler], variables: runs.variables(of: spot, given: variables), input: message.text, reason: reason, limit: limit)
         runs.script(of: spot).send(inline)
         let (stream, halt) = runs.answered {
@@ -36,12 +37,13 @@ final class InlineMode: ScriptMode {
         guard let run else { return false }
         let request = call.request
         let message = run.message(of: request, values: run.fieldValues)
-        let inline = InlineCall(arguments: [message.handler], input: message.text, reason: request.event?.name, limit: request.limit, opened: call)
+        let inline = InlineCall(arguments: [message.handler], input: message.text, reason: request.event?.name, limit: runs.limit(of: message.handler, given: request.limit), opened: call)
         call.made.halt = { inline.stop() }
         asking.open(call, in: run)
         runs.script(of: run.spot).send(inline)
+        runs.inlineSends += 1
         let wait = { (deadline: DispatchTime) in
-            if DispatchTime.now() < deadline { self.runs.frameWaits += 1 }
+            self.runs.countWait(until: deadline)
             let outcome = inline.wait(until: deadline) { outcome in
                 Task { @MainActor in self.take(outcome, of: call) }
             }

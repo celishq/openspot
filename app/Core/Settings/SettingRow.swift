@@ -2,11 +2,12 @@ import Foundation
 
 public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     public enum Kind: String, Encodable, Sendable {
-        case key, field, toggle, choice, secret, text, files, list
+        case key, field, toggle, choice, secret, text, files, list, form
     }
 
     static let secretValue = "set"
     static let unreadValue = ""
+    static let segmentedChoices = 3
 
     public let item: String
     public let spot: String
@@ -40,8 +41,16 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
         item
     }
 
+    public var isOfApp: Bool {
+        spot == ReservedSetting.appSpot
+    }
+
     public var choices: [String] {
         options?.split(separator: ",").map(String.init) ?? []
+    }
+
+    public var isSegmented: Bool {
+        (2...Self.segmentedChoices).contains(choices.count)
     }
 
     var blocks: [[(String, String?)]] {

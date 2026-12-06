@@ -28,8 +28,8 @@ final class ToastsTests: XCTestCase {
         clock.advance(by: seconds)
     }
 
-    private func note(_ blocks: String) throws -> ToastNote {
-        try ToastNote(.init(view: blocks))
+    private func note(_ title: String, id: String) throws -> ToastNote {
+        try ToastNote(.init(words: title, id: id))
     }
 
     func testANewToastShowsInPlaceOfTheOthersAndCountsThem() async throws {
@@ -90,13 +90,13 @@ final class ToastsTests: XCTestCase {
     }
 
     func testAnIdChangesAWaitingToastInPlace() async throws {
-        toasts.add(try note("toast=up\ntitle=Uploading\n"), spot: "s")
+        toasts.add(try note("Uploading", id: "up"), spot: "s")
         try await wait("the upload shows", until: { front == "Uploading" })
         try await show("other")
         try await wait("the other toast's time starts", until: { clock.tolerances.count == 2 && clock.sleepCount == 1 })
         try await pass(4, sleeps: 1, due: 5)
 
-        toasts.add(try note("toast=up\ntitle=Uploaded\n"), spot: "s")
+        toasts.add(try note("Uploaded", id: "up"), spot: "s")
 
         XCTAssertEqual(toasts.queue.map(\.note.words), ["other", "Uploaded"])
         try await pass(1, sleeps: 1, due: 1)
@@ -106,11 +106,11 @@ final class ToastsTests: XCTestCase {
     }
 
     func testAnIdRestartsTheTimeOfTheShownToast() async throws {
-        toasts.add(try note("toast=up\ntitle=Uploading\n"), spot: "s")
+        toasts.add(try note("Uploading", id: "up"), spot: "s")
         try await wait("the upload shows", until: { front == "Uploading" })
         try await pass(4, sleeps: 1, due: 5)
 
-        toasts.add(try note("toast=up\ntitle=Uploaded\n"), spot: "s")
+        toasts.add(try note("Uploaded", id: "up"), spot: "s")
 
         try await wait("its time starts again", until: { clock.sleepCount == 1 && clock.isSleeping(for: 5) })
     }
@@ -128,14 +128,14 @@ final class ToastsTests: XCTestCase {
     }
 
     func testTheSameIdOfAnotherSpotIsAnotherToast() async throws {
-        toasts.add(try note("toast=up\ntitle=A\n"), spot: "a")
-        toasts.add(try note("toast=up\ntitle=B\n"), spot: "b")
+        toasts.add(try note("A", id: "up"), spot: "a")
+        toasts.add(try note("B", id: "up"), spot: "b")
 
         try await wait("both wait", until: { front == "B" && toasts.count == 2 })
     }
 
     func testDropTakesTheToastOfTheIdAway() async throws {
-        toasts.add(try note("toast=up\ntitle=Uploading\n"), spot: "s")
+        toasts.add(try note("Uploading", id: "up"), spot: "s")
         try await wait("the upload shows", until: { front == "Uploading" })
 
         toasts.drop("up", of: "s")
@@ -144,11 +144,11 @@ final class ToastsTests: XCTestCase {
     }
 
     func testAnIdShownAgainWhileTheSurfaceFadesShowsItAgain() async throws {
-        toasts.add(try note("toast=up\ntitle=Uploading\n"), spot: "s")
+        toasts.add(try note("Uploading", id: "up"), spot: "s")
         try await wait("the upload shows", until: { front == "Uploading" })
         toasts.drop("up", of: "s")
 
-        toasts.add(try note("toast=up\ntitle=Uploaded\n"), spot: "s")
+        toasts.add(try note("Uploaded", id: "up"), spot: "s")
 
         try await wait("the new upload shows", until: { front == "Uploaded" })
         XCTAssertEqual(toasts.queue.map(\.note.words), ["Uploaded"])
@@ -193,6 +193,84 @@ final class ToastsTests: XCTestCase {
         XCTAssertEqual(toasts.queue.count, 0)
     }
 
+    func testAToastThatHoldsWorkRunsItWhenItsTimeEnds() async throws {
+        var runs = 0
+        toasts.add(ToastNote(words: "Wiping", fix: .undo), settle: { runs += 1 })
+        try await wait("it shows", until: { front == "Wiping" })
+
+        XCTAssertEqual(toasts.endsAt, clock.time.addingTimeInterval(Toasts.duration))
+        try await pass(Toasts.duration, sleeps: 1)
+        try await wait("it leaves", until: { toasts.count == 0 })
+        XCTAssertEqual(runs, 1)
+    }
+
+    func testAToastThatHoldsWorkLastsItsOwnTime() async throws {
+        var runs = 0
+        toasts.add(ToastNote(words: "Wiping", fix: .undo), lasts: 10, settle: { runs += 1 })
+        try await wait("it shows", until: { front == "Wiping" })
+
+        XCTAssertEqual(toasts.endsAt, clock.time.addingTimeInterval(10))
+        XCTAssertEqual(toasts.front?.lasts, 10)
+        try await pass(10, sleeps: 1)
+        try await wait("it leaves", until: { toasts.count == 0 })
+        XCTAssertEqual(runs, 1)
+    }
+
+    func testAPressOfAToastThatHoldsWorkUndoesIt() async throws {
+        var runs = 0
+        toasts.add(ToastNote(words: "Wiping", fix: .undo), press: {}, settle: { runs += 1 })
+        try await wait("it shows", until: { front == "Wiping" })
+
+        toasts.press(try XCTUnwrap(toasts.queue.first).id)
+        try await pass(MotionTokens.fadeOut, sleeps: 1)
+
+        XCTAssertEqual(toasts.count, 0)
+        XCTAssertEqual(runs, 0)
+    }
+
+    func testAToastThatHoldsWorkRunsItWhenItIsClosedOrDropped() async throws {
+        var runs: [String] = []
+        toasts.add(ToastNote(words: "first", fix: .undo), settle: { runs.append("first") })
+        for index in 0..<Toasts.limit { toasts.add("\(index)") }
+        toasts.add(ToastNote(words: "closed", fix: .undo), settle: { runs.append("closed") })
+
+        toasts.dismiss(try XCTUnwrap(toasts.queue.first).id)
+
+        XCTAssertEqual(runs, ["first", "closed"])
+    }
+
+    func testHoverStopsTheEndOfTheShownToast() async throws {
+        try await show("a")
+        XCTAssertNotNil(toasts.endsAt)
+
+        toasts.hold(true)
+
+        XCTAssertNil(toasts.endsAt)
+    }
+
+    func testHoverShowsWhileThePointerIsOverTheToast() async throws {
+        try await show("a")
+        XCTAssertFalse(toasts.isHovered)
+
+        toasts.hold(true)
+        XCTAssertTrue(toasts.isHovered)
+
+        toasts.hold(false)
+        XCTAssertFalse(toasts.isHovered)
+    }
+
+    func testDismissClosesTheToastWithoutRunningIt() async throws {
+        var runs = 0
+        try await show("a")
+        try await show("working", kind: .work, press: { runs += 1 })
+
+        toasts.dismiss(try XCTUnwrap(toasts.queue.first).id)
+
+        XCTAssertEqual(runs, 0)
+        XCTAssertEqual(front, "a")
+        XCTAssertEqual(toasts.count, 1)
+    }
+
     func testTheLeadFollowsTheNewestShownToast() async throws {
         try await show("saved")
         XCTAssertEqual(toasts.leadKind, .confirm)
@@ -216,7 +294,7 @@ final class ToastsTests: XCTestCase {
 
         toasts.add(ToastNote(words: "Openspot is hidden from the search.", fix: .unhide(HiddenRow(spot: "apps", run: "app", title: "Openspot"))), press: {}, fixKey: key)
 
-        XCTAssertEqual(toasts.queue.first?.lines.detail, "Press `\(key.label)` to undo it.")
+        XCTAssertEqual(toasts.queue.first?.lines.detail, "Press `\(key.label)` or click to undo it.")
     }
 
     func testAToastKeepsItsMarkAndItsCopyToo() {

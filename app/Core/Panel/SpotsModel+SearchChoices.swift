@@ -4,6 +4,7 @@ extension SpotsModel {
     func takeSearchSources() {
         let next = orderedSearchSources()
         if next != searchSources { searchSources = next }
+        answersBelow = Set(searchOrder.drop { $0 != Self.otherSources }.dropFirst())
         let hiding = next.filter { !$0.hidden.isEmpty }
         if hiding != hiddenSources { hiddenSources = hiding }
     }
@@ -66,15 +67,6 @@ extension SpotsModel {
             }
             takeSearchSources()
             searchRowsChanged()
-        }
-    }
-
-    public func moveSearch(_ id: String, by step: Int) {
-        asOnePress {
-            var ids = searchSources.map(\.id)
-            guard let from = ids.firstIndex(of: id), ids.indices.contains(from + step) else { return }
-            ids.swapAt(from, from + step)
-            changeSearch(.order(ids))
         }
     }
 

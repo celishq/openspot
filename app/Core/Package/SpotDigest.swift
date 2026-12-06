@@ -37,7 +37,7 @@ public struct SpotDigest: Hashable, Sendable {
     }
 
     static func isBuilt(_ path: String) -> Bool {
-        SwiftProgram.isProgram(URL(fileURLWithPath: path)) || ViewLibrary.isLibrary(path)
+        ViewLibrary.isLibrary(path)
     }
 
     public var hash: String {

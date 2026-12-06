@@ -15,6 +15,7 @@ extension Manifest {
         public let options: [String]
         public let pattern: AnswerPattern?
         public let writes: Bool
+        var skipped: [String] = []
 
         init(name: String, value: ConfigDocument.Value?, keys: Set<String>, place: String) throws {
             let fault = { (reason: String) in SpotError.fault("\(Manifest.fileName): \(place) \(reason)") }
@@ -24,9 +25,7 @@ extension Manifest {
             case .table(let table): fields = table
             default: throw fault("takes a type, such as \"text\", or a table, such as { type = \"text\" }.")
             }
-            if let key = fields.keys.sorted().first(where: { !keys.contains($0) }) {
-                throw fault("has an unknown key: \(key). Use \(keys.sorted().joined(separator: ", ")).")
-            }
+            let skipped = fields.keys.sorted().filter { !keys.contains($0) }.map { "\(place) \($0)" }
             let text = { (key: String) throws -> String? in
                 switch fields[key] {
                 case nil: return nil
@@ -36,7 +35,7 @@ extension Manifest {
             }
             guard let typeName = try text("type") else { throw fault("needs a type, such as type = \"text\".") }
             let isSetting = keys == Self.settingKeys
-            guard let type = ValueType(name: typeName), !isSetting || (type.kind != .attachment && type.kind != .path) else {
+            guard let type = ValueType(name: typeName), !isSetting || type.kind != .attachment else {
                 throw fault("has an unknown type: \(typeName). Use \(isSetting ? ValueType.settingNames : ValueType.names), or a list such as [text].")
             }
             var isRequired = false
@@ -80,6 +79,7 @@ extension Manifest {
             self.icon = try text("icon")
             self.detail = try text("description")
             self.options = options
+            self.skipped = skipped
         }
 
         init(name: String, type: ValueType, isRequired: Bool = true, options: [String] = []) {
@@ -95,8 +95,8 @@ extension Manifest {
             writes = false
         }
 
-        init(writes folders: [String]) {
-            name = Manifest.writesKey
+        init(files folders: [String]) {
+            name = Manifest.filesKey
             type = ValueType(.file, isList: true)
             isRequired = false
             defaultValue = folders.joined(separator: "\n")

@@ -108,7 +108,7 @@ final class MetricSpotsTests: SpotRunsCase {
         let script = folder.appendingPathComponent("system.spot/system.sh")
         var frames: [String] = []
 
-        for (handler, input) in [("show", ""), ("system.load", "input.value=cpu=12 memory=40\n")] {
+        for (handler, input) in [("show", ""), ("openspot.system.load", "input.openspot.cpu=12\ninput.openspot.memory=40\n")] {
             var frame = ""
             for try await text in ScriptProcess(url: script, arguments: [handler], mode: .once(input: input), limit: 60, dataName: "system", base: runs.environment).start() { frame += text }
             frames.append(frame)
@@ -116,7 +116,7 @@ final class MetricSpotsTests: SpotRunsCase {
 
         for frame in frames {
             XCTAssertTrue(frame.contains("box=gauges\nclass=grid grid-cols-5 "), frame)
-            XCTAssertTrue(frame.contains("box=top-cpu\nparent=list\ntitle=CPU\n\nnumber=cpu-1\n"), frame)
+            XCTAssertTrue(frame.contains("text=top-cpu-head\nparent=list\nclass=font-section\nvalue=CPU\n\nbox=top-cpu\nparent=list\n\nnumber=cpu-1\n"), frame)
             XCTAssertTrue(frame.contains("number=swap\nparent=top-memory\ntitle=Swap\n"), frame)
             XCTAssertFalse(frame.contains("text=mac\n"), frame)
         }
@@ -136,8 +136,8 @@ final class MetricSpotsTests: SpotRunsCase {
         let frame = try await run("show")
         let rows = Frame(text: frame).items
         let process = try XCTUnwrap(rows.first { $0.run == "cpu-1" })
-        _ = try await run("press", input: "input.item=\(process.run)\n")
-        _ = try await run("press", input: "input.item=device-1\n")
+        _ = try await run("press", input: "input.openspot.item=\(process.run)\n")
+        _ = try await run("press", input: "input.openspot.item=device-1\n")
 
         XCTAssertNotNil(process.number, frame)
         XCTAssertEqual(process.openTitle, "Activity Monitor")
@@ -155,10 +155,10 @@ final class MetricSpotsTests: SpotRunsCase {
             return text
         }
 
-        _ = try await run("show", input: "input.event=panel.open\n")
-        _ = try await run("system.load", input: "input.value=cpu=100 memory=40\n")
+        _ = try await run("show", input: "input.openspot.event=openspot.panel.open\n")
+        _ = try await run("openspot.system.load", input: "input.openspot.cpu=100\ninput.openspot.memory=40\n")
         try "#!/bin/sh\nprintf '%s\\n' ' -InternalBattery-0 (id=1)\t60%; discharging; 1:30 remaining present: true'\n".writeScript(to: tools.appendingPathComponent("pmset"))
-        let frame = try await run("show", input: "input.event=panel.open\n")
+        let frame = try await run("show", input: "input.openspot.event=openspot.panel.open\n")
 
         XCTAssertTrue(frame.contains("title=Battery\nvalue=60\n"), frame)
         XCTAssertTrue(frame.contains("title=CPU\nmax=100\nunit=%\nvalue=0\n"), frame)
@@ -167,8 +167,8 @@ final class MetricSpotsTests: SpotRunsCase {
     func testSystemReadsTheBatteryAndTheDevicesAgainOverWhatAnOlderFormKept() async throws {
         let data = ScriptProcess.dataFolder(base: runs.environment, dataName: "system")
         try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
-        try "text=battery\ntitle=50%\n".write(to: data.appendingPathComponent("battery"), atomically: true, encoding: .utf8)
-        try "text=devices\ntitle=50%\n".write(to: data.appendingPathComponent("devices"), atomically: true, encoding: .utf8)
+        try "text=battery\nvalue=50%\n".write(to: data.appendingPathComponent("battery"), atomically: true, encoding: .utf8)
+        try "text=devices\nvalue=50%\n".write(to: data.appendingPathComponent("devices"), atomically: true, encoding: .utf8)
         runs.listen(to: mac)
         _ = try scanned()
         runs.take(panel: ["system"])

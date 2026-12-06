@@ -12,6 +12,6 @@ final class StartingSetTests: XCTestCase {
         let starting = places.readStartingSet()
 
         XCTAssertEqual(starting, StartingSet(core: ["apps"], store: ["system"]))
-        XCTAssertEqual(starting.all, ["apps", "system"])
+        XCTAssertEqual(starting.all, ["system", "apps"])
     }
 }

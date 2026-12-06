@@ -32,7 +32,7 @@ extension SettingsView {
         let isKey = row.kind == .key
         let isOn = isKey ? !book.value(of: row).caps.isEmpty : book.value(of: row).isOn
         return VStack(spacing: SpotTokens.settingsLookWords) {
-            SettingsPlacePicture(place: place, spot: standing.spot, isOn: isOn)
+            SettingsPlacePicture(place: place, spot: standing.spot, isOn: isOn, theme: book.looks.first(where: \.isUsed), wallpaper: wallpaper)
                 .clipShape(SpotRoundShape(radius: SpotTokens.settingsPlaceRadius))
                 .contentShape(Rectangle())
                 .onTapGesture { if isKey { book.startRecording(row) } else { act { await $0.set(row, on: !isOn) } } }
@@ -47,13 +47,12 @@ extension SettingsView {
             if isKey {
                 keycaps(row)
             } else {
-                Toggle(row.title, isOn: Binding(get: { isOn }, set: { on in act { await $0.set(row, on: on) } }))
-                    .toggleStyle(.switch)
-                    .labelsHidden()
-                    .controlSize(.small)
+                switchToggle(row.title, isOn: Binding(get: { isOn }, set: { on in act { await $0.set(row, on: on) } }))
             }
         }
-        .frame(minWidth: SpotTokens.settingsPlaceMinWidth, idealWidth: SpotTokens.settingsPlaceMinWidth, maxWidth: SpotTokens.settingsPlaceWidth)
+        .frame(minWidth: SpotTokens.settingsPlaceMinWidth, idealWidth: SpotTokens.settingsPlaceMinWidth, maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(place.name)
         .help(row.title)
     }
 }

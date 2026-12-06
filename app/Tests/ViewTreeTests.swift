@@ -7,10 +7,10 @@ final class ViewTreeTests: XCTestCase {
         XCTAssertEqual(plain.items.map(\.run), ["a", "b"])
         XCTAssertNil(plain.tree.node("a"))
 
-        let written = Frame(text: "frame=\n\nitems=list\n\nbox=recent\nparent=list\ntitle=Recent\n\nitem=a\nparent=recent\ntitle=A\n\nitem=b\nparent=list\ntitle=B\n")
+        let written = Frame(text: "frame=\n\nbox=list\nrole=list\n\ntext=heading\nparent=list\nvalue=Recent\n\nbox=recent\nparent=list\n\nitem=a\nparent=recent\ntitle=A\n\nitem=b\nparent=list\ntitle=B\n")
         XCTAssertEqual(written.items.map(\.run), ["a", "b"])
         XCTAssertEqual(written.items.map(\.section), ["Recent", nil])
-        XCTAssertEqual(written.tree.listed, ["recent", "a", "b"])
+        XCTAssertEqual(written.tree.listed, ["heading", "recent", "a", "b"])
         XCTAssertNil(written.tree.node("a"))
         XCTAssertNil(written.tree.node("b"))
         XCTAssertNotNil(written.tree.node("recent"))
@@ -25,13 +25,13 @@ final class ViewTreeTests: XCTestCase {
 
     picture=wifi
     parent=head
-    icon=wifi
+    value=wifi
     class=text-accent
 
     text=name
     parent=head
-    title=Home
-    detail=82 Mb/s
+    value=Home
+    color=good
     class=grow
 
     button=forget
@@ -40,7 +40,7 @@ final class ViewTreeTests: XCTestCase {
     class=rounded-full
 
     text=note
-    title=Saved
+    value=Saved
     """
 
     private func patched(_ patch: String, after base: String) -> ViewTree {
@@ -59,7 +59,7 @@ final class ViewTreeTests: XCTestCase {
         XCTAssertEqual(tree.node("head")?.children, ["wifi", "name", "forget"])
         XCTAssertEqual(tree.node("name")?.parent, "head")
         XCTAssertEqual(tree.node("name")?.style.grows, true)
-        XCTAssertEqual(tree.node("name")?.block.value("title"), "Home")
+        XCTAssertEqual(tree.node("name")?.block.value("value"), "Home")
         XCTAssertNil(tree.node("note")?.parent)
         XCTAssertTrue(tree.faults.isEmpty)
     }
@@ -71,10 +71,10 @@ final class ViewTreeTests: XCTestCase {
     liquid=level
     class=absolute inset-0
     value=0.72
-    tone=good
+    color=good
 
     text=words
-    title=72%
+    value=72%
     """
 
     func testAViewOfTheSpotIsAKindOfNodeThatHoldsItsKeysAndItsSource() throws {
@@ -86,7 +86,7 @@ final class ViewTreeTests: XCTestCase {
         XCTAssertEqual(level.kind.name, "liquid")
         XCTAssertEqual(level.source, "/spots/liquid.swift")
         XCTAssertEqual(level.values["value"], ["0.72"])
-        XCTAssertEqual(level.values["tone"], ["good"])
+        XCTAssertEqual(level.values["color"], ["good"])
         XCTAssertTrue(level.style.isAbsolute)
         XCTAssertNil(tree.node("words")?.source)
     }
@@ -108,10 +108,10 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testALaterBlockWithTheIdAndKindOfANodePatchesItsKeysAndKeepsItsPlace() throws {
-        for tree in [patched("text=name\ntitle=Office\n", after: wifi), Frame(text: wifi + "\n\ntext=name\ntitle=Office\n").tree] {
+        for tree in [patched("text=name\nvalue=Office\n", after: wifi), Frame(text: wifi + "\n\ntext=name\nvalue=Office\n").tree] {
             let name = try XCTUnwrap(tree.node("name"))
             XCTAssertEqual(name.title, "Office")
-            XCTAssertEqual(name.detail, "82 Mb/s")
+            XCTAssertEqual(name.tone, .good)
             XCTAssertEqual(name.style.grows, true)
             XCTAssertEqual(name.parent, "head")
             XCTAssertEqual(tree.node("head")?.children, ["wifi", "name", "forget"])
@@ -120,11 +120,11 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testALaterBlockWithTheIdOfANodeAndAnotherKindReplacesItInItsPlace() throws {
-        for tree in [patched("switch=name\ntitle=Wi-Fi\n", after: wifi), Frame(text: wifi + "\n\nswitch=name\ntitle=Wi-Fi\n").tree] {
+        for tree in [patched("field=name\ntype=bool\ntitle=Wi-Fi\n", after: wifi), Frame(text: wifi + "\n\nfield=name\ntype=bool\ntitle=Wi-Fi\n").tree] {
             let name = try XCTUnwrap(tree.node("name"))
             XCTAssertEqual(name.kind, .toggle)
             XCTAssertEqual(name.title, "Wi-Fi")
-            XCTAssertNil(name.detail)
+            XCTAssertNil(name.tone)
             XCTAssertNil(name.style.grows)
             XCTAssertEqual(tree.node("head")?.children, ["wifi", "name", "forget"])
             XCTAssertTrue(tree.faults.isEmpty)
@@ -132,7 +132,7 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testANewIdJoinsTheEndOfItsParent() {
-        let tree = patched("text=speed\nparent=head\ntitle=Fast\n", after: wifi)
+        let tree = patched("text=speed\nparent=head\nvalue=Fast\n", after: wifi)
 
         XCTAssertEqual(tree.node("head")?.children, ["wifi", "name", "forget", "speed"])
     }
@@ -142,20 +142,20 @@ final class ViewTreeTests: XCTestCase {
         XCTAssertEqual(out.node("head")?.children, ["wifi", "name"])
         XCTAssertEqual(out.children, ["head", "forget", "note"])
 
-        let into = patched("text=note\nparent=head\ntitle=Saved\n", after: wifi)
+        let into = patched("text=note\nparent=head\nvalue=Saved\n", after: wifi)
         XCTAssertEqual(into.node("head")?.children, ["wifi", "name", "forget", "note"])
         XCTAssertEqual(into.children, ["head"])
     }
 
     func testAFrameWithARootReplacesTheWholeTree() {
-        let tree = patched("frame=\n\ntext=only\ntitle=Only\n", after: wifi)
+        let tree = patched("frame=\n\ntext=only\nvalue=Only\n", after: wifi)
 
         XCTAssertEqual(tree.children, ["only"])
         XCTAssertNil(tree.node("head"))
     }
 
     func testAParentThatNamesNoNodeJoinsTheRootAndIsReported() {
-        let text = wifi + "\n\ntext=lost\nparent=gone\ntitle=Lost\n"
+        let text = wifi + "\n\ntext=lost\nparent=gone\nvalue=Lost\n"
 
         XCTAssertEqual(Frame(text: text).tree.children, ["head", "note", "lost"])
         XCTAssertTrue(FrameCheck(text: text).partFaults.contains("the part lost names the parent gone, which no part has"))
@@ -171,7 +171,7 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testAnUnknownClassIsReported() {
-        let text = "frame=\nclass=p-3 glow\n\ntext=name\ntitle=Home\nclass=grow card:blink\n"
+        let text = "frame=\nclass=p-3 glow\n\ntext=name\nvalue=Home\nclass=grow card:blink\n"
 
         XCTAssertEqual(FrameCheck(text: text).partFaults, [
             "the root has an unknown class: glow",
@@ -179,22 +179,22 @@ final class ViewTreeTests: XCTestCase {
         ])
     }
 
-    func testThePlaceOfAnItemIsNoParentAndNoFault() {
-        let text = "item=shrink\ntitle=Shrink\nplace=Files\n"
+    func testTheDataPlaceOfAnItemIsNoParentAndNoFault() {
+        let text = "item=shrink\ntitle=Shrink\ndata.place=Files\n"
         let check = FrameCheck(text: text)
 
         XCTAssertFalse(check.output.tree.isWritten)
         XCTAssertEqual(check.output.tree.children, ["shrink"])
         XCTAssertTrue(check.partFaults.isEmpty)
-        XCTAssertEqual(check.output.items.map(\.place), ["Files"])
+        XCTAssertEqual(check.output.items.map(\.carried), [[TextBlock.Field(key: "openspot.item.data.place", value: "Files")]])
     }
 
     func testABoxIsNeitherAnItemNorAnError() {
-        let frame = Frame(text: "frame=\nclass=gap-part\n\nbox=head\nclass=flex-row\n\ntext=name\nparent=head\ntitle=Home\n")
+        let frame = Frame(text: "frame=\nclass=gap-inner\n\nbox=head\nclass=flex-row\n\ntext=name\nparent=head\nvalue=Home\n")
 
         XCTAssertTrue(frame.errors.isEmpty)
         XCTAssertEqual(frame.parts.map(\.id), ["name"])
-        XCTAssertTrue(FrameCheck(text: "frame=\nclass=gap-part\n\nbox=head\n\ntext=name\nparent=head\ntitle=Home\n").partFaults.isEmpty)
+        XCTAssertTrue(FrameCheck(text: "frame=\nclass=gap-inner\n\nbox=head\n\ntext=name\nparent=head\nvalue=Home\n").partFaults.isEmpty)
     }
 
     func testOnlyAnItemsBlockOrAClassOnTheRootMakesALayout() {
@@ -203,11 +203,10 @@ final class ViewTreeTests: XCTestCase {
         XCTAssertFalse(loose.output.tree.isWritten)
         XCTAssertEqual(loose.output.items.map(\.run), ["name", "n"])
         XCTAssertEqual(loose.partFaults, [
-            "the part head needs a layout, so give the root a class", "the part name needs a layout, so give the root a class",
-            "the card shows more than one value: name, n. Name the one it stands for with value= in the root"
+            "the part head needs a layout, so give the root a class", "the part name needs a layout, so give the root a class"
         ])
-        XCTAssertTrue(Frame(text: "frame=\nclass=gap-part\n\ntext=a\n").tree.isWritten)
-        XCTAssertTrue(Frame(text: "items=list\n\nitem=a\nparent=list\n").tree.isWritten)
+        XCTAssertTrue(Frame(text: "frame=\nclass=gap-inner\n\ntext=a\n").tree.isWritten)
+        XCTAssertTrue(Frame(text: "box=list\nrole=list\n\nitem=a\nparent=list\n").tree.isWritten)
     }
 
     func testAWrittenTreeDrawsEachNodeInTheSheetAndNoneAsAnItem() throws {
@@ -221,7 +220,7 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testAFrameWithNoTreeWritesItsChoiceOverItsItemsAsATree() throws {
-        let output = Frame(text: "choice=a\nvalue=x\n\noption=x\ntitle=X\n\nitem=b\ntitle=B\n")
+        let output = Frame(text: "field=a\ntype=choice\nvalue=x\n\noption=x\nparent=a\ntitle=X\n\nitem=b\ntitle=B\n")
         let panel = try XCTUnwrap(SheetParts(output: output))
 
         XCTAssertFalse(output.tree.isWritten)
@@ -229,14 +228,14 @@ final class ViewTreeTests: XCTestCase {
         XCTAssertFalse(panel.tree.isWritten)
         XCTAssertEqual(panel.tree.children, ["a", "items"])
         XCTAssertEqual(panel.tree.node("items")?.kind, .items)
-        XCTAssertEqual(panel.tree.style.rowGap, Frame(text: "frame=\nclass=gap-part\n").tree.style.rowGap)
+        XCTAssertEqual(panel.tree.style.rowGap, Frame(text: "frame=\nclass=gap-inner\n").tree.style.rowGap)
         XCTAssertEqual(output.items.map(\.title), ["B"])
         XCTAssertTrue(panel.showsRows)
         XCTAssertEqual(panel.height, panel.top.partsRoom)
     }
 
     func testAFrameWithNoTreeAndNoItemsWritesItsChoicesAsATreeOfTheirOwnHeight() throws {
-        let panel = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\ntitle=Look\n\nchoice=look\nvalue=x\n\noption=x\ntitle=X\n\nchoice=size\nvalue=s\n\noption=s\ntitle=S\n")))
+        let panel = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\ntitle=Look\n\nfield=look\ntype=choice\nvalue=x\n\noption=x\nparent=look\ntitle=X\n\nfield=size\ntype=choice\nvalue=s\n\noption=s\nparent=size\ntitle=S\n")))
 
         XCTAssertFalse(panel.tree.isWritten)
         XCTAssertEqual(panel.tree.children, ["look", "size"])
@@ -246,21 +245,21 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testANodeKeepsItsWordsAndItsIcon() {
-        let text = "frame=\nclass=gap-2\n\nicon=wifi\nvalue=wifi\n\nicon=cup\nvalue=cups.png\n\ntext=name\ntitle=Home\ndetail=82 Mb/s\nvalue=On\ntone=good\n"
+        let text = "frame=\nclass=gap-2\n\npicture=wifi\nvalue=wifi\n\npicture=cup\nvalue=cups.png\n\ntext=name\nvalue=Home\ncolor=good\n"
         let tree = Frame(text: text).tree
 
-        XCTAssertEqual(tree.node("wifi")?.kind, .icon)
+        XCTAssertEqual(tree.node("wifi")?.kind, .picture)
         XCTAssertEqual(tree.node("wifi")?.icon, .symbol("wifi"))
         XCTAssertEqual(tree.node("cup")?.icon, .image("cups.png"))
         XCTAssertEqual(tree.node("name")?.title, "Home")
-        XCTAssertEqual(tree.node("name")?.detail, "82 Mb/s")
-        XCTAssertEqual(tree.node("name")?.value, "On")
+        XCTAssertNil(tree.node("name")?.detail)
+        XCTAssertEqual(tree.node("name")?.value, "Home")
         XCTAssertEqual(tree.node("name")?.tone, .good)
         XCTAssertTrue(FrameCheck(text: text).partFaults.isEmpty)
     }
 
     func testEachLeafHasOneNaturalSize() {
-        let tree = Frame(text: "frame=\nclass=gap-part\n\nicon=wifi\nvalue=wifi\n\npicture=cup\nicon=cups.png\n\nnumber=cpu\nvalue=1\n\nfield=keys\ntype=hotkey\nvalue=cmd+k\n\nitems=list\n").tree
+        let tree = Frame(text: "frame=\nclass=gap-inner\n\npicture=wifi\nvalue=wifi\n\npicture=cup\nvalue=cups.png\n\nnumber=cpu\nvalue=1\n\nfield=keys\ntype=shortcut\nvalue=cmd+k\n\nbox=list\nrole=list\n").tree
         let icon = SpotTokens.listIconSize
         let cell = SpotTokens.cell
 
@@ -272,14 +271,14 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testTheClassesOfTheItemsLayOutEachItem() {
-        let text = "frame=\nclass=gap-part\n\nitems=list\nclass=grid grid-cols-4 gap-part\n\ntext=a\nparent=list\ntitle=A\nclass=bg-tile\n"
+        let text = "frame=\nclass=gap-inner\n\nbox=list\nrole=list\nclass=grid grid-cols-4 gap-inner\n\ntext=a\nparent=list\nvalue=A\nclass=bg-tile\n"
 
         XCTAssertEqual(Frame(text: text).columns, 4)
-        XCTAssertEqual(Frame(text: "frame=\n\nitems=list\nclass=gap-part\n").columns, 1)
+        XCTAssertEqual(Frame(text: "frame=\n\nbox=list\nrole=list\nclass=gap-inner\n").columns, 1)
     }
 
-    func testABoxInTheItemsTitlesTheItemsInsideItAndTheSectionFontIsOnlyALook() {
-        let text = "frame=\n\nitems=list\n\nbox=recent\nparent=list\ntitle=Recent\n\nitem=a\nparent=recent\ntitle=A\n\nitem=b\nparent=list\ntitle=B\nclass=font-section\n"
+    func testATextBeforeABoxInTheItemsTitlesTheItemsInsideItAndTheSectionFontIsOnlyALook() {
+        let text = "frame=\n\nbox=list\nrole=list\n\ntext=heading\nparent=list\nvalue=Recent\n\nbox=recent\nparent=list\n\nitem=a\nparent=recent\ntitle=A\n\nitem=b\nparent=list\ntitle=B\nclass=font-section\n"
         let frame = Frame(text: text)
 
         XCTAssertEqual(frame.items.map(\.run), ["a", "b"])
@@ -289,27 +288,42 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testATextsPaddingIsPartOfItsHeight() throws {
-        let plain = try XCTUnwrap(Frame(text: "frame=\n\ntext=a\ntitle=A\n").tree.height(in: SpotTokens.partsWidth))
-        let padded = try XCTUnwrap(Frame(text: "frame=\n\ntext=a\ntitle=A\nclass=p-3\n").tree.height(in: SpotTokens.partsWidth))
+        let plain = try XCTUnwrap(Frame(text: "frame=\n\ntext=a\nvalue=A\n").tree.height(in: SpotTokens.partsWidth))
+        let padded = try XCTUnwrap(Frame(text: "frame=\n\ntext=a\nvalue=A\nclass=p-3\n").tree.height(in: SpotTokens.partsWidth))
 
         XCTAssertEqual(padded, plain + 2 * 3 * SpotTokens.spaceUnit)
     }
 
+    func testABoldHeadingCountsTheWiderLettersItDrawsWith() throws {
+        HeadingWidth.take { SpotHeadingWidth.width(of: $0) }
+        defer { HeadingWidth.take(nil) }
+        let height = try XCTUnwrap(Frame(text: "frame=\n\nbox=head\nclass=px-1.5\n\ntext=a\nparent=head\nclass=font-heading\nvalue=Agenda needs your OK\n").tree.height(in: SpotTokens.partsWidth))
+
+        XCTAssertEqual(height, 2 * (CGFloat(SpotTokens.headingFace) + SpotTokens.headingLeading))
+    }
+
+    func testABoldHeadingOfNarrowLettersCountsTheLinesItDraws() throws {
+        HeadingWidth.take { SpotHeadingWidth.width(of: $0) }
+        defer { HeadingWidth.take(nil) }
+        let height = try XCTUnwrap(Frame(text: "frame=\n\nbox=head\nclass=px-1.5\n\ntext=a\nparent=head\nclass=font-heading\nvalue=Agenda would like to access your calendars and reminders\n").tree.height(in: SpotTokens.partsWidth))
+
+        XCTAssertEqual(height, 3 * (CGFloat(SpotTokens.headingFace) + SpotTokens.headingLeading))
+    }
+
     func testATextCountsEachLineItsWordsWrapTo() throws {
-        let short = "frame=\n\ntext=a\ntitle=A\ndetail=One line\n"
-        let long = "frame=\n\ntext=a\ntitle=A\ndetail=\(Array(repeating: "words", count: 60).joined(separator: " "))\n"
+        let short = "frame=\n\ntext=a\nvalue=One line\n"
+        let long = "frame=\n\ntext=a\nvalue=\(Array(repeating: "words", count: 60).joined(separator: " "))\n"
         let one = try XCTUnwrap(Frame(text: short).tree.height(in: SpotTokens.partsWidth))
         let many = try XCTUnwrap(Frame(text: long).tree.height(in: SpotTokens.partsWidth))
         let cut = try XCTUnwrap(Frame(text: long + "class=truncate\n").tree.height(in: SpotTokens.partsWidth))
-        let line = CGFloat(SpotTokens.layout.type.detail) + SpotTokens.textLeading
 
-        XCTAssertGreaterThanOrEqual(many, one + 4 * line)
-        XCTAssertEqual((many - one).truncatingRemainder(dividingBy: line), 0)
+        XCTAssertGreaterThanOrEqual(many, 5 * one)
+        XCTAssertEqual(many.truncatingRemainder(dividingBy: one), 0)
         XCTAssertEqual(cut, one)
     }
 
     func testAButtonPlacedInAWrittenTreeIsNoActionSoItNeedsNoTitle() {
-        let check = FrameCheck(text: "frame=\nclass=gap-part\n\nbox=row\nclass=flex-row\n\nbutton=swap\nparent=row\nicon=arrow.up.arrow.down\n")
+        let check = FrameCheck(text: "frame=\nclass=gap-inner\n\nbox=row\nclass=flex-row\n\nbutton=swap\nparent=row\nicon=arrow.up.arrow.down\n")
 
         XCTAssertEqual(check.partFaults, [])
         XCTAssertEqual(check.output.actions, [])
@@ -317,22 +331,22 @@ final class ViewTreeTests: XCTestCase {
 
 
     func testALaterFrameChangesABlockOfItsOwnKindAndAnOptionStaysWithItsChoice() {
-        let base = "frame=\nclass=gap-part\n\nicon=wifi\nvalue=wifi\n\nchoice=net\nvalue=wifi\n\noption=wifi\ntitle=Wi-Fi\n\ntext=note\ntitle=Note\n"
-        let patch = "choice=net\nvalue=lan\n\noption=lan\ntitle=Ethernet\n\noption=wifi\ntitle=Wireless\n"
+        let base = "frame=\nclass=gap-inner\n\npicture=wifi\nvalue=wifi\n\nfield=net\ntype=choice\nvalue=wifi\n\noption=wifi\nparent=net\ntitle=Wi-Fi\n\ntext=note\nvalue=Note\n"
+        let patch = "field=net\ntype=choice\nvalue=lan\n\noption=lan\nparent=net\ntitle=Ethernet\n\noption=wifi\nparent=net\ntitle=Wireless\n"
 
         let output = Frame(text: FrameStream(patch, after: FrameStream(base, after: nil).drawn).text)
 
         XCTAssertEqual(output.tree.children, ["wifi", "net", "note"])
-        XCTAssertEqual(output.tree.node("wifi")?.kind, .icon)
+        XCTAssertEqual(output.tree.node("wifi")?.kind, .picture)
         XCTAssertEqual(output.parts.first { $0.id == "net" }?.control, .menu([.init(id: "lan", title: "Ethernet"), .init(id: "wifi", title: "Wireless")], value: "lan"))
         XCTAssertEqual(output.errors, [])
-        let renamed = Frame(text: FrameStream("option=wifi\ntitle=Air\n", after: FrameStream(base, after: nil).drawn).text)
+        let renamed = Frame(text: FrameStream("option=wifi\nparent=net\ntitle=Air\n", after: FrameStream(base, after: nil).drawn).text)
         XCTAssertEqual(renamed.parts.first { $0.id == "net" }?.control, .menu([.init(id: "wifi", title: "Air")], value: "wifi"))
         XCTAssertEqual(renamed.errors, [])
     }
 
     func testAButtonGivesItsHoverToTheBlocksInsideIt() throws {
-        let tree = Frame(text: "frame=\n\nbutton=go\n\ntext=label\nparent=go\ntitle=Go\nclass=hover:text-accent\n").tree
+        let tree = Frame(text: "frame=\n\nbutton=go\n\ntext=label\nparent=go\nvalue=Go\nclass=hover:text-accent\n").tree
         let button = try XCTUnwrap(tree.node("go"))
 
         XCTAssertTrue(tree.tracksHover(button))

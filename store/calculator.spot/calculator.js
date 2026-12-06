@@ -480,7 +480,7 @@ function currencyAnswer(split, context, asked) {
     detail: `${split.amount.detail} ${from} in ${to}`,
     unit: shown.symbol,
     rates: `${ratesDay(kept.rates.day, context)}${old}`,
-    tone: old ? "warn" : undefined,
+    color: old ? "warn" : undefined,
   }
 }
 
@@ -739,13 +739,16 @@ const noRates = {
   unavailable: { item: "offline", title: "No exchange rates", detail: "The source of the rates does not answer. Sums, units and dates still work. Try again later.", icon: "exclamationmark.triangle" },
 }
 
-/** The card of an answer: the sum as it was read, faint, over the big answer with its unit faint, which fills the rest
- * of the card. The sum names the day of old rates. A pick copies the plain value. */
+/** The start of a query that the calculator may answer: a number, a sign, a currency, or a word of a date or a sum. */
+const answerable = /^\s*([-+(.$€£¥₴₿₹₩₺₪π0-9]|(the|today|tomorrow|yesterday|now|time|next|last|in|days|weeks|months|years|hours|minutes|sqrt|sin|cos|tan|ln|log|abs|round|pi|noon|midnight)\b)/i
+
+/** The card of an answer: the big answer with its unit faint, which fills the card, over the sum as it was read, faint.
+ * The sum names the day of old rates. A pick copies the plain value. */
 function card(solved) {
   return [
-    { frame: "", value: "answer" },
-    { text: "sum", class: "large:flex text-secondary", title: solved.tone ? `${solved.detail} · rates of ${solved.rates}` : solved.detail },
-    { number: "answer", class: "large:flex", grow: true, value: solved.item, display: solved.title, unit: solved.unit },
+    { frame: "" },
+    { number: "answer", class: "large:flex grow", value: solved.item, display: solved.title, unit: solved.unit },
+    { text: "sum", class: "large:flex text-secondary", value: solved.color ? `${solved.detail} · rates of ${solved.rates}` : solved.detail },
     { button: "press", title: "Copy", scope: "spot" },
   ]
 }
@@ -753,8 +756,8 @@ function card(solved) {
 export default {
   /** The card of the answer of a sum, a conversion or a date, in the turn of the key. A currency reads the rates that
    * the cache keeps, and shows Getting exchange rates until the filler brings them. */
-  search({ text }, env) {
-    if (!text) return ""
+  search({ "openspot.query": text }, env) {
+    if (!text || !answerable.test(text)) return ""
     const solved = solve(text, { locale: env.locale, currency: env.currency, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, now: new Date(), rates: () => keptRates(env) })
     if (!solved) return ""
     if (solved.status) return [noRates[solved.status]]
@@ -763,7 +766,7 @@ export default {
   /** Fetches the rates from the first source that answers with a good file, and keeps them unless the kept ones are
    * newer or far fuller. A failure, or a file that loses to the kept one, is kept for a minute, so that the reads in it
    * fetch nothing. */
-  async "cache.rates"(_, env) {
+  async "openspot.cache.rates"(_, env) {
     const failed = env.cache.get("rates-failure")
     if (failed && failed.age < 60) return
     let cause = "unavailable"
@@ -784,7 +787,7 @@ export default {
     env.cache.set("rates-failure", cause)
   },
   /** A pick copies the plain value. */
-  async press({ item }, env) {
-    if (!["offline", "loading"].includes(item) && openspot.call(["clipboard", "copy"], item).code === 0) await env.toast(`Copied ${item}`)
+  async press({ "openspot.item": item }, env) {
+    if (!["offline", "loading"].includes(item) && openspot.call(["clipboard", "copy"], item).code === 0) await env.notify(`Copied ${item}`)
   },
 }

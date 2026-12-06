@@ -138,13 +138,15 @@ function iconOf(url) {
 
 /** What the sheet keeps: a link, a text, or the link of a reminder, with its title and the app it came from, or nil. */
 function subjectOf(input) {
-  if (input.url !== undefined) {
-    const url = [].concat(input.url)[0]
-    if (url.startsWith(reminderLink)) return { kind: "reminder", link: url, title: input.title || "the reminder" }
-    return { kind: "url", url, title: input.title || url, app: input.app || "" }
+  const title = input["openspot.title"]
+  const link = input["value.url"] ?? input.url
+  if (link !== undefined) {
+    const url = [].concat(link)[0]
+    if (url.startsWith(reminderLink)) return { kind: "reminder", link: url, title: title || "the reminder" }
+    return { kind: "url", url, title: title || url, app: input["openspot.app"] || "" }
   }
-  if (input.text !== undefined) {
-    const text = [].concat(input.text).join("\n")
+  if (input["value.text"] !== undefined) {
+    const text = [].concat(input["value.text"]).join("\n")
     return { kind: "text", text, title: text.split("\n")[0].trim() || text.trim() }
   }
   return null
@@ -161,7 +163,7 @@ function header(subject) {
 /** The sheet on a subject: its header and the tiles; a reminder keeps a date, so it has no Someday. */
 function subjectSheet(subject, now, choices, text = "") {
   const moments = momentsOf([text.trim(), ...tileWords], now, choices)
-  return [header(subject), { items: "list", class: "grid grid-cols-3" }, ...tileBlocks(now, moments, text, "list", subject.kind !== "reminder")]
+  return [header(subject), { box: "list", role: "list", class: "grid grid-cols-3" }, ...tileBlocks(now, moments, text, "list", subject.kind !== "reminder")]
 }
 
 /** Runs a command, and fails with what it said when it fails. */
@@ -181,7 +183,7 @@ function waitingIn(settings) {
 
 /** The row of a waiting reminder, which holds only its link. */
 function waitingRow(reminder) {
-  return { item: reminder.url, title: reminder.title, detail: reminder.due ? when(reminder.due) : "Someday", icon: iconOf(reminder.page), url: reminder.url }
+  return { item: reminder.url, title: reminder.title, detail: reminder.due ? when(reminder.due) : "Someday", icon: iconOf(reminder.page), url: reminder.url, "data.title": reminder.title }
 }
 
 /** The page of an empty list, as the basics page of Openspot shows its facts: a heading and its line, a fact with a
@@ -195,13 +197,15 @@ function emptyPage() {
   return [
     { frame: "", class: "gap-0" },
     { box: "head", class: "gap-1.5 px-1.5 pt-2" },
-    { text: "title", parent: "head", class: "font-heading", title: "Nothing waiting yet" },
-    { text: "line", parent: "head", class: "font-lead text-secondary", title: "Save it now. Get it back later." },
+    { text: "title", parent: "head", class: "font-heading", value: "Nothing waiting yet" },
+    { text: "line", parent: "head", class: "font-subheading text-secondary", value: "Save it now. Get it back later." },
     { box: "facts", class: "gap-4 px-1.5 pt-4" },
     ...facts.flatMap(([id, icon, title, detail]) => [
       { box: id, parent: "facts", class: "flex-row items-center gap-3" },
-      { icon: `${id}-icon`, parent: id, class: "size-6 shrink-0 text-accent", value: icon },
-      { text: `${id}-words`, parent: id, class: "grow", title, detail },
+      { picture: `${id}-icon`, parent: id, class: "size-4 shrink-0 text-accent", value: icon },
+      { box: `${id}-words`, parent: id, class: "grow" },
+      { text: `${id}-title`, parent: `${id}-words`, value: title },
+      { text: `${id}-detail`, parent: `${id}-words`, class: "font-detail text-secondary", value: detail },
     ]),
     { box: "foot", class: "gap-2 px-1.5 pt-6" },
     { button: "open-list", parent: "foot", title: "Open Reminders", close: "false" },
@@ -221,14 +225,14 @@ function waitingPage(settings, text = "") {
 /** The tiles alone, under the title of what another spot asks a time for. */
 function pickSheet(now, choices, title, text = "") {
   const moments = momentsOf([text.trim(), ...tileWords], now, choices)
-  return [title ? { frame: "", title } : { frame: "" }, { items: "tiles", class: "grid grid-cols-3" }, ...tileBlocks(now, moments, text, "tiles")]
+  return [title ? { frame: "", title } : { frame: "" }, { box: "tiles", role: "list", class: "grid grid-cols-3" }, ...tileBlocks(now, moments, text, "tiles")]
 }
 
 /** The sheet: the tiles for another spot, the tiles on a subject, or what waits. */
 function sheet(input, env, text = "") {
   const now = new Date()
   const picked = choices(env.settings)
-  if (input.for) return pickSheet(now, picked, "", text)
+  if (input["openspot.for"]) return pickSheet(now, picked, "", text)
   const subject = subjectOf(input)
   return subject ? subjectSheet(subject, now, picked, text) : waitingPage(env.settings, text)
 }
@@ -270,13 +274,13 @@ async function keep(subject, until, env) {
     await sync(env)
     if (subject.app) {
       const closed = openspot.blocks(openspot.call(["browser", "close", subject.app, "--url", subject.url]).stdout || "")[0]
-      if (closed?.closed === "true") return env.toast(`Snoozed the tab until ${when(until)}.`)
+      if (closed?.closed === "true") return env.notify(`Snoozed the tab until ${when(until)}.`)
     }
-    return env.toast(`Snoozed the link until ${when(until)}.`)
+    return env.notify(`Snoozed the link until ${when(until)}.`)
   }
   const notes = subject.text.includes("\n") ? ["--notes", subject.text] : []
   run(["reminders", "add", ...notes, ...time, subject.title], "Reminders could not keep the text.")
-  await env.toast(`Snoozed the text until ${when(until)}.`)
+  await env.notify(`Snoozed the text until ${when(until)}.`)
 }
 
 /** Moves a reminder to the moment, with no alert when it is a link that Reminders brings back. */
@@ -284,7 +288,7 @@ async function move(link, until, env) {
   const kept = waiting(link, env.settings)
   run(["reminders", "move", link, ...(kept?.page ? ["--no-alert"] : []), until], "Reminders could not move the reminder.")
   if (kept?.page) await sync(env)
-  await env.toast(`Moved it to ${when(until)}.`)
+  await env.notify(`Moved it to ${when(until)}.`)
 }
 
 /** Brings a reminder back now: a link opens again and the reminder is done, and a text opens in Reminders. */
@@ -292,7 +296,7 @@ async function bringBack(reminder, env) {
   if (!reminder.page) return run(["reminders", "show", reminder.url], "Reminders could not open the reminder.")
   openspot.call(["browser", "open", reminder.page])
   run(["reminders", "done", reminder.url], "Reminders could not tick the reminder.")
-  await env.toast(`Opened ${reminder.title} again.`)
+  await env.notify(`Opened ${reminder.title} again.`)
 }
 
 /** Keeps a link or a text for an hour from now, or moves a reminder there. */
@@ -307,7 +311,7 @@ async function inAnHour(input, env) {
 /** Deletes a reminder, and says so. */
 async function remove(link, title, env) {
   run(["reminders", "remove", link], "Reminders could not remove the reminder.")
-  await env.toast(title ? `Removed “${title}”.` : "Removed it.")
+  await env.notify(title ? `Removed “${title}”.` : "Removed it.")
 }
 
 /** The words around `/remind`, with the command taken out. */
@@ -324,14 +328,14 @@ function remindRow(text, list) {
   if (made.code !== 0) return []
   if ((made.stdout || "").trim() === "status=unasked") return [{ item: "allow", title: "Allow Reminders", detail: "Add reminders from the search", icon: "checklist" }]
   const row = openspot.blocks(made.stdout || "")[0]
-  return row ? [{ item: "add-reminder", title: row.title, detail: row.detail, icon: "plus.circle", words, ...(list ? { list } : {}) }] : []
+  return row ? [{ item: "add-reminder", title: row.title, detail: row.detail, icon: "plus.circle", "data.words": words, ...(list ? { "data.list": list } : {}) }] : []
 }
 
 /** Adds the reminder that the words make, in the list or the default list, and says so. */
 async function addReminder(words, env, list) {
   if (!words) throw new Error("Type what to remind you of before /remind, such as call mom tomorrow at 10.")
   const added = openspot.blocks(run(["reminders", "add", ...(list ? ["--list", list] : []), words], "Reminders could not add the reminder."))[0]
-  await env.toast(`Added ${added?.title || words}.`)
+  await env.notify(`Added ${added?.title || words}.`)
 }
 
 /** The waiting reminder of a link, read again from the list, or nil when it is done, gone or in another list. */
@@ -348,14 +352,15 @@ export default {
   async show(input, env) {
     return sheet(input, env)
   },
-  async "sheet.text"(input, env) {
-    return sheet(input, env, input.value || "")
+  async "openspot.sheet.text"(input, env) {
+    return sheet(input, env, input["openspot.value"] || "")
   },
-  async search({ text }) {
-    return remindRow(text)
+  async search(input) {
+    const query = input["openspot.query"] || ""
+    return /(^|\s)\/remind(\s|$)/.test(query) ? remindRow(query) : []
   },
-  async command({ text }, env) {
-    await addReminder(remindWords(text), env)
+  async command(input, env) {
+    await addReminder(remindWords(input["openspot.text"]), env)
   },
   async pick({ title }, env) {
     return pickSheet(new Date(), choices(env.settings), title)
@@ -364,13 +369,13 @@ export default {
     return { until: untilOf(tile, new Date(), choices(env.settings)) }
   },
   async press(input, env) {
-    const item = input.item
+    const item = input["openspot.item"]
     if (!item || item === "none") return
     if (item === "allow") return run(["reminders", "in", listOf(env.settings)], "Reminders could not read your reminders.")
-    if (item === "add-reminder") return addReminder(input["item.words"], env, input["item.list"])
+    if (item === "add-reminder") return addReminder(input["openspot.item.data.words"], env, input["openspot.item.data.list"])
     const now = new Date()
-    if (input.for) return { until: untilOf(item, now, choices(env.settings)) }
-    if (item.startsWith(reminderLink)) return bringBack(waiting(item, env.settings) ?? { url: item, title: input["item.title"] || "it" }, env)
+    if (input["openspot.for"]) return { until: untilOf(item, now, choices(env.settings)) }
+    if (item.startsWith(reminderLink)) return bringBack(waiting(item, env.settings) ?? { url: item, title: input["openspot.item.data.title"] || "it" }, env)
     const subject = subjectOf(input)
     if (!subject) return
     const until = untilOf(item, now, choices(env.settings))
@@ -380,23 +385,24 @@ export default {
   async hour(input, env) {
     await inAnHour(input, env)
   },
-  async done({ url, title }, env) {
+  async done({ url, "openspot.title": title }, env) {
     run(["reminders", "done", url], "Reminders could not tick the reminder.")
-    await env.toast(title ? `Marked “${title}” as done.` : "Marked it as done.")
+    await env.notify(title ? `Marked “${title}” as done.` : "Marked it as done.")
   },
   async "open-list"() {
     run(["reminders", "show"], "Reminders could not open.")
   },
-  async remove({ url, title }, env) {
+  async remove({ url, "openspot.title": title }, env) {
     await remove(url, title, env)
   },
   async "remove-row"(input, env) {
-    if (input.item?.startsWith(reminderLink)) await remove(input.item, input["item.title"], env)
+    const item = input["openspot.item"]
+    if (item?.startsWith(reminderLink)) await remove(item, input["openspot.item.data.title"], env)
   },
   async back(_, env) {
     await sync(env)
   },
-  async "reminders.change"(_, env) {
+  async "openspot.reminders.change"(_, env) {
     await sync(env)
   },
 }

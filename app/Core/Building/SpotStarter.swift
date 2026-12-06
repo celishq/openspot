@@ -52,8 +52,9 @@ public enum SpotStarter: String, CaseIterable, Sendable {
         case .button:
             manifest.set("detail", to: .string("Press to run it"))
             manifest.sections.append(ConfigDocument.Table("actions.run", [("title", .string(title))]))
-        case .list, .form: break
-        case .number: manifest.sections.append(ConfigDocument.Table("on", [("\"panel.open\"", .boolean(true))]))
+        case .list: break
+        case .form: manifest.sections.append(ConfigDocument.Table("actions.save", [("title", .string("Save")), ("inputs.note", .string("text"))]))
+        case .number: manifest.sections.append(ConfigDocument.Table("on", [("\"openspot.panel.open\"", .boolean(true))]))
         }
         return manifest
     }
@@ -63,7 +64,7 @@ public enum SpotStarter: String, CaseIterable, Sendable {
         case .button:
             """
             #!/bin/sh
-            openspot toast 'It works. Change this file to make it do more.'
+            openspot notify 'It works. Change this file to make it do more.'
 
             """
         case .list:
@@ -72,11 +73,11 @@ public enum SpotStarter: String, CaseIterable, Sendable {
             . "$OPENSPOT_SH"
             case "$1" in
               show)
-                printf 'item=first\\ntitle=First item\\ndetail=Press Enter to pick it\\nnote=Hello\\n\\n'
-                printf 'item=second\\ntitle=Second item\\ndetail=Press Enter to pick it\\nnote=Hello again\\n'
+                printf 'item=first\\ntitle=First item\\ndetail=Press Enter to pick it\\ndata.note=Hello\\n\\n'
+                printf 'item=second\\ntitle=Second item\\ndetail=Press Enter to pick it\\ndata.note=Hello again\\n'
                 ;;
               press)
-                openspot toast "You picked the item that says: $(value item.note)"
+                openspot notify "You picked the item that says: $(value openspot.item.data.note)"
                 ;;
             esac
 
@@ -93,13 +94,13 @@ public enum SpotStarter: String, CaseIterable, Sendable {
             . "$OPENSPOT_SH"
             case "$1" in
               show)
-                printf 'frame=\\nclass=gap-part\\n\\n'
-                printf 'field=note\\ntype=multiline\\ntitle=Note\\nplaceholder=Write a note\\n\\n'
+                printf 'form=save\\nclass=gap-inner\\n\\n'
+                printf 'field=note\\nvariant=multiline\\ntitle=Note\\nplaceholder=Write a note\\n\\n'
                 printf 'button=save\\ntitle=Save\\nshortcut=cmd+return\\nclass=bg-accent\\n'
                 ;;
               save)
                 printf '%s\\n' "$(value input.note)" >> "$OPENSPOT_DATA/notes.txt"
-                openspot toast Saved
+                openspot notify Saved
                 ;;
             esac
 

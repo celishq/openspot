@@ -5,13 +5,13 @@ import SwiftUI
 extension SpotTheme {
     static let settingsRim = 0.08
     static let settingsQuietFill = 0.06
+    static let settingsKeyClash = Color.red
+    static let settingsKeyInk = Color.white
     static let settingsQuieterFill = 0.04
     static let settingsCapRim = 0.3
     static let settingsStepFill = 0.12
     static let settingsTarget = 0.15
     static let settingsChipFill = 0.16
-    static let settingsDim = Color.black.opacity(0.18)
-    static let settingsSheetShadow = Color.black.opacity(0.25)
     static let settingsBadge = Color.red
     static let settingsBadgeInk = Color.white
     static let settingsTileInk = Color.white
@@ -21,8 +21,9 @@ extension SpotTheme {
     static let settingsAccountTile = Color.gray
     static let settingsBarFade = [Color.black, Color.clear]
     static let settingsSelection = Color(nsColor: .controlAccentColor)
-    static let settingsLookWall = 0.5
-    static let settingsLookCards = ["plus.forwardslash.minus", "face.smiling", "party.popper", "doc.on.clipboard"]
+    static let settingsLookWall = 0.35
+    static let settingsPlaceOff = 0.6
+    static let settingsLookCards = [("clock.arrow.circlepath", "Timeline"), ("gearshape", "Settings"), ("cloud.sun.fill", "Weather"), ("moon.fill", "Focus"), ("cup.and.saucer.fill", "Caffeinate"), ("calendar", "Agenda"), ("party.popper", "Confetti"), ("music.note", "Music"), ("face.smiling", "Emoji"), ("doc.on.clipboard", "Clipboard")]
 
     static let settingsSpotColours: [Color] = [.blue, .indigo, .purple, .pink, .red, .orange, .yellow, .green, .mint, .teal, .cyan, .brown, .gray]
 
@@ -41,33 +42,38 @@ extension SpotTheme {
     }
 
 
-    static func settingsSpot(_ id: String) -> Color {
-        settingsSpotColours[id.unicodeScalars.reduce(0) { $0 + Int($1.value) } % settingsSpotColours.count]
+    static let settingsSymbolColours: [String: Color] = [
+        "calendar": .red, "clock": .orange, "timer": .orange, "alarm": .orange, "hourglass": .orange,
+        "link": .blue, "safari": .blue, "globe": .blue, "network": .blue, "arrow": .blue, "translate": .blue,
+        "doc": .indigo, "tray": .indigo, "folder": .blue, "archivebox": .indigo, "moon": .indigo, "bed": .indigo,
+        "mic": .pink, "waveform": .pink, "music": .pink, "speaker": .pink, "heart": .pink,
+        "text": .orange, "character": .orange, "pencil": .orange, "scribble": .orange, "hand": .orange, "plus": .orange, "equal": .orange,
+        "face": .yellow, "star": .yellow, "lightbulb": .yellow, "gift": .red, "party": .purple, "paintpalette": .purple,
+        "paintbrush": .purple, "eyedropper": .purple, "swatchpalette": .purple, "sparkles": .purple,
+        "gearshape": .gray, "hammer": .gray, "wrench": .gray, "puzzlepiece": .gray, "trash": .gray,
+        "power": .green, "battery": .green, "bolt": .green, "gauge": .green, "leaf": .green,
+        "macbook": .teal, "macwindow": .teal, "rectangle": .teal, "square": .teal, "display": .teal,
+        "cup": .brown, "mug": .brown, "cloud": .cyan, "sun": .cyan, "snowflake": .cyan, "camera": .gray, "photo": .cyan
+    ]
+
+    static func settingsSpot(_ id: String, symbol: String? = nil) -> Color {
+        if let word = symbol?.split(separator: ".").first.map(String.init), let colour = settingsSymbolColours[word] { return colour }
+        return settingsSpotColours[id.unicodeScalars.reduce(0) { $0 + Int($1.value) } % settingsSpotColours.count]
     }
 
     static func settings(_ section: SettingsPage.Section) -> Color {
         switch section {
+        case .attention: .orange
         case .access: .blue
         case .look: Color(white: 0.15)
         case .general: .gray
-        case .search: .indigo
+        case .keyboard: .indigo
         case .contextMenu: .teal
-        case .developer: Color(white: 0.3)
         }
     }
 
     static func settings(_ access: MacAccess) -> Color {
-        switch access {
-        case .accessibility: Color(red: 0.10, green: 0.49, blue: 0.96)
-        case .automation: Color(red: 0.56, green: 0.56, blue: 0.58)
-        case .screen: Color(red: 0.65, green: 0.31, blue: 0.94)
-        case .calendars: Color(red: 1, green: 0.23, blue: 0.19)
-        case .reminders: Color(red: 1, green: 0.58, blue: 0)
-        case .camera: Color(red: 0.19, green: 0.64, blue: 0.42)
-        case .microphone: Color(red: 1, green: 0.18, blue: 0.33)
-        case .input: Color(red: 0.39, green: 0.39, blue: 0.40)
-        case .helper: Color(red: 0.96, green: 0.71, blue: 0)
-        }
+        Color(rgb: access.tint)
     }
 
     static func settings(_ status: AccessStatus) -> Color {
@@ -82,12 +88,12 @@ extension SpotTheme {
         readiness == .ready ? settingsDone : settingsLate
     }
 
-    static func settingsTone(_ word: String?) -> Color {
-        switch word {
-        case "good": .green
-        case "warn": .orange
-        case "bad": .red
-        default: .secondary
+    static func settingsTone(_ tone: Remark.Tone) -> Color {
+        switch tone {
+        case .good: .green
+        case .warn: .orange
+        case .bad: .red
+        case .quiet: .secondary
         }
     }
 }

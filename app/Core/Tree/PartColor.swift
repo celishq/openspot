@@ -26,8 +26,4 @@ public enum PartColor: Hashable, Sendable {
         case .bad: self = .bad
         }
     }
-
-    static func list(_ line: String?) -> [PartColor?] {
-        TextBlock.points(in: line).map(PartColor.init(text:))
-    }
 }

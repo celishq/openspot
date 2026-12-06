@@ -1,6 +1,6 @@
 # Prints the space in use on the data volume, with the space that is free. A load keeps the last read.
 disk() {
-  if [ "$event" != system.load ] || [ ! -f "$data/disk.number" ]; then
+  if [ "$event" != openspot.system.load ] || [ ! -f "$data/disk.number" ]; then
     disk_number | openspot_keep "$data/disk.number"
   fi
   kept disk.number

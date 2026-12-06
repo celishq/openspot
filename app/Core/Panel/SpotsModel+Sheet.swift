@@ -114,8 +114,8 @@ extension SpotsModel {
         }
     }
 
-    public func pushFirst(_ id: String, moving: Bool, title: String? = nil, source: String? = nil, query: String? = nil, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
-        if let spot = sheets[id]?.spot, spot.opensToKeys {
+    public func pushFirst(_ id: String, moving: Bool, title: String? = nil, source: String? = nil, query: String? = nil, isDryRun: Bool = false, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
+        if !isDryRun, let spot = sheets[id]?.spot, spot.opensToKeys {
             openSettings(at: .spotOf(id))
             return landed(true)
         }
@@ -124,7 +124,7 @@ extension SpotsModel {
             return landed(true)
         }
         if openSheetID == nil { endFlow() }
-        let page = FlowSheet(spot: id, title: title, source: source, query: query ?? sheets[id]?.spot.query)
+        let page = FlowSheet(spot: id, title: title, source: source, query: query)
         flow.push(page.kept)
         sheets[id]?.show(page)
         waitPush(moving: moving && openSheetID != nil && openSheetID != id && flow.index > 0)
@@ -143,6 +143,7 @@ extension SpotsModel {
 
     public func closeSheet(moving: Bool) {
         asOnePress {
+            if openSheetID != nil, openSheetID == runs.accessSheet { endGrant() }
             let closing = moving ? openSheetID.flatMap { id in
                 sheets[id].map { ClosingSheet(id: id, page: SheetPage(run: $0, rect: $0.sheetRect, query: searchText), entry: sheetEntry(id)) }
             } : nil
@@ -355,7 +356,7 @@ extension SpotsModel {
     }
 
     public func runItem(_ item: SpotItem) {
-        guard !menuOwnsPointer, let entry = openEntry else { return }
+        guard !menuOwnsPointer, item.isSelectable, let entry = openEntry else { return }
         pick(item, of: entry)
     }
 

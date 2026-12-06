@@ -6,6 +6,7 @@ extension SpotsModel {
             case card
             case row(SpotItem)
             case chip(AttachmentChip)
+            case files(Thing)
         }
 
         public let entry: Entry
@@ -21,6 +22,11 @@ extension SpotsModel {
             place = .chip(chip)
         }
 
+        init(entry: Entry, files: Thing) {
+            self.entry = entry
+            place = .files(files)
+        }
+
         public var item: SpotItem? {
             if case .row(let item) = place { item } else { nil }
         }
@@ -29,8 +35,12 @@ extension SpotsModel {
             if case .chip(let chip) = place { chip } else { nil }
         }
 
+        var files: Thing? {
+            if case .files(let files) = place { files } else { nil }
+        }
+
         public var thing: Thing? {
-            chip?.value ?? item.flatMap(Thing.init(row:))
+            chip?.value ?? files ?? item.flatMap(Thing.init(row:))
         }
     }
 }

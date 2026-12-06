@@ -20,9 +20,9 @@ final class AccessListTests: XCTestCase {
         core = root.appendingPathComponent("core", isDirectory: true)
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
-        try "#!/bin/sh\nopenspot power lid-closed\n".writeScript(to: spots.spotFile("lid"), toml: "title = 'Lid'\nuses = ['power']")
-        try "#!/bin/sh\nopenspot screen record start display mic \"$1\"\nopenspot clipboard copy\n".writeScript(to: spots.spotFile("shot"), toml: "title = 'Shot'\nuses = ['screen', 'clipboard']")
-        try "#!/bin/sh\nopenspot color pick\n".writeScript(to: spots.spotFile("pick"), toml: "title = 'Pick'\nuses = ['color']")
+        try "#!/bin/sh\nopenspot power lid-closed\n".writeScript(to: spots.spotFile("lid"), toml: "title = 'Lid'\nuses = { power = '' }")
+        try "#!/bin/sh\nopenspot screen record start display mic \"$1\"\nopenspot clipboard copy\n".writeScript(to: spots.spotFile("shot"), toml: "title = 'Shot'\nuses = { screen = '', clipboard = '' }")
+        try "#!/bin/sh\nopenspot color pick\n".writeScript(to: spots.spotFile("pick"), toml: "title = 'Pick'\nuses = { color = '' }")
         try "#!/bin/sh\n".writeScript(to: spots.spotFile("plain"), toml: "title = 'Plain'")
     }
 
@@ -51,7 +51,7 @@ final class AccessListTests: XCTestCase {
 
     func testASpotNeedsTheAccessOfEachCallOfItsOwnUsesAndMayNeedTheRest() throws {
         let script = spots.spotFile("film")
-        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = ['paste', 'screen', 'calendar']")
+        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = { paste = '', screen = '', calendar = '' }")
         let spot = try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == "film" })
 
         let standing = SpotStanding(spot, statuses: [:], last: [:], refused: [:])
@@ -62,28 +62,39 @@ final class AccessListTests: XCTestCase {
 
     func testAnActionNeedsItsAccessAloneSoTheSpotOpensAndTheActionLocks() throws {
         let script = spots.spotFile("type")
-        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = ['clipboard']\n\n[actions.paste]\nuses = ['paste']")
+        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = { clipboard = '' }\n\n[actions.paste]\nuses = { paste = '' }")
         let spot = try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == "type" })
 
         let denied = SpotStanding(spot, statuses: [.accessibility: .denied], last: [:], refused: [:])
         let allowed = SpotStanding(spot, statuses: [.accessibility: .allowed], last: [:], refused: [:])
 
         XCTAssertEqual(denied.readiness, .ready)
-        XCTAssertEqual(denied.lockedActions, ["paste": [.accessibility]])
-        XCTAssertEqual(allowed.lockedActions, [:])
+        XCTAssertEqual(denied.lock.actions, ["paste": [.accessibility]])
+        XCTAssertEqual(allowed.lock.actions, [:])
         XCTAssertEqual(spot.uses, [.clipboard, .paste])
         XCTAssertEqual(denied.uses.map(\.id), [.clipboard, .paste])
     }
 
     func testAKnownMissingAccessNeedsAccessBeforeThePastUsesAreReadAndAnUnreadOneWaits() throws {
         let script = spots.spotFile("typist")
-        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = ['paste']")
+        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = { paste = '' }")
         let spot = try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == "typist" })
 
         XCTAssertEqual(SpotStanding(spot, statuses: [.accessibility: .denied], last: [:], refused: nil).readiness, .access)
         XCTAssertEqual(SpotStanding(spot, statuses: [.accessibility: .allowed], last: [:], refused: nil).readiness, .unread)
         XCTAssertEqual(SpotStanding(spot, statuses: [:], last: [:], refused: [:]).readiness, .unread)
         XCTAssertEqual(SpotStanding(spot, statuses: [.accessibility: .allowed], last: [:], refused: [:]).readiness, .ready)
+    }
+
+    func testTheBannerOfASpotThatLacksAnAccessSpeaksInTheWordsOfTheAsk() throws {
+        let script = spots.spotFile("typist")
+        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = { paste = '' }")
+        let spot = try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == "typist" })
+
+        let banner = try XCTUnwrap(SpotStanding(spot, statuses: [.accessibility: .denied], last: [:], refused: [:]).banner)
+
+        XCTAssertEqual(banner.title, "Typist needs permission")
+        XCTAssertEqual(banner.line, "It would like to control your Mac.")
     }
 
     func testAccessListPrintsEachOfTheNineAccessesWithTheSpotsThatNeedItAndNeverAsks() async throws {
@@ -145,7 +156,7 @@ final class AccessListTests: XCTestCase {
     }
 
     func testTheCoreListPrintsTheStateOfACoreSpotThatLacksAnAccess() async throws {
-        try "#!/bin/sh\nopenspot power lid-closed\n".writeScript(to: core.appendingPathComponent("awake.spot/awake.sh"), toml: "uses = ['power', 'attachment']")
+        try "#!/bin/sh\nopenspot power lid-closed\n".writeScript(to: core.appendingPathComponent("awake.spot/awake.sh"), toml: "uses = { power = '', attachment = '' }")
         accesses.set(.helper, to: .denied)
 
         let answer = try await call(["spot", "list", "--core"], api: api())
@@ -177,7 +188,7 @@ final class AccessListTests: XCTestCase {
 
     func testTheCoreListShowsTheLastUseOfEachCoreSpot() async throws {
         let script = core.appendingPathComponent("frame.spot/frame.sh")
-        try "#!/bin/sh\nopenspot window frame\n".writeScript(to: script, toml: "title = 'Frame'\nuses = ['windows']")
+        try "#!/bin/sh\nopenspot window frame\n".writeScript(to: script, toml: "title = 'Frame'\nuses = { windows = '' }")
         reads.set(trust: .unasked)
         let runs = SpotRuns(clock: clock.value, stats: root.appendingPathComponent("stats", isDirectory: true))
         let api = api(runs: runs)
@@ -210,9 +221,13 @@ final class AccessListTests: XCTestCase {
     }
 
     func testAboutAccessSaysEachFactWithASymbolAndEachStateInAWordAndALine() {
-        XCTAssertEqual(MacAccess.about.map(\.symbol), ["plus.app", "checklist", "hand.raised", "power", "gearshape"])
+        XCTAssertEqual(MacAccess.about.map(\.symbol), ["plus.app", "checklist", "lock.shield", "hand.raised"])
         XCTAssertFalse(MacAccess.about.contains { $0.text.isEmpty })
-        XCTAssertEqual(SpotReadiness.explained.map(\.word), ["Ready", "Needs access", "Needs review"])
+        XCTAssertEqual(SpotReadiness.explained.map(\.word), ["Ready", "Needs permission"])
         XCTAssertFalse(SpotReadiness.explained.contains { $0.line.isEmpty })
+    }
+
+    func testEachWaitingStateAsksWithOneButton() {
+        XCTAssertEqual(SpotReadiness.allCases.map(\.fix), [nil, "Allow…", "Allow…", nil])
     }
 }

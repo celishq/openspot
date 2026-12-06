@@ -94,9 +94,6 @@ public final class SpotsModel {
     @ObservationIgnored var spotListBuilds = 0
     @ObservationIgnored var visibleUpdates = 0
     @ObservationIgnored var missedSearch = MissedSearch()
-    var answerMatches: AnswerMatches {
-        runs.answerMatches
-    }
     @ObservationIgnored var panelSearch = PanelSearch()
     @ObservationIgnored var foundSpots: [Entry] = []
     public internal(set) var placements: [SpotPlacement] = [] {
@@ -104,7 +101,7 @@ public final class SpotsModel {
     }
     @ObservationIgnored var isPanelHidden = true
     @ObservationIgnored var heldLayout: Theme.Layout?
-    @ObservationIgnored var laidOut = Theme.Layout()
+    @ObservationIgnored var laidOut: Theme.Layout?
     @ObservationIgnored var takenTheme = Theme()
     public internal(set) var panel = PanelLayout() {
         didSet {
@@ -125,19 +122,18 @@ public final class SpotsModel {
     }
     public var selected = 0 {
         didSet {
-            if confirming != nil, selected != oldValue { confirming = nil }
             takeShade()
         }
     }
-    public internal(set) var confirming: GlobalKey?
+    @ObservationIgnored var trashing: Set<URL> = []
     public private(set) var openSheetID: String? {
         didSet { if openSheetID != oldValue { hoveredItem = nil } }
     }
-    public internal(set) var waiting: Set<String> = []
-    @ObservationIgnored var lockedActions: [String: Set<String>] = [:]
+    public internal(set) var locks: [String: AccessLock] = [:]
     @ObservationIgnored public internal(set) var grant: AccessGrant?
     @ObservationIgnored var grantWatch: Task<Void, Never>?
-    @ObservationIgnored var waitingRead: Task<Void, Never>?
+    @ObservationIgnored var frontApp: String?
+    @ObservationIgnored var lockRead: Task<Void, Never>?
     public internal(set) var flow = Flow() {
         didSet {
             for gone in Set(oldValue.pages).subtracting(flow.pages) { sheets[gone.spot]?.forget(route: gone.route) }
@@ -307,6 +303,7 @@ public final class SpotsModel {
     public private(set) var formIsMultiple = false
     public private(set) var formPickWord: String?
     public internal(set) var formSaving: String?
+    public internal(set) var settingsForm: FormSession?
     public private(set) var formHint = HintWords("")
     @ObservationIgnored var pendingAsk: UUID?
     @ObservationIgnored var askedWindows: Set<String> = []
@@ -340,7 +337,10 @@ public final class SpotsModel {
     var shelfResize: SizeChoice? { gesture?.shelfResize }
     public let lift = SpotLift()
     public internal(set) var landing: String?
-    public internal(set) var carry: SpotCarry?
+    public internal(set) var carry: SpotCarry? {
+        didSet { if carry?.entry.id != carried { carried = carry?.entry.id } }
+    }
+    public private(set) var carried: String?
     public internal(set) var resizedShelfCard: String?
     @ObservationIgnored public var dragRest: Duration = .milliseconds(100)
     @ObservationIgnored var dragTarget: PanelCell?
@@ -354,6 +354,7 @@ public final class SpotsModel {
     @ObservationIgnored private(set) var defaultSearchOrder: [String] = []
     @ObservationIgnored private(set) var defaultActionOrder = ActionOrder()
     public internal(set) var searchSources: [SearchSource] = []
+    @ObservationIgnored var answersBelow: Set<String> = []
     public internal(set) var hiddenSources: [SearchSource] = []
     public internal(set) var flashSymbol: String?
     @ObservationIgnored public var flashPause: Duration = .milliseconds(1500)
@@ -488,7 +489,7 @@ public final class SpotsModel {
         }
         loading = task
         await task.value
-        readWaiting()
+        readLocks()
     }
 
     @concurrent
@@ -635,13 +636,14 @@ public final class SpotsModel {
 
     private func ordered() -> [Spot] {
         let sorted = scanned.stablySorted(by: \.order)
-        return arrangement.ordered(defaultArrangement.ordered(sorted)).filter { !$0.isDraft }
+        return arrangement.ordered(defaultArrangement.ordered(sorted)).filter { !$0.isDraft && !trashing.contains($0.url) }
     }
 
     public func panelWillShow() {
         asOnePress {
             isPanelHidden = false
-            readWaiting()
+            readLocks()
+            readGrant()
             settingsBook.readRows()
             finishPick()
             resumePark()
@@ -665,7 +667,6 @@ public final class SpotsModel {
             if attachments.spreads { attachments.fold() }
             hideAttachments()
             pendingAsk = nil
-            if confirming != nil { confirming = nil }
             stopRecording()
             closeMenu()
             endArranging(moving: false)
@@ -739,6 +740,8 @@ public final class SpotsModel {
             if isShown { host.dismiss() } else { sheets[id]?.showHeld() }
         case .form(let form):
             showPageForm(form, of: id)
+        case .dryRun:
+            showDryRun(of: id)
         case .attachment(let value, let key, let lasts):
             takeAttachment(value, of: AttachmentChip.id(of: id, key: key), until: lasts.map { runs.clock.now().addingTimeInterval($0) })
         case .attachmentFailed(let failure):

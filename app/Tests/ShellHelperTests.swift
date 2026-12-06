@@ -109,7 +109,7 @@ final class ShellHelperTests: XCTestCase {
         for shell in ["/bin/sh", "/bin/dash"] {
             let url = try script("printf '%s|%s|%s' \"$(value url)\" \"$(value item)\" \"$(value none)\"", shell: shell)
 
-            let output = try await ScriptProcess.output(url: url, input: "input.url=https://a.example\nitem=own\ninput.item=input\n", limit: 60)
+            let output = try await ScriptProcess.output(url: url, input: "input.url=https://a.example\nitem=own\ninput.openspot.item=input\n", limit: 60)
 
             XCTAssertEqual(output, "https://a.example|own|", shell)
         }
@@ -341,7 +341,7 @@ final class ShellHelperTests: XCTestCase {
 
     private static let shownCall = """
     main() {
-      printf 'item=t\\ntitle=%s\\n' "$(esc "$#|$1|$2|$(value event)|$(value input.note)|$(openspot_input)$(cat)")"
+      printf 'item=t\\ntitle=%s\\n' "$(esc "$#|$1|$2|$(value openspot.event)|$(value input.note)|$(openspot_input)$(cat)")"
     }
     openspot_serve main "$@"
     """
@@ -352,7 +352,7 @@ final class ShellHelperTests: XCTestCase {
 
     func testOneMainRunsUnchangedOnceAndStaying() async throws {
         let handler = ScriptEntry.show.name
-        let input = "event=panel\ninput.note=x\\ny\n"
+        let input = "openspot.event=panel\ninput.note=x\\ny\n"
         let once = try script(Self.shownCall)
         let stays = try script(Self.shownCall, stays: true)
 
@@ -370,7 +370,7 @@ final class ShellHelperTests: XCTestCase {
         }
         live.end()
 
-        XCTAssertEqual(TextBlock.blocks(in: onceText).first?.value("title"), "1|show||panel|x\ny|event=panel\ninput.note=x\\ny")
+        XCTAssertEqual(TextBlock.blocks(in: onceText).first?.value("title"), "1|show||panel|x\ny|openspot.event=panel\ninput.note=x\\ny")
         XCTAssertEqual(Self.pictures(stayFrames), [TextBlock.blocks(in: onceText)])
         XCTAssertEqual(TextBlock.blocks(in: stayFrames.first ?? "").first?.value("call"), "1")
     }
@@ -422,18 +422,18 @@ final class ShellHelperTests: XCTestCase {
 
     func testAValueWithANewLineAndAKeyLineAddsNoRow() async throws {
         let url = try script("""
-        bad=$(printf 'one\\n\\ntext=x\\ntitle=x')
+        bad=$(printf 'one\\n\\ntext=x\\nvalue=x')
         openspot_item a "$bad" "$bad" 'a\\b'
         openspot_kv tone good
-        printf 'b\\tBack\\\\slash\\t\\t\\tvalue=true\\tkeywords=c\\\\d\\n' | openspot_items
+        printf 'b\\tBack\\\\slash\\t\\t\\tchecked=true\\tkeywords=c\\\\d\\n' | openspot_items
         """)
 
         let output = try await ScriptProcess.output(url: url, limit: 60)
 
         let items = Frame(text: output).items
         XCTAssertEqual(items.map(\.run), ["a", "b"], output)
-        XCTAssertEqual(items.first?.title, "one\n\ntext=x\ntitle=x")
-        XCTAssertEqual(items.first?.subtitle, "one\n\ntext=x\ntitle=x")
+        XCTAssertEqual(items.first?.title, "one\n\ntext=x\nvalue=x")
+        XCTAssertEqual(items.first?.subtitle, "one\n\ntext=x\nvalue=x")
         XCTAssertEqual(items.last?.title, "Back\\slash")
         XCTAssertEqual(items.last?.isOn, true)
         XCTAssertEqual(items.last?.keywords, ["c\\d"])
@@ -547,7 +547,7 @@ final class ShellHelperTests: XCTestCase {
         XCTAssertEqual(output, """
 
         box=foot
-        class=card:hidden gap-part pt-4
+        class=card:hidden gap-inner pt-4
 
         button=remove
         parent=foot
@@ -564,12 +564,73 @@ final class ShellHelperTests: XCTestCase {
         then
 
         box=foot
-        class=card:hidden gap-part pt-4
+        class=card:hidden gap-inner pt-4
 
         button=keep
         parent=foot
         title=Keep Zed
         close=false
+
+        """)
+    }
+
+    func testWordsGroupAndPressPrintTheBlocksOfTheirComposition() async throws {
+        let url = try script("""
+        openspot_words song 'Blue\\Train' 'John Coltrane' words menubar:flex
+        openspot_words time 12:00 Tokyo
+        openspot_group cpu CPU list
+        printf 'cpu-1\\tXcode\\t\\t\\tpress=Activity Monitor\\tunit=%%\\ncpu-2\\tMail\\n' | openspot_items number
+        openspot_item a 'A file' '' doc checked=true 'press=Move to Trash'
+        """)
+
+        let output = try await ScriptProcess.output(url: url, arguments: [], limit: 10)
+
+        XCTAssertEqual(output, """
+
+        text=song
+        parent=words
+        class=menubar:flex
+        value=Blue\\\\Train
+
+        text=song-detail
+        parent=words
+        class=font-detail text-secondary
+        value=John Coltrane
+
+        text=time
+        value=12:00
+
+        text=time-detail
+        class=font-detail text-secondary
+        value=Tokyo
+
+        text=cpu-head
+        parent=list
+        class=font-section
+        value=CPU
+
+        box=cpu
+        parent=list
+
+        number=cpu-1
+        title=Xcode
+        unit=%
+
+        number=cpu-2
+        title=Mail
+
+        button=press
+        parent=cpu-1
+        title=Activity Monitor
+
+        item=a
+        title=A file
+        icon=doc
+        checked=true
+
+        button=press
+        parent=a
+        title=Move to Trash
 
         """)
     }

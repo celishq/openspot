@@ -23,11 +23,14 @@ final class SpotPackageTests: XCTestCase {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(text.utf8).write(to: url)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        try String.nameMain(url)
         return url
     }
 
     private func manifest(_ folder: String, _ text: String, in place: URL? = nil) throws {
         try plain("\(folder)/spot.toml", Data(text.utf8), in: place)
+        let url = (place ?? spots).appendingPathComponent(folder)
+        for name in try FileManager.default.contentsOfDirectory(atPath: url.path) { try String.nameMain(url.appendingPathComponent(name)) }
     }
 
     private func plain(_ path: String, _ data: Data, in place: URL? = nil) throws {
@@ -48,7 +51,7 @@ final class SpotPackageTests: XCTestCase {
     }
 
     private func assertRefused(_ files: [SpotPackage.File], says words: String, line: UInt = #line) {
-        XCTAssertThrowsError(try SpotPackage(files: files), line: line) { error in
+        XCTAssertThrowsError(try SpotPackage(naming: files), line: line) { error in
             XCTAssertTrue((error as? SpotError)?.reason.contains(words) == true, "\(error)", line: line)
         }
     }
@@ -83,7 +86,7 @@ final class SpotPackageTests: XCTestCase {
 
         let read = try sent(sharing("weather"))
 
-        XCTAssertEqual(read.files.map(\.path), ["weather.spot/readme.md", "weather.spot/weather.sh"])
+        XCTAssertEqual(read.files.map(\.path), ["weather.spot/readme.md", "weather.spot/spot.toml", "weather.spot/weather.sh"])
         XCTAssertEqual(read.files.last?.isExecutable, true)
         XCTAssertEqual(read.files.last?.text, text)
         XCTAssertEqual(read.roots, ["weather.spot"])
@@ -104,7 +107,7 @@ final class SpotPackageTests: XCTestCase {
 
     func testASpotTravelsWithItsManifestAndLoadsWithItAtTheOtherEnd() throws {
         try script("weather.spot/weather.sh", "#!/bin/sh\necho 'text=t'\n")
-        try manifest("weather.spot", "title = \"Weather\"\n\n[on]\n\"sheet.open\" = true\n")
+        try manifest("weather.spot", "title = \"Weather\"\n\n\(TestSpot.sheet)\n")
 
         let read = try sent(sharing("weather"))
         try read.add(to: target)
@@ -130,6 +133,7 @@ final class SpotPackageTests: XCTestCase {
         let program = spots.appendingPathComponent("tool.spot/tool")
         try FileManager.default.createDirectory(at: program.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: program)
+        try "".naming(main: program.lastPathComponent).write(to: program.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
 
         let read = try sent(sharing("tool"))
         try read.add(to: target)
@@ -225,7 +229,7 @@ final class SpotPackageTests: XCTestCase {
 
         let zip = try await zipped(place, as: "weather.spot.zip")
 
-        XCTAssertEqual(try SpotPackage(contentsOf: zip).files.map(\.path), ["weather.spot/weather.sh"])
+        XCTAssertEqual(try SpotPackage(contentsOf: zip).files.map(\.path), ["weather.spot/spot.toml", "weather.spot/weather.sh"])
     }
 
     func testAZipOfAFolderThatHoldsASpotFolderHoldsThatSpot() async throws {
@@ -234,17 +238,17 @@ final class SpotPackageTests: XCTestCase {
 
         let zip = try await zipped(place, as: "Downloads.zip")
 
-        XCTAssertEqual(try SpotPackage(contentsOf: zip).files.map(\.path), ["weather.spot/weather.sh"])
+        XCTAssertEqual(try SpotPackage(contentsOf: zip).files.map(\.path), ["weather.spot/spot.toml", "weather.spot/weather.sh"])
     }
 
     func testAZipOfASpotFileHoldsThatSpot() async throws {
         let place = target.appendingPathComponent("sent")
         try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
-        try SpotPackage(files: [file("weather.spot/weather.sh")]).zip(to: place.appendingPathComponent("Weather.spot"))
+        try SpotPackage(naming: [file("weather.spot/weather.sh")]).zip(to: place.appendingPathComponent("Weather.spot"))
 
         let zip = try await zipped(place, as: "Weather.spot.zip")
 
-        XCTAssertEqual(try SpotPackage(contentsOf: zip).files.map(\.path), ["weather.spot/weather.sh"])
+        XCTAssertEqual(try SpotPackage(contentsOf: zip).files.map(\.path), ["weather.spot/spot.toml", "weather.spot/weather.sh"])
     }
 
     func testAZipOfTwoSpotsSaysItOpensOneAtATime() async throws {
@@ -275,7 +279,7 @@ final class SpotPackageTests: XCTestCase {
     }
 
     func testOnlyOneSpotGoesIntoAFile() throws {
-        let two = try SpotPackage(files: [file("weather.spot/weather.sh"), file("clock.spot/clock.sh")])
+        let two = try SpotPackage(naming: [file("weather.spot/weather.sh"), file("clock.spot/clock.sh")])
 
         XCTAssertThrowsError(try two.zip(to: target.appendingPathComponent("Two.spot"))) { error in
             XCTAssertEqual((error as? SpotError)?.reason, "A .spot file holds one spot.")
@@ -308,7 +312,7 @@ final class SpotPackageTests: XCTestCase {
     func testASpotFolderOnTheDiskOpensAsItIs() throws {
         try script("timer.spot/timer.sh")
 
-        XCTAssertEqual(try SpotPackage(contentsOf: spots.appendingPathComponent("timer.spot")).files.map(\.path), ["timer.spot/timer.sh"])
+        XCTAssertEqual(try SpotPackage(contentsOf: spots.appendingPathComponent("timer.spot")).files.map(\.path), ["timer.spot/spot.toml", "timer.spot/timer.sh"])
     }
 
     func testAnEntryThatLeavesTheFolderIsUnsafe() {
@@ -348,7 +352,7 @@ final class SpotPackageTests: XCTestCase {
     }
 
     func testAddWritesEachFileWithItsMark() throws {
-        let spot = try SpotPackage(files: [file("home.spot/a.sh"), file("home.spot/b", "b", runs: false)])
+        let spot = try SpotPackage(naming: [file("home.spot/a.sh"), file("home.spot/b", "b", runs: false)])
 
         try spot.add(to: target)
 
@@ -359,7 +363,7 @@ final class SpotPackageTests: XCTestCase {
 
     func testAddSendsAFileItReplacesToTheBin() throws {
         let old = try script("a.spot/a.sh", "old", in: target)
-        let spot = try SpotPackage(files: [file("a.spot/a.sh", "new")])
+        let spot = try SpotPackage(naming: [file("a.spot/a.sh", "new")])
         var discarded: [String] = []
 
         try spot.add(to: target) { url in
@@ -373,7 +377,7 @@ final class SpotPackageTests: XCTestCase {
 
     func testAddLeavesAnEqualFileAlone() throws {
         try script("a.spot/a.sh", "same", in: target)
-        let spot = try SpotPackage(files: [file("a.spot/a.sh", "same")])
+        let spot = try SpotPackage(naming: [file("a.spot/a.sh", "same")])
 
         try spot.add(to: target) { _ in XCTFail("An equal file is not replaced.") }
     }
@@ -384,11 +388,11 @@ final class SpotPackageTests: XCTestCase {
         try FileManager.default.createSymbolicLink(at: target.appendingPathComponent("home.spot"), withDestinationURL: outside)
         try FileManager.default.createDirectory(at: target.appendingPathComponent("taken.spot/taken"), withIntermediateDirectories: true)
 
-        let through = try SpotPackage(files: [file("home.spot/a.sh", "x")])
+        let through = try SpotPackage(naming: [file("home.spot/a.sh", "x")])
         XCTAssertThrowsError(try through.add(to: target))
         XCTAssertFalse(FileManager.default.fileExists(atPath: outside.appendingPathComponent("a.sh").path))
 
-        let over = try SpotPackage(files: [file("taken.spot/taken", "x")])
+        let over = try SpotPackage(naming: [file("taken.spot/taken", "x")])
         XCTAssertThrowsError(try over.add(to: target))
     }
 
@@ -440,7 +444,7 @@ final class SpotPackageTests: XCTestCase {
         try manifest("home.spot", "title = \"A\"\n")
         try plain("home.spot/b", Data("b".utf8))
 
-        XCTAssertEqual(try sharing("weather").notice(name: "Weather"), "Weather copied. Check it for secrets before you send it.")
+        XCTAssertEqual(try sharing("weather").notice(name: "Weather"), "Weather copied, with 2 files. Check them for secrets before you send them.")
         XCTAssertEqual(try sharing("home").notice(name: "A"), "A copied, with 3 files. Check them for secrets before you send them.")
     }
 }

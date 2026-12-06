@@ -1,6 +1,6 @@
 # Run every minute or on a schedule
 
-You'll build Stand-up. Its card counts down the minutes to your 9:30 stand-up, and at 9:25 on each weekday a message
+You'll build Stand-up. Its card counts down the minutes to your 9:30 stand-up. At 9:25 each weekday, a notification
 reminds you, even when the panel is closed.
 
 ## Make the spot
@@ -30,52 +30,45 @@ case "$1" in
       printf 'frame=\ndetail=Done for today\n'
     fi
     ;;
-  schedule) openspot toast "Stand-up in 5 minutes" ;;
+  schedule) openspot notify "Stand-up in 5 minutes" ;;
 esac
 ```
+<!-- card: wide -->
+![Stand-up's wide card, which shows in 85 min.](../images/standup-card.png)
 
-A new spot's card starts off the panel, so add Stand-up's card in Arrange, or run `openspot panel top standup`. At 8:05, the card shows Stand-up, with in 85 min under
-it. At 9:25 on a weekday, a message says Stand-up in 5 minutes.
+A new spot's card starts off the panel, so add Stand-up in Arrange, or run `openspot panel top standup`. At 8:05, the
+card shows in 85 min. At 9:25 on a weekday, a notification says Stand-up in 5 minutes.
 
 ## How it works
 
-`every = 60` runs `standup.sh every` each 60 seconds, but only while the spot shows: its card in the open panel, its
-sheet, its float or the menu bar. When nothing shows it, nothing runs.
+`every = 60` runs `standup.sh every` every 60 seconds while the spot shows. It prints what to show, as `show` does.
 
-`every` prints what to show, as `show` does. Here that's the `detail` of the `frame=` block, the line under the
-card's title. [A value on the card](../show/the-card.md) says more.
+`schedule` runs `standup.sh schedule` at each cron line, shown or not, and may change the Mac.
+[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) gives the mode of each word.
 
-`schedule` runs `standup.sh schedule` at each time it names, whether the spot shows or not. Each line is cron: minute,
-hour, day, month and weekday. `"25 9 * * 1-5"` is 9:25 from Monday to Friday. A spot can have several lines, and the
-run gets the line that came due on stdin:
+A cron line is minute, hour, day, month and weekday, so `"25 9 * * 1-5"` is 9:25 from Monday to Friday. The run gets
+the line that came due, and the seconds since it was due:
 
 ```ini
-input.cron=25 9 * * 1-5
-input.late=0
+input.openspot.cron=25 9 * * 1-5
+input.openspot.late=0
 ```
 
-`late` is the seconds since it was due. A time missed while the Mac slept runs once when it wakes.
+A time missed while your Mac slept runs once when it wakes.
 
-A spot that you put in your spots folder yourself, not by an install, had no review. At its first due time a message
-asks you to allow its schedule, and the run waits for your click. Openspot keeps the yes.
+A spot you put in your spots folder yourself, not by an install, had no review. So at its first due time, Openspot
+asks you to allow its schedule, and the run waits for your click. Openspot remembers your yes.
 
 ## Run once, at a time
 
-For one time only, such as an hour from now, add a timer from any run. It runs an [action](../act/actions.md) of
-your spot at that time, even after a restart, and needs `timer` in `uses`:
+To run once, such as an hour from now, add a timer from any run. It runs an [action](../act/actions.md) of your spot
+at that time, even after a restart, and needs `timer` in `[uses]`:
 
 ```text
 openspot timer add 2026-11-24T09:25:00+01:00 remind words="Stand-up in 5 minutes"
 ```
 
 `openspot timer list` prints your spot's timers, and `openspot timer remove <id>` removes one.
-
-## The keys of `[on]`
-
-| Key        | Runs                    | When                                       |
-| ---------- | ----------------------- | ------------------------------------------ |
-| `every`    | `<script> every`        | Each so many seconds, while the spot shows. |
-| `schedule` | `<script> schedule`     | At each cron line, shown or not.           |
 
 ## Next
 

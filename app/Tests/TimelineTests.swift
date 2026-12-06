@@ -16,9 +16,9 @@ final class TimelineTests: PanelCase {
         model = SpotsModel(host: host, files: files, runs: SpotRuns(clock: clock.value, stopPause: stopPause, timeline: store))
         host.model = model
         takeCalls()
-        try script("notes", toml: "title = 'Notes'\nuses = ['timeline']", "printf 'item=a\\ntitle=A\\n'")
-        try script("other", toml: "title = 'Other'\nuses = ['timeline']", "printf 'item=o\\ntitle=O\\n'")
-        try script("reader", toml: "title = 'Reader'\nuses = ['timeline', 'read']", """
+        try script("notes", toml: "title = 'Notes'\nuses = { timeline = '' }", "printf 'item=a\\ntitle=A\\n'")
+        try script("other", toml: "title = 'Other'\nuses = { timeline = '' }", "printf 'item=o\\ntitle=O\\n'")
+        try script("reader", toml: "title = 'Reader'\nuses = { timeline = '', context = '' }", """
         printf 'show\\n' >> '\(folder.appendingPathComponent("shows").path)'
         printf 'item=r\\ntitle=R\\n'
         """)
@@ -236,6 +236,23 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(blocks.map { $0.value("text") }, ["old"])
         XCTAssertEqual(blocks.first?.values("tag"), ["pinned"])
         XCTAssertEqual(session.code, 2)
+    }
+
+    func testAWriteOfAPausedTimeStaysOutWhenThePauseEndsBeforeTheWriteRuns() async throws {
+        let timeline = Timeline(folder: store)
+        let now = Date()
+        for n in 0..<50 { timeline.add(Timeline.Draft(kind: .text, values: ["busy \(n)"]), of: "notes", at: now) { _ in } }
+        timeline.pause(until: now.addingTimeInterval(3600), at: now)
+        timeline.add(Timeline.Draft(kind: .text, values: ["paused"]), of: "notes", at: now) { _ in }
+        timeline.pause(until: nil, at: now)
+        let written = expectation(description: "the write after the pause")
+        timeline.add(Timeline.Draft(kind: .text, values: ["after"]), of: "notes", at: now) { _ in written.fulfill() }
+        await fulfillment(of: [written], timeout: 30)
+
+        let values = timeline.list(Timeline.Query(), at: now)?.map(\.value) ?? []
+
+        XCTAssertFalse(values.contains("paused"))
+        XCTAssertTrue(values.contains("after"))
     }
 
     func testTheByteLimitDropsTheOldestEntries() throws {

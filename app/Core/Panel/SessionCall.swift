@@ -7,7 +7,7 @@ enum SessionCall: NounCall {
     private static let panel = "moves the panel"
 
     static let noun = CommandNoun("session", group: .app, verbs: [
-        CommandVerb("open", "<id>", "Opens again the session of a timeline entry, as it was: its pages, the page it showed and its text, as a new flow. Opens the panel when it is hidden. It asks the spot again and runs no action.", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { $0.one.map(Self.open) },
+        CommandVerb("open", "<id>", "Opens again the session of a timeline entry, as it was: its sheets, the sheet it showed and its text, as a new flow. Opens the panel when it is hidden. It asks the spot again and runs no action.", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { $0.one.map(Self.open) },
         CommandVerb("back", "[steps]", "Goes to the session before, as ⇧⌘[ does.", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { Self.step($0, by: -1) },
         CommandVerb("forward", "[steps]", "Goes to the session after, as ⇧⌘] does, and past the newest one to the panel.", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { Self.step($0, by: 1) },
     ])

@@ -43,6 +43,8 @@ final class SpotPublishTests: XCTestCase {
         XCTAssertEqual(places.proofs.read(account: proof.owner.id, spot: proof.last.spot), proof)
         XCTAssertFalse(FileManager.default.fileExists(atPath: spots.appendingPathComponent("cups.spot/\(SpotProof.folder)").path))
         XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("cups.spot")).main, "cups.sh")
+        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("cups.spot")).id, "cups")
+        XCTAssertEqual(proof.last.spot, "cups")
         let asked = await app.asked
         XCTAssertEqual(asked, ["sign your spot", "sign your spot"])
     }
@@ -73,7 +75,7 @@ final class SpotPublishTests: XCTestCase {
 
     func testASpotAddOfAGitRepositoryNeedsAProof() async throws {
         let repo = try GitRepo(at: root.appendingPathComponent("sources/coffee"))
-        try repo.commit(["coffee.sh": "#!/bin/sh\necho one\n", "spot.toml": "title = 'Coffee'"], isSigned: false)
+        try repo.commit(["coffee.sh": "#!/bin/sh\necho one\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'"], isSigned: false)
 
         let answer = try await call(["spot", "add", repo.url.path, "--yes"])
 

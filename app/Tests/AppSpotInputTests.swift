@@ -11,7 +11,7 @@ final class AppSpotInputTests: BuiltInCase {
 
         for script in scripts {
             for handler in ["show", text] {
-                _ = try? await runs.answer(of: script, handler, input: "route=\(text)\nevent.value=\(text)\ninput.id=\(text)\ninput.value=\(text)\n", limit: 30)
+                _ = try? await runs.answer(of: script, handler, input: "route=\(text)\nevent.value=\(text)\ninput.id=\(text)\ninput.openspot.value=\(text)\n", limit: 30)
             }
         }
 

@@ -1,12 +1,8 @@
-search-order = ["links", "snippets", "shortcuts", "*", "openspot/settings"]
-
-[[spots]]
-id = "start"
-size = "wide"
+search-order = ["links", "snippets", "shortcuts", "*", "openspot/settings", "openspot/timeline-search", "openspot/new", "openspot/store"]
 
 [[spots]]
 id = "openspot/new"
-size = "wide"
+size = "strip"
 key = "cmd+n"
 
 [[spots]]
@@ -20,21 +16,30 @@ size = "wide"
 panel = true
 
 [[spots]]
+id = "start"
+size = "strip"
+
+[[spots]]
+id = "system"
+panel = false
+
+[[spots]]
 id = "apps"
+panel = false
 
 [[spots]]
 id = "files"
+panel = false
 
 [[spots]]
 id = "openspot/timeline"
 size = "wide"
 key = "cmd+shift+y"
+panel = false
 
 [[spots]]
 id = "links"
-
-[[spots]]
-id = "system"
+panel = false
 
 [[spots]]
 id = "emoji"

@@ -10,9 +10,7 @@ final class InlineHandlersTests: SpotRunsCase {
 
     private func inline(_ name: String, toml: String, _ body: String) throws {
         let url = folder.spotFile(name, extension: "js")
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "\(body)\n".write(to: url, atomically: true, encoding: .utf8)
-        try toml.write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try "\(body)\n".writeInline(to: url, toml: toml)
     }
 
     private func spot(_ id: String) throws -> Spot {
@@ -65,7 +63,7 @@ final class InlineHandlersTests: SpotRunsCase {
 
     func testHandlersRunABoundActionEmitAnEventAndHearItInAnotherSpot() async throws {
         try script("picker", toml: "[actions.pick]\noutputs.until = 'date'", log: "picker-log", """
-        case "$1" in pick) echo out.until=2026-11-23 ;; esac
+        case "$1" in pick) printf 'out=\\nuntil=2026-11-23\\n' ;; esac
         """)
         try script("logger", toml: "[actions.write]\ninputs.line = 'text'", log: "logger-log", """
         case "$1" in write) sed -n 's/^input.line=//p' >> '\(path("heard"))' ;; esac
@@ -94,7 +92,7 @@ final class InlineHandlersTests: SpotRunsCase {
     }
 
     func testEnvWritesAnOptionWhereTheUsageOfItsCommandNamesIt() async throws {
-        try inline("setter", toml: "uses = ['spots']\n[actions.go]\noutputs.said = 'text'", """
+        try inline("setter", toml: "uses = { spots = '' }\n[actions.go]\noutputs.said = 'text'", """
         export default {
           async go(input, env) {
             await env.setting.set("tone", "loud", { spot: "other" })
@@ -114,7 +112,7 @@ final class InlineHandlersTests: SpotRunsCase {
         try inline("toaster", toml: "[actions.go]\noutputs.said = 'text'", """
         export default {
           async go(input, env) {
-            try { await env.toast("Hi") } catch (error) { return { said: error.message } }
+            try { await env.notify("Hi") } catch (error) { return { said: error.message } }
           },
         }
         """)
@@ -126,13 +124,13 @@ final class InlineHandlersTests: SpotRunsCase {
         XCTAssertEqual(Frame(text: text).outputs, [.init(key: "said", value: "Openspot is not running.")], text)
     }
 
-    func testEnvToastPassesItsOptionsBeforeItsWords() async throws {
+    func testEnvNotifyPassesItsOptionsBeforeItsWords() async throws {
         let tools = folder.appendingPathComponent("tools")
         try "#!/bin/sh\nprintf '%s|' \"$@\" >&2\nexit 2\n".writeScript(to: tools.appendingPathComponent("openspot"))
         try inline("toaster", toml: "[actions.go]\noutputs.said = 'text'", """
         export default {
           async go(input, env) {
-            try { await env.toast("Uploading", { id: "up", action: "go" }) } catch (error) { return { said: error.message } }
+            try { await env.notify("Uploading", { id: "up", action: "go" }) } catch (error) { return { said: error.message } }
           },
         }
         """)
@@ -141,7 +139,68 @@ final class InlineHandlersTests: SpotRunsCase {
 
         let text = try await bare.answer(of: try spot("toaster"), "go", limit: 60)
 
-        XCTAssertEqual(Frame(text: text).outputs, [.init(key: "said", value: "toast|--id|up|--action|go|Uploading|")], text)
+        XCTAssertEqual(Frame(text: text).outputs, [.init(key: "said", value: "notify|--id|up|--action|go|Uploading|")], text)
+    }
+
+    func testEnvNotifySendsAnArrayOfBlocksAsAFrameOnStdin() async throws {
+        let tools = folder.appendingPathComponent("tools")
+        try "#!/bin/sh\nprintf '%s|' \"$@\" >&2\ncat >&2\nexit 2\n".writeScript(to: tools.appendingPathComponent("openspot"))
+        try inline("toaster", toml: "[actions.go]\noutputs.said = 'text'", """
+        export default {
+          async go(input, env) {
+            try { await env.notify([{ frame: "", class: "flex-row" }, { text: "w", value: "Backup" }], { id: "up" }) } catch (error) { return { said: error.message } }
+          },
+        }
+        """)
+        let bare = SpotRuns(environment: TestEnvironment.values.merging(["PATH": "\(tools.path):/usr/bin:/bin"]) { _, new in new })
+        defer { bare.quit() }
+
+        let text = try await bare.answer(of: try spot("toaster"), "go", limit: 60)
+
+        XCTAssertEqual(Frame(text: text).outputs, [.init(key: "said", value: "notify|--id|up|frame=\nclass=flex-row\n\ntext=w\nvalue=Backup")], text)
+    }
+
+    func testEnvWordsGroupAndItemGiveTheBlocksOfTheirComposition() async throws {
+        try inline("composer", toml: "[actions.go]", """
+        export default {
+          go(input, env) {
+            return [env.words("song", "Blue", "Coltrane", { parent: "words", class: "menubar:flex" }), env.group("cpu", "CPU", "list"), env.item({ item: "a", parent: "cpu", title: "A" }, "Open"), env.item({ item: "b" })]
+          },
+        }
+        """)
+
+        let text = try await runs.answer(of: try spot("composer"), "go", limit: 60)
+
+        XCTAssertEqual(text, """
+        text=song
+        parent=words
+        class=menubar:flex
+        value=Blue
+
+        text=song-detail
+        parent=words
+        class=font-detail text-secondary
+        value=Coltrane
+
+        text=cpu-head
+        parent=list
+        class=font-section
+        value=CPU
+
+        box=cpu
+        parent=list
+
+        item=a
+        parent=cpu
+        title=A
+
+        button=press
+        parent=a
+        title=Open
+
+        item=b
+
+        """)
     }
 
     func testEnvHoldsEachCommandThatNeedsNoUseAndNoCommandOfAnUndeclaredUse() async throws {
@@ -149,7 +208,7 @@ final class InlineHandlersTests: SpotRunsCase {
         export default {
           async sum(input, env) {
             const solved = await env.version()
-            return { sum: solved, kinds: `${typeof env.toast} ${typeof env.clipboard}` }
+            return { sum: solved, kinds: `${typeof env.notify} ${typeof env.clipboard}` }
           },
         }
         """)
@@ -160,11 +219,11 @@ final class InlineHandlersTests: SpotRunsCase {
     }
 
     func testThePanelSearchAndAPressCallTheHandlersOfAnInlineSpot() async throws {
-        try inline("finder", toml: "[on]\nsearch = \".\"\n\"sheet.open\" = true", """
+        try inline("finder", toml: "[on]\nsearch = true\n\"openspot.sheet.open\" = true", """
         export default {
-          search({ text }) { return `item=${text}\\ntitle=Found ${text}\\n` },
+          search({ "openspot.query": text }) { return `item=${text}\\ntitle=Found ${text}\\n` },
           show() { return "item=a\\ntitle=A\\n" },
-          async press({ item }) { await null; throw new Error(`pressed ${item}`) },
+          async press({ "openspot.item": item }) { await null; throw new Error(`pressed ${item}`) },
         }
         """)
         _ = try scanned()
@@ -241,9 +300,9 @@ final class InlineHandlersTests: SpotRunsCase {
         try inline("spinner", toml: "[actions.spin]\n[bindings]\nticker = { spot = 'ticker' }", """
         export default {
           async spin(input, env) {
+            let x = 0
             for (let i = 0; i < 8; i++) {
-              const end = Date.now() + 100
-              while (Date.now() < end) {}
+              for (let n = 0; n < 15000000; n++) x = (x + n * 7) % 1000003
               await env.ticker.tick()
             }
             return "text=a\\n"
@@ -276,8 +335,8 @@ final class InlineHandlersTests: SpotRunsCase {
     }
 
     func testAWaitInEnvCountsAgainstTheClockLimitOfACallThatOpenspotTimesAsAWhole() async throws {
-        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && sleep 1 && echo out.v=late")
-        try inline("asker", toml: "[bindings]\npicker = { spot = 'picker' }", "export default {\n  async show(input, env) { const got = await env.picker.slow(); return `text=a\\ntitle=${got.v}\\n` },\n}")
+        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && sleep 1 && printf 'out=\\nv=late\\n'")
+        try inline("asker", toml: "[bindings]\npicker = { spot = 'picker' }", "export default {\n  async show(input, env) { const got = await env.picker.slow(); return `text=a\\nvalue=${got.v}\\n` },\n}")
         let asker = try spot("asker")
 
         do {
@@ -288,6 +347,6 @@ final class InlineHandlersTests: SpotRunsCase {
         }
         let shown = try await runs.answer(of: asker, ScriptEntry.show.name, limit: 10)
 
-        XCTAssertEqual(TextBlock.blocks(in: shown).first?.value("title"), "late")
+        XCTAssertEqual(TextBlock.blocks(in: shown).first?.value("value"), "late")
     }
 }

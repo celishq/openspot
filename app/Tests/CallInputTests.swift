@@ -60,7 +60,7 @@ final class CallInputTests: SpotRunsCase {
     func testAnActionAndAPickOfARowCarryTheKeysOfThatRowOnStdin() async throws {
         try script(toml: "", """
         case "$1" in
-          show) printf 'item=a\\ntitle=A\\nmeeting=https://meet.example/a\\n\\nitem=b\\ntitle=B\\n' ;;
+          show) printf 'item=a\\ntitle=A\\ndata.meeting=https://meet.example/a\\n\\nitem=b\\ntitle=B\\n' ;;
           *) { echo "$*"; cat; echo; } >> '\(path("input"))' ;;
         esac
         """)
@@ -70,11 +70,11 @@ final class CallInputTests: SpotRunsCase {
         let row = try XCTUnwrap(sheet.list.all.first)
 
         sheet.run(CommandAction(id: "join", title: "Join"), item: row)
-        try await wait("the action") { self.text("input").contains("join\ninput.item=a") && sheet.calls.isEmpty }
+        try await wait("the action") { self.text("input").contains("join\ninput.openspot.item=a") && sheet.calls.isEmpty }
         sheet.pick(row)
 
-        try await wait("the pick") { self.text("input").contains("press\ninput.item=a") && self.text("input").hasSuffix("\n\n") }
-        XCTAssertEqual(text("input"), "join\ninput.item=a\ninput.item.item=a\ninput.item.title=A\ninput.item.meeting=https://meet.example/a\n\npress\ninput.item=a\ninput.item.item=a\ninput.item.title=A\ninput.item.meeting=https://meet.example/a\n\n")
+        try await wait("the pick") { self.text("input").contains("press\ninput.openspot.item=a") && self.text("input").hasSuffix("\n\n") }
+        XCTAssertEqual(text("input"), "join\ninput.openspot.item=a\ninput.openspot.item.data.meeting=https://meet.example/a\n\npress\ninput.openspot.item=a\ninput.openspot.item.data.meeting=https://meet.example/a\n\n")
     }
 
     func testASpotReadsItsSecretWithSettingGetAndTheHostRecordsItNowhere() async throws {
@@ -95,8 +95,8 @@ final class CallInputTests: SpotRunsCase {
         cat > '\(path("stdin"))'
         token=$('\(client)' setting get token)
         printf '%s' "$token" > '\(path("seen"))'
-        \(TestSpot.toast) "Got $token"
-        printf 'text=a\\ntitle=%s\\n---\\n' "$token"
+        \(TestSpot.notify) "Got $token"
+        printf 'text=a\\nvalue=%s\\n---\\n' "$token"
         echo "Cannot reach the server with $token" >&2
         exit 1
         """)

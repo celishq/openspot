@@ -38,19 +38,19 @@ public struct SharedSpot: Equatable, Sendable {
         var blocks = [
             RootKey.block([.init(key: "class", value: "gap-0")]),
             TextBlock("box", "head", [("class", "gap-2 px-1.5 pt-3")]),
-            TextBlock("text", "heading", [("parent", "head"), ("class", "font-heading"), ("title", isReady ? "Ready to share" : "Preparing to share")]),
+            TextBlock("text", "heading", [("parent", "head"), ("class", "font-heading"), ("value", isReady ? "Ready to share" : "Preparing to share")]),
             TextBlock("text", "lead", [
-                ("parent", "head"), ("class", "font-lead text-secondary"),
-                ("title", isReady ? "Drag the file, or paste it." : "Openspot is building the file. This takes about half a minute, once.")
+                ("parent", "head"), ("class", "font-subheading text-secondary"),
+                ("value", isReady ? "Drag the file, or paste it." : "Openspot is building the file. This takes about half a minute, once.")
             ]),
             TextBlock("box", "body", [("class", "pt-5")]),
-            TextBlock("box", "pack", [("parent", "body"), ("class", "bg-well rounded-card p-3 gap-2")]),
+            TextBlock("box", "pack", [("parent", "body"), ("class", "bg-inset rounded-card p-3 gap-2")]),
             TextBlock("box", "file-room", [("parent", "pack"), ("class", "py-1")]),
             TextBlock(Self.fileKind, "file", [
-                ("parent", "file-room"), ("class", "h-32"), ("grow", "false"), ("title", file.lastPathComponent), ("detail", files), ("icon", symbol)
+                ("parent", "file-room"), ("class", "h-32"), ("title", file.lastPathComponent), ("detail", files), ("icon", symbol)
             ] + (isReady ? [("path", file.path)] : [("working", "true")])),
             TextBlock(Self.stampKind, "stamp", [
-                ("parent", "pack"), ("class", "h-28"), ("grow", "false"), ("label", "signed by")
+                ("parent", "pack"), ("class", "h-28"), ("label", "signed by")
             ] + author.stamp)
         ]
         blocks.append(TextBlock("box", "end", [("class", "pt-6")]))

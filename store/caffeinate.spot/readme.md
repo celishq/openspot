@@ -1,8 +1,8 @@
-Keeps the Mac awake. Open its sheet and pick how long: 30 minutes, 2 hours, until you turn it off, or while a process runs. Or type a time, such as `45`, `2h`, `1h 30m` or `1:30`, and press Return on the row it shows. While it is on,
-the card shows the time left, and Turn off is the first row. Quitting Openspot turns it off.
+Keeps the Mac awake. Open its sheet and pick how long: 30 minutes, 2 hours, until you turn it off, or while a process runs. Or type a time, such as `45`, `2h`, `1h 30m` or `1:30`, and press Return on the item it shows. While it is on,
+the card shows the time left, and Turn off is the first item. Quitting Openspot turns it off.
 
 **While a process runs…** lists what your shells started, one section per terminal app, with how long each has run and
-its folder and git branch, and then the apps that run. Type to find one by its name, folder or command. A row whose
+its folder and git branch, and then the apps that run. Type to find one by its name, folder or command. An item whose
 terminal has written nothing for a minute says how long it is quiet. Pick one, and the Mac stays awake until it ends,
 or until its terminal stays quiet for 10 minutes, such as an agent that waits for you.
 

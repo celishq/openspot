@@ -58,7 +58,7 @@ final class TranslateSpotTests: RepoSpotsCase {
     func testTranslateTakesTheTextOfASlashCommandAsItsInput() async throws {
         try await withPrivateHome { folder in
             let translate = try self.fakeTranslate(in: folder)
-            let output = try await Self.answer(of: translate, "command", input: "input.source=ru\ninput.target=en\ninput.name=translate\ninput.text=hi\n")
+            let output = try await Self.answer(of: translate, "command", input: "input.source=ru\ninput.target=en\ninput.openspot.name=translate\ninput.openspot.text=hi\n")
 
             XCTAssertEqual(self.text(of: "input", in: output), "hi")
         }
@@ -67,7 +67,7 @@ final class TranslateSpotTests: RepoSpotsCase {
     func testTheTextOfASlashCommandReplacesTheTextInTheField() async throws {
         try await withPrivateHome { folder in
             let translate = try self.fakeTranslate(in: folder)
-            let output = try await Self.answer(of: translate, "command", input: "input.source=ru\ninput.target=en\ninput.input=old\ninput.name=translate\ninput.text=new\n")
+            let output = try await Self.answer(of: translate, "command", input: "input.source=ru\ninput.target=en\ninput.input=old\ninput.openspot.name=translate\ninput.openspot.text=new\n")
 
             XCTAssertEqual(self.text(of: "input", in: output), "new")
         }

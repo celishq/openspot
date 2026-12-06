@@ -314,7 +314,7 @@ final class ViewLibraryTests: XCTestCase {
 
     private var sharedCups: SpotPackage {
         get throws {
-            try SpotPackage(files: [
+            try SpotPackage(naming: [
                 .init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
                 .init(path: "cups.spot/cups.swift", isExecutable: false, contents: Data(view.utf8)),
                 .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("views = ['cups.swift']\n".utf8))
@@ -338,7 +338,7 @@ final class ViewLibraryTests: XCTestCase {
         var files = try sharedCups.files
         files.append(.init(path: "cups.spot/\(built)", isExecutable: false, contents: Data([0xCF, 0xFA, 0xED, 0xFE, 0x00])))
 
-        let review = try ReviewSpot(spot: try SpotPackage(files: files), folder: folder)
+        let review = try ReviewSpot(spot: try SpotPackage(naming: files), folder: folder)
 
         XCTAssertEqual(review.subtitle, "Holds a program that you cannot read")
         let part = try XCTUnwrap(Frame(text: try review.answer(["show"])).parts.first { $0.id == "review" })

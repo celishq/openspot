@@ -10,8 +10,9 @@
   - `Shared/` — the files that both `Client/` and `Core/` compile: how the command finds the app's socket and its run's link.
   - `StandIn/` — a small program for tests: a capability that needs no Mac feature. It does not ship.
   - `Views/` — `openspot-views`, which a Release build runs to compile each view of the core spots and the store into a
-    `.view`, and each Swift spot into a `.program`, beside its source, so that it runs on a Mac with no developer tools. It does not ship.
-    Debug compiles each at its first use.
+    `.view`, beside its source, so that it draws on a Mac with no developer tools. It does not ship. Debug compiles each at
+    its first use. The build runs the `build` of each spot of `core/`, `store/` and `examples/` that is due
+    (`scripts/spot-build.sh`), and a Release build signs each program.
   - `Tests/` — XCTest, through `@testable import OpenspotCore`.
 - The Debug build is `Openspot Nightly.app`, with the program `OpenspotNightly` and the bundle id `openspot.celis.ai.dev`. Release keeps
   `Openspot`. The `openspot` command runs the program that `CFBundleExecutable` of its bundle names.
@@ -19,7 +20,7 @@
   it from a pinned CLDR version, and the build copies it into the app.
 - `app/Themes/` holds the built-in themes, each in `<name>.theme/theme.toml`. Openspot, in `openspot.theme`, sets every choice,
   and each other built-in theme sets only the choices it changes. The build copies them into the app.
-  [Change the look of Openspot](MANUAL.md#change-the-look-of-openspot) lists its keys and says how a person changes it.
+  [Change the look of Openspot](docs/use/themes.md) lists its keys and says how a person changes it.
 - `app/Frames/` holds the example frames that the Playground opens, one `<name>.frame` each. The build copies it into the app.
 - `app/Help/` holds the guide of each `openspot` noun that has one, which `openspot help <noun>` prints. The build copies it
   into the app.
@@ -37,7 +38,7 @@
 - `plans/` holds design plans. It is git-ignored.
 - `.temp/` holds throwaway mock-ups and screenshots. It is git-ignored.
 - `.temp/openspot/` holds the spots and the config of a Debug build, so that it never changes `core/` or
-  `~/.config/openspot`. The build fills it once from `core/`, and `make dev-state` resets it. `make dev-state EMPTY=1` leaves it empty, so that the core spots run from the app, as on a new Mac. `make first-launch` also quits the Debug app, so its next run opens the Welcome. `make reset-account` removes the account of a Debug build, its only copy, so the next share asks for a key; the running app sees it at once. `make attachment-demo` adds the four attachment sources, six demo sources and a spot that shows what it is handed, so Tab in the Debug panel has chips to turn. `make toast-demo` builds the Debug app and sends it a few toasts. `make account AS=alice` signs the Debug build in as one of three test accounts, `alice`, `bob` or `carol`, each with its own handle and chop; with no `AS` it says who is signed in, and `make reset-account` signs out. A Debug build lists no handle registry, so it asks `openspot.sh` nothing; `OPENSPOT_REGISTRIES=<domains>`, or Settings › Developer › Handle registries, lists some. `make signing-demo` writes a signed `.spot` file for each state of a release into `.temp/signing-demo/`, for a double-click in the Debug app; `SigningDemoTests` checks what `openspot spot verify` says of each.
+  `~/.config/openspot`. The build fills it once from `core/`, and `make dev-state` resets it. `make dev-state EMPTY=1` leaves it empty, so that the core spots run from the app, as on a new Mac. `make first-launch` also quits the Debug app, so its next run opens the Welcome. `make reset-account` removes the account of a Debug build, its only copy, so the next share asks for a key; the running app sees it at once. `make attachment-demo` adds the four attachment sources, six demo sources and a spot that shows what it is handed, so Tab in the Debug panel has chips to turn. `make toast-demo` builds the Debug app and sends it a few toasts. `make account AS=alice` signs the Debug build in as one of three test accounts, `alice`, `bob` or `carol`, each with its own handle and chop; with no `AS` it says who is signed in, and `make reset-account` signs out. A Debug build lists no handle registry, so it asks `openspot.sh` nothing; `OPENSPOT_REGISTRIES=<domains>`, or Settings › General › Handle registries, lists some. `make signing-demo` writes a signed `.spot` file for each state of a release into `.temp/signing-demo/`, for a double-click in the Debug app; `SigningDemoTests` checks what `openspot spot verify` says of each.
 
 ## Writing
 
@@ -49,6 +50,10 @@
   `scripts/check-files.sh` fails on a file that breaks this.
 - Nouns own their data. Verbs are methods on the noun that owns the data.
 - A toast or a failure line follows [Write a message](docs/reference/commands.md#write-a-message).
+- Text that a person reads in the app, and every doc, follows the [Apple Style Guide](https://help.apple.com/applestyleguide/):
+  Return, not Enter, keys as symbols, such as `⌘K`, and "your" for what is the person's. A doc speaks to "you", in verbs
+  and everyday words, with contractions, and gives a task as "To …, do …". The words a spot's contract defines, such as
+  use, word, frame and block, keep that meaning, and the person's pages in `docs/use` don't need them. A spot's `detail` follows [its rule](core/AGENTS.md#rules).
 
 ### The parts of the panel
 
@@ -56,7 +61,7 @@ Each part of what the key opens has one name, in words and in code.
 
 - The **panel** is what the key opens: the field, the cards under it and the hint. Its cards lie on a layout of cells
   (`PanelLayout`, `PanelCell`), and a spot is on the panel or off it (`isOnPanel`). A word that people or spots use, such
-  as `openspot panel`, the `panel.open` event, `panel-key` and Esc that closes the panel, says panel too. So does a name of
+  as `openspot panel`, the `openspot.panel.open` event, `panel-key` and Esc that closes the panel, says panel too. So does a name of
   its showing and hiding, such as `panelWillShow` and `isPanelOpen`.
 - The **window** is the whole floating surface that holds the panel, a sheet or the menu, by its shape and mode:
   `WindowFoot`, `WindowMode`, `SpotTokens.windowFrame`. An AppKit panel type, such as `SpotsPanel` or `ToastPanel`, keeps
@@ -68,7 +73,7 @@ Each part of what the key opens has one name, in words and in code.
 
 ## Docs
 
-`PROTOCOL.md` is the map of a spot's contract: `docs/first-spot.md` builds the first spot, a page in `docs/show`, `docs/act`, `docs/remember`, `docs/react`, `docs/connect` and `docs/further` for each goal, and `docs/reference` every key, block, class and command. `MANUAL.md` is the person's page, `app/Help/` the reference of the `openspot` commands, `TRUST.md` what Openspot shows the person about a spot, and `core/AGENTS.md` the words of the app's own spots. No doc describes the app's code.
+`GLOSSARY.md` gives each word of the product its one meaning, and every doc and text of the app uses only its words. `SPOTS.md` is the map of a spot's contract: `docs/first-spot.md` builds the first spot, a page in `docs/show`, `docs/act`, `docs/remember`, `docs/react`, `docs/connect` and `docs/further` for each goal, and `docs/reference` the protocol and every key, block, class and command. `MANUAL.md` is the map of the person's pages, one task each in `docs/use`, `app/Help/` the reference of the `openspot` commands, `TRUST.md` what Openspot shows the person about a spot, and `core/AGENTS.md` the words of the app's own spots. No doc describes the app's code.
 
 `make verify` checks facts, not style: a link or a cited heading that doesn't exist (`DocReferenceTests`), an `sh`, `js` or `swift` example that doesn't run (`DocExampleTests`; put one that needs a network or a rare tool in a `text` fence), a picture of a page older than its example (`GuideImageTests`), and an `openspot` command that a doc names but the command doesn't take (`DocCommandTests`).
 
@@ -80,7 +85,7 @@ Each part of what the key opens has one name, in words and in code.
 
 ## UX
 
-Each spot follows [Use the keys of a spot](MANUAL.md#use-the-keys-of-a-spot): Return does its main action, `⌘,` opens
+Each spot follows [Use the keys of a spot](docs/use/keys.md): Return does its main action, `⌘,` opens
 its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu of all actions. Openspot makes these for every spot, so a rule changes in one place.
 
 - Settings follow the level they change. openspot's Settings hold only the app's rows. Each spot's own Settings hold its
@@ -256,7 +261,7 @@ takes its look from the surface's progress, by `SheetMorph`, and keeps no curve 
   field's copy, give way to the real views when its animation is removed, so the page and the field land where they
   moved to. A press may start the next step once the step is logically complete (`SpotsHost.change(_:_:completion:removal:)`).
   A stand-in draws with the same views as what it stands in for (`SpotFieldPrompt`), so the hand-off shows no change.
-- Hide a view that comes back with a mask or with opacity 0.001, not with opacity 0, which drops its drawing.
+- Hide a view that comes back with a mask or with `spotShown`, which keeps it at opacity 0.001, not with opacity 0, which drops its drawing.
 
 ### Drawing
 

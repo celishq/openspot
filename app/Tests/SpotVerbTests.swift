@@ -26,7 +26,7 @@ final class SpotVerbTests: XCTestCase {
         let editor = [
             "#!/bin/sh",
             "case \"$1\" in",
-            "  show) printf 'frame=\\nclass=gap-part\\n\\nfield=describe\\ntype=multiline\\n\\nbutton=copy\\ntitle=Copy prompt\\nlook=strong\\nshortcut=cmd+return\\nclose=false\\n'",
+            "  show) printf 'frame=\\nclass=gap-inner\\n\\nfield=describe\\nvariant=multiline\\n\\nbutton=copy\\ntitle=Copy prompt\\nlook=strong\\nshortcut=cmd+return\\nclose=false\\n'",
             "    [ -z \"${OPENSPOT_EDIT_FILE-}\" ] || printf '\\nbutton=editor\\ntitle=Open in editor\\nscope=spot\\n' ;;",
             "  copy) echo \"$OPENSPOT_EDIT|${OPENSPOT_EDIT_FILE-}|${OPENSPOT_EDIT_FAILURE-}\" >> '\(folder.path)/edits' ;;",
             "  editor) open -t \"$OPENSPOT_EDIT_FILE\" ;;",
@@ -35,7 +35,7 @@ final class SpotVerbTests: XCTestCase {
         let app = core.appendingPathComponent("openspot.spot")
         try editor.joined(separator: "\n").appending("\n").writeScript(to: app.appendingPathComponent("change.sh"), toml: "title = 'Change'\nedits = 'spots'")
         try actions.writeInline(to: app.appendingPathComponent("actions.js"), toml: actionsToml)
-        try icon.writeScript(to: app.appendingPathComponent("icon.sh"), toml: "title = 'Icon'\nicon = 'paintbrush.pointed'\nviews = ['drawer.swift']\nuses = ['spots']\n\n[actions.draw]\ninputs.spot = { type = 'text', required = true }\n\n[on]\ndrop = [\"png\", \"svg\"]")
+        try icon.writeScript(to: app.appendingPathComponent("icon.sh"), toml: "title = 'Icon'\nicon = 'paintbrush.pointed'\nviews = ['drawer.swift']\nuses = { spots = '' }\n\n[actions.draw]\ninputs.spot = { type = 'text', required = true }\n\n[actions.drop]\ntakes = [\"png\", \"svg\"]\ninputs.file = { type = '[file]', required = true }")
         try "import SwiftUI\n\nstruct SpotView: View {\n    let spot: SpotInput\n\n    var body: some View {\n        Color.clear\n    }\n}\n".write(to: app.appendingPathComponent("drawer.swift"), atomically: true, encoding: .utf8)
         try "#!/bin/sh\necho\n".writeScript(to: core.spotFile("cups"), toml: "title = 'Cups'")
         let files = AppPlaces(
@@ -68,7 +68,7 @@ final class SpotVerbTests: XCTestCase {
         };
 
         export default {
-          ...Object.fromEntries(Object.keys(calls).map((act) => [act, async ({ item }) => { openspot.call(calls[act](item)) }])),
+          ...Object.fromEntries(Object.keys(calls).map((act) => [act, async ({ "openspot.item": item }) => { openspot.call(calls[act](item)) }])),
           hasIcon() {
             return "";
           },
@@ -79,7 +79,7 @@ final class SpotVerbTests: XCTestCase {
     private let actionsToml = """
         title = 'Card actions'
         icon = 'ellipsis.circle'
-        uses = ['spots']
+        uses = { spots = '' }
         [actions.share]
         title = 'Share'
         shortcut = 'cmd+shift+c'
@@ -119,7 +119,7 @@ final class SpotVerbTests: XCTestCase {
         #!/bin/sh
         case "$1" in
           draw) sed -n 's/^input\\.spot=//p' > '\(folder.path)/drawn' ;;
-          show) printf 'frame=\\ntitle=Icon\\nclass=grid grid-cols-2 gap-part\\n\\ndrawer=drawer\\nclass=col-span-2\\ndots=.\\n\\nbutton=clear\\ntitle=Clear\\nclose=false\\n\\nbutton=save\\ntitle=Save\\nshortcut=return\\nlook=strong\\n' ;;
+          show) printf 'frame=\\ntitle=Icon\\nclass=grid grid-cols-2 gap-inner\\n\\ndrawer=drawer\\nclass=col-span-2\\ndots=.\\n\\nbutton=clear\\ntitle=Clear\\nclose=false\\n\\nbutton=save\\ntitle=Save\\nshortcut=return\\nlook=strong\\n' ;;
         esac
 
         """
@@ -143,6 +143,10 @@ final class SpotVerbTests: XCTestCase {
 
     private func saved(_ name: String) -> String? {
         try? String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)
+    }
+
+    private func endRemoval() throws {
+        model.toasts.dismiss(try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .undo }).id)
     }
 
     private func select(_ id: String) async throws -> SpotsModel.Target {
@@ -224,7 +228,7 @@ final class SpotVerbTests: XCTestCase {
         let app = core.appendingPathComponent("openspot.spot")
         let real = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("core/openspot.spot/icon.sh")
         try String(contentsOf: real, encoding: .utf8).writeScript(
-            to: app.appendingPathComponent("icon.sh"), toml: "title = 'Icon'\nuses = ['spots']\n[on]\n\"sheet.open\" = true\n[actions.draw]\ninputs.spot = { type = 'text', required = true }"
+            to: app.appendingPathComponent("icon.sh"), toml: "title = 'Icon'\nuses = { spots = '' }\n\(TestSpot.sheet)\n[actions.draw]\ninputs.spot = { type = 'text', required = true }"
         )
         let actions = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("core/openspot.spot/actions.js")
         try String(contentsOf: actions, encoding: .utf8).writeInline(to: app.appendingPathComponent("actions.js"), toml: actionsToml + "\n[bindings]\nicon = { spot = 'openspot/icon' }")
@@ -257,7 +261,7 @@ final class SpotVerbTests: XCTestCase {
     func testAnActionThatASpotOffersShowsInEachCardsMenuAndRunsThatSpotWithTheCardsID() async throws {
         let calls = folder.appendingPathComponent("calls").path
         try script("weather", toml: "title = 'Weather'")
-        try "#!/bin/sh\necho \"$1 $(sed -n 's/^input\\.item=//p')\" >> '\(calls)'\n".writeScript(to: core.appendingPathComponent("openspot.spot/stars.sh"), toml: "title = 'Stars'\n\n[actions.star]\ntitle = 'Star'\noffers = ['actions']")
+        try "#!/bin/sh\necho \"$1 $(\(TestSpot.input("item")))\" >> '\(calls)'\n".writeScript(to: core.appendingPathComponent("openspot.spot/stars.sh"), toml: "title = 'Stars'\n\n[actions.star]\ntitle = 'Star'\noffers = ['actions']")
         _ = try await select("weather")
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
@@ -294,7 +298,7 @@ final class SpotVerbTests: XCTestCase {
     func testAnOfferedActionClosesThePanelUnlessItHasCloseFalse() async throws {
         let calls = folder.appendingPathComponent("calls").path
         try script("weather", toml: "title = 'Weather'")
-        try "#!/bin/sh\necho \"$1 $(sed -n 's/^input\\.item=//p')\" >> '\(calls)'\n".writeScript(to: core.appendingPathComponent("openspot.spot/stars.sh"), toml: "title = 'Stars'\n\n[actions.star]\ntitle = 'Star'\nclose = false\noffers = ['actions']\n[actions.mark]\ntitle = 'Mark'\noffers = ['actions']")
+        try "#!/bin/sh\necho \"$1 $(\(TestSpot.input("item")))\" >> '\(calls)'\n".writeScript(to: core.appendingPathComponent("openspot.spot/stars.sh"), toml: "title = 'Stars'\n\n[actions.star]\ntitle = 'Star'\nclose = false\noffers = ['actions']\n[actions.mark]\ntitle = 'Mark'\noffers = ['actions']")
         _ = try await select("weather")
 
         for title in ["Star", "Mark"] {
@@ -361,7 +365,7 @@ final class SpotVerbTests: XCTestCase {
         try script("notes", toml: "title = 'Notes'")
         let tools = core.appendingPathComponent("openspot.spot/tools.js")
         try FileManager.default.createDirectory(at: tools.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "export default { isWeather({ item, origin }) { return item === \"weather\" && origin === \"mine\" }, always() { return true } }\n".writeInline(to: tools, toml: "title = 'Tools'\n\n[actions.star]\ntitle = 'Star'\noffers = ['actions']\nwhen = 'isWeather'\n[actions.mark]\ntitle = 'Mark'\noffers = ['actions']\nwhen = 'always'")
+        try "export default { isWeather({ \"openspot.item\": item, \"openspot.origin\": origin }) { return item === \"weather\" && origin === \"mine\" }, always() { return true } }\n".writeInline(to: tools, toml: "title = 'Tools'\n\n[actions.star]\ntitle = 'Star'\noffers = ['actions']\nwhen = 'isWeather'\n[actions.mark]\ntitle = 'Mark'\noffers = ['actions']\nwhen = 'always'")
         let titles = { self.model.menu?.rows.map(\.title) ?? [] }
 
         _ = try await select("notes")
@@ -439,8 +443,9 @@ final class SpotVerbTests: XCTestCase {
         XCTAssertTrue(model.act(.edit, on: "weather"))
         try await wait("the Edit sheet") { model.openSheetID == OwnedSheet.edit.id(of: "weather") }
         XCTAssertTrue(model.act(.delete, on: "weather"))
-        try await wait("the toast of the removal") { self.host.confirms.contains { $0.hasPrefix("Moved Weather to the Trash") } }
-        XCTAssertFalse(FileManager.default.fileExists(atPath: spots.spotFile("weather").path))
+        XCTAssertTrue(host.confirms.contains("Moved Weather to the Trash."))
+        try endRemoval()
+        try await wait("the removal") { !FileManager.default.fileExists(atPath: self.spots.spotFile("weather").path) }
         XCTAssertFalse(model.act(.edit, on: "gone"))
     }
 
@@ -453,6 +458,7 @@ final class SpotVerbTests: XCTestCase {
         XCTAssertTrue(store.cards.contains { $0.id == "weather" })
 
         XCTAssertTrue(model.act(.delete, on: "weather"))
+        try endRemoval()
 
         try await wait("the Store drops Weather") { !store.cards.contains { $0.id == "weather" } }
     }
@@ -467,6 +473,7 @@ final class SpotVerbTests: XCTestCase {
         let before = try XCTUnwrap(store.cards.first { $0.id == "confetti" }).mark
 
         XCTAssertTrue(model.act(.delete, on: "confetti"))
+        try endRemoval()
 
         try await wait("the Store marks Confetti anew") { store.cards.first { $0.id == "confetti" }?.mark != before }
     }
@@ -479,9 +486,10 @@ final class SpotVerbTests: XCTestCase {
         try await model.reloadOnPanel()
 
         XCTAssertTrue(model.act(.delete, on: "weather"))
-        try await wait("the toast of the removal") { self.host.confirms.contains { $0.hasPrefix("Moved Weather to the Trash") } }
+        XCTAssertEqual(try SecretStore(file: model.files.secrets.file).read().keys.sorted(), ["clock", "weather"])
+        try endRemoval()
 
-        XCTAssertEqual(try SecretStore(file: model.files.secrets.file).read(), ["clock": ["token": "clock-secret"]])
+        try await wait("the secret goes") { (try? SecretStore(file: self.model.files.secrets.file).read()) == ["clock": ["token": "clock-secret"]] }
     }
 
     func testTheFormOfASecretKeepsItInTheStoreNotTheConfigAndRefusesAShortOne() async throws {
@@ -708,11 +716,32 @@ final class SpotVerbTests: XCTestCase {
         XCTAssertEqual(host.confirms.last, "Moved Weather to the Trash.")
 
         XCTAssertFalse(model.handleKey(ActionKey(name: "z", isCommand: true)))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: spots.spotFile("weather").path))
+        try endRemoval()
+        try await wait("the removal") { !FileManager.default.fileExists(atPath: self.spots.spotFile("weather").path) }
+    }
+
+    func testAnUndoOfARemovalBringsTheSpotBackWithItsSecret() async throws {
+        try script("weather", toml: "title = 'Weather'\n\n[settings]\ntoken = { type = 'secret' }")
+        try model.files.secrets.keep("weather-secret", key: "token", of: "weather")
+        _ = try await select("weather")
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "backspace", isCommand: true)))
+
+        try await wait("the spot leaves") { !model.entries.contains { $0.id == "weather" } }
+        let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .undo })
+        XCTAssertEqual(toast.note.words, "Moved Weather to the Trash.")
+        XCTAssertEqual(toast.mark, .countdown)
+        model.toasts.press(toast.id)
+
+        XCTAssertTrue(model.entries.contains { $0.id == "weather" })
+        await model.reload()
+        XCTAssertTrue(model.entries.contains { $0.id == "weather" })
+        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.spotFile("weather").path))
+        XCTAssertEqual(try SecretStore(file: model.files.secrets.file).read(), ["weather": ["token": "weather-secret"]])
     }
 
     func testACardOfAFileThatDoesNotLoadIsThePersonsAndCanBeDeleted() async throws {
-        try script("broken", toml: "answers = 'huge'")
+        try script("broken", toml: "state = 'huge'")
         _ = try await select("broken")
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         XCTAssertEqual(model.menu?.rows.filter { $0.action != nil }.map(\.title), ["Share", "Settings", "Edit", "Change Icon", "Delete"])
@@ -720,8 +749,9 @@ final class SpotVerbTests: XCTestCase {
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "backspace", isCommand: true)))
         try await wait("the delete") { !model.entries.contains { $0.id == "broken" } }
+        try endRemoval()
 
-        XCTAssertTrue(FileManager.default.fileExists(atPath: trash.appendingPathComponent("broken.spot").path))
+        try await wait("the Trash") { FileManager.default.fileExists(atPath: self.trash.appendingPathComponent("broken.spot").path) }
     }
 
     private func call(_ arguments: [String]) async throws -> CommandAnswer {
@@ -762,9 +792,9 @@ final class SpotVerbTests: XCTestCase {
         try await model.reloadOnPanel()
 
         XCTAssertTrue(model.act(.delete, on: "clock"))
-        try await wait("the toast of the removal") { self.host.confirms.contains("Moved Clock to the Trash.") }
+        try endRemoval()
 
-        XCTAssertTrue(FileManager.default.fileExists(atPath: trash.appendingPathComponent("clock.spot/clock.sh").path))
+        try await wait("the Trash") { FileManager.default.fileExists(atPath: self.trash.appendingPathComponent("clock.spot/clock.sh").path) }
         XCTAssertEqual(try model.files.lock.entries().map(\.paths), [])
         let again = try await call(["store", "get", "clock"])
         XCTAssertEqual(again.code, 0, again.errors)

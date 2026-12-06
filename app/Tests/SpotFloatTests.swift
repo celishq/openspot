@@ -36,7 +36,7 @@ final class SpotFloatTests: XCTestCase {
     }
 
     private func script(_ name: String, toml: String, _ body: String) throws {
-        try TestSpot(toml: toml.contains("places") ? toml : "places = ['panel', 'window']\n" + toml, body: "\(body)").write(to: spots.spotFile(name))
+        try TestSpot(toml: toml.contains("places") ? toml : "places = ['card']\n" + toml, body: "\(body)").write(to: spots.spotFile(name))
     }
 
     private func key(_ spot: String) throws -> GlobalKey {
@@ -46,11 +46,11 @@ final class SpotFloatTests: XCTestCase {
     private func floatList() async throws {
         try script("list", toml: "[actions.rename]\ninputs.name = { type = 'text', required = true }", """
         \(TestSpot.event)
-        item=$(printf '%s\\n' "$in" | sed -n 's/^input\\.item=//p')
+        item=$(printf '%s\\n' "$in" | \(TestSpot.input("item")))
         case "$1" in
           show) printf 'item=a\\ntitle=%s\\n\\nitem=b\\ntitle=Banana\\n\\nbutton=trash\\ntitle=Trash\\nshortcut=cmd+backspace\\n\\nbutton=rename\\ntitle=Rename\\n' "$ev" ;;
-          press) \(TestSpot.toast) "Opened $item" ;;
-          trash) \(TestSpot.toast) "Trashed $item" ;;
+          press) \(TestSpot.notify) "Opened $item" ;;
+          trash) \(TestSpot.notify) "Trashed $item" ;;
         esac
         """)
         await model.reload()
@@ -65,7 +65,7 @@ final class SpotFloatTests: XCTestCase {
         XCTAssertEqual(host.shows, 0)
         XCTAssertNil(model.openSheetID)
         XCTAssertEqual(model.runs.floating, ["list"])
-        XCTAssertEqual(model.sheets["list"]?.list.shown.first?.title, "sheet.open")
+        XCTAssertEqual(model.sheets["list"]?.list.shown.first?.title, "openspot.sheet.open")
     }
 
     func testAFloatThatOpensDuringADragFollowsItAndOneWithNoDragDoesNot() async throws {
@@ -97,6 +97,33 @@ final class SpotFloatTests: XCTestCase {
 
         XCTAssertEqual(host.landings, ["list"])
         XCTAssertEqual(model.runs.floating, [])
+    }
+
+    func testAButtonOfAFloatWithADryRunShowsWhatItWouldDoInTheFloatAndReturnRunsIt() async throws {
+        try script("water", toml: "[actions.wipe]\ntitle = 'Wipe'\ndry-run = true\n\(TestSpot.sheet)", """
+        \(TestSpot.event)
+        if [ "$1" = show ]; then
+          printf 'item=a\\ntitle=Three glasses\\n\\nbutton=wipe\\ntitle=Wipe\\n'
+        elif printf '%s\\n' "$in" | grep -q '^input\\.openspot\\.dry-run=true$'; then
+          printf 'item=plan\\ntitle=Removes 3 glasses\\n'
+        else
+          \(TestSpot.notify) "Ran $1"
+        fi
+        """)
+        await model.reload()
+        model.press(try key("water"))
+        try await wait("the floating sheet") { model.sheets["water"]?.list.shown.map(\.title) == ["Three glasses"] }
+        let sheet = try XCTUnwrap(model.sheets["water"])
+        let item = try XCTUnwrap(sheet.list.shown.first)
+        let entry = try XCTUnwrap(model.entry("water"))
+
+        model.run(try XCTUnwrap(sheet.spot.frameActions(for: item).first { $0.id == "wipe" }), on: SpotsModel.Target(entry: entry, item: item), in: .float)
+
+        try await wait("the dry-run in the float") { sheet.list.shown.map(\.title) == ["Removes 3 glasses"] }
+        XCTAssertEqual(sheet.dryRun?.title, "Wipe")
+        XCTAssertEqual(host.confirms, [])
+        XCTAssertTrue(model.handleFloatKey(ActionKey(name: "return"), in: "water"))
+        try await wait("the action itself") { host.confirms == ["Ran wipe"] }
     }
 
     func testTheKeysOfAFloatMoveThePickAndCloseIt() async throws {
@@ -158,7 +185,7 @@ final class SpotFloatTests: XCTestCase {
     func testAPickInAFloatThatAnswersWithAFormOpensTheSpotInThePanelWithTheForm() async throws {
         try script("list", toml: "", """
         case "$1" in
-          press) printf 'frame=\\ntype=form\\ntitle=Minutes\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
+          press) printf 'form=\\ntitle=Minutes\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
           *) printf 'item=custom\\ntitle=Custom…\\n' ;;
         esac
         """)
@@ -175,7 +202,7 @@ final class SpotFloatTests: XCTestCase {
     func testReturnOnTheNewRowOfAFloatOpensTheSpotInThePanelWithItsForm() async throws {
         try script("list", toml: "[actions.new]\ninputs.url = 'text'", """
         case "$1" in
-          new) printf 'frame=\\ntype=form\\ntitle=New link\\n\\nfield=url\\ntitle=Link\\n' ;;
+          new) printf 'form=\\ntitle=New link\\n\\nfield=url\\ntitle=Link\\n' ;;
           *) printf 'button=new\\ntitle=New link\\nscope=spot\\nshortcut=cmd+n\\nclose=false\\n\\nitem=a\\ntitle=Apple\\n' ;;
         esac
         """)
@@ -190,7 +217,7 @@ final class SpotFloatTests: XCTestCase {
     }
 
     func testAFloatOfPartsKeepsItsValuesWhenThePanelClosesAndDropsThemWhenItCloses() async throws {
-        try script("note", toml: "", "printf 'frame=\\nclass=gap-part\\n\\nfield=note\\nvalue=hi\\n'")
+        try script("note", toml: "", "printf 'frame=\\nclass=gap-inner\\n\\nfield=note\\nvalue=hi\\n'")
         await model.reload()
         model.press(try key("note"))
         try await wait("the parts") { model.sheets["note"]?.panel != nil }
@@ -208,7 +235,7 @@ final class SpotFloatTests: XCTestCase {
     }
 
     func testAFloatOfPartsWithNoFieldKeepsItsPartsWhenItCloses() async throws {
-        try script("note", toml: "", "printf 'frame=\\nclass=gap-part\\n\\ntext=hi\\ntitle=Hi\\n'")
+        try script("note", toml: "", "printf 'frame=\\nclass=gap-inner\\n\\ntext=hi\\nvalue=Hi\\n'")
         await model.reload()
         model.press(try key("note"))
         try await wait("the parts") { model.sheets["note"]?.panel != nil }
@@ -220,10 +247,10 @@ final class SpotFloatTests: XCTestCase {
     }
 
     func testADropOnAFloatGoesToItsScriptAndLeavesThePanel() async throws {
-        try script("shelf", toml: "[on]\ndrop = ['*']", """
+        try script("shelf", toml: "[actions.drop]\ntakes = ['*']\ninputs.file = { type = '[file]', required = true }", """
         case "$1" in
           show) printf 'item=a\\n' ;;
-          drop) \(TestSpot.toast) "Kept $(sed -n 's/^input\\.file=//p' | tr '\\n' ' ' | sed 's/ $//')" ;;
+          drop) \(TestSpot.notify) "Kept $(sed -n 's/^input\\.file=//p' | tr '\\n' ' ' | sed 's/ $//')" ;;
         esac
         """)
         await model.reload()
@@ -252,8 +279,8 @@ final class SpotFloatTests: XCTestCase {
         let given = folder.appendingPathComponent("given").path
         try script("keys", toml: "title = 'Keys'", """
         case "$1" in
-          show) printf 'button=press\\ntitle=Change\\nclose=false\\n\\nfield=panel-key\\ntype=hotkey\\ntitle=Open\\nvalue=ctrl+space\\n\\nfield=float:shelf\\ntype=hotkey\\ntitle=Float\\nshake=true\\n' ;;
-          *) printf '%s %s' "$1" "$(sed -n 's/^input\\.value=//p')" > '\(given)' ;;
+          show) printf 'button=press\\ntitle=Change\\nclose=false\\n\\nfield=panel-key\\ntype=shortcut\\ntitle=Open\\nvalue=ctrl+space\\n\\nfield=float:shelf\\ntype=shortcut\\ntitle=Float\\nshake=true\\n' ;;
+          *) printf '%s %s' "$1" "$(\(TestSpot.input("value")))" > '\(given)' ;;
         esac
         """)
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("config"), withIntermediateDirectories: true)
@@ -289,7 +316,7 @@ final class SpotFloatTests: XCTestCase {
     }
 
     private func windowSpot() async throws {
-        try script("store", toml: "places = ['panel', 'window']\n[actions.rename]\ninputs.name = { type = 'text', required = true }", "printf 'item=a\\ntitle=Apple\\n'")
+        try script("store", toml: "places = ['card']\n[actions.rename]\ninputs.name = { type = 'text', required = true }", "printf 'item=a\\ntitle=Apple\\n'")
         _ = try model.files.config.change { $0.arrangement.set(isWindow: true, of: "store") }
         await model.reload()
     }
@@ -327,14 +354,14 @@ final class SpotFloatTests: XCTestCase {
 
         model.run(rename, on: SpotsModel.Target(entry: entry, item: model.sheets["store"]?.list.shown.first), in: .window)
 
-        XCTAssertEqual(host.notes, ["Rename asks with a form or a second press, which a window does not show yet."])
+        XCTAssertEqual(host.notes, ["Rename asks with a form, which a window does not show yet."])
         XCTAssertEqual(host.shows, 0)
     }
 
     func testAPickInAWindowThatAnswersWithAFormSaysItDoesNotShowYetAndOpensNoPanel() async throws {
-        try script("store", toml: "places = ['panel', 'window']", """
+        try script("store", toml: "places = ['card']", """
         case "$1" in
-          press) printf 'frame=\\ntype=form\\ntitle=Minutes\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
+          press) printf 'form=\\ntitle=Minutes\\n\\nfield=minutes\\ntitle=Minutes\\n' ;;
           *) printf 'item=custom\\ntitle=Custom…\\n' ;;
         esac
         """)
@@ -352,7 +379,7 @@ final class SpotFloatTests: XCTestCase {
 
     func testAWindowReadsAgainWhenTheSpotsChange() async throws {
         let log = folder.appendingPathComponent("reads")
-        try script("store", toml: "places = ['panel', 'window']", "echo read >> '\(log.path)'\nprintf 'item=a\\ntitle=Apple\\n'")
+        try script("store", toml: "places = ['card']", "echo read >> '\(log.path)'\nprintf 'item=a\\ntitle=Apple\\n'")
         _ = try model.files.config.change { $0.arrangement.set(isWindow: true, of: "store") }
         await model.reload()
         model.press("store")

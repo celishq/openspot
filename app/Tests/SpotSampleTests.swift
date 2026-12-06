@@ -37,6 +37,17 @@ final class SpotSampleTests: XCTestCase {
         XCTAssertEqual(samples.map { $0.frame.items.map(\.title) }, [["First"], ["Second"]])
     }
 
+    func testASampleAnswersToItsNameWithOrWithoutItsExtension() throws {
+        let timer = try spot()
+        try write("item=a\ntitle=First\n", to: "1-first.frame")
+
+        let sample = try XCTUnwrap(SpotSample.read(in: timer.folder).first)
+
+        XCTAssertTrue(sample.isNamed("1-first"))
+        XCTAssertTrue(sample.isNamed("1-first.frame"))
+        XCTAssertFalse(sample.isNamed("first"))
+    }
+
     func testASpotWithNoSamplesFolderHasNoSample() throws {
         XCTAssertEqual(SpotSample.read(in: try spot().folder), [])
         XCTAssertFalse(SpotSample.exists(in: try spot().folder))
@@ -60,7 +71,7 @@ final class SpotSampleTests: XCTestCase {
 
     func testASampleReadsTheViewsOfItsSpot() throws {
         let cups = try spot("title = 'Cups'\nviews = ['liquid.swift']", named: "cups")
-        try write("frame=\nclass=gap-part\n\nliquid=glass\nclass=h-20\n", to: "1-full.frame", of: "cups")
+        try write("frame=\nclass=gap-inner\n\nliquid=glass\nclass=h-20\n", to: "1-full.frame", of: "cups")
 
         let sample = try XCTUnwrap(SpotSample.read(in: cups.folder, kinds: cups.kinds).first)
 

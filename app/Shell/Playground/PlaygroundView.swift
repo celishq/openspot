@@ -16,7 +16,7 @@ struct PlaygroundView: PageView {
             if playground.query.isEmpty {
                 desk
             } else {
-                PageForm(scroll: scroll, page: "search/\(playground.query)", visit: playground.trail.now.visit, reveal: PageTitle.heading.reveal, target: nil) { found }
+                PageForm(scroll: scroll, page: "search/\(playground.query)", visit: playground.trail.now.visit, target: nil) { found }
             }
         }
     }

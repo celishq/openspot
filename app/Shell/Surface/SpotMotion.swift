@@ -25,6 +25,8 @@ enum SpotMotion {
         .easeOut(duration: isShown ? MotionTokens.fadeIn : MotionTokens.fadeOut)
     }
 
+    static var coverFade: Animation { .easeOut(duration: MotionTokens.move) }
+
     static var shake: some Keyframes<CGFloat> {
         let reach = MotionTokens.shakeReach
         let step = MotionTokens.shake / 5

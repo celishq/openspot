@@ -3,12 +3,21 @@ import XCTest
 
 final class FrameTests: XCTestCase {
     func testAScriptPrintsWhetherRecentPicksMoveUp() {
-        let plain = Frame(text: "text=a\ntitle=A\n")
-        let printed = Frame(text: "frame=\nrecents=false\n\ntext=a\ntitle=A\n")
+        let plain = Frame(text: "text=a\nvalue=A\n")
+        let printed = Frame(text: "box=list\nrole=list\nrecents=false\n\ntext=a\nvalue=A\n")
 
         XCTAssertTrue(plain.keepsRecent)
         XCTAssertFalse(printed.keepsRecent)
         XCTAssertEqual(printed.errors, [])
+    }
+
+    func testALoadSkipsAKeyThatItsKindDoesNotTake() {
+        let frame = Frame(text: "frame=\nclass=gap-inner\n\ntext=a\ntitle=Old\nvalue=New\n\nbox=b\ntitle=Group\n")
+
+        XCTAssertEqual(frame.tree.node("a")?.title, "New")
+        XCTAssertNil(frame.tree.node("a")?.block.value("title"))
+        XCTAssertNil(frame.tree.node("b")?.block.value("title"))
+        XCTAssertEqual(frame.unknownKeys, ["title on a text", "title on a box"])
     }
 
     func testAPressButtonTitlesReturnAsAnOpenButtonDoes() {
@@ -71,7 +80,7 @@ final class FrameTests: XCTestCase {
     }
 
     func testABlockThatStartsWithAKeyOfTheRootButNotFrameIsAnUnknownKind() {
-        let output = Frame(text: "title=Mine\nclass=gap-part\n\ntoast=Saved\n\nitem=a\ntitle=A\n")
+        let output = Frame(text: "title=Mine\nclass=gap-inner\n\ntoast=Saved\n\nitem=a\ntitle=A\n")
 
         XCTAssertNil(output.root)
         XCTAssertNil(output.perLine)
@@ -80,8 +89,8 @@ final class FrameTests: XCTestCase {
     }
 
     func testTheRootIsTheBlockThatStartsWithFrameAtAnyPlaceAndItsRouteMayBeEmpty() {
-        let first = Frame(text: "frame=\ntitle=Mine\nrecents=false\n\nitem=a\ntitle=A\n")
-        let after = Frame(text: "item=a\ntitle=A\n\nframe=photo/12\nrecents=false\n")
+        let first = Frame(text: "frame=\ntitle=Mine\n\nbox=list\nrole=list\nrecents=false\n\nitem=a\nparent=list\ntitle=A\n")
+        let after = Frame(text: "item=a\nparent=list\ntitle=A\n\nframe=photo/12\n\nbox=list\nrole=list\nrecents=false\n")
 
         XCTAssertEqual(first.root?.value("title"), "Mine")
         XCTAssertFalse(first.keepsRecent)
@@ -151,11 +160,11 @@ final class FrameTests: XCTestCase {
     func testWhatItPrintsDecidesTheKindOfSpot() {
         XCTAssertEqual(Frame(text: "").kind, .list)
         XCTAssertEqual(Frame(text: "frame=\ntitle=Hi\n").kind, .list)
-        XCTAssertEqual(Frame(text: "switch=power\nvalue=true\n").kind, .list)
-        XCTAssertEqual(Frame(text: "switch=power\nvalue=true\nclass=card:flex\n").kind, .toggle)
-        XCTAssertEqual(Frame(text: "switch=power\nvalue=true\nclass=card:flex\n\nbutton=new\ntitle=New\n").kind, .toggle)
-        XCTAssertEqual(Frame(text: "field=volume\ntype=slider\nvalue=7\nclass=card:flex\n").kind, .slider)
-        XCTAssertEqual(Frame(text: "switch=power\nvalue=true\n\ntext=a\ntitle=A\n").kind, .list)
+        XCTAssertEqual(Frame(text: "field=power\ntype=bool\nvalue=true\n").kind, .list)
+        XCTAssertEqual(Frame(text: "field=power\ntype=bool\nvalue=true\nclass=card:flex\n").kind, .toggle)
+        XCTAssertEqual(Frame(text: "field=power\ntype=bool\nvalue=true\nclass=card:flex\n\nbutton=new\ntitle=New\n").kind, .toggle)
+        XCTAssertEqual(Frame(text: "field=volume\ntype=number\nvariant=slider\nvalue=7\nclass=card:flex\n").kind, .slider)
+        XCTAssertEqual(Frame(text: "field=power\ntype=bool\nvalue=true\n\ntext=a\nvalue=A\n").kind, .list)
         XCTAssertEqual(Frame(text: "button=new\ntitle=New\n").kind, .list)
     }
 
@@ -165,15 +174,15 @@ final class FrameTests: XCTestCase {
         }
 
         XCTAssertEqual(try kind("item=m\ntitle=3\n"), .value)
-        XCTAssertEqual(try kind("item=m\ntitle=3\nicon=star\ntone=good\n"), .value)
-        XCTAssertEqual(try kind("item=m\ntitle=Up\ntone=good\n"), .status)
-        XCTAssertEqual(try kind("number=m\nvalue=84\nmax=100\nunit=%\ntype=ring\n"), .gauge)
-        XCTAssertEqual(try kind("series=m\nvalue=1,2\n"), .trend)
+        XCTAssertEqual(try kind("item=m\ntitle=3\nicon=star\ncolor=good\n"), .value)
+        XCTAssertEqual(try kind("item=m\ntitle=Up\ncolor=good\n"), .status)
+        XCTAssertEqual(try kind("number=m\nvalue=84\nmax=100\nunit=%\nvariant=ring\n"), .gauge)
+        XCTAssertEqual(try kind("number=m\nvariant=series\nvalue=1\nvalue=2\n"), .trend)
         XCTAssertEqual(try kind("item=Build\n\nitem=Test\n"), .rows)
     }
 
     func testASeriesReadsItsBarsFromItsValue() throws {
-        let value = try XCTUnwrap(MetricValue(output: Frame(text: "series=m\nmax=10\nvalue=1,2\n")))
+        let value = try XCTUnwrap(MetricValue(output: Frame(text: "number=m\nvariant=series\nmax=10\nvalue=1\nvalue=2\n")))
 
         XCTAssertEqual(value.kind, .trend)
         XCTAssertEqual(value.number?.points, [1, 2])
@@ -181,18 +190,14 @@ final class FrameTests: XCTestCase {
     }
 
     func testRowsCountThemselvesUnlessATitleIsPrinted() throws {
-        let rows = "item=One\ndetail=2m\ntone=bad\n\nitem=Two\n"
+        let rows = "item=One\ndetail=2m\ncolor=bad\n\nitem=Two\n"
 
         let counted = try XCTUnwrap(MetricValue(output: Frame(text: rows)))
-        let titled = try XCTUnwrap(MetricValue(output: Frame(text: "frame=\nclass=gap-part\n\ntext=m\ntitle=Many\n\nitems=list\n\nitem=One\nparent=list\n\nitem=Two\nparent=list\n")))
+        let titled = try XCTUnwrap(MetricValue(output: Frame(text: "frame=\nclass=gap-inner\n\ntext=m\nvalue=Many\n\nbox=list\nrole=list\n\nitem=One\nparent=list\n\nitem=Two\nparent=list\n")))
 
         XCTAssertEqual(counted.title, "2")
         XCTAssertEqual(counted.rows, [.init(title: "One", detail: "2m", tone: .bad), .init(title: "Two")])
         XCTAssertEqual(titled.title, "Many")
-    }
-
-    func testATintIsAnUnknownKey() {
-        XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-part\n\ntext=m\ntitle=1\ntint=green\n").partFaults, ["the part m has an unknown key: tint"])
     }
 
     func testPrintingNothingHidesAMetric() {
@@ -217,13 +222,12 @@ final class FrameTests: XCTestCase {
 
     func testAFormHasOneBlockForEachField() {
         let form = ItemForm(output: Frame(text: """
-        frame=
-        type=form
+        form=
         title=New
 
         field=text
         title=Text
-        type=multiline
+        variant=multiline
         value=one\\ntwo
         required=true
         placeholder=Say it
@@ -239,21 +243,21 @@ final class FrameTests: XCTestCase {
     }
 
     func testAFormNeedsTypeFormATitleAndALabelForEachField() {
-        XCTAssertNotNil(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=New\n\nfield=a\ntitle=A\n")))
+        XCTAssertNotNil(ItemForm(output: Frame(text: "form=\ntitle=New\n\nfield=a\ntitle=A\n")))
         XCTAssertNil(ItemForm(output: Frame(text: "frame=\ntitle=New\n\nfield=a\ntitle=A\n")))
-        XCTAssertNil(ItemForm(output: Frame(text: "frame=\ntype=form\n\nfield=a\ntitle=A\n")))
-        XCTAssertNil(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=New\n\nfield=a\n")))
-        XCTAssertEqual(Frame(text: "frame=\ntype=form\ntitle=New\n\nfield=a\ntitle=A\n").errors, [])
+        XCTAssertNil(ItemForm(output: Frame(text: "form=\n\nfield=a\ntitle=A\n")))
+        XCTAssertNil(ItemForm(output: Frame(text: "form=\ntitle=New\n\nfield=a\n")))
+        XCTAssertEqual(Frame(text: "form=\ntitle=New\n\nfield=a\ntitle=A\n").errors, [])
     }
 
     func testARowReadsEachKeyword() {
-        let output = Frame(text: "item=😀\ntitle=grinning face\nkeywords=happy, big smile,,\n")
+        let output = Frame(text: "item=😀\ntitle=grinning face\nkeywords=happy, glad\nkeywords=big smile\nkeywords=\n")
 
-        XCTAssertEqual(output.items.first?.keywords, ["happy", "big smile"])
+        XCTAssertEqual(output.items.first?.keywords, ["happy, glad", "big smile"])
     }
 
     func testCardAndPadLinesDrawNothing() throws {
-        let output = Frame(text: "frame=\nclass=gap-part\ncard=a\npad=7 8 9\n\ntext=a\ntitle=A\n")
+        let output = Frame(text: "frame=\nclass=gap-inner\ncard=a\npad=7 8 9\n\ntext=a\nvalue=A\n")
 
         XCTAssertEqual(output.parts.map(\.id), ["a"])
         XCTAssertEqual(output.tree.children, ["a"])
@@ -272,14 +276,14 @@ final class FrameTests: XCTestCase {
     }
 
     func testARowDrawsItsOwnKeys() throws {
-        let output = Frame(text: "item=r\ntitle=R\nas=big\nname=Big\n")
+        let output = Frame(text: "item=r\ntitle=R\ndata.as=big\ndata.name=Big\n")
 
         let row = try XCTUnwrap(output.items.first)
-        XCTAssertEqual(row, SpotItem(title: "R", run: "r", fields: [.init(key: "item", value: "r"), .init(key: "title", value: "R"), .init(key: "as", value: "big"), .init(key: "name", value: "Big")]))
+        XCTAssertEqual(row, SpotItem(title: "R", run: "r", fields: [.init(key: "data.as", value: "big"), .init(key: "data.name", value: "Big")]))
     }
 
     func testANumberWithAMaxFillsAFieldTypeIsItsInputAndAnOldKindIsReported() throws {
-        let output = Frame(text: "frame=\nclass=gap-part\n\nnumber=g\nvalue=50\nmax=100\n\nfield=s\ntype=slider\nvalue=40\n\nfield=k\ntype=hotkey\nvalue=ctrl+k\n\nswitch=t\ntype=tick\n\nswitch=w\nlook=tick\n\ngauge=old\nvalue=1\n")
+        let output = Frame(text: "frame=\nclass=gap-inner\n\nnumber=g\nvalue=50\nmax=100\n\nfield=s\ntype=number\nvariant=slider\nvalue=40\n\nfield=k\ntype=shortcut\nvalue=ctrl+k\n\nfield=t\ntype=bool\nvariant=tick\n\nfield=w\ntype=bool\nlook=tick\n\ngauge=old\nvalue=1\n")
 
         XCTAssertEqual(try XCTUnwrap(output.parts.first?.number).fill, 0.5)
         XCTAssertEqual(output.parts.dropFirst().map(\.control), [.slider(level: 40, min: 0, max: 100), .shortcut("ctrl+k"), .toggle(false), .toggle(false)])
@@ -288,7 +292,7 @@ final class FrameTests: XCTestCase {
     }
 
     func testASwitchItemIsAToggleThatShowsWhetherItIsOn() {
-        let items = Frame(text: "switch=on\nvalue=true\n\nswitch=off\nvalue=false\n\nitem=picked\nvalue=true\n\nitem=plain\n").items
+        let items = Frame(text: "field=on\ntype=bool\nvalue=true\n\nfield=off\ntype=bool\nvalue=false\n\nitem=picked\nchecked=true\n\nitem=plain\n").items
 
         XCTAssertEqual(items.map(\.isToggle), [true, true, false, false])
         XCTAssertEqual(items.map(\.isOn), [true, false, true, false])
@@ -296,22 +300,18 @@ final class FrameTests: XCTestCase {
 
 
     func testAnItemInAGridShowsItsWordsUnlessItsClassHidesThem() {
-        let output = Frame(text: "items=list\nclass=grid grid-cols-3\n\nitem=a\nparent=list\ntitle=A\n\nitem=b\nparent=list\ntitle=B\nclass=sr-only\n")
+        let output = Frame(text: "box=list\nrole=list\nclass=grid grid-cols-3\n\nitem=a\nparent=list\ntitle=A\n\nitem=b\nparent=list\ntitle=B\nclass=sr-only\n")
 
         XCTAssertEqual(output.items.map(\.showsWords), [true, false])
     }
 
-    func testTheRootNamesTheValueWhenTheCardShowsMoreThanOne() {
-        let blocks = "number=cpu\nvalue=12\nclass=card:flex bar:flex\n\nnumber=memory\nvalue=40\nclass=card:flex bar:flex\n"
-        let named = Frame(text: "frame=\nvalue=memory\n\n" + blocks)
+    func testTheFirstValueOfTheFrameLeadsWhenTheCardShowsMoreThanOne() {
+        let blocks = "number=memory\nvalue=40\nclass=card:flex menubar:flex\n\nnumber=cpu\nvalue=12\nclass=card:flex menubar:flex\n"
         let check = FrameCheck(text: "frame=\n\n" + blocks)
 
-        XCTAssertEqual(named.value?.value("number"), "memory")
-        XCTAssertEqual(named.barred.value?.value("number"), "memory")
-        XCTAssertNil(check.output.value)
-        XCTAssertEqual(check.output.barred.value?.value("number"), "cpu")
-        XCTAssertEqual(check.partFaults, ["the card shows more than one value: cpu, memory. Name the one it stands for with value= in the root"])
-        XCTAssertEqual(FrameCheck(text: "frame=\nvalue=memory\n\n" + blocks).partFaults, [])
+        XCTAssertEqual(check.output.value?.value("number"), "memory")
+        XCTAssertEqual(check.output.barred.value?.value("number"), "memory")
+        XCTAssertEqual(check.partFaults, [])
     }
 
     func testASecondButtonWithTheIdOfAScopedButtonChangesIt() {

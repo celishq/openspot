@@ -59,7 +59,7 @@ final class AccountCallsTests: XCTestCase {
 
         let facts = try await call(["account", "show"], from: spot(uses: [], isBuiltIn: false))
 
-        XCTAssertEqual(facts.output, "item=account\nsignedIn=true\nid=\(try XCTUnwrap(try store.record()?.account))\nnpub=\(key.npub)\nsince=\(try XCTUnwrap(try store.record()?.since))\nbackedUp=false\n")
+        XCTAssertEqual(facts.output, "item=account\nsignedIn=true\nid=\(try XCTUnwrap(try store.record()?.account))\nnpub=\(key.npub)\nsince=\(try XCTUnwrap(try store.record()?.since))\nclaimed=true\nbackedUp=false\n")
     }
 
     func testNoVerbPrintsOrTakesAWord() async throws {
@@ -180,7 +180,7 @@ final class AccountCallsTests: XCTestCase {
     func testReplaceKeyVouchesForTheLastReleaseOfEachSpotOfTheAccountAndSignsWithTheKeptChain() async throws {
         try await secret.signIn(AccountPhrase(phrase), handle: "kolom")
         let record = try XCTUnwrap(try store.record())
-        let spot = try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))])
+        let spot = try SpotPackage(naming: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))])
         let proof = try spot.signed(spot: "cups0", over: nil, by: record.chain(), key: record.key, handle: "kolom")
         try Proofs(url: folder).keep(proof)
         let chains = KnownChains(url: folder, spots: nil)
@@ -206,9 +206,9 @@ final class AccountCallsTests: XCTestCase {
     }
 
     func testAKeyIsMadeOnce() async throws {
-        try await secret.make(handle: nil)
+        try await secret.make(handle: "tony")
         let key = try store.key()
-        try await secret.make(handle: nil)
+        try await secret.make(handle: "tony")
 
         XCTAssertNotNil(key)
         XCTAssertEqual(try store.key(), key)

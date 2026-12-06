@@ -27,5 +27,5 @@ printf '%s\n' "$report" | awk '
       tone = "good"
     }
     if (percent == 100) detail = "Full"
-    printf "frame=\nclass=relative card:relative\n\nliquid=level\nclass=absolute inset-0\ntitle=%d%%\ndetail=%s\nicon=%s\nvalue=%s\ntone=%s\n", percent, (detail == "" ? "On battery" : detail), symbol, percent / 100, tone
+    printf "frame=\nclass=relative card:relative\n\nliquid=level\nclass=absolute inset-0\ntitle=%d%%\ndetail=%s\nicon=%s\nvalue=%s\ncolor=%s\n", percent, (detail == "" ? "On battery" : detail), symbol, percent / 100, tone
   }'

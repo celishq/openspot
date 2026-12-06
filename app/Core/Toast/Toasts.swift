@@ -15,19 +15,20 @@ public final class Toasts {
     public private(set) var frontShift: CGFloat = 0
     public private(set) var count = 0
     public private(set) var leadKind: ToastKind?
+    public private(set) var endsAt: Date?
     @ObservationIgnored public weak var window: ToastWindow?
     @ObservationIgnored private let clock: RunClock
     @ObservationIgnored private var lastMade = 0
     @ObservationIgnored private var ending: Task<Void, Never>?
     @ObservationIgnored private var hiding: Task<Void, Never>?
-    @ObservationIgnored private var isHeld = false
+    public private(set) var isHovered = false
     @ObservationIgnored private var fixKeyToast: ToastID?
 
     public init(clock: RunClock = RunClock()) {
         self.clock = clock
     }
 
-    public func add(_ note: ToastNote, spot: String = "", mark: ToastMark? = nil, press: (@MainActor @Sendable () -> Void)? = nil, fixKey key: Shortcut? = nil) {
+    public func add(_ note: ToastNote, spot: String = "", mark: ToastMark? = nil, press: (@MainActor @Sendable () -> Void)? = nil, fixKey key: Shortcut? = nil, lasts: TimeInterval = Toasts.duration, settle: (@MainActor () -> Void)? = nil) {
         let id = ToastID(spot: spot, name: note.id.map(ToastID.Name.given) ?? .made(nextMade()))
         let existing = queue.first { $0.id == id }
         let isFront = existing == nil || front?.id == id
@@ -39,13 +40,17 @@ public final class Toasts {
         existing?.take(note, lines: lines, mark: mark)
         toast.press = press
         toast.fixKey = key
+        toast.settle = settle
+        toast.lasts = lasts
         toast.size = window?.measure(toast) ?? .zero
+        var settled: [@MainActor () -> Void] = []
         if existing == nil {
             queue.insert(toast, at: 0)
-            dropped(by: toast).forEach(forget)
+            settled = dropped(by: toast).compactMap(forget)
         }
         update()
-        if existing != nil, front?.id == id, !isHeld { end(toast) }
+        settled.forEach { $0() }
+        if existing != nil, front?.id == id, !isHovered { end(toast) }
     }
 
     public func drop(_ id: String, of spot: String) {
@@ -53,16 +58,23 @@ public final class Toasts {
     }
 
     public func press(_ id: ToastID) {
-        queue.first { $0.id == id }?.press?()
+        let toast = queue.first { $0.id == id }
+        toast?.settle = nil
+        toast?.press?()
+        leave(id)
+    }
+
+    public func dismiss(_ id: ToastID) {
         leave(id)
     }
 
     public func hold(_ isHovered: Bool) {
-        guard isHovered != isHeld else { return }
-        isHeld = isHovered
+        guard isHovered != self.isHovered else { return }
+        self.isHovered = isHovered
         if isHovered {
             ending?.cancel()
             ending = nil
+            if endsAt != nil { endsAt = nil }
         } else if let front = queue.first {
             end(front)
         }
@@ -81,12 +93,15 @@ public final class Toasts {
 
     private func leave(_ id: ToastID) {
         guard queue.contains(where: { $0.id == id }) else { return }
-        forget(id)
+        let settle = forget(id)
         update()
+        settle?()
     }
 
-    private func forget(_ id: ToastID) {
+    private func forget(_ id: ToastID) -> (@MainActor () -> Void)? {
+        let settle = queue.first { $0.id == id }?.settle
         queue.removeAll { $0.id == id }
+        return settle
     }
 
     private func update() {
@@ -113,7 +128,7 @@ public final class Toasts {
             hiding = after(MotionTokens.fadeOut) { [weak self] in
                 guard let self, queue.isEmpty else { return }
                 front = nil
-                isHeld = false
+                if isHovered { isHovered = false }
                 window?.putAway()
             }
         }
@@ -131,7 +146,8 @@ public final class Toasts {
     private func cut(to toast: Toast?) {
         ending?.cancel()
         ending = nil
-        if let toast, !isHeld { end(toast) }
+        if toast == nil || isHovered, endsAt != nil { endsAt = nil }
+        if let toast, !isHovered { end(toast) }
         if let toast, let key = toast.fixKey {
             if fixKeyToast != toast.id { holdFixKey(toast.id, key: key) }
         } else if fixKeyToast != nil {
@@ -150,7 +166,9 @@ public final class Toasts {
         guard toast.note.kind != .work else { return }
         let id = toast.id
         ending?.cancel()
-        ending = after(Self.duration) { [weak self] in self?.leave(id) }
+        let ends = clock.now().addingTimeInterval(toast.lasts)
+        if ends != endsAt { endsAt = ends }
+        ending = after(toast.lasts) { [weak self] in self?.leave(id) }
     }
 
     @discardableResult

@@ -19,12 +19,12 @@ final class JunkSpotTests: RepoSpotsCase {
               'cache get') cat '\(f)/cache-'"$3" 2>/dev/null ;;
               'cache set') cat > '\(f)/cache-'"$3" ;;
               'route '*) printf '%s\\n' "$*" >> '\(f)/routes' ;;
-              'toast '*) shift; [ "$1" = --icon ] && shift 2; printf '%s\\n' "$*" >> '\(f)/toasts' ;;
+              'notify '*) shift; [ "$1" = --icon ] && shift 2; printf '%s\\n' "$*" >> '\(f)/toasts' ;;
             esac
             """.writeScript(to: folder.appendingPathComponent("tools/openspot"))
             let npm = try cache(folder, ".npm/_cacache", megabytes: 3)
             let brew = try cache(folder, "Library/Caches/Homebrew", megabytes: 2)
-            try await TestSettings.with(["writes": "\(npm.path)\n\(brew.path)", "trash": "false", "smallest": "1 MB", "keep_days": "7"]) {
+            try await TestSettings.with(["files": "\(npm.path)\n\(brew.path)", "trash": "false", "smallest": "1 MB", "keep_days": "7"]) {
                 try await body(folder, junk)
             }
         }
@@ -49,7 +49,7 @@ final class JunkSpotTests: RepoSpotsCase {
     func testAKeptCacheStaysWhenTheTickedOnesGo() async throws {
         try await withJunk { folder, junk in
             try await junk.perform("rescan", timeout: 60)
-            try await junk.perform("press", input: "input.item=npm\n", timeout: 60)
+            try await junk.perform("press", input: "input.openspot.item=npm\n", timeout: 60)
             let kept = try await junk.items(timeout: 60)
 
             XCTAssertEqual(kept.items.map(\.isOn), [false, true])
@@ -67,8 +67,8 @@ final class JunkSpotTests: RepoSpotsCase {
     func testWithNothingTickedNoButtonMovesAnything() async throws {
         try await withJunk { _, junk in
             try await junk.perform("rescan", timeout: 60)
-            try await junk.perform("press", input: "input.item=npm\n", timeout: 60)
-            try await junk.perform("press", input: "input.item=homebrew\n", timeout: 60)
+            try await junk.perform("press", input: "input.openspot.item=npm\n", timeout: 60)
+            try await junk.perform("press", input: "input.openspot.item=homebrew\n", timeout: 60)
             let sheet = try await junk.items(timeout: 60)
 
             XCTAssertEqual(sheet.items.map(\.isOn), [false, false])

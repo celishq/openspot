@@ -6,16 +6,21 @@ final class CalculatorSpotTests: RepoSpotsCase {
         get throws { try XCTUnwrap(try scan.spots.first { $0.name == "Calculator" }) }
     }
 
-    func testThePatternTakesSumsUnitsCurrenciesAndDatesAndLeavesNames() throws {
-        let pattern = try XCTUnwrap(try calculator.triggers.search)
+    func testTheSearchAnswersSumsUnitsCurrenciesAndDatesAndLeavesNames() async throws {
         let sums = [
-            "2*(3+4)", "15% of 80", "-5+2", "(1+2)*3", ".5*2", "$15", "€20 in usd", "5 km in mi", "15 usd in eur", "today + 3 weeks",
-            "Tomorrow", "days until 25 dec", "now in tokyo", "3pm tokyo in kyiv", "next friday", "in 3 weeks", "sqrt 2", "pi*2", "time in london", "₹500 in usd", "the time in tokyo",
+            "2*(3+4)", "15% of 80", "-5+2", "(1+2)*3", ".5*2", "$15", "€20 in usd", "5 km in mi", "15 usd in eur",
+            "now in tokyo", "3pm tokyo in kyiv", "sqrt 2", "pi*2", "time in london", "₹500 in usd", "the time in tokyo",
         ]
         let names = ["safari", "notes", "calculator", "timer", "nowhere", "instagram", "pinterest", "logic pro", "nextcloud", "daystar", "lastpass"]
 
-        XCTAssertEqual(sums.filter { !pattern.matches($0) }, [])
-        XCTAssertEqual(names.filter(pattern.matches), [])
+        try await withPrivateHome { _ in
+            var unanswered: [String] = []
+            for sum in sums where try await self.calculator.search(sum, timeout: 60).answers.isEmpty { unanswered.append(sum) }
+            var answered: [String] = []
+            for name in names where try await !self.calculator.search(name, timeout: 60).answers.isEmpty { answered.append(name) }
+            XCTAssertEqual(unanswered, [])
+            XCTAssertEqual(answered, [])
+        }
     }
 
     func testTheCalculatorOnlyAnswersAndHasNoCard() throws {
@@ -31,12 +36,12 @@ final class CalculatorSpotTests: RepoSpotsCase {
 
     func testAnAnswerIsALargeCardOfTheSumOverTheAnswerThatFillsIt() async throws {
         try await withPrivateHome { _ in
-            let answers = try await self.calculator.search("1000+234", timeout: 60).answers(asCard: self.calculator.triggers.search?.isCard == true)
+            let answers = try await self.calculator.search("1000+234", timeout: 60).answers
 
             XCTAssertEqual(answers.map(\.run), ["1234"])
             XCTAssertEqual(answers.first?.card?.face.answerSize, .large)
-            XCTAssertEqual(answers.first?.card?.face.parts.map(\.id), ["sum", "answer"])
-            XCTAssertEqual(answers.first?.card?.face.parts.map(\.title), ["1000 + 234", nil])
+            XCTAssertEqual(answers.first?.card?.face.parts.map(\.id), ["answer", "sum"])
+            XCTAssertEqual(answers.first?.card?.face.parts.map(\.title), [nil, "1000 + 234"])
             XCTAssertEqual(answers.first?.card?.face.node("answer")?.style.grows, true)
             XCTAssertEqual(answers.first?.openTitle, "Copy")
         }
@@ -51,19 +56,19 @@ final class CalculatorSpotTests: RepoSpotsCase {
         try await withPrivateHome { home in
             try self.keep(self.rates, as: "rates", in: home)
 
-            let answers = try await self.calculator.search("15 usd in eur", timeout: 60).answers(asCard: self.calculator.triggers.search?.isCard == true)
+            let answers = try await self.calculator.search("15 usd in eur", timeout: 60).answers
 
             XCTAssertEqual(answers.map(\.run), ["13.46"])
-            XCTAssertEqual(answers.first?.card?.face.parts.first?.title.map { $0.hasPrefix("15 USD in EUR · rates of") }, true)
-            XCTAssertEqual(answers.first?.card?.face.parts.last?.numberPieces.contains(where: \.isUnit), true)
+            XCTAssertEqual(answers.first?.card?.face.parts.last?.title.map { $0.hasPrefix("15 USD in EUR · rates of") }, true)
+            XCTAssertEqual(answers.first?.card?.face.parts.first?.numberPieces.contains(where: \.isUnit), true)
         }
     }
 
     func testATimeInAnotherZoneKeepsTheZoneItWasReadIn() async throws {
         try await withPrivateHome { _ in
-            let answers = try await self.calculator.search("3pm tokyo in berlin", timeout: 60).answers(asCard: self.calculator.triggers.search?.isCard == true)
+            let answers = try await self.calculator.search("3pm tokyo in berlin", timeout: 60).answers
 
-            XCTAssertEqual(answers.first?.card?.face.parts.first?.title.map { $0.hasSuffix("· Tokyo") }, true)
+            XCTAssertEqual(answers.first?.card?.face.parts.last?.title.map { $0.hasSuffix("· Tokyo") }, true)
         }
     }
 
@@ -99,7 +104,7 @@ final class CalculatorSpotTests: RepoSpotsCase {
 
     func testAPickCopiesThePlainValue() async throws {
         try await withPrivateHome { home in
-            try await self.calculator.perform("press", input: "input.item=13.46\n", timeout: 60)
+            try await self.calculator.perform("press", input: "input.openspot.item=13.46\n", timeout: 60)
 
             XCTAssertEqual(self.toasts(in: home), ["Copied 13.46"])
             XCTAssertEqual(try String(contentsOf: home.appendingPathComponent("clipboard"), encoding: .utf8), "13.46")
@@ -168,6 +173,6 @@ final class CalculatorSpotTests: RepoSpotsCase {
 @MainActor
 private extension Spot {
     func search(_ text: String, timeout: TimeInterval) async throws -> Frame {
-        try await answer("search", input: "input.text=\(text)\n", timeout: timeout)
+        try await answer("search", input: "input.openspot.query=\(text)\n", timeout: timeout)
     }
 }

@@ -1,9 +1,9 @@
 main = "start.sh"
-title = "Start here"
+title = "Get started"
 icon = "hand.wave"
-detail = "The basics"
-places = ["panel", "search"]
+detail = "Keys that work in every spot"
+places = ["card", "search"]
 keywords = ["help", "basics", "keys", "how"]
 
 [on]
-"sheet.open" = true
+"openspot.sheet.open" = true

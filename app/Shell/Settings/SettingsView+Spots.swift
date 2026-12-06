@@ -4,7 +4,18 @@ import SwiftUI
 extension SettingsView {
     func spotPage(of standing: SpotStanding) -> some View {
         Group {
-            title(.header, SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsCompactTile), standing.title, standing.detail) {}
+            if let entry = model.entry(standing.id) {
+                bare {
+                    SettingsStage(look: book.looks.first(where: \.isUsed), wallpaper: blurredWallpaper, height: SpotTokens.settingsStageHeight) { _ in
+                        let scale = min(1, SpotTokens.settingsStageCard / SpotTokens.height(rows: entry.size.rows))
+                        SpotCardView(entry: entry, size: entry.size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false, model: model)
+                            .environment(\.spotIsShown, true)
+                            .allowsHitTesting(false)
+                            .scaleEffect(scale)
+                    }
+                }
+            }
+            title(.card, SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsCompactTile), standing.title, standing.detail) {}
             if let banner = standing.banner {
                 self.banner(standing, banner.title, banner.line)
             }
@@ -12,12 +23,21 @@ extension SettingsView {
                 if rows.id == SettingRows.placesGroup {
                     placesGroup(standing, rows)
                 } else {
-                    group(rows.id) { lines(rows.rows) { settingLine($0) } }
+                    group(rows.id == SettingRows.ownGroup ? nil : rows.id) { lines(rows.rows) { settingLine($0) } }
                 }
             }
+            hiddenGroup(of: standing)
             if !standing.accesses.isEmpty {
-                group("Access") {
+                group("Permissions") {
                     lines(standing.accesses.compactMap(book.access.access)) { accessLine($0) }
+                }
+            }
+            bare {
+                HStack {
+                    Button("Show in Store") { Task { _ = await StoreWindow.show(model: model, id: standing.id, search: nil) } }
+                    Spacer(minLength: 0)
+                    Button("Reset to Defaults") { act { await $0.reset(spot: standing.id) } }
+                        .help("Restore the original settings of \(standing.title). Press ⌘Z to undo.")
                 }
             }
         }
@@ -37,24 +57,28 @@ extension SettingsView {
         }
     }
 
-    func spotLine(_ standing: SpotStanding, line: String = "") -> some View {
+    func spotLine(_ standing: SpotStanding) -> some View {
         row(open: .spotOf(standing.id)) {
             SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsRowTile)
-            titled(standing.title, line)
+            titled(standing.title, "")
             Spacer(minLength: SpotTokens.settingsTrailingGap)
             SettingsSpotMark(readiness: standing.readiness, isWorded: true)
             chevron
         }
     }
 
-    func keyLine(_ row: SettingRow, title: String? = nil) -> some View {
+    func keyLine(_ row: SettingRow, isOutOfSpot: Bool = false) -> some View {
         HStack(spacing: SpotTokens.settingsValueGap) {
-            titled(title ?? row.title, book.rows.clash(of: row.item) ?? "")
+            if isOutOfSpot, let spot = book.spots.standing(row.spot)?.spot {
+                SettingsSpotIcon(spot: spot, side: SpotTokens.settingsRowTile)
+            } else {
+                rowTile(row)
+            }
+            titled(isOutOfSpot ? "\(row.name) · \(row.title)" : row.title, book.rows.clash(of: row.item) ?? "")
             Spacer(minLength: SpotTokens.settingsTrailingGap)
             keycaps(row)
         }
-        .listRowBackground(book.target == row.item ? Color.accentColor.opacity(SpotTheme.settingsTarget) : nil)
-        .id(row.item)
+        .settingsTarget(row.item, of: book)
     }
 
     func keycaps(_ row: SettingRow) -> some View {
@@ -72,12 +96,13 @@ extension SettingsView {
                     .font(caps.isEmpty || isRecording ? SpotType.settingsLine : SpotType.settingsCap)
                     .foregroundStyle(ink)
                     .lineLimit(1)
-                    .frame(width: SpotTokens.settingsRecordWidth, height: SpotTokens.settingsRecordHeight)
+                    .frame(maxWidth: SpotTokens.settingsRecordWidth, minHeight: SpotTokens.settingsRecordHeight, maxHeight: SpotTokens.settingsRecordHeight)
                     .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: field)
                     .overlay(field.strokeBorder(rim, lineWidth: isRecording ? SpotTokens.settingsRecordRing : SpotTokens.settingsRim))
                     .contentShape(field)
             }
             .buttonStyle(.plain)
+            .modifier(SpotShake(count: { [book] in book.clashes(of: row.item) }))
             .help(isRecording ? "Press Esc to keep the shortcut, or Delete to remove it" : "Record a new shortcut")
             if !caps.isEmpty, !isRecording {
                 Button { act { await $0.remove(row) } } label: {

@@ -22,8 +22,8 @@ struct SpotView: View {
     }
 
     private var dots: [Dot] {
-        spot.items.filter { $0["state"] != nil }.map { row in
-            Dot(id: row.id, title: row["title"] ?? row.id, acts: Double(row["acts"] ?? "") ?? 0, cpu: Double(row["cpu"] ?? "") ?? 0, state: row["state"] ?? "")
+        spot.items.filter { $0["data.state"] != nil }.map { row in
+            Dot(id: row.id, title: row["title"] ?? row.id, acts: Double(row["data.acts"] ?? "") ?? 0, cpu: Double(row["data.cpu"] ?? "") ?? 0, state: row["data.state"] ?? "")
         }
     }
 

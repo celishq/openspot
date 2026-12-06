@@ -1,7 +1,7 @@
 # Draw your own view
 
-You'll build Cups this week: a bar for each day's cups of coffee, in your accent colour, with a cup that pulses, over a
-list of the days. Classes can't draw bars like these, so a small SwiftUI file draws them.
+You'll build Cups this week: a bar for each day's cups of coffee, in your accent colour, with a cup that pulses.
+Classes can't draw bars like these, so a small SwiftUI file draws them.
 
 ## Make the folder
 
@@ -20,10 +20,7 @@ views = ["week.swift"]
 #!/bin/sh
 case "$1" in
   show)
-    printf 'frame=\nclass=gap-part\n\nweek=chart\nvalue=3\nvalue=1\nvalue=2\nclass=h-16\n\nitems=days\n\n'
-    printf 'item=mon\nparent=days\ntitle=Monday\ndetail=3 cups\n\n'
-    printf 'item=tue\nparent=days\ntitle=Tuesday\ndetail=1 cup\n\n'
-    printf 'item=wed\nparent=days\ntitle=Wednesday\ndetail=2 cups\n'
+    printf 'frame=\nclass=gap-inner\n\nweek=chart\nvalue=3\nvalue=1\nvalue=2\nclass=h-16\n'
     ;;
 esac
 ```
@@ -52,27 +49,30 @@ struct SpotView: View {
 }
 ```
 
-Open the spot, and three bars and a pulsing cup show over the rows Monday, Tuesday and Wednesday.
+![Cups this week: three bars of 3, 1 and 2 cups in the accent colour, and a cup at the end](../images/cups-week.png)
+
+Open the spot, and three bars and a pulsing cup show.
 
 ## How it works
 
-`views` names the file, and the file's name is a new kind of block. `week.swift` gives `week=`, so the script prints
-`week=chart` where the bars go, as it would print `number=` or `text=`. The view takes `parent` and `class` like any
-block, and fills the room its classes give it.
+`views` names the file, and its name becomes a new kind of block: `week.swift` gives `week=`. The view takes `parent`
+and `class` like any block, and fills the room its classes give it. A view's name has no dot, so a kind that Openspot
+adds later, such as `chart.line`, never takes it.
 
-The file holds one `struct SpotView` with `let spot: SpotInput`, and no code at the top level. `spot` is how the view
-reads its block and the theme. `spot.all("value")` gives each `value=` line of `week=chart`, so the script decides
-what the bars show.
+The file holds one `struct SpotView` with `let spot: SpotInput`, and no code at the top level. `spot` reads the view's
+block and the theme. For example, `spot.all("value")` gives each `value=` line of `week=chart`.
 
-Openspot builds the file the first time the view shows, with Apple's Command Line Tools, and again when it changes. The
-view runs inside Openspot, so a crash in it quits Openspot.
+Openspot builds the file with Apple's Command Line Tools the first time the view shows, and again when it changes. If a
+view fails to build, it draws its block's title and detail, and its fault goes to `openspot check` and your spot's log.
+
+A view runs inside Openspot, so only Swift draws one, and a crash in it quits Openspot.
 
 ## What `spot` holds
 
 | Member                                                 | Is                                                                     |
 | ------------------------------------------------------ | ---------------------------------------------------------------------- |
 | `spot["key"]`, `spot.all("key")`                       | The last value of a key of the view's block, and each value.          |
-| `spot.send(value)`                                     | Runs your script with the block's id, such as `cups.sh chart`, and `value` as the input `value`. |
+| `spot.send(value)`                                     | Runs the action of the block's id, such as `cups.sh chart`, with `value` as `input.openspot.value`. `[actions]` declares it. |
 | `spot.answers`                                         | A count that changes each time an answer of your script reaches the view. |
 | `spot.isShown`                                         | Whether the view shows now. Move only while it's true.                 |
 | `spot.isOnSolid`                                       | Whether its card is solid, as while it runs. `spot.ink` then turns to the ink on solid. |
@@ -82,13 +82,15 @@ view runs inside Openspot, so a crash in it quits Openspot.
 | `spot.inset`, `spot.corner`, `spot.font`               | The space a card keeps inside its edge, its corner, and its fonts.     |
 | `spot.theme`                                           | Every value of the theme, such as `spot.theme.color.good`.             |
 | `spot.items`, `spot.selection`                         | Each item of the frame, and the id of the selected one.                |
-| `spot.media(path)`                                     | A picture or a video of your spot's folder.                            |
+| `spot.media(path)`                                     | An image or a video of your spot's folder.                              |
 | `spot.loop(period:fill:path:)`, `spot.loop(period:stroke:width:path:)` | A shape that moves in a loop, drawn by macOS while the view shows. |
 | `spot.tip(text)`, `spot.tipDelay`                      | A tip that shows on hover, and how long it waits.                      |
 | `spot.columnGap`, `spot.rowGap`, `spot.columns`        | The gaps between cards, and how many columns a window holds.           |
 | `SpotMetric(spot, value:, detail:, mark:, onSolid:)`   | A big number with its detail and an SF Symbol, laid out for the card's size. |
 
-On a card, a view only draws. In a sheet, it takes clicks and keys.
+On a card, a view only draws. In a sheet, it takes clicks and keys. A view that asks people for an action's outputs,
+such as a picker, ends that call with `spot.send`. The action's next run answers
+[`out=`](../reference/protocol.md#the-answer).
 
 ## Next
 

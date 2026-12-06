@@ -1,8 +1,9 @@
 main = "clock.sh"
 title = "World clock"
+detail = "The time in Tokyo"
 icon = "globe"
 stay = true
-places = ["panel", "menubar"]
+places = ["card", "menubar"]
 
 [on]
-"app.launch" = true
+"openspot.app.launch" = true

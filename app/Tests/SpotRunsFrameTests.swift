@@ -6,8 +6,8 @@ final class SpotRunsFrameTests: SpotRunsCase {
     func testAnActionsFrameWithABlockReplacesTheWholeSheet() async throws {
         try script(toml: "", """
         case "$1" in
-          show) printf 'frame=\\nclass=gap-part\\n\\nbutton=go\\ntitle=Go\\n\\ntext=a\\ntitle=A\\n\\ntext=b\\ntitle=B\\n' ;;
-          go) printf 'frame=\\nclass=gap-part\\n\\ntext=only\\ntitle=Only\\n' ;;
+          show) printf 'frame=\\nclass=gap-inner\\n\\nbutton=go\\ntitle=Go\\n\\ntext=a\\nvalue=A\\n\\ntext=b\\nvalue=B\\n' ;;
+          go) printf 'frame=\\nclass=gap-inner\\n\\ntext=only\\nvalue=Only\\n' ;;
         esac
         """)
         let sheet = try sheet()
@@ -22,10 +22,19 @@ final class SpotRunsFrameTests: SpotRunsCase {
         XCTAssertEqual(log(), ["show", "go"])
     }
 
+    func testTheAnswerOfAnActKeepsItsFramesApartWhenTheSpotPrintsNoBlankLineBeforeTheMark() async throws {
+        try script(toml: "", "printf 'frame=\\ntitle=One\\n\\nitem=a\\ntitle=A\\n---\\nframe=\\ntitle=Two\\n\\nitem=b\\ntitle=B\\n'")
+        let spot = try XCTUnwrap(try scanned().scripts.first)
+
+        let text = try await runs.answer(of: spot, "go", limit: 60)
+
+        XCTAssertEqual(text.components(separatedBy: "\n\n").filter { !$0.isEmpty }.map { $0.split(separator: "\n").first.map(String.init) ?? "" }, ["frame=", "item=a", "frame=", "item=b"], text)
+    }
+
     func testEachFrameOfAnActThatTurnsTheSheetToRowsShows() async throws {
         try script(toml: "", """
         case "$1" in
-          show) printf 'frame=\\nclass=gap-part\\n\\nbutton=go\\ntitle=Go\\n\\ntext=a\\ntitle=A\\n' ;;
+          show) printf 'frame=\\nclass=gap-inner\\n\\nbutton=go\\ntitle=Go\\n\\ntext=a\\nvalue=A\\n' ;;
           go) printf 'item=x\\ntitle=X\\n---\\n'; sleep 0.3; printf 'item=y\\ntitle=Y\\n' ;;
         esac
         """)
@@ -40,8 +49,8 @@ final class SpotRunsFrameTests: SpotRunsCase {
 
     func testALaterFrameWithNoRootChangesOnlyTheBlocksItPrintsAndANewIdJoins() async throws {
         try script(toml: "", """
-        printf 'frame=\\nclass=grid grid-cols-2 gap-part\\n\\ntext=a\\ntitle=A\\n\\ntext=b\\ntitle=B\\n---\\n'
-        printf 'text=b\\ntitle=B2\\n\\ntext=c\\ntitle=C\\nclass=col-span-2\\n'
+        printf 'frame=\\nclass=grid grid-cols-2 gap-inner\\n\\ntext=a\\nvalue=A\\n\\ntext=b\\nvalue=B\\n---\\n'
+        printf 'text=b\\nvalue=B2\\n\\ntext=c\\nvalue=C\\nclass=col-span-2\\n'
         """)
         let sheet = try sheet()
         runs.panelOpened()
@@ -63,7 +72,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
     }
 
     func testALaterFrameWithARootEmptiesWhatItDoesNotPrint() async throws {
-        try script(toml: "", "printf 'frame=\\nclass=gap-part\\n\\nitems=list\\n\\ntext=a\\nparent=list\\ntitle=A\\n\\ntext=a2\\ntitle=A\\n---\\n'\nprintf 'frame=\\nclass=gap-part\\n\\ntext=t\\ntitle=T\\n'")
+        try script(toml: "", "printf 'frame=\\nclass=gap-inner\\n\\nbox=list\\nrole=list\\n\\ntext=a\\nparent=list\\nvalue=A\\n\\ntext=a2\\nvalue=A\\n---\\n'\nprintf 'frame=\\nclass=gap-inner\\n\\ntext=t\\nvalue=T\\n'")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}
@@ -114,7 +123,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
         try script(toml: "", """
         case "$1" in
           show) printf 'item=a\\ntitle=A\\n' ;;
-          press) printf 'frame=\\nclass=gap-part\\n\\nnumber=g\\nvalue=40\\nmax=100\\n---\\n'; \(untilRelease) ;;
+          press) printf 'frame=\\nclass=gap-inner\\n\\nnumber=g\\nvalue=40\\nmax=100\\n---\\n'; \(untilRelease) ;;
         esac
         """)
         let sheet = try sheet()
@@ -130,7 +139,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
 
     func testAReadThatEndsWithOnlyAHeadShowsNothingAndKeepsItsHead() async throws {
         try script(toml: "", """
-        if [ -f '\(path("second"))' ]; then printf 'frame=\\nrecents=false\\n'; else touch '\(path("second"))'; printf 'item=a\\ntitle=A\\n'; fi
+        if [ -f '\(path("second"))' ]; then printf 'box=list\\nrole=list\\nrecents=false\\n'; else touch '\(path("second"))'; printf 'item=a\\ntitle=A\\n'; fi
         """)
         let sheet = try sheet()
         sheet.open {}
@@ -148,7 +157,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
           case "$line" in
             call=*) call=${line#call=} ;;
             arg=show) printf 'end=%s\\n\\nitem=a\\ntitle=A\\n---\\n' "$call" ;;
-            arg=press) printf 'end=%s\\n---\\n' "$call"; printf 'frame=\\nclass=gap-part\\n\\ntext=peer\\ntitle=Peer\\n---\\n' ;;
+            arg=press) printf 'end=%s\\n---\\n' "$call"; printf 'frame=\\nclass=gap-inner\\n\\ntext=peer\\nvalue=Peer\\n---\\n' ;;
           esac
         done
         """)
@@ -168,7 +177,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
         while IFS= read -r line; do
           case "$line" in
             call=*) call=${line#call=}; printf 'call=%s\\n---\\n' "$call" ;;
-            arg=show) printf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=A\\n\\ntext=b\\ntitle=B\\n---\\ntext=b\\ntitle=B2\\n---\\nend=%s\\n---\\n' "$call" ;;
+            arg=show) printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n\\ntext=b\\nvalue=B\\n---\\ntext=b\\nvalue=B2\\n---\\nend=%s\\n---\\n' "$call" ;;
           esac
         done
         """)
@@ -184,7 +193,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
         while IFS= read -r line; do
           case "$line" in
             call=*) call=${line#call=}; printf 'call=%s\\n---\\n' "$call" ;;
-            arg=show) printf 'frame=\\nclass=gap-part\\n\\nseries=cpu\\nvalue=1,2,3\\nkeep=4\\n---\\nseries=cpu\\nadd=4\\n---\\nseries=cpu\\nadd=5,6\\n---\\nend=%s\\n---\\n' "$call" ;;
+            arg=show) printf 'frame=\\nclass=gap-inner\\n\\nnumber=cpu\\nvariant=series\\nvalue=1\\nvalue=2\\nvalue=3\\nkeep=4\\n---\\nnumber=cpu\\nvariant=series\\nadd=4\\n---\\nnumber=cpu\\nvariant=series\\nadd=5\\nadd=6\\n---\\nend=%s\\n---\\n' "$call" ;;
           esac
         done
         """)
@@ -216,11 +225,11 @@ final class SpotRunsFrameTests: SpotRunsCase {
 
     func testAnOutdatedAnswerChangesNothingAndAReadFollowsItsEnd() async throws {
         try script(toml: "", """
-        v=$(sed -n 's/^input\\.value=//p')
+        v=$(\(TestSpot.input("value")))
         case "$1" in
-          show) printf 'frame=\\nclass=gap-part\\n\\nswitch=a\\nvalue=%s\\n\\nswitch=b\\nvalue=%s\\n' "$(cat '\(path("a"))' 2>/dev/null || echo false)" "$(cat '\(path("b"))' 2>/dev/null || echo false)" ;;
-          a) \(untilRelease); echo "$v" > '\(path("a"))'; printf 'frame=\\nclass=gap-part\\n\\nswitch=a\\nvalue=%s\\n\\nswitch=b\\nvalue=false\\n' "$v" ;;
-          b) echo "$v" > '\(path("b"))'; printf 'frame=\\nclass=gap-part\\n\\nswitch=a\\nvalue=false\\n\\nswitch=b\\nvalue=%s\\n' "$v" ;;
+          show) printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=%s\\n\\nfield=b\\ntype=bool\\nvalue=%s\\n' "$(cat '\(path("a"))' 2>/dev/null || echo false)" "$(cat '\(path("b"))' 2>/dev/null || echo false)" ;;
+          a) \(untilRelease); echo "$v" > '\(path("a"))'; printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=%s\\n\\nfield=b\\ntype=bool\\nvalue=false\\n' "$v" ;;
+          b) echo "$v" > '\(path("b"))'; printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=false\\n\\nfield=b\\ntype=bool\\nvalue=%s\\n' "$v" ;;
         esac
         """)
         let sheet = try sheet()

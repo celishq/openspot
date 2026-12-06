@@ -11,7 +11,6 @@ public final class SpotRuns {
     public private(set) var openID: String?
     public private(set) var floating: Set<String> = []
     @ObservationIgnored public private(set) var appearance = Style.Variant.dark
-    @ObservationIgnored private var windows: Set<String> = []
     public var dragged = FileKinds() {
         didSet {
             guard dragged != oldValue else { return }
@@ -24,6 +23,7 @@ public final class SpotRuns {
     @ObservationIgnored public var partsArrival: (_ id: String, _ movesLayout: Bool, _ bring: () -> Void) -> Void = { _, _, bring in bring() }
     @ObservationIgnored public let opening: SheetOpening
     public let showLimit: TimeInterval
+    public let runLimit: TimeInterval
     let attachLimit: TimeInterval
     let inlineIdle: TimeInterval
     let frameWait: DispatchTimeInterval
@@ -68,7 +68,6 @@ public final class SpotRuns {
     @ObservationIgnored var pushed = PushedRuns()
     @ObservationIgnored var runWaits: [String: Int] = [:]
     @ObservationIgnored var wanted: Set<String> = []
-    @ObservationIgnored var answerMatches = AnswerMatches()
     @ObservationIgnored private var lastSearch: SearchQuery?
     @ObservationIgnored private(set) var searchBuilds = 0
 
@@ -83,12 +82,24 @@ public final class SpotRuns {
     @ObservationIgnored var loaded: [String: (stamp: [Int]?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: [Int]] = [:]
     @ObservationIgnored var standIn: ((Spot) -> ScriptMode)?
-    @ObservationIgnored public var api: CommandAPI?
+    @ObservationIgnored public var api: CommandAPI? {
+        didSet {
+            api?.system.onChange { [weak self] accesses in
+                Task { @MainActor in
+                    for access in MacAccess.allCases where accesses.contains(access) {
+                        self?.raise(.named(EventName.accessChange, value: access.rawValue))
+                    }
+                }
+            }
+        }
+    }
     @ObservationIgnored private let log: CallLog?
     @ObservationIgnored public var onCall: ((CallLog.Record) -> Void)?
     @ObservationIgnored var frameWaits = 0
+    @ObservationIgnored var inlineSends = 0
+    @ObservationIgnored var frameWaitSends = 0
+    @ObservationIgnored var frameDeadline: DispatchTime?
     @ObservationIgnored var answerWaits: [(DispatchTime) -> Void]?
-    @ObservationIgnored private let swift: SwiftProgram
     @ObservationIgnored let environment: [String: String]
     @ObservationIgnored private(set) var settings: [String: [String: String]] = [:]
     @ObservationIgnored public var secrets: SecretStore?
@@ -102,6 +113,7 @@ public final class SpotRuns {
     public init(
         environment: [String: String] = ProcessInfo.processInfo.environment,
         showLimit: TimeInterval = 10,
+        runLimit: TimeInterval = 60,
         attachLimit: TimeInterval = 3,
         opening: SheetOpening = SheetOpening(),
         clock: RunClock = RunClock(),
@@ -116,7 +128,6 @@ public final class SpotRuns {
         stats: URL? = nil,
         timers: URL? = nil,
         schedule: URL? = nil,
-        swift: SwiftProgram = SwiftProgram(),
         callers: SpotCallers = SpotCallers(),
         cache: SpotCache? = nil,
         timeline: URL? = nil
@@ -126,13 +137,13 @@ public final class SpotRuns {
         self.timeline = Timeline(folder: timeline ?? FileManager.default.temporaryDirectory.appendingPathComponent("openspot-timeline-\(UUID().uuidString)", isDirectory: true))
         self.callers = callers
         self.log = log
-        self.swift = swift
         usage = StatsLog(folder: stats, at: clock.now(), now: clock.now)
         self.timers = SpotTimers(file: timers)
         self.schedule = SpotSchedule(file: schedule)
         self.inlineIdle = inlineIdle
         self.frameWait = frameWait
         self.showLimit = showLimit
+        self.runLimit = runLimit
         self.attachLimit = attachLimit
         self.opening = opening
         self.clock = clock
@@ -170,7 +181,6 @@ public final class SpotRuns {
         scripts.forEach { sheet(for: $0).scanned(stamps[$0.id]) }
         showMarks()
         showActs()
-        swift.prune(keeping: scripts.map(\.url), with: Dictionary(scripts.map { ($0.url, $0.sources) }) { first, _ in first })
         usage.take(views: scripts)
         usage.take(versions: stamps.mapValues(SpotLoad.version(of:)))
         updateClock()
@@ -221,16 +231,14 @@ public final class SpotRuns {
         if pushed.isWaiting(for: id) { Task { [weak self] in self?.settlePushed(of: id) } }
     }
 
-    public func float(_ id: String, isWindow: Bool = false) {
+    public func float(_ id: String) {
         guard let sheet = sheets[id], floating.insert(id).inserted else { return }
-        if isWindow { windows.insert(id) }
         sheet.floated()
         sheet.showPlace()
     }
 
     public func land(_ id: String) {
         guard floating.remove(id) != nil else { return }
-        windows.remove(id)
         sheets[id]?.showPlace()
         sheets[id]?.leftPlace()
         updateClock()
@@ -244,8 +252,7 @@ public final class SpotRuns {
     }
 
     func variants(of id: String) -> Set<Style.Variant> {
-        let place: Style.Variant = !floating.contains(id) ? .sheet : windows.contains(id) ? .window : .float
-        return [place, appearance]
+        [.sheet, appearance]
     }
 
     public func closeOpen() {
@@ -255,6 +262,10 @@ public final class SpotRuns {
 
     public var firstLaunchSheet: String? {
         sheets.values.lazy.map(\.spot).first { $0.starts == .firstLaunch && $0.isBuiltIn }?.id
+    }
+
+    public var accessSheet: String? {
+        sheets.values.lazy.map(\.spot).first { $0.starts == .access && $0.isBuiltIn }?.id
     }
 
     public var isShowing: Bool {
@@ -344,6 +355,7 @@ public final class SpotRuns {
         let id = spot?.id
         let shown = id.flatMap { sheets[$0] }.flatMap { $0.shownFrame == frame ? $0.lastAnswer : nil }
         let lines = if let shown { shown } else { await Frame.reading(frame, kinds: spot?.kinds ?? BlockKind.all) }
+        if shown == nil, let id, !lines.unknownKeys.isEmpty { UnknownKeyLog.shared.tell(lines.unknownKeys, of: id, in: "a block") }
         guard let id, opening.moving == id else { return lines }
         sheets[id]?.hear(lines)
         await opening.waitForMotion(of: id)
@@ -385,7 +397,7 @@ public final class SpotRuns {
 
     func stay(_ spot: Spot, limit: TimeInterval?) -> (ScriptProcess, AsyncThrowingStream<String, Error>, SpotCaller) {
         let caller = callers.issue(for: spot)
-        let script = ScriptProcess(spot: spot, program: swift.runnable(for: spot), swift: swift, sending: nil, limit: limit, stopPause: stopPause, settings: settings, base: environment, clock: clock)
+        let script = ScriptProcess(spot: spot, sending: nil, limit: limit, stopPause: stopPause, settings: settings, base: environment, clock: clock)
         track(script, of: spot.id, caller: caller)
         let frames = script.start()
         keep(script)
@@ -395,12 +407,17 @@ public final class SpotRuns {
     func process(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables given: [String: String], call: OpenCall?) -> ScriptMode.Frames {
         let caller = callers.issue(for: spot, reason: reason, keepsFix: true)
         caller.call = call
-        let process = ScriptProcess(spot: spot, program: swift.runnable(for: spot), swift: swift, sending: message, limit: limit, stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
+        let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
+        process.limitsWhole = limit == nil && message.handler != ScriptEntry.show.name
         track(process, of: spot.id, caller: caller)
         process.fix = { caller.takeFix() }
         let stream = process.start()
         keep(process)
         return (stream, { process.stop() }, process)
+    }
+
+    func limit(of handler: String, given: TimeInterval?) -> TimeInterval {
+        given ?? (handler == ScriptEntry.show.name ? showLimit : runLimit)
     }
 
     func variables(of spot: Spot, given: [String: String]) -> [String: String] {
@@ -451,9 +468,6 @@ public final class SpotRuns {
         processes.append(process)
     }
 
-    func isBuilding(_ spot: Spot) -> Bool {
-        processes.contains { $0.isBuilding(spot.url.path) }
-    }
 
     func dropFinished() {
         processes.removeAll { !$0.needsFinish }

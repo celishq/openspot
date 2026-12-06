@@ -16,6 +16,13 @@ struct KeyRow {
         self.act = act
     }
 
+    init(_ name: String, command: Bool? = false, shift: Bool? = false, glyph: String? = nil, words: String? = nil, does work: @escaping @MainActor (ActionKey) -> Void) {
+        self.init(name, command: command, shift: shift, glyph: glyph, words: words) { key in
+            work(key)
+            return true
+        }
+    }
+
     private init(words: String?, act: @escaping @MainActor (ActionKey) -> Bool?) {
         name = nil
         isCommand = nil

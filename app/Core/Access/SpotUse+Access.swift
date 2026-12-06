@@ -20,4 +20,27 @@ extension SpotUse {
     public var mayNeed: Set<MacAccess> {
         Self.accessTable[self]?.maybe ?? []
     }
+
+    public var symbol: String {
+        switch self {
+        case .app: "app.badge"
+        case .spots: "square.grid.2x2.fill"
+        case .screen: MacAccess.screen.symbol
+        case .windows: "macwindow.on.rectangle"
+        case .color: "eyedropper"
+        case .clipboard: "doc.on.clipboard.fill"
+        case .paste: "keyboard.fill"
+        case .calendar: MacAccess.calendars.symbol
+        case .reminders: MacAccess.reminders.symbol
+        case .power: "bolt.fill"
+        case .timer: "timer"
+        case .attachment: "paperclip"
+        case .context: "doc.text.magnifyingglass"
+        case .browser: "safari.fill"
+        case .timeline: "clock.arrow.circlepath"
+        case .network: "network"
+        case .account: "key.fill"
+        case .agent: "terminal.fill"
+        }
+    }
 }

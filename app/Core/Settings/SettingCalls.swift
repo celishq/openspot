@@ -82,14 +82,16 @@ struct SettingCalls {
         AppSetting.rows(flags.merging([
             .panelKey: (config.panelKey ?? .standard).text,
             .fixKey: (config.fixKey ?? .fix).text,
-            .restore: config.restoreWithin
+            .restore: config.restoreWithin,
+            .undo: config.undoWithin
         ]) { flag, _ in flag })
     }
 
     func place(_ place: SpotPlace, of spot: String, _ isOn: Bool) -> CommandAPI.Work {
         CommandAnswer.work { [places, app] in
             if isOn, try places.spots.scan().scripts.first(where: { $0.id == spot })?.offers(place) == false {
-                throw SpotError.failed(1, "\(spot) does not name \"\(place.key)\" in its places, so it cannot \(place.title.prefix(1).lowercased() + place.title.dropFirst()).")
+                let cause = place.source == .manifest ? "does not name \"\(place.word)\" in its places" : "has no sheet"
+                throw SpotError.failed(1, "\(spot) \(cause), so it cannot \(place.title.prefix(1).lowercased() + place.title.dropFirst()).")
             }
             if [.search, .searchItems].contains(place), let app {
                 _ = await app.changeSearch(.turn(spot, place: place, isOn: isOn))

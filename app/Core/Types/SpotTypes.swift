@@ -3,6 +3,7 @@ import Foundation
 struct SpotTypes: Sendable {
     static let scriptFile = "openspot.d.ts"
     static let swiftFile = "Openspot.swift"
+    static let views = "import AppKit\nimport SwiftUI\n\n" + ViewLibrary.prelude
     private static let reserved: Set<String> = [
         "break", "case", "catch", "class", "const", "continue", "default", "delete", "do", "else", "enum", "export", "extends", "false", "finally",
         "for", "func", "function", "if", "import", "in", "instanceof", "is", "let", "new", "null", "return", "self", "super", "switch", "this",
@@ -32,11 +33,6 @@ struct SpotTypes: Sendable {
         return reserved.contains(key) ? key + "Value" : key
     }
 
-    static func typeName(_ name: String) -> String {
-        let key = CommandSlot.identifier([name])
-        return key.prefix(1).uppercased() + key.dropFirst()
-    }
-
     static func isPresent(_ parameter: Manifest.Parameter) -> Bool {
         parameter.isRequired || parameter.defaultValue != nil
     }
@@ -57,7 +53,7 @@ struct SpotTypes: Sendable {
         for event in spot.events {
             lines.append("  \(Self.quoted(event.name)): \(Self.object(event.values, present: Self.isPresent))")
         }
-        lines += ["}", "", "export interface Env {", "  settings: Settings", "  locale: string", "  currency: string", "  emit<E extends keyof Events>(event: E, values: Events[E]): Promise<void>", "  open(spot: string): Promise<void>", "  cache: { get(name: string): { value: string, age: number } | null, set(name: string, value: string): void }", "  fetch(url: string, options?: { method?: string, headers?: Record<string, string>, body?: string }): Promise<{ ok: boolean, status: number, url: string, headers: { get(name: string): string | null }, text(): Promise<string>, json(): Promise<any> }>"]
+        lines += ["}", "", "export interface Env {", "  settings: Settings", "  locale: string", "  currency: string", "  emit<E extends keyof Events>(event: E, values: Events[E]): Promise<void>", "  open(spot: string): Promise<void>", "  words(id: string, words: string, detail: string, options?: { parent?: string, class?: string }): Record<string, string>[]", "  group(id: string, title: string, parent?: string): Record<string, string>[]", "  item(block: Record<string, unknown> & { item: string }, press?: string): Record<string, unknown>[]","  cache: { get(name: string): { value: string, age: number } | null, set(name: string, value: string): void }", "  fetch(url: string, options?: { method?: string, headers?: Record<string, string>, body?: string }): Promise<{ ok: boolean, status: number, url: string, headers: { get(name: string): string | null }, text(): Promise<string>, json(): Promise<any> }>"]
         for (noun, verbs) in Dictionary(grouping: commands, by: \.noun).sorted(by: { $0.key < $1.key }) {
             lines.append("  \(Self.quoted(noun)): {")
             for verb in verbs {

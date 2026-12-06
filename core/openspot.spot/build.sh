@@ -67,9 +67,9 @@ progress() {
 # takes the toast away.
 notice() {
   if [ "$(($(date +%s) - began))" -ge 5 ] && ! in_sight; then
-    openspot toast --work --id "build-$build" --detail "$(step_line "$build")" "$work" > /dev/null 2>&1 || true
+    openspot notify --work --id "build-$build" --detail "$(step_line "$build")" "$work" > /dev/null 2>&1 || true
   else
-    openspot toast --remove "build-$build" > /dev/null 2>&1 || true
+    openspot notify --remove "build-$build" > /dev/null 2>&1 || true
   fi
 }
 
@@ -99,19 +99,23 @@ begin() {
   put "$1" step "$2"
   put "$1" said ''
   agent_pid=
-  trap '[ -z "$agent_pid" ] || { pkill -TERM -P "$agent_pid"; kill -TERM "$agent_pid"; } 2>/dev/null; openspot toast --remove "build-$build" > /dev/null 2>&1; put "$build" state stopped; build_changed "$build"; exit 0' TERM INT
+  trap '[ -z "$agent_pid" ] || { pkill -TERM -P "$agent_pid"; kill -TERM "$agent_pid"; } 2>/dev/null; openspot notify --remove "build-$build" > /dev/null 2>&1; put "$build" state stopped; build_changed "$build"; exit 0' TERM INT
   shown_panel=true
   progress
   build_changed "$1"
 }
 
 # Shows the build's step and time while the command $1 says the agent works: each second while the panel shows, and
-# every few seconds while it is hidden. With a log, the step is the last action of the agent's stream.
+# every few seconds while it is hidden. It notices the agent's end within a tenth of a second, so the build ends with it.
+# With a log, the step is the last action of the agent's stream.
 watch() {
   shown=$(get "$build" step)
   ticks=0
+  polls=0
   while "$1"; do
-    sleep 1
+    sleep 0.1
+    polls=$((polls + 1))
+    [ $((polls % 10)) -eq 0 ] || continue
     ticks=$((ticks + 1))
     now=
     [ -z "${log-}" ] || now=$(action "$log")
@@ -136,7 +140,7 @@ watch() {
 finish() {
   if [ "$1" -ne 0 ] || ! has_script "$name"; then
     if [ "$1" -ne 0 ]; then said=$2; else said='The agent is done, but made no spot.'; fi
-    openspot toast --remove "build-$build" > /dev/null 2>&1 || true
+    openspot notify --remove "build-$build" > /dev/null 2>&1 || true
     put "$build" state failed
     put "$build" said "${said:-The agent stopped and gave no answer.}"
     build_changed "$build"
@@ -148,8 +152,8 @@ finish() {
   put "$build" state ready
   build_changed "$build"
   publish "$build"
-  openspot toast --remove "build-$build" > /dev/null 2>&1 || true
-  openspot toast "$name is ready." > /dev/null 2>&1 || true
+  openspot notify --remove "build-$build" > /dev/null 2>&1 || true
+  openspot notify "$name is ready." > /dev/null 2>&1 || true
   [ -z "${OPENSPOT_EDIT-}" ] || sheet ''
 }
 
@@ -248,8 +252,14 @@ terminal() {
   chmod +x "$OPENSPOT_DATA/terminal/$stamp.command"
   case $2 in
     Ghostty) open -na Ghostty --args -e "$OPENSPOT_DATA/terminal/$stamp.command" ;;
+    Rex) "$(rex_command)" run --cwd "$folder" -- "$OPENSPOT_DATA/terminal/$stamp.command" > /dev/null ;;
     *) open -a "$2" "$OPENSPOT_DATA/terminal/$stamp.command" ;;
   esac || { echo "Openspot cannot open $2." >&2; exit 1; }
+}
+
+# Prints the rex command: the one on the PATH, or else the one that Rex.app installs.
+rex_command() {
+  command -v rex || printf '%s' "$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
 }
 
 # Prints $1 with each byte as %XX, for a link.
@@ -290,7 +300,7 @@ in_app() {
     app-codex) open "codex://new?prompt=$prompt" ;;
     app-*) open -a "$2" "$folder" && open "${1#app-}://anthropic.claude-code/open?prompt=$prompt" ;;
   esac || { echo "Openspot cannot open $name." >&2; exit 1; }
-  openspot toast "Press Return in $name to start."
+  openspot notify "Press Return in $name to start."
 }
 
 # Prints a word between single quotes for a shell script.

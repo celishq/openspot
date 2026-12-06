@@ -44,7 +44,8 @@ public enum ShowEvent: Equatable, Sendable {
         case .typed(let text, let inSheet):
             return (inSheet ? ScriptEntry.sheetText : ScriptEntry.search).message([text], search?.forms ?? [], after: given)
         case .event(let name, let value) where !Self.options.contains(name):
-            return ScriptEntry.event(name).message(value.map { [$0] } ?? [], after: given)
+            let values = name == EventName.systemLoad ? (value ?? "").split(separator: " ").map { [String($0)] } : [value.map { [$0] } ?? []]
+            return ScriptEntry.event(name).message(each: values, after: given)
         default:
             return ScriptEntry.show.message([name], after: given)
         }

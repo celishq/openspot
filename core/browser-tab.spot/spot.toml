@@ -1,8 +1,11 @@
 main = "browser-tab.sh"
 title = "Browser Tab"
 icon = "safari"
-detail = "Hand the front tab to a spot"
-uses = ["attachment", "read"]
+detail = "Hand your front tab to a spot"
+
+[uses]
+attachment = "Puts the front tab in the panel's field."
+context = "Reads the front tab of your browser."
 
 [on]
-"attachment.pick" = "browsers"
+"openspot.attachment.pick" = "browsers"

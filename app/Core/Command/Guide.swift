@@ -18,7 +18,7 @@ struct Guide: Sendable {
     func topic(_ name: String) -> GuideTopic? {
         let name = name.lowercased()
         guard let slash = name.firstIndex(of: "/") else { return topics.first { $0.slug == name || $0.title.lowercased() == name } }
-        return topic(String(name[..<slash]))?.sections.first { $0.slug == name }
+        return topic(String(name[..<slash]))?.parts.first { $0.slug == name }
     }
 
     var map: String {

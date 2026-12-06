@@ -85,13 +85,13 @@ func reach(_ config: String) -> Int32 {
     return descriptor
 }
 
-func request() -> [UInt8] {
+func request(link: String?) -> [UInt8] {
     let argv = arguments.map(JSON.quoted).joined(separator: ",")
     var folder = [CChar](repeating: 0, count: Int(PATH_MAX))
     let cwd = getcwd(&folder, folder.count) == nil ? "" : String(decoding: folder.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
     var info = stat()
     let isPiped = fstat(STDIN_FILENO, &info) == 0 && (info.st_mode & S_IFMT == S_IFIFO || info.st_mode & S_IFMT == S_IFREG)
-    let line = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ask\",\"params\":{\"argv\":[\(argv)],\"cwd\":\(JSON.quoted(cwd)),\"piped\":\(isPiped)}}\n"
+    let line = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ask\",\"params\":{\"argv\":[\(argv)],\"cwd\":\(JSON.quoted(cwd)),\"piped\":\(isPiped)\(link.map { ",\"link\":\(JSON.quoted($0))" } ?? "")}}\n"
     return Array(line.utf8)
 }
 
@@ -118,6 +118,7 @@ let handed = named != nil || !app.isApp ? config.map { ["--config", $0] } ?? [] 
 if CommandKind.isPure(arguments) { runAlone(app) }
 let isLive = CommandKind.needsApp(arguments)
 if named == nil { connection = reachRun() }
+let link = connection < 0 ? getenv("OPENSPOT_LINK").map { String(cString: $0) } : nil
 if connection < 0 { connection = config.map(reach) ?? -1 }
 if connection < 0 {
     guard isLive, let config else { runAlone(app) }
@@ -127,7 +128,7 @@ signal(SIGINT) { _ in
     close(connection)
     _exit(130)
 }
-guard deliver(request(), on: connection) else {
+guard deliver(request(link: link), on: connection) else {
     guard !isLive else { fail("Openspot stopped before it took the call. Run the call again.", code: 3) }
     runAlone(app)
 }

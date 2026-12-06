@@ -16,7 +16,7 @@ final class PanelKeysTests: PanelCase {
     private func showPanel() async throws {
         try script("alpha", toml: "title = 'Alpha'", "true")
         try script("beta", toml: "title = 'Beta'", "true")
-        try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n[on]\n\"sheet.open\" = true", ":")
+        try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n\(TestSpot.sheet)", ":")
         _ = try model.files.config.change {
             $0.arrangement.arrange(["alpha", "beta", "weather"])
             $0.arrangement.set(isOnPanel: true, of: "weather")
@@ -31,9 +31,9 @@ final class PanelKeysTests: PanelCase {
     }
 
     private func openInfo() async throws {
-        try script("info", toml: "pages = ['a']", """
-        page=$(sed -n 's/^input\\.route=//p')
-        if [ -n "$page" ]; then printf 'frame=\\nclass=gap-part\\n\\ntext=detail\\ntitle=Detail\\n'; else printf 'frame=\\nclass=gap-part\\n\\ntext=first\\ntitle=First\\n'; fi
+        try script("info", toml: "", """
+        page=$(\(TestSpot.input("route")))
+        if [ -n "$page" ]; then printf 'frame=\\nclass=gap-inner\\n\\ntext=detail\\nvalue=Detail\\n'; else printf 'frame=\\nclass=gap-inner\\n\\ntext=first\\nvalue=First\\n'; fi
         """)
         await model.reload()
         model.isShown = true
@@ -305,7 +305,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testEscWhileAKeyIsRecordedStopsTheRecordingAndKeepsTheSheet() async throws {
-        try script("draw", toml: "title = 'Draw'", "printf 'field=float\\ntitle=Float\\ntype=hotkey\\n'")
+        try script("draw", toml: "title = 'Draw'", "printf 'field=float\\ntitle=Float\\ntype=shortcut\\nselectable=true\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -342,7 +342,7 @@ final class PanelKeysTests: PanelCase {
         if let key { try key.write(to: pickData.appendingPathComponent("key"), atomically: true, encoding: .utf8) }
         try script("pick", toml: "title = 'Pick'", """
         data='\(pickData.path)'
-        v=$(sed -n 's/^input\\.value=//p')
+        v=$(\(TestSpot.input("value")))
         [ "$1" = show ] || echo "$1${v:+ $v}" >> "$data/calls"
         case "$1" in
           key) printf %s "$v" > "$data/key" ;;
@@ -351,7 +351,7 @@ final class PanelKeysTests: PanelCase {
         case "$1" in
           show|key|again)
             key=$(cat "$data/key" 2>/dev/null)
-            printf 'frame=\\ntitle=Choose your key\\nclass=gap-part\\n\\nfield=key\\ntype=hotkey\\nvalue=%s\\n' "$key"
+            printf 'frame=\\ntitle=Choose your key\\nclass=gap-inner\\n\\nfield=key\\ntype=shortcut\\nvalue=%s\\n' "$key"
             [ -n "$key" ] || printf 'recording=true\\n'
             printf '\\nbutton=keep\\ntitle=Keep\\nclose=false\\n\\nbutton=again\\ntitle=Try again\\nshortcut=escape\\nclose=false\\n' ;;
         esac
@@ -367,14 +367,14 @@ final class PanelKeysTests: PanelCase {
         try FileManager.default.createDirectory(at: pickData, withIntermediateDirectories: true)
         try script("choice", toml: "title = 'Choice'", """
         data='\(pickData.path)'
-        v=$(sed -n 's/^input\\.value=//p')
+        v=$(\(TestSpot.input("value")))
         [ "$1" = show ] || echo "$1${v:+ $v}" >> "$data/calls"
         while [ -f "$data/hold-$1" ]; do sleep 0.01; done
         [ "$1" = key ] && printf %s "$v" > "$data/key"
-        [ "$1" = use ] && \(TestSpot.toast) Used
+        [ "$1" = use ] && \(TestSpot.notify) Used
         case "$1" in
           show|key|record)
-            printf 'frame=\\nclass=gap-part\\n\\nfield=key\\ntype=hotkey\\nvalue=%s\\n' "$(cat "$data/key" 2>/dev/null || printf ctrl+space)"
+            printf 'frame=\\nclass=gap-inner\\n\\nfield=key\\ntype=shortcut\\nvalue=%s\\n' "$(cat "$data/key" 2>/dev/null || printf ctrl+space)"
             [ "$1" != record ] || printf 'recording=true\\n'
             printf '\\nbutton=use\\ntitle=Use\\nshortcut=return\\nclose=false\\n\\nbutton=record\\ntitle=Record\\nshortcut=escape\\nclose=false\\n' ;;
         esac
@@ -800,7 +800,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     private func openKeyRow() async throws {
-        try script("draw", toml: "title = 'Draw'", "printf 'field=float\\ntitle=Float\\ntype=hotkey\\n'")
+        try script("draw", toml: "title = 'Draw'", "printf 'field=float\\ntitle=Float\\ntype=shortcut\\nselectable=true\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -881,7 +881,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testOpenInTheMenuShowsTheSheetOfASpotWhoseReturnRunsItsCommandAndCommandYNeedsTheTimeline() async throws {
-        try script("dictate", toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n[on]\n\"sheet.open\" = true", "printf 'item=a\\ntitle=Said\\n'")
+        try script("dictate", toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n\(TestSpot.sheet)", "printf 'item=a\\ntitle=Said\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()

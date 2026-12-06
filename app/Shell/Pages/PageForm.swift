@@ -5,7 +5,6 @@ struct PageForm<Content: View>: View {
     let scroll: PageScroll
     let page: String
     let visit: Int
-    let reveal: CGFloat
     let target: String?
     @ViewBuilder let content: () -> Content
     @State private var position = ScrollPosition()
@@ -17,11 +16,11 @@ struct PageForm<Content: View>: View {
                     content()
                 }
                 .formStyle(.grouped)
-                .contentMargins(.horizontal, max(SpotTokens.pageMargin, (space.size.width - SpotTokens.settingsFormWidth) / 2), for: .scrollContent)
+                .contentMargins(.horizontal, max(SpotTokens.pageMargin - SpotTokens.pageFormInset, (space.size.width - SpotTokens.settingsFormWidth) / 2), for: .scrollContent)
                 .scrollPosition($position)
                 .id(shown)
-                .onAppear { show(target, in: proxy) }
-                .onChange(of: target) { show(target, in: proxy) }
+                .onAppear { show(target, in: proxy, at: .center) }
+                .onChange(of: target) { show(target, in: proxy, at: nil) }
             }
         }
         .onChange(of: shown) {
@@ -29,7 +28,6 @@ struct PageForm<Content: View>: View {
             position.scrollTo(y: scroll.offset(of: shown))
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
-        .onScrollGeometryChange(for: Bool.self, of: { [reveal] in $0.contentOffset.y + $0.contentInsets.top > reveal }, action: { [scroll] _, isPast in scroll.show(title: isPast) })
         .onScrollGeometryChange(for: Bool.self, of: { $0.contentOffset.y + $0.contentInsets.top > 0 }, action: { [scroll] _, isPast in scroll.show(bar: isPast) })
         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }, action: { [scroll, shown] _, offset in scroll.keep(offset, of: shown) })
         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentInsets.top }, action: { [scroll] _, height in scroll.take(barHeight: height) })
@@ -40,8 +38,9 @@ struct PageForm<Content: View>: View {
         "\(visit)/\(page)"
     }
 
-    private func show(_ target: String?, in proxy: ScrollViewProxy) {
+    private func show(_ target: String?, in proxy: ScrollViewProxy, at anchor: UnitPoint?) {
         guard let target else { return }
-        proxy.scrollTo(target, anchor: .center)
+        proxy.scrollTo(target, anchor: anchor)
+        DispatchQueue.main.async { proxy.scrollTo(target, anchor: anchor) }
     }
 }

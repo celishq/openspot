@@ -53,10 +53,13 @@ public struct ReviewSpot: Equatable, Sendable {
             Self.section("Can also", canAlso),
             Self.section("Runs by itself", runs)
         ].compactMap { $0 }.joined()
-        let needs = lacksTools && spot.needsCompile ? ["The Command Line Tools, to build its Swift. Run `xcode-select --install`."] : []
+        let needs = lacksTools && spot.needsCompile ? ["The Command Line Tools, to build its views. Run `xcode-select --install`."] : []
+        let switches = MacAccess.allCases.filter { access in scan.scripts.contains { $0.needs.contains { $0.access == access } } }
+        let asks = switches.isEmpty ? [] : [MacAccess.names(switches)]
         lines = [
             ReviewLine(title: ReviewLine.needsTitle, words: needs),
             ReviewLine(title: ReviewLine.usesTitle, words: [uses.isEmpty ? (canAlso.isEmpty ? "No Mac features" : "None declared") : uses.map(\.rawValue).joined(separator: ", ")]),
+            ReviewLine(title: ReviewLine.asksTitle, words: asks),
             ReviewLine(title: "Runs by itself", words: runs.isEmpty ? [quiet] : runs),
             ReviewLine(title: "Can also", words: marked),
             ReviewLine(title: "Binds", words: bindings.map(\.shown)),
@@ -71,6 +74,7 @@ public struct ReviewSpot: Equatable, Sendable {
             ),
             Self.section("Needs", needs),
             uses.isEmpty ? "Uses nothing\n\n" : Self.section("Uses", [uses.map(\.rawValue).joined(separator: ", ")]),
+            Self.section(ReviewLine.asksTitle, asks),
             Self.section("Binds", bindings.map(\.shown)),
             Self.section("Can also", canAlso),
             runs.isEmpty ? "\(quiet)\n\n" : Self.section("Runs by itself", runs),
@@ -100,14 +104,14 @@ public struct ReviewSpot: Equatable, Sendable {
     }
 
     private var sheet: String {
-        let root = RootKey.block([.init(key: "class", value: "gap-group")]).text
+        let root = RootKey.block([.init(key: "class", value: "gap-section")]).text
         return [root, reviewPart.text].joined(separator: "\n")
     }
 
     private var reviewPart: TextBlock {
         TextBlock(fields: [
             .init(key: "field", value: "review"),
-            .init(key: "type", value: "multiline"),
+            .init(key: "variant", value: "multiline"),
             .init(key: "class", value: "grow"),
             .init(key: "readonly", value: "true"),
             .init(key: "value", value: text)
@@ -166,6 +170,41 @@ public struct ReviewSpot: Equatable, Sendable {
         }
     }
 
+    private static let removal = try! NSRegularExpression(pattern: #"(?<![\w./-])rm(?![\w-])([^;&|')\n]*)"#)
+    private static let assignment = try! NSRegularExpression(pattern: #"(?<![\w$])(\w+)=("[^"]*"|'[^']*'|[^\s;]*)"#)
+    private static let reference = try! NSRegularExpression(pattern: #"^\$(?:\{(\w+)(?::[^}]*)?\}|(\w+))([/.].*)?$"#)
+
+    private static func removesOnlyOwnData(_ text: String) -> Bool {
+        func groups(of match: NSTextCheckingResult) -> [String] {
+            (1..<match.numberOfRanges).map { Range(match.range(at: $0), in: text).map { String(text[$0]) } ?? "" }
+        }
+        let whole = NSRange(text.startIndex..., in: text)
+        var values: [String: [String]] = [:]
+        for match in assignment.matches(in: text, range: whole) {
+            let found = groups(of: match)
+            values[found[0], default: []].append(found[1])
+        }
+        var own: Set<String> = ["OPENSPOT_DATA"]
+        func isOwn(_ word: String, also: String? = nil) -> Bool {
+            let plain = word.replacingOccurrences(of: "\"", with: "")
+            if plain.hasPrefix("$(mktemp") { return true }
+            guard !plain.contains(".."), let match = reference.firstMatch(in: plain, range: NSRange(plain.startIndex..., in: plain)) else { return false }
+            let name = [1, 2].compactMap { Range(match.range(at: $0), in: plain).map { String(plain[$0]) } }.first
+            return name.map { own.contains($0) || $0 == also } ?? false
+        }
+        var grew = true
+        while grew {
+            let added = values.filter { name, words in !own.contains(name) && words.allSatisfy { isOwn($0, also: name) } }.map(\.key)
+            own.formUnion(added)
+            grew = !added.isEmpty
+        }
+        return removal.matches(in: text, range: whole).allSatisfy { match in
+            let words = groups(of: match)[0].split(whereSeparator: \.isWhitespace).map(String.init)
+                .filter { !$0.hasPrefix("-") && $0.range(of: #"^\d*[<>]"#, options: .regularExpression) == nil }
+            return !words.isEmpty && words.allSatisfy { isOwn($0) }
+        }
+    }
+
     private static func canAlso(_ spot: SpotPackage, uses: Set<SpotUse>, id: String) -> [String] {
         let texts = spot.files.filter { !$0.path.hasSuffix(".\(Readme.fileExtension)") }.compactMap(\.text)
         func has(_ pattern: String) -> Bool {
@@ -181,7 +220,7 @@ public struct ReviewSpot: Equatable, Sendable {
         var lines: [String] = []
         let network = found(["curl", "wget", "nc"])
         if !network.isEmpty, !uses.contains(.network) { lines.append("Reach the network with \(listed(network.map { "`\($0)`" }))") }
-        if !found(["rm"]).isEmpty { lines.append("Delete files with `rm`") }
+        if !found(["rm"]).isEmpty { lines.append(texts.allSatisfy(removesOnlyOwnData) ? "Delete only its own files with `rm`" : "Delete files with `rm`") }
         if !found(["screencapture"]).isEmpty { lines.append("Take screenshots with `screencapture` in place of `openspot screen`") }
         if !found(["pbcopy"]).isEmpty { lines.append("Copy with `pbcopy` in place of `openspot clipboard`") }
         if !found(["pbpaste"]).isEmpty { lines.append("Read the clipboard with `pbpaste` in place of `openspot clipboard`") }

@@ -14,6 +14,6 @@ public struct LoadSample: Equatable, Sendable {
     func value(since earlier: LoadSample) -> String {
         let spent = total &- earlier.total
         let cpu = spent == 0 || spent > total ? 0 : Int((Double(busy &- earlier.busy) / Double(spent) * 100).rounded())
-        return "cpu=\(min(max(cpu, 0), 100)) memory=\(min(max(memory, 0), 100))"
+        return "\(min(max(cpu, 0), 100)) \(min(max(memory, 0), 100))"
     }
 }

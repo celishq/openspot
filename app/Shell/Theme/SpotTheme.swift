@@ -28,7 +28,11 @@ enum SpotTheme {
     static let pictureRim = ThemeColor(text: "#FFFFFF40")!.color
 
     @MainActor static var glassVariant: Glass {
-        switch loaded.glassVariant {
+        glass(loaded.glassVariant)
+    }
+
+    static func glass(_ variant: Theme.Glass) -> Glass {
+        switch variant {
         case .clear: .clear
         case .regular: .regular
         }
@@ -85,7 +89,6 @@ enum SpotTheme {
     @MainActor static var cornerFill: SpotColor { loaded.cornerFill }
     @MainActor static var window: SpotColor { loaded.window }
     @MainActor static var confirm: SpotColor { loaded.confirm }
-    @MainActor static var onConfirm: SpotColor { loaded.onConfirm }
     static let onAccent = color(dark: .white, light: .white)
     static let capGlow = 0.28
     static let capBlank = 0.55

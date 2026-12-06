@@ -3,14 +3,17 @@ import Foundation
 struct Publication: Sendable {
     let places: AppPlaces
     let account: Account
-    var program = SwiftProgram()
     var views = ViewLibrary.standard()
 
-    static func read(_ spot: Spot, in folder: SpotsFolder, owner: String?, proofs: Proofs) throws -> (id: String, package: SpotPackage, base: SpotProof?) {
+    static func read(_ spot: Spot, in folder: SpotsFolder, owner: String?, proofs: Proofs) async throws -> (id: String, package: SpotPackage, base: SpotProof?) {
         let place = spot.url.deletingLastPathComponent()
-        try Manifest.nameMain(of: spot.url)
+        if let build = SpotBuild(folder: place) {
+            let isFork = SpotProof(installedIn: place).map { $0.last.account != owner } ?? false
+            if isFork || build.isDue() { try await build.run() }
+        }
+        if let fault = MachProgram.fault(of: spot.url, name: spot.name, manifest: Manifest(folder: place)) { throw SpotError.failed(1, fault) }
         let id = try Manifest.spotID(in: place)
-        let package = try SpotPackage(sharing: spot, from: folder.scan()).sharing(only: Manifest(folder: place).share)
+        let package = try SpotPackage(sharing: spot, from: folder.scan())
         let own = owner.flatMap { proofs.read(account: $0, spot: id) } ?? SpotProof(installedIn: place)
         let kept = own.map { [$0] } ?? [] + proofs.read(spot: id)
         let written = SpotDigest(package.releaseFiles).written
@@ -29,8 +32,8 @@ struct Publication: Sendable {
             throw SpotError.failed(1, "This Mac has no account to sign \(spot.name). Share a spot once in the panel to make one.")
         }
         let proofs = places.proofs
-        let read = try Self.read(spot, in: folder, owner: owner.account, proofs: proofs)
-        let package = read.package.needsCompile ? try await read.package.compiled(by: program, views: views) : read.package
+        let read = try await Self.read(spot, in: folder, owner: owner.account, proofs: proofs)
+        let package = read.package.needsCompile ? try await read.package.compiled(views: views) : read.package
         let proof: SpotProof
         if let base = read.base, (try? base.check(package.releaseFiles)) != nil {
             proof = base

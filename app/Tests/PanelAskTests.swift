@@ -13,7 +13,7 @@ final class PanelAskTests: PanelCase {
     func testASettingFormDoesNotOpenInAHiddenPanel() async throws {
         try script("editor", toml: "title = 'Editor'\n[settings]\neditor = { type = 'text' }", """
         touch '\(called.path)'
-        [ "$1" = editor ] && printf 'frame=\\ntitle=Editor\\n\\nfield=editor\\ntitle=Editor\\n'
+        [ "$1" = openspot.setting.change ] && printf 'frame=\\ntitle=Editor\\n\\nfield=editor\\ntitle=Editor\\n'
         """)
         await model.reload()
 
@@ -22,6 +22,16 @@ final class PanelAskTests: PanelCase {
         try await wait("the call") { FileManager.default.fileExists(atPath: self.called.path) }
         try await wait("the answer") { self.model.pendingAsk == nil }
         XCTAssertNil(model.form)
+    }
+
+    func testAChangedSettingRunsTheSettingChangeWordWithItsName() async throws {
+        try script("editor", toml: "title = 'Editor'\n[settings]\neditor = { type = 'text' }", "[ \"$1\" = show ] || { echo \"$1\"; cat; } > '\(called.path)'")
+        await model.reload()
+
+        XCTAssertTrue(model.changeSetting("editor", of: "editor"))
+
+        try await wait("the call") { (try? String(contentsOf: self.called, encoding: .utf8))?.contains("input.openspot.name=editor") == true }
+        XCTAssertEqual(try String(contentsOf: called, encoding: .utf8).split(separator: "\n").first, "openspot.setting.change")
     }
 
     func testThePanelHoldsItsFocusWhileAPickerAsksAndTakesItBackAfter() async throws {
@@ -35,6 +45,44 @@ final class PanelAskTests: PanelCase {
         XCTAssertTrue(held)
         XCTAssertFalse(model.holdsFocus)
         XCTAssertEqual(host.focusTakes, takes + 1)
+    }
+
+    func testChooseOnASettingOpensItsSpotsFormInSettingsAndSendsItThereWithThePanelClosed() async throws {
+        try script("editor", toml: "title = 'Editor'\n[settings]\neditor = { type = 'text' }", """
+        if [ "$1" = openspot.setting.change ]; then printf 'form=editor\\ntitle=Editor\\n\\nfield=editor\\ntitle=Editor\\n'
+        elif [ "$1" != show ]; then { echo "$1"; cat; } > '\(called.path)'; fi
+        """)
+        await model.reload()
+
+        model.chooseSetting("editor", of: "editor")
+
+        try await wait("the form in Settings") { self.model.settingsForm != nil }
+        XCTAssertNil(model.form)
+        XCTAssertEqual(host.shows, 0)
+        model.setSettingsFormValue("vim", for: "editor")
+        model.submitSettingsForm()
+        try await wait("the sent form") { (try? String(contentsOf: self.called, encoding: .utf8))?.contains("input.editor=vim") == true }
+        try await wait("the closed form") { self.model.settingsForm == nil }
+        XCTAssertEqual(host.shows, 0)
+    }
+
+    func testATickInAPickerFormInSettingsSendsTheTickedOptionAloneAndKeepsTheNextForm() async throws {
+        try script("agenda", toml: "title = 'Agenda'\n[settings]\ncalendars = { type = 'text' }", """
+        if [ "$1" = show ]; then exit 0; fi
+        [ "$1" = openspot.setting.change ] || { echo "$1"; cat; } >> '\(called.path)'
+        printf 'form=calendars\\ntitle=Calendars\\n\\nfield=calendars\\ntype=[choice]\\ntitle=Calendars\\nvalue=work\\n\\noption=work\\nparent=calendars\\ntitle=Work\\n\\noption=home\\nparent=calendars\\ntitle=Home\\n'
+        """)
+        await model.reload()
+        model.chooseSetting("calendars", of: "agenda")
+        try await wait("the form in Settings") { self.model.settingsForm != nil }
+        let first = try XCTUnwrap(model.settingsForm?.id)
+
+        model.tapSettingsForm("home")
+
+        try await wait("the sent tick") { (try? String(contentsOf: self.called, encoding: .utf8))?.contains("input.calendars=home") == true }
+        XCTAssertFalse(try String(contentsOf: called, encoding: .utf8).contains("input.calendars=work"))
+        XCTAssertEqual(model.settingsForm?.id, first)
+        XCTAssertEqual(host.shows, 0)
     }
 
     func testASettingThatItsSpotChangesLeavesThePanelOpen() async throws {
@@ -69,7 +117,7 @@ final class PanelAskTests: PanelCase {
 
     func testAFailureShowsAfterItsAskWasLeft() async throws {
         try script("notes", toml: "title = 'Notes'", """
-        [ "$1" = add ] || { printf 'text=a\\ntitle=A\\nopen.title=add\\n'; exit 0; }
+        [ "$1" = openspot.setting.change ] || { \(TestSpot.frame); exit 0; }
         touch '\(called.path)'
         while [ ! -f '\(go.path)' ]; do sleep 0.02; done
         echo 'No notes folder' >&2
@@ -81,7 +129,7 @@ final class PanelAskTests: PanelCase {
         let entry = try XCTUnwrap(model.entry("notes"))
 
         model.ask(CommandAction(id: "add", title: "Add", scope: .spot), on: SpotsModel.Target(entry: entry, item: nil)) { [sheets = model.sheets] in
-            try await sheets["notes"]?.change(CommandAction(id: "add", title: "Add", scope: .spot))
+            try await sheets["notes"]?.change(setting: "folder")
         }
         try await wait("the call") { FileManager.default.fileExists(atPath: self.called.path) }
         model.closeSheet(moving: false)

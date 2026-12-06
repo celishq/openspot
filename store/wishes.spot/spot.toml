@@ -1,15 +1,19 @@
 main = "wishes.js"
 title = "Wishes"
 icon = "gift"
-detail = "Things you want"
+detail = "Your wish list"
 keywords = ["wishlist", "gifts", "shopping"]
-uses = ["network", "clipboard", "files", "read", "browser"]
-fetch-limit = "16MB"
-pages = ["add", "edit/*", "types"]
+files = ["~"]
+
+[uses]
+network = "Reads the title and the price of a page."
+clipboard = "Copies a link."
+context = "Reads the front tab to add it."
+browser = "Opens a wish in your browser."
 
 [on]
-"panel.open" = true
-search = "^https?://"
+"openspot.panel.open" = true
+search = true
 
 [settings]
 folder = { type = "file", title = "Keep in", icon = "folder", description = "The folder of Wishes.md, the list you can open and edit. The folder of Wishes by default." }
@@ -22,3 +26,13 @@ offers = ["attachments"]
 close = false
 inputs.url = { type = "url", required = true }
 inputs.title = "text"
+
+[actions.edit]
+
+[actions.save]
+
+[actions.update]
+
+[actions.new]
+
+[actions.remove]

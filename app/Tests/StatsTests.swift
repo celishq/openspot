@@ -54,7 +54,7 @@ final class StatsTests: XCTestCase {
         let alpha = Spot(id: "a", name: "Alpha", url: URL(fileURLWithPath: "/a.sh"))
         usage.acted(alpha, at: day.addingTimeInterval(-5))
         usage.acted(alpha, at: day)
-        usage.called(alpha, CallOutcome(seconds: 0.3, answered: 0.07, reason: "sheet.open"), at: day)
+        usage.called(alpha, CallOutcome(seconds: 0.3, answered: 0.07, reason: "openspot.sheet.open"), at: day)
         usage.called(alpha, CallOutcome(seconds: 9, answered: 2, failure: .timeout), at: day)
         usage.add(ProcessTime(cpu: 0.25, wakeups: 4, memory: 5_000_000), to: "a", at: day)
         usage.failed(alpha, fault: "Alpha took too long.", at: day)
@@ -79,7 +79,7 @@ final class StatsTests: XCTestCase {
         days=-
         days=2
         seen=1
-        reads.sheet.open=1
+        reads.openspot.sheet.open=1
         hidden.cpu=0.250
         hidden.wakeups=4
         p50=0.100
@@ -88,7 +88,7 @@ final class StatsTests: XCTestCase {
         failures.timeout=1
         failed=\(stamp)
         fault=Alpha took too long.
-        tone=bad
+        color=bad
 
 
         """)
@@ -159,7 +159,7 @@ final class StatsTests: XCTestCase {
         let alpha = Spot(id: "a", name: "Alpha", url: URL(fileURLWithPath: "/a.sh"))
         usage.panel(shown: true)
         usage.acted(alpha, at: day)
-        usage.called(alpha, CallOutcome(seconds: 0.5, answered: 0.07, reason: "sheet.open"), at: day)
+        usage.called(alpha, CallOutcome(seconds: 0.5, answered: 0.07, reason: "openspot.sheet.open"), at: day)
         usage.called(alpha, CallOutcome(seconds: 2, answered: 2, failure: .timeout), at: day)
         usage.add(ProcessTime(cpu: 0.25, wakeups: 4, read: 10, written: 20, memory: 5_000), to: "a", at: day)
         usage.panel(shown: false)
@@ -198,7 +198,7 @@ final class StatsTests: XCTestCase {
         openspot_spot_answer_seconds_bucket{spot="a",le="6.4"} 2
         openspot_spot_answer_seconds_bucket{spot="a",le="+Inf"} 2
         # TYPE openspot_spot_reads counter
-        openspot_spot_reads_total{spot="a",reason="sheet.open"} 1
+        openspot_spot_reads_total{spot="a",reason="openspot.sheet.open"} 1
         # EOF
 
         """)

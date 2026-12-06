@@ -142,7 +142,7 @@ final class EventsTests: XCTestCase {
                 _ = try await calendar(store, isInShow: false).events(days: 1, hiding: [])
                 XCTFail("a refusal printed a list")
             } catch SpotError.failed(1, let message, fix: let link?) {
-                XCTAssertEqual(message, "Openspot has no access to your calendars. Allow Openspot in Privacy & Security › Calendars, then try again.")
+                XCTAssertEqual(message, "Openspot has no permission to use your calendars. Allow Openspot in Privacy & Security › Calendars, then try again.")
                 XCTAssertEqual(link.absoluteString, "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")
             }
         }

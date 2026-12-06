@@ -42,178 +42,22 @@ extension SpotsModel {
         }
     }
 
-    private var recordingRows: [KeyRow] {
-        let cancel = KeyRow("escape", command: nil, shift: nil, words: "Cancel") { [self] _ in
-            let field = recordsField ? recording : nil
-            let wasAsked = openParts?.parts.contains { $0.id == recording && $0.asksToRecord } == true
-            let left = flow.current
-            stopRecording()
-            if wasAsked, flow.behind != nil, popPage() {
-                if let left { sheets[left.spot]?.forget(route: left.route) }
-                return true
-            }
-            if let field { focusAfterRecording(field) }
-            return true
-        }
-        return [cancel]
-    }
-
-    private var chipMenuRows: [KeyRow] {
-        [
-            KeyRow("tab", shift: nil) { [self] key in
-                turnAttachment(by: key.isShift ? -1 : 1)
-                return true
-            },
-            KeyRow(",", command: true) { [self] _ in
-                guard let source = attachments.selectedChip?.spot else { return nil }
-                leaveMenu()
-                return openSettings(at: .spotOf(source)) || true
-            },
-        ]
-    }
-
-    private var menuRows: [KeyRow] {
-        let close: @MainActor (ActionKey) -> Bool? = { [self] _ in
-            leaveMenu()
-            return true
-        }
-        let clearOrClose: @MainActor (ActionKey) -> Bool? = { [self] key in
-            guard menu?.query.isEmpty == false else { return close(key) }
-            searchMenu("")
-            return true
-        }
-        let move = { [self] (step: Int) -> @MainActor (ActionKey) -> Bool? in
-            { [self] key in
-                menu?.move(by: step, toEdge: key.isCommand)
-                return true
-            }
-        }
-        return (isChipMenu ? chipMenuRows : []) + [
-            KeyRow("k", command: true, act: close),
-            KeyRow("escape", act: clearOrClose),
-            KeyRow("up", command: nil, act: move(-1)),
-            KeyRow("down", command: nil, act: move(1)),
-            KeyRow("return") { [self] _ in
-                putFirst()
-                pressMenu()
-                return true
-            },
-            KeyRow("right") { [self] _ in
-                guard menu?.selectedRow?.children.isEmpty == false else { return nil }
-                _ = menu?.enterSelected()
-                return true
-            },
-            KeyRow("left") { [self] _ in
-                guard menu?.parent != nil else { return nil }
-                _ = menu?.back()
-                return true
-            },
-            .any { [self] key in
-                let types = menu?.isSearchable == true && !key.isCommand
-                guard !types, let action = menu?.rows.compactMap(\.action).first(where: { $0.key == key }) else { return !types }
-                menu?.select(action)
-                pressMenu()
-                return true
-            },
-        ]
-    }
-
-    private var arrangeRows: [KeyRow] {
-        let always = { (work: @escaping @MainActor () -> Void) -> @MainActor (ActionKey) -> Bool? in
-            { _ in
-                work()
-                return true
-            }
-        }
-        let shifted = { [self] (name: String, dx: Int, dy: Int, glyph: String?) in
-            KeyRow(name, command: nil, shift: true, glyph: glyph, words: glyph.map { _ in "Move" }, act: always { self.moveSelectedSpot(dx: dx, dy: dy) })
-        }
-        let plain = { [self] (name: String, dx: Int, dy: Int) in
-            KeyRow(name, command: nil, shift: false, act: always { self.moveSelection(dx: dx, dy: dy) })
-        }
-        let rows: [KeyRow?] = [
-            .any { [self] key in
-                guard gesture != nil || carry != nil else { return nil }
-                if key.name == "escape" {
-                    cancelDrag()
-                    cancelResize()
-                    cancelPin()
-                }
-                return true
-            },
-            .any { [self] key in openSheet(on: key) ? true : nil },
-            shifted("left", -1, 0, "⇧ Arrows"),
-            shifted("up", 0, -1, nil),
-            shifted("right", 1, 0, nil),
-            shifted("down", 0, 1, nil),
-            KeyRow("escape", command: nil, shift: nil, words: "Done", act: always { [self] in endArranging() }),
-            plain("up", 0, -1),
-            plain("down", 0, 1),
-            arranging == .full ? nil : .any { _ in true },
-        ]
-        return rows.compactMap { $0 }
-    }
-
-    var formRows: [KeyRow] {
-        guard let form else { return [] }
-        let draft = form.draft
-        let act = draft.returnAct
-        let change = { [self] (work: @escaping (inout FormDraft) -> Bool) -> @MainActor (ActionKey) -> Bool? in
-            { [self] _ in
-                guard var next = self.form?.draft, work(&next) else { return nil }
-                if next != self.form?.draft { self.form?.draft = next }
-                return true
-            }
-        }
-        return [
-            KeyRow("return", words: act?.words) { [self] _ in
-                guard let act, var next = self.form?.draft else { return nil }
-                if next.press(act) { submitForm() } else if next != self.form?.draft { self.form?.draft = next }
-                return true
-            },
-            KeyRow("return", command: true, words: act == .save || draft.choices != nil ? nil : FormAct.save.words) { [self] _ in
-                submitForm()
-                return true
-            },
-            KeyRow("a", command: true, shift: true, words: draft.isMultiple ? (draft.picksAll ? "Deselect all" : "Select all") : nil) { [self] _ in
-                guard draft.isMultiple else { return nil }
-                if let all = form.draft.togglingAll() { send(form, all) }
-                return true
-            },
-            KeyRow("up", act: change { $0.step(by: -1) }),
-            KeyRow("down", act: change { $0.step(by: 1) }),
-            KeyRow("up", command: true, act: change { $0.jump(by: -1) }),
-            KeyRow("down", command: true, act: change { $0.jump(by: 1) }),
-            KeyRow("left", act: change { $0.turn(by: -1) }),
-            KeyRow("right", act: change { $0.turn(by: 1) }),
-            KeyRow("escape", words: draft.escapeWords) { [self] _ in
-                guard var next = self.form?.draft else { return nil }
-                if next.escape() { cancelForm() } else if next != self.form?.draft { self.form?.draft = next }
-                return true
-            },
-        ]
-    }
-
     var escapeWords: String {
         flow.behind == nil ? "Close" : "Back"
     }
 
     var escapeRow: KeyRow {
-        KeyRow("escape", words: escapeWords) { [self] _ in
+        KeyRow("escape", words: escapeWords, does: { [self] _ in
             if let target, let action = target.entry.spot.frameActions(for: target.item).first(where: { $0.key == ActionKey(name: "escape") }) {
                 run(action, on: target)
             } else if !stepBack() {
                 endSession()
             }
-            return true
-        }
+        })
     }
 
     var closeRow: KeyRow {
-        KeyRow("w", command: true) { [self] _ in
-            endSession()
-            return true
-        }
+        KeyRow("w", command: true, does: { [self] _ in endSession() })
     }
 
     var settingsRow: KeyRow {
@@ -249,10 +93,7 @@ extension SpotsModel {
                     openMenu(on: target)
                     return menu != nil
                 },
-                KeyRow("escape") { [self] _ in
-                    if !stepBack() { endSession() }
-                    return true
-                },
+                KeyRow("escape", does: { [self] _ in if !stepBack() { endSession() } }),
                 closeRow,
                 KeyRow("up", act: scroll(-1)),
                 KeyRow("down", act: scroll(1)),
@@ -290,22 +131,19 @@ extension SpotsModel {
         return rows
     }
 
-    var confirmRow: KeyRow {
-        KeyRow("return", shift: nil, words: waitingWords) { [self] _ in runConfirmed() ? true : nil }
+    var dryRunRow: KeyRow {
+        KeyRow("return", shift: nil, words: dryRunWords) { [self] _ in runOpenDryRun() ? true : nil }
     }
 
     private var searchRows: [KeyRow] {
         [
-            confirmRow,
-            KeyRow("return", shift: nil) { [self] _ in
-                runSelected()
-                return true
-            },
-            KeyRow("down", command: nil, shift: nil) { [self] key in moveLine(by: 1, toEdge: key.isCommand) },
-            KeyRow("up", command: nil, shift: nil) { [self] key in moveLine(by: -1, toEdge: key.isCommand) },
-            KeyRow("left", command: nil, shift: nil) { [self] key in moveAlong(by: -1, toEdge: key.isCommand) },
-            KeyRow("right", command: nil, shift: nil) { [self] key in moveAlong(by: 1, toEdge: key.isCommand) },
-        ]
+            dryRunRow,
+            KeyRow("return", shift: nil, does: { [self] _ in runSelected() }),
+        ] + Arrow.allCases.map { [self] arrow in
+            KeyRow(arrow.rawValue, command: nil, shift: nil) { key in
+                arrow.isSide ? self.moveAlong(by: arrow.dx, toEdge: key.isCommand) : self.moveLine(by: arrow.dy, toEdge: key.isCommand)
+            }
+        }
     }
 
     private func runAction(with key: ActionKey, on target: Target) -> Bool? {
@@ -313,24 +151,12 @@ extension SpotsModel {
         var none = HookAnswers()
         if !typesKey, !target.entry.spot.frameActions(for: target.item).contains(where: { $0.key == key }),
            let offer = offered(on: target, answers: &none, asks: false).first(where: { $0.action.key == key }) {
-            if offer.action.confirm != nil {
-                openMenu(on: target)
-                menu?.select(offer.action)
-                pressMenu()
-            } else {
-                run(offer.action, offeredBy: offer.owner, on: target)
-            }
+            run(offer.action, offeredBy: offer.owner, on: target)
             return true
         }
         let quiet = typesKey ? [] : extras(on: target)
         guard let action = (target.entry.spot.frameActions(for: target.item) + quiet).first(where: { $0.key == key }) else { return nil }
-        if action.confirm != nil {
-            openMenu(on: target)
-            menu?.select(action)
-            pressMenu()
-        } else {
-            run(action, on: target)
-        }
+        run(action, on: target)
         return true
     }
 
@@ -343,12 +169,15 @@ extension SpotsModel {
         return true
     }
 
+    var sideArrowsEditText: Bool {
+        !(isArranging ? shelf.query : searchText).isEmpty
+    }
+
     private func moveAlong(by step: Int, toEdge: Bool) -> Bool? {
+        guard !sideArrowsEditText else { return false }
         if openSheetID != nil {
-            guard (openItems?.perLine ?? 1) > 1, searchText.isEmpty else { return false }
+            guard (openItems?.perLine ?? 1) > 1 else { return false }
             moveItem(by: step, toEdge: toEdge)
-        } else if !query.isEmpty {
-            return false
         } else if selectedIsSlider, !toEdge {
             adjustSelected(by: Double(5 * step))
         } else {

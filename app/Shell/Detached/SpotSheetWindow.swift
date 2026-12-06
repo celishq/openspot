@@ -81,6 +81,10 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
         makeKey()
     }
 
+    func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? {
+        book?.undo
+    }
+
     func windowDidBecomeKey(_ notification: Notification) {
         book?.refresh(.outside)
     }

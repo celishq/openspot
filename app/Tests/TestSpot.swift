@@ -1,9 +1,15 @@
 import Foundation
 
 struct TestSpot {
-    static let toast = "'\(Bundle(for: FakeHost.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot").path)' toast"
+    static let notify = "'\(Bundle(for: FakeHost.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot").path)' notify"
     static let command = "[actions.go]\ntitle = 'Go'"
-    static let event = #"in=$(cat); ev=$(printf '%s\n' "$in" | sed -n 's/^input\.event=//p'); [ "$1" = show ] || ev=$1; val=$(printf '%s\n' "$in" | sed -n 's/^input\.value=//p')"#
+    static let sheet = "[on]\n\"openspot.sheet.open\" = true"
+    static let frame = "printf 'text=a\\nvalue=A\\n'"
+    static let event = #"in=$(cat); ev=$(printf '%s\n' "$in" | \#(input("event"))); [ "$1" = show ] || ev=$1; val=$(printf '%s\n' "$in" | \#(input("value")))"#
+
+    static func input(_ key: String) -> String {
+        "sed -n 's/^input\\.openspot\\.\(key)=//p'"
+    }
 
     let toml: String
     let body: String

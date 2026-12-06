@@ -24,6 +24,7 @@ public struct SheetParts: Equatable, Sendable {
     public private(set) var height: CGFloat
     public private(set) var pictureTimes: [String: Double]
     public private(set) var rows: [[String]]
+    public private(set) var picks: [String: SpotItem]
     private var focusLines: [[String]] = []
     private var rowsLine = 0
     public private(set) var selected: String?
@@ -42,6 +43,7 @@ public struct SheetParts: Equatable, Sendable {
         height = 0
         pictureTimes = Self.pictureTimes(of: every)
         rows = output.rows
+        picks = output.picks
         place()
     }
 
@@ -224,10 +226,6 @@ public struct SheetParts: Equatable, Sendable {
         return advance()
     }
 
-    mutating func confirm(_ id: String?) {
-        tree.confirm(id)
-    }
-
     @discardableResult
     public mutating func advance() -> Int {
         generation += 1
@@ -246,6 +244,7 @@ public struct SheetParts: Equatable, Sendable {
         shown = tree.partIDs(shownIn: [variants])
         pictureTimes = Self.pictureTimes(of: every)
         rows = output.rows
+        picks = output.picks
         place()
         answered = generation
         return true

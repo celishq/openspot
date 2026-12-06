@@ -3,7 +3,7 @@ import Foundation
 public enum SpotReadiness: String, CaseIterable, Sendable {
     case ready, access, review, unread
 
-    public static let explained: [SpotReadiness] = [.ready, .access, .review]
+    public static let explained: [SpotReadiness] = [.ready, .access]
 
     public var lacks: Bool {
         self == .access || self == .review
@@ -11,8 +11,7 @@ public enum SpotReadiness: String, CaseIterable, Sendable {
 
     public var word: String {
         switch self {
-        case .access: "Needs access"
-        case .review: "Needs review"
+        case .access, .review: "Needs permission"
         case .ready: "Ready"
         case .unread: "Checking"
         }
@@ -20,10 +19,14 @@ public enum SpotReadiness: String, CaseIterable, Sendable {
 
     public var line: String {
         switch self {
-        case .ready: "Openspot has every access it needs."
-        case .access: "It waits for an access you allow."
-        case .review: "It tried something it didn’t declare."
-        case .unread: "Openspot is checking what it needs."
+        case .ready: "Has every permission it needs."
+        case .access: "Waits for you to give a permission."
+        case .review: "Tried to use a permission it didn’t list. You can allow it."
+        case .unread: "Checking what it needs."
         }
+    }
+
+    public var fix: String? {
+        lacks ? "Allow…" : nil
     }
 }

@@ -12,7 +12,7 @@ final class TimerActionTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
         try relaunch()
-        try script("snooze", toml: "uses = ['timer']\n[actions.wake]\ninputs.url = { type = 'url', required = true }\ninputs.size = { type = 'choice', options = ['s', 'm'], default = 'm' }\n[actions.back]\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'", """
+        try script("snooze", toml: "uses = { timer = '' }\n[actions.wake]\ninputs.url = { type = 'url', required = true }\ninputs.size = { type = 'choice', options = ['s', 'm'], default = 'm' }\n[actions.back]\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'", """
         printf '%s|%s\\n' "$*" "$(grep '^input\\.' | tr '\\n' ' ')" >> '\(folder.appendingPathComponent("calls").path)'
         """)
         await model.reload()
@@ -42,16 +42,16 @@ final class TimerActionTests: PanelCase {
     }
 
     func testATimerOfAnAttachmentInputTakesALinkATextOrFilesAndNeedsOne() async throws {
-        let link = try await call(["timer", "add", time(in: 60), "back", "url=https://a.com", "title=A"])
-        let files = try await call(["timer", "add", time(in: 60), "back", "file=/a/one.pdf", "file=/a/two.pdf"])
+        let link = try await call(["timer", "add", time(in: 60), "back", "value.url=https://a.com", "title=A"])
+        let files = try await call(["timer", "add", time(in: 60), "back", "value.file=/a/one.pdf", "value.file=/a/two.pdf"])
         let none = try await call(["timer", "add", time(in: 60), "back", "title=A"])
 
         XCTAssertEqual([link.code, files.code], [0, 0], link.errors + files.errors)
         XCTAssertEqual(none.code, 2)
         XCTAssertTrue(none.errors.contains("needs value, which is a link, a text or files"), none.errors)
         let listed = try await call(["timer", "list"])
-        XCTAssertTrue(listed.output.contains("input.url=https://a.com\ninput.title=A"), listed.output)
-        XCTAssertTrue(listed.output.contains("input.file=/a/one.pdf\ninput.file=/a/two.pdf"), listed.output)
+        XCTAssertTrue(listed.output.contains("input.value.url=https://a.com\ninput.title=A"), listed.output)
+        XCTAssertTrue(listed.output.contains("input.value.file=/a/one.pdf\ninput.value.file=/a/two.pdf"), listed.output)
     }
 
     func testATimerWithAWrongInputFailsWhenItIsAdded() async throws {
@@ -98,16 +98,14 @@ final class TimerActionTests: PanelCase {
     }
 
     func testADueTimerCallsTheActionOfAStayingSpotAndOfAnInlineSpot() async throws {
-        let toml = "uses = ['timer']\n[actions.wake]\ninputs.url = { type = 'url', required = true }\ninputs.size = { type = 'choice', options = ['s', 'm'], default = 'm' }"
+        let toml = "uses = { timer = '' }\n[actions.wake]\ninputs.url = { type = 'url', required = true }\ninputs.size = { type = 'choice', options = ['s', 'm'], default = 'm' }"
         try script("stay", toml: "stay = true\n\(toml)", """
         . "$OPENSPOT_SH"
         main() { printf 'stay %s|%s %s\\n' "$1" "$(value url)" "$(value size)" >> '\(folder.appendingPathComponent("calls").path)'; }
         openspot_serve main "$@"
         """)
         let url = spots.spotFile("inline", extension: "js")
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "export default {\n  wake({ url, size }) { return `text=a\\ntitle=${url} ${size}\\n` },\n}\n".write(to: url, atomically: true, encoding: .utf8)
-        try toml.write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try "export default {\n  wake({ url, size }) { return `text=a\\nvalue=${url} ${size}\\n` },\n}\n".writeInline(to: url, toml: toml)
         await model.reload()
         for id in ["stay", "inline"] {
             let added = try await call(["timer", "add", time(in: 60), "wake", "url=https://a.com"], of: id)
@@ -122,6 +120,6 @@ final class TimerActionTests: PanelCase {
         await model.reload()
         model.runs.launched()
 
-        try await wait("the calls of the actions") { self.calls.contains("stay wake|https://a.com m") && answer.contains("title=https://a.com m\n") }
+        try await wait("the calls of the actions") { self.calls.contains("stay wake|https://a.com m") && answer.contains("value=https://a.com m\n") }
     }
 }

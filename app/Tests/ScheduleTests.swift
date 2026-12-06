@@ -28,13 +28,11 @@ final class ScheduleTests: SpotRunsCase {
         let toml = "[on]\nschedule = ['\(Self.line)']"
         try script("stay", toml: "stay = true\n\(toml)", log: "stay", """
         . "$OPENSPOT_SH"
-        main() { printf 'text=a\\ntitle=%s|%s\\n' "$(value cron)" "$(value late)"; }
+        main() { printf 'text=a\\nvalue=%s|%s\\n' "$(value openspot.cron)" "$(value openspot.late)"; }
         openspot_serve main "$@"
         """)
         let url = folder.spotFile("inline", extension: "js")
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "export default {\n  schedule({ cron, late }) { return `text=a\\ntitle=${cron}|${late}\\n` },\n}\n".write(to: url, atomically: true, encoding: .utf8)
-        try toml.write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try "export default {\n  schedule({ \"openspot.cron\": cron, \"openspot.late\": late }) { return `text=a\\nvalue=${cron}|${late}\\n` },\n}\n".writeInline(to: url, toml: toml)
     }
 
     private func load() throws -> ScanResult {
@@ -62,7 +60,7 @@ final class ScheduleTests: SpotRunsCase {
         time += due
 
         try await self.wait("the run") { self.log("script.calls").count == 1 && self.ended("script") }
-        XCTAssertEqual(log("script.calls"), ["schedule|input.cron=\(Self.line) input.late=0 "])
+        XCTAssertEqual(log("script.calls"), ["schedule|input.openspot.cron=\(Self.line) input.openspot.late=0 "])
     }
 
     func testATimeMissedWhileOpenspotWasAwayRunsOnceWithHowLateItIs() async throws {
@@ -76,7 +74,7 @@ final class ScheduleTests: SpotRunsCase {
         _ = try load()
 
         try await self.wait("the late run") { self.log("script.calls").count == 1 && self.ended("script") }
-        XCTAssertEqual(log("script.calls"), ["schedule|input.cron=\(Self.line) input.late=\(Int(3600 - due)) "])
+        XCTAssertEqual(log("script.calls"), ["schedule|input.openspot.cron=\(Self.line) input.openspot.late=\(Int(3600 - due)) "])
     }
 
     func testAReloadThatBrieflyLoadsNoSpotsKeepsTheRecordOfAMissedTime() async throws {
@@ -91,7 +89,7 @@ final class ScheduleTests: SpotRunsCase {
         _ = try load()
 
         try await self.wait("the late run") { self.log("script.calls").count == 1 && self.ended("script") }
-        XCTAssertEqual(log("script.calls"), ["schedule|input.cron=\(Self.line) input.late=\(Int(3600 - due)) "])
+        XCTAssertEqual(log("script.calls"), ["schedule|input.openspot.cron=\(Self.line) input.openspot.late=\(Int(3600 - due)) "])
     }
 
     func testASpotRemovedBesideAnotherDropsItsRecord() async throws {
@@ -121,7 +119,7 @@ final class ScheduleTests: SpotRunsCase {
 
         try await self.wait("the runs") { answers.count == 2 && self.ended("stay") && self.ended("inline") }
         for id in ["stay", "inline"] {
-            XCTAssertTrue(answers[id]?.contains("title=\(Self.line)|0\n") == true, "\(id): \(answers[id] ?? "")")
+            XCTAssertTrue(answers[id]?.contains("value=\(Self.line)|0\n") == true, "\(id): \(answers[id] ?? "")")
         }
     }
 }

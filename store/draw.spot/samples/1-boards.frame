@@ -1,10 +1,14 @@
 frame=
+
+box=list
+role=list
 recents=false
 
 button=press
 title=Open
 
 button=0:new
+action=new
 title=New board
 shortcut=cmd+n
 scope=spot
@@ -17,7 +21,7 @@ close=false
 button=delete
 title=Delete
 shortcut=cmd+backspace
-confirm=Press again to move it to the Trash
+confirm=Moving the board to the Trash.
 close=false
 
 button=reveal

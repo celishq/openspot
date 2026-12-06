@@ -45,7 +45,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testASourceShowsBesideTheSearchFieldAmongItsPlacesAndNamesTheAccessItsReadNeeds() async throws {
-        try script("tab", toml: "title = 'Tab'\nicon = 'safari'\ndetail = 'Hand the front tab to a spot'\nuses = ['attachment', 'read', 'clipboard']\n\n[on]\n\"panel.open\" = true", "openspot selection read com.apple.Safari")
+        try script("tab", toml: "title = 'Tab'\nicon = 'safari'\ndetail = 'Hand the front tab to a spot'\nuses = { attachment = '', context = '', clipboard = '' }\n\n[on]\n\"openspot.panel.open\" = true", "openspot selection read com.apple.Safari")
 
         await read()
 
@@ -56,12 +56,12 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(standing.accesses, [.accessibility, .automation])
         XCTAssertEqual(try row("tab/attachment").title, "Show beside the search field")
         XCTAssertNil(try row("tab/attachment").detail)
-        XCTAssertEqual(SpotPlace.attachment.info, "When the panel opens, what this spot reads shows on the right of the search field. Press Tab to hand it to a spot.")
+        XCTAssertEqual(SpotPlace.attachment.info, "When you open the panel, what this spot reads appears in the search field. Press Tab to pass it to a spot.")
         XCTAssertEqual(standing.spot.attachmentLook, .symbol("safari"))
     }
 
     func testTheFactsHoldEveryAccessSpotRowThemeAndTheAccount() async throws {
-        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
+        try script("cups", toml: "title = 'Cups'\nuses = { screen = '' }\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
         accesses.set(.screen, to: .denied)
 
         await read()
@@ -70,7 +70,7 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.access.access(.screen)?.status, .denied)
         XCTAssertEqual(book.access.access(.screen)?.spots, ["cups"])
         XCTAssertEqual(book.spots.standing("cups")?.readiness, .access)
-        XCTAssertEqual(book.spots.standing("cups")?.missing, [.screen])
+        XCTAssertEqual(book.spots.standing("cups")?.lock.own, [.screen])
         XCTAssertEqual(book.spots.standing("cups")?.uses.first { $0.id == .screen }?.needs, [.screen])
         XCTAssertEqual(book.spots.standing("cups")?.accesses, [.screen, .camera, .microphone, .input])
         XCTAssertFalse(book.spots.all.contains { $0.id.hasPrefix("openspot/") })
@@ -84,7 +84,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testAnOpenShowsTheSpotsAndRowsOfTheLoadedSpotsWhileTheSystemReadsWait() async throws {
-        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
+        try script("cups", toml: "title = 'Cups'\nuses = { screen = '' }\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
         accesses.hold(.screen)
         await model.reload()
 
@@ -102,8 +102,8 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testTheReadAfterAnOpenKeepsTheSpotsAndTheirRows() async throws {
-        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
-        try script("tab", toml: "title = 'Tab'\nuses = ['attachment', 'read']\n[on]\n\"panel.open\" = true", "openspot selection read com.apple.Safari")
+        try script("cups", toml: "title = 'Cups'\nuses = { screen = '' }\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
+        try script("tab", toml: "title = 'Tab'\nuses = { attachment = '', context = '' }\n[on]\n\"openspot.panel.open\" = true", "openspot selection read com.apple.Safari")
         await model.reload()
         model.openSettings()
         try await wait("the spots show") { book.spots.standing("tab") != nil }
@@ -117,7 +117,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testASlowAccessReadHoldsBackOnlyItsOwnMarkWhileTheOtherFactsLand() async throws {
-        try script("cups", toml: "title = 'Cups'\nuses = ['screen']", "openspot screen shot")
+        try script("cups", toml: "title = 'Cups'\nuses = { screen = '' }", "openspot screen shot")
         accesses.hold(.screen)
         accesses.set(.camera, to: .denied)
         await model.reload()
@@ -139,7 +139,7 @@ final class SettingsBookTests: PanelCase {
 
     func testAFocusDuringTheOpensReadAddsNoReadAndALaterFocusReadsThePermissionsAndTheLoginAgain() async throws {
         await model.reload()
-        await model.waitingRead?.value
+        await model.lockRead?.value
         let before = accesses.reads.filter { $0 == .screen }.count
         model.openSettings()
         book.refresh(.outside)
@@ -171,7 +171,7 @@ final class SettingsBookTests: PanelCase {
     func testTheOpensReadLeavesThePageThePersonWentTo() async throws {
         try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "true")
         await model.reload()
-        await model.waitingRead?.value
+        await model.lockRead?.value
         model.openSettings(at: .page(.spotOf("cups")))
         try await wait("the spots show") { book.spots.standing("cups") != nil }
         book.go(.top(.look))
@@ -228,6 +228,18 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(Set(keys.map(\.item)), Set(shortcuts.map(\.item)))
     }
 
+    func testAPointAtAKeyOfTheMapMarksItsRowAndStaysOnTheKeyboardPage() async throws {
+        try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
+        await read()
+        try land("keys")
+        let row = try XCTUnwrap(book.rows.all.first { $0.item == "cups/key.fill" })
+
+        book.point(at: row)
+
+        XCTAssertEqual(book.page, .top(.keyboard))
+        XCTAssertEqual(book.target, "cups/key.fill")
+    }
+
     func testItLandsWhereTheWayInAsks() async throws {
         try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
         await read()
@@ -240,9 +252,11 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.page, .spotOf("cups"))
         XCTAssertEqual(book.target, "cups/key.fill")
         try land("row/openspot/panel-key")
-        XCTAssertEqual(book.page, .general)
+        XCTAssertEqual(book.page, .top(.keyboard))
         XCTAssertEqual(book.target, "openspot/panel-key")
         try land("keys")
+        XCTAssertEqual(book.page, .top(.keyboard))
+        try land("developer")
         XCTAssertEqual(book.page, .general)
         try land("spot")
         XCTAssertEqual(book.page, .general)
@@ -254,15 +268,32 @@ final class SettingsBookTests: PanelCase {
 
     func testSettingsOpensOnGeneralWithTheSectionsInTheirOrder() {
         XCTAssertEqual(SettingsBook().page, .general)
-        XCTAssertEqual(SettingsPage.Section.allCases, [.general, .search, .contextMenu, .look, .access, .developer])
+        XCTAssertEqual(SettingsPage.Section.allCases, [.attention, .general, .keyboard, .look, .access, .contextMenu])
+        XCTAssertEqual(SettingsPage.Section.look.title, "Appearance")
+        XCTAssertEqual(SettingsPlace(place: "appearance"), .look)
         XCTAssertEqual(SettingsPlace(place: "context-menu"), .page(.top(.contextMenu)))
         XCTAssertEqual(SettingsPage.Section.access.title, "Privacy")
         XCTAssertEqual(SettingsPlace(place: "privacy"), .access)
         XCTAssertEqual(SettingsPlace(place: "access"), .access)
     }
 
+    func testASpotPageShowsItsOwnSettingsThenWhereItShowsThenItsKeys() async throws {
+        try script("cups", toml: "title = 'Cups'\nplaces = ['card', 'menubar']\n[settings]\nsize = { type = 'text' }", "")
+        await read()
+
+        XCTAssertEqual(book.rows.groups(of: "cups").map(\.id), [SettingRows.ownGroup, SettingRows.placesGroup, SettingRows.keysGroup])
+    }
+
+    func testTheKeysOfOpenspotAreOnTheKeyboardPageAndItsDeveloperRowsOnGeneral() async throws {
+        await read()
+
+        XCTAssertEqual(book.rows.rows(in: .keyboard).map(\.key), ["panel-key", "fix-key"])
+        XCTAssertEqual(book.rows.groups(in: .general).last?.id, "Developer")
+        XCTAssertEqual(book.rows.groups(in: .general).last?.rows.map(\.key), ["slow", "registries"])
+    }
+
     func testASpotPageMarksItsRowAndAnAccessPageKeepsTheMarkItCameFrom() async throws {
-        try script("cups", toml: "title = 'Cups'\nuses = ['screen']", "openspot screen shot")
+        try script("cups", toml: "title = 'Cups'\nuses = { screen = '' }", "openspot screen shot")
         await read()
         book.land(.general)
 
@@ -284,7 +315,7 @@ final class SettingsBookTests: PanelCase {
 
     func testTheSidebarListsEachSpotOnceByNameAndASearchNarrowsIt() async throws {
         try script("mugs", toml: "title = 'Mugs'\n[actions.pour]\ntitle = 'Pour'", "")
-        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
+        try script("cups", toml: "title = 'Cups'\nuses = { screen = '' }\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
         accesses.set(.screen, to: .denied)
         await read()
 
@@ -298,7 +329,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testEachPlaceReadsBackFromItsWords() {
-        let places: [SettingsPlace] = [.access, .accessOf(.screen), .spotOf("tools/a"), .look, .account, .general, .developer, .row("openspot/panel-key"), .search("screen rec")]
+        let places: [SettingsPlace] = [.access, .accessOf(.screen), .spotOf("tools/a"), .look, .account, .general, .page(.top(.keyboard)), .row("openspot/panel-key"), .search("screen rec")]
 
         XCTAssertEqual(places.map { SettingsPlace(place: $0.place) }, places)
         XCTAssertNil(SettingsPlace(place: "access/nothing"))
@@ -309,14 +340,14 @@ final class SettingsBookTests: PanelCase {
         await read()
         book.land(.access)
 
-        book.go(.developer)
+        book.go(.top(.keyboard))
         book.go(.look)
         book.goBack()
-        XCTAssertEqual(book.page, .developer)
+        XCTAssertEqual(book.page, .top(.keyboard))
         book.goForward()
 
         XCTAssertEqual(book.page, .look)
-        XCTAssertEqual(book.trail.back.map(\.page), [.access, .developer])
+        XCTAssertEqual(book.trail.back.map(\.page), [.access, .top(.keyboard)])
     }
 
     func testBackReturnsToTheVisitThatWasLeftAndAFreshGoIsANewVisit() async throws {
@@ -324,11 +355,11 @@ final class SettingsBookTests: PanelCase {
         book.land(.access)
         let first = book.trail.now.visit
 
-        book.go(.developer)
+        book.go(.top(.keyboard))
         XCTAssertNotEqual(book.trail.now.visit, first)
         book.goBack()
         XCTAssertEqual(book.trail.now.visit, first)
-        book.go(.developer)
+        book.go(.top(.keyboard))
 
         XCTAssertNotEqual(book.trail.now.visit, first)
         XCTAssertEqual(Set([first, book.trail.back.last?.visit]).count, 1)
@@ -359,6 +390,83 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(try row("cups/size").kind, .text)
     }
 
+    func testAnUndoPutsBackTheValueARowHadAndARedoTakesTheNewOne() async throws {
+        try script("cups", toml: "title = 'Cups'\n[settings]\nsize = { type = 'text' }", "")
+        await read()
+        await book.set(try row("cups/size"), to: "large")
+        await read()
+
+        await book.set(try row("cups/size"), to: "small")
+        book.undo.undo()
+
+        try await wait("the undo puts back large") { book.value(of: (try? row("cups/size"))!) == .text("large") }
+        book.undo.redo()
+        try await wait("the redo takes small again") { book.value(of: (try? row("cups/size"))!) == .text("small") }
+    }
+
+    func testAnUndoAndARedoSayWhatTheyChanged() async throws {
+        try script("cups", toml: "title = 'Cups'\n[settings]\nsize = { type = 'text' }", "")
+        await read()
+
+        await book.set(try row("cups/size"), to: "small")
+        book.undo.undo()
+        XCTAssertEqual(book.note?.words, "Undid Size")
+        book.undo.redo()
+        XCTAssertEqual(book.note?.words, "Redid Size")
+    }
+
+    func testAKeyThatTwoTakeCountsEachTimeItIsSetSoItsFieldCanShake() async throws {
+        try script("cups", toml: "title = 'Cups'", "")
+        try script("mugs", toml: "title = 'Mugs'", "")
+        await read()
+
+        await book.set(try row("cups/open"), to: "ctrl+option+k")
+        XCTAssertEqual(book.clashes(of: "mugs/open"), 0)
+        await book.set(try row("mugs/open"), to: "ctrl+option+k")
+        XCTAssertEqual(book.clashes(of: "mugs/open"), 1)
+        await book.set(try row("mugs/open"), to: "ctrl+option+j")
+        XCTAssertEqual(book.clashes(of: "mugs/open"), 1)
+    }
+
+    func testResetToDefaultsRemovesEachValueOfASpotAndOneUndoPutsThemAllBack() async throws {
+        try script("cups", toml: "title = 'Cups'\n[settings]\nsize = { type = 'text' }\nhot = { type = 'bool' }", "")
+        await read()
+        await book.set(try row("cups/size"), to: "large")
+        await book.set(try row("cups/hot"), on: true)
+        await read()
+
+        await book.reset(spot: "cups")
+        XCTAssertEqual(book.note?.words, "Reset Cups to its defaults")
+        try await wait("each value is gone") { book.value(of: (try? row("cups/size"))!) == .unset && book.value(of: (try? row("cups/hot"))!) == .unset }
+        book.undo.undo()
+
+        try await wait("one undo puts both back") { book.value(of: (try? row("cups/size"))!) == .text("large") && book.value(of: (try? row("cups/hot"))!) == .flag(true) }
+    }
+
+    func testOpeningTheFirstResultGoesToTheFirstThingTheResultsShow() async throws {
+        try script("cups", toml: "title = 'Cups'\n[settings]\nsize = { type = 'text' }", "")
+        await read()
+
+        book.search("size")
+        book.openFirst()
+
+        XCTAssertEqual(book.page, .spotOf("cups"))
+        XCTAssertEqual(book.target, "cups/size")
+        XCTAssertEqual(book.query, "")
+    }
+
+    func testSettingsHasNoPageOfItsOwnForTheSearch() {
+        XCTAssertNil(SettingsPlace(place: "search-order"))
+    }
+
+    func testATextSettingWithAnActionOfItsNameIsARowThatTheSpotsOwnFormChanges() async throws {
+        try script("diary", toml: "title = 'Diary'\n[settings]\nbooks = { type = 'text', title = 'Books' }\n[actions.books]", "")
+        await read()
+
+        XCTAssertEqual(try row("diary/books").kind, .form)
+        XCTAssertEqual(book.rows.groups(of: "diary").first?.rows.map(\.key), ["books"])
+    }
+
     func testAListOfFoldersIsARowOfPathsThatAFolderJoinsAndARemovalLeaves() async throws {
         try script("shelf", toml: "title = 'Shelf'\n[settings]\nfolders = { type = '[file]', title = 'Folders' }", "")
         await read()
@@ -377,16 +485,16 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testAListOfFoldersASpotWritesToShowsItsDefaultsSaysSoAndStaysEmptyOnceEachIsRemoved() async throws {
-        try script("junk", toml: "title = 'Junk'\nwrites = ['/a/one', '/a/two']", "")
+        try script("junk", toml: "title = 'Junk'\nfiles = ['/a/one', '/a/two']", "")
         await read()
 
-        XCTAssertEqual(book.items(of: try row("junk/writes")), ["/a/one", "/a/two"])
-        XCTAssertEqual(try row("junk/writes").detail, "Junk writes only to these folders and the Trash.")
-        await book.remove("/a/one", from: try row("junk/writes"))
-        await book.remove("/a/two", from: try row("junk/writes"))
+        XCTAssertEqual(book.items(of: try row("junk/files")), ["/a/one", "/a/two"])
+        XCTAssertEqual(try row("junk/files").detail, "Junk writes only to these folders and the Trash.")
+        await book.remove("/a/one", from: try row("junk/files"))
+        await book.remove("/a/two", from: try row("junk/files"))
 
-        XCTAssertEqual(book.items(of: try row("junk/writes")), [])
-        XCTAssertEqual(try row("junk/writes").value, "")
+        XCTAssertEqual(book.items(of: try row("junk/files")), [])
+        XCTAssertEqual(try row("junk/files").value, "")
     }
 
     func testAListOfAnyOtherTypeIsARowOfValuesThatAnAddJoinsAndARemovalLeaves() async throws {
@@ -414,6 +522,17 @@ final class SettingsBookTests: PanelCase {
 
         try await wait("the recorded key") { (try? self.row("cups/open").value) == "ctrl+option+k" }
         XCTAssertNil(book.recording)
+    }
+
+    func testAKeyWithNoCommandOptionOrControlKeepsRecordingAndSaysWhy() async throws {
+        try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
+        await read()
+
+        book.startRecording(try row("cups/open"))
+        XCTAssertTrue(book.record(key: "a", modifiers: ["shift"]))
+
+        XCTAssertEqual(book.recording, "cups/open")
+        XCTAssertEqual(book.note?.words, "Add ⌘, ⌥ or ⌃ to the key")
     }
 
     func testATappedModifierBecomesTheKeyOfASpotButNotOfTheApp() async throws {
@@ -485,6 +604,16 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.value(of: row), .text("date"))
     }
 
+    func testAChoiceOfAFewOptionsIsSegmentedAndALoneOrALongerOneIsAMenu() {
+        let few = SettingRow(spot: "notes", name: "Notes", key: "sort", title: "Sort", value: nil, kind: .choice, section: nil, icon: "", options: ["a", "b", "c"])
+        let many = SettingRow(spot: "notes", name: "Notes", key: "sort", title: "Sort", value: nil, kind: .choice, section: nil, icon: "", options: ["a", "b", "c", "d"])
+        let one = SettingRow(spot: "notes", name: "Notes", key: "sort", title: "Sort", value: nil, kind: .choice, section: nil, icon: "", options: ["a"])
+
+        XCTAssertTrue(few.isSegmented)
+        XCTAssertFalse(many.isSegmented)
+        XCTAssertFalse(one.isSegmented)
+    }
+
     func testAValueReadsAsItsKind() {
         let toggle = SettingRow(spot: "notes", name: "Notes", key: "menubar", title: "Menu bar", value: "true", kind: .toggle, section: nil, icon: "")
         let key = SettingRow(spot: "notes", name: "Notes", key: "open", title: "Open", value: "ctrl+option+k", kind: .key, section: nil, icon: "")
@@ -553,33 +682,30 @@ final class SettingsBookTests: PanelCase {
         XCTAssertFalse(book.looks.isEmpty)
     }
 
-    func testAllowStartsTheGuidedGrantAndEndGrantEndsIt() async throws {
-        try script("agenda", toml: "title = 'Agenda'\nuses = ['calendar']", "openspot calendar events")
+    func testAllowStartsTheGuidedGrantOfTheSpot() async throws {
+        try script("agenda", toml: "title = 'Agenda'\nuses = { calendar = '' }", "openspot calendar events")
         accesses.set(.calendars, to: .denied)
         await read()
 
         await book.allow("agenda")
 
-        XCTAssertEqual(book.grant?.spot, "agenda")
-        XCTAssertEqual(book.grant?.step, .calendars)
-        XCTAssertEqual(book.grant?.step?.place, "Privacy & Security › Calendars")
-        await book.endGrant()
-        XCTAssertNil(book.grant)
+        XCTAssertEqual(model.grant?.spot, "agenda")
+        XCTAssertEqual(model.grant?.step, .calendars)
+        XCTAssertEqual(model.grant?.step?.place, "Privacy & Security › Calendars")
+        model.endGrant()
     }
 
-    func testAllowOfAnAccessStartsTheSameGuidedGrantAtItsPage() async throws {
+    func testAllowOfAnAccessStartsTheSameGuidedGrantAndKeepsThePage() async throws {
         accesses.set(.screen, to: .denied)
         await read()
         book.land(.access)
 
         await book.allow(access: .screen)
 
-        XCTAssertNil(book.grant?.spot)
-        XCTAssertEqual(book.grant?.steps, [.screen])
-        XCTAssertEqual(book.grant?.title(of: nil), "Allow Screen Recording")
-        XCTAssertEqual(book.page, .accessOf(.screen))
-        await book.endGrant()
-        XCTAssertNil(book.grant)
+        XCTAssertNil(model.grant?.spot)
+        XCTAssertEqual(model.grant?.steps, [.screen])
+        XCTAssertEqual(book.page, .access)
+        model.endGrant()
     }
 
     func testNewMakesTheAccountAndTheFactsShowIt() async throws {
@@ -626,40 +752,56 @@ final class SettingsBookTests: PanelCase {
         XCTAssertNil(book.rows.clash(of: "cups/key.fill"))
     }
 
+    func testTheKeyMapNamesTheOwnersOfEachKeyUnderEachSetOfModifiers() async throws {
+        try script("cups", toml: "title = 'Cups'", "")
+        try script("mugs", toml: "title = 'Mugs'", "")
+        try script("jars", toml: "title = 'Jars'", "")
+        await read()
+
+        await book.set(try row("cups/open"), to: "ctrl+option+k")
+        await book.set(try row("mugs/open"), to: "option+ctrl+k")
+        await book.set(try row("jars/open"), to: "cmd+shift+j")
+
+        let map = book.rows.keyMap
+        XCTAssertTrue(Set(map.marks).isSuperset(of: ["⌃⌥", "⇧⌘"]))
+        XCTAssertEqual(map.owners(of: "K", with: "⌃⌥").map(\.name).sorted(), ["Cups", "Mugs"])
+        XCTAssertEqual(map.owners(of: "J", with: "⇧⌘").map(\.name), ["Jars"])
+        XCTAssertEqual(map.owners(of: "J", with: "⌃⌥"), [])
+    }
+
     func testAUseSaysTheAccessItNeedsAndMayAskFor() {
         XCTAssertEqual(SpotStanding.UseNeeds(id: .screen, needs: [.screen], maybe: [.camera, .microphone]).needsLine, "Needs Screen Recording · May ask for Camera and Microphone")
         XCTAssertNil(SpotStanding.UseNeeds(id: .clipboard, needs: [], maybe: []).needsLine)
     }
 
     func testFloatIsAPlaceBesideTheWindowWithItsKeyUnderIt() async throws {
-        try script("board", toml: "title = 'Board'\nplaces = ['panel', 'window']", "printf 'item=a\\ntitle=A\\n'")
+        try script("board", toml: "title = 'Board'\nplaces = ['card']", "printf 'item=a\\ntitle=A\\n'")
         await read()
 
         let groups = book.rows.groups(of: "board")
-        XCTAssertEqual(groups.map(\.id), ["Shortcuts", "Where It Shows"])
-        XCTAssertEqual(groups[0].rows.map(\.key), ["open"])
-        XCTAssertEqual(groups[1].rows.map(\.key), ["window", "float"])
-        XCTAssertEqual(groups[1].rows.map(\.title), ["Open in a window", "Float at the pointer"])
-        XCTAssertEqual(groups[1].rows.map(\.kind), [.toggle, .key])
+        XCTAssertEqual(groups.map(\.id), ["Where It Shows", "Shortcuts"])
+        XCTAssertEqual(groups[1].rows.map(\.key), ["open"])
+        XCTAssertEqual(groups[0].rows.map(\.key), ["window", "float"])
+        XCTAssertEqual(groups[0].rows.map(\.title), ["Open in a window", "Float at the pointer"])
+        XCTAssertEqual(groups[0].rows.map(\.kind), [.toggle, .key])
     }
 
     func testTheFactsSayWhatAPageShowsSoTheWindowOnlyDrawsIt() async throws {
-        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\nplaces = ['panel', 'menubar']\n[actions.fill]\ntitle = 'Fill'\n[settings]\ncity = 'text'\nkeep = { type = 'bool', title = 'Keep' }", "openspot screen shot")
+        try script("cups", toml: "title = 'Cups'\nuses = { screen = '' }\nplaces = ['card', 'menubar']\n[actions.fill]\ntitle = 'Fill'\n[settings]\ncity = 'text'\nkeep = { type = 'bool', title = 'Keep' }", "openspot screen shot")
         accesses.set(.screen, to: .denied)
         await read()
         let cups = try XCTUnwrap(book.spots.standing("cups"))
 
-        XCTAssertEqual(book.rows.groups(of: "cups").map(\.id), ["Settings", "Shortcuts", "Where It Shows"])
+        XCTAssertEqual(book.rows.groups(of: "cups").map(\.id), ["Settings", "Where It Shows", "Shortcuts"])
         XCTAssertEqual(book.rows.groups(of: "cups")[0].rows.map(\.key), ["city", "keep"])
-        XCTAssertEqual(book.rows.groups(of: "cups")[2].rows.map(\.key), ["menubar"])
-        XCTAssertEqual(cups.banner?.title, "Cups can’t run yet")
-        XCTAssertEqual(cups.banner?.line, "It needs Screen Recording from macOS.")
+        XCTAssertEqual(book.rows.groups(of: "cups")[1].rows.map(\.key), ["menubar"])
+        XCTAssertEqual(cups.banner?.title, "Cups needs permission")
+        XCTAssertEqual(cups.banner?.line, "It would like to record your screen.")
         XCTAssertEqual(cups.lack, "Needs Screen Recording")
         XCTAssertEqual(book.access.needed.map(\.id), [.screen])
         XCTAssertFalse(book.access.unneeded.contains { $0.id == .screen })
         XCTAssertEqual(book.spots.waiting.map(\.id), ["cups"])
         XCTAssertTrue(book.looks.allSatisfy(\.isBuiltIn))
-        XCTAssertEqual(AccessGrant(spot: "cups", steps: [.screen]).title(of: "Cups"), "Cups needs Screen Recording")
         XCTAssertEqual(Shortcut.caps("cmd+shift+space"), ["⇧", "⌘", "Space"])
     }
 }

@@ -4,18 +4,18 @@ import XCTest
 @MainActor
 final class AttachmentSourceTests: AttachmentCase {
     func testASourceThatTiesPanelOpenToAnAppIsAFaultThatNamesAttachmentPick() async throws {
-        try script("tab", toml: "title = 'Tab'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = '^com\\.apple\\.Safari$'", "true")
+        try script("tab", toml: "title = 'Tab'\nuses = { attachment = '' }\n\n[on]\n\"openspot.panel.open\" = '^com\\.apple\\.Safari$'", "true")
 
         await model.reload()
 
         let faults = try XCTUnwrap(model.entry("tab")?.spot.fault?.faults)
-        XCTAssertTrue(faults.contains { $0.contains("\"attachment.pick\" = \"<regex>\"") }, "\(faults)")
+        XCTAssertTrue(faults.contains { $0.contains("\"openspot.attachment.pick\" = \"<regex>\"") }, "\(faults)")
         XCTAssertEqual(chips, [])
     }
 
     func testASourceWithASheetIsACardThatAddsItsChipOnEachOpen() async throws {
         try taker(takes: "'text'")
-        try script("recent", toml: "title = 'Recent'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true\n\"sheet.open\" = true", """
+        try script("recent", toml: "title = 'Recent'\nuses = { attachment = '' }\n\n[on]\n\"openspot.panel.open\" = true\n\"openspot.sheet.open\" = true", """
         case "$1" in
           show) \(cli) attachment add text=hola 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'; printf 'item=a\\ntitle=A\\n' ;;
         esac
@@ -31,15 +31,6 @@ final class AttachmentSourceTests: AttachmentCase {
         XCTAssertEqual(model.entry("recent")?.spot.isOnPanel, true)
         XCTAssertEqual(model.entry("recent")?.spot.isFound, true)
         XCTAssertEqual(log("errors"), [])
-    }
-
-    func testTheOldAttachKeyIsAnUnknownEvent() async throws {
-        try script("tab", toml: "title = 'Tab'\nuses = ['attachment']\n\n[on]\nattach = '^com\\.apple\\.Safari$'", "true")
-
-        await model.reload()
-
-        let faults = try XCTUnwrap(model.entry("tab")?.spot.fault?.faults)
-        XCTAssertTrue(faults.contains { $0.contains("unknown event: attach.") && $0.contains("attachment.pick") }, "\(faults)")
     }
 
     func testPickBrowsersShowsTheChipOverEachBrowserOfOpenspotAndOfTheConfig() async throws {
@@ -178,7 +169,7 @@ final class AttachmentSourceTests: AttachmentCase {
 
     private func source(adding calls: [String]) throws {
         let adds = calls.map { "\(cli) attachment add \($0)" }.joined(separator: "\n    ")
-        try script("tab", toml: "title = 'tab'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", """
+        try script("tab", toml: "title = 'tab'\nuses = { attachment = '' }\n\n[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
           show)
             \(adds)
@@ -245,7 +236,7 @@ final class AttachmentSourceTests: AttachmentCase {
     }
 
     private func detailsSource(_ details: String) throws {
-        try script("tab", toml: "title = 'tab'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", """
+        try script("tab", toml: "title = 'tab'\nuses = { attachment = '' }\n\n[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
           show) printf 'url=https://example.com/a\\ntitle=A\\n\\n\(details)' | \(cli) attachment add 2>> '\(path("errors"))'; echo $? >> '\(path("done"))' ;;
         esac
@@ -254,7 +245,7 @@ final class AttachmentSourceTests: AttachmentCase {
 
     func testBlocksAfterTheValueDrawThePreviewInItsWholeRoom() async throws {
         try taker(takes: "'url'")
-        try detailsSource("frame=\\nclass=gap-part\\n\\ntext=host\\ntitle=example.com\\n\\nnumber=views\\nvalue=42\\n")
+        try detailsSource("frame=\\nclass=gap-inner\\n\\ntext=host\\nvalue=example.com\\n\\nnumber=views\\nvalue=42\\n")
 
         await open()
         try await wait("the value") { self.chips.first?.value != nil }
@@ -279,9 +270,9 @@ final class AttachmentSourceTests: AttachmentCase {
     }
 
     func testAPanelOpenRegexKeepsAnOrdinarySpotToItsApp() async throws {
-        try script("finder", toml: "title = 'Finder'\n\n[on]\n\"panel.open\" = '^com\\.apple\\.finder$'", """
+        try script("finder", toml: "title = 'Finder'\n\n[on]\n\"openspot.panel.open\" = '^com\\.apple\\.finder$'", """
         case "$1" in
-          show) echo show >> '\(path("finder-log"))'; printf 'text=x\\ntitle=Finder\\n' ;;
+          show) echo show >> '\(path("finder-log"))'; printf 'text=x\\nvalue=Finder\\n' ;;
         esac
         """)
         try witness()
@@ -295,7 +286,7 @@ final class AttachmentSourceTests: AttachmentCase {
     func testASourceWhoseReadFailsWithNoFixOffersItsSettingsAsTheFixRow() async throws {
         let refusal = "Openspot can't read the selected text. Allow it in Openspot's settings."
         try taker(takes: "'text'")
-        try script("copy", toml: "title = 'copy'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", """
+        try script("copy", toml: "title = 'copy'\nuses = { attachment = '' }\n\n[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
           show) echo "\(refusal)" >&2; exit 1 ;;
         esac
@@ -316,7 +307,7 @@ final class AttachmentSourceTests: AttachmentCase {
         let refusal = "Openspot can't read the selected text. Allow it in Openspot's settings."
         let pane = MacAccess.accessibility.pane?.absoluteString ?? ""
         try taker(takes: "'text'")
-        try script("copy", toml: "title = 'copy'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", """
+        try script("copy", toml: "title = 'copy'\nuses = { attachment = '' }\n\n[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
           show) echo "link=\(pane)"; echo "\(refusal)" >&2; exit 1 ;;
         esac

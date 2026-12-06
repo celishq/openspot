@@ -14,7 +14,7 @@ struct SpotEditControls: ViewModifier {
         content
             .overlay(alignment: .topLeading) {
                 if takesOffPanel {
-                    SpotCornerButton(symbol: "minus", label: "Take off the panel", corner: .leading, size: size, onHover: tip(.leadingCorner, text: "Take off the panel")) {
+                    SpotCornerButton(symbol: "minus", label: "Take off the panel", corner: .leading, edge: SurfaceEdge(card: size), onHover: tip(.leadingCorner, text: "Take off the panel")) {
                         model.takeOffPanel(id)
                     }
                 }
@@ -50,7 +50,7 @@ private struct PointedHandle: View {
     var body: some View {
         let showsHandle = isResizing || (model.pointedCard == id && !isDragging)
         SpotResizeHandle(size: size)
-            .opacity(showsHandle ? 1 : MotionTokens.hiddenOpacity)
+            .spotShown(showsHandle)
             .animation(SpotMotion.fade(isShown: showsHandle), value: showsHandle)
             .background(SpotHandleArea(model: model, id: id, size: size, sizes: sizes))
     }

@@ -5,94 +5,113 @@ item=add
 title=Add feed
 icon=plus.circle.fill
 pin=top
-route=new
-route.title=New feed
+action=route push new --title "New feed"
 
 item=i1
 title=A quieter way to plan your week
 detail=Field Notes · 12m ago
 icon=dot.radiowaves.up.forward
 url=https://fieldnotes.example.com/plan-your-week
-link=https://fieldnotes.example.com/plan-your-week
+data.link=https://fieldnotes.example.com/plan-your-week
 
-peek=i1-peek
+box=i1-peek
+role=peek
 parent=i1
-class=flex-col gap-part
+class=flex-col gap-inner
 
 text=i1-head
 parent=i1-peek
-title=A quieter way to plan your week
-detail=Field Notes · 12m ago
 class=font-title
+value=A quieter way to plan your week
+
+text=i1-head-meta
+parent=i1-peek
+class=font-detail text-secondary
+value=Field Notes · 12m ago
 
 text=i1-body
 parent=i1-peek
-title=Most plans fail on Wednesday. Here is a way to plan that leaves room for the day you did not see coming, with three lists and one rule.
 class=line-clamp-12
+value=Most plans fail on Wednesday. Here is a way to plan that leaves room for the day you did not see coming, with three lists and one rule.
 
 item=i2
 title=The bakery that runs on a spreadsheet
 detail=Small Shops Weekly · 1h ago
 icon=dot.radiowaves.up.forward
 url=https://smallshops.example.com/bakery
-link=https://smallshops.example.com/bakery
+data.link=https://smallshops.example.com/bakery
 
-peek=i2-peek
+box=i2-peek
+role=peek
 parent=i2
-class=flex-col gap-part
+class=flex-col gap-inner
 
 text=i2-head
 parent=i2-peek
-title=The bakery that runs on a spreadsheet
-detail=Small Shops Weekly · 1h ago
 class=font-title
+value=The bakery that runs on a spreadsheet
+
+text=i2-head-meta
+parent=i2-peek
+class=font-detail text-secondary
+value=Small Shops Weekly · 1h ago
 
 text=i2-body
 parent=i2-peek
-title=Every loaf, every order and every oven slot lives in one shared sheet. The owner explains why she never moved to an app.
 class=line-clamp-12
+value=Every loaf, every order and every oven slot lives in one shared sheet. The owner explains why she never moved to an app.
 
 item=i3
 title=Release 4.2: faster sync and dark icons
 detail=Tinker Blog · 3h ago
 icon=dot.radiowaves.up.forward
 url=https://tinker.example.com/release-4-2
-link=https://tinker.example.com/release-4-2
+data.link=https://tinker.example.com/release-4-2
 
-peek=i3-peek
+box=i3-peek
+role=peek
 parent=i3
-class=flex-col gap-part
+class=flex-col gap-inner
 
 text=i3-head
 parent=i3-peek
-title=Release 4.2: faster sync and dark icons
-detail=Tinker Blog · 3h ago
 class=font-title
+value=Release 4.2: faster sync and dark icons
+
+text=i3-head-meta
+parent=i3-peek
+class=font-detail text-secondary
+value=Tinker Blog · 3h ago
 
 text=i3-body
 parent=i3-peek
-title=Sync now starts in half the time, icons follow the dark look, and the old export menu is gone.
 class=line-clamp-12
+value=Sync now starts in half the time, icons follow the dark look, and the old export menu is gone.
 
 item=i4
 title=Why trains run late in the fall
 detail=Rail Desk · 1d ago
 icon=dot.radiowaves.up.forward
 url=https://raildesk.example.com/leaves
-link=https://raildesk.example.com/leaves
+data.link=https://raildesk.example.com/leaves
 
-peek=i4-peek
+box=i4-peek
+role=peek
 parent=i4
-class=flex-col gap-part
+class=flex-col gap-inner
 
 text=i4-head
 parent=i4-peek
-title=Why trains run late in the fall
-detail=Rail Desk · 1d ago
 class=font-title
+value=Why trains run late in the fall
+
+text=i4-head-meta
+parent=i4-peek
+class=font-detail text-secondary
+value=Rail Desk · 1d ago
 
 text=i4-body
 parent=i4-peek
-title=Wet leaves on the rails cut the grip of a wheel. Crews spray the track with a sand gel each night from October.
 class=line-clamp-12
+value=Wet leaves on the rails cut the grip of a wheel. Crews spray the track with a sand gel each night from October.
 

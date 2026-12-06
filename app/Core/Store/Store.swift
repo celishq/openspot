@@ -11,8 +11,16 @@ public final class Store {
     public private(set) var cards: [StoreCard] = []
     public private(set) var groups: [StoreGroup] = []
     public private(set) var elsewhere: [StorePlace] = []
-    public private(set) var page: StorePage?
+    public private(set) var page: StorePage? {
+        didSet {
+            guard page == nil else { return }
+            if shown != nil { shown = nil }
+            if isModal { isModal = false }
+        }
+    }
+    public private(set) var isModal = false
     public private(set) var ask: StoreAsk?
+    public private(set) var shown: SampleChoice?
     public internal(set) var trail = PageTrail(StoreStop(place: .mine, spot: nil))
     @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var orders: [StorePlace: [String]] = [:]
@@ -21,18 +29,18 @@ public final class Store {
     @ObservationIgnored private var checking: Task<Void, Never>?
     @ObservationIgnored private let places: AppPlaces
     @ObservationIgnored private let clock: RunClock
-    @ObservationIgnored private let swift: SwiftProgram
+    @ObservationIgnored private let tools: SwiftBuild
     @ObservationIgnored private let changed: @MainActor () async -> Void
     @ObservationIgnored private let installed: @MainActor (String) async -> [String]
     @ObservationIgnored private let toast: @MainActor (ToastNote) -> Void
 
     public init(
-        places: AppPlaces, clock: RunClock = RunClock(), swift: SwiftProgram = SwiftProgram(), changed: @escaping @MainActor () async -> Void = {},
+        places: AppPlaces, clock: RunClock = RunClock(), tools: URL = URL(fileURLWithPath: "/usr/bin", isDirectory: true), changed: @escaping @MainActor () async -> Void = {},
         installed: @escaping @MainActor (String) async -> [String] = { _ in [] }, toast: @escaping @MainActor (ToastNote) -> Void = { _ in }
     ) {
         self.places = places
         self.clock = clock
-        self.swift = swift
+        self.tools = SwiftBuild(tools: tools)
         self.changed = changed
         self.installed = installed
         self.toast = toast
@@ -83,7 +91,10 @@ public final class Store {
             move(to: places(matching: SearchQuery(text: text)).first ?? .mine)
             match()
         }
-        guard let id else { return true }
+        guard let id else {
+            if text == nil, place == .mine, page == nil, let home = sources.first(where: \.isBuiltIn) { move(to: .source(home)) }
+            return true
+        }
         guard let found = placesInOrder.first(where: { place in shelves[place]?.all.contains { $0.id == id } == true }) else { return false }
         if page?.id == id, place == found { return true }
         move(to: found)
@@ -137,19 +148,47 @@ public final class Store {
         arrive()
     }
 
-    public func open(_ id: String) async {
+    public func open(_ id: String, isModal modal: Bool = false) async {
         await load(id)
         guard page?.id == id else { return }
-        arrive()
+        if isModal != modal { isModal = modal }
+        if !modal { arrive() }
+    }
+
+    public func closeModal() {
+        guard isModal else { return }
+        opening = nil
+        page = nil
     }
 
     func load(_ id: String) async {
         opening = id
-        let next = await place.readPage(id, in: places, opened: opened, swift: swift, now: clock.now())
+        let next = await place.readPage(id, in: places, opened: opened, tools: tools, now: clock.now())
         guard opening == id else { return }
         opening = nil
+        let choice = page?.id == next?.id ? next?.samples.kept(shown) : next?.samples.first
         page = next
+        show(choice)
         for author in next?.authors ?? [] { Task.detached(priority: .utility) { [places] in await places.refreshHandle(of: author.account, handle: author.handle) } }
+    }
+
+    public func show(size: SampleSize) {
+        guard let samples = page?.samples, let shown, let sample = samples.sample(shown.sample) else { return }
+        show(samples.choice(of: sample, keeping: size))
+    }
+
+    public func show(sample id: String) {
+        guard let samples = page?.samples, let sample = samples.sample(id) else { return }
+        show(samples.choice(of: sample, keeping: shown?.size ?? .card(samples.size)))
+    }
+
+    public func step(samples step: Int) {
+        guard let shown, let next = page?.samples.sample(after: shown.sample, by: step) else { return }
+        show(sample: next.id)
+    }
+
+    private func show(_ choice: SampleChoice?) {
+        if choice != shown { shown = choice }
     }
 
     public func closePage() {
@@ -158,20 +197,16 @@ public final class Store {
         arrive()
     }
 
-    public func install(_ id: String) async {
-        await install(id, shown: nil)
-    }
-
     public func installPage() async {
         guard let page else { return }
-        await install(page.id, shown: page.trust)
-    }
-
-    private func install(_ id: String, shown: [ReviewLine]?) async {
-        switch await Self.review(id, at: place, places, opened: opened, swift: swift, now: clock.now()) {
-        case .success(let review?) where !review.clashes && review.lines == shown:
-            await act(landing: review.install.landing(nil)) { try await review.install.run(nil, isConfirmed: true) }
-        case .success(let review?): ask = review.clashes ? .clash(review) : .install(review)
+        let id = page.id
+        switch await Self.review(id, at: place, places, opened: opened, tools: tools, now: clock.now()) {
+        case .success(let review?) where review.lines != page.trust:
+            await load(id)
+            toast("\(review.name) changed after you opened its page, so Openspot added nothing. Read it again.")
+        case .success(let review?) where review.clashes: ask = .clash(review)
+        case .success(let review?):
+            if await act(landing: review.install.landing(nil), { try await review.install.run(nil, isConfirmed: true) }) { closeModal() }
         case .success(nil): toast("\(id) is one of your spots already.")
         case .failure(let error): toast(.failure(SpotsModel.reason(error)))
         }
@@ -199,10 +234,8 @@ public final class Store {
         switch ask {
         case .clash(let review):
             guard let clash else { return }
-            self.ask = .install(review.choosing(clash))
-        case .install(let review):
             self.ask = nil
-            await act(landing: review.install.landing(review.clash)) { try await review.install.run(review.clash, isConfirmed: true) }
+            if await act(landing: review.install.landing(clash), { try await review.install.run(clash, isConfirmed: true) }) { closeModal() }
         case .update(let change):
             self.ask = nil
             await act { try await update.run(change.id, isConfirmed: true, reviewed: change.reviewed) }
@@ -262,7 +295,8 @@ public final class Store {
         }
     }
 
-    private func act(landing id: String? = nil, _ work: @escaping @Sendable () async throws -> String) async {
+    @discardableResult
+    private func act(landing id: String? = nil, _ work: @escaping @Sendable () async throws -> String) async -> Bool {
         switch await Self.run(work) {
         case .success(let said):
             await changed()
@@ -270,8 +304,10 @@ public final class Store {
             await read()
             let moved = off.isEmpty ? "" : " Moved \(off.joined(separator: ", ")) off the panel."
             toast(ToastNote(words: said.trimmingCharacters(in: .newlines) + moved))
+            return true
         case .failure(let error):
             toast(.failure(SpotsModel.reason(error)))
+            return false
         }
     }
 
@@ -304,7 +340,7 @@ public final class Store {
         let config = places.config.read()
         let sources = sources(in: places, config: config, opened: opened)
         let mine = SpotCatalog(places: places, config: config, stores: []).items.filter(\.isAdded).map {
-            StoreCard(id: $0.id, spot: $0.spot, mark: StoreMark(of: $0), author: SpotProof(installedIn: $0.spot.url.deletingLastPathComponent()).map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name })
+            StoreCard(id: $0.id, spot: $0.spot, mark: StoreMark(of: $0), author: places.readSigner(of: $0.spot))
         }
         let had = Set(mine.map(\.id))
         var cards: [StorePlace: [StoreCard]] = [.mine: mine]
@@ -324,8 +360,8 @@ public final class Store {
     }
 
     @concurrent
-    private nonisolated static func review(_ id: String, at place: StorePlace, _ places: AppPlaces, opened: StoreSource?, swift: SwiftProgram, now: Date) async -> Result<StoreReview?, Error> {
-        let lacksTools = place.source?.isBuiltIn == true ? false : !(await swift.hasTools())
+    private nonisolated static func review(_ id: String, at place: StorePlace, _ places: AppPlaces, opened: StoreSource?, tools: SwiftBuild, now: Date) async -> Result<StoreReview?, Error> {
+        let lacksTools = place.source?.isBuiltIn == true ? false : !(await tools.hasTools())
         return Result {
             let config = places.config.read()
             let sources = sources(in: places, config: config, opened: opened)
@@ -334,7 +370,7 @@ public final class Store {
             let source = chosen ?? sources.first { $0.fetch(id) != nil }
             return StoreReview(
                 name: install.name, from: "From \(source?.name ?? install.source.deletingLastPathComponent().lastPathComponent)",
-                updated: (try? SpotRevision(of: install.source))?.updatedLine(now: now), lines: try install.review(lacksTools: lacksTools).lines, clash: nil, install: install,
+                updated: (try? SpotRevision(of: install.source))?.updatedLine(now: now), lines: try install.review(lacksTools: lacksTools).lines, install: install,
                 clashes: install.clashes()
             )
         }

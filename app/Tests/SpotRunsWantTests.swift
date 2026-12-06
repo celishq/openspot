@@ -9,7 +9,7 @@ final class SpotRunsWantTests: SpotRunsCase {
     }
 
     func testClosingThePanelClosesASheetOfPartsAndTheNextOpenReads() async throws {
-        try script(toml: "", "printf 'frame=\\nclass=gap-part\\n\\nfield=a\\nvalue=one\\n'")
+        try script(toml: "", "printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\nvalue=one\\n'")
         let sheet = try sheet()
         sheet.open {}
         try await wait("the part") { sheet.panel != nil }
@@ -38,7 +38,7 @@ final class SpotRunsWantTests: SpotRunsCase {
 
     func testTheMenuBarDrawsTheBarLayoutOfTheFrame() async throws {
         menuBar.insert("pulls")
-        try script("pulls", toml: "title = 'Pull requests'\n[on]\nevery = 120", "printf 'frame=\\nclass=gap-part\\n\\ntext=m\\nclass=bar:flex\\ntitle=2\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n\\nitem=b\\nparent=list\\ntitle=B\\n'")
+        try script("pulls", toml: "title = 'Pull requests'\n[on]\nevery = 120", "printf 'frame=\\nclass=gap-inner\\n\\ntext=m\\nclass=menubar:flex\\nvalue=2\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n\\nitem=b\\nparent=list\\ntitle=B\\n'")
         let sheet = try sheet("pulls")
 
         try await wait("the mark") { self.runs.menuBarMarks.first?.mark.content == .text("2") }
@@ -48,8 +48,8 @@ final class SpotRunsWantTests: SpotRunsCase {
     }
 
     func testASpotShowsInTheMenuBarWhenThePersonPutsItThereWithItsBarLayoutOrElseItsIcon() async throws {
-        try script("cups", toml: "title = 'Cups'\n[on]\nevery = 5", log: "cups", "printf 'frame=\\nclass=gap-part\\n\\ntext=t\\nclass=bar:flex\\ntitle=3\\n'")
-        try script("notes", toml: "title = 'Notes'\nicon = 'note.text'\n[on]\nevery = 5", log: "notes", "printf 'text=t\\ntitle=4\\n'")
+        try script("cups", toml: "title = 'Cups'\n[on]\nevery = 5", log: "cups", "printf 'frame=\\nclass=gap-inner\\n\\ntext=t\\nclass=menubar:flex\\nvalue=3\\n'")
+        try script("notes", toml: "title = 'Notes'\nicon = 'note.text'\n[on]\nevery = 5", log: "notes", "printf 'text=t\\nvalue=4\\n'")
         _ = try scanned()
         XCTAssertTrue(runs.menuBarMarks.isEmpty)
 
@@ -66,7 +66,7 @@ final class SpotRunsWantTests: SpotRunsCase {
         changed.assertForOverFulfill = false
         withObservationTracking { _ = runs.menuBarMarks } onChange: { changed.fulfill() }
         menuBar.insert("agents")
-        try script("agents", toml: "[on]\nevery = 5", "printf 'frame=\\nclass=gap-part\\n\\ntext=a\\nclass=bar:flex\\n\\nitems=list\\n\\ntext=b\\nparent=list\\n'")
+        try script("agents", toml: "[on]\nevery = 5", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nclass=menubar:flex\\n\\nbox=list\\nrole=list\\n\\ntext=b\\nparent=list\\n'")
 
         _ = try scanned()
 
@@ -74,9 +74,9 @@ final class SpotRunsWantTests: SpotRunsCase {
     }
 
     func testEachMomentReadsOnlyTheScriptsThatListIt() async throws {
-        try script("onsheet", toml: "", log: "onsheet", "printf 'text=s\\ntitle=S\\n'")
-        try script("ontimer", toml: "[on]\nevery = 600", log: "ontimer", "printf 'text=t\\ntitle=T\\n'")
-        try script("onpanel", toml: "[on]\n\"panel.open\" = true", log: "onpanel", "printf 'text=m\\ntitle=P\\n'")
+        try script("onsheet", toml: "", log: "onsheet", "printf 'text=s\\nvalue=S\\n'")
+        try script("ontimer", toml: "[on]\nevery = 600", log: "ontimer", "\(TestSpot.frame)")
+        try script("onpanel", toml: "[on]\n\"openspot.panel.open\" = true", log: "onpanel", "printf 'text=m\\nvalue=P\\n'")
         _ = try scanned()
         try await pause(0.1)
         XCTAssertEqual(log("onsheet") + log("ontimer") + log("onpanel"), [])
@@ -131,7 +131,7 @@ final class SpotRunsWantTests: SpotRunsCase {
     }
 
     func testTheSheetOfASpotThatUsesTheTimelineStopsWhenThePanelCloses() async throws {
-        try script(toml: "uses = ['timeline']\n\n[on]\n\"clipboard.change\" = true", "printf 'item=a\\ntitle=A\\n---\\n'\nsleep 5\ntouch '\(path("went-on"))'")
+        try script(toml: "uses = { timeline = '' }\n\n[on]\n\"openspot.clipboard.change\" = true", "printf 'item=a\\ntitle=A\\n---\\n'\nsleep 5\ntouch '\(path("went-on"))'")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}
@@ -144,12 +144,12 @@ final class SpotRunsWantTests: SpotRunsCase {
     }
 
     func testAnEventThatWaitsOnTheSheetOfASpotThatUsesTheTimelineRunsOnceThePanelClosesItsShow() async throws {
-        try script(toml: "uses = ['timeline']\n\n[on]\n\"clipboard.change\" = true", "[ \"$1\" = clipboard.change ] && touch '\(path("heard"))' && exit 0\nprintf 'item=a\\ntitle=A\\n---\\n'\nsleep 5")
+        try script(toml: "uses = { timeline = '' }\n\n[on]\n\"openspot.clipboard.change\" = true", "[ \"$1\" = openspot.clipboard.change ] && touch '\(path("heard"))' && exit 0\nprintf 'item=a\\ntitle=A\\n---\\n'\nsleep 5")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}
         try await wait("the show") { self.runs.isShowing }
-        runs.raise(.named("clipboard.change", value: nil))
+        runs.raise(.named("openspot.clipboard.change", value: nil))
 
         runs.panelClosed()
 
@@ -158,7 +158,7 @@ final class SpotRunsWantTests: SpotRunsCase {
 
     func testTheShowOfASpotInTheMenuBarStopsWhenTheSpotIsRemoved() async throws {
         menuBar.insert("script")
-        let url = try script(toml: "[on]\nevery = 60", "printf 'text=t\\ntitle=1\\n---\\n'\nsleep 5\ntouch '\(path("went-on"))'")
+        let url = try script(toml: "[on]\nevery = 60", "printf 'text=t\\nvalue=1\\n---\\n'\nsleep 5\ntouch '\(path("went-on"))'")
         _ = try scanned()
         try await wait("the show") { self.log().count == 1 && self.runs.isShowing }
 
@@ -171,7 +171,7 @@ final class SpotRunsWantTests: SpotRunsCase {
 
     func testAScriptInTheMenuBarIsReadOnItsClockWithThePanelClosed() async throws {
         menuBar.insert("script")
-        try script(toml: "[on]\nevery = 1", "printf 'text=t\\ntitle=1\\n'")
+        try script(toml: "[on]\nevery = 1", "printf 'text=t\\nvalue=1\\n'")
         _ = try scanned()
         try await wait("the first read") { self.log().count == 1 && !self.runs.isShowing }
 
@@ -187,7 +187,7 @@ final class SpotRunsWantTests: SpotRunsCase {
             return clock.time
         }, sleep: clock.value.sleep), stopPause: 0.2)
         menuBar.insert("script")
-        try script(toml: "[on]\nevery = 5", "printf 'text=t\\ntitle=1\\n'")
+        try script(toml: "[on]\nevery = 5", "printf 'text=t\\nvalue=1\\n'")
         _ = try scanned()
         try await wait("the first read") { self.log().count == 1 && self.runs.sheets["script"]?.calls.isEmpty == true }
         let before = looks
@@ -200,8 +200,8 @@ final class SpotRunsWantTests: SpotRunsCase {
 
     func testAScriptWantedWhileTheClockWaitsForALaterReadIsReadOnItsOwnTime() async throws {
         menuBar.insert("pulls")
-        try script("pulls", toml: "[on]\nevery = 120", log: "pulls", "printf 'text=t\\ntitle=1\\n'")
-        try script(toml: "[on]\nevery = 1", "printf 'text=a\\ntitle=A\\n'")
+        try script("pulls", toml: "[on]\nevery = 120", log: "pulls", "printf 'text=t\\nvalue=1\\n'")
+        try script(toml: "[on]\nevery = 1", "\(TestSpot.frame)")
         let sheet = try sheet()
         try await wait("the read of the menu bar spot") { self.log("pulls").count == 1 }
         runs.panelOpened()
@@ -214,12 +214,12 @@ final class SpotRunsWantTests: SpotRunsCase {
     }
     func testAStayingScriptThatACallHoldsIsReadOnItsOwnTimeWhileTheClockWaitsForALaterRead() async throws {
         menuBar.insert("pulls")
-        try script("pulls", toml: "[on]\nevery = 120", log: "pulls", "printf 'text=t\\ntitle=1\\n'")
+        try script("pulls", toml: "[on]\nevery = 120", log: "pulls", "printf 'text=t\\nvalue=1\\n'")
         try script("stayer", toml: "stay = true\n[on]\nevery = 1", """
         while IFS= read -r line; do
           printf '%s\\n' "$line" >> '\(path("blocks"))'
           case "$line" in call=*) call=${line#call=}; args= ;; arg=*) args="$args ${line#arg=}" ;; esac
-          [ -n "$line" ] || [ "$args" = ' go' ] || printf 'end=%s\\n\\ntext=t\\ntitle=1\\n---\\n' "$call"
+          [ -n "$line" ] || [ "$args" = ' go' ] || printf 'end=%s\\n\\ntext=t\\nvalue=1\\n---\\n' "$call"
         done
         """)
         _ = try scanned()
@@ -234,7 +234,7 @@ final class SpotRunsWantTests: SpotRunsCase {
     }
 
     func testSearchTextReachesTheScriptAfterAPause() async throws {
-        try script(toml: "[on]\n\"sheet.open\" = true\n\"sheet.text\" = true", "\(TestSpot.event)\nprintf 'item=a\\ntitle=%s\\n' \"${val:-none}\"")
+        try script(toml: "\(TestSpot.sheet)\n\"openspot.sheet.text\" = true", "\(TestSpot.event)\nprintf 'item=a\\ntitle=%s\\n' \"${val:-none}\"")
         let sheet = try sheet()
         sheet.open {}
         try await wait("the first answer") { sheet.list.shown.map(\.title) == ["none"] }
@@ -245,11 +245,11 @@ final class SpotRunsWantTests: SpotRunsCase {
         XCTAssertEqual(log(), ["show"])
 
         try await wait("the answer") { sheet.list.shown.map(\.title) == ["rep"] }
-        XCTAssertEqual(log(), ["show", "sheet.text"])
+        XCTAssertEqual(log(), ["show", "openspot.sheet.text"])
     }
 
     func testANewKeyStopsTheOlderSearch() async throws {
-        try script(toml: "[on]\n\"sheet.open\" = true\n\"sheet.text\" = true", """
+        try script(toml: "\(TestSpot.sheet)\n\"openspot.sheet.text\" = true", """
         \(TestSpot.event)
         [ "$val" = slow ] && { sleep 5; touch '\(path("went-on"))'; }
         printf 'item=a\\ntitle=%s\\n' "${val:-none}"
@@ -269,7 +269,7 @@ final class SpotRunsWantTests: SpotRunsCase {
 
     func testATimedSpotPlacedOnlyInTheSearchJoinsItWithNoKeyAndHasNoCard() throws {
         try script("a", toml: "places = ['search']\n[on]\nevery = 30")
-        try script("b", toml: "places = ['search']\n[on]\n\"panel.open\" = true\nevery = 30")
+        try script("b", toml: "places = ['search']\n[on]\n\"openspot.panel.open\" = true\nevery = 30")
 
         let scan = try SpotsFolder(url: folder).scan()
 

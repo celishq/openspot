@@ -12,7 +12,7 @@ needs a use, the newest first, then a `search=<text>` block for each search that
 days.
 
 - Openspot keeps one file for each day, for 90 days. Today's numbers are live.
-- An act is something the person did with a spot: they opened its sheet, picked a row, pressed, set or toggled
+- An act is something the person did with a spot: they opened its sheet, picked an item, pressed, set or toggled
   something, or ran one of its actions. A read, such as a show, is never an act, and acts on one spot within 2 seconds count as one.
 - `--days N` adds up the last N days. `--spot <id>` shows one spot.
 - `--by version` prints a row for each version of a spot, the oldest first, so you can compare a spot before and after
@@ -43,7 +43,7 @@ days.
 | `call.<noun>.<verb>` | The count of one call that needs a use, such as `call.screen.shot=2`. |
 | `network`            | `declared` when its manifest names `network`.                         |
 | `bodies`, `body` | The runs of the `body` of its `SpotView`, and their seconds in all, less the bodies of the views inside it, which SwiftUI runs later. |
-| `fault`, `tone`      | Its last error, with `tone=bad`.                                      |
+| `fault`, `color`     | Its last error, with `color=bad`.                                      |
 
 - A `search` block holds a search of the panel that found nothing, folded to lower case, and its `count`. A search of
   3 letters or more counts when you clear it or hide the panel with no pick, by the longest text that found nothing.

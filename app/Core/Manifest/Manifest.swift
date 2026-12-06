@@ -3,15 +3,18 @@ import Foundation
 public struct Manifest: Equatable, Sendable {
     public static let fileName = "spot.toml"
     public static let keys: Set<String> = [
-        "main", "title", "icon", "detail", "size", "keywords", "query", "edits", "starts", "views", "source", "uses", "pages", "places", "answers", "stay", "state", "id", "share", "fetch-limit", "writes"
+        "protocol", "main", "build", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "stay", "state", "id", "files"
     ]
-    public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table]
+    public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, usesKey]
+    static let usesKey = "uses"
     static let appKeys: Set<String> = ["edits", "starts"]
     static let limit = 65_536
     static let scriptsTable = "scripts"
     static let mainKey = "main"
+    static let protocolKey = "protocol"
+    static let protocolMajor = 1
     private static let stayKey = "stay"
-    static let writesKey = "writes"
+    static let filesKey = "files"
 
     private struct Script {
         var values: [String: [String]] = [:]
@@ -21,25 +24,42 @@ public struct Manifest: Equatable, Sendable {
         var bindings: [Binding] = []
         var events: [Event] = []
         var triggers = Triggers()
+        var descriptions: [String: String] = [:]
 
         mutating func take(_ table: [(String, ConfigDocument.Value?)]) throws {
             for (name, value) in table {
                 let key = Manifest.path(name).joined(separator: ".")
+                if key == Manifest.usesKey {
+                    guard case .table(let reasons)? = value else { throw SpotError.fault(Manifest.usesFault) }
+                    written.append(key)
+                    try takeUses(reasons.sorted { $0.key < $1.key })
+                    continue
+                }
                 if key == Manifest.stayKey, case .boolean = value {} else if key == Manifest.stayKey {
                     throw SpotError.fault("\(Manifest.fileName): stay takes true or false, such as stay = true.")
                 }
                 written.append(key)
                 var texts = try Manifest.texts(key, value).filter { !$0.isEmpty }
-                if key == Manifest.writesKey {
+                if key == Manifest.filesKey {
                     if let wrong = texts.first(where: { !$0.hasPrefix("/") && !$0.hasPrefix("~") }) {
-                        throw SpotError.fault("\(Manifest.fileName): writes takes folders that start with / or ~, such as writes = [\"~/Library/Caches\"], and got \(wrong).")
+                        throw SpotError.fault("\(Manifest.fileName): files takes folders that start with / or ~, such as files = [\"~/Library/Caches\"], and got \(wrong).")
                     }
-                    texts = texts.map { NSString(string: $0).expandingTildeInPath }
+                    texts = texts.map { $0 == Sandbox.anywhere ? $0 : NSString(string: $0).expandingTildeInPath }
                 }
                 values[key, default: []] += texts
             }
         }
+
+        mutating func takeUses(_ reasons: [(String, ConfigDocument.Value?)]) throws {
+            for (use, value) in reasons {
+                guard case .string(let reason)? = value else { throw SpotError.fault(Manifest.usesFault) }
+                values[Manifest.usesKey, default: []].append(use)
+                if !reason.isEmpty { descriptions[use] = reason }
+            }
+        }
     }
+
+    static let usesFault = "\(fileName): uses is a table of why your spot needs each use, such as [uses] with screen = \"Takes the picture you send.\""
 
     public let isWritten: Bool
     public let title: String?
@@ -47,26 +67,23 @@ public struct Manifest: Equatable, Sendable {
     public let detail: String?
     public let keywords: [String]
     public let size: String?
-    public let query: String?
     public let edits: String?
     public let starts: String?
     public let views: [String]
-    public let source: [String]
     public let uses: [String]
-    public let pages: [String]
     public let places: [String]?
-    public let answers: String?
     public let state: String?
-    public let fetchLimit: String?
     public let id: String?
-    public let share: [String]?
+    public let build: String?
     public let settings: [Setting]
     public let actions: [Action]
     public let bindings: [Binding]
     public let events: [Event]
     public let stay: Bool?
     public let triggers: Triggers
+    public let descriptions: [String: String]
     public let main: String?
+    public let protocolVersion: String?
     private let written: [String]
     let hasScripts: Bool
     private let scripts: [String: Manifest]
@@ -107,28 +124,25 @@ public struct Manifest: Equatable, Sendable {
         title = text("title")
         icon = text("icon")
         detail = text("detail")
-        keywords = list("keywords").flatMap { $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } }.filter { !$0.isEmpty }
-        query = text("query")
+        keywords = list("keywords").filter { !$0.isEmpty }
         size = text("size")
         edits = text("edits")
         starts = text("starts")
         views = list("views")
-        source = list("source")
-        uses = list("uses").flatMap(Self.words)
-        pages = list("pages")
+        uses = list(Self.usesKey)
         places = script.written.contains("places") ? list("places") : nil
-        answers = text("answers")
         state = text("state")
-        fetchLimit = text("fetch-limit")
         id = text("id")
-        share = script.written.contains("share") ? list("share") : nil
-        settings = script.settings + (script.written.contains(Self.writesKey) ? [Setting(Parameter(writes: list(Self.writesKey)))] : [])
+        build = text("build")
+        settings = script.settings + (script.written.contains(Self.filesKey) ? [Setting(Parameter(files: list(Self.filesKey)))] : [])
         actions = script.actions
         bindings = script.bindings
         events = script.events
         stay = text(Self.stayKey).flatMap(Bool.init)
         triggers = script.triggers
+        descriptions = script.descriptions
         main = text(Self.mainKey)
+        protocolVersion = text(Self.protocolKey)
         written = script.written
         hasScripts = !scripts.isEmpty
         self.scripts = scripts
@@ -150,17 +164,24 @@ public struct Manifest: Equatable, Sendable {
         try self.script(script.lastPathComponent)
     }
 
-    func unknownKey(isApp: Bool) -> String? {
-        written.first { !Self.keys.contains($0) || !isApp && Self.appKeys.contains($0) }
+    func unknownKeys(isApp: Bool) -> [String] {
+        let top = written.filter { !Self.keys.contains($0) || !isApp && Self.appKeys.contains($0) } + (hasScripts && !isApp ? [Self.scriptsTable] : [])
+        let tables = settings.flatMap(\.parameter.skipped) + (isApp ? actions : actions.map(\.withoutAppKeys)).flatMap(\.skipped) + bindings.flatMap(\.skipped) + events.flatMap { $0.values.flatMap(\.skipped) } + triggers.skipped
+        var seen = Set<String>()
+        return (top + tables).filter { seen.insert($0).inserted }
+    }
+
+    func isTop(_ script: String) -> Bool {
+        key(of: script) == ""
     }
 
     func scriptName(of file: String) -> String? {
         guard let key = key(of: file) else { return nil }
-        return key.isEmpty ? folderStem : key
+        return key.isEmpty ? id ?? folderStem : key
     }
 
-    func isMainByFolderName(_ file: String) -> Bool {
-        main == nil && folderStem != nil && key(of: file) == ""
+    var namesNoMain: Bool {
+        fault == nil && main == nil && !hasScripts
     }
 
     private func key(of script: String) -> String? {
@@ -168,7 +189,6 @@ public struct Manifest: Equatable, Sendable {
         let stem = (file as NSString).deletingPathExtension
         if file == main { return "" }
         if let named = scripts.first(where: { $0.value.main == file })?.key { return named }
-        if main == nil, folderStem == nil || stem == folderStem { return "" }
         return scripts[stem]?.main == nil && scripts[stem] != nil ? stem : nil
     }
 
@@ -193,13 +213,16 @@ public struct Manifest: Equatable, Sendable {
             var script = scripts[name] ?? Script()
             let heading = "[\(section.name)]"
             var table = Script()
-            let isTyped = path == [Setting.table] || path == [Triggers.table] || path == [Binding.table] || path.count == 2 && (path[0] == Action.table || path[0] == Event.table)
+            let isTyped = path == [Setting.table] || path == [Triggers.table] || path == [Binding.table] || path == [usesKey] || path.count == 2 && (path[0] == Action.table || path[0] == Event.table)
             if !isTyped { try table.take(section.keys.map { ($0, section[$0]) }) }
             if path == [Setting.table] {
                 script.settings += try section.keys.map { key in
                     guard Setting.isKey(key) else { throw SpotError.fault("\(fileName): \(heading) has a key with a space: \(key).") }
                     return Setting(try Parameter(name: key, value: section[key], keys: Parameter.settingKeys, place: "\(heading) \(key)"))
                 }
+            } else if path == [usesKey] {
+                script.written.append(usesKey)
+                try script.takeUses(section.keys.map { ($0, section[$0]) })
             } else if path == [Binding.table] {
                 script.bindings += try section.keys.map { try Binding(name: $0, value: section[$0], section: heading) }
             } else if path.count == 2, path[0] == Event.table {
@@ -210,6 +233,7 @@ public struct Manifest: Equatable, Sendable {
                 script.actions.append(try Action(id: path[1], section: heading, table: section))
             } else if path.isEmpty {
                 script.values.merge(table.values) { $0 + $1 }
+                script.descriptions.merge(table.descriptions) { own, _ in own }
                 script.written += table.written
             } else {
                 script.written.append(path[0])
@@ -228,10 +252,6 @@ public struct Manifest: Equatable, Sendable {
         case .strings(let items): items
         case .table, nil: throw SpotError.fault("\(fileName): \(key) holds a table. Write a text, such as \(key) = \"…\", or a list of texts.")
         }
-    }
-
-    private static func words(_ text: String) -> [String] {
-        text.split(separator: ",", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
     static func path(_ name: String) -> [String] {

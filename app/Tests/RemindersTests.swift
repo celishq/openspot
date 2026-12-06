@@ -173,7 +173,7 @@ final class RemindersTests: XCTestCase {
             XCTFail("a refusal printed a list")
         } catch SpotError.failed(1, let message, fix: let link?) {
             XCTAssertEqual(refused.asks, 1)
-            XCTAssertEqual(message, "Openspot has no access to your reminders. Allow Openspot in Privacy & Security › Reminders, then try again.")
+            XCTAssertEqual(message, "Openspot has no permission to use your reminders. Allow Openspot in Privacy & Security › Reminders, then try again.")
             XCTAssertEqual(link.absoluteString, "x-apple.systempreferences:com.apple.preference.security?Privacy_Reminders")
         }
     }

@@ -38,10 +38,6 @@ extension SpotsModel {
             sheets[sheet.spot]?.pick(SpotItem(title: sheet.title ?? route, run: route))
             return true
         }
-        if let route = sheet.route, !spot.takes(route: route) {
-            toast(.failure("\(spot.name) takes no page \(route). Add \(route) to the pages of its spot.toml"))
-            return true
-        }
         let moves = isShown
         if !moves { showWindow() }
         endArranging(moving: false)
@@ -110,7 +106,8 @@ extension SpotsModel {
 
     func move(_ move: FlowMove, in id: String) {
         let isPush = if case .push = move { true } else { false }
-        guard openSheetID == id || openSheetID == nil && isPush else { return }
+        let isClose = move == .close && flow.current?.spot == id
+        guard openSheetID == id || openSheetID == nil && (isPush || isClose) else { return }
         switch move {
         case .pop(true): pop(in: id, all: true)
         case .pop(false) where flow.behind == nil && flow.current?.spot == id: closeSheet(moving: isShown)

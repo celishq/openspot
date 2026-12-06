@@ -1,15 +1,16 @@
 main = "caffeinate.sh"
 icon = "cup.and.saucer.fill"
-detail = "Keep the Mac awake"
+detail = "Keep your Mac awake"
 size = "small"
 stay = true
-uses = ["power"]
-pages = ["processes"]
-places = ["panel", "menubar"]
+places = ["card", "menubar"]
+
+[uses]
+power = "Keeps the Mac awake with its lid closed."
 
 [on]
-"panel.open" = true
-"sheet.text" = true
+"openspot.panel.open" = true
+"openspot.sheet.text" = true
 
 [actions.start]
 inputs.minutes = { type = "text", description = "45" }

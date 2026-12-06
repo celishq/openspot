@@ -45,7 +45,7 @@ final class SpotRunStateTests: XCTestCase {
 
         sheet.open {}
         sheet.close()
-        await link.frame("text=a\ntitle=A\n", of: link.sent[0])
+        await link.frame("text=a\nvalue=A\n", of: link.sent[0])
         await link.end(link.sent[0])
 
         XCTAssertTrue(link.sent[0].made.isStopped)
@@ -63,7 +63,7 @@ final class SpotRunStateTests: XCTestCase {
         clock.advance(by: 0.1)
 
         try await wait("the search") { link.sent.count == 2 }
-        XCTAssertEqual(link.sent[1].request.message.text, "input.value=rep\n")
+        XCTAssertEqual(link.sent[1].request.message.text, "input.openspot.value=rep\n")
     }
 
     func testAStoppedSearchChangesNothing() async throws {
@@ -82,7 +82,7 @@ final class SpotRunStateTests: XCTestCase {
     }
 
     func testAnOlderAnswerDoesNotReplaceANewerChange() async throws {
-        let (sheet, link) = await opened(frame: "frame=\nclass=gap-part\n\nfield=a\ntitle=start\nvalue=x\n")
+        let (sheet, link) = await opened(frame: "frame=\nclass=gap-inner\n\nfield=a\ntitle=start\nvalue=x\n")
         let part = try XCTUnwrap(sheet.panel?.parts.first)
         sheet.set(part, to: "old")
         try await sleeps()
@@ -93,12 +93,12 @@ final class SpotRunStateTests: XCTestCase {
         try await sleeps(2)
         clock.advance(by: 0.3)
         try await wait("the newer call") { link.sent.count == 3 }
-        await link.frame("frame=\nclass=gap-part\n\nfield=a\ntitle=new\nvalue=x\n", of: link.sent[2])
+        await link.frame("frame=\nclass=gap-inner\n\nfield=a\ntitle=new\nvalue=x\n", of: link.sent[2])
         await link.end(link.sent[2])
-        await link.frame("frame=\nclass=gap-part\n\nfield=a\ntitle=old\nvalue=x\n", of: link.sent[1])
+        await link.frame("frame=\nclass=gap-inner\n\nfield=a\ntitle=old\nvalue=x\n", of: link.sent[1])
         await link.end(link.sent[1])
 
-        XCTAssertEqual(link.sent.dropFirst().map { call in call.request.message.inputs.last { $0.key == "value" }?.value }, ["old", "new"])
+        XCTAssertEqual(link.sent.dropFirst().map { call in call.request.message.inputs.last { $0.key == "openspot.value" }?.value }, ["old", "new"])
         XCTAssertEqual(sheet.panel?.parts.first?.title, "new")
         XCTAssertEqual(sheet.panel?.parts.first?.value, "new")
     }
@@ -109,7 +109,7 @@ final class SpotRunStateTests: XCTestCase {
         sheet.show(need: .change)
         XCTAssertEqual(link.sent.count, 1)
 
-        await link.frame("text=a\ntitle=A\n", of: link.sent[0])
+        await link.frame("text=a\nvalue=A\n", of: link.sent[0])
         await link.end(link.sent[0])
 
         XCTAssertEqual(link.sent.count, 2)
@@ -199,7 +199,7 @@ final class SpotRunStateTests: XCTestCase {
     }
 
     private func readInMenuBar() async -> (SpotRun, FakeMode, Int) {
-        let (sheet, link) = inMenuBar(triggers: Manifest.Triggers(events: [EventName.panelOpen, EventName.sheetOpen, "clipboard.change"]))
+        let (sheet, link) = inMenuBar(triggers: Manifest.Triggers(events: [EventName.panelOpen, EventName.sheetOpen, "openspot.clipboard.change"]))
         for call in link.sent { await link.end(call) }
         sheet.show(need: .change, event: .panel)
         return (sheet, link, link.sent.count - 1)
@@ -209,12 +209,12 @@ final class SpotRunStateTests: XCTestCase {
         let (sheet, link, first) = await readInMenuBar()
 
         sheet.open {}
-        sheet.show(need: .clock, event: .event("clipboard.change", value: nil))
+        sheet.show(need: .clock, event: .event("openspot.clipboard.change", value: nil))
         await link.end(link.sent[first])
-        XCTAssertEqual(link.sent.dropFirst(first).map(\.request.event?.name), ["panel.open", "sheet.open"])
+        XCTAssertEqual(link.sent.dropFirst(first).map(\.request.event?.name), ["openspot.panel.open", "openspot.sheet.open"])
         await link.end(link.sent[first + 1])
 
-        XCTAssertEqual(link.sent.dropFirst(first).map(\.request.event?.name), ["panel.open", "sheet.open", "clipboard.change"])
+        XCTAssertEqual(link.sent.dropFirst(first).map(\.request.event?.name), ["openspot.panel.open", "openspot.sheet.open", "openspot.clipboard.change"])
     }
 
     func testASheetThatClosesDuringAReadGetsNoReadForItsOpen() async throws {
@@ -225,7 +225,7 @@ final class SpotRunStateTests: XCTestCase {
         await link.end(link.sent[first])
 
         XCTAssertFalse(link.sent[first].made.isStopped)
-        XCTAssertEqual(link.sent.dropFirst(first).map(\.request.event?.name), ["panel.open"])
+        XCTAssertEqual(link.sent.dropFirst(first).map(\.request.event?.name), ["openspot.panel.open"])
     }
 
     func testWorkShorterThanItsPauseTellsNoReaderOfTheWorkOrTheMenuBar() async throws {
@@ -262,17 +262,17 @@ final class SpotRunStateTests: XCTestCase {
     func testANewReadingTellsTheReaderOfTheMarksAndTheSameReadingDoesNot() async throws {
         let (sheet, link) = inMenuBar(triggers: Manifest.Triggers(every: 60))
         try await wait("the first read") { link.sent.count == 1 }
-        await link.frame("frame=\nclass=gap-part\n\nnumber=n\nclass=bar:flex\nvalue=3\n", of: link.sent[0])
+        await link.frame("frame=\nclass=gap-inner\n\nnumber=n\nclass=menubar:flex\nvalue=3\n", of: link.sent[0])
         await link.end(link.sent[0])
         nonisolated(unsafe) var told = 0
         withObservationTracking { _ = self.runs.menuBarMarks } onChange: { told += 1 }
 
         sheet.show(need: .change)
-        await link.frame("frame=\nclass=gap-part\n\nnumber=n\nclass=bar:flex\nvalue=3\n", of: link.sent[1])
+        await link.frame("frame=\nclass=gap-inner\n\nnumber=n\nclass=menubar:flex\nvalue=3\n", of: link.sent[1])
         await link.end(link.sent[1])
         XCTAssertEqual(told, 0)
         sheet.show(need: .change)
-        await link.frame("frame=\nclass=gap-part\n\nnumber=n\nclass=bar:flex\nvalue=4\n", of: link.sent[2])
+        await link.frame("frame=\nclass=gap-inner\n\nnumber=n\nclass=menubar:flex\nvalue=4\n", of: link.sent[2])
         await link.end(link.sent[2])
 
         XCTAssertEqual(told, 1)
@@ -447,7 +447,7 @@ final class SpotRunStateTests: XCTestCase {
         async let answer = sheet.form(action, item: nil)
         try await wait("the form call") { link.sent.count == 2 }
 
-        await link.frame("frame=\ntype=form\ntitle=New\n\nfield=a\ntitle=A\n", of: link.sent[1])
+        await link.frame("form=\ntitle=New\n\nfield=a\ntitle=A\n", of: link.sent[1])
         await link.frame("toast=Ready\n", of: link.sent[1])
         await link.end(link.sent[1])
 
@@ -477,7 +477,7 @@ final class SpotRunStateTests: XCTestCase {
         await link.end(link.sent[1], .failed(SpotError.failed(2, "No")))
 
         XCTAssertEqual(records.map(\.arguments), [["show"], ["press"]])
-        XCTAssertTrue(records.last?.input?.contains("input.item=a\n") == true, records.last?.input ?? "")
+        XCTAssertTrue(records.last?.input?.contains("input.openspot.item=a\n") == true, records.last?.input ?? "")
         XCTAssertEqual(records.last?.frames, ["toast=Done\n"])
         XCTAssertEqual(records.last?.end, .exited(2))
         XCTAssertEqual(runs.usage.counts["script"]?.runs, 2)

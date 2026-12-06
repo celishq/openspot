@@ -66,16 +66,6 @@ final class CoreSpotsTests: XCTestCase {
         }
     }
 
-    func testTheDefaultPanelOpensWithStartHereThenNewSpotStoreAndSpotsWide() throws {
-        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8)).arrangement
-
-        XCTAssertEqual(defaults.choices.prefix(4).map(\.id), ["start", "openspot/new", "openspot/store", "openspot/spots"])
-        XCTAssertEqual(defaults.size(of: "openspot/store"), .wide)
-        XCTAssertEqual(defaults.size(of: "openspot/new"), .wide)
-        XCTAssertEqual(defaults.isOnPanel(of: "openspot/spots"), true)
-    }
-
     func testEmojisAreFoundByTheirNameAndTheirItemsStartOutOfTheSearch() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8)).arrangement
@@ -97,7 +87,7 @@ final class CoreSpotsTests: XCTestCase {
     }
 
     func testAFaultInACoreSpotIsRefused() throws {
-        try write("bad.sh", in: core, toml: "read = 'never'")
+        try write("bad.sh", in: core, toml: "stay = 'yes'")
 
         XCTAssertEqual(try SpotsFolder(url: folder, core: core).scan().refused.map(\.file), ["bad"])
     }

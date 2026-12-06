@@ -41,6 +41,72 @@ public enum MacAccess: String, CaseIterable, Sendable {
         self == .screen
     }
 
+    public var opensSettings: Bool {
+        self == .accessibility || self == .screen || self == .helper
+    }
+
+    public var symbol: String {
+        switch self {
+        case .accessibility: "accessibility"
+        case .automation: "gearshape.2.fill"
+        case .screen: "record.circle"
+        case .calendars: "calendar"
+        case .reminders: "list.bullet"
+        case .camera: "camera.fill"
+        case .microphone: "mic.fill"
+        case .input: "keyboard.fill"
+        case .helper: "cup.and.saucer.fill"
+        }
+    }
+
+    public var tint: UInt32 {
+        switch self {
+        case .accessibility: 0x1A7DF5
+        case .automation: 0x8F8F94
+        case .screen: 0xA64FF0
+        case .calendars: 0xFF3B30
+        case .reminders: 0xFF9400
+        case .camera: 0x30A36B
+        case .microphone: 0xFF2E54
+        case .input: 0x636366
+        case .helper: 0xF5B500
+        }
+    }
+
+    var switchLine: String? {
+        opensSettings ? "Turn on Openspot in System Settings › \(place)." : nil
+    }
+
+    private var wish: (verb: String, object: String) {
+        switch self {
+        case .accessibility: ("control", "Mac")
+        case .automation: ("control", "browser and Finder")
+        case .screen: ("record", "screen")
+        case .calendars: ("access", "calendars")
+        case .reminders: ("access", "reminders")
+        case .camera: ("use", "camera")
+        case .microphone: ("use", "microphone")
+        case .input: ("monitor", "keyboard and mouse")
+        case .helper: ("keep", "Mac awake")
+        }
+    }
+
+    public static func wish(_ accesses: [MacAccess]) -> String {
+        var groups: [(verb: String, objects: [String])] = []
+        for access in accesses {
+            let (verb, object) = access.wish
+            if let index = groups.firstIndex(where: { $0.verb == verb }) { groups[index].objects.append(object) } else { groups.append((verb, [object])) }
+        }
+        let phrases = groups.map { "\($0.verb) your \(joined($0.objects))" }
+        guard phrases.count > 1, groups.count > 2 || groups.contains(where: { $0.objects.count > 1 }) else { return joined(phrases) }
+        return phrases.dropLast().joined(separator: ", ") + ", and " + phrases[phrases.count - 1]
+    }
+
+    private static func joined(_ words: [String]) -> String {
+        guard words.count > 1 else { return words.first ?? "" }
+        return words.dropLast().joined(separator: ", ") + " and " + words[words.count - 1]
+    }
+
     private var anchor: String {
         switch self {
         case .screen: "ScreenCapture"
@@ -50,24 +116,23 @@ public enum MacAccess: String, CaseIterable, Sendable {
     }
 
     public static let about = [
-        SettingsFact("Asked once, when you add or update a spot", "plus.app"),
-        SettingsFact("Each spot gets only what it declares", "checklist"),
-        SettingsFact("A use it didn’t declare is refused", "hand.raised"),
-        SettingsFact("Turn a spot off to stop it", "power"),
-        SettingsFact("Turn an access off in System Settings to stop every spot", "gearshape")
+        SettingsFact("Asked once", "plus.app", detail: "You’re asked when you add or update a spot."),
+        SettingsFact("Only what it lists", "checklist", detail: "A spot gets only the permissions it lists. Anything else is refused."),
+        SettingsFact("Through Openspot", "lock.shield", detail: "macOS gives permission to Openspot, which passes it only to the spots that need it."),
+        SettingsFact("Yours to turn off", "hand.raised", detail: "Turn off a spot to stop it, or turn off a permission in System Settings to stop every spot.")
     ]
 
     public var purpose: String {
         switch self {
-        case .accessibility: "Reads what you select, and types and moves windows in the front app."
-        case .automation: "Reads the front tab of a browser and what Finder has selected."
-        case .screen: "Takes a picture or a recording of the screen."
-        case .calendars: "Reads your events, and adds the ones you ask for."
-        case .reminders: "Reads your reminders, and adds and ticks the ones you ask for."
-        case .camera: "Films you beside a screen recording that asks for it."
-        case .microphone: "Records your voice with a screen recording that asks for it."
-        case .input: "Records each key and click with a screen recording that asks for it."
-        case .helper: "Keeps the Mac awake with its lid closed."
+        case .accessibility: "Reads selected text, types for you and moves windows."
+        case .automation: "Reads the current browser tab and the files selected in Finder."
+        case .screen: "Takes screenshots and screen recordings."
+        case .calendars: "Shows your events and adds new ones when you ask."
+        case .reminders: "Shows your reminders, adds new ones and checks them off."
+        case .camera: "Adds your camera to a screen recording."
+        case .microphone: "Adds your voice to a screen recording."
+        case .input: "Shows your keystrokes and clicks in a screen recording."
+        case .helper: "Keeps your Mac awake with the lid closed."
         }
     }
 

@@ -14,17 +14,21 @@ struct ToastSurface: View {
         ZStack(alignment: .topLeading) {
             SpotCardShadow(shape: shape)
             Color.clear.spotGlass(in: shape)
-            ToastView(toast: front)
+            ToastView(toast: front, toasts: toasts)
                 .id(front.id)
                 .frame(width: front.size.width, alignment: .topLeading)
                 .offset(x: rect.minX)
         }
         .frame(width: room, alignment: .topLeading)
         .frame(maxHeight: .infinity, alignment: .top)
-        .opacity(isShown ? 1 : MotionTokens.hiddenOpacity)
-        .animation(SpotMotion.fade(isShown: isShown), value: isShown)
         .contentShape(shape)
         .onTapGesture { toasts.press(front.id) }
+        .overlay(alignment: .topLeading) {
+            ToastClose(toasts: toasts, id: front.id, edge: SurfaceEdge(toast: size))
+                .offset(x: rect.minX)
+        }
+        .spotShown(isShown)
+        .animation(SpotMotion.fade(isShown: isShown), value: isShown)
         .allowsHitTesting(isShown)
     }
 }

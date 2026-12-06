@@ -4,7 +4,7 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
     static let parentKey = "parent"
     static let classKey = "class"
     static let multiline = "multiline"
-    static let commonKeys: Set<String> = [parentKey, classKey, "title", "detail", "tone", "icon"]
+    static let commonKeys: Set<String> = [parentKey, classKey, "title", "detail", "icon"]
 
     public let id: String
     public let kind: BlockKind
@@ -18,7 +18,6 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
     public let source: String?
     public let values: [String: [String]]
     public let isSearch: Bool
-    private let lines: Int
 
     public var style: Style {
         kept.style
@@ -36,15 +35,24 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
         part?.tone
     }
 
+    public var isMark: Bool {
+        guard kind == .picture, let icon else { return false }
+        return icon.image == nil && icon.file == nil
+    }
+
     private var isBareRound: Bool {
         guard case .round = part?.press else { return false }
         return style.fill == .transparent
     }
 
+    private var lines: Int {
+        kind == .hotkey ? 2 : 1
+    }
+
     public var naturalSize: CGSize {
         if isBareRound { return CGSize(width: SpotTokens.slotButton, height: SpotTokens.slotButton) }
         return switch kind {
-        case .icon: CGSize(width: SpotTokens.listIconSize, height: SpotTokens.listIconSize)
+        case .picture where isMark: CGSize(width: SpotTokens.listIconSize, height: SpotTokens.listIconSize)
         case .picture: CGSize(width: SpotTokens.cell, height: SpotTokens.cell)
         default: CGSize(width: SpotTokens.cell, height: source == nil ? SpotTokens.listRow * CGFloat(lines) + SpotTokens.partGap * CGFloat(lines - 1) : SpotTokens.cell)
         }
@@ -59,17 +67,16 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
         self.part = part
         var style = written
         if style.grows == nil {
-            let isMultiline = kind == .field && block.value("type") == Self.multiline
+            let isMultiline = kind == .field && block.value(BlockKind.variantKey) == Self.multiline && style.height == nil && !style.isAbsolute
             let isFree = partKind?.source != nil && style.height == nil && !style.isSquare
-            style.grows = block.flag("grow") ?? (kind == .items || isMultiline || isFree ? true : nil)
+            style.grows = kind == .items || isMultiline || isFree ? true : nil
         }
         kept = styles.kept(style, classes: classes, grows: style.grows)
         self.children = children
         value = block.value("value")
-        icon = kind == .icon ? Icon(text: value) : part?.icon
+        icon = kind == .picture ? Icon(text: value) : part?.icon
         source = partKind?.source
-        lines = partKind == .hotkey ? 2 : 1
-        isSearch = kind == .field && block.value("type") == Frame.searchType
+        isSearch = kind == .field && block.value(BlockKind.variantKey) == Frame.searchType
         values = source == nil ? [:] : Dictionary(grouping: block.fields, by: \.key).mapValues { $0.map(\.value) }
     }
 }

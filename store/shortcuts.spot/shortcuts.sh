@@ -7,7 +7,7 @@ app=/System/Applications/Shortcuts.app
 # Prints an item for each shortcut in a folder, or with "none" for each shortcut in no folder.
 rows() {
   place=''
-  [ "$1" = none ] || place="place=$1"
+  [ "$1" = none ] || place="data.place=$1"
   shortcuts list --folder-name "$1" | LC_ALL=C tr -d '\t' | place=$place app=$app awk 'NF { printf "%s\t%s\t\t%s\t%s\n", $0, $0, ENVIRON["app"], ENVIRON["place"] }' | openspot_items
 }
 
@@ -55,7 +55,7 @@ run() {
     exit 1
   fi
   if [ ! -s "$out" ]; then
-    openspot toast "Ran $name."
+    openspot notify "Ran $name."
     return
   fi
   case $(file -b --mime-type "$out") in
@@ -70,16 +70,16 @@ run() {
       openspot clipboard copy "$file" || exit 1
       ;;
   esac
-  openspot toast "Copied the result of $name."
+  openspot notify "Copied the result of $name."
 }
 
 case "$1" in
   show)
-    [ "$(value event)" = panel.open ] && rm -f "$input"
+    [ "$(value openspot.event)" = openspot.panel.open ] && rm -f "$input"
     head_of_list
     if [ -s "$kept" ]; then
       cat "$kept"
-      [ "$(value event)" = panel.open ] && exit 0
+      [ "$(value openspot.event)" = openspot.panel.open ] && exit 0
       echo ---
       fresh=$(all_rows) || exit 0
       [ "$fresh" = "$(cat "$kept")" ] && exit 0
@@ -91,7 +91,7 @@ case "$1" in
     printf '%s\n' "$fresh" >"$kept.$$" && mv "$kept.$$" "$kept"
     ;;
   press)
-    name=$(value item)
+    name=$(value openspot.item)
     set --
     if [ -s "$input" ]; then
       taken=$(mktemp)
@@ -103,13 +103,13 @@ case "$1" in
   clipboard)
     text="$(mktemp -d)/clipboard.txt"
     openspot clipboard read >"$text"
-    run "$(value item)" "$text"
+    run "$(value openspot.item)" "$text"
     ;;
   edit)
-    shortcuts view "$(value item)"
+    shortcuts view "$(value openspot.item)"
     ;;
-  drop)
-    { value file; echo; } >"$input.$$" && mv "$input.$$" "$input"
+  hand)
+    { value files; echo; } >"$input.$$" && mv "$input.$$" "$input"
     ;;
   cancel)
     rm -f "$input"

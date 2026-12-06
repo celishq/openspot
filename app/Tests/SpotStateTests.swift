@@ -16,10 +16,10 @@ final class SpotStateTests: XCTestCase {
     }
 
     func testActiveInTheHeadSaysWhetherTheCardIsOnAndWinsOverTheMainSwitch() throws {
-        XCTAssertEqual(try state("frame=\ndetail=25m left\nactive=true\n\ntext=off\ntitle=Turn off").on, true)
+        XCTAssertEqual(try state("frame=\ndetail=25m left\nactive=true\n\ntext=off\nvalue=Turn off").on, true)
         XCTAssertEqual(try state("frame=\ndetail=Off\nactive=false").on, false)
-        XCTAssertEqual(try state("frame=\nactive=false\n\nswitch=power\nclass=card:flex\nvalue=true").on, false)
-        XCTAssertEqual(try state("frame=\ndetail=Off\n\nswitch=power\nclass=card:flex\nvalue=true").on, true)
+        XCTAssertEqual(try state("frame=\nactive=false\n\nfield=power\ntype=bool\nclass=card:flex\nvalue=true").on, false)
+        XCTAssertEqual(try state("frame=\ndetail=Off\n\nfield=power\ntype=bool\nclass=card:flex\nvalue=true").on, true)
         XCTAssertEqual(try state("detail=Off").on, nil)
     }
 
@@ -32,7 +32,7 @@ final class SpotStateTests: XCTestCase {
 
     func testAChangedStateStaysOffThePanel() throws {
         let hidden = SpotState(title: "Name", level: 1, isOnPanel: false)
-        let block = Frame(text: "switch=power\nclass=card:flex\nvalue=true")
+        let block = Frame(text: "field=power\ntype=bool\nclass=card:flex\nvalue=true")
 
         XCTAssertFalse(hidden.taking(block).isOnPanel)
         XCTAssertFalse(hidden.showing(title: "Work", detail: nil).isOnPanel)
@@ -40,21 +40,21 @@ final class SpotStateTests: XCTestCase {
     }
 
     func testReadsAToggleStateUnderTheWordsOfTheHeader() throws {
-        let state = try state("switch=wifi\nclass=card:flex\ntitle=Wi-Fi\ndetail=VIRGIN-telco_5668\nvalue=true")
+        let state = try state("field=wifi\ntype=bool\nclass=card:flex\ntitle=Wi-Fi\ndetail=VIRGIN-telco_5668\nvalue=true")
         XCTAssertEqual(state.title, "Name")
         XCTAssertEqual(state.subtitle, "From header")
         XCTAssertEqual(state.on, true)
     }
 
     func testReadsASliderState() throws {
-        let state = try state("field=display\ntype=slider\ntitle=Display\nvalue=70\nmin=0\nmax=100")
+        let state = try state("field=display\ntype=number\nvariant=slider\ntitle=Display\nvalue=70\nmin=0\nmax=100")
         XCTAssertEqual(state.level, 70)
         XCTAssertEqual(state.min, 0)
         XCTAssertEqual(state.max, 100)
     }
 
     func testAStateTakesFromTheHeaderWhatItLeavesOut() throws {
-        let state = try state("switch=power\nclass=card:flex\nvalue=true")
+        let state = try state("field=power\ntype=bool\nclass=card:flex\nvalue=true")
         XCTAssertEqual(state.title, "Name")
         XCTAssertEqual(state.subtitle, "From header")
     }

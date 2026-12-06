@@ -11,8 +11,8 @@ final class ThingHeadTests: XCTestCase {
         let link = ThingHead(Thing(url: "https://developer.apple.com/documentation/swiftui", title: "SwiftUI"))
         let files = ThingHead(Thing(files: FileKinds(["/a/docs/one.md", "/a/docs/two.md"])))
 
-        XCTAssertEqual([node("words", of: link)?.title, node("caption", of: link)?.title], ["SwiftUI", "developer.apple.com"])
-        XCTAssertEqual([node("words", of: files)?.title, node("caption", of: files)?.title], ["2 files", "docs"])
+        XCTAssertEqual([node("words", of: link)?.value, node("caption", of: link)?.value], ["SwiftUI", "developer.apple.com"])
+        XCTAssertEqual([node("words", of: files)?.value, node("caption", of: files)?.value], ["2 files", "docs"])
     }
 
     func testAFileShowsItselfAsAPictureAndAudioAWaveform() {
@@ -31,7 +31,7 @@ final class ThingHeadTests: XCTestCase {
 
         XCTAssertEqual(shot.band?.picture, "/a/shot.PNG")
         XCTAssertNil(node("picture", of: shot))
-        XCTAssertEqual(node("words", of: shot)?.title, "shot.PNG")
+        XCTAssertEqual(node("words", of: shot)?.value, "shot.PNG")
         XCTAssertEqual(shot.room, notes.room + (shot.band?.height ?? 0) + SpotTokens.menuPadding)
         XCTAssertNil(notes.band)
     }
@@ -68,7 +68,7 @@ final class ThingHeadTests: XCTestCase {
     }
 
     func testAClassWithTheDetailsPrefixAppliesInTheDetailsAndOneForStripCardsDoesNot() throws {
-        let blocks = TextBlock.blocks(in: "frame=\nclass=flex-col\n\ntext=a\ntitle=A\nclass=details:hidden\n\ntext=b\ntitle=B\nclass=strip:hidden\n")
+        let blocks = TextBlock.blocks(in: "frame=\nclass=flex-col\n\ntext=a\nvalue=A\nclass=attachments:hidden\n\ntext=b\nvalue=B\nclass=strip:hidden\n")
         let details = ThingHead(Thing(.url("https://example.com"), details: blocks))
 
         XCTAssertEqual(details.tree.node("a")?.style.resolved(for: ThingHead.variants).isHidden, true)

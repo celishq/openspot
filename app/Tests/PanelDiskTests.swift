@@ -58,8 +58,8 @@ final class PanelDiskTests: PanelCase {
     }
 
     func testADragReadsItsFilesOnceAwayFromTheMainThreadAndEachTickReadsNone() async throws {
-        try script("shelf", toml: "title = 'Shelf'\n[on]\ndrop = ['mov']", "true")
-        try script("notes", toml: "title = 'Notes'\n[on]\ndrop = ['txt']", "true")
+        try script("shelf", toml: "title = 'Shelf'\n[actions.drop]\ntakes = ['mov']\ninputs.file = { type = '[file]', required = true }", "true")
+        try script("notes", toml: "title = 'Notes'\n[actions.drop]\ntakes = ['txt']\ninputs.file = { type = '[file]', required = true }", "true")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -88,7 +88,7 @@ final class PanelDiskTests: PanelCase {
     }
 
     func testACheckOfADropThatNoDragBroughtReadsNothingAndTellsNoReader() async throws {
-        try script("shelf", toml: "title = 'Shelf'\n[on]\ndrop = ['mov']", "true")
+        try script("shelf", toml: "title = 'Shelf'\n[actions.drop]\ntakes = ['mov']\ninputs.file = { type = '[file]', required = true }", "true")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -108,7 +108,7 @@ final class PanelDiskTests: PanelCase {
         await model.reload()
         model.isShown = true
         let file = folder.appendingPathComponent("Tea.spot")
-        try SpotPackage(files: [.init(path: "tea.spot/tea.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).proven().zip(to: file)
+        try SpotPackage(naming: [.init(path: "tea.spot/tea.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).proven().zip(to: file)
         host.pastedPaths = [file.path]
 
         XCTAssertTrue(model.pasteSpot())
@@ -229,10 +229,10 @@ final class PanelDiskTests: PanelCase {
 
         XCTAssertTrue(model.act(.delete, on: "gone"))
 
-        XCTAssertEqual(discards.count, 0)
-        try await wait("the toast") { self.host.confirms.contains { $0.hasPrefix("Moved Gone to the Trash") } }
         XCTAssertNil(model.card(id: "gone"))
-        XCTAssertGreaterThan(discards.count, 0)
+        model.toasts.dismiss(try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .undo }).id)
+        XCTAssertEqual(discards.count, 0)
+        try await wait("the discard") { self.discards.count > 0 }
         XCTAssertEqual(discards.countOnMain, 0)
     }
 }

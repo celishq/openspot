@@ -1,7 +1,7 @@
 import Foundation
 
 public enum SpotUse: String, CaseIterable, Codable, Sendable {
-    case app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, files, timer, attachment, read, browser, timeline
+    case app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline
     case account, agent
 
     static let appOnly: Set<SpotUse> = [.account, .agent]
@@ -40,11 +40,10 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         case .power: "Power"
         case .timer: "Timers"
         case .attachment: "Panel Field"
-        case .read: "What You’re Working On"
+        case .context: "What You’re Working On"
         case .browser: "Browser"
         case .timeline: "Timeline"
         case .network: "Network"
-        case .files: "Files"
         case .account: "Account Key"
         case .agent: "Your Agent"
         }
@@ -63,12 +62,11 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         case .reminders: "Read, add and tick reminders."
         case .power: "Keep the Mac awake with its lid closed."
         case .timer: "Add, list and remove its timers."
-        case .attachment: "Put a value in the panel’s field when the panel opens or Tab picks its chip."
-        case .read: "Read what people work on: the front tab, the files selected in Finder and the selected text."
+        case .attachment: "Put a value in the panel’s field when the panel opens or Tab picks its attachment."
+        case .context: "Read what people work on: the front tab, the files selected in Finder and the selected text."
         case .browser: "Open a page in a browser, and close the front tab of a browser."
         case .timeline: "Add to its own timeline and read it back, and run on its events also while the panel is closed. Only you can pause the timeline or change how long it keeps."
         case .network: "Reach the network, such as with env.fetch."
-        case .files: "Write outside its data folder. No command needs it."
         case .account: "Sign what you publish with the account key."
         case .agent: "Run the agent you pick outside the sandbox, with its own account, the network and your files, and open it in a terminal."
         }

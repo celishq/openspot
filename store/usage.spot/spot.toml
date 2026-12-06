@@ -2,12 +2,16 @@ main = "usage.sh"
 title = "Usage"
 keywords = ["Running spots", "statistics"]
 icon = "gauge.with.dots.needle.33percent"
-detail = "Use and cost of each spot"
+detail = "See what each spot costs"
 size = "small"
 views = ["chart.swift"]
-pages = ["spot:*"]
-uses = ["spots", "clipboard"]
-places = ["panel", "window"]
+places = ["card"]
+
+[uses]
+spots = "Reads the use and the cost of each spot."
+clipboard = "Copies a report."
 
 [on]
-"sheet.open" = true
+"openspot.sheet.open" = true
+
+[actions.chart]

@@ -16,7 +16,6 @@ public final class ScriptProcess: @unchecked Sendable {
     private static let forcePause: TimeInterval = 0.1
 
     private var url: URL
-    private let build: (@Sendable () async throws -> URL)?
     private let name: String?
     private let arguments: [String]
     private let mode: Mode
@@ -38,7 +37,6 @@ public final class ScriptProcess: @unchecked Sendable {
     private var continuation: AsyncThrowingStream<String, Error>.Continuation?
     private var hasFrame = false
     private var stopped = false
-    private var building: Bool
     private var ended = false
     private var lateKill: Int?
     private var limitEnd: Date?
@@ -57,12 +55,12 @@ public final class ScriptProcess: @unchecked Sendable {
     private var reader = SheetFrames()
     var fix: @Sendable () -> URL? = { nil }
     var channel: RunChannel?
+    var link: String?
+    var limitsWhole = false
 
-    public init(url: URL, name: String? = nil, arguments: [String] = [], mode: Mode = .once(input: nil), limit: TimeInterval? = nil, stopPause: TimeInterval = 2, dataName: String? = nil, variables: [String: String] = [:], withheld: Set<String> = [], errorLimit: Int? = 64 * 1024, sandbox: Sandbox? = nil, base: [String: String]? = nil, folder: URL? = nil, clock: RunClock = RunClock(), build: (@Sendable () async throws -> URL)? = nil) {
+    public init(url: URL, name: String? = nil, arguments: [String] = [], mode: Mode = .once(input: nil), limit: TimeInterval? = nil, stopPause: TimeInterval = 2, dataName: String? = nil, variables: [String: String] = [:], withheld: Set<String> = [], errorLimit: Int? = 64 * 1024, sandbox: Sandbox? = nil, base: [String: String]? = nil, folder: URL? = nil, clock: RunClock = RunClock()) {
         self.name = name
         self.clock = clock
-        self.build = build
-        building = build != nil
         self.base = base
         self.folder = folder
         self.sandbox = sandbox
@@ -78,6 +76,7 @@ public final class ScriptProcess: @unchecked Sendable {
     }
 
     static let locale = "en_US.UTF-8"
+    static let linkVariable = "OPENSPOT_LINK"
 
     public static func environment(base: [String: String], app: String, dataName: String? = nil) -> [String: String] {
         let contents = URL(fileURLWithPath: app).deletingLastPathComponent().deletingLastPathComponent()
@@ -120,24 +119,7 @@ public final class ScriptProcess: @unchecked Sendable {
         continuation.onTermination = { [self] reason in
             if case .cancelled = reason, case .once = mode { stop() }
         }
-        guard let build else {
-            DispatchQueue.global(qos: .userInitiated).async { [self] in launch() }
-            return stream
-        }
-        Task.detached(priority: .userInitiated) { [self] in
-            do {
-                let program = try await build()
-                lock.withLock {
-                    url = program
-                    building = false
-                }
-                DispatchQueue.global(qos: .userInitiated).async { [self] in launch() }
-            } catch {
-                lock.withLock { building = false }
-                abandon()
-                finish(throwing: error)
-            }
-        }
+        DispatchQueue.global(qos: .userInitiated).async { [self] in launch() }
         return stream
     }
 
@@ -148,7 +130,8 @@ public final class ScriptProcess: @unchecked Sendable {
             text = given
             hasInput = given != nil
         }
-        let environment = Self.environment(base: base ?? ProcessInfo.processInfo.environment, app: Bundle.main.executablePath ?? "", dataName: dataName).merging(variables) { _, new in new }.merging(mode.variables) { _, new in new }.filter { !withheld.contains($0.key) }
+        var environment = Self.environment(base: base ?? ProcessInfo.processInfo.environment, app: Bundle.main.executablePath ?? "", dataName: dataName).merging(variables) { _, new in new }.merging(mode.variables) { _, new in new }.filter { !withheld.contains($0.key) }
+        environment[Self.linkVariable] = link
         let fence = sandbox?.words(in: environment) ?? []
         let errors = errorOutput
         signal(SIGPIPE, SIG_IGN)
@@ -186,7 +169,7 @@ public final class ScriptProcess: @unchecked Sendable {
         let (turn, end) = lock.withLock { (limitTurn, limitEnd) }
         guard let end else { return }
         clock.after(end.timeIntervalSince(clock.now())) { [weak self] in
-            guard let self, lock.withLock({ !hasFrame && limitHolds == 0 && limitTurn == turn }) else { return }
+            guard let self, lock.withLock({ (limitsWhole || !hasFrame) && limitHolds == 0 && limitTurn == turn }) else { return }
             stop(because: SpotError.timedOut)
         }
     }
@@ -246,10 +229,6 @@ public final class ScriptProcess: @unchecked Sendable {
 
     public var isStopped: Bool {
         lock.withLock { stopped }
-    }
-
-    func isBuilding(_ name: String) -> Bool {
-        self.name == name && lock.withLock { building }
     }
 
     public var isRunning: Bool {

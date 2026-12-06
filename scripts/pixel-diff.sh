@@ -6,7 +6,7 @@ usage="Usage: sh scripts/pixel-diff.sh shoot <name> | compare <name> <name>"
 
 spot() {
   mkdir -p "$work/state/spots/$1.spot"
-  printf 'title = "%s"\nicon = "%s"\n' "$2" "$3" > "$work/state/spots/$1.spot/spot.toml"
+  printf 'main = "%s.sh"\ntitle = "%s"\nicon = "%s"\n' "$1" "$2" "$3" > "$work/state/spots/$1.spot/spot.toml"
   [ -z "$4" ] || printf 'on = ["%s"]\n' "$4" >> "$work/state/spots/$1.spot/spot.toml"
   cat > "$work/state/spots/$1.spot/$1.sh"
   chmod +x "$work/state/spots/$1.spot/$1.sh"
@@ -18,36 +18,36 @@ fixtures() {
   cp -R core/openspot.spot "$work/state/core/"
   spot rows Rows list.bullet "" <<'SPOT'
 #!/bin/sh
-printf "item=a\ntitle=Alpha\ndetail=The first row\nicon=star\n\nitem=b\ntitle=Beta\ndetail=The second row\nicon=heart\nvalue=true\n\nitem=c\ntitle=Gamma\nicon=bolt\ntone=good\nshortcut=⌃⌥K\n\nitem=d\ntitle=Delta\nicon=leaf\n"
+printf "item=a\ntitle=Alpha\ndetail=The first row\nicon=star\n\nitem=b\ntitle=Beta\ndetail=The second row\nicon=heart\nchecked=true\n\nitem=c\ntitle=Gamma\nicon=bolt\ncolor=good\nshortcut=⌃⌥K\n\nitem=d\ntitle=Delta\nicon=leaf\n"
 SPOT
   spot parts Parts square.grid.2x2 "" <<'SPOT'
 #!/bin/sh
-printf "%s\n" "frame=" "class=gap-part" "" "box=top" "class=grid grid-cols-2 gap-part" "" \
-  "number=n" "parent=top" "title=Cups today" "value=3" "" "number=g" "parent=top" "title=Load" "value=42" "max=100" "type=bar" "unit=%" "" \
-  "number=t" "title=Disk" "detail=Half full" "value=50" "max=100" "type=bar" "unit=%" "tone=warn" "" \
-  "switch=s" "class=large:hidden" "title=Focus" "detail=Until 18:00" "value=true" "" "field=f" "class=large:hidden" "type=slider" "title=Volume" "value=40" "" \
-  "box=line" "class=h-px bg-tile large:hidden" "" "box=bottom" "class=grid grid-cols-2 gap-part large:hidden" "" \
-  "button=b" "parent=bottom" "title=Go" "look=strong" "" "choice=c" "parent=bottom" "title=Mode" "value=x" "" "option=x" "title=One" "" "option=y" "title=Two"
+printf "%s\n" "frame=" "class=gap-inner" "" "box=top" "class=grid grid-cols-2 gap-inner" "" \
+  "number=n" "parent=top" "title=Cups today" "value=3" "" "number=g" "parent=top" "title=Load" "value=42" "max=100" "variant=bar" "unit=%" "" \
+  "number=t" "title=Disk" "detail=Half full" "value=50" "max=100" "variant=bar" "unit=%" "color=warn" "" \
+  "field=s" "type=bool" "class=large:hidden" "title=Focus" "value=true" "" "field=f" "class=large:hidden" "type=number" "variant=slider" "title=Volume" "value=40" "" \
+  "box=line" "class=h-px bg-tile large:hidden" "" "box=bottom" "class=grid grid-cols-2 gap-inner large:hidden" "" \
+  "button=b" "parent=bottom" "title=Go" "class=bg-accent" "" "field=c" "type=choice" "parent=bottom" "title=Mode" "value=x" "" "option=x" "parent=c" "title=One" "" "option=y" "parent=c" "title=Two"
 SPOT
   spot asks Asks plus.circle "" <<'SPOT'
 #!/bin/sh
 if [ "$1" = add ]; then
-  printf "%s\n" "frame=" "type=form" "title=Add a thing" "" "field=name" "title=Name" "placeholder=A name" "" "field=note" "title=Note" "type=multiline" "" "switch=on" "title=Keep it" "value=true"
+  printf "%s\n" "form=add" "title=Add a thing" "" "field=name" "title=Name" "placeholder=A name" "" "field=note" "title=Note" "variant=multiline" "" "field=on" "type=bool" "title=Keep it" "value=true"
   exit 0
 fi
 printf "button=add\ntitle=Add\nform=true\nscope=spot\n\nitem=a\ntitle=One\n\nitem=b\ntitle=Two\n"
 SPOT
-  spot cups Coffee cup.and.saucer.fill panel.open <<'SPOT'
+  spot cups Coffee cup.and.saucer.fill openspot.panel.open <<'SPOT'
 #!/bin/sh
 printf "number=cups\ntitle=Cups today\nvalue=3\n"
 SPOT
-  spot focus Focus moon.fill panel.open <<'SPOT'
+  spot focus Focus moon.fill openspot.panel.open <<'SPOT'
 #!/bin/sh
-printf "frame=\ndetail=Until 18:00\nactive=true\n\nswitch=focus\ntitle=Focus\ndetail=Until 18:00\nvalue=true\nclass=hidden strip:flex large:flex\n"
+printf "frame=\ndetail=Until 18:00\nactive=true\n\nfield=focus\ntype=bool\ntitle=Focus\nvalue=true\nclass=hidden strip:flex large:flex\n"
 SPOT
-  spot load Load cpu panel.open <<'SPOT'
+  spot load Load cpu openspot.panel.open <<'SPOT'
 #!/bin/sh
-printf "frame=\nclass=wide:flex-row wide:gap-part large:grid large:grid-cols-2 large:gap-part\n\nnumber=load\nclass=small:hidden large:col-span-2\ntitle=Load\nvalue=60\nmax=100\ntype=bar\nunit=%%\n\nnumber=ring\ntitle=Disk\nvalue=60\nmax=100\ntype=bar\nunit=%%\n\nnumber=cups\nclass=small:hidden wide:hidden\ntitle=Cups\nvalue=3\nunit=cups\ndisplay=3 cups\n"
+printf "frame=\nclass=wide:flex-row wide:gap-inner large:grid large:grid-cols-2 large:gap-inner\n\nnumber=load\nclass=small:hidden large:col-span-2\ntitle=Load\nvalue=60\nmax=100\nvariant=bar\nunit=%%\n\nnumber=ring\ntitle=Disk\nvalue=60\nmax=100\nvariant=bar\nunit=%%\n\nnumber=cups\nclass=small:hidden wide:hidden\ntitle=Cups\nvalue=3\nunit=cups\ndisplay=3 cups\n"
 SPOT
   {
     for id in rows asks cups focus; do printf '[[spots]]\nid = "%s"\nsize = "small"\npanel = true\n\n' "$id"; done

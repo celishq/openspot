@@ -3,28 +3,34 @@ import Foundation
 extension Manifest {
     public struct Action: Equatable, Sendable {
         static let table = "actions"
-        static let keys: Set<String> = ["title", "icon", "confirm"]
+        static let keys: Set<String> = ["title", "detail", "icon", "confirm"]
         static let appKeys: Set<String> = ["offers", "shortcut", "close", "when"]
         static let attachments = "attachments"
         static let takesKey = "takes"
         static let inputs = "inputs"
         static let outputs = "outputs"
         static let usesKey = "uses"
+        static let dryRunKey = "dry-run"
 
         public let id: String
         public let title: String?
+        public let detail: String?
         public let icon: String?
         public let confirm: String?
+        public let dryRun: Bool
         public let inputs: [Parameter]
         public let outputs: [Parameter]
-        public let offers: [String]
+        public private(set) var offers: [String]
         public let uses: [String]
+        let descriptions: [String: String]
         let takes: [Thing.ContentType]?
-        let shortcut: String?
+        public let files: DropKinds?
+        private(set) var shortcut: String?
         let close: Bool?
-        let when: String?
+        private(set) var when: String?
         let section: String
-        let appKey: String?
+        private(set) var appKeys: [String]
+        var skipped: [String] = []
 
         init(id: String, section: String, table: ConfigDocument.Table) throws {
             let fault = { (reason: String) in SpotError.fault("\(Manifest.fileName): \(section) \(reason)") }
@@ -35,7 +41,11 @@ extension Manifest {
             var appValues: [String: [String]] = [:]
             var appOrder: [String] = []
             var takes: [Thing.ContentType]?
+            var takenWords: [String]?
             var uses: [String] = []
+            var descriptions: [String: String] = [:]
+            var skipped: [String] = []
+            var dryRun = false
             for key in table.keys {
                 let path = Manifest.path(key)
                 if path.count == 2, path[0] == Self.inputs || path[0] == Self.outputs, Setting.isKey(path[1]) {
@@ -48,15 +58,25 @@ extension Manifest {
                     default: throw fault("takes a list of types in takes, such as takes = [\"image\"].")
                     }
                     let types = words.compactMap(Thing.ContentType.init(rawValue:))
-                    guard types.count == words.count, !types.isEmpty else {
-                        throw fault("has a type in takes that Openspot doesn't know. Use \(Thing.ContentType.allCases.map(\.rawValue).joined(separator: ", ")).")
+                    let endings = words.filter { Thing.ContentType(rawValue: $0) == nil }
+                    guard !words.isEmpty, endings.allSatisfy({ $0 == "*" || !$0.isEmpty && $0.allSatisfy { $0.isLetter || $0.isNumber } }) else {
+                        throw fault("has a type in takes that Openspot doesn't know. Use \(Thing.ContentType.allCases.map(\.rawValue).joined(separator: ", ")), a file ending such as png, or *.")
                     }
-                    takes = types
-                } else if key == Self.usesKey {
-                    switch table[key] {
-                    case .string(let text): uses = [text]
-                    case .strings(let texts): uses = texts
-                    default: throw fault("takes a list of uses in uses, such as uses = [\"paste\"].")
+                    takes = types + (endings.isEmpty || types.contains(.file) ? [] : [.file])
+                    takenWords = words
+                } else if key == Self.dryRunKey {
+                    guard case .boolean(let isOn)? = table[key] else { throw fault("takes true or false in dry-run.") }
+                    dryRun = isOn
+                } else if key == Self.usesKey || path.count == 2 && path[0] == Self.usesKey {
+                    let reasons: [(String, ConfigDocument.Value)] = switch table[key] {
+                    case .table(let reasons) where path.count == 1: reasons.sorted { $0.key < $1.key }
+                    case let reason? where path.count == 2: [(path[1], reason)]
+                    default: throw fault("takes a table of why it needs each use in uses, such as uses = { paste = \"Types the date into your app.\" }.")
+                    }
+                    for (use, reason) in reasons {
+                        guard case .string(let text) = reason else { throw fault("takes a text for each use in uses, such as uses = { paste = \"Types the date into your app.\" }.") }
+                        uses.append(use)
+                        if !text.isEmpty { descriptions[use] = text }
                     }
                 } else if Self.appKeys.contains(key) {
                     appOrder.append(key)
@@ -70,24 +90,44 @@ extension Manifest {
                     guard case .string(let text)? = table[key] else { throw fault("takes a text in \(key).") }
                     texts[key] = text
                 } else {
-                    throw fault("has an unknown key: \(key). Use title, icon, confirm, takes, uses, inputs.<name> or outputs.<name>.")
+                    skipped.append("\(section) \(key)")
                 }
             }
             self.id = id
             self.section = section
             title = texts["title"]
+            detail = texts["detail"]
             icon = texts["icon"]
             confirm = texts["confirm"]
+            self.dryRun = dryRun
             self.inputs = inputs
             self.outputs = outputs
             offers = appValues["offers"] ?? []
             self.uses = uses
+            self.descriptions = descriptions
             self.takes = takes
+            files = inputs.contains { $0.type.kind == .file && $0.type.isList } ? DropKinds(takenWords ?? ["*"]) : nil
             shortcut = appValues["shortcut"]?.first
             close = appValues["close"]?.first.flatMap(Bool.init)
             when = appValues["when"]?.first
             let isChipOnly = appValues["offers"] == [Self.attachments]
-            appKey = appOrder.first { key in key != "close" && !(isChipOnly && key == "offers") }
+            appKeys = appOrder.filter { key in key != "close" && !(isChipOnly && key == "offers") }
+            self.skipped = skipped + (inputs + outputs).flatMap(\.skipped)
+        }
+
+        var withoutAppKeys: Action {
+            guard !appKeys.isEmpty else { return self }
+            var action = self
+            action.skipped += appKeys.map { "\(section) \($0)" }
+            action.offers = isChipOnly ? offers : []
+            action.shortcut = nil
+            action.when = nil
+            action.appKeys = []
+            return action
+        }
+
+        var appKey: String? {
+            appKeys.first
         }
 
         public var isChipOnly: Bool {
@@ -107,12 +147,12 @@ extension Manifest.Action {
 
     func fault(in outputs: [TextBlock.Field]) -> String? {
         if let unknown = outputs.first(where: { output in !self.outputs.contains { $0.name == output.key } }) {
-            return "\(id) gave out.\(unknown.key), which its outputs do not hold"
+            return "\(id) answered \(unknown.key) in its out= block, which its outputs do not hold"
         }
         for output in self.outputs {
             let values = outputs.filter { $0.key == output.name }.map(\.value)
-            if values.isEmpty, output.isRequired { return "\(id) gave no out.\(output.name)" }
-            if !values.isEmpty, let fault = output.fault(in: values) { return "\(id) gave a wrong out.\(output.name): \(fault)" }
+            if values.isEmpty, output.isRequired { return "\(id) answered no \(output.name) in its out= block" }
+            if !values.isEmpty, let fault = output.fault(in: values) { return "\(id) answered a wrong \(output.name) in its out= block: \(fault)" }
         }
         return nil
     }

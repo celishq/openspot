@@ -51,57 +51,16 @@ final class UpdateSpotTests: BuiltInCase {
         XCTAssertTrue(spot.isBuiltIn)
     }
 
-    func testWithRunningWorkTheFirstPressWarnsAndTheSecondRestarts() async throws {
+    func testUpdateNamesItsWaitAndRestartsEvenWithRunningWork() async throws {
         await app.set(update: "0.3.0", calls: 2)
         let spot = try spot("updates")
         let effects = try recordEffects()
 
-        try await spot.perform("update", timeout: 60)
-        let warned = try await spot.state(timeout: 60)
-        let first = await app.installs
-        _ = try await spot.perform("update", timeout: 60)
-        let second = await app.installs
-
-        XCTAssertEqual(effects(), ["toast Restarting stops 2 calls. Press again to restart."])
-        XCTAssertEqual(warned, SpotState(title: "Restart", subtitle: "Stops 2 calls"))
-        XCTAssertEqual(first, 0)
-        XCTAssertEqual(second, 1)
-    }
-
-    func testOneRunningCallIsNamedInTheSingular() async throws {
-        await app.set(update: "0.3.0", calls: 1)
-        let effects = try recordEffects()
-
-        try await spot("updates").perform("update", timeout: 60)
-
-        XCTAssertEqual(effects(), ["toast Restarting stops 1 call. Press again to restart."])
-    }
-
-    func testWhenTheWorkChangesAPressWarnsAgain() async throws {
-        let spot = try spot("updates")
-        await app.set(update: "0.3.0", calls: 2)
-        _ = try await spot.perform("update", timeout: 60)
-        await app.set(update: "0.3.0", calls: 1)
-
+        XCTAssertEqual(spot.commands.first { $0.id == "update" }?.confirm, "Updating Openspot.")
         _ = try await spot.perform("update", timeout: 60)
 
+        XCTAssertEqual(effects(), [])
         let installs = await app.installs
-        XCTAssertEqual(installs, 0)
-    }
-
-    func testAWarningEndsWithItsUpdate() async throws {
-        let spot = try spot("updates")
-        await app.set(update: "0.3.0", calls: 2)
-        _ = try await spot.perform("update", timeout: 60)
-        await app.set(update: nil, calls: 2)
-        _ = try await spot.state(timeout: 60)
-        await app.set(update: "0.4.0", calls: 2)
-        let effects = try recordEffects()
-
-        try await spot.perform("update", timeout: 60)
-
-        XCTAssertEqual(effects(), ["toast Restarting stops 2 calls. Press again to restart."])
-        let installs = await app.installs
-        XCTAssertEqual(installs, 0)
+        XCTAssertEqual(installs, 1)
     }
 }

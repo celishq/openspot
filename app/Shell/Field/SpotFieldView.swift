@@ -30,10 +30,10 @@ struct SpotFieldView: View {
                 promptLayer
                     .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                     .modifier(SpotFaded())
-                    .opacity(model.isArranging ? MotionTokens.hiddenOpacity : 1)
+                    .spotShown(!model.isArranging)
                 SpotArrangeHeader(model: model)
                     .modifier(SpotFaded())
-                    .opacity(model.isArranging ? 1 : MotionTokens.hiddenOpacity)
+                    .spotShown(model.isArranging)
                     .allowsHitTesting(model.isArranging)
             }
         }
@@ -63,7 +63,7 @@ struct SpotFieldView: View {
             SpotTheme.highlight.opacity(SpotTheme.fill)
                 .clipShape(SpotSurfaceShape(rect: place, radius: fieldRadius))
                 .contentShape(SpotSurfaceShape(rect: place, radius: fieldRadius))
-                .opacity(isInSheet ? 1 : MotionTokens.hiddenOpacity)
+                .spotShown(isInSheet)
                 .mask { insideSheet }
             ZStack(alignment: .topLeading) {
                 SpotFieldPrompt.glyph
@@ -76,7 +76,7 @@ struct SpotFieldView: View {
                     .modifier(SpotAttachmentCover(model: model))
                     .offset(x: fieldTextLeft, y: top)
                     .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
-                SpotSlashMark(model: model)
+                SpotSlashMark(model: model, lines: lines)
                     .frame(width: textWidth, height: SpotTokens.cell, alignment: .leading)
                     .modifier(SpotPileFade(model: model, isOn: !isInSheet, width: textWidth, pileLeft: Self.attachmentLeft - fieldTextLeft))
                     .modifier(SpotAttachmentCover(model: model))
@@ -92,7 +92,7 @@ struct SpotFieldView: View {
             }
             .morph(progress, opacity: crossing)
             .modifier(SpotFaded())
-            .opacity(model.showsFieldDrop || model.isArranging ? MotionTokens.hiddenOpacity : 1)
+            .spotShown(!(model.showsFieldDrop || model.isArranging))
             .allowsHitTesting(!model.showsFieldDrop)
             .modifier(SpotShownFade(isShown: model.isShown))
             if let drop = model.fieldDrop {
@@ -100,7 +100,7 @@ struct SpotFieldView: View {
                     .padding(.horizontal, SpotTokens.padding)
                     .frame(width: Self.rect.width, height: Self.rect.height)
                     .offset(x: Self.rect.minX, y: Self.rect.minY)
-                    .opacity(model.showsFieldDrop ? 1 : MotionTokens.hiddenOpacity)
+                    .spotShown(model.showsFieldDrop)
                     .allowsHitTesting(model.showsFieldDrop)
             }
         }
@@ -145,6 +145,10 @@ struct SpotFieldView: View {
     static var sheetRadius: CGFloat { SurfaceEdge.sheet.inner().radius }
     static var fieldTextWidth: CGFloat { SpotTokens.panelWidth - 4 * SpotTokens.padding - SpotTokens.listIconSize - SpotTokens.fieldTextGap }
 
+    private var lines: Int {
+        isInSheet ? 1 : SpotTokens.fieldLineLimit
+    }
+
     private var textWidth: CGFloat {
         isInSheet ? Self.fieldTextWidth : Self.rect.maxX - SpotTokens.padding - fieldTextLeft
     }
@@ -164,7 +168,7 @@ struct SpotFieldView: View {
     }
 
     private var searchText: some View {
-            SpotSearchText(model: model, sheetWord: isOpen ? sheetWord : nil, lines: isInSheet ? 1 : SpotTokens.fieldLineLimit)
+            SpotSearchText(model: model, sheetWord: isOpen ? sheetWord : nil, lines: lines)
                 .textFieldStyle(.plain)
                 .focused($isFocused)
                 .onKeyPress(keys: [.return, Self.enter]) { press in

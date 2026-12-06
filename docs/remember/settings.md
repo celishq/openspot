@@ -1,7 +1,7 @@
 # Settings people choose
 
-You'll build a team clock that shows the time in one city. People pick the city in the spot's Settings, and Openspot
-remembers it for you.
+You'll build Team clock, which shows the time in one city. People pick the city in the spot's Settings, and Openspot
+remembers it.
 
 ## Make the spot
 
@@ -25,104 +25,56 @@ case "$1" in
   show) printf 'item=time\ntitle=%s\ndetail=%s\n' "$(TZ="$zone" date +%H:%M)" "$zone" ;;
 esac
 ```
+![Team clock's sheet, with the time in Tokyo and Asia/Tokyo under it.](../images/team-clock.png)
 
-Open Team clock. It shows the time in Tokyo, with Asia/Tokyo under it. Press `⌘,` on its card to open Settings
-at Team clock, and pick another city under City.
+Open Team clock. It shows the time in Tokyo. Press `⌘,` on its card, and pick another city under City.
 
 ## How it works
 
-Openspot sends each setting on stdin with every run, after the inputs:
+Each run gets each setting on stdin after the inputs, such as `setting.zone=Asia/Tokyo`. Until someone picks a value,
+it holds its `default`, and a setting with neither sends no line. [spot.toml](../reference/spot-toml.md) lists its keys.
 
-```ini
-setting.zone=Asia/Tokyo
-```
+Each setting is a row on your spot's page in Settings, above its keys, with its `icon`, `title` and value, or Not set.
+Each type has its own row:
 
-Until someone picks a value, the line holds the `default`. A setting with no value and no default sends no line.
+- A `choice` is a menu of its `options`. A `bool` is a switch.
+- A `secret`, such as an API key, is asked for in Openspot's own form, kept in your Keychain and never sent on stdin.
+  Your spot reads it with `openspot setting get <name>`, and any other spot or terminal gets `•••`.
+- A `[file]` is a list of folders, with a remove button on each and Add Folder…. Any other list, such as `[url]`, has a
+  text field that adds a value and a button that removes the selected one. A list comes as one line for each value.
+- Any other type is a text field. Press Return to keep the value. An empty field removes it.
 
-People find your settings on your spot's page in Settings, above its keys. Each row shows the setting's `icon`, its
-`title` and its value, its `default` until people pick one, or Not set.
+`openspot setting change <name>` runs your script with the word `openspot.setting.change` and the setting's name as
+`input.openspot.name`, for a setting that isn't a `secret` and has no `options`. Ask there, with `openspot folder pick`
+or a [form](../act/forms.md), and keep the answer with `openspot setting set zone Europe/London`.
 
-Openspot asks for a `choice` itself, with a menu of its `options`, and for a `secret` in its own form. A `bool` is a
-switch. A `[file]` is a list of folders, with a button that removes each one and Add Folder…, which picks another. Any other list, such as `[url]`, is a list of values, with a field that adds one and a button that removes the selected one. Your spot gets one line for each value of a list. Any other type is a field: people type the value, and Return keeps it. An empty field removes the value.
-
-`openspot setting change <name>` runs your script with the setting's name as its word, for a setting that isn't a
-`secret` and has no `options`. Ask there with a form of your own, and keep the answer:
-
-```text
-openspot setting set zone Europe/London
-```
-
-`openspot folder pick` is one way to ask, for a folder. A [form](../act/forms.md) is another.
+A `text` setting whose name is also one of your `[actions]`, such as Agenda's `calendars`, shows Choose… in place of a
+text field, and Choose… runs that change. Its form opens as a sheet of the Settings window, not in the panel. A form
+whose one field is a choice sends each tick at once, as in the panel, and Done closes it.
 
 ## Set up after an install
 
-A spot that lists `spot.install` in `[on]` runs once with that word after people install it, at the times that
-[`spot.install`](../reference/spot-toml.md#events) names. Openspot selects its card and opens nothing more. A spot
-with first steps opens itself with `openspot spot open "$OPENSPOT_ID"`, or any other spot, then shows them, such as a
-page that asks for its settings:
-
-```toml
-title = "Team clock"
-pages = ["setup"]
-
-[on]
-"sheet.open" = true
-"spot.install" = true
-```
-
-```sh
-#!/bin/sh
-route=$(sed -n 's/^input.route=//p')
-case "$1" in
-  spot.install) openspot spot open "$OPENSPOT_ID" && openspot route push setup ;;
-  show)
-    if [ "$route" = setup ]; then printf 'item=city\ntitle=Press ⌘, to pick your city\n'
-    else printf 'item=time\ntitle=%s\n' "$(date +%H:%M)"; fi ;;
-esac
-```
-
-## Keep a secret
-
-A key for a web service is a `secret`:
-
-```toml
-[settings]
-key = { type = "secret", title = "API key" }
-```
-
-Openspot asks for it in its own form and keeps it in the Keychain. A secret never comes on stdin. Your spot reads it
-with a command:
+A spot that lists `openspot.spot.install` in `[on]` runs once with that word after an install, as
+[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) says. Openspot only selects its card. An install
+is a person's act, so this reaction may open a sheet, such as one that asks for settings:
 
 ```text
-openspot setting get key
+openspot.spot.install) openspot spot open "$OPENSPOT_ID" && openspot route push setup ;;
 ```
-
-Only your own spot gets the value. Any other spot, and any terminal, gets `•••`.
-
-## The keys of a setting
-
-| Key           | Is                                                                                         |
-| ------------- | ------------------------------------------------------------------------------------------ |
-| `type`        | `text`, `number`, `bool`, `date`, `duration`, `url`, `file`, `secret` or `choice`. Required. |
-| `title`       | The name of its row in Settings. The setting's name with a capital first letter by default. |
-| `default`     | The value until someone picks one.                                                         |
-| `options`     | The values a `choice` offers.                                                              |
-| `description` | What the setting is for.                                                                   |
-| `icon`        | The icon of its row.                                                                       |
 
 ## Write only to some folders
 
-A spot writes only to its data folder, unless `uses` names `files`, which lets it write anywhere. A spot that cleans or
-moves files needs only the folders it works in. Name them in `writes`, at the top of `spot.toml`:
+A spot writes only to its data folder and the temp folders. `files`, at the top of `spot.toml`, names other folders it
+writes to:
 
 ```toml
 title = "Junk"
-writes = ["~/Library/Caches/Homebrew", "~/.npm/_cacache"]
+files = ["~/Library/Caches/Homebrew", "~/.npm/_cacache"]
 ```
 
-Your spot then writes to these folders and the Trash, and nowhere else outside its data folder. Its Settings show the
-folders under Folders it writes to, where people add a folder or remove one; only people change it. Your spot gets each
-folder on stdin, one `setting.writes=` line each. A spot with `writes` takes neither `files` in `uses` nor `stay = true`.
+The spot can then write to these folders and the Trash. `files = ["~"]` lets it write anywhere. Only people change the
+list, under Folders it writes to in its Settings. Your spot gets each folder as a `setting.files=` line. A spot with
+`files` can't use `stay = true`.
 
 ## Next
 

@@ -71,7 +71,7 @@ public struct SpotsFolder: Sendable {
         let roots = [url.path, url.resolvingSymlinksInPath().path].map { $0.hasSuffix("/") ? String($0.dropLast()) : $0 }
         guard let root = roots.first(where: { path == $0 || path.hasPrefix($0 + "/") }) else { return false }
         let parts = path.dropFirst(root.count).split(separator: "/")
-        let isSource = parts.count > 2 && (parts[0] as NSString).pathExtension == SpotPackage.fileExtension && (path as NSString).pathExtension == SwiftProgram.sourceExtension
+        let isSource = parts.count > 2 && (parts[0] as NSString).pathExtension == SpotPackage.fileExtension && (path as NSString).pathExtension == ViewLibrary.sourceExtension
         return (parts.count <= 2 || isSource) && !parts.contains { $0.hasPrefix(".") }
     }
 
@@ -123,14 +123,14 @@ public struct SpotsFolder: Sendable {
     static func wrap(_ url: URL) throws {
         let entries = try Self.sorted(in: url)
         var loose = entries.filter { !Self.isFolder($0) }
-        for entry in entries where entry.pathExtension != SpotPackage.fileExtension && Self.isFolder(entry) && ((try? Self.sorted(in: entry)) ?? []).contains(where: Self.isScript) {
+        for entry in entries where entry.pathExtension != SpotPackage.fileExtension && Self.isFolder(entry) && ((try? Self.sorted(in: entry)) ?? []).contains(where: Self.isLoose) {
             let target = url.appendingPathComponent(entry.lastPathComponent + "." + SpotPackage.fileExtension, isDirectory: true)
             guard !FileManager.default.fileExists(atPath: target.path) else { continue }
-            let scripts = try Self.sorted(in: entry).filter(Self.isScript)
+            let scripts = try Self.sorted(in: entry).filter(Self.isLoose)
             try FileManager.default.moveItem(at: entry, to: target)
             try Self.describe(scripts.map(\.lastPathComponent), in: target)
         }
-        let scripts = loose.filter(Self.isScript)
+        let scripts = loose.filter(Self.isLoose)
         for script in scripts where loose.contains(script) {
             let name = Self.stem(of: script.lastPathComponent)
             let group = loose.filter { Self.stem(of: $0.lastPathComponent) == name }
@@ -168,8 +168,8 @@ public struct SpotsFolder: Sendable {
         String(name.prefix { $0 != "." })
     }
 
-    static func isScript(_ url: URL) -> Bool {
-        isScript(url, manifest: Manifest(beside: url))
+    static func isLoose(_ url: URL) -> Bool {
+        !isFolder(url) && FileManager.default.isExecutableFile(atPath: url.path)
     }
 
     static func isScript(_ url: URL, manifest: Manifest) -> Bool {

@@ -11,6 +11,7 @@ enum SpotPanelPicture {
         let model = SpotsModel(host: SpotQuietHost.shared, runs: SpotRuns())
         Task { @MainActor in
             await model.reload()
+            model.settleNewCards()
             model.panelWillShow()
             try? await Task.sleep(for: .milliseconds(300))
             await model.waitForShows()

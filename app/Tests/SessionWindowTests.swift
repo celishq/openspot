@@ -14,7 +14,7 @@ final class SessionWindowTests: PanelCase {
         model.quit()
         model = SpotsModel(host: host, files: files, runs: SpotRuns(opening: SheetOpening(motionLength: motionLength), clock: clock.value, stopPause: stopPause, timeline: files.timeline))
         host.model = model
-        try script("parts", toml: "title = 'Parts'", "printf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=A\\n'")
+        try script("parts", toml: "title = 'Parts'", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'")
         try script("other", toml: "title = 'Other'", "printf 'item=o\\ntitle=Other\\n'")
         await model.reload()
         model.isShown = true
@@ -141,14 +141,9 @@ final class SessionWindowTests: PanelCase {
         XCTAssertEqual(SpotChoices().spot(openedBy: ActionKey(name: "y", isCommand: true, isShift: true), over: defaults.arrangement), SpotsModel.timelineSpot)
     }
 
-    func testASpotsQueryIsTypedWhenItsSheetOpensAndAnOpenersWordsComeFirst() async throws {
-        try script("kept", toml: "title = 'Kept'\nquery = 'spot:kept '", "printf 'item=k\\ntitle=Kept\\n'")
+    func testAnOpenersWordsAreTypedWhenTheSheetOpens() async throws {
+        try script("kept", toml: "title = 'Kept'", "printf 'item=k\\ntitle=Kept\\n'")
         await model.reload()
-
-        model.pushFirst("kept", moving: true)
-        try await wait("the words of kept") { self.model.flow.current == FlowSheet(spot: "kept") && self.model.searchText == "spot:kept " }
-        XCTAssertNil(model.flow.current?.query)
-        model.closeSheet(moving: false)
         let api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
         let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "open", "kept", "--query", "is:session "], folder: folder.path), input: { "" }))
         let answer = await work()
@@ -222,7 +217,7 @@ final class SessionWindowTests: PanelCase {
 
     func testTheCommandOpensASessionWithItsPagesAndFailsOnAnUnknownOne() async throws {
         let id = try keptSession(of: "other", route: "o")
-        try script("other", toml: "title = 'Other'\npages = ['*']", "printf 'item=o\\ntitle=Other\\n'")
+        try script("other", toml: "title = 'Other'", "printf 'item=o\\ntitle=Other\\n'")
         await model.reload()
 
         let opened = await ModelApp(model: model).openSession(id)

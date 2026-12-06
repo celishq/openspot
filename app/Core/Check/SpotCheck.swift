@@ -4,20 +4,18 @@ public struct SpotCheck: Sendable {
     public let folder: SpotsFolder
     public let timeout: TimeInterval
     public let views: ViewLibrary
-    let programs: SwiftProgram
     let callers: SpotCallers?
     let environment: [String: String]
 
-    public init(folder: SpotsFolder, timeout: TimeInterval = 10, views: ViewLibrary = .standard(), programs: SwiftProgram = SwiftProgram(), environment: [String: String] = ProcessInfo.processInfo.environment) {
-        self.init(folder: folder, timeout: timeout, views: views, programs: programs, callers: nil, environment: environment)
+    public init(folder: SpotsFolder, timeout: TimeInterval = 10, views: ViewLibrary = .standard(), environment: [String: String] = ProcessInfo.processInfo.environment) {
+        self.init(folder: folder, timeout: timeout, views: views, callers: nil, environment: environment)
     }
 
-    init(folder: SpotsFolder, timeout: TimeInterval = 10, views: ViewLibrary = .standard(), programs: SwiftProgram = SwiftProgram(), callers: SpotCallers?, environment: [String: String] = ProcessInfo.processInfo.environment) {
+    init(folder: SpotsFolder, timeout: TimeInterval = 10, views: ViewLibrary = .standard(), callers: SpotCallers?, environment: [String: String] = ProcessInfo.processInfo.environment) {
         self.environment = environment
         self.folder = folder
         self.timeout = timeout
         self.views = views
-        self.programs = programs
         self.callers = callers
     }
 
@@ -46,23 +44,28 @@ public struct SpotCheck: Sendable {
     }
 
     public func findings() async -> [Finding] {
+        var built: [Finding] = []
+        for build in folder.readBuilds() where build.isDue() {
+            do {
+                try await build.run()
+            } catch {
+                built.append(Finding(spot: build.id, file: build.folder.path, fault: Self.reason(error)))
+            }
+        }
         let scan: ScanResult
         do {
             scan = try folder.scan()
         } catch {
             return [Finding(spot: nil, file: folder.url.path, fault: "Cannot read \(folder.url.path).")]
         }
-        var findings = scan.refused.map { Finding(spot: $0.file, file: SpotID($0.file).file(in: folder.url)?.path, fault: $0.reason) }
-        let compiled = scan.scripts.filter { !$0.sources.isEmpty }
-        let viewed = scan.scripts.flatMap { script in script.views.values.sorted().map { (spot: script.id, view: $0) } }
-        async let programFaults = Self.each(compiled) { [programs] script -> String? in
-            do {
-                _ = try await programs.built(script.url, with: script.sources)
-                return nil
-            } catch {
-                return Self.reason(error)
+        var findings = built + scan.refused.map { Finding(spot: $0.file, file: SpotID($0.file).file(in: folder.url)?.path, fault: $0.reason) }
+        for script in scan.scripts {
+            let manifest = Manifest(beside: script.url)
+            if let fault = MachProgram.fault(of: script.url, name: manifest.title ?? script.id, manifest: manifest) {
+                findings.append(Finding(spot: script.id, file: script.url.path, fault: fault))
             }
         }
+        let viewed = scan.scripts.flatMap { script in script.views.values.sorted().map { (spot: script.id, view: $0) } }
         async let viewFaults = Self.each(viewed) { [views] pair -> String? in
             do {
                 _ = try await views.library(of: URL(fileURLWithPath: pair.view))
@@ -71,16 +74,10 @@ public struct SpotCheck: Sendable {
                 return Self.reason(error)
             }
         }
-        let (builds, libraries) = await (programFaults, viewFaults)
+        let libraries = await viewFaults
         guard !Task.isCancelled else { return findings }
-        var unbuilt = Set<String>()
-        for (script, fault) in zip(compiled, builds) {
-            guard let fault = fault ?? nil else { continue }
-            unbuilt.insert(script.id)
-            findings.append(Finding(spot: script.id, file: script.url.path, fault: fault))
-        }
-        let runs = await SpotRuns(environment: environment, swift: programs, callers: callers ?? SpotCallers())
-        for script in scan.scripts where script.hasSheet && !unbuilt.contains(script.id) {
+        let runs = await SpotRuns(environment: environment, callers: callers ?? SpotCallers())
+        for script in scan.scripts where script.hasSheet {
             guard !Task.isCancelled else { return findings }
             func found(_ fault: String) -> Finding { Finding(spot: script.id, file: script.url.path, fault: fault) }
             do {
@@ -92,7 +89,7 @@ public struct SpotCheck: Sendable {
                 findings += output.errors.map { found("cannot read the item \($0)") }
                 findings += Self.brokenBlocks(in: text, kinds: script.kinds).map(found)
                 findings += check.partFaults.map(found)
-                findings += Self.moveFaults(of: output, in: script).map(found)
+                findings += Self.wordFaults(of: text, in: script).map(found)
             } catch {
                 findings.append(found(Self.reason(error)))
             }
@@ -106,6 +103,11 @@ public struct SpotCheck: Sendable {
             for file in SpotSample.files(in: script.folder) {
                 guard let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
                 findings += Self.sampleFaults(of: text, named: file.lastPathComponent, in: script).map { Finding(spot: script.id, file: file.path, fault: $0) }
+            }
+        }
+        for script in scan.scripts {
+            for key in script.unknownKeys {
+                findings.append(Finding(spot: script.id, file: script.url.path, fault: "\(script.name) has an unknown key in its \(Manifest.fileName): \(key)"))
             }
         }
         for script in scan.scripts {
@@ -135,14 +137,8 @@ public struct SpotCheck: Sendable {
 
     public func notes() throws -> [String] {
         try folder.scan().scripts.filter { !$0.isBuiltIn }.sorted { $0.id < $1.id }.flatMap { script in
-            [Self.mainNote(of: script)].compactMap { $0 } + script.manifestNotes.map { "\(script.id): \($0)" } + [Self.wayNote(of: script)].compactMap { $0 }
+            script.manifestNotes.map { "\(script.id): \($0)" } + [Self.wayNote(of: script)].compactMap { $0 }
         }
-    }
-
-    private static func mainNote(of script: Spot) -> String? {
-        let folder = script.url.deletingLastPathComponent()
-        guard !script.id.contains("/"), Manifest(folder: folder).isMainByFolderName(script.url.lastPathComponent) else { return nil }
-        return "\(script.id): \(Manifest.fileName) names no main script, so Openspot runs the one named like its folder. Add \(Manifest.mainKey) = \"\(script.url.lastPathComponent)\" at its top."
     }
 
     private static func wayNote(of script: Spot) -> String? {
@@ -180,18 +176,23 @@ public struct SpotCheck: Sendable {
     static func sampleFaults(of text: String, named name: String, in script: Spot) -> [String] {
         let check = FrameCheck(text: text, kinds: script.kinds, isApp: script.isBuiltIn)
         let faults = (Self.brokenBlocks(in: text, kinds: script.kinds) + check.partFaults.filter { $0.contains("has an unknown key") }).map { "the sample \(name): \($0)" }
-        let drawsNothing = SampleForms(SpotSample(id: name, title: "", text: text, frame: check.output)).isEmpty
+        let drawsNothing = SpotSample(id: name, title: "", text: text, frame: check.output).sizes.isEmpty
         return (drawsNothing ? ["the sample \(name) draws no card and no sheet. Give it the blocks that the spot prints"] : []) + faults
     }
 
-    static func moveFaults(of output: Frame, in script: Spot) -> [String] {
-        var faults: [String] = []
-        for item in output.items {
-            guard case .push(_, let page?, _, _, _)? = item.move, !script.takes(route: page) else { continue }
-            let pattern = page.firstIndex(of: ":").map { "\(page[..<$0]):*" } ?? page
-            faults.append("the row \(item.run) pushes the page \(page) of \(script.id), which takes no such page. Add pages = [\"\(pattern)\"] to \(script.id)")
+    static func wordFaults(of text: String, in script: Spot) -> [String] {
+        let declared = Set(script.actions.map(\.id)).union([ScriptEntry.press.name])
+        let sending = Set(script.views.filter { (try? String(contentsOfFile: $0.value, encoding: .utf8))?.contains("spot.send(") == true }.keys)
+        let blocks = TextBlock.blocks(in: text)
+        let isForm = Frame(text: text).isForm
+        return blocks.compactMap { block in
+            guard let head = block.fields.first else { return nil }
+            let changes = BlockKind.of(block, in: BlockKind.all) == .field && !isForm && block.value(BlockKind.variantKey) != "search" && block.flag("readonly") != true
+            let presses = head.key == BlockKind.button.word || changes
+            let sends = sending.contains(head.key)
+            guard let word = PeekAct(block: block).map({ $0.word }) ?? (presses || sends ? head.value : nil), !declared.contains(word) else { return nil }
+            return "the \(head.key) \(head.value) runs \(word), which \(script.id) does not declare. Add [actions.\(word)] to its \(Manifest.fileName)"
         }
-        return faults
     }
 
     public static func json(_ findings: [Finding]) -> String {
@@ -200,7 +201,7 @@ public struct SpotCheck: Sendable {
 
     static func brokenBlocks(in text: String, kinds: [BlockKind] = BlockKind.all) -> [String] {
         let fix = "as a value with a new line prints. Print each value from data with openspot_kv, openspot_item or esc"
-        let lists: Set<String> = ["value", "hides", "color", PeekAct.key]
+        let lists: Set<String> = ["value", "hides", "color", "keywords", TextBlock.addKey, PeekAct.key]
         var faults: [String] = []
         let blocks = text.components(separatedBy: "\n").split { $0.isEmpty || $0 == SheetFrames.mark }
         let views = Set(kinds.filter { $0.source != nil }.map(\.word))

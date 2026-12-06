@@ -13,6 +13,11 @@ struct SettingsView: PageView {
     @State var drafts: [String: String] = [:]
     @State var step: SettingsAccountSheet.Step?
     @State var contextType = Thing.ContentType.file
+    @State var hoveredLook: String?
+    @State var isDeveloperOpen = false
+    @State var isUnsetFolded = true
+    @State var wallpaper: CGImage?
+    @State var blurredWallpaper: CGImage?
 
     var book: SettingsBook {
         model.settingsBook
@@ -23,21 +28,29 @@ struct SettingsView: PageView {
             title: book.title,
             page: shown,
             visit: book.trail.now.visit,
-            reveal: reveal,
             target: book.target,
             query: Binding(get: { book.query }, set: { book.search($0) }),
             back: book.trail.back.isEmpty ? nil : { book.goBack() },
-            forward: book.trail.forward.isEmpty ? nil : { book.goForward() }
+            forward: book.trail.forward.isEmpty ? nil : { book.goForward() },
+            submit: { book.openFirst() }
         ) {
             sidebar
         } content: {
             content
         }
+        .overlay(alignment: .bottom) { SettingsNoteView(book: book) }
+        .task {
+            guard let screen = NSScreen.main else { return }
+            wallpaper = await DesktopPicture.small(for: screen)
+            blurredWallpaper = await DesktopPicture.blurred(for: screen)
+        }
         .onChange(of: book.recording == nil) { _, isIdle in HotKey.pause(!isIdle) }
         .onDisappear { HotKey.pause(false) }
-        .overlay { book.grant.map { SettingsGrantSheet(book: book, grant: $0) } }
         .sheet(isPresented: $isAboutShown) { about }
         .sheet(isPresented: $isThemeAsked) { themeForm }
+        .sheet(isPresented: Binding(get: { model.settingsForm != nil }, set: { if !$0 { model.cancelSettingsForm() } })) {
+            if let session = model.settingsForm { SettingsFormSheet(model: model, session: session) }
+        }
         .sheet(isPresented: Binding(get: { step != nil }, set: { if !$0 { step = nil } })) { SettingsAccountSheet(book: book, step: $step) }
     }
 
@@ -45,21 +58,12 @@ struct SettingsView: PageView {
         book.isSearching ? "search/\(book.query)" : book.page.place
     }
 
-    private var reveal: CGFloat {
-        switch book.page {
-        case _ where book.isSearching: PageTitle.heading.reveal
-        case .account: PageTitle.hero.reveal
-        case .accessOf, .spotOf: PageTitle.header.reveal
-        case .top: PageTitle.banner.reveal
-        }
-    }
-
     private var sidebar: some View {
         List(selection: chosen) {
             accountRow
                 .tag(SettingsPage.account)
-            ForEach(SettingsPage.Section.allCases) { section in
-                let count = section == .general ? book.spots.waiting.count : 0
+            ForEach(SettingsPage.Section.allCases.filter { $0 != .attention || !book.spots.waiting.isEmpty }) { section in
+                let count = section == .attention ? book.spots.waiting.count : 0
                 PageSidebarRow(title: section.title) {
                     SettingsTile(symbol: section.symbol, color: SpotTheme.settings(section), side: SpotTokens.settingsSectionTile)
                 } trailing: {
@@ -121,9 +125,9 @@ struct SettingsView: PageView {
         } else {
             switch book.page {
             case .top(.access): accessPage
-            case .top(.general): sectionPage(.general, rowsTitle: "Openspot") { needsYou }
+            case .top(.attention): Group { title(of: .attention); needsYou }
+            case .top(.keyboard): keyboardPage
             case .top(.look): lookPage
-            case .top(.search): searchPage
             case .top(.contextMenu): contextMenuPage
             case .account: accountPage
             case .top(let section): sectionPage(section)

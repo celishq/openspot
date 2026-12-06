@@ -1,8 +1,8 @@
 import Foundation
 
 public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
-    static let head = "toast"
-    private static let keys: Set = [head, "title", "detail", "icon", "action", ViewNode.classKey]
+    static let key = "toast"
+    private static let keys: Set = ["title", "detail", "icon", ViewNode.classKey]
 
     public let id: String?
     public let words: String
@@ -35,35 +35,36 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
     }
 
     init(_ source: Source) throws {
-        var blocks = source.view.map(TextBlock.blocks(in:)) ?? []
+        var blocks = source.frame.map(TextBlock.blocks(in:)) ?? []
         var given: [TextBlock.Field] = []
-        if let first = blocks.first, first.fields.first?.key == Self.head {
-            if let key = first.fields.map(\.key).first(where: { !Self.keys.contains($0) }) {
-                throw SpotError.fault("A toast has no key `\(key)`. Its first block takes \(Self.keys.sorted().map { "`\($0)`" }.joined(separator: ", ")).")
+        if let first = blocks.first, let key = first.fields.first?.key, RootKey.answers.contains(key) {
+            guard key == RootKey.frame.rawValue else { throw SpotError.fault("A notification draws a frame, so its first block starts with `frame=`, not `\(key)=`.") }
+            if let key = first.fields.dropFirst().map(\.key).first(where: { !Self.keys.contains($0) }) {
+                throw SpotError.fault("The head of a notification has no key `\(key)`. It takes \(Self.keys.sorted().map { "`\($0)`" }.joined(separator: ", ")).")
             }
-            given = first.fields
+            given = Array(first.fields.dropFirst())
             blocks.removeFirst()
         }
-        let flags: [(String, String?)] = [(Self.head, source.id), ("title", source.words), ("detail", source.detail), ("icon", source.icon), ("action", source.action), (ViewNode.classKey, source.classes)]
+        let flags: [(String, String?)] = [("title", source.words), ("detail", source.detail), ("icon", source.icon)]
         for (key, value) in flags {
             guard let value else { continue }
             given.removeAll { $0.key == key }
             given.append(.init(key: key, value: value))
         }
         let head = TextBlock(fields: given)
-        if let other = blocks.first(where: { !BlockKind.words.contains($0.fields.first?.key ?? "") }) {
-            throw SpotError.fault("A toast draws only Openspot's own blocks, such as `text`, `number` or `icon`: \(other.firstLine)")
+        let words = Set((source.kinds + BlockKind.lists).map(\.word))
+        if let other = blocks.first(where: { !words.contains($0.fields.first?.key ?? "") }) {
+            throw SpotError.fault("A notification draws only Openspot's blocks, such as `text`, `number` or `icon`, and your spot's own views: \(other.firstLine)")
         }
-        let tree = blocks.isEmpty ? nil : ViewTree(blocks: Frame.grouping(blocks), root: head, kinds: BlockKind.all, isWritten: true)
-        if let fault = tree?.faults.first { throw SpotError.fault("A toast \(fault).") }
-        let words = head.value("title") ?? ""
-        guard tree != nil || !words.isEmpty else { throw SpotError.fault("A toast needs words to show, or a view to draw.") }
-        let id = head.value(Self.head) ?? ""
-        self.id = id.isEmpty ? nil : id
-        self.words = words
+        let tree = blocks.isEmpty ? nil : ViewTree(blocks: Frame.grouping(blocks), root: head, kinds: source.kinds, isWritten: true)
+        if let fault = tree?.faults.first { throw SpotError.fault("A notification \(fault).") }
+        let title = head.value("title") ?? ""
+        guard tree != nil || !title.isEmpty else { throw SpotError.fault("A notification needs words to show, or a frame on stdin to draw.") }
+        id = source.id.flatMap { $0.isEmpty ? nil : $0 }
+        self.words = title
         let detail = head.value("detail").flatMap { $0.isEmpty ? nil : $0 }
-        face = tree.map(Face.view) ?? .message(ToastLines(words, detail: detail), icon: Icon(text: head.value("icon")))
-        action = head.value("action").flatMap { $0.isEmpty ? nil : $0 }
+        face = tree.map(Face.view) ?? .message(ToastLines(title, detail: detail), icon: Icon(text: head.value("icon")))
+        action = source.action.flatMap { $0.isEmpty ? nil : $0 }
         kind = source.isWork ? .work : .confirm
         fix = nil
         self.source = source
