@@ -21,48 +21,16 @@ it declares.
 
 ## Uses
 
-`[uses]` in a spot's `spot.toml` names what the spot uses, each with why. Openspot doesn't load a spot with an unknown use.
+Each spot names what it uses in its `spot.toml`, such as the clipboard or the network, each with a reason. Openspot shows
+you these uses when you add the spot. A spot gets only the uses it names.
 
-| Use         | The calls that need it                                                                                                                                          |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app`       | `app quit`, `app restart`, each call of `theme` but `theme list`, `update check`, `update install`, `setting set` of `menubar`, `window`, `open`, `float`, `key.<action>` or of the spot `openspot`, and each call of `panel` but `panel state` and `panel wait` |
-| `spots`     | `spot add`, `spot remove`, `spot allow`, `spot edit`, `spot prompt`, `spot share`, `spot delete`, `spot new`, `spot run`, `spot log`, `access grant`, `store list`, `store get`, `store update`, `store revert`, `store add`, `store remove`, `store folders`, `setting list`, and `setting get`, `set` or `change` of another spot |
-| `screen`    | `screen sources`, `screen shot` and `screen record`                                                                                                             |
-| `windows`   | `window frame` and `window move`                                                                                                                                |
-| `color`     | `color pick`                                                                                                                                                    |
-| `clipboard` | `clipboard copy` and `clipboard read`                                                                                                                           |
-| `paste`     | `clipboard paste`                                                                                                                                               |
-| `calendar`  | each call of `calendar`                                                                                                                                         |
-| `reminders` | each call of `reminders`                                                                                                                                        |
-| `power`     | `power lid-closed`                                                                                                                                              |
-| `timeline`  | each call of `timeline` but `keep`, `pause` and `resume`, which only you can make; `timeline list` of another spot's timeline needs `read` instead. A spot with it runs on the events of its `[on]` also while the panel is closed. |
-| `timer`     | each call of `timer`                                                                                                                                            |
-| `attachment` | `attachment add`. A spot with it runs when the panel opens and puts a value in the panel's field. It stays off the panel unless it has a sheet.                                             |
-| `read`      | `front app`, `browser tab`, `browser tabs`, `selection read`, `access list` and `access ask`. A read from `show` never asks macOS for access, and fails when Openspot doesn't have it yet.                                             |
-| `browser`   | `browser open` and `browser close`. Each asks macOS for the Automation access to the browser, as a read of its tabs does.                                             |
-| `network`   | No call. The spot reaches the network. A fetch reads up to 32 MB.                                    |
-| `files`     | No call. The spot writes outside its data folder.                                                                                                               |
-| `account`   | `account new`, `account sign-out`, `account sync` and `app forget`. Only a spot of `core/openspot.spot` can have it; see [The account](#the-account). |
-| `agent`     | No call. The spot and the agent it starts run outside the sandbox, so the agent reaches its own account, the network and your files, and can open a terminal. Only a spot of `core/openspot.spot` can have it: New spot. |
+When a spot tries a use it didn't name, the call fails. Openspot tells you once a day, and the spot shows Needs
+permission in Settings until you allow it; see [Let a spot use what it was refused](#let-a-spot-use-what-it-was-refused).
 
-- A call that needs a use the manifest doesn't name fails. Openspot tells you once a day for each spot and use, and the
-  spot shows as Needs permission in Settings until you allow the use; see [Let a spot use what it was refused](#let-a-spot-use-what-it-was-refused).
-  `openspot check spots` can't report such a call, because only a run shows it. `openspot spot stats` lists each one.
-- Openspot knows which spot makes each call of `openspot` by the link it gives each process of the spot on file
-  descriptor 11, not from the variables of the process. Each process that the spot starts inherits it, so leave fd 11
-  open, and start a command from Swift with `posix_spawn`, since Foundation's `Process` closes it. An app that the spot
-  opens doesn't get it, and the link ends with the spot's process. A process of the spot that closed fd 11 is still
-  known by the process group that Openspot started it in, but only the link lets it run another spot with
-  `openspot run` or tell other spots with `openspot emit`. A call that runs in a process of its own, such as one that
-  the running app hands back, runs with the rights of the spot's process and nothing more.
-- Each `action=` of a button of a [peek](docs/show/peek.md) is one `openspot` command, which runs in Openspot under the
-  uses of the spot whose sheet shows it, and starts no shell. A peek that the Timeline keeps shows the words its spot
-  wrote after that spot is gone, and keeps no button that would run the spot.
-- Only your own processes can reach the API.
-- No other spot and no Terminal reads a secret setting. `setting get` prints `•••` for it, and `setting list` prints
-  `set`. `setting set` of it fails. Only its own spot reads it, with `setting get`, and only its row in Settings changes it.
-  Openspot keeps a secret in the Keychain, under the spot's id and the setting's key, never in the config, and removes
-  it with the spot.
+- Only your own processes can reach Openspot's API.
+- A secret setting, such as a token, stays in the Keychain. Only its own spot reads it, and only its row in Settings
+  changes it. Openspot removes it with the spot.
+- [The commands of each use](docs/reference/spot-toml.md#the-commands-of-each-use) lists exactly what each use allows.
 
 ## What macOS gives Openspot
 
