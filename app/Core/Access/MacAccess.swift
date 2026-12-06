@@ -118,7 +118,7 @@ public enum MacAccess: String, CaseIterable, Sendable {
     public static let about = [
         SettingsFact("Asked once", "plus.app", detail: "You’re asked when you add or update a spot."),
         SettingsFact("Only what it lists", "checklist", detail: "A spot gets only the access it lists. Anything else is refused."),
-        SettingsFact("Through Openspot", "lock.shield", detail: "macOS gives the access to Openspot, and Openspot passes it to each spot."),
+        SettingsFact("Through Openspot", "lock.shield", detail: "macOS gives access to Openspot, which passes it only to the spots that need it."),
         SettingsFact("Yours to turn off", "hand.raised", detail: "Turn off a spot to stop it, or turn off an access in System Settings to stop every spot.")
     ]
 

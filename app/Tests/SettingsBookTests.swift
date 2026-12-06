@@ -56,7 +56,7 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(standing.accesses, [.accessibility, .automation])
         XCTAssertEqual(try row("tab/attachment").title, "Show beside the search field")
         XCTAssertNil(try row("tab/attachment").detail)
-        XCTAssertEqual(SpotPlace.attachment.info, "When the panel opens, what this spot reads shows on the right of the search field. Press Tab to hand it to a spot.")
+        XCTAssertEqual(SpotPlace.attachment.info, "When you open the panel, what this spot reads appears in the search field. Press Tab to pass it to a spot.")
         XCTAssertEqual(standing.spot.attachmentLook, .symbol("safari"))
     }
 

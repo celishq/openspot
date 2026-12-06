@@ -103,17 +103,18 @@ with "Look in the Store" at the end of a search, or with `openspot store open`.
 Settings is one window with every setting of Openspot and of its spots. Search for Settings in the panel and press
 Return to open it, or press `⌘`, in the panel. `⌘,` on a card opens it at that spot.
 
-Its sidebar holds seven sections:
+Its sidebar holds your account, then the pages of Openspot, then a page for each spot:
 
-| Section   | Holds                                                                                   |
-| --------- | --------------------------------------------------------------------------------------- |
-| Access    | What macOS gives Openspot. Each spot that can't run yet is under Needs you, in General, where Settings opens. |
-| Spots     | A page for each spot: its state, its uses, its keys, its settings and where it shows.  |
-| Keys      | Every key of Openspot and of its spots. Two rows with the same key both show it red.    |
-| Look      | The themes. A click on a theme uses it.                                                 |
-| Account   | The account that signs what you share; see [The account](TRUST.md#the-account).        |
-| General   | The keys that open Openspot and a fix, Open at login, and Use openspot in Terminal.     |
-| Developer | Slow motion, which plays every motion ten times slower.                                 |
+| Page            | Holds                                                                                          |
+| --------------- | ---------------------------------------------------------------------------------------------- |
+| Account         | The account that signs what you share; see [The account](TRUST.md#the-account).               |
+| Needs Attention | Each spot that can't run yet, with Allow…. It shows only when something waits.                 |
+| General         | Open at login, Use openspot in Terminal, and Developer, folded: slow motion and handle registries. |
+| Keyboard        | Every shortcut of Openspot and of its spots, on a map. A key that two of them use shows in red. |
+| Appearance      | The themes, on your wallpaper. A click on a theme uses it.                                     |
+| Privacy         | What macOS gives Openspot, and the spots that use each access.                                 |
+| Context Menu    | The order of the actions that ⌘K shows on a link, a text or a file.                            |
+| A spot          | Its live card, its settings, Where It Shows, its shortcuts and the access it uses.             |
 
 - A click on a key waits for the new key. Type it, press Esc to keep the old one, or press `⌫` to remove it. A key is
   a shortcut such as `ctrl+option+k`, a shake, or a tap of one modifier, such as `option`.

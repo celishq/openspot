@@ -32,11 +32,11 @@ public enum SettingsPage: Hashable, Sendable {
 
         public var line: String {
             switch self {
-            case .access: "Spots can use features of your Mac, such as the screen or your calendars, only after you allow Openspot to access them. Each spot gets only the access it needs."
+            case .access: "Spots use features of your Mac, such as your calendars or the screen, only after you allow it. Each spot gets only what it needs."
             case .attention: ""
             case .look: ""
             case .general: ""
-            case .keyboard: "Every key of Openspot and of your spots. A key that two of them take is marked."
+            case .keyboard: "Shortcuts for Openspot and your spots. A key that two of them use shows in red."
             case .contextMenu: "Press ⌘K on a link, a text or a file to see what you can do with it. Return runs the first action."
             }
         }

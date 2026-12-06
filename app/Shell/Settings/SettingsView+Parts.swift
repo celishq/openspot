@@ -8,7 +8,7 @@ extension SettingsView {
             if found.isEmpty {
                 empty("magnifyingglass", "No Results for “\(book.query)”", "Check the spelling, or try other words.")
             } else {
-                title(.heading, EmptyView(), "Results for “\(book.query)”", "Every row of every section that matches.") {}
+                title(.heading, EmptyView(), "Results for “\(book.query)”", "") {}
             }
             if !found.accesses.isEmpty {
                 group("Access") {

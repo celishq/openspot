@@ -83,7 +83,7 @@ extension SettingsView {
 
     private var makeTile: some View {
         let shape = SpotRoundShape(radius: SpotTokens.pageTileRadius)
-        return lookTile("Make a Theme", help: "Describe a theme, and copy a prompt for your coding agent", action: { isThemeAsked = true }) {
+        return lookTile("Make a Theme", help: "Describe a theme and get a prompt for your coding agent", action: { isThemeAsked = true }) {
             Image(systemName: "plus")
                 .font(SpotType.settingsTitle)
                 .foregroundStyle(.secondary)
