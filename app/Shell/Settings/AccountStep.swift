@@ -7,13 +7,7 @@ protocol AccountStep: View {
 
 extension AccountStep {
     func title(_ title: String, _ line: String) -> some View {
-        VStack(alignment: .leading, spacing: SpotTokens.settingsTitleGap) {
-            Text(title)
-                .font(SpotType.settingsTitle)
-            Text(line)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
+        SettingsSheetTitle(title: title, line: line)
     }
 
     func buttons<Leading: View, Main: View>(@ViewBuilder leading: () -> Leading = { EmptyView() }, cancel: String = "Cancel", @ViewBuilder _ main: () -> Main) -> some View {

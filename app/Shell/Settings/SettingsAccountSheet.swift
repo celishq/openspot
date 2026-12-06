@@ -33,8 +33,7 @@ struct SettingsAccountSheet: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
-        .padding(SpotTokens.settingsSheetPadding)
-        .frame(width: SpotTokens.settingsSheetWidth, alignment: .leading)
+        .settingsSheet()
         .onChange(of: step) { if let step { shown = step } }
     }
 }

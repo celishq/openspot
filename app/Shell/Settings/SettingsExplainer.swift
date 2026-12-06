@@ -10,13 +10,7 @@ struct SettingsExplainer: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SpotTokens.settingsSheetGap) {
-            VStack(alignment: .leading, spacing: SpotTokens.settingsTitleGap) {
-                Text(title)
-                    .font(SpotType.settingsTitle)
-                Text(line)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            SettingsSheetTitle(title: title, line: line)
             VStack(alignment: .leading, spacing: SpotTokens.settingsRowGap) {
                 ForEach(facts, id: \.self) { fact in
                     line(Image(systemName: fact.symbol).foregroundStyle(fact.isWarning ? SpotTheme.settingsLate : .secondary), Text(fact.text))

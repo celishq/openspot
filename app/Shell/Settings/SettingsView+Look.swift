@@ -84,13 +84,7 @@ extension SettingsView {
 
     var themeForm: some View {
         VStack(alignment: .leading, spacing: SpotTokens.settingsSheetGap) {
-            VStack(alignment: .leading, spacing: SpotTokens.settingsTitleGap) {
-                Text("Make a theme")
-                    .font(SpotType.settingsTitle)
-                Text("Describe the look you want. Copy the prompt, and give it to your coding agent.")
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            SettingsSheetTitle(title: "Make a theme", line: "Describe the look you want. Copy the prompt, and give it to your coding agent.")
             TextField("Warm colours, round corners, clear glass", text: $themeWish, axis: .vertical)
                 .textFieldStyle(.roundedBorder)
                 .lineLimit(SpotTokens.settingsWishLines, reservesSpace: true)
@@ -106,8 +100,7 @@ extension SettingsView {
             .controlSize(.large)
             .padding(.top, SpotTokens.settingsSheetTop)
         }
-        .padding(SpotTokens.settingsSheetPadding)
-        .frame(width: SpotTokens.settingsSheetWidth, alignment: .leading)
+        .settingsSheet()
     }
 
     private func copyThemePrompt() {
