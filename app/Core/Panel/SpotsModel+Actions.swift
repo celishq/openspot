@@ -95,15 +95,16 @@ extension SpotsModel {
     }
 
     public func pressPart(_ part: SpotPart) {
-        if part.isPressable, let sheet = openSheet, let words = sheet.panel?.tree.confirm(of: part.id) {
-            return delay(words, of: sheet.spot.id) { [weak self, weak sheet] in
-                guard let self, let sheet, sheet.press(part), part.after == .close, isShown, !sheet.spot.takesHandlers else { return }
-                host.dismiss()
-            }
-        }
         if !part.isPressable, let item = openSheet?.panel?.picks[part.id], let entry = openEntry { return pick(item, of: entry) }
-        if openSheet?.press(part) == false { return }
-        if part.after == .close, isShown, openSheet?.spot.takesHandlers != true { host.dismiss() }
+        if part.isPressable, let sheet = openSheet, let words = sheet.panel?.tree.confirm(of: part.id) {
+            return delay(words, of: sheet.spot.id) { [weak self, weak sheet] in if let sheet { self?.press(part, of: sheet) } }
+        }
+        press(part, of: openSheet)
+    }
+
+    private func press(_ part: SpotPart, of sheet: SpotRun?) {
+        if sheet?.press(part) == false { return }
+        if part.after == .close, isShown, sheet?.spot.takesHandlers != true { host.dismiss() }
     }
 
     @discardableResult
