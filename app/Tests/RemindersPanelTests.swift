@@ -221,23 +221,21 @@ final class RemindersPanelTests: AttachmentCase {
         try await wait("the tick") { self.store.marks == [.init(id: "a", isDone: true)] }
     }
 
-    func testWithNothingWaitingTheSheetSaysHowItWorksItsListRowOpensRemindersAndItsTypingRowTypesItsExample() async throws {
-        try await openReminders { self.rows.contains { $0.run == "open-list" } }
+    func testWithNothingWaitingTheSheetTeachesWithFactsAndItsOneButtonOpensReminders() async throws {
+        try await openReminders { self.model.openParts?.parts.contains { $0.id == "open-list" } == true }
+        let parts = try XCTUnwrap(model.openParts?.parts)
 
-        XCTAssertEqual(rows.map(\.run), ["how-tab", "how-type", "how-back", "open-list"])
-        press("how-type")
-        try await wait("the example as a preview") { self.model.searchText == "Call Mom at 9" && self.rows.first?.run == "add-reminder" }
-        XCTAssertEqual(store.added, [])
-        model.search("")
-        try await wait("the empty page again") { self.rows.contains { $0.run == "open-list" } }
-        press("open-list")
+        XCTAssertEqual(parts.first { $0.id == "title" }?.title, "Nothing waiting yet")
+        XCTAssertEqual(parts.filter { $0.id.hasSuffix("-words") }.map(\.id), ["tab-words", "type-words", "back-words"])
+        XCTAssertEqual(rows, [])
+        model.pressPart(try XCTUnwrap(parts.first { $0.id == "open-list" }))
 
         try await wait("Reminders opened") { self.links.links == [URL(string: "x-apple-reminderkit://")] }
     }
 
     func testWordsTypedInTheSheetPreviewAReminderInItsListAndReturnAddsIt() async throws {
         use(FakeReminderStore(lists: [family, kept], defaultList: family))
-        try await openReminders { self.rows.contains { $0.run == "open-list" } }
+        try await openReminders { self.model.openParts?.parts.contains { $0.id == "open-list" } == true }
 
         model.search("Call Ann tomorrow 9am")
         try await wait("the preview") { self.rows.first?.run == "add-reminder" }

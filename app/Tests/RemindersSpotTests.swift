@@ -113,12 +113,15 @@ final class RemindersSpotTests: XCTestCase {
 
     func testAnEmptyListSaysWhatRemindersDoesAndNamesItsList() throws {
         let blocks = try frame("emptyPage('Later')")
+        let words = { (id: String) in blocks.first { $0.value("text") == id } }
 
-        XCTAssertEqual(blocks.first { $0.value("text") == "empty-title" }?.value("title"), "Nothing Waiting")
-        XCTAssertEqual(blocks.first { $0.value("text") == "empty-line" }?.value("title"), "Save a link or a note for later, and it comes back right when you need it.")
-        XCTAssertEqual(blocks.first { $0.value("item") == "how-type" }?.value("query"), "Call Mom at 9")
-        XCTAssertEqual(blocks.first { $0.value("item") == "open-list" }?.value("detail"), "In your Later list, on iPhone too.")
-        XCTAssertEqual(blocks.filter { $0.value("hides") == "press" }.compactMap { $0.value("item") }, ["how-tab", "how-back"])
+        XCTAssertEqual(words("title")?.value("title"), "Nothing waiting yet")
+        XCTAssertEqual(words("line")?.value("title"), "Save a link or a note for later, and it comes back right when you need it.")
+        XCTAssertEqual(words("type-words")?.value("title"), "Type what and when")
+        XCTAssertEqual(words("type-words")?.value("detail"), "Such as Call Mom at 9, right here. Or add /remind anywhere in Openspot.")
+        XCTAssertEqual(words("list-note")?.value("title"), "Everything waits in your Later list, on your iPhone too.")
+        XCTAssertEqual(blocks.compactMap { $0.value("button") }, ["open-list"])
+        XCTAssertEqual(blocks.compactMap { $0.value("item") }, [])
     }
 
     func testReturnOnRemindersOpensItsSheetAndItHasNoCommandOfItsOwn() throws {

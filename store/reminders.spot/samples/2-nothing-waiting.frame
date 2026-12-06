@@ -1,52 +1,76 @@
 frame=
-class=gap-group
+class=gap-0
 
-box=empty
-class=items-center gap-2 py-4
+box=head
+class=gap-1.5 px-1.5 pt-2
 
-icon=empty-icon
-parent=empty
-value=bell.badge.fill
-class=font-metric text-accent
+text=title
+parent=head
+class=font-heading
+title=Nothing waiting yet
 
-text=empty-title
-parent=empty
-title=Nothing Waiting
-class=font-heading text-center
-
-text=empty-line
-parent=empty
+text=line
+parent=head
+class=font-lead text-secondary
 title=Save a link or a note for later, and it comes back right when you need it.
-class=font-lead text-secondary text-center
 
-items=how
+box=facts
+class=gap-4 px-1.5 pt-4
 
-item=how-tab
-parent=how
-icon=arrow.right.to.line
+box=tab
+parent=facts
+class=flex-row items-center gap-3
+
+icon=tab-icon
+parent=tab
+class=size-6 shrink-0 text-accent
+value=arrow.right.to.line
+
+text=tab-words
+parent=tab
+class=grow
 title=Press Tab, then Remind Me…
-detail=Pick a time on any link or text.
-close=false
-hides=press
+detail=Pick a time on any link or text, and it’s out of your way until then.
 
-item=how-type
-parent=how
-icon=keyboard
+box=type
+parent=facts
+class=flex-row items-center gap-3
+
+icon=type-icon
+parent=type
+class=size-6 shrink-0 text-accent
+value=keyboard
+
+text=type-words
+parent=type
+class=grow
 title=Type what and when
-detail=Like “Call Mom at 9”. Or use /remind.
-close=false
-query=Call Mom at 9
+detail=Such as Call Mom at 9, right here. Or add /remind anywhere in Openspot.
 
-item=how-back
-parent=how
-icon=arrow.uturn.backward
-title=When it’s time, it’s back
-detail=Links reopen. Notes alert you.
-close=false
-hides=press
+box=back
+parent=facts
+class=flex-row items-center gap-3
 
-item=open-list
-parent=how
-icon=checklist
+icon=back-icon
+parent=back
+class=size-6 shrink-0 text-accent
+value=arrow.uturn.backward
+
+text=back-words
+parent=back
+class=grow
+title=When it’s time, it comes right back
+detail=Links open in your browser. Notes alert you like any reminder.
+
+box=foot
+class=gap-2 px-1.5 pt-6
+
+button=open-list
+parent=foot
 title=Open Reminders
-detail=In your Openspot list, on iPhone too.
+close=false
+
+text=list-note
+parent=foot
+class=font-detail text-secondary
+title=Everything waits in your Openspot list, on your iPhone too.

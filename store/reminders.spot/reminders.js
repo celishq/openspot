@@ -184,23 +184,28 @@ function waitingRow(reminder) {
   return { item: reminder.url, title: reminder.title, detail: reminder.due ? when(reminder.due) : "Someday", icon: iconOf(reminder.page), url: reminder.url }
 }
 
-/** The page of an empty list: what Reminders does, a row for each way to use it, and a row that opens Reminders. A
- * press of the typing row puts its example in the field. */
+/** The page of an empty list, as the basics page of Openspot shows its facts: a heading and its line, a fact with a
+ * symbol on each line, and one button that opens Reminders on the list. */
 function emptyPage(list) {
-  const how = [
-    ["how-tab", "arrow.right.to.line", "Press Tab, then Remind Me…", "Pick a time on any link or text."],
-    ["how-type", "keyboard", "Type what and when", "Like “Call Mom at 9”. Or use /remind.", { query: "Call Mom at 9" }],
-    ["how-back", "arrow.uturn.backward", "When it’s time, it’s back", "Links reopen. Notes alert you."],
+  const facts = [
+    ["tab", "arrow.right.to.line", "Press Tab, then Remind Me…", "Pick a time on any link or text, and it’s out of your way until then."],
+    ["type", "keyboard", "Type what and when", "Such as Call Mom at 9, right here. Or add /remind anywhere in Openspot."],
+    ["back", "arrow.uturn.backward", "When it’s time, it comes right back", "Links open in your browser. Notes alert you like any reminder."],
   ]
   return [
-    { frame: "", class: "gap-group" },
-    { box: "empty", class: "items-center gap-2 py-4" },
-    { icon: "empty-icon", parent: "empty", value: "bell.badge.fill", class: "font-metric text-accent" },
-    { text: "empty-title", parent: "empty", title: "Nothing Waiting", class: "font-heading text-center" },
-    { text: "empty-line", parent: "empty", title: "Save a link or a note for later, and it comes back right when you need it.", class: "font-lead text-secondary text-center" },
-    { items: "how" },
-    ...how.map(([item, icon, title, detail, more]) => ({ item, parent: "how", icon, title, detail, close: "false", ...(more || { hides: "press" }) })),
-    { item: "open-list", parent: "how", icon: "checklist", title: "Open Reminders", detail: `In your ${list} list, on iPhone too.` },
+    { frame: "", class: "gap-0" },
+    { box: "head", class: "gap-1.5 px-1.5 pt-2" },
+    { text: "title", parent: "head", class: "font-heading", title: "Nothing waiting yet" },
+    { text: "line", parent: "head", class: "font-lead text-secondary", title: "Save a link or a note for later, and it comes back right when you need it." },
+    { box: "facts", class: "gap-4 px-1.5 pt-4" },
+    ...facts.flatMap(([id, icon, title, detail]) => [
+      { box: id, parent: "facts", class: "flex-row items-center gap-3" },
+      { icon: `${id}-icon`, parent: id, class: "size-6 shrink-0 text-accent", value: icon },
+      { text: `${id}-words`, parent: id, class: "grow", title, detail },
+    ]),
+    { box: "foot", class: "gap-2 px-1.5 pt-6" },
+    { button: "open-list", parent: "foot", title: "Open Reminders", close: "false" },
+    { text: "list-note", parent: "foot", class: "font-detail text-secondary", title: `Everything waits in your ${list} list, on your iPhone too.` },
   ]
 }
 
@@ -361,8 +366,7 @@ export default {
   },
   async press(input, env) {
     const item = input.item
-    if (!item || item.startsWith("how-")) return
-    if (item === "open-list") return run(["reminders", "show"], "Reminders could not open.")
+    if (!item || item === "none") return
     if (item === "allow") return run(["reminders", "in", listOf(env.settings)], "Reminders could not read your reminders.")
     if (item === "add-reminder") return addReminder(input["item.words"], env, input["item.list"])
     const now = new Date()
@@ -380,6 +384,9 @@ export default {
   async done({ url, title }, env) {
     run(["reminders", "done", url], "Reminders could not tick the reminder.")
     await env.toast(title ? `Marked “${title}” as done.` : "Marked it as done.")
+  },
+  async "open-list"() {
+    run(["reminders", "show"], "Reminders could not open.")
   },
   async remove({ url, title }, env) {
     await remove(url, title, env)
