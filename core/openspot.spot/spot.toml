@@ -65,7 +65,7 @@ close = false
 when = "hasIcon"
 
 [scripts.actions.actions.delete]
-title = "Remove"
+title = "Move to Trash"
 shortcut = "cmd+backspace"
 close = false
 offers = ["actions mine"]

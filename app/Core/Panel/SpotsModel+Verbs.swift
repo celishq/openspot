@@ -57,13 +57,23 @@ extension SpotsModel {
         let log = files.log
         let secrets = files.secrets
         let lock = files.lock
-        Task {
-            let failure = await Self.discard(command, in: folder, trash: trash, log: log, secrets: secrets, lock: lock, of: ids)
-            await reload()
-            if let failure {
-                toast(.failure("\(command.name) was not removed. \(failure)"))
-            } else {
-                toast("Moved \(command.name) to the Trash.")
+        let url = entry.spot.url
+        trashing.insert(url)
+        rebuildEntries()
+        let undo: @MainActor @Sendable () -> Void = { [weak self] in
+            self?.trashing.remove(url)
+            self?.rebuildEntries()
+        }
+        delay("Moved \(command.name) to the Trash.", of: "", undo: undo) { [weak self] in
+            Task { [weak self] in
+                let failure = await Self.discard(command, in: folder, trash: trash, log: log, secrets: secrets, lock: lock, of: ids)
+                guard let self else { return }
+                await reload()
+                trashing.remove(url)
+                if let failure {
+                    rebuildEntries()
+                    toast(.failure("\(command.name) was not removed. \(failure)"))
+                }
             }
         }
     }
