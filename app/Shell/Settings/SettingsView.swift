@@ -60,8 +60,8 @@ struct SettingsView: PageView {
         List(selection: chosen) {
             accountRow
                 .tag(SettingsPage.account)
-            ForEach(SettingsPage.Section.allCases) { section in
-                let count = section == .general ? book.spots.waiting.count : 0
+            ForEach(SettingsPage.Section.allCases.filter { $0 != .attention || !book.spots.waiting.isEmpty }) { section in
+                let count = section == .attention ? book.spots.waiting.count : 0
                 PageSidebarRow(title: section.title) {
                     SettingsTile(symbol: section.symbol, color: SpotTheme.settings(section), side: SpotTokens.settingsSectionTile)
                 } trailing: {
@@ -123,7 +123,8 @@ struct SettingsView: PageView {
         } else {
             switch book.page {
             case .top(.access): accessPage
-            case .top(.general): sectionPage(.general) { needsYou }
+            case .top(.attention): Group { title(of: .attention); needsYou }
+            case .top(.keyboard): keyboardPage
             case .top(.look): lookPage
             case .top(.contextMenu): contextMenuPage
             case .account: accountPage

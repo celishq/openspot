@@ -314,7 +314,7 @@ search-items = true
 
 A theme gives Openspot its colours, glass, sizes, type and motion. Change it to make Openspot look your way.
 
-Open Themes in Openspot, and press Return on a theme to use it, or click one in Settings › Look. To change one, run `openspot theme open`, which opens
+Open Themes in Openspot, and press Return on a theme to use it, or click one in Settings › Appearance. To change one, run `openspot theme open`, which opens
 the file of the theme in use, or a copy of `Openspot` the first time. This file gives Openspot the look of Dracula:
 
 ```toml

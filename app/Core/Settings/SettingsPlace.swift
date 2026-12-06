@@ -6,7 +6,6 @@ public enum SettingsPlace: Hashable, Sendable {
     public static let access = page(.access)
     public static let look = page(.look)
     public static let general = page(.general)
-    public static let developer = page(.developer)
     public static let account = page(.account)
 
     public static func spotOf(_ id: String) -> SettingsPlace {
@@ -27,7 +26,8 @@ public enum SettingsPlace: Hashable, Sendable {
         case ("spot", let id?): self = .spotOf(id)
         case ("row", let item?): self = .row(item)
         case ("search", let words): self = .search(words ?? "")
-        case ("keys", nil), ("spot", nil): self = .general
+        case ("keys", nil): self = .page(.top(.keyboard))
+        case ("developer", nil), ("spot", nil): self = .general
         case ("account", nil): self = .account
         case (let word?, nil):
             guard let section = SettingsPage.Section.allCases.first(where: { $0.rawValue == word || $0.title.lowercased() == word }) else { return nil }

@@ -5,7 +5,9 @@ extension SettingsView {
     var needsYou: some View {
         let waiting = book.spots.waiting
         return Group {
-            if !waiting.isEmpty {
+            if waiting.isEmpty {
+                empty("checkmark.circle", "Nothing Needs You", "Each spot has the access and the settings it needs.")
+            } else {
                 group(waiting.count == 1 ? "1 spot needs you" : "\(waiting.count) spots need you") {
                     lines(waiting) { standing in
                         row(open: .spotOf(standing.id)) {
@@ -20,11 +22,26 @@ extension SettingsView {
         }
     }
 
+    var keyboardPage: some View {
+        Group {
+            title(of: .keyboard)
+            group(SettingRows.appName) { lines(book.rows.rows(in: .keyboard)) { keyLine($0) } }
+            ForEach(book.shownSpots) { standing in
+                let keys = book.rows.rows(of: standing.id).filter { $0.kind == .key }
+                if !keys.isEmpty {
+                    group(standing.title) { lines(keys) { keyLine($0) } }
+                }
+            }
+        }
+    }
+
     func sectionPage(_ section: SettingsPage.Section, rowsTitle: String? = nil, @ViewBuilder top: () -> some View = { EmptyView() }) -> some View {
         Group {
             title(of: section)
             top()
-            group(rowsTitle) { lines(book.rows.rows(in: section)) { settingLine($0) } }
+            ForEach(book.rows.groups(in: section)) { rows in
+                group(rows.id.isEmpty ? rowsTitle : rows.id) { lines(rows.rows) { settingLine($0) } }
+            }
         }
     }
 }

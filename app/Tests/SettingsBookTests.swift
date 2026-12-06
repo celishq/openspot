@@ -240,9 +240,11 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.page, .spotOf("cups"))
         XCTAssertEqual(book.target, "cups/key.fill")
         try land("row/openspot/panel-key")
-        XCTAssertEqual(book.page, .general)
+        XCTAssertEqual(book.page, .top(.keyboard))
         XCTAssertEqual(book.target, "openspot/panel-key")
         try land("keys")
+        XCTAssertEqual(book.page, .top(.keyboard))
+        try land("developer")
         XCTAssertEqual(book.page, .general)
         try land("spot")
         XCTAssertEqual(book.page, .general)
@@ -254,11 +256,28 @@ final class SettingsBookTests: PanelCase {
 
     func testSettingsOpensOnGeneralWithTheSectionsInTheirOrder() {
         XCTAssertEqual(SettingsBook().page, .general)
-        XCTAssertEqual(SettingsPage.Section.allCases, [.general, .contextMenu, .look, .access, .developer])
+        XCTAssertEqual(SettingsPage.Section.allCases, [.attention, .general, .keyboard, .look, .access, .contextMenu])
+        XCTAssertEqual(SettingsPage.Section.look.title, "Appearance")
+        XCTAssertEqual(SettingsPlace(place: "appearance"), .look)
         XCTAssertEqual(SettingsPlace(place: "context-menu"), .page(.top(.contextMenu)))
         XCTAssertEqual(SettingsPage.Section.access.title, "Privacy")
         XCTAssertEqual(SettingsPlace(place: "privacy"), .access)
         XCTAssertEqual(SettingsPlace(place: "access"), .access)
+    }
+
+    func testASpotPageShowsItsOwnSettingsThenWhereItShowsThenItsKeys() async throws {
+        try script("cups", toml: "title = 'Cups'\nplaces = ['card', 'menubar']\n[settings]\nsize = { type = 'text' }", "")
+        await read()
+
+        XCTAssertEqual(book.rows.groups(of: "cups").map(\.id), [SettingRows.ownGroup, SettingRows.placesGroup, SettingRows.keysGroup])
+    }
+
+    func testTheKeysOfOpenspotAreOnTheKeyboardPageAndItsDeveloperRowsOnGeneral() async throws {
+        await read()
+
+        XCTAssertEqual(book.rows.rows(in: .keyboard).map(\.key), ["panel-key", "fix-key"])
+        XCTAssertEqual(book.rows.groups(in: .general).last?.id, "Developer")
+        XCTAssertEqual(book.rows.groups(in: .general).last?.rows.map(\.key), ["slow", "registries"])
     }
 
     func testASpotPageMarksItsRowAndAnAccessPageKeepsTheMarkItCameFrom() async throws {
@@ -298,7 +317,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testEachPlaceReadsBackFromItsWords() {
-        let places: [SettingsPlace] = [.access, .accessOf(.screen), .spotOf("tools/a"), .look, .account, .general, .developer, .row("openspot/panel-key"), .search("screen rec")]
+        let places: [SettingsPlace] = [.access, .accessOf(.screen), .spotOf("tools/a"), .look, .account, .general, .page(.top(.keyboard)), .row("openspot/panel-key"), .search("screen rec")]
 
         XCTAssertEqual(places.map { SettingsPlace(place: $0.place) }, places)
         XCTAssertNil(SettingsPlace(place: "access/nothing"))
@@ -309,14 +328,14 @@ final class SettingsBookTests: PanelCase {
         await read()
         book.land(.access)
 
-        book.go(.developer)
+        book.go(.top(.keyboard))
         book.go(.look)
         book.goBack()
-        XCTAssertEqual(book.page, .developer)
+        XCTAssertEqual(book.page, .top(.keyboard))
         book.goForward()
 
         XCTAssertEqual(book.page, .look)
-        XCTAssertEqual(book.trail.back.map(\.page), [.access, .developer])
+        XCTAssertEqual(book.trail.back.map(\.page), [.access, .top(.keyboard)])
     }
 
     func testBackReturnsToTheVisitThatWasLeftAndAFreshGoIsANewVisit() async throws {
@@ -324,11 +343,11 @@ final class SettingsBookTests: PanelCase {
         book.land(.access)
         let first = book.trail.now.visit
 
-        book.go(.developer)
+        book.go(.top(.keyboard))
         XCTAssertNotEqual(book.trail.now.visit, first)
         book.goBack()
         XCTAssertEqual(book.trail.now.visit, first)
-        book.go(.developer)
+        book.go(.top(.keyboard))
 
         XCTAssertNotEqual(book.trail.now.visit, first)
         XCTAssertEqual(Set([first, book.trail.back.last?.visit]).count, 1)
@@ -695,11 +714,11 @@ final class SettingsBookTests: PanelCase {
         await read()
 
         let groups = book.rows.groups(of: "board")
-        XCTAssertEqual(groups.map(\.id), ["Shortcuts", "Where It Shows"])
-        XCTAssertEqual(groups[0].rows.map(\.key), ["open"])
-        XCTAssertEqual(groups[1].rows.map(\.key), ["window", "float"])
-        XCTAssertEqual(groups[1].rows.map(\.title), ["Open in a window", "Float at the pointer"])
-        XCTAssertEqual(groups[1].rows.map(\.kind), [.toggle, .key])
+        XCTAssertEqual(groups.map(\.id), ["Where It Shows", "Shortcuts"])
+        XCTAssertEqual(groups[1].rows.map(\.key), ["open"])
+        XCTAssertEqual(groups[0].rows.map(\.key), ["window", "float"])
+        XCTAssertEqual(groups[0].rows.map(\.title), ["Open in a window", "Float at the pointer"])
+        XCTAssertEqual(groups[0].rows.map(\.kind), [.toggle, .key])
     }
 
     func testTheFactsSayWhatAPageShowsSoTheWindowOnlyDrawsIt() async throws {
@@ -708,9 +727,9 @@ final class SettingsBookTests: PanelCase {
         await read()
         let cups = try XCTUnwrap(book.spots.standing("cups"))
 
-        XCTAssertEqual(book.rows.groups(of: "cups").map(\.id), ["Settings", "Shortcuts", "Where It Shows"])
+        XCTAssertEqual(book.rows.groups(of: "cups").map(\.id), ["Settings", "Where It Shows", "Shortcuts"])
         XCTAssertEqual(book.rows.groups(of: "cups")[0].rows.map(\.key), ["city", "keep"])
-        XCTAssertEqual(book.rows.groups(of: "cups")[2].rows.map(\.key), ["menubar"])
+        XCTAssertEqual(book.rows.groups(of: "cups")[1].rows.map(\.key), ["menubar"])
         XCTAssertEqual(cups.banner?.title, "Cups needs permission")
         XCTAssertEqual(cups.banner?.line, "It would like to record your screen.")
         XCTAssertEqual(cups.lack, "Needs Screen Recording")

@@ -58,11 +58,17 @@ enum AppSetting: String, CaseIterable {
         }
     }
 
+    static let developerGroup = "Developer"
+
+    var group: String? {
+        self == .slow || self == .registries ? Self.developerGroup : nil
+    }
+
     var section: SettingsPage.Section {
         switch self {
-        case .slow, .registries: .developer
+        case .panelKey, .fixKey: .keyboard
         case .theme: .look
-        case .panelKey, .fixKey, .restore, .login, .link: .general
+        case .restore, .login, .link, .slow, .registries: .general
         }
     }
 

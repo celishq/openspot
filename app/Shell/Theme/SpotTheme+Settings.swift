@@ -46,11 +46,12 @@ extension SpotTheme {
 
     static func settings(_ section: SettingsPage.Section) -> Color {
         switch section {
+        case .attention: .orange
         case .access: .blue
         case .look: Color(white: 0.15)
         case .general: .gray
+        case .keyboard: .indigo
         case .contextMenu: .teal
-        case .developer: Color(white: 0.3)
         }
     }
 
