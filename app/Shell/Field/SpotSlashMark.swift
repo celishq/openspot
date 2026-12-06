@@ -3,12 +3,13 @@ import SwiftUI
 
 struct SpotSlashMark: View {
     let model: SpotsModel
+    let lines: Int
 
     var body: some View {
         if let slash = model.slash, model.marksSlash {
             Text("\(Text(slash.lead))\(Text("/\(slash.word)").foregroundStyle(SpotTheme.accent))\(Text(slash.tail))\(hint)")
                 .foregroundStyle(SpotTheme.ink)
-                .lineLimit(1)
+                .lineLimit(lines)
         }
     }
 
