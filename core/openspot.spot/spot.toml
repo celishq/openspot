@@ -220,6 +220,7 @@ uses = { app = "Updates Openspot." }
 
 [scripts.updates.actions.update]
 title = "Update"
+confirm = "Updating Openspot."
 
 [scripts.welcome]
 main = "welcome.sh"
