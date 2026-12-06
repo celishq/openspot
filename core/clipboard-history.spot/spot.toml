@@ -1,0 +1,22 @@
+main = "history.js"
+title = "Clipboard History"
+icon = "list.clipboard"
+detail = "Everything you copied"
+keywords = ["clipboard", "history", "copies", "paste"]
+
+[uses]
+context = "Reads what the Clipboard spot kept."
+timeline = "Forgets and pins your copies."
+clipboard = "Copies an entry."
+paste = "Types an entry into your app."
+
+[on]
+"openspot.sheet.open" = true
+"openspot.sheet.text" = true
+"openspot.sheet.more" = true
+search = true
+
+[settings]
+in-search = { type = "bool", title = "Show in search", icon = "magnifyingglass", default = false }
+
+[actions.restore]
