@@ -20,6 +20,7 @@ struct SettingsStage<Content: View>: View {
                 }
             }
             .clipShape(shape)
+            .contentShape(shape)
             .overlay(shape.strokeBorder(Color.primary.opacity(SpotTheme.settingsStepFill), lineWidth: SpotTokens.settingsRim))
     }
 }
