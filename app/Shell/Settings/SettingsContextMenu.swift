@@ -10,13 +10,14 @@ struct SettingsContextMenu: View {
 
     var body: some View {
         if let order = orders.first(where: { $0.type == type }) ?? orders.first {
-            Section {
+            Section {} header: {
                 VStack(spacing: SpotTokens.pageTileGap) {
                     picker(shown: order.type)
                     stage(of: order)
                     footer(of: order)
                 }
-                .padding(.vertical, SpotTokens.settingsRowGap)
+                .textCase(nil)
+                .foregroundStyle(.primary)
             }
         }
     }
@@ -25,12 +26,8 @@ struct SettingsContextMenu: View {
     private func picker(shown: Thing.ContentType) -> some View {
         let choice = Binding(get: { shown }, set: { type = $0 })
         if orders.count <= SpotTokens.settingsTypeSegments {
-            Picker("Kind", selection: choice) {
-                ForEach(orders) { Label($0.type.title, systemImage: $0.type.symbol).tag($0.type) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
+            SpotSegments("Kind", selection: choice, options: orders.map { ($0.type.title, $0.type) })
+                .fixedSize()
         } else {
             Picker("Kind", selection: choice) {
                 ForEach(orders) { Label($0.type.title, systemImage: $0.type.symbol).tag($0.type) }
@@ -73,12 +70,11 @@ struct SettingsContextMenu: View {
             Text("\(line)Drag an action to move it.")
                 .font(SpotType.settingsLine)
                 .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(SpotTokens.settingsMenuFooterLines, reservesSpace: true)
             Spacer(minLength: SpotTokens.settingsTrailingGap)
-            if order.isOwn {
-                Button("Reset Order") { model.resetActionOrder(of: order.type) }
-                    .controlSize(.small)
-            }
+            Button("Reset Order") { model.resetActionOrder(of: order.type) }
+                .controlSize(.small)
+                .disabled(!order.isOwn)
         }
     }
 
