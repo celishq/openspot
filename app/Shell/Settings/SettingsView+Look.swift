@@ -58,6 +58,8 @@ extension SettingsView {
                 Button("Move to Trash") { act { await $0.delete(theme: look.id) } }
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(look.isBuiltIn ? look.id : "\(look.id), yours")
         .accessibilityAddTraits(look.isUsed ? [.isButton, .isSelected] : .isButton)
         .help(look.isUsed ? "\(look.id) is in use" : "Use \(look.id)")
     }
@@ -79,6 +81,8 @@ extension SettingsView {
         .padding(SpotTokens.pageTileGap / 2)
         .contentShape(Rectangle())
         .onTapGesture { isThemeAsked = true }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Make a Theme")
         .accessibilityAddTraits(.isButton)
         .help("Describe a theme, and copy a prompt for your coding agent")
     }

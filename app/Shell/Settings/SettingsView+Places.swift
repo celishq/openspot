@@ -54,6 +54,8 @@ extension SettingsView {
             }
         }
         .frame(minWidth: SpotTokens.settingsPlaceMinWidth, idealWidth: SpotTokens.settingsPlaceMinWidth, maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(place.name)
         .help(row.title)
     }
 }
