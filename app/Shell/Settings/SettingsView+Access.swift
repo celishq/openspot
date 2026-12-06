@@ -46,7 +46,7 @@ extension SettingsView {
     }
 
     var about: some View {
-        SettingsExplainer(title: "How access works", line: "A spot uses a feature of your Mac only through Openspot, and only after you allow it once.", facts: MacAccess.about, states: SpotReadiness.explained) { isAboutShown = false }
+        SettingsExplainer(symbol: SettingsPage.Section.access.symbol, color: SpotTheme.settings(.access), title: "How Access Works", line: "Spots use your Mac’s features only with your permission.", facts: MacAccess.about, states: SpotReadiness.explained) { isAboutShown = false }
             .fixedSize(horizontal: false, vertical: true)
             .settingsSheet()
     }

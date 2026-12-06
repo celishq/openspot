@@ -3,7 +3,7 @@ import Foundation
 public enum SpotReadiness: String, CaseIterable, Sendable {
     case ready, access, review, unread
 
-    public static let explained: [SpotReadiness] = [.ready, .access, .review]
+    public static let explained: [SpotReadiness] = [.ready, .access]
 
     public var lacks: Bool {
         self == .access || self == .review
@@ -20,7 +20,7 @@ public enum SpotReadiness: String, CaseIterable, Sendable {
     public var line: String {
         switch self {
         case .ready: "Has every permission it needs."
-        case .access: "Waits for a permission you give in macOS."
+        case .access: "Waits for you to allow an access."
         case .review: "Tried something it didn’t declare, which you can allow."
         case .unread: "Checking what it needs."
         }

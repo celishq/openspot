@@ -388,6 +388,8 @@ extension SpotTokens {
     public static let pageTileGap: CGFloat = 12
     public static let pageTileColumns = 2
     public static let settingsTypeSegments = 5
+    public static let settingsExplainerIcon: CGFloat = 52
+    public static let settingsFactSymbol: CGFloat = 28
     public static let settingsMenuItem: CGFloat = 28
     public static let settingsMenuItemPadding: CGFloat = 12
     public static let settingsMenuStagePadding: CGFloat = 24
