@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsKeyboardMap: View {
     let map: KeyMap
+    let book: SettingsBook
     @State private var picked: String?
 
     private static let lines: [[String]] = ["1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].map { $0.map(String.init) }
@@ -27,8 +28,39 @@ struct SettingsKeyboardMap: View {
             }
             key("Space", with: marks, width: SpotTokens.settingsSpaceWidth)
                 .padding(.leading, SpotTokens.settingsSpaceLead)
+            legend(with: marks)
+                .padding(.top, SpotTokens.settingsKeyGap)
         }
         .padding(.vertical, SpotTokens.settingsRowGap)
+    }
+
+    private func legend(with marks: String) -> some View {
+        VStack(alignment: .leading, spacing: SpotTokens.settingsKeyGap) {
+            ForEach(map.keys(with: marks), id: \.row.item) { key, row in
+                Button { book.point(at: row) } label: {
+                    HStack(spacing: SpotTokens.settingsLookWords) {
+                        Text("\(marks)\(key)")
+                            .font(SpotType.settingsLine.monospaced())
+                            .foregroundStyle(.secondary)
+                        icon(of: row)
+                        Text("\(row.name) · \(row.title)")
+                            .font(SpotType.settingsLine)
+                            .lineLimit(1)
+                    }
+                }
+                .buttonStyle(.plain)
+                .help("Show its row")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func icon(of row: SettingRow, side: CGFloat = SpotTokens.settingsKeyIcon) -> some View {
+        if let spot = book.spots.standing(row.spot)?.spot {
+            SettingsSpotIcon(spot: spot, side: side)
+        } else {
+            SettingsTile(symbol: row.icon, color: SpotTheme.settings(.keyboard), side: side)
+        }
     }
 
     private func key(_ name: String, with marks: String, width: CGFloat = SpotTokens.settingsKeySide) -> some View {
@@ -39,6 +71,14 @@ struct SettingsKeyboardMap: View {
             .foregroundStyle(owners.isEmpty ? Color.secondary : SpotTheme.settingsKeyInk)
             .frame(width: width, height: SpotTokens.settingsKeySide)
             .background(fill, in: SpotRoundShape(radius: SpotTokens.settingsKeyRadius))
+            .overlay(alignment: .topTrailing) {
+                if let owner = owners.first {
+                    icon(of: owner)
+                        .offset(x: SpotTokens.settingsKeyIcon / 3, y: -SpotTokens.settingsKeyIcon / 3)
+                }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { if let owner = owners.first { book.point(at: owner) } }
             .help(owners.isEmpty ? "\(marks)\(name) is free" : "\(marks)\(name) · " + owners.map { "\($0.name) · \($0.title)" }.joined(separator: ", "))
             .accessibilityLabel(owners.isEmpty ? "\(marks)\(name), free" : "\(marks)\(name), " + owners.map(\.name).joined(separator: " and "))
     }

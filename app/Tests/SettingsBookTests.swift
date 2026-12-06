@@ -228,6 +228,18 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(Set(keys.map(\.item)), Set(shortcuts.map(\.item)))
     }
 
+    func testAPointAtAKeyOfTheMapMarksItsRowAndStaysOnTheKeyboardPage() async throws {
+        try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
+        await read()
+        try land("keys")
+        let row = try XCTUnwrap(book.rows.all.first { $0.item == "cups/key.fill" })
+
+        book.point(at: row)
+
+        XCTAssertEqual(book.page, .top(.keyboard))
+        XCTAssertEqual(book.target, "cups/key.fill")
+    }
+
     func testItLandsWhereTheWayInAsks() async throws {
         try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
         await read()

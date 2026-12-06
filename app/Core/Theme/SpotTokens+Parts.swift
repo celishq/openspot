@@ -314,6 +314,7 @@ extension SpotTokens {
     public static let settingsNotePadding: CGFloat = 12
     public static let settingsKeyGap: CGFloat = 5
     public static let settingsKeyRadius: CGFloat = 6
+    public static let settingsKeyIcon: CGFloat = 14
     public static let settingsKeyStagger: CGFloat = 12
     public static let settingsSpaceWidth: CGFloat = 180
     public static let settingsSpaceLead: CGFloat = 90

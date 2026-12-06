@@ -251,6 +251,10 @@ public final class SettingsBook {
         target = row.item
     }
 
+    public func point(at row: SettingRow) {
+        target = row.item
+    }
+
     public func startRecording(_ row: SettingRow) {
         recording = row.item
     }

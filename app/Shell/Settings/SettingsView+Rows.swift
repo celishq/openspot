@@ -26,7 +26,7 @@ extension SettingsView {
         Group {
             title(of: .keyboard)
             if !book.rows.keyMap.marks.isEmpty {
-                bare { SettingsKeyboardMap(map: book.rows.keyMap) }
+                bare { SettingsKeyboardMap(map: book.rows.keyMap, book: book) }
             }
             group(SettingRows.appName) { lines(book.rows.rows(in: .keyboard)) { keyLine($0) } }
             let keys = book.shownSpots.map { standing in (standing, book.rows.rows(of: standing.id).filter { $0.kind == .key }) }

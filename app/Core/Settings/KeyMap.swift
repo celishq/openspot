@@ -18,4 +18,8 @@ public struct KeyMap: Equatable, Sendable {
     public func owners(of key: String, with marks: String) -> [SettingRow] {
         owners[marks]?[key] ?? []
     }
+
+    public func keys(with marks: String) -> [(key: String, row: SettingRow)] {
+        (owners[marks] ?? [:]).sorted { $0.key < $1.key }.flatMap { key, rows in rows.map { (key, $0) } }
+    }
 }
