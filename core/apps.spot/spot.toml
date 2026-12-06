@@ -1,6 +1,6 @@
 main = "apps.sh"
 icon = "/System/Applications/Apps.app"
-detail = "Open app"
+detail = "Open an app"
 places = ["card", "search"]
 
 [on]

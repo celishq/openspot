@@ -1,7 +1,7 @@
 main = "calculator.js"
 title = "Calculator"
 icon = "equal.square"
-detail = "Sums, units, currencies and dates"
+detail = "Work out sums, units, currencies and dates"
 places = []
 keywords = ["convert", "exchange rate", "math", "time zone"]
 

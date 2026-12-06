@@ -1,7 +1,7 @@
 main = "snooze.js"
 title = "Snooze"
 icon = "moon.zzz"
-detail = "Bring it back later"
+detail = "Put a link, text or file away until later"
 places = ["card"]
 
 [uses]

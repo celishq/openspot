@@ -1,7 +1,7 @@
 main = "agenda.sh"
 title = "Agenda"
 icon = "calendar"
-detail = "Today and the next two days, with your reminders"
+detail = "Your events and reminders of the next three days"
 places = ["card", "menubar"]
 
 [uses]

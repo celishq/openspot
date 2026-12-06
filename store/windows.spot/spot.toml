@@ -1,7 +1,7 @@
 main = "windows.sh"
 title = "Windows"
 icon = "macwindow"
-detail = "Give each command a key"
+detail = "Move the front window to a side or full screen"
 
 [uses]
 windows = "Moves the front window."
