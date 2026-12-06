@@ -7,21 +7,16 @@ struct SettingsFormSheet: View {
 
     var body: some View {
         let draft = session.draft
-        VStack(alignment: .leading, spacing: SpotTokens.settingsSheetGap) {
-            Text(draft.form.title)
-                .font(SpotType.settingsTitle)
-            ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: SpotTokens.formFieldGap) {
-                    if let sole = draft.form.soleChoice {
-                        picker(sole, in: draft)
-                    } else {
-                        ForEach(draft.form.fields, id: \.name) { field($0, in: draft) }
-                    }
+        VStack(spacing: 0) {
+            Form {
+                if let sole = draft.form.soleChoice {
+                    Section { picker(sole, in: draft) } header: { header(draft) }
+                } else {
+                    Section { ForEach(draft.form.fields, id: \.name) { field($0, in: draft) } } header: { header(draft) }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxHeight: SpotTokens.settingsFormHeight)
-            .fixedSize(horizontal: false, vertical: true)
+            .formStyle(.grouped)
+            .frame(height: SpotTokens.settingsFormHeight)
             HStack(spacing: SpotTokens.settingsRowGap) {
                 Spacer()
                 if draft.isWhole {
@@ -37,19 +32,35 @@ struct SettingsFormSheet: View {
                 }
             }
             .controlSize(.large)
-            .padding(.top, SpotTokens.settingsSheetTop)
+            .padding(SpotTokens.settingsSheetPadding)
         }
-        .padding(SpotTokens.settingsSheetPadding)
-        .frame(width: SpotTokens.settingsSheetWidth, alignment: .leading)
+        .frame(width: SpotTokens.settingsSheetWidth)
+    }
+
+    private func header(_ draft: FormDraft) -> some View {
+        HStack(spacing: SpotTokens.settingsCompactGap) {
+            SettingsSpotIcon(spot: session.entry.spot, side: SpotTokens.settingsRowTile)
+            Text(draft.form.title)
+                .font(SpotType.settingsGroup)
+                .foregroundStyle(.primary)
+        }
+        .textCase(nil)
     }
 
     private func picker(_ field: ItemForm.Field, in draft: FormDraft) -> some View {
         let picks = field.picks ?? [draft.values[field.name] ?? ""]
-        return VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
-            ForEach(field.options, id: \.id) { option in
-                Toggle(option.title, isOn: Binding(get: { picks.contains(option.id) }, set: { _ in model.tapSettingsForm(option.id) }))
-                    .toggleStyle(.checkbox)
+        let color = SpotTheme.settingsSpot(session.entry.id)
+        return ForEach(field.options, id: \.id) { option in
+            Toggle(isOn: Binding(get: { picks.contains(option.id) }, set: { _ in model.tapSettingsForm(option.id) })) {
+                HStack(spacing: SpotTokens.settingsCompactGap) {
+                    if case .symbol(let name) = option.icon {
+                        SettingsTile(symbol: name, color: color, side: SpotTokens.settingsRowTile)
+                    }
+                    Text(option.title)
+                        .lineLimit(1)
+                }
             }
+            .toggleStyle(.switch)
         }
     }
 
