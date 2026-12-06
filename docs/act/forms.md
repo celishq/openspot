@@ -1,6 +1,6 @@
 # Ask for details in a form
 
-An action can ask the person with a form before it answers. You'll build Notes: run Add note, fill in a short form, and
+An action can ask people with a form before it answers. You'll build Notes: run Add note, fill in a short form, and
 the note is saved to a file.
 
 ## The spot
@@ -76,7 +76,7 @@ title=Green
 Return calls `rename` with each value as `input.<id>`, here `input.name` and `input.color`, and the row as
 `input.openspot.item`. When `rename` also printed the form, `input.name` tells the two runs apart.
 [Fields](../reference/blocks.md#fields) lists every key and type of a field. For a wrong value, print `error=` and a
-message: the form stays open and shows it. When the person closes the form, the action ends with exit code 4.
+message: the form stays open and shows it. When people close the form, the action ends with exit code 4.
 
 The form takes the place of the list. To open it as a page, give the row `action=route push rename`
 ([Open another list](../show/a-list.md#open-another-list)) and print the form when `input.openspot.route` is `rename`;

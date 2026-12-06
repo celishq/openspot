@@ -43,7 +43,7 @@ Press `⌃Space` and type `0xff`. A row, 255, shows at the top of the search, wi
 ## How it works
 
 `search = true` runs `hex.sh search`, a read, with the text as `input.openspot.query`. Your spot decides whether the
-query is for it: it prints rows, which join the search, or nothing. Whether they show is the person's switch, in your
+query is for it: it prints rows, which join the search, or nothing. People choose whether they show, in your
 spot's Settings. [Run an action by name](../act/actions.md) says when such a spot gets a sheet.
 
 ## How often it runs
@@ -72,7 +72,7 @@ the command, the rows of the spot's `search` show above its row, and Return on o
 
 `places = ["card", "search"]` adds the rows of your `show` to the panel's search. Openspot indexes them, and runs nothing at
 each key. A match in a row's title shows above a match in its subtitle or keywords. Among matches of the same kind, the rows of a
-spot higher in the person's [search order](../use/the-panel.md#order-the-search) show first.
+spot higher in the [search order](../use/the-panel.md#order-the-search) show first.
 
 ## Next
 

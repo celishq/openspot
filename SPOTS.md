@@ -85,8 +85,8 @@ and tell me the result". An **event** is news that waits for nothing: "this happ
   ---->  an event: many spots hear it, or none, and the sender goes on at once
 ```
 
-An action has typed inputs and outputs, and may ask the person with a form or a view. The caller gets an `out=` block,
-a failure, or exit 4 when the person closes what it showed. An event's sender never learns who heard it.
+An action has typed inputs and outputs, and may ask people with a form or a view. The caller gets an `out=` block,
+a failure, or exit 4 when people close what it showed. An event's sender never learns who heard it.
 
 ### A spot
 
@@ -125,11 +125,11 @@ A spot shows in places. Each place has one name, which is also a class prefix: `
 | `card`         | The spot on the panel.                              | The panel's key.                    | `card:`         |
 | `sheet`        | The page a card or the field opens.                 | A press on its card, or the field.  | `sheet:`        |
 | `search`       | Rows in the panel's search.                         | What people type in the field.      | none            |
-| `menubar`      | The spot in the menu bar.                           | The person turns it on.             | `menubar:`      |
+| `menubar`      | The spot in the menu bar.                           | People turn it on.                  | `menubar:`      |
 | `notification` | A notification.                                     | The `notify` command.               | `notification:` |
 | `peek`         | A quick preview of a selected row, card or chip.    | `⌘P` on what is selected.           | `peek:`         |
 | `attachments`  | What a chip in the field holds, under the field.    | Tab, which picks the chip.          | `attachments:`  |
 
 The [`places`](docs/reference/spot-toml.md#keys) key lists the places a person can turn on: `card`, `search` and
-`menubar`, `["card"]` by default. A window and a float are not places: each shows a sheet, as the person picks in the
+`menubar`, `["card"]` by default. A window and a float are not places: each shows a sheet, as people pick in the
 spot's Settings, in the panel, in a window of its own, or in a small window at the pointer.

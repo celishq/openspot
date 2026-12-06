@@ -85,7 +85,7 @@ log. A view runs inside Openspot, so only Swift draws one, and a crash in it qui
 | `spot.columnGap`, `spot.rowGap`, `spot.columns`        | The gaps between cards, and how many columns a window holds.           |
 | `SpotMetric(spot, value:, detail:, mark:, onSolid:)`   | A big number with its detail and an SF Symbol, laid out for the card's size. |
 
-On a card, a view only draws. In a sheet, it takes clicks and keys. A view that asks the person for an action's outputs,
+On a card, a view only draws. In a sheet, it takes clicks and keys. A view that asks people for an action's outputs,
 such as a picker, ends that call with `spot.send`. The action's next run answers
 [`out=`](../reference/protocol.md#the-answer).
 

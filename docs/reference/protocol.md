@@ -54,12 +54,12 @@ tag=red
 tag=work
 ```
 
-The caller, through `openspot run` or `env.<binding>.<action>()`, gets this block. A view that asks the person, such
+The caller, through `openspot run` or `env.<binding>.<action>()`, gets this block. A view that asks people, such
 as a picker, ends its call with `spot.send`, and the action's next run answers `out=`.
 
 ### Forms
 
-`form=<action>`, such as `form=rename`, asks the person for that action's inputs: its fields are the inputs, and Return
+`form=<action>`, such as `form=rename`, asks people for that action's inputs: its fields are the inputs, and Return
 calls the action. [Ask for details in a form](../act/forms.md) shows one.
 
 ## What each word gets
@@ -108,7 +108,7 @@ to stderr shows Nothing here yet. The Timeline keeps each failure with the whole
 `tag:failure`. The caller of an action gets the exit codes of [How a command ends](commands.md#how-a-command-ends).
 
 By default, `show` has 10 seconds to print its first block, or Openspot stops it, and each other run has 60 seconds. A
-run that waits on the person, such as a form, has no limit.
+run that waits on people, such as a form, has no limit.
 
 A program your script starts reads the script's stdin. Close it with `</dev/null`, as in `curl "$url" </dev/null`.
 

@@ -56,7 +56,7 @@ heard the same way, as `<binding>.<event>`; see
 [Tell other spots what happened](../connect/other-spots.md#tell-other-spots-what-happened).
 
 `openspot.calendar.change` and `openspot.reminders.change` come once after a burst of changes, such as a sync, and only
-once the person has allowed Openspot to read Calendar or Reminders. They say only that something changed. Read what
+once people have allowed Openspot to read Calendar or Reminders. They say only that something changed. Read what
 you need with `openspot calendar events` or `openspot reminders due`, as [its guide](../../app/Help/calendar.md) shows.
 
 ## What a reaction may do
@@ -65,8 +65,8 @@ A run for an event is a reaction, and it may act. It may change the Mac with the
 action of a spot it binds, and write its own data. Openspot keeps each reaction in the timeline.
 
 It may open a view, a form or a sheet only when a person's act started its chain. A command that would open one fails
-in a reaction to the Mac, a timer or a schedule. Tell the person with the
-[`notify` command](../connect/the-mac.md#tell-the-person) instead.
+in a reaction to the Mac, a timer or a schedule. Tell people with the
+[`notify` command](../connect/the-mac.md#tell-people) instead.
 
 ```text
 a press in Focus ─▶ finish ─▶ emit finished ─▶ Streak's reaction    may open a sheet

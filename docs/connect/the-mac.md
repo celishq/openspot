@@ -46,7 +46,7 @@ in a terminal, so you can try each call by hand.
 A command that changes the Mac, such as `clipboard copy`, works only in an act, such as `press`. It fails in a read,
 such as `show`. [Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) gives the mode of each word.
 
-## Tell the person
+## Tell people
 
 `openspot notify` shows a notification, even when the panel is closed. It works in a read too. It takes words, or a
 frame on stdin, with the same lines that `show` prints. [A notification](../reference/commands.md#a-notification) has

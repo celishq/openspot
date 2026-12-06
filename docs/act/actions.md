@@ -55,7 +55,7 @@ which is data and draws nothing. An action is an act: it may change the Mac, and
   [Talk to other spots](../connect/other-spots.md).
 
 A call ends with its outputs, a failure, or exit code 4; see [How a command ends](../reference/commands.md#how-a-command-ends).
-An action may ask the person first, with a [form](forms.md) or a view, which ends the call with `spot.send`. An input
+An action may ask people first, with a [form](forms.md) or a view, which ends the call with `spot.send`. An input
 of type `[file]` takes files; see [How it takes it](../connect/attachments.md#how-it-takes-it).
 
 ## Dry-run
@@ -83,7 +83,7 @@ case "$1" in
 esac
 ```
 
-Return first runs `water.sh reset` with `input.openspot.dry-run=true`, a read. The person sees Removes 3 glasses, and
+Return first runs `water.sh reset` with `input.openspot.dry-run=true`, a read. People see Removes 3 glasses, and
 Return runs it for real; see [Dry-run](../reference/spot-toml.md#dry-run). Without a dry-run, `confirm` runs it after
 a toast that can undo it; see [Confirm](../reference/spot-toml.md#confirm).
 

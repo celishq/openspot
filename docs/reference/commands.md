@@ -14,9 +14,9 @@ ID, such as `com.apple.Safari`. A list prints as blocks, or as JSON with `--json
 | `1`       | Failed, such as an action that answered `error=`. The message is on stderr.                  |
 | `2`       | Words it doesn't take: an unknown verb, binding or action, or an input of the wrong type.    |
 | `3`       | Openspot didn't answer.                                                                      |
-| `4`       | The person closed what it showed, such as an action's form. It's not a failure.              |
+| `4`       | People closed what it showed, such as an action's form. It's not a failure.              |
 
-A command that changes the Mac, waits for the person or opens a window fails in a
+A command that changes the Mac, waits for people or opens a window fails in a
 [read](spot-toml.md#words-openspot-calls); see [the list](../../app/Help/commands.md#the-commands-that-fail-in-a-read).
 
 ## The sheet
@@ -33,7 +33,7 @@ A command that changes the Mac, waits for the person or opens a window fails in 
 
 ### A notification
 
-A notification shows even when the panel is closed, but not about a card the person can see. By default, up to twenty
+A notification shows even when the panel is closed, but not about a card people can see. By default, up to twenty
 wait in line, the newest shows, and each leaves 5 seconds after it shows. The pointer on it holds it and restarts its
 time. A click closes it.
 
@@ -84,7 +84,7 @@ terminal, `file open` takes it in the spot's folder. Outside the data folder and
 | `openspot file read <path>`                         | Prints the text of a file.                                               |
 | `openspot file write <path>`                        | Writes stdin as the whole file, in a folder that is there already. From JavaScript, `openspot.call(["file", "write", path], text)`. |
 | `openspot file remove <path> [--force]`             | Moves a file to the Trash, or with `--force` deletes it. It removes no folder. |
-| `openspot folder pick`                              | Prints the folder the person picks, or nothing after Cancel.             |
+| `openspot folder pick`                              | Prints the folder people pick, or nothing after Cancel.             |
 | `openspot cache get <name>`                         | Prints the value your spot keeps as `<name>`, and runs its filler when it's missing or old. |
 | `openspot cache age <name>`                         | Prints the seconds since your spot kept `<name>`, or nothing.            |
 | `openspot cache set <name>`                         | Keeps stdin as `<name>`, and asks your spot again for the panel's search. |
@@ -96,11 +96,11 @@ terminal, `file open` takes it in the spot's folder. Outside the data folder and
 | `openspot timeline forget <id>`, `restore <id>`     | Takes an entry out, or brings it back within 10 minutes.                 |
 | `openspot timeline tag <id> <tag>`, `untag <id> <tag>` | Adds a tag to an entry, or takes it away. `failure` and `session` are Openspot's, and fail with exit code 2. |
 
-## What the person works on
+## What people work on
 
 | Command | Does |
 | ------- | ---- |
-| `openspot front app`, `browser tab <app>`, `browser tabs <app>`, `selection read <app>` | Prints what the person works on, or nothing. Needs `context`, and fails in `show` while Openspot may not read it yet. |
+| `openspot front app`, `browser tab <app>`, `browser tabs <app>`, `selection read <app>` | Prints what people work on, or nothing. Needs `context`, and fails in `show` while Openspot may not read it yet. |
 | `openspot browser open <url> [--app <app>]`, `browser close <app> [--url <url>]` | Opens a page, or closes a browser's front tab while it shows the page. Needs `browser`. |
 | `openspot attachment add [--id <id>] [--for <time>] <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]` | Puts a value in the panel's field as a [chip](../connect/attachments.md#give-a-value). Works in `show` and `openspot.attachment.pick`. Needs `attachment`. |
 | `openspot attachment add clipboard [--within <age>]` | Puts the [clipboard](#the-clipboard) in the field as a chip. Needs `attachment` and `clipboard`. |

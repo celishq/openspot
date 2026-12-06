@@ -39,7 +39,7 @@ Each block's first line says its kind, a `box`, a `picture`, a `text` or a `butt
 
 `class` lays a block out and styles it, with the class names of Tailwind CSS. `flex-row` makes the box a row,
 `items-center` centres its blocks, and `gap-2` puts 8 points between them. `grow` lets the words take the free width,
-which pushes the chip to the end. `rounded-full` makes the button a chip. Sizes and colours come from the person's
+which pushes the chip to the end. `rounded-full` makes the button a chip. Sizes and colours come from the
 theme: `text-accent` is its accent colour, and `gap-inner` the gap of Openspot's own sheets.
 [Classes](../reference/classes.md) lists every class.
 

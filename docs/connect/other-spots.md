@@ -9,7 +9,7 @@ Here Focus calls an action of Snooze, then sends an event that Streak hears:
       |                                 | (waits)                 |                         |
       | ------------------------- pick -------------------------> |                         |
       |                                 |                         | shows its tiles,        |
-      |                                 |                         | the person picks one    |
+      |                                 |                         | people pick one         |
       | <--------------------- out= until= ---------------------- |                         |
       | --------- out= until= --------> |                         |                         |
       | <- emit finished minutes=25 --- |                         |                         |
@@ -18,7 +18,7 @@ Here Focus calls an action of Snooze, then sends an event that Streak hears:
       |                                 |                         |                         | runs it
 ```
 
-An action may ask the person, with a form or a view. An event may lead to a sheet only when a person's act sent it.
+An action may ask people, with a form or a view. An event may lead to a sheet only when a person's act sent it.
 
 A spot calls or hears only a spot it binds in `[bindings]`. People approve each binding when they add your spot.
 

@@ -53,7 +53,7 @@ openspot spot run cpu-trend show
 Your script runs while your spot shows: while the panel is open with its card, or while it's in the menu bar. When
 nothing shows it, Openspot closes its stdin. End your script then, with each program it started.
 
-When the person clicks outside the panel and opens it again soon, the sheet shows your last answer at once. Openspot
+When people click outside the panel and open it again soon, the sheet shows your last answer at once. Openspot
 starts your script again and asks it. With `"openspot.app.launch" = true` in `[on]`, it runs from when Openspot starts
 until it quits.
 

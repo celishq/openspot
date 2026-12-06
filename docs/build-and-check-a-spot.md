@@ -104,5 +104,5 @@ button whose action `[actions]` doesn't declare. Fix each one until it prints `[
 openspot spot open weather --select
 ```
 
-It opens the panel with your spot selected. Then tell the person what the spot runs on their Mac: each command it
+It opens the panel with your spot selected. Then tell people what the spot runs on their Mac: each command it
 starts, each file it reads or writes, and each site it fetches.
