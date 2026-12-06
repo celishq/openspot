@@ -32,7 +32,7 @@ extension SettingsView {
                 group("Settings") {
                     lines(found.rows) { row in
                         if row.kind == .key {
-                            keyLine(row, title: "\(row.name) · \(row.title)")
+                            keyLine(row, isOutOfSpot: true)
                         } else {
                             self.row(action: { book.reveal(row) }) {
                                 Text("\(row.name) · \(row.title)")

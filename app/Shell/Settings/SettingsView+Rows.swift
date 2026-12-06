@@ -35,7 +35,7 @@ extension SettingsView {
             }
             let unset = keys.flatMap { $0.1.filter { book.value(of: $0) == .unset } }
             if !unset.isEmpty {
-                folding("Not Set", unset, isFolded: $isUnsetFolded) { keyLine($0, title: "\($0.name) · \($0.title)") }
+                folding("Not Set", unset, isFolded: $isUnsetFolded) { keyLine($0, isOutOfSpot: true) }
             }
         }
     }

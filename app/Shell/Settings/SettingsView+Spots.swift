@@ -59,10 +59,14 @@ extension SettingsView {
         }
     }
 
-    func keyLine(_ row: SettingRow, title: String? = nil) -> some View {
+    func keyLine(_ row: SettingRow, isOutOfSpot: Bool = false) -> some View {
         HStack(spacing: SpotTokens.settingsValueGap) {
-            rowTile(row)
-            titled(title ?? row.title, book.rows.clash(of: row.item) ?? "")
+            if isOutOfSpot, let spot = book.spots.standing(row.spot)?.spot {
+                SettingsSpotIcon(spot: spot, side: SpotTokens.settingsRowTile)
+            } else {
+                rowTile(row)
+            }
+            titled(isOutOfSpot ? "\(row.name) · \(row.title)" : row.title, book.rows.clash(of: row.item) ?? "")
             Spacer(minLength: SpotTokens.settingsTrailingGap)
             keycaps(row)
         }
