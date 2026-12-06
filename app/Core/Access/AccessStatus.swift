@@ -15,11 +15,11 @@ public enum AccessStatus: String, Sendable {
 
     public var sentence: String {
         switch self {
-        case .allowed: "Openspot has this access."
-        case .denied: "Openspot doesn’t have this access. Click Allow… to turn it on in System Settings."
-        case .unasked: "Openspot hasn’t asked for this access yet."
-        case .unknown: "Openspot can’t tell whether it has this access."
-        case .unread: "Openspot is checking this access."
+        case .allowed: "Openspot has this permission."
+        case .denied: "Openspot doesn’t have this permission. Click Allow… to turn it on in System Settings."
+        case .unasked: "Openspot hasn’t asked for this permission yet."
+        case .unknown: "Openspot can’t tell whether it has this permission."
+        case .unread: "Openspot is checking this permission."
         }
     }
 }

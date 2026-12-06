@@ -5,11 +5,11 @@ The Timeline lists what you copied and what your spots kept, newest first.
 To open it, press `⇧⌘Y` in the panel, type `/timeline`, or search for Timeline and press Return. To see only your
 copies, open Clipboard History, which opens the Timeline with `spot:clipboard` typed.
 
-- Entries from the last six hours show one per row.
-- Older entries are grouped into a row for each part of today (Night, Morning, Afternoon and Evening), each day of this
+- Entries from the last six hours show as one item each.
+- Older entries are grouped into an item for each part of today (Night, Morning, Afternoon and Evening), each day of this
   week, Last week, and each week before. Each group shows how many copies it holds and the apps they came from. Press
   `⌘P` on it to see its newest entries, or Return to open them all.
-- When you search, each match shows on its own row, with the best match first within each day.
+- When you search, each match shows as its own item, with the best match first within each day.
 - The Timeline keeps each entry as long as Keep for in its Settings says, 30 days by default.
 
 | Key        | Does                                                                  |
@@ -45,7 +45,7 @@ To keep only some entries, type a filter:
 ## Go back to a session
 
 `is:session` lists your sessions, and Recent Sessions opens the Timeline with it typed. Press Return on a session to
-open it again as it was, with its pages and text. Press `⇧⌘[` to go back from there. A session of the same page moves up
+open it again as it was, with its sheets and text. Press `⇧⌘[` to go back from there. A session of the same sheet moves up
 instead of showing twice.
 
 ## See why a spot failed

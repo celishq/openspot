@@ -23,10 +23,10 @@ see [the list](../../app/Help/commands.md#the-commands-that-fail-in-a-read).
 
 | Command | Does |
 | ------- | ---- |
-| `openspot route push <route> [--title <words>] [--replace] [--query <text>]` | Shows a page of your spot over the sheet. `--query` types the text in its field. |
-| `openspot route back [--root]`                      | Goes back one page, or to the first.                                     |
+| `openspot route push <route> [--title <words>] [--replace] [--query <text>]` | Pushes another sheet of your spot over the sheet. `--query` types the text in its field. |
+| `openspot route back [--root]`                      | Goes back one sheet, or to the first.                                    |
 | `openspot route close`                              | Takes each sheet of your spot off.                                       |
-| `openspot select <item>`                            | Selects a row of your sheet once your next frame shows.                  |
+| `openspot select <item>`                            | Selects an item of your sheet once your next frame shows.                |
 | `openspot spot open <id>`                           | Opens the panel on a spot, or its window.                                |
 | `openspot notify [--id <id>] [--work] [--action <name>] [--detail <words>] [--icon <icon>] <title>...` | Shows a [notification](#a-notification) of the words, or of the frame on stdin. Works in a read. |
 | `openspot notify --remove <id>`                     | Takes your notification with the id away.                                |
@@ -102,8 +102,8 @@ A relative path is in the spot's data folder, which `file write` creates. `~/` i
 | ------- | ---- |
 | `openspot front app`, `browser tab <app>`, `browser tabs <app>`, `selection read <app>` | Prints what people work on, or nothing. Needs `context`, and fails in `show` while Openspot may not read it yet. |
 | `openspot browser open <url> [--app <app>]`, `browser close <app> [--url <url>]` | Opens a page, or closes a browser's front tab while it shows the page. Needs `browser`. |
-| `openspot attachment add [--id <id>] [--for <time>] <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]` | Puts a value in the panel's field as a [chip](../connect/attachments.md#give-a-value). Works in `show` and `openspot.attachment.pick`. Needs `attachment`. |
-| `openspot attachment add clipboard [--within <age>]` | Puts the [clipboard](#the-clipboard) in the field as a chip. Needs `attachment` and `clipboard`. |
+| `openspot attachment add [--id <id>] [--for <time>] <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]` | Puts a value in the panel's field as an [attachment](../connect/attachments.md#give-a-value). Works in `show` and `openspot.attachment.pick`. Needs `attachment`. |
+| `openspot attachment add clipboard [--within <age>]` | Puts the [clipboard](#the-clipboard) in the field as an attachment. Needs `attachment` and `clipboard`. |
 | `openspot clipboard copy [file] [--text <words>]`  | Copies the file as Finder does, the words of `--text`, or stdin. Needs `clipboard`. |
 | `openspot clipboard read [--within <age>]`          | Prints the text on the clipboard.                                        |
 | `openspot clipboard read --blocks [--within <age>]` | Prints the copy as `timeline add` takes it: `text=`, `url=` or `file=` once for each file, with `app=` and `icon=`. |
@@ -114,9 +114,9 @@ A relative path is in the spot's data folder, which `file write` creates. `~/` i
 - `--within` takes only a copy that Openspot first saw within the age, such as `90`, `2m`, `1h` or `1d`.
 - `--blocks` saves an image to a file, and `app=` and `icon=` name the app in front at the copy. It prints nothing for a
   password, a one-time code or a text over 25 MB.
-- `attachment add clipboard` adds nothing for a password or a one-time code. Its chip keeps the first million characters
+- `attachment add clipboard` adds nothing for a password or a one-time code. Its attachment keeps the first million characters
   of a text, and the spot that takes it gets the whole text, read at the hand-on, when an image is saved to a file too.
-  When your spot's timeline holds the copy before it, within the same age, that copy shows as a second chip.
+  When your spot's timeline holds the copy before it, within the same age, that copy shows as a second attachment.
 
 ## Talk to another spot
 

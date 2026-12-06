@@ -46,9 +46,9 @@ is saved in `notes.tsv`.
 Return asks you to fill in Note while it's empty. Then `notes.sh add` gets every value on stdin, such as
 `input.note=Call the bank`. stdin can be read only once, so the script keeps it in `input`.
 
-## Ask from a row
+## Ask from an item
 
-Your script can also print a form itself, such as Rename on a row. Print a `form=` block in place of `frame=`, with
+Your script can also print a form itself, such as Rename on an item. Print a `form=` block in place of `frame=`, with
 the action it submits as its value, then a `field` of the input's type for each input of that action:
 
 ```ini
@@ -74,12 +74,12 @@ parent=color
 title=Green
 ```
 
-Return calls `rename` with each value as `input.<id>`, here `input.name` and `input.color`, and the row as
+Return calls `rename` with each value as `input.<id>`, here `input.name` and `input.color`, and the item as
 `input.openspot.item`. If `rename` also printed the form, `input.name` tells the two runs apart.
 [Fields](../reference/blocks.md#fields) lists every key and type of a field. To reject a value, print `error=` and a
 message, and the form stays open to show it. If people close the form, the action ends with exit code 4.
 
-The form takes the place of the list. To open it as a page, give the row `action=route push rename`
+The form takes the place of the list. To open it as a sheet, give the item `action=route push rename`
 ([Open another list](../show/a-list.md#open-another-list)), and print the form when `input.openspot.route` is `rename`.
 Return still calls the form's action, and Esc goes back to the list.
 
@@ -91,9 +91,9 @@ keep what people typed, for example in `$OPENSPOT_DATA`.
 Return acts on the part in focus: it moves on from a field, opens a menu, flips a switch, or saves on Save. `⌘`
 Return saves from any part, and Return saves a form of one field. The arrow keys move between parts.
 
-While your script reads what was sent, Save shows a spinner and Saving…. While it prints the form, the pressed row, or
-the sheet's foot for a button with no row, shows Loading… after a moment. To name the work instead, set `wait` on the
-button or row, such as `wait=Reading the page`.
+While your script reads what was sent, Save shows a spinner and Saving…. While it prints the form, the pressed item, or
+the sheet's foot for a button with no item, shows Loading… after a moment. To name the work instead, set `wait` on the
+button or item, such as `wait=Reading the page`.
 
 ## Next
 

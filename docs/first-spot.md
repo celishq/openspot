@@ -1,10 +1,9 @@
 # Your first spot
 
-You'll build Ports, a list of the programs that listen on a port, like a server you forgot on :3000. Press a row to
+You'll build Ports, a list of the programs that listen on a port, like a server you forgot on :3000. Press an item to
 stop its program.
 
-<!-- draw: lsof() { printf 'COMMAND PID USER FD TYPE DEVICE SIZE NODE NAME\nnode 4120 me 21u IPv4 0x1 0t0 TCP *:3000 (LISTEN)\npostgres 812 me 7u IPv4 0x2 0t0 TCP 127.0.0.1:5432 (LISTEN)\npython3 5051 me 3u IPv6 0x3 0t0 TCP *:8080 (LISTEN)\n'; }; . "$EXAMPLE" -->
-![Ports in the Openspot panel: a row for each port, such as :3000 with node under it](images/first-spot.png)
+![Ports in the Openspot panel: an item for each port, such as :3000 with node under it](images/first-spot.png)
 
 ## Make the folder
 
@@ -70,10 +69,10 @@ title=:5432
 detail=postgres
 ```
 
-A block is a few `key=value` lines, ended by a blank line. `item=` starts a row and gives it an id. `title` and
+A block is a few `key=value` lines, ended by a blank line. `item=` starts an item and gives it an id. `title` and
 `detail` are the two lines you see. `show` only reads: it prints what to show and changes nothing.
 
-When you press a row, Openspot runs `ports.sh press` and sends the row's id on stdin:
+When you press an item, Openspot runs `ports.sh press` and sends the item's id on stdin:
 
 ```ini
 input.openspot.item=4120

@@ -1,0 +1,7 @@
+item=apple
+title=Apple
+action=route push apple
+
+item=pear
+title=Pear
+action=route push pear

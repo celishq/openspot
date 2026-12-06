@@ -1,6 +1,6 @@
 # Build a compiled spot
 
-A spot can be a program in any language that compiles, such as Swift or Rust. You'll build Uptime in Swift: one row
+A spot can be a program in any language that compiles, such as Swift or Rust. You'll build Uptime in Swift: one item
 that says how long your Mac has been on, such as "Up for 52 hours".
 
 ## Make the folder
@@ -32,7 +32,7 @@ openspot spot build uptime
 openspot spot run uptime show
 ```
 
-Open Uptime, and its one row says how long the Mac has been on.
+Open Uptime, and its one item says how long the Mac has been on.
 
 ## How it works
 

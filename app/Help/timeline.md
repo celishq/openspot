@@ -79,10 +79,10 @@ Openspot writes each session the person keeps as an entry of the spot `openspot`
 `openspot timeline list --all --search is:session` prints. A session entry carries:
 
 - `tag=session`;
-- `action=session open <id>`, so a press on its row opens it again;
-- `session.spot`, its spot, `session.route`, the page it showed, `session.steps`, the pages of its flow, and
+- `action=session open <id>`, so a press on its item opens it again;
+- `session.spot`, its spot, `session.route`, the sheet it showed, `session.steps`, the sheets of its flow, and
   `session.text`, what the person typed.
 
-`openspot session open <id>` opens the session as it was: its pages, the page it showed and its text. It asks the spot
+`openspot session open <id>` opens the session as it was: its sheets, the sheet it showed and its text. It asks the spot
 again and runs no action. `session back` and `session forward` go to the session before or after, as `⇧⌘[` and `⇧⌘]`
 do, and past the newest one to the panel.

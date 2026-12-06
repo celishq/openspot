@@ -33,6 +33,8 @@ main() {
 openspot_serve main "$@"
 ```
 
+![CPU trend: a bar chart of the CPU over the last minutes, out of 100%](../images/cpu-trend.png)
+
 Every 5 seconds the chart gains a bar.
 
 ## How it works

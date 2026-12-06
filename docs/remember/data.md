@@ -1,6 +1,6 @@
 # Keep your own data
 
-You'll build Water, which counts the glasses you drink today. Press the row to add one. The count lasts through a
+You'll build Water, which counts the glasses you drink today. Press the item to add one. The count lasts through a
 restart and an update of the spot, and starts over each day.
 
 ## Make the spot
@@ -29,8 +29,9 @@ case "$1" in
     ;;
 esac
 ```
+![Water's sheet, with Glasses today: 3 and Press to add one.](../images/water-today.png)
 
-Open Water. It shows Glasses today: 0. Press the row, and it shows Glasses today: 1.
+Open Water. It shows Glasses today: 0. Press the item, and it shows Glasses today: 1.
 
 ## How it works
 

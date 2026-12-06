@@ -478,7 +478,7 @@ function linkForm() {
   return [head, { field: "link", title: "Link or name", placeholder: "Paste a product link, or type what it is", required: "true" }]
 }
 
-/** After a save: the page of the form goes back to the list, and a sheet opened on a chip's link closes. */
+/** After a save: the page of the form goes back to the list, and a sheet opened on an attachment's link closes. */
 async function leave(input, env) {
   if (input["openspot.route"]) await env.route.back()
   else if (!input["openspot.item"]) await env.route.close()

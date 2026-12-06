@@ -6,7 +6,7 @@ extension SettingsView {
         let needed = book.access.needed
         let rest = book.access.unneeded
         return Group {
-            title(.lead, EmptyView(), SettingsPage.Section.access.title, SettingsPage.Section.access.line, link: PageLink(title: "How Access Works…") { isAboutShown = true }) {}
+            title(.lead, EmptyView(), SettingsPage.Section.access.title, SettingsPage.Section.access.line, link: PageLink(title: "How Permissions Work…") { isAboutShown = true }) {}
             if !needed.isEmpty {
                 group("Privacy & Security") {
                     lines(needed) { access in
@@ -46,7 +46,7 @@ extension SettingsView {
     }
 
     var about: some View {
-        SettingsExplainer(symbol: SettingsPage.Section.access.symbol, color: SpotTheme.settings(.access), title: "How Access Works", line: "Spots use your Mac’s features only with your permission.", facts: MacAccess.about, states: SpotReadiness.explained) { isAboutShown = false }
+        SettingsExplainer(symbol: SettingsPage.Section.access.symbol, color: SpotTheme.settings(.access), title: "How Permissions Work", line: "Spots use your Mac’s features only with your permission.", facts: MacAccess.about, states: SpotReadiness.explained) { isAboutShown = false }
             .fixedSize(horizontal: false, vertical: true)
             .settingsSheet()
     }

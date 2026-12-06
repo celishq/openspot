@@ -4,7 +4,7 @@ icon = "checkmark.shield"
 detail = "Openspot"
 places = []
 starts = "access"
-uses = { app = "Restarts Openspot when an access needs it.", spots = "Reads what each spot needs." }
+uses = { app = "Restarts Openspot when a permission needs it.", spots = "Reads what each spot needs." }
 
 [scripts.access.on]
 "openspot.sheet.open" = true

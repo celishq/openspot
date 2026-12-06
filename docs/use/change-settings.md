@@ -14,9 +14,9 @@ The sidebar lists your account, then the pages of Openspot, then a page for each
 | General         | Open at login, Use openspot in Terminal, and Developer, folded: slow motion and handle registries. |
 | Keyboard        | Every shortcut of Openspot and your spots, on a map. A shortcut that two of them use shows in red. |
 | Appearance      | The themes, on your wallpaper. Click a theme to use it.                                        |
-| Privacy         | What macOS gives Openspot, and the spots that use each access.                                 |
+| Privacy         | What macOS gives Openspot, and the spots that use each permission.                             |
 | Context Menu    | The order of the actions that ⌘K shows on a link, text or a file.                              |
-| A spot          | Its live card, its settings, Where It Shows, its shortcuts and the access it uses.             |
+| A spot          | Its live card, its settings, Where It Shows, its shortcuts and the permissions it uses.      |
 
 ## Change a value
 
@@ -41,9 +41,9 @@ with one line about what it lacks.
 
 1. Click Allow… next to the spot, or press its card in the panel. Openspot shows what the spot needs and why.
 2. Click Allow. The panel hides, and macOS shows its question or its switch.
-3. Turn the access on. The panel comes back at the next access, which waits for you to click Allow.
+3. Turn the permission on. The panel comes back at the next permission, which waits for you to click Allow.
 
-When the last access is on, a spot with a view opens. Screen Recording needs Openspot to restart, so its step offers Quit
+When the last permission is on, a spot with a view opens. Screen Recording needs Openspot to restart, so its step offers Quit
 & Reopen, and Openspot asks again at the same step. Not Now or Esc stops asking. In Terminal, `openspot access grant <id>`
 starts the same steps.
 
@@ -56,7 +56,7 @@ Allow… also allows a use that a spot tried but its `spot.toml` doesn't name, s
 
 Forget everything erases all that Openspot keeps, and quits the app.
 
-1. Search for Forget everything and press Return. The page lists what goes. Press Esc to keep everything.
+1. Search for Forget everything and press Return. The sheet lists what goes. Press Esc to keep everything.
 2. Click Forget everything. It waits behind a message that you can undo.
 3. Use Touch ID or enter your password.
 
@@ -64,4 +64,4 @@ Openspot moves your spots, settings, history and caches to the Trash. It removes
 secrets from the Keychain, then quits. The next time you open it, it starts as if for the first time.
 
 Your key also leaves your other Macs, because it syncs through iCloud Keychain. If your account's words aren't backed
-up, the page says so, and Back up my words opens your account in Settings.
+up, the sheet says so, and Back up my words opens your account in Settings.

@@ -5,6 +5,7 @@
   <p>
     <a href="https://github.com/celishq/openspot/releases/latest">Download</a> ·
     <a href="SPOTS.md">Documentation</a> ·
+    <a href="GLOSSARY.md">Glossary</a> ·
     <a href="CONTRIBUTING.md">Contributing</a> ·
     <a href="#roadmap">Roadmap</a>
   </p>
@@ -54,7 +55,7 @@ brew install --cask celishq/tap/openspot
 
 ## Your first spot
 
-This spot lists the programs that listen on a port, like a server you forgot on :3000. Press a row to stop it. Save
+This spot lists the programs that listen on a port, like a server you forgot on :3000. Press an item to stop it. Save
 these two files in `~/.config/openspot/spots/ports.spot/`:
 
 ```toml
@@ -81,7 +82,7 @@ esac
 
 Run `chmod +x` on `ports.sh`, press `⌃Space`, and search for Ports.
 
-<p align="center"><img src="docs/images/ports.png" width="385" alt="The sheet of Ports: four rows, :3000 node, :5432 postgres, :8080 python3 and :6379 redis-server"></p>
+<p align="center"><img src="docs/images/ports.png" width="385" alt="The sheet of Ports: four items, :3000 node, :5432 postgres, :8080 python3 and :6379 redis-server"></p>
 
 [Your first spot](docs/first-spot.md) explains each line. [How Openspot works](SPOTS.md) maps all else a spot can do,
 one goal at a time. [Use Openspot](MANUAL.md) shows the keys, the Store and the themes.

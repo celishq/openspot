@@ -29,7 +29,6 @@ esac
 ```
 
 <!-- card: wide -->
-<!-- draw: df() { printf 'Filesystem Size Used Avail\n/dev/disk 994Gi 738Gi 256Gi\n'; }; . "$EXAMPLE" -->
 ![The Disk card: the disk icon, Disk, and 256Gi free under it](../images/show-a-value.png)
 
 The card shows Disk, with the free space under it.
@@ -39,7 +38,7 @@ The card shows Disk, with the free space under it.
 `[on]` runs your script on its own: `show` each time the panel opens, and `every` every 300 seconds. See
 [Run every minute or on a schedule](../react/on-a-schedule.md).
 
-The first block, `frame=`, is the frame's head, not a row. It holds what the card shows. The card always shows your
+The first block, `frame=`, is the frame's head, not an item. It holds what the card shows. The card always shows your
 spot's icon and title. A `detail` in the head replaces the line under the title, and a `title` replaces the title. See
 [The head](../reference/blocks.md#the-head).
 
@@ -72,7 +71,7 @@ by two), `strip` (four in a row) or `large` (four by two). Each size is also a p
 
 Add `"menubar"` to [`places`](../reference/spot-toml.md#keys), and people can turn on Show in the menu bar in your
 spot's Settings. The menu bar shows your spot's icon, or each block with `menubar:flex`, like the number above. A ring
-shows as a small ring, a `variant=series` as its last 8 bars, and a row as its title after a dot of its `color`.
+shows as a small ring, a `variant=series` as its last 8 bars, and an item as its title after a dot of its `color`.
 
 To answer in the panel's search, see [Answer as people type](../react/typing.md).
 

@@ -32,7 +32,7 @@ export default {
 }
 ```
 
-Type `joke`. The row shows a joke once the web answers.
+Type `joke`. The item shows a joke once the web answers.
 
 ## How it works
 
@@ -42,7 +42,7 @@ Type `joke`. The row shows a joke once the web answers.
 Its answer has `ok`, `status`, `url`, `headers.get(name)`, `text()` and `json()`.
 
 By default, an answer holds 32 MB at most and arrives within 30 seconds. Otherwise the promise rejects with an error
-whose `cause` says why: `offline`, `timeout`, `limit`, `refused` or `unavailable`. Show each as a row of your own, such
+whose `cause` says why: `offline`, `timeout`, `limit`, `refused` or `unavailable`. Show each as an item of your own, such
 as No exchange rates when the Mac is offline.
 
 A fetch lands after the key, so a search that fetches on each key feels slow. Keep what you fetch in

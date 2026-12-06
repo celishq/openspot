@@ -1,6 +1,0 @@
-#!/bin/sh
-printf 'frame=\nclass=gap-inner\n\nbox=head\nclass=flex-row items-center gap-2\n\n'
-printf 'picture=wifi\nparent=head\nvalue=wifi\nclass=text-accent\n\n'
-printf 'box=words\nparent=head\nclass=grow\n\n'
-printf 'text=name\nparent=words\nvalue=Home\n\ntext=speed\nparent=words\nvalue=82 Mb/s\nclass=text-secondary\n\n'
-printf 'button=forget\nparent=head\ntitle=Forget\nclass=rounded-full\n'

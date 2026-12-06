@@ -30,7 +30,7 @@ until you click Install there. While you drag, My spots says Drop to install.
 ## Manage a spot you have
 
 - Its page says Installed, or Comes with Openspot. Open opens its sheet. The ⋯ menu holds Settings, Show in Finder and
-  Remove. A row in My spots has the same menu.
+  Remove. A spot in My spots has the same menu.
 - Update appears when a newer version waits for your yes. It names only what the new version adds.
 - Revert… appears in the menu when you've edited the spot. It asks before it moves your copy to the Trash.
 - Copy Link copies the link to an `openspot.sh` page for the spot. It's in the ⋯ menu of a spot from the Openspot store,

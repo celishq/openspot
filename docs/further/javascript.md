@@ -38,7 +38,7 @@ export default {
 }
 ```
 
-Type `tip 42`, and the rows 48.30, 50.40 and 52.50 show in the same keystroke. Don't make `tip.js` executable.
+Type `tip 42`, and the items 48.30, 50.40 and 52.50 show in the same keystroke. Don't make `tip.js` executable.
 
 ## How it works
 

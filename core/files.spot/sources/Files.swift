@@ -1,6 +1,6 @@
 import Foundation
 
-/// The Files spot: the new files of the watched folders as a chip, and a sheet of recent files that a search narrows.
+/// The Files spot: the new files of the watched folders as an attachment, and a sheet of recent files that a search narrows.
 ///
 /// Until the person first opens it, it reads only the folders of screenshots and screen recordings that macOS does not
 /// guard, since macOS asks for each guarded one: that first open keeps Downloads, Desktop and the capture folders as the
@@ -61,7 +61,7 @@ struct Files {
         return Array(Set(folders.filter { folder in !guarded.contains { folder == $0 || folder.hasPrefix($0 + "/") } })).sorted()
     }
 
-    /// Puts each file that came into a watched folder within the setting `within` in the panel's field, each as a chip of its own for the time it has left, or past 6 all as one chip for the time the newest has left.
+    /// Puts each file that came into a watched folder within the setting `within` in the panel's field, each as an attachment of its own for the time it has left, or past 6 all as one attachment for the time the newest has left.
     private func offer(_ call: Call) {
         let within = call.value("setting.within").flatMap(Double.init) ?? 120
         let chosen = call.values("setting.folders")

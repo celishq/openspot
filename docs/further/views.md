@@ -49,6 +49,8 @@ struct SpotView: View {
 }
 ```
 
+![Cups this week: three bars of 3, 1 and 2 cups in the accent colour, and a cup at the end](../images/cups-week.png)
+
 Open the spot, and three bars and a pulsing cup show.
 
 ## How it works

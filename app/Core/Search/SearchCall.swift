@@ -6,21 +6,21 @@ enum SearchCall: NounCall {
     case change(SearchChange)
 
     static let noun = CommandNoun("search", group: .app, verbs: [
-        CommandVerb("list", "[--json]", "Prints an item, an item=<id> block, for each spot whose rows join the panel's search, in the search's order, each with search=true or search=false.") { words in
+        CommandVerb("list", "[--json]", "Prints an item, an item=<id> block, for each spot whose items join the panel's search, in the search's order, each with search=true or search=false.") { words in
             words.fit.flatMap { $0.rest.isEmpty ? Self.list($0.form) : nil }
         },
-        CommandVerb("order", "<id>...", "Puts the rows of these spots first in the panel's search, in this order. Each spot it leaves out follows them.", rule: CallRule(inShow: .changes("changes the search"))) { words in
+        CommandVerb("order", "<id>...", "Puts the items of these spots first in the panel's search, in this order. Each spot it leaves out follows them.", rule: CallRule(inShow: .changes("changes the search"))) { words in
             words.none ? nil : Self.change(.order(words.rest))
         },
-        CommandVerb("on", "<id>", "Puts a spot and its rows back in the panel's search.", rule: CallRule(inShow: .changes("changes the search"))) { $0.one.map { Self.change(.turn($0, isOn: true)) } },
-        CommandVerb("off", "<id>", "Keeps a spot and its rows out of the panel's search.", rule: CallRule(inShow: .changes("changes the search"))) { $0.one.map { Self.change(.turn($0, isOn: false)) } },
-        CommandVerb("hidden", "[--json]", "Prints an item, an item=<run> block with its spot and title, for each row hidden from the panel's search.") { words in
+        CommandVerb("on", "<id>", "Puts a spot and its items back in the panel's search.", rule: CallRule(inShow: .changes("changes the search"))) { $0.one.map { Self.change(.turn($0, isOn: true)) } },
+        CommandVerb("off", "<id>", "Keeps a spot and its items out of the panel's search.", rule: CallRule(inShow: .changes("changes the search"))) { $0.one.map { Self.change(.turn($0, isOn: false)) } },
+        CommandVerb("hidden", "[--json]", "Prints an item, an item=<run> block with its spot and title, for each item hidden from the panel's search.") { words in
             words.fit.flatMap { $0.rest.isEmpty ? Self.hidden($0.form) : nil }
         },
-        CommandVerb("hide", "<id> <run>", "Keeps one row of a spot out of the panel's search. The row stays in the spot's own list.", rule: CallRule(inShow: .changes("changes the search"))) { words in
+        CommandVerb("hide", "<id> <run>", "Keeps one item of a spot out of the panel's search. The item stays in the spot's own list.", rule: CallRule(inShow: .changes("changes the search"))) { words in
             words.rest.count == 2 ? Self.change(.hide(spot: words.rest[0], run: words.rest[1])) : nil
         },
-        CommandVerb("unhide", "<id> <run>", "Puts a row hidden from the panel's search back in it.", rule: CallRule(inShow: .changes("changes the search"))) { words in
+        CommandVerb("unhide", "<id> <run>", "Puts an item hidden from the panel's search back in it.", rule: CallRule(inShow: .changes("changes the search"))) { words in
             words.rest.count == 2 ? Self.change(.unhide(spot: words.rest[0], run: words.rest[1])) : nil
         },
     ])
@@ -105,7 +105,7 @@ enum SearchCall: NounCall {
                 case .unhide(let spot, let run):
                     let source = try named(spot)
                     guard let row = source.hidden.first(where: { $0.run == run }) else {
-                        throw SpotError.failed(1, "No row `\(run)` of `\(spot)` is hidden from the search. Run `openspot search hidden` to see each one.")
+                        throw SpotError.failed(1, "No item `\(run)` of `\(spot)` is hidden from the search. Run `openspot search hidden` to see each one.")
                     }
                     _ = await app.changeSearch(change)
                     return "\(row.title) of \(source.name) is in the search again.\n"

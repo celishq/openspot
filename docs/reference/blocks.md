@@ -37,7 +37,7 @@ dot, such as `chart.line`. A view's name never has one. For an unknown key or ki
 | Kind                  | Is                                          |
 | --------------------- | ------------------------------------------- |
 | [`box`](#boxes)       | A box that lays out the blocks inside it.   |
-| [`item`](#items)      | A row.                                      |
+| [`item`](#items)      | One entry of a list.                        |
 | [`text`](#text)       | Words.                                      |
 | [`number`](#numbers)  | A number, or the sum of the numbers inside it. |
 | [`picture`](#pictures) | An image.                                  |
@@ -120,7 +120,7 @@ detail=postgres
 
 ## Items
 
-An `item` is a row. A press runs `press`, or its `action`.
+An `item` is one entry of a list. A press runs `press`, or its `action`.
 
 | Key             | Is                                                                        |
 | --------------- | ------------------------------------------------------------------------- |
@@ -130,11 +130,11 @@ An `item` is a row. A press runs `press`, or its `action`.
 | `color`         | A dot on its icon: `#rrggbb`, `accent`, `good`, `warn` or `bad`.          |
 | `badge`         | An SF Symbol in the corner of the icon.                                   |
 | `checked`       | `true` shows a checkmark.                                                 |
-| `keywords`      | A word that finds the row but doesn't show, once for each.                |
+| `keywords`      | A word that finds the item but doesn't show, once for each.               |
 | `pin`           | `top` or `bottom`: the edge it stays at while the rest scroll.            |
 | `hides`         | A button of the ⌘K menu it doesn't offer, once for each.                  |
-| `file`          | The file the row stands for. A drag out runs `drag`, and Tab hands it on. |
-| `url`, `text`   | The value the row stands for, which Tab hands on with its title. Openspot works out its kind, such as a colour. |
+| `file`          | The file the item stands for. A drag out runs `drag`, and Tab hands it on. |
+| `url`, `text`   | The value the item stands for, which Tab hands on with its title. Openspot works out its kind, such as a colour. |
 | `text.file`     | With `text`, a file of the whole text, which Tab hands on.                |
 | `app`           | The bundle ID of the app the value came from.                             |
 | `action`        | What a press runs in place of `press`.                                    |
@@ -215,7 +215,7 @@ A `number` is one value, or the sum of its children.
 | `max`        | The value of a full ring or bar.                                      |
 | `unit`       | The unit, as in `84%`.                                                |
 | `display`    | Words in place of the value; empty shows none.                        |
-| `variant`    | `ring`, `bar`, `list` (its parts as rows) or `series` (a bar for each point). With none, it shows as words. |
+| `variant`    | `ring`, `bar`, `list` (its parts as items) or `series` (a bar for each point). With none, it shows as words. |
 | `add`        | Points that a series adds after its last.                             |
 | `keep`       | The most points a series holds, 60 by default and at most 600 by default. |
 | `color`      | `#rrggbb`, `accent`, `good`, `warn` or `bad`, which a part draws as its share. |
@@ -286,17 +286,17 @@ A `button` is a verb people press. With no `action=`, it runs the action of its 
 | `wait`       | What it says while its press waits.                                   |
 | `close`      | `false` keeps the panel open after a press.                           |
 | `shortcut`   | Its key, such as `cmd+r`.                                             |
-| `scope`      | `item` or `spot`: a row of the ⌘K menu of the selected block or of the spot. |
+| `scope`      | `item` or `spot`: an action of the ⌘K menu of the selected block or of the spot. |
 | `confirm`    | What the toast says while a press waits; see [Confirm](spot-toml.md#confirm). |
 | `placeholder` | The words it shows while people type its text. With it, the button is a command that takes typed text, such as `45`. |
 
-A button is a row of the ⌘K menu when it has a `scope`, sits in the list or a peek, or is in a frame with no layout.
+A button is an action of the ⌘K menu when it has a `scope`, sits in the list or a peek, or is in a frame with no layout.
 Anywhere else, it draws where the layout puts it.
 
-- `button=press` names Return, with its `title` in the footer, or Return of the row or number its `parent` names.
-- A button whose `parent` is a button is a row of its submenu. A button with children opens it and runs nothing.
+- `button=press` names Return, with its `title` in the footer, or Return of the item or number its `parent` names.
+- A button whose `parent` is a button is an action of its submenu. A button with children opens it and runs nothing.
 - A button with `scope=spot` and `shortcut=cmd+n` makes something new, such as a note. While the search is empty, it is
-  also the first row of the list, selected, so Return runs it.
+  also the first item of the list, selected, so Return runs it.
 
 ```ini
 frame=
@@ -336,14 +336,14 @@ new value as `input.openspot.value`, as people type or drag.
 A field draws a value of its type: one line for `text`, a number, an address for `url`, a day or a time for `date`, a
 number of seconds for `duration`, a switch for `bool`, a file people choose for `file`, hidden words for `secret` and a
 key to record for `shortcut`. A `choice` is a menu of its options with one chosen. It spins while it has none. A
-`[choice]` shows its options as rows, with any number chosen.
+`[choice]` shows its options as items, with any number chosen.
 
 | `variant`   | Look                                                      |
 | ----------- | --------------------------------------------------------- |
 | `multiline` | Many lines of text.                                       |
 | `slider`    | A number between `min` and `max`.                         |
-| `search`    | Text that searches the rows, its `placeholder` in the sheet's field, such as `Search or type minutes`. |
-| `list`      | A `choice` as rows.                                       |
+| `search`    | Text that searches the items, its `placeholder` in the sheet's field, such as `Search or type minutes`. |
+| `list`      | A `choice` as items.                                      |
 | `swatches`  | A `choice` as colours.                                    |
 | `tick`      | A `bool` as a checkbox.                                   |
 

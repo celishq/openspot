@@ -45,14 +45,15 @@ enum SpotCardPicture {
                 FileHandle.standardError.write(Data("\(SpotSample.missing(name, of: spot))\n".utf8))
                 exit(1)
             }
-            guard sample.frame.face.draws(on: size) else {
+            let state = SpotState(output: sample.frame, header: spot.headerState)
+            guard sample.frame.face.draws(on: size) || sample.frame.root?.value("detail") != nil else {
                 FileHandle.standardError.write(Data("The sample \(sample.id) has no drawing for the size \(size.name). Give a block a class for it, such as \(size.name):flex.\n".utf8))
                 exit(1)
             }
             for view in spot.views.values { await SpotViews.shared.load(view) }
             let card = CGSize(width: SpotTokens.width(columns: size.columns), height: SpotTokens.height(rows: size.rows))
             let stage = SpotPictureStage(size: card, radius: SurfaceEdge(card: size).radius, seed: URL(fileURLWithPath: path).lastPathComponent) {
-                StoreCardPreview(spot: spot, face: sample.frame.face, size: size, scale: 1)
+                StoreCardPreview(spot: spot, face: sample.frame.face, size: size, scale: 1, state: state)
             }
             SpotPicture(of: stage, size: CGSize(width: card.width + 2 * margin, height: card.height + 2 * margin), path: path).save(after: settle)
         }

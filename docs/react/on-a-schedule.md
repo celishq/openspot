@@ -33,6 +33,8 @@ case "$1" in
   schedule) openspot notify "Stand-up in 5 minutes" ;;
 esac
 ```
+<!-- card: wide -->
+![Stand-up's wide card, which shows in 85 min.](../images/standup-card.png)
 
 A new spot's card starts off the panel, so add Stand-up in Arrange, or run `openspot panel top standup`. At 8:05, the
 card shows in 85 min. At 9:25 on a weekday, a notification says Stand-up in 5 minutes.

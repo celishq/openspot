@@ -30,6 +30,7 @@ export default {
   },
 }
 ```
+![Quote's item in the panel's search, with the line it keeps for a day.](../images/keep-a-copy.png)
 
 Type `quote`. It shows Getting a quote, and the line replaces it as soon as it arrives.
 

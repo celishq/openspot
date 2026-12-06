@@ -62,7 +62,7 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         case .reminders: "Read, add and tick reminders."
         case .power: "Keep the Mac awake with its lid closed."
         case .timer: "Add, list and remove its timers."
-        case .attachment: "Put a value in the panel’s field when the panel opens or Tab picks its chip."
+        case .attachment: "Put a value in the panel’s field when the panel opens or Tab picks its attachment."
         case .context: "Read what people work on: the front tab, the files selected in Finder and the selected text."
         case .browser: "Open a page in a browser, and close the front tab of a browser."
         case .timeline: "Add to its own timeline and read it back, and run on its events also while the panel is closed. Only you can pause the timeline or change how long it keeps."

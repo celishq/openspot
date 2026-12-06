@@ -2,7 +2,7 @@
 
 Every spot answers to the same keys, so you learn them once.
 
-A key does the same thing on a card as on a row, an entry or an attachment card. Return does the main action, and `⌘`
+A key does the same thing on a card as on an item or an attachment. Return does the main action, and `⌘`
 Return pastes into the app you were in. Adding `⇧` widens a key: `⇧⌘Y` opens the whole Timeline, and `⇧⌘C` copies a
 path or a link. No spot uses these keys for anything else.
 
@@ -12,14 +12,14 @@ path or a link. No spot uses these keys for anything else.
 | `⌘,`       | Opens Settings at the spot: its uses, its keys, each setting and its places. |
 | `⌘Y`       | Opens the Timeline with `spot:<id>` typed, to show what the spot kept. Delete it to see every spot. |
 | `⇧⌘Y`      | Opens the Timeline, whatever card is selected. It's the Timeline's own shortcut, set in its Settings. |
-| `⌘P`       | Shows the whole text, picture, file or link of the selected row of a sheet. Page Up and Page Down (`fn` ↑ and `fn` ↓), or the trackpad, scroll long text. |
-| `⌘N`       | Makes a new entry, such as a link, in a spot that keeps them. It's also the first row of the sheet. |
+| `⌘P`       | Shows the whole text, picture, file or link of the selected item of a sheet. Page Up and Page Down (`fn` ↑ and `fn` ↓), or the trackpad, scroll long text. |
+| `⌘N`       | Makes a new entry, such as a link, in a spot that keeps them. It's also the first item of the sheet. |
 | `⌘K`       | Opens the menu of all actions.                                                |
 
 ## Press, click and open the menu
 
 - Pressing a card does the same as pressing Return. So do its shortcut, a click in the menu bar and its slash command.
-- A right click or a force click on a card, or on a row of a sheet, does the same as `⌘K`.
+- A right click or a force click on a card, or on an item of a sheet, does the same as `⌘K`.
 - A card's ⌘K menu starts with the spot's own actions. Then come Settings, Edit and Change Icon, then Move to Trash.
 - When Return runs a spot's action, as in Dictate, Open in its ⌘K menu shows its sheet.
 - A card with a lock can't run yet. Press it, and the panel asks you for what it needs. See
@@ -46,20 +46,20 @@ path or a link. No spot uses these keys for anything else.
 
 ## Come back to where you were
 
-The panel keeps your place when you click outside it. Open it again within 90 seconds, and you're back on the same page
+The panel keeps your place when you click outside it. Open it again within 90 seconds, and you're back on the same sheet
 of the same spot, with your text selected so you can type over it. After 90 seconds, it opens on an empty search. To
 change that time, choose 30 seconds, 90 seconds, 5 minutes or 1 hour in Keep your place, in Settings › General.
 
 | Key        | Does                                                                          |
 | ---------- | ----------------------------------------------------------------------------- |
-| Esc        | Goes back one level: clears the text, then the page before, then the panel. On an empty panel it closes it. |
+| Esc        | Goes back one level: clears the text, then the sheet before, then the panel. On an empty panel it closes it. |
 | `⌘W`       | Closes the panel from anywhere. The next open starts on an empty search.      |
-| `⌘[`, `⌘]` | Goes back or forward a page within what you're doing.                         |
-| `⇧⌘[`      | Brings back what you did before, one session at a time, from a page or the panel. |
+| `⌘[`, `⌘]` | Goes back or forward a sheet within what you're doing.                        |
+| `⇧⌘[`      | Brings back what you did before, one session at a time, from a sheet or the panel. |
 | `⇧⌘]`      | Goes to the session after, and past the newest one back to the panel.          |
 
 - Closing the panel with Esc or `⌘W` ends what you were doing, so the next open starts clean.
 - A click outside, the panel's shortcut, and an action that closes the panel, such as a paste, keep your place.
 - Opening a spot with its own shortcut starts on that spot, not where you left off.
-- A session counts when you ran something in it or stayed on its page for 2 seconds. Two sessions of the same page in
+- A session counts when you ran something in it or stayed on its sheet for 2 seconds. Two sessions of the same sheet in
   a row count once. The Timeline keeps them, so `⇧⌘[` reaches them even after Openspot restarts.

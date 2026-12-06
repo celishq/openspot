@@ -33,10 +33,10 @@ in Settings until you allow it. See [Let a spot use what it was refused](#let-a-
 
 ## What macOS gives Openspot
 
-macOS grants each access, such as Screen Recording, to Openspot as a whole. Openspot passes it on only to the spots
+macOS grants each permission, such as Screen Recording, to Openspot as a whole. Openspot passes it on only to the spots
 whose calls need it.
 
-| Access            | The calls that need it                                   | The calls that may need it              |
+| Permission        | The calls that need it                                   | The calls that may need it              |
 | ----------------- | -------------------------------------------------------- | --------------------------------------- |
 | Accessibility     | `clipboard paste`, `window frame` and `window move`      | `selection read`, for the selected text |
 | Automation        | `browser tab` and `browser tabs`                         | `selection read`, for Finder, and `calendar show` |
@@ -48,40 +48,40 @@ whose calls need it.
 | Input Monitoring  |                                                          | `screen record start` that records keys and clicks |
 | Keep-awake helper | `power lid-closed`                                       |                                         |
 
-A spot needs an access when a call of one of its own `uses` needs it. For example, `paste` needs Accessibility. When a
-call only may need an access, Openspot asks for it at the first use, and it never stops the spot.
+A spot needs a permission when a call of one of its own `uses` needs it. For example, `paste` needs Accessibility. When a
+call only may need a permission, Openspot asks for it at the first use, and it never stops the spot.
 
 An action can declare a use of its own, such as a Paste action that declares `paste`. Then only that action needs the
-access. The spot still opens, and the action shows a lock in its `⌘K` menu until macOS grants the access. Pressing the
-action asks for the access and runs nothing.
+permission. The spot still opens, and the action shows a lock in its `⌘K` menu until macOS grants the permission. Pressing the
+action asks for the permission and runs nothing.
 
 ## Needs Attention and Privacy
 
-Settings shows which spots can't run yet, and what macOS grants Openspot. You grant an access when you press a spot, so
+Settings shows which spots can't run yet, and what macOS grants Openspot. You grant a permission when you press a spot, so
 these pages serve as a record.
 
 - **Needs Attention** sits at the top of the sidebar, and shows only when something waits. It lists each spot that can't run, with Allow… and one
   grey line that says what the spot lacks.
-- **Privacy** lists each access that a spot needs, the spots that need it, and whether macOS allows it. The accesses
+- **Privacy** lists each permission that a spot needs, the spots that need it, and whether macOS allows it. The permissions
   that no spot needs fold into one row.
 
 A spot is in one of two states:
 
 | State         | Means                                                                                         |
 | ------------- | --------------------------------------------------------------------------------------------- |
-| Ready         | macOS grants Openspot each access that the spot's own uses need.                              |
-| Needs permission | macOS doesn't grant an access the spot needs yet, or the spot called a use that its `uses` doesn't name. |
+| Ready         | macOS grants Openspot each permission that the spot's own uses need.                              |
+| Needs permission | macOS doesn't grant a permission the spot needs yet, or the spot called a use that its `uses` doesn't name. |
 
-A spot that needs permission shows a lock on its card. Pressing the card asks you, in the panel, for the access it
+A spot that needs permission shows a lock on its card. Pressing the card asks you, in the panel, for the permission it
 lacks. If the spot tried a use it didn't name, pressing the card opens Settings at the spot.
 
-To take an access away from one spot, remove the spot. To take it away from every spot, turn it off in System Settings.
+To take a permission away from one spot, remove the spot. To take it away from every spot, turn it off in System Settings.
 
 ## Let a spot use what it was refused
 
-When a spot lacks a macOS access, Openspot asks you for it. The request appears in the panel when you press the spot's
-card, or in an alert over Settings when you click Allow… in Needs Attention. It names the spot and each access it lacks, with
-the spot's reason from its [`[uses]`](docs/reference/spot-toml.md#descriptions). Each access waits for you to click
+When a spot lacks a macOS permission, Openspot asks you for it. The request appears in the panel when you press the spot's
+card, or in an alert over Settings when you click Allow… in Needs Attention. It names the spot and each permission it lacks, with
+the spot's reason from its [`[uses]`](docs/reference/spot-toml.md#descriptions). Each permission waits for you to click
 Allow; [Let a spot use what it needs](docs/use/change-settings.md#let-a-spot-use-what-it-needs) shows the steps.
 
 A spot that tried a use it doesn't name also shows Allow… in Needs Attention. This Allow… allows the use the spot tried, and
@@ -94,7 +94,7 @@ Terminal.
 
 ## The review before an add
 
-Before you add a spot, Openspot shows a review. It lists the spot's title and `uses`, the macOS accesses they need under
+Before you add a spot, Openspot shows a review. It lists the spot's title and `uses`, the macOS permissions they need under
 **Permissions**, and each spot it binds under **Binds**. Under **Can also**, it lists what the code seems to do but
 doesn't name: the network, `rm`, `screencapture`, `pbcopy` or `pbpaste`, the microphone or camera, another program it
 starts, another app it drives with `osascript`, and files in your home folder.
@@ -116,7 +116,7 @@ that isn't installed and doesn't come with Openspot shows as not installed.
   the page over the list, and only the page's Install copies.
 - `openspot store get` prints the title, the uses, Permissions, Binds, Can also, Runs by itself and each file. If the
   review names any of these except the files, it copies nothing until you add `--yes`.
-- After you install a spot in the app, if it lacks an access listed under Permissions, it opens its request in the
+- After you install a spot in the app, if it lacks a permission listed under Permissions, it opens its request in the
   panel.
 - A spot that `store get` installed updates from its own store. While its files are as they came, a newer version
   applies when the Store or `openspot store list` reads the stores, or when you run `openspot store update`. A spot you
@@ -176,7 +176,7 @@ Its id is the id of its first event, so the same words always give the same acco
 - Copy Words puts the words on the clipboard marked as concealed. The Timeline, and clipboard managers that honour the
   mark, keep no copy, and Universal Clipboard keeps them off your other devices. Openspot clears them after 1 minute, or
   when it quits, unless you've copied something since.
-- Your first share makes the key, in the panel. The page shows the stamp of the new account with the first six
+- Your first share makes the key, in the panel. The sheet shows the stamp of the new account with the first six
   characters of its id, and asks for a handle. It keeps the key only when you press Create Account and Share and the
   handle is claimed.
 - Sign-in takes only the 12 recovery words. An nsec signs no one in.

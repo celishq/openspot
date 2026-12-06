@@ -9,7 +9,7 @@ enum AttachmentCall: NounCall {
     static let noun = CommandNoun("attachment", group: .build, verbs: [
         CommandVerb(
             "add", "[--id <id>] [--for <time>] [input...]",
-            "Puts a value in the panel's field as a chip of its own, where people press Tab to hand it to a spot that takes its kind: `file=` once for each file, `url=` or `text=`, with `title=`, the app in `app=`, and the picture of its chip in `icon=`, as `icon` in spot.toml takes it. `--id` names the chip, and a later add with the same id replaces it. `--for` keeps the chip that long, such as 90 or 2m, also across opens of the panel; with none, it lasts until the panel closes. With no input it takes the record on stdin that `openspot browser tab` prints, and adds nothing when it holds no value; blocks after the value draw its details, with text, number, series, picture and icon blocks. `clipboard` puts what the clipboard holds: its files, a link, a text or an image, and nothing for a password or a one-time code; with --within, only a copy that Openspot first saw within the age, as `clipboard read` takes it. It works in a show.",
+            "Puts a value in the panel's field as an attachment of its own, where people press Tab to hand it to a spot that takes its kind: `file=` once for each file, `url=` or `text=`, with `title=`, the app in `app=`, and the picture of its attachment in `icon=`, as `icon` in spot.toml takes it. `--id` names the attachment, and a later add with the same id replaces it. `--for` keeps the attachment that long, such as 90 or 2m, also across opens of the panel; with none, it lasts until the panel closes. With no input it takes the record on stdin that `openspot browser tab` prints, and adds nothing when it holds no value; blocks after the value draw its details, with text, number, series, picture and icon blocks. `clipboard` puts what the clipboard holds: its files, a link, a text or an image, and nothing for a password or a one-time code; with --within, only a copy that Openspot first saw within the age, as `clipboard read` takes it. It works in a show.",
             rule: rule
         ) { words in
             guard words.rest.first == "clipboard" else { return Self.add(words.rest) }
@@ -29,7 +29,7 @@ enum AttachmentCall: NounCall {
     func work(in context: CallContext) -> CommandAPI.Work? {
         guard let runs = context.runs else { return CommandAnswer.notRunning("attachment") }
         guard let caller = context.request.caller else {
-            return { CommandAnswer(errors: "`openspot attachment add` runs only from a spot, since its value shows as that spot's chip.\n", code: 1) }
+            return { CommandAnswer(errors: "`openspot attachment add` runs only from a spot, since its value shows as that spot's attachment.\n", code: 1) }
         }
         switch self {
         case .clipboard(let within):

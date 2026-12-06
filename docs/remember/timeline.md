@@ -1,6 +1,6 @@
 # Keep a timeline
 
-You'll build Moods, which keeps how you feel through the day. Press a row to add a mood. Openspot keeps it with its
+You'll build Moods, which keeps how you feel through the day. Press an item to add a mood. Openspot keeps it with its
 time in the timeline, and the sheet lists the last five.
 
 ## Make the spot
@@ -32,8 +32,9 @@ case "$1" in
     ;;
 esac
 ```
+![Moods' sheet, with Good and Tired, and two moods kept in the timeline under them.](../images/moods.png)
 
-Open Moods and press Good. A row, Good, shows under the two moods. Press Good again, and that row moves to the top
+Open Moods and press Good. An item, good, shows under the two moods. Press Good again, and that item moves to the top
 instead of showing twice.
 
 ## How it works

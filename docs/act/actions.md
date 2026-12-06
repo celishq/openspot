@@ -47,8 +47,8 @@ which is data and draws nothing. An action is an act: it may change the Mac, and
 ## Run it from anywhere
 
 - The panel runs an action that has a `title` from its search, its spot's `⌘K` menu, or a shortcut people record.
-- A button runs the action of its id, so `button=drink` runs Drink a glass. A row runs the action of its `action=`.
-  A button, field, row or view runs only an action that `[actions]` declares, but `press` needs no table.
+- A button runs the action of its id, so `button=drink` runs Drink a glass. An item runs the action of its `action=`.
+  A button, field, item or view runs only an action that `[actions]` declares, but `press` needs no table.
 - You or an agent can run `openspot spot run water drink glasses=2`. It prints `out=` and `total=3`.
 - Another spot binds Water and runs `openspot run water.drink glasses=2 --out total`; see
   [Talk to other spots](../connect/other-spots.md).

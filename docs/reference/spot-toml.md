@@ -41,8 +41,8 @@ A name you give, such as of an action, a binding, an event or a view, has no dot
 
 - `"card"` gives the spot a card, which stays off the panel until people add it in Arrange. A spot with no `"card"`
   isn't in Arrange, and search finds it by name only when it has an action with a `title`.
-- `"search"` adds the rows of `show` to the search; see [Answer as people type](../react/typing.md). With `"search"`
-  alone, search shows its rows and not the spot.
+- `"search"` adds the items of `show` to the search; see [Answer as people type](../react/typing.md). With `"search"`
+  alone, search shows its items and not the spot.
 - A spot has no card, whatever `places` says, when it hears no event, runs no `every`, and either answers only through
   `search = true` or shows each action with a `title` only in the `⌘K` menus of other spots.
 - `"menubar"` starts off until people turn it on.
@@ -102,13 +102,13 @@ that lists one.
 | `power`      | Keep the Mac awake with its lid closed.                                          |
 | `timer`      | Add, list and remove its timers.                                                 |
 | `timeline`   | Keep and read its [timeline](../remember/timeline.md), and hear its events while the panel is closed. Only people can pause it or set how long it keeps. |
-| `attachment` | Put a chip in the panel's field; see [Attach what people work on](../connect/attachments.md). |
+| `attachment` | Put an attachment in the panel's field; see [Attach what people work on](../connect/attachments.md). |
 | `context`    | Read the front tab, the files selected in Finder and the selected text.          |
 | `browser`    | Open a page, and close a browser's front tab.                                    |
 | `network`    | Reach the network, such as with `env.fetch`, which reads 32 MB at most by default. |
 
 A program of the Mac, such as `open <url>`, needs no use. See [The commands of each use](#the-commands-of-each-use),
-[What macOS gives Openspot](../../TRUST.md#what-macos-gives-openspot) for the access each use needs, and
+[What macOS gives Openspot](../../TRUST.md#what-macos-gives-openspot) for the permission each use needs, and
 [The sandbox](../../TRUST.md#the-sandbox) for what `network` and `files` hold.
 
 ### The commands of each use
@@ -128,8 +128,8 @@ A program of the Mac, such as `open <url>`, needs no use. See [The commands of e
 | `timeline`  | each call of `timeline` but `keep`, `pause` and `resume`, which only you can make; `timeline list` of another spot's timeline needs `context` instead. A spot with it runs on the events of its `[on]` also while the panel is closed. |
 | `timer`     | each call of `timer`                                                                                                                                            |
 | `attachment` | `attachment add`. A spot with it runs when the panel opens and puts a value in the panel's field. It stays off the panel unless it has a sheet.                                             |
-| `context`   | `front app`, `browser tab`, `browser tabs`, `selection read`, `access list` and `access ask`. A read from `show` never asks macOS for access, and fails when Openspot doesn't have it yet.                                             |
-| `browser`   | `browser open` and `browser close`. Each asks macOS for the Automation access to the browser, as a read of its tabs does.                                             |
+| `context`   | `front app`, `browser tab`, `browser tabs`, `selection read`, `access list` and `access ask`. A read from `show` never asks macOS for permission, and fails when Openspot doesn't have it yet.                                             |
+| `browser`   | `browser open` and `browser close`. Each asks macOS for the Automation permission for the browser, as a read of its tabs does.                                             |
 | `network`   | No call. The spot reaches the network. A fetch reads up to 32 MB.                                    |
 | `account`   | `account new`, `account sign-out`, `account sync` and `app forget`. Only a spot of `core/openspot.spot` can have it; see [The account](../../TRUST.md#the-account). |
 | `agent`     | No call. The spot and the agent it starts run outside the sandbox, so the agent reaches its own account, the network and your files, and can open a terminal. Only a spot of `core/openspot.spot` can have it, such as New spot. |
@@ -158,7 +158,7 @@ spot's process.
 ### Descriptions
 
 The value of a use is its description. Openspot shows it, in place of a line about macOS, when it asks people for the
-macOS access the use needs.
+macOS permission the use needs.
 
 ## Types
 
@@ -202,7 +202,7 @@ outputs, a failure, or exit code 4 when people close what it shows. An action wi
 [actions.trash]
 ```
 
-Each word a press runs is declared here: the `action=` of a button, a field or a row, the id of a button or a field with
+Each word a press runs is declared here: the `action=` of a button, a field or an item, the id of a button or a field with
 no `action=`, and each `spot.send` of a view. `openspot check spots` fails on an undeclared one. `press` needs no table.
 
 | Key              | Is                                                                          |
@@ -214,13 +214,13 @@ no `action=`, and each `spot.send` of a view. `openspot check spots` fails on an
 | `confirm`        | What the toast says while the action waits; see [Confirm](#confirm).        |
 | `close`          | `false` keeps the panel open after it runs.                                 |
 | `takes`          | The kinds of file a `[file]` input takes, such as `["png"]`, `["folder"]` or `["*"]`; see [How it takes it](../connect/attachments.md#how-it-takes-it). |
-| `offers`         | `["attachments"]` shows it only for a chip; see [Offer an action](../connect/attachments.md#offer-an-action). |
+| `offers`         | `["attachments"]` shows it only for an attachment; see [Offer an action](../connect/attachments.md#offer-an-action). |
 | `uses`           | The [uses](#uses) only this action needs, such as `{ paste = "Types the date." }`. |
 | `inputs.<name>`  | A value it takes, a type or an [input](#an-input) table.                    |
 | `outputs.<name>` | A value it gives back, as a key of its [`out=` answer](protocol.md#the-answer). |
 
 - The one action of a spot with a sheet runs on Return only when it closes the panel.
-- The spot opens without the access of an action's own `uses`, and only that action waits for it.
+- The spot opens without the permissions of an action's own `uses`, and only that action waits for it.
 
 ### Confirm
 
@@ -277,7 +277,7 @@ One table for each event your spot sends with `openspot emit`. Each key is one v
 - `every = 60` runs again and again while the spot shows, each so many seconds.
 - `schedule = ["0 9 * * 1-5"]` runs at each cron line, shown or not.
 - `command = ["hex"]` runs when people type `/hex` in the panel's search.
-- `search = true` runs as people type in the panel's search, with `input.openspot.query`. Your spot prints rows, or
+- `search = true` runs as people type in the panel's search, with `input.openspot.query`. Your spot prints items, or
   exits with nothing; see [Answer as people type](../react/typing.md).
 - `"openspot.attachment.pick"` takes a regex of the front app's bundle ID, or `"browsers"`; see
   [Give a value](../connect/attachments.md#give-a-value).
@@ -304,19 +304,19 @@ is an act. [What each word gets](protocol.md#what-each-word-gets) lists each wor
 | `openspot.sheet.text` | read: at each change of your sheet's search text. |
 | `openspot.sheet.more` | read: when people scroll near the end of your sheet's list. |
 | `openspot.cache.<name>` | read: when a read finds the cache missing or old. |
-| `openspot.attachment.pick` | read: when Tab first picks your source's chip in an open. |
+| `openspot.attachment.pick` | read: when Tab first picks your source's attachment in an open. |
 | `<action>`, dry-run | read: before an action with `dry-run = true` runs for real. |
 | `press` | act: at a press of a selected block with no `action=`. |
-| `drag` | act: when people drag out rows that have a `file`. |
+| `drag` | act: when people drag out items that have a `file`. |
 | `command` | act: at `/<word>` in the panel's search. |
 | `schedule` | act: at each cron line. |
-| `<action>` | act: when people, a button, a field, a row, a view, a timer or another spot run it. |
+| `<action>` | act: when people, a button, a field, an item, a view, a timer or another spot run it. |
 | `openspot.setting.change` | act: at `openspot setting change <name>`, for a setting not `secret` and with no `options`. |
 | `openspot.clipboard.change` | act: the clipboard changes. |
 | `openspot.app.front` | act: another app comes to the front. |
 | `openspot.app.update` | act: openspot has downloaded an update. |
 | `openspot.app.launch` | act: once when Openspot starts. |
-| `openspot.access.change` | act: a macOS access turns on or off, once Openspot has read it before. |
+| `openspot.access.change` | act: a macOS permission turns on or off, once Openspot has read it before. |
 | `openspot.spot.install` | act: once after an install; see [After an install](#after-an-install). |
 | `openspot.screen.wake` | act: the screen wakes. |
 | `openspot.system.load` | act: every 5 seconds by default. |
@@ -351,7 +351,7 @@ Your spot's actions, bindings, events and settings take none of these words, or 
 | ------------- | -------------------------------------------------------------------------------------- |
 | Handler words | `show`, `press`, `search`, `every`, `schedule`, `drag`, `command`: the only words of Openspot without a dot. |
 | Prefix        | `openspot`: each other word Openspot calls starts with `openspot.`, and a later version adds words only there. |
-| Keys          | `openspot`, which holds each input Openspot adds, and `data`, which holds your keys on a row. |
+| Keys          | `openspot`, which holds each input Openspot adds, and `data`, which holds your keys on an item. |
 | Setting names | `icon`, `menubar`, `attachment`, `menu`, `open`, `float`, `search`, `panel`, `tray`, `window`, `files`, any `key.<action>`, and each of Openspot's own settings, such as `slow`. |
 
 ## The app's own keys

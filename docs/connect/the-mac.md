@@ -33,6 +33,8 @@ case "$1" in
 esac
 ```
 
+![Dates: three items, 2026-11-23, 23 Nov 2026 and 23/11/2026](../images/dates-list.png)
+
 Open Dates. It lists 2026-11-23, 23 Nov 2026 and 23/11/2026. Press one to copy it, and a notification says
 Copied 2026-11-23.
 
@@ -62,8 +64,8 @@ Without the use `network`, your spot can't reach the network. It writes only to 
 the temp folders and the folders of [`files`](../remember/settings.md#write-only-to-some-folders).
 [The sandbox](../../TRUST.md#the-sandbox) says what else it holds.
 
-Some commands also need access that macOS gives Openspot, such as Accessibility for `clipboard paste`. People allow it
-in Settings. [What macOS gives Openspot](../../TRUST.md#what-macos-gives-openspot) lists the access of each
+Some commands also need a permission that macOS gives Openspot, such as Accessibility for `clipboard paste`. People allow it
+in Settings. [What macOS gives Openspot](../../TRUST.md#what-macos-gives-openspot) lists the permissions of each
 command.
 
 ## Next

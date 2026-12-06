@@ -1,6 +1,6 @@
-# Peek at a row
+# Peek at an item
 
-A peek is a quick preview of the selected row, card or chip, like Quick Look in Finder. `⌘P` shows it beside the
+A peek is a quick preview of the selected item, card or attachment, like Quick Look in Finder. `⌘P` shows it beside the
 sheet, and `⌘P` again or Esc hides it. You'll build Swatches, a list of colours whose peek shows the whole colour.
 
 ## The spot
@@ -39,25 +39,27 @@ case "$1" in
 esac
 ```
 
-Open Swatches and press `⌘P`. The peek shows the red square over `#FF3B30` in large type. `⌘K` on the row offers
+![The Swatches sheet: one item, Red](../images/swatches-peek.png)
+
+Open Swatches and press `⌘P`. The peek shows the red square over `#FF3B30` in large type. `⌘K` on the item offers
 Copy RGB, Paste HEX and Rename.
 
 ## How it works
 
-A `box` with `role=peek` holds the peek of the row its `parent` names, and its blocks draw only there. Any block that
+A `box` with `role=peek` holds the peek of the item its `parent` names, and its blocks draw only there. Any block that
 people can select takes a peek this way; see [Selected blocks](../reference/blocks.md#selected-blocks). A `parent` that
 names no such block is a fault of the frame.
 
 A peek takes `text`, `number`, `picture` and `box` blocks, and a `peek:` class applies only there. It's 340 points wide
 and up to 380 tall by default, and the rest is cut off.
 
-A `button` in a peek becomes an action in the row's `⌘K` menu. Its `action=` lines run as
+A `button` in a peek becomes an action in the item's `⌘K` menu. Its `action=` lines run as
 [Items](../reference/blocks.md#items) says, and `clipboard paste` reaches the app in front before the panel, never
 Openspot. With no `action=`, Rename runs `swatches.sh rename` with `input.openspot.item=red`.
 
-A row without a peek of these blocks gets one that Openspot draws from its value: the whole `text=`, the link and host
+An item without a peek of these blocks gets one that Openspot draws from its value: the whole `text=`, the link and host
 of a `url=`, the image or thumbnail of a `file=`, or the colour of `icon=#rrggbb`. A `.mov`, `.mp4` or `.m4v` plays
-muted on a loop once the peek is open, and `⌘K` pauses it. The row's `title` and `detail` show under it.
+muted on a loop once the peek is open, and `⌘K` pauses it. The item's `title` and `detail` show under it.
 
 The [Timeline](../remember/timeline.md#make-the-spot) keeps the peek a spot gives with an entry.
 

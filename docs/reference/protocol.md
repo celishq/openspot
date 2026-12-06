@@ -25,7 +25,7 @@ that exchange. [Blocks](blocks.md) says what each block draws.
 - `parent=<id>` puts the block inside the block with that id.
 - A blank line ends a block, and `---` ends a frame. Openspot draws each frame as it comes.
 - `\n` and `\\` are a new line and a backslash inside a value. An empty value is no value.
-- The same key again adds one more value of a list, such as each `keywords=` of a row. A value never holds a list.
+- The same key again adds one more value of a list, such as each `keywords=` of an item. A value never holds a list.
 
 The first frame replaces what shows, and so does a later one that starts with `frame=`. A later frame without it changes
 only the blocks it prints. A known id changes only the keys it prints, and a new id joins the end.
@@ -37,7 +37,7 @@ A value from data, such as a file name, must not add a line. Print it with `esc`
 
 The first block of an answer starts with one of four keys, which says what the answer is:
 
-- `frame=` is blocks to draw. Its value is the route of its page, empty for the first sheet.
+- `frame=` is blocks to draw. Its value is the route of its sheet, empty for the first sheet.
 - `form=` is a form for the inputs of an action, in place of `frame`; see [Forms](#forms).
 - `out=` is the outputs of an action, as data. It draws nothing.
 - `error=` is a failure, with the message people see. `link=<url>` names a page that helps fix it.
@@ -70,18 +70,18 @@ An input you declare comes as `input.<name>=`. Each input Openspot adds comes un
 
 | Word                 | Inputs                                                                                 |
 | -------------------- | -------------------------------------------------------------------------------------- |
-| `show`               | `openspot.event`, the event that ran it; `openspot.route`, the page, empty for the first; see [Inputs of show](#inputs-of-show). |
+| `show`               | `openspot.event`, the event that ran it; `openspot.route`, the sheet, empty for the first; see [Inputs of show](#inputs-of-show). |
 | `search`             | `openspot.query`, the text; `openspot.alt`, once for each query people may have meant, such as in another keyboard layout. |
 | `openspot.sheet.text` | `openspot.value`, the text; `openspot.alt`.                                           |
-| `openspot.sheet.more` | `openspot.after`, the id of the last row; `openspot.value`, the search text. Print the next rows, or nothing at the end. |
+| `openspot.sheet.more` | `openspot.after`, the id of the last item; `openspot.value`, the search text. Print the next items, or nothing at the end. |
 | `press`              | `openspot.item`, the id of the selected block of any kind, and `openspot.item.data.<key>` for each `data.*` key of an item. |
-| `drag`               | `openspot.item`, once for each row.                                                    |
+| `drag`               | `openspot.item`, once for each item.                                                   |
 | `command`            | `openspot.name`, the word; `openspot.text`, the rest of the line.                      |
 | `schedule`           | `openspot.cron`, the line; `openspot.late`, the seconds since it was due.              |
 | `<action>`           | Its inputs; `openspot.item` from a selected block; `openspot.value`, the new value, from a field; `openspot.dry-run=true` only in a [dry-run](spot-toml.md#dry-run). |
 | `openspot.setting.change` | `openspot.name`, the setting.                                                          |
 | `openspot.app.front`, `openspot.app.update` | `openspot.value`, the app's bundle ID, or the new version.        |
-| `openspot.access.change` | `openspot.value`, the access, such as `screen`.                                        |
+| `openspot.access.change` | `openspot.value`, the permission, such as `screen`.                                    |
 | `openspot.power.change` | `openspot.value`: `ac`, `battery` or `ups`.                                            |
 | `openspot.disk.mount`, `openspot.device.connect` | `openspot.value`, its path or its name.                       |
 | `openspot.system.load` | `openspot.cpu` and `openspot.memory`, each a percent.                                  |
@@ -193,7 +193,7 @@ Three rules let the protocol hold still:
 1. Each word of Openspot with a dot starts with [`openspot.`](spot-toml.md#reserved-words), such as
    `openspot.sheet.more`, and each new kind of block has a dot, such as `chart.line`. The words of 1.0 without one, such
    as `show` and `press`, keep their names. A spot's own ids and views never have a dot.
-2. Each name has one owner. A spot's keys on a row live under `data.`: `data.path=` comes back as
+2. Each name has one owner. A spot's keys on an item live under `data.`: `data.path=` comes back as
    `input.openspot.item.data.path`. Each input Openspot adds lives under `input.openspot.`. Openspot never names a key
    `data.*`, and a spot never names an input `openspot`.
 3. A list repeats its key, once per value. A value holds no commas, tabs or `k=v` pairs.

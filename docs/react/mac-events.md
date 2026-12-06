@@ -31,6 +31,7 @@ else
   printf 'item=power\ntitle=On battery\nicon=battery.50\n'
 fi
 ```
+![Power's sheet, with On power and a plug icon.](../images/power.png)
 
 Open Power. It shows On power. Pull the cable while it's open, and it shows On battery.
 

@@ -106,7 +106,7 @@ final class AccessGrantTests: XCTestCase {
     func testAGrantSaysSoWhenTheSpotNeedsNoAccess() async throws {
         let answer = try await call(["access", "grant", "plain"])
 
-        XCTAssertEqual(answer.output, "Plain has each macOS access it needs.\n")
+        XCTAssertEqual(answer.output, "Plain has each macOS permission it needs.\n")
         XCTAssertNil(model.grant)
         XCTAssertEqual(host.settingsOpens, 0)
     }

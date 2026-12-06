@@ -41,7 +41,7 @@ names it.
 
 | Class                                                     | Tailwind     | Is                                                     |
 | --------------------------------------------------------- | ------------ | ------------------------------------------------------ |
-| `font-title`, `font-detail`, `font-value`, `font-number`, `font-section`, `font-heading`, `font-subheading` | none | Openspot's fonts: a title, a second line, a value, a big number, a section head, a page's heading and its subheading. |
+| `font-title`, `font-detail`, `font-value`, `font-number`, `font-section`, `font-heading`, `font-subheading` | none | Openspot's fonts: a title, a second line, a value, a big number, a section head, a sheet's heading and its subheading. |
 | `font-medium`, `font-semibold`, `font-bold`               | yes          | The weight of the words.                               |
 | `text-left`, `text-center`, `text-right`                  | yes          | Where the words sit.                                   |
 | `truncate`                                                | yes          | Words cut at one line.                                 |

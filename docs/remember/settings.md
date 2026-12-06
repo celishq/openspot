@@ -25,6 +25,7 @@ case "$1" in
   show) printf 'item=time\ntitle=%s\ndetail=%s\n' "$(TZ="$zone" date +%H:%M)" "$zone" ;;
 esac
 ```
+![Team clock's sheet, with the time in Tokyo and Asia/Tokyo under it.](../images/team-clock.png)
 
 Open Team clock. It shows the time in Tokyo. Press `⌘,` on its card, and pick another city under City.
 

@@ -61,8 +61,8 @@ detail=54 Mb/s
 
 Add these lines after the row, and a list with one network, Office, shows under it. A frame holds one list at most;
 see [Boxes](../reference/blocks.md#boxes). [Selected blocks](../reference/blocks.md#selected-blocks) says which blocks
-the arrow keys reach. A `button` whose `parent` is the list acts on the selected row. As on [a list](a-list.md), it
-shows only in the row's `⌘K` menu, not on the sheet.
+the arrow keys reach. A `button` whose `parent` is the list acts on the selected item. As on [a list](a-list.md), it
+shows only in the item's `⌘K` menu, not on the sheet.
 
 ## Next
 

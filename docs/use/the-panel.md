@@ -32,7 +32,7 @@ others along. A spot with no room counts as off the panel, and you can still fin
 ## Find and add spots
 
 - Type `/spots` to list all your spots, with those off the panel first.
-- `⌘K` Add to panel, on a spot that search finds or on a row of `/spots`, puts the spot at the top of the panel. From a
+- `⌘K` Add to panel, on a spot that search finds or on an item of `/spots`, puts the spot at the top of the panel. From a
   search, it also clears the search and selects the card, as `openspot panel top <id> --select` does.
 - Your spots start off the panel, so new ones don't crowd it. But New spot, and an install from the Store, put the spot
   at the top of the panel at its own size.
@@ -62,25 +62,25 @@ A spot's page in Settings can put the spot in the menu bar, in a window or in a 
 
 ## Order the search
 
-A match in a row's title shows above a match in its subtitle or keywords. Among matches of the same kind, rows from a
+A match in an item's title shows above a match in its subtitle or keywords. Among matches of the same kind, items from a
 spot higher in the search order show first.
 
 Links, Snippets and Shortcuts start at the top, Spots among the rest, and Openspot's own Settings at the bottom. Spots
-finds your spots by name. A spot that shows only in search, such as System Settings, shows its rows but not itself.
+finds your spots by name. A spot that shows only in search, such as System Settings, shows its items but not itself.
 
 - `openspot search order <id>...` sets the order.
-- The Spot in Search switch, under Where It Shows in a spot's Settings, keeps the spot and its rows out of search, as
+- The Spot in Search switch, under Where It Shows in a spot's Settings, keeps the spot and its items out of search, as
   `openspot search off <id>` does.
-- Items in Search keeps only the spot's rows out, and search still finds the spot by name. Emojis & Symbols starts this
+- Items in Search keeps only the spot's items out, and search still finds the spot by name. Emojis & Symbols starts this
   way.
-- As you type more letters, the rows already shown keep their places. Only the rows that no longer match go away.
+- As you type more letters, the items already shown keep their places. Only the items that no longer match go away.
 
-### Hide one row
+### Hide one item
 
-Select the row and choose Hide from Search in its `⌘K` menu. The row stays in its own spot. To undo, click the
+Select the item and choose Hide from Search in its `⌘K` menu. The item stays in its own spot. To undo, click the
 notification or press `⌥⌘O`.
 
-The spot's Settings list each hidden row under Hidden from Search, where Show in Search brings it back.
+The spot's Settings list each hidden item under Hidden from Search, where Show in Search brings it back.
 `openspot search hide <id> <run>` and `openspot search unhide <id> <run>` do the same.
 
 ## Rename a slash command
@@ -99,5 +99,5 @@ id = "emoji"
 search-items = true
 ```
 
-- `search-items = false` keeps only a spot's rows out of search.
+- `search-items = false` keeps only a spot's items out of search.
 - An empty name, `""`, removes a command.

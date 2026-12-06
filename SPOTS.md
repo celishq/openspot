@@ -7,7 +7,7 @@ the program prints what to show.
 
 <img src="docs/images/panel.png" alt="The Openspot panel: a search field, then a card for each spot" width="360">
 
-Start with **[Your first spot](docs/first-spot.md)**. It takes one folder, two files and five minutes. Then
+The [glossary](GLOSSARY.md) names each part once. Start with **[Your first spot](docs/first-spot.md)**. It takes one folder, two files and five minutes. Then
 [build and check a spot](docs/build-and-check-a-spot.md) from the terminal, and pick what you want your spot to do.
 
 ## Show
@@ -15,7 +15,7 @@ Start with **[Your first spot](docs/first-spot.md)**. It takes one folder, two f
 - [A list you can press](docs/show/a-list.md)
 - [A value on the card](docs/show/the-card.md)
 - [Lay out a sheet](docs/show/a-layout.md)
-- [Peek at a row](docs/show/peek.md)
+- [Peek at an item](docs/show/peek.md)
 
 ## Act
 
@@ -90,20 +90,19 @@ a failure, or exit 4 if people close what it showed. An event's sender never lea
 
 ### A spot
 
-A spot is a program that offers actions and sends events. Its `spot.toml` says what it may reach.
+A spot is a folder with `spot.toml` and a program. `spot.toml` says what the program offers and what it may reach.
 
 ```text
-                          +----------------------------+
-  actions it offers ----> |                            | ----> actions it calls
-   show, press, ...       |                            |        Openspot's commands ([uses]),
-   [actions.<id>]         |           a spot           |        other spots' ([bindings])
-                          |                            |
-  events it hears ------> |    spot.toml + a program   | ----> events it sends
-   [on]                   |                            |        [events.<name>]
-                          |                            |
-  settings it reads ----> |                            | ----> what it answers
-   [settings]             |                            |        a frame, a form, an error,
-                          +----------------------------+        or out= with its outputs
+  spot.toml ──names──▶ program ──prints──▶ frame ──holds──▶ blocks
+     │                    ▲                                  item, box, text, number,
+     │                    │ Openspot runs it with a word,    picture, button, field,
+     │                    │ such as show, press or an action option, or a view
+     │
+     ├── [actions.<id>]   the actions it offers
+     ├── [events.<name>]  the events it sends      [on]  the events it hears
+     ├── [uses]           the commands of Openspot it may call
+     ├── [bindings]       the other spots it may call or hear
+     └── [settings]       the values people choose for it
 ```
 
 A spot calls or hears only a party it declared. Openspot's commands are its own actions, and a use lets a spot call
@@ -123,12 +122,12 @@ A spot shows in places. Each place's name is also a class prefix. For example, `
 | Place          | Is                                                  | Opens it                            | Prefix          |
 | -------------- | --------------------------------------------------- | ----------------------------------- | --------------- |
 | `card`         | The spot on the panel.                              | The panel's key.                    | `card:`         |
-| `sheet`        | The page a card or the field opens.                 | Pressing its card, or the field.    | `sheet:`        |
-| `search`       | Rows in the panel's search.                         | What people type in the field.      | none            |
+| `sheet`        | What a card or the field opens.                     | Pressing its card, or the field.    | `sheet:`        |
+| `search`       | Items in the panel's search.                        | What people type in the field.      | none            |
 | `menubar`      | The spot in the menu bar.                           | People turn it on.                  | `menubar:`      |
 | `notification` | A notification.                                     | The `notify` command.               | `notification:` |
-| `peek`         | A quick preview of a selected row, card or chip.    | `⌘P` on the selection.              | `peek:`         |
-| `attachments`  | What a chip in the field holds, under the field.    | Tab, which picks the chip.          | `attachments:`  |
+| `peek`         | A quick preview of a selected item, card or attachment. | `⌘P` on the selection.              | `peek:`         |
+| `attachments`  | What an attachment holds, under the field.          | Tab, which picks the attachment.    | `attachments:`  |
 
 The [`places`](docs/reference/spot-toml.md#keys) key lists the places people can turn on: `card`, `search` and
 `menubar`. It's `["card"]` by default. A window and a float aren't places. In a spot's Settings, people choose where its
