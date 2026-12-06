@@ -730,7 +730,7 @@ final class SpotVerbTests: XCTestCase {
         try await wait("the spot leaves") { !model.entries.contains { $0.id == "weather" } }
         let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .undo })
         XCTAssertEqual(toast.note.words, "Moved Weather to the Trash.")
-        XCTAssertEqual(toast.mark, .symbol(ToastMark.undo))
+        XCTAssertEqual(toast.mark, .countdown)
         model.toasts.press(toast.id)
 
         XCTAssertTrue(model.entries.contains { $0.id == "weather" })

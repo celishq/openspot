@@ -307,8 +307,7 @@ final class SoleCommandTests: XCTestCase {
         model.run(try entry("wipe"))
 
         let toast = try waiting()
-        XCTAssertEqual(toast.mark, ToastMark(of: toast.note, from: try entry("wipe").spot))
-        XCTAssertNotEqual(toast.mark, .symbol(ToastMark.undo))
+        XCTAssertEqual(toast.mark, .countdown)
         XCTAssertEqual(toast.lasts, 10)
         XCTAssertEqual(host.dismissals, 1)
         XCTAssertEqual(model.hint, "⏎ Wipe   ⌘, Settings   ⌘K Actions")

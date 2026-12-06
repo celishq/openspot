@@ -31,12 +31,9 @@ struct ToastView: View {
                             .modifier(SpotSecondaryText())
                     }
                 }
-                if toast.note.fix == .undo {
-                    ToastCountdown(toasts: toasts, lasts: toast.lasts, side: side)
-                }
             }
             .padding(.leading, SpotTokens.toastIconInset)
-            .padding(.trailing, toast.note.fix == .undo ? SpotTokens.toastIconInset : SpotTokens.toastMargin)
+            .padding(.trailing, SpotTokens.toastMargin)
             .padding(.vertical, SpotTokens.toastPaddingY)
         }
     }
@@ -51,6 +48,7 @@ struct ToastView: View {
         case .icon(let icon): NodeIcon(icon: icon, side: side)
         case .work: SpotWorkMark(call: nil, side: side * SpotTokens.toastSymbolScale)
         case .symbol(let name): Image(systemName: name)
+        case .countdown: ToastCountdown(toasts: toasts, lasts: toast.lasts, side: side)
         }
     }
 
