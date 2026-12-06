@@ -19,9 +19,10 @@ public final class SettingsBook {
     }
     public private(set) var target: String?
     public private(set) var recording: String?
-    private var pending: [String: String] = [:]
+    var pending: [String: String] = [:]
     public private(set) var isOpen = false
     @ObservationIgnored weak var model: SpotsModel?
+    @ObservationIgnored public let undo = UndoManager()
     @ObservationIgnored public internal(set) var searchRows = ItemList()
     @ObservationIgnored var rowsRead: Task<Void, Never>?
     @ObservationIgnored private var landing: SettingsPlace?
@@ -272,6 +273,11 @@ public final class SettingsBook {
     }
 
     public func set(_ row: SettingRow, to value: String) async {
+        remember([row], named: row.title)
+        await write(row, to: value)
+    }
+
+    func write(_ row: SettingRow, to value: String) async {
         pending[row.item] = value
         await run(SettingCall.setting(row.spot, row.key, to: value.isEmpty ? nil : value), as: "setting set")
     }
@@ -298,11 +304,17 @@ public final class SettingsBook {
     }
 
     public func remove(_ row: SettingRow) async {
+        remember([row], named: row.title)
+        await erase(row)
+    }
+
+    func erase(_ row: SettingRow) async {
         pending[row.item] = ""
         await run(SettingCall.removing(row.spot, row.key), as: "setting remove")
     }
 
     public func use(theme name: String) async {
+        remember(theme: looks.first(where: \.isUsed)?.name)
         await run(ThemeCall.use(name), as: "theme use")
     }
 

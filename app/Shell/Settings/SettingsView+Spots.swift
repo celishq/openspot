@@ -21,6 +21,13 @@ extension SettingsView {
                     lines(standing.accesses.compactMap(book.access.access)) { accessLine($0) }
                 }
             }
+            bare {
+                HStack {
+                    Spacer(minLength: 0)
+                    Button("Reset to Defaults") { act { await $0.reset(spot: standing.id) } }
+                        .help("Put back each setting of \(standing.title) as it came. ⌘Z undoes it.")
+                }
+            }
         }
     }
 

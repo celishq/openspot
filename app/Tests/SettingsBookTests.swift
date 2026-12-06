@@ -359,6 +359,34 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(try row("cups/size").kind, .text)
     }
 
+    func testAnUndoPutsBackTheValueARowHadAndARedoTakesTheNewOne() async throws {
+        try script("cups", toml: "title = 'Cups'\n[settings]\nsize = { type = 'text' }", "")
+        await read()
+        await book.set(try row("cups/size"), to: "large")
+        await read()
+
+        await book.set(try row("cups/size"), to: "small")
+        book.undo.undo()
+
+        try await wait("the undo puts back large") { book.value(of: (try? row("cups/size"))!) == .text("large") }
+        book.undo.redo()
+        try await wait("the redo takes small again") { book.value(of: (try? row("cups/size"))!) == .text("small") }
+    }
+
+    func testResetToDefaultsRemovesEachValueOfASpotAndOneUndoPutsThemAllBack() async throws {
+        try script("cups", toml: "title = 'Cups'\n[settings]\nsize = { type = 'text' }\nhot = { type = 'bool' }", "")
+        await read()
+        await book.set(try row("cups/size"), to: "large")
+        await book.set(try row("cups/hot"), on: true)
+        await read()
+
+        await book.reset(spot: "cups")
+        try await wait("each value is gone") { book.value(of: (try? row("cups/size"))!) == .unset && book.value(of: (try? row("cups/hot"))!) == .unset }
+        book.undo.undo()
+
+        try await wait("one undo puts both back") { book.value(of: (try? row("cups/size"))!) == .text("large") && book.value(of: (try? row("cups/hot"))!) == .flag(true) }
+    }
+
     func testSettingsHasNoPageOfItsOwnForTheSearch() {
         XCTAssertNil(SettingsPlace(place: "search-order"))
     }
