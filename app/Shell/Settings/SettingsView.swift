@@ -15,6 +15,7 @@ struct SettingsView: PageView {
     @State var contextType = Thing.ContentType.file
     @State var hoveredLook: String?
     @State var isDeveloperOpen = false
+    @State var isUnsetFolded = true
 
     var book: SettingsBook {
         model.settingsBook
