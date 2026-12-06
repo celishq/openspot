@@ -17,7 +17,7 @@ struct LookPanel: View {
     var size: CGSize {
         if isOneCard { return CGSize(width: layout.width(columns: SpotSize.wide.columns), height: layout.height(rows: SpotSize.wide.rows)) }
         let width = layout.width(columns: SpotTokens.columns)
-        let height = layout.fieldHeight + rowGap + layout.height(rows: 1) + rowGap + layout.height(rows: 1)
+        let height = layout.fieldHeight + (rowGap + layout.height(rows: 1)) * 3
         return CGSize(width: width, height: height)
     }
 
@@ -38,6 +38,9 @@ struct LookPanel: View {
             }
             HStack(spacing: CGFloat(layout.space.columnGap)) {
                 ForEach(2..<6, id: \.self) { card(at: $0, size: .small, faces: faces) }
+            }
+            HStack(spacing: CGFloat(layout.space.columnGap)) {
+                ForEach(6..<10, id: \.self) { card(at: $0, size: .small, faces: faces) }
             }
         }
         .frame(width: size.width, height: size.height)

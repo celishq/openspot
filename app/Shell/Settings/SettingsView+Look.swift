@@ -6,14 +6,15 @@ extension SettingsView {
     var lookPage: some View {
         let spots = model.visible.filter { NSImage(systemSymbolName: $0.spot.symbol, accessibilityDescription: nil) != nil }
             .prefix(SpotTokens.settingsLookSpots).map { LookSpot(symbol: $0.spot.symbol, name: $0.spot.name) }
-        let shown = spots.isEmpty ? SpotTheme.settingsLookCards.map { LookSpot(symbol: $0.0, name: $0.1) } : Array(spots)
+        let samples = SpotTheme.settingsLookCards.map { LookSpot(symbol: $0.0, name: $0.1) }.filter { sample in !spots.contains { $0.symbol == sample.symbol } }
+        let shown = Array((spots + samples).prefix(SpotTokens.settingsLookSpots))
         let staged = book.looks.first { $0.id == hoveredLook } ?? book.looks.first(where: \.isUsed)
         return Group {
             title(of: .look)
             if let staged {
                 bare {
                     VStack(spacing: SpotTokens.settingsLookWords) {
-                        SettingsStage(look: staged, wallpaper: wallpaper, height: SpotTokens.settingsLookStage) { area in
+                        SettingsStage(look: staged, wallpaper: blurredWallpaper, height: SpotTokens.settingsLookStage) { area in
                             let swatch = colorScheme == .dark ? staged.colours.dark : staged.colours.light
                             let panel = LookPanel(swatch: swatch, glass: staged.colours.glass, layout: staged.layout, spots: shown)
                             panel.scaleEffect(min(area.width / panel.size.width, area.height / panel.size.height) * SpotTokens.settingsLookFill)
@@ -25,16 +26,28 @@ extension SettingsView {
                 }
             }
             tiles(columns: SpotTokens.settingsLookColumns, gap: 0) {
-                ForEach(Array(book.looks.enumerated()), id: \.element.id) { index, look in tile(look, spots: [shown[index % shown.count]]) }
+                ForEach(book.looks) { tile($0) }
                 makeTile
             }
         }
     }
 
-    private func lookTile<Picture: View, Name: View>(_ label: String, traits: AccessibilityTraits = .isButton, help: String, action: @escaping () -> Void, @ViewBuilder picture: () -> Picture, @ViewBuilder name: () -> Name) -> some View {
-        VStack(spacing: SpotTokens.settingsLookWords) {
-            picture()
-            name()
+    private func lookTile<Content: View>(_ label: String, traits: AccessibilityTraits = .isButton, help: String, isMarked: Bool = false, isDashed: Bool = false, action: @escaping () -> Void, @ViewBuilder content: () -> Content) -> some View {
+        let shape = Capsule()
+        return HStack(spacing: SpotTokens.settingsLookWords) {
+            content()
+        }
+        .font(SpotType.settingsLine)
+        .lineLimit(1)
+        .padding(.horizontal, SpotTokens.settingsLookChipPadding)
+        .frame(maxWidth: .infinity, minHeight: SpotTokens.settingsLookChip, alignment: .leading)
+        .background(isDashed ? Color.clear : Color.primary.opacity(SpotTheme.settingsQuietFill), in: shape)
+        .overlay {
+            if isMarked {
+                shape.strokeBorder(Color.accentColor, lineWidth: SpotTokens.settingsLookRing)
+            } else if isDashed {
+                shape.strokeBorder(Color.primary.opacity(SpotTheme.settingsStepFill), style: StrokeStyle(lineWidth: SpotTokens.settingsRim, dash: SpotTokens.settingsLookDash))
+            }
         }
         .padding(SpotTokens.pageTileGap / 2)
         .contentShape(Rectangle())
@@ -45,26 +58,26 @@ extension SettingsView {
         .help(help)
     }
 
-    private func tile(_ look: ListedTheme, spots: [LookSpot]) -> some View {
-        lookTile(
+    private func tile(_ look: ListedTheme) -> some View {
+        let swatch = colorScheme == .dark ? look.colours.dark : look.colours.light
+        return lookTile(
             look.isBuiltIn ? look.id : "\(look.id), yours",
             traits: look.isUsed ? [.isButton, .isSelected] : .isButton,
             help: look.isUsed ? "\(look.id) is in use" : "Use \(look.id)",
+            isMarked: look.isUsed,
             action: { if !look.isUsed { act { await $0.use(theme: look.id) } } }
         ) {
-            preview(look, spots: spots)
-        } name: {
-            HStack(spacing: SpotTokens.settingsLookWords) {
-                if !look.isBuiltIn {
-                    Image(systemName: "person.crop.circle")
-                        .foregroundStyle(.secondary)
-                        .help("Yours")
-                }
-                Text(look.id)
-                    .font(SpotType.settingsLine)
-                    .fontWeight(look.isUsed ? .semibold : .regular)
-                    .foregroundStyle(look.isUsed ? .primary : .secondary)
-                    .lineLimit(1)
+            Circle()
+                .fill(swatch.background.color)
+                .overlay(Circle().fill(swatch.accent.color).padding(SpotTokens.settingsLookSwatchRim))
+                .overlay(Circle().strokeBorder(Color.primary.opacity(SpotTheme.settingsStepFill), lineWidth: SpotTokens.settingsRim))
+                .frame(width: SpotTokens.settingsLookSwatch, height: SpotTokens.settingsLookSwatch)
+            Text(look.id)
+                .fontWeight(look.isUsed ? .semibold : .regular)
+            if !look.isBuiltIn {
+                Image(systemName: "person.crop.circle")
+                    .foregroundStyle(.secondary)
+                    .help("Yours")
             }
         }
         .onHover { isIn in
@@ -82,20 +95,12 @@ extension SettingsView {
     }
 
     private var makeTile: some View {
-        let shape = SpotRoundShape(radius: SpotTokens.pageTileRadius)
-        return lookTile("Make a Theme", help: "Describe a theme and get a prompt for your coding agent", action: { isThemeAsked = true }) {
+        lookTile("Make a Theme", help: "Describe a theme and get a prompt for your coding agent", isDashed: true, action: { isThemeAsked = true }) {
             Image(systemName: "plus")
-                .font(SpotType.settingsTitle)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-                .frame(height: SpotTokens.settingsLookHeight)
-                .overlay(shape.strokeBorder(Color.primary.opacity(SpotTheme.settingsStepFill), style: StrokeStyle(lineWidth: SpotTokens.settingsRim, dash: SpotTokens.settingsLookDash)))
-        } name: {
+                .frame(width: SpotTokens.settingsLookSwatch)
             Text("Make a Theme")
-                .font(SpotType.settingsLine)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
         }
+        .foregroundStyle(.secondary)
     }
 
     var themeForm: some View {
@@ -126,31 +131,5 @@ extension SettingsView {
             try? SpotClipboard().copy(text: prompt)
             isThemeCopied = true
         }
-    }
-
-    private func preview(_ look: ListedTheme, spots: [LookSpot]) -> some View {
-        let height = SpotTokens.settingsLookHeight
-        let shape = SpotRoundShape(radius: SpotTokens.pageTileRadius)
-        let isDark = colorScheme == .dark
-        let ring = SpotRoundShape(radius: SpotTokens.pageTileRadius + SpotTokens.settingsLookRing + SpotTokens.settingsLookRingGap)
-        return Color.clear
-            .frame(height: height)
-            .frame(maxWidth: .infinity)
-            .background { SettingsThemeGround(look: look, wallpaper: wallpaper) }
-            .overlay {
-                LookPictures.shared.picture(of: look, isDark: isDark, spots: spots)?
-                    .resizable()
-                    .scaledToFit()
-                    .padding(height * (1 - SpotTokens.settingsLookFill) / 2)
-            }
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(Color.primary.opacity(SpotTheme.settingsStepFill), lineWidth: SpotTokens.settingsRim))
-            .overlay {
-                if look.isUsed {
-                    ring.strokeBorder(Color.accentColor, lineWidth: SpotTokens.settingsLookRing)
-                        .padding(-(SpotTokens.settingsLookRing + SpotTokens.settingsLookRingGap))
-                }
-            }
-        .task(id: LookPictures.Key(colours: look.colours, layout: look.layout, isDark: isDark, spots: spots)) { LookPictures.shared.draw(look, isDark: isDark, spots: spots) }
     }
 }

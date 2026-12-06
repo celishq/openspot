@@ -6,7 +6,7 @@ extension SettingsView {
         Group {
             if let entry = model.entry(standing.id) {
                 bare {
-                    SettingsStage(look: book.looks.first(where: \.isUsed), wallpaper: wallpaper, height: SpotTokens.settingsStageHeight) { _ in
+                    SettingsStage(look: book.looks.first(where: \.isUsed), wallpaper: blurredWallpaper, height: SpotTokens.settingsStageHeight) { _ in
                         let scale = min(1, SpotTokens.settingsStageCard / SpotTokens.height(rows: entry.size.rows))
                         SpotCardView(entry: entry, size: entry.size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false, model: model)
                             .environment(\.spotIsShown, true)

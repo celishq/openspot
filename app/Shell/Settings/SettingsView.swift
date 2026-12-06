@@ -17,6 +17,7 @@ struct SettingsView: PageView {
     @State var isDeveloperOpen = false
     @State var isUnsetFolded = true
     @State var wallpaper: CGImage?
+    @State var blurredWallpaper: CGImage?
 
     var book: SettingsBook {
         model.settingsBook
@@ -38,7 +39,11 @@ struct SettingsView: PageView {
             content
         }
         .overlay(alignment: .bottom) { SettingsNoteView(book: book) }
-        .task { if let screen = NSScreen.main { wallpaper = await DesktopPicture.small(for: screen) } }
+        .task {
+            guard let screen = NSScreen.main else { return }
+            wallpaper = await DesktopPicture.small(for: screen)
+            blurredWallpaper = await DesktopPicture.blurred(for: screen)
+        }
         .onChange(of: book.recording == nil) { _, isIdle in HotKey.pause(!isIdle) }
         .onDisappear { HotKey.pause(false) }
         .sheet(isPresented: $isAboutShown) { about }

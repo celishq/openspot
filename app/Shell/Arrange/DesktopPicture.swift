@@ -25,6 +25,11 @@ struct DesktopPicture: @unchecked Sendable {
     }
 
     @MainActor
+    static func blurred(for screen: NSScreen) async -> CGImage? {
+        await read(for: screen, in: screen.frame, share: SpotTokens.settingsLookWallShare) { $0.softened(sigma: SpotTokens.settingsStageBlur) }?.image
+    }
+
+    @MainActor
     private static func read(for screen: NSScreen, in area: CGRect, share: CGFloat, finish: @escaping @Sendable (CGImage) -> CGImage?) async -> DesktopPicture? {
         guard let url = NSWorkspace.shared.desktopImageURL(for: screen) else { return nil }
         let frame = screen.frame

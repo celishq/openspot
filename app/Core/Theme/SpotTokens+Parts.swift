@@ -318,7 +318,8 @@ extension SpotTokens {
     public static var settingsKeyIconShift: CGFloat { settingsKeyIcon / 3 }
     public static let settingsKeyStagger: CGFloat = 12
     public static let settingsSpaceWidth: CGFloat = 180
-    public static let settingsSpaceLead: CGFloat = 90
+    public static var settingsShiftWidth: CGFloat { settingsKeySide + settingsKeyStagger * 3 - settingsKeyGap }
+    public static let settingsModifierWidth: CGFloat = 44
     public static let settingsTileCorner: CGFloat = 0.225
     public static let settingsBadge: CGFloat = 18
     public static let settingsRowGap: CGFloat = 10
@@ -338,15 +339,18 @@ extension SpotTokens {
     public static let settingsTableHeight: CGFloat = 120
     public static let settingsTableButton: CGFloat = 22
     public static let settingsUseGap: CGFloat = 6
-    public static let settingsLookHeight: CGFloat = 52
     public static let settingsLookStage: CGFloat = 240
     public static let settingsLookWallShare: CGFloat = 1.0 / 3
-    public static let settingsLookSpots = 6
+    public static let settingsLookSpots = 10
+    public static let settingsStageBlur: CGFloat = 18
+    public static let settingsLookChip: CGFloat = 32
+    public static let settingsLookChipPadding: CGFloat = 12
+    public static let settingsLookSwatch: CGFloat = 16
+    public static var settingsLookSwatchRim: CGFloat { settingsLookSwatch / 4 }
     public static let settingsLookPictureScale: CGFloat = 2
     public static let settingsLookFill: CGFloat = 0.78
     public static let settingsLookWords: CGFloat = 6
     public static let settingsLookRing: CGFloat = 2
-    public static let settingsLookRingGap: CGFloat = 2
     public static let settingsLookColumns = 4
     public static let settingsLookDash: [CGFloat] = [5, 4]
     public static let settingsWishLines = 3
