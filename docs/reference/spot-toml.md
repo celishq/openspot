@@ -1,7 +1,7 @@
 # spot.toml
 
 `spot.toml` names your spot and says what it adds: its actions, its events and whom it may reach. `openspot schema`
-prints its JSON Schema, for your editor. [Versions](../../SPOTS.md#versions) says what Openspot does with an unknown key.
+prints its JSON Schema, for your editor. [Versions](protocol.md#versions) says what Openspot does with an unknown key.
 
 ## The folder
 

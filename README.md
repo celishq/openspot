@@ -114,7 +114,7 @@ Openspot is in beta, and we use it every day.
 |  8  | A store on Nostr                                        |   🚧   |
 |  9  | macOS before 26                                         |   ❌   |
 
-The [protocol](SPOTS.md#versions) is frozen at version 1, so a spot you write today keeps working. A
+The [protocol](docs/reference/protocol.md#versions) is frozen at version 1, so a spot you write today keeps working. A
 minor version only adds, and only a major version may break a spot.
 
 Spots are already signed with Nostr keys, and the store will move to Nostr too, so that no one company decides what

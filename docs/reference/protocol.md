@@ -180,3 +180,39 @@ stdin asks the program to stop that call. When Openspot closes stdin, end the pr
 | `openspot_foot <act> <title> <leave> <title> [wait]` | Prints the buttons at the foot of a sheet: the act on `⌘⏎`, when titled, then one that leaves. |
 | `openspot_paste <text>`                      | Pastes the text into the front app. It needs `paste` in `[uses]`.               |
 | `openspot_serve <function> "$@"`             | Runs the function for each word; see [Keep your spot running](../further/staying.md). |
+
+## Versions
+
+This is protocol `1`. A spot may say so with `protocol = 1` in `spot.toml`; a spot without the key is protocol 1.
+
+A minor version, such as 1.1, only adds: a word Openspot calls, a command, a use, a kind of block, a class or a key. A
+word never changes what it means, and a cut word is never used again. A change that breaks a spot would be protocol 2.
+
+Three rules let the protocol hold still:
+
+1. Each word of Openspot with a dot starts with [`openspot.`](spot-toml.md#reserved-words), such as
+   `openspot.sheet.more`, and each new kind of block has a dot, such as `chart.line`. The words of 1.0 without one, such
+   as `show` and `press`, keep their names. A spot's own ids and views never have a dot.
+2. Each name has one owner. A spot's keys on a row live under `data.`: `data.path=` comes back as
+   `input.openspot.item.data.path`. Each input Openspot adds lives under `input.openspot.`. Openspot never names a key
+   `data.*`, and a spot never names an input `openspot`.
+3. A list repeats its key, once per value. A value holds no commas, tabs or `k=v` pairs.
+
+Protocol 1.0 freezes only what the reference specifies: this page (the word in argv,
+the lines on stdin, the process link and the exit codes), the [lines of a frame](#lines), the
+[nine kinds of block and their keys](blocks.md), the [types](spot-toml.md#types),
+`spot.toml`, the [words Openspot calls](spot-toml.md#words-openspot-calls), these three rules, and the
+[stay framing](#stay-framing). The commands and the Swift API of a view only grow, and never
+change a word, but are not frozen whole. The commands for tests, such as `panel press`,
+`panel key` and `panel type`, are not part of the protocol and may change.
+
+The time limits, the pause in typing, each size limit and the size of a peek are defaults, not protocol, and may change
+in any version.
+
+An older Openspot meets words of a newer minor version, and a newer one meets mistakes. `openspot check` fails on
+each word it doesn't know. When Openspot loads or reads one:
+
+- It skips an unknown key in `spot.toml` or in a frame, and logs it once, so a spot for 1.2 runs on 1.0.
+- It draws an unknown kind of block as the block's title and detail.
+- It refuses a spot with an unknown use.
+- It refuses a spot whose `protocol` has a newer major version, and says "Update Openspot".

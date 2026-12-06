@@ -31,7 +31,7 @@ Every kind takes these keys:
 | `class`  | Its [classes](classes.md). `class=grow` takes the free height of its box. |
 
 Each other key belongs to the kinds whose table lists it, and means one thing.
-[Versions](../../SPOTS.md#versions) says what Openspot does with an unknown key or kind. A kind that a later version
+[Versions](protocol.md#versions) says what Openspot does with an unknown key or kind. A kind that a later version
 adds has a dot, such as `chart.line`, and a view's name never has one. The Playground opens the example of each kind.
 
 | Kind                  | Is                                          |

@@ -3,7 +3,7 @@
 Openspot's commands are its own actions. Your spot calls one with `openspot <noun> <verb>`, as a terminal does, and one
 that needs a [use](spot-toml.md#uses) runs only for a spot that lists it. This page holds the commands a spot calls.
 [The openspot commands](../../app/Help/commands.md) lists every one, such as `spot run`, and `openspot help <noun>`
-prints the verbs of a noun. The commands grow by adding; see [Versions](../../SPOTS.md#versions). An app is its bundle
+prints the verbs of a noun. The commands grow by adding; see [Versions](protocol.md#versions). An app is its bundle
 ID, such as `com.apple.Safari`. A list prints as blocks, or as JSON with `--json`.
 
 ## How a command ends
