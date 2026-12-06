@@ -58,6 +58,7 @@ extension SettingsView {
 
     func keyLine(_ row: SettingRow, title: String? = nil) -> some View {
         HStack(spacing: SpotTokens.settingsValueGap) {
+            rowTile(row)
             titled(title ?? row.title, book.rows.clash(of: row.item) ?? "")
             Spacer(minLength: SpotTokens.settingsTrailingGap)
             keycaps(row)

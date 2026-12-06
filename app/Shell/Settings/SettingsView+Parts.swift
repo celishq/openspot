@@ -54,7 +54,10 @@ extension SettingsView {
         Group {
             if row.kind == .files || row.kind == .list {
                 VStack(alignment: .leading, spacing: SpotTokens.settingsTrailingGap) {
-                    titled(row.title, row.detail ?? "")
+                    HStack(spacing: SpotTokens.settingsValueGap) {
+                        rowTile(row)
+                        titled(row.title, row.detail ?? "")
+                    }
                     if row.kind == .files {
                         SettingsFolderTable(row: row, book: book)
                     } else {
@@ -69,8 +72,13 @@ extension SettingsView {
         .id(row.item)
     }
 
+    func rowTile(_ row: SettingRow) -> some View {
+        SettingsTile(symbol: row.icon, color: row.section.map(SpotTheme.settings) ?? SpotTheme.settingsSpot(row.spot), side: SpotTokens.settingsRowTile)
+    }
+
     private func valueLine(_ row: SettingRow) -> some View {
         HStack(spacing: SpotTokens.settingsValueGap) {
+            rowTile(row)
             titled(row.title, row.detail ?? "")
             Spacer(minLength: SpotTokens.settingsValueGap)
             if book.value(of: row) == .unread {
