@@ -1,6 +1,6 @@
 # A value on the card
 
-You'll build Disk: the free space on your Mac, right on its card, so you see it each time you open the panel.
+You'll build Disk. It shows the free space on your Mac right on its card, so you see it each time you open the panel.
 
 ## The spot
 
@@ -36,19 +36,18 @@ The card shows Disk, with the free space under it.
 
 ## How it works
 
-`[on]` tells Openspot when to run your script without being asked: `show` each time the panel opens, and `every`
-every 300 seconds. Both print the same thing here. [Run every minute or on a schedule](../react/on-a-schedule.md) has
-the rest.
+`[on]` runs your script on its own: `show` each time the panel opens, and `every` every 300 seconds. See
+[Run every minute or on a schedule](../react/on-a-schedule.md).
 
-The first block starts with `frame=`. It is the frame's head, not a row, and it holds what the card shows. The card
-always shows your spot's icon and title. `detail` in the head replaces the line under the title, and a `title` there
-would replace the title too; see [The head](../reference/blocks.md#the-head).
+The first block, `frame=`, is the frame's head, not a row. It holds what the card shows. The card always shows your
+spot's icon and title. A `detail` in the head replaces the line under the title, and a `title` replaces the title. See
+[The head](../reference/blocks.md#the-head).
 
-A press on the card does what Return does. When the card shows a field of `type=bool`, a press flips it.
+Pressing the card is the same as pressing Return. If the card shows a `type=bool` field, pressing it flips the field.
 
 ## Show a block on the card
 
-Give a block a class with the `card:` prefix, and the card draws it in place of the line:
+To draw a block on the card in place of the line, give it a class with the `card:` prefix:
 
 ```ini
 frame=
@@ -62,20 +61,18 @@ variant=ring
 class=card:flex menubar:flex
 ```
 
-The card shows a ring, 58% full. Without `variant`, it shows `58%` as words. When the card shows more than one block,
-the first block of the frame leads.
+The card shows a ring, 58% full. Without `variant`, it shows `58%` as words. If the card shows several blocks, the
+frame's first block leads.
 
-People choose each card's size in Arrange: `small`, one cell and the default, `wide`, two cells side by side,
-`square`, two by two, `strip`, four in a row, or `large`, four by two. Each size is a prefix too, so
-`class=hidden square:flex large:flex` shows a ring only on a square or a large card. [Prefixes](../reference/classes.md#prefixes)
-lists them all.
+People choose each card's size in Arrange: `small` (one cell, the default), `wide` (two side by side), `square` (two
+by two), `strip` (four in a row) or `large` (four by two). Each size is also a prefix, so
+`class=hidden square:flex large:flex` shows a ring only on a square or large card. See [Prefixes](../reference/classes.md#prefixes).
 
 ## The menu bar
 
-Write `"menubar"` in [`places`](../reference/spot-toml.md#keys), and people can turn on Show in the menu bar in your
-spot's Settings. With no `menubar:` class, the menu bar shows your spot's icon. A block with `menubar:flex`, as the
-number above has, shows next to the clock: a small ring for a ring, the last 8 bars of a `variant=series`, or the title
-of a row after a dot of its `color`.
+Add `"menubar"` to [`places`](../reference/spot-toml.md#keys), and people can turn on Show in the menu bar in your
+spot's Settings. The menu bar shows your spot's icon, or each block with `menubar:flex`, like the number above. A ring
+shows as a small ring, a `variant=series` as its last 8 bars, and a row as its title after a dot of its `color`.
 
 To answer in the panel's search, see [Answer as people type](../react/typing.md).
 

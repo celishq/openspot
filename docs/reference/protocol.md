@@ -1,7 +1,7 @@
 # The protocol
 
-Openspot runs your program with a word, sends its inputs on stdin, and reads the lines it prints. This page is that
-exchange. [Blocks](blocks.md) says what each block draws.
+Openspot runs your program with a word, sends its inputs on stdin, and reads the lines it prints. This page describes
+that exchange. [Blocks](blocks.md) says what each block draws.
 
 ```text
   Openspot                                         your program
@@ -25,15 +25,13 @@ exchange. [Blocks](blocks.md) says what each block draws.
 - `parent=<id>` puts the block inside the block with that id.
 - A blank line ends a block, and `---` ends a frame. Openspot draws each frame as it comes.
 - `\n` and `\\` are a new line and a backslash inside a value. An empty value is no value.
-- The same key again adds one more value of a list, such as each `keywords=` of a row.
+- The same key again adds one more value of a list, such as each `keywords=` of a row. A value never holds a list.
 
-A value never holds a list: no commas, tabs or `k=v` inside it.
+The first frame replaces what shows, and so does a later one that starts with `frame=`. A later frame without it changes
+only the blocks it prints. A known id changes only the keys it prints, and a new id joins the end.
 
-The first frame replaces what shows, and so does a later one that starts with `frame=`. A later frame without it
-changes only the blocks it prints: a known id changes only the keys it prints, and a new id joins the end.
-
-A value from data, such as a file name, must add no line. Print it with `esc` or `openspot_kv` of the
-[shell helper](#the-shell-helper), or make sure it holds no new line.
+A value from data, such as a file name, must not add a line. Print it with `esc` or `openspot_kv` from the
+[shell helper](#the-shell-helper), or make sure it has no new line.
 
 ## The answer
 
@@ -54,12 +52,12 @@ tag=red
 tag=work
 ```
 
-The caller, through `openspot run` or `env.<binding>.<action>()`, gets this block. A view that asks people, such
-as a picker, ends its call with `spot.send`, and the action's next run answers `out=`.
+The caller gets this block, through `openspot run` or `env.<binding>.<action>()`. A view that asks people something,
+such as a picker, ends its call with `spot.send`, and the action's next run answers `out=`.
 
 ### Forms
 
-`form=<action>`, such as `form=rename`, asks people for that action's inputs: its fields are the inputs, and Return
+`form=<action>`, such as `form=rename`, asks people for that action's inputs. Its fields are the inputs, and Return
 calls the action. [Ask for details in a form](../act/forms.md) shows one.
 
 ## What each word gets
@@ -68,7 +66,7 @@ Openspot sends a word's inputs on stdin, then your settings as `setting.<name>=`
 [Words Openspot calls](spot-toml.md#words-openspot-calls) says when each word comes and its mode.
 
 An input you declare comes as `input.<name>=`. Each input Openspot adds comes under `input.openspot.`, such as
-`input.openspot.query=`. You never name an input `openspot`, and Openspot names no other.
+`input.openspot.query=`. Don't name an input `openspot`.
 
 | Word                 | Inputs                                                                                 |
 | -------------------- | -------------------------------------------------------------------------------------- |
@@ -103,20 +101,21 @@ Files that people drop, pick or hand on with Tab come to an action's input of ty
 ## How a run ends
 
 A run fails when it prints `error=`, exits with a code other than 0, or is a `show` that prints nothing but writes to
-stderr. People see the `error` message, or else the last line on stderr. A `show` that prints nothing and writes nothing
-to stderr shows Nothing here yet. The Timeline keeps each failure with the whole run, under `spot:<id>` and
-`tag:failure`. The caller of an action gets the exit codes of [How a command ends](commands.md#how-a-command-ends).
+stderr. People see the `error` message, or else the last line on stderr. A `show` that writes nothing at all shows
+Nothing here yet. The Timeline keeps each failure with the whole run, under `spot:<id>` and `tag:failure`. The caller of
+an action gets the exit codes of [How a command ends](commands.md#how-a-command-ends).
 
-By default, `show` has 10 seconds to print its first block, or Openspot stops it, and each other run has 60 seconds. A
-run that waits on people, such as a form, has no limit.
+By default, `show` has 10 seconds to print its first block, or Openspot stops it. Each other run has 60 seconds. A run
+that waits on people, such as a form, has no limit.
 
-A program your script starts reads the script's stdin. Close it with `</dev/null`, as in `curl "$url" </dev/null`.
+A program that your script starts reads the script's stdin. To stop that, close it with `</dev/null`, as in
+`curl "$url" </dev/null`.
 
 ## The link
 
-Descriptor 11 is the link to Openspot. Each `openspot` command your program starts takes it, so Openspot knows which
-spot and which run asks. Where a language closes it in the programs it starts, as Swift's `Process` does, the command
-finds your spot by the token in `OPENSPOT_LINK`.
+File descriptor 11 is the link to Openspot. Each `openspot` command your program starts takes it, so Openspot knows
+which spot and which run asks. When a language closes it in the programs it starts, as Swift's `Process` does, the
+command finds your spot by the token in `OPENSPOT_LINK`.
 
 | Variable          | Is                                                                 |
 | ----------------- | ------------------------------------------------------------------ |
@@ -153,14 +152,15 @@ end=7
 ---
 ```
 
-`---` ends a frame: Openspot draws it, and the call goes on. `end=<n>` ends the call: its last frame is its answer, and
+`---` ends a frame. Openspot draws it, and the call goes on. `end=<n>` ends the call. Its last frame is its answer, and
 the caller stops waiting. A frame outside a call, such as a new list after `end=7`, shows at once. A block `stop=7` on
-stdin asks the program to stop that call. When Openspot closes stdin, end the program, with each program it started.
+stdin asks the program to stop that call. When Openspot closes stdin, end the program and each program it started.
 [Without the helper](../further/staying.md#without-the-helper) shows a spot that prints these lines.
 
 ## The shell helper
 
-`. "$OPENSPOT_SH"` reads stdin once and gives these functions. Then read stdin only with `value` or `openspot_input`.
+`. "$OPENSPOT_SH"` reads stdin once and gives you these functions. After that, read stdin only with `value` or
+`openspot_input`.
 
 | Function                                     | Does                                                                          |
 | -------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -198,19 +198,18 @@ Three rules let the protocol hold still:
    `data.*`, and a spot never names an input `openspot`.
 3. A list repeats its key, once per value. A value holds no commas, tabs or `k=v` pairs.
 
-Protocol 1.0 freezes only what the reference specifies: this page (the word in argv,
-the lines on stdin, the process link and the exit codes), the [lines of a frame](#lines), the
-[nine kinds of block and their keys](blocks.md), the [types](spot-toml.md#types),
-`spot.toml`, the [words Openspot calls](spot-toml.md#words-openspot-calls), these three rules, and the
-[stay framing](#stay-framing). The commands and the Swift API of a view only grow, and never
-change a word, but are not frozen whole. The commands for tests, such as `panel press`,
-`panel key` and `panel type`, are not part of the protocol and may change.
+Protocol 1.0 freezes only what the reference specifies: this page (the word in argv, the lines on stdin, the process
+link and the exit codes), the [lines of a frame](#lines), the [nine kinds of block and their keys](blocks.md), the
+[types](spot-toml.md#types), `spot.toml`, the [words Openspot calls](spot-toml.md#words-openspot-calls), these three
+rules, and the [stay framing](#stay-framing). The commands and the Swift API of a view only grow, and never change a
+word, but are not frozen whole. The commands for tests, such as `panel press`, `panel key` and `panel type`, are not
+part of the protocol and may change.
 
 The time limits, the pause in typing, each size limit and the size of a peek are defaults, not protocol, and may change
 in any version.
 
-An older Openspot meets words of a newer minor version, and a newer one meets mistakes. `openspot check` fails on
-each word it doesn't know. When Openspot loads or reads one:
+An older Openspot can meet words of a newer minor version, and a newer one can meet mistakes. `openspot check` fails on
+each word it doesn't know. When Openspot loads or reads such a word:
 
 - It skips an unknown key in `spot.toml` or in a frame, and logs it once, so a spot for 1.2 runs on 1.0.
 - It draws an unknown kind of block as the block's title and detail.

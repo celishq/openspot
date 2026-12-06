@@ -1,8 +1,7 @@
 # Peek at a row
 
-A peek is a quick preview of what is selected: a row, a card or a chip. `⌘P` shows it beside the sheet, as Quick Look
-does in Finder, and `⌘P` again or Esc hides it. You'll build Swatches, a list of colours whose peek shows the whole
-colour.
+A peek is a quick preview of the selected row, card or chip, like Quick Look in Finder. `⌘P` shows it beside the
+sheet, and `⌘P` again or Esc hides it. You'll build Swatches, a list of colours whose peek shows the whole colour.
 
 ## The spot
 
@@ -45,23 +44,22 @@ Copy RGB, Paste HEX and Rename.
 
 ## How it works
 
-A `box` with `role=peek` whose `parent` is a row's id holds that row's peek. The blocks inside it draw only there.
-Any block that people can select takes a peek the same way; see [Selected blocks](../reference/blocks.md#selected-blocks).
-A peek whose `parent` names no block that people can select is a fault of the frame.
+A `box` with `role=peek` holds the peek of the row its `parent` names, and its blocks draw only there. Any block that
+people can select takes a peek this way; see [Selected blocks](../reference/blocks.md#selected-blocks). A `parent` that
+names no such block is a fault of the frame.
 
-A peek takes `text`, `number`, `picture` and `box` blocks, and a class with the `peek:` prefix applies only there. By
-default it is 340 points wide and up to 380 tall, and content past that is cut off.
+A peek takes `text`, `number`, `picture` and `box` blocks, and a `peek:` class applies only there. It's 340 points wide
+and up to 380 tall by default, and the rest is cut off.
 
-A `button` in a peek is an action of its row's `⌘K` menu. Its `action=` lines run as [Items](../reference/blocks.md#items)
-says, and `clipboard paste` reaches the app that was in front before the panel, never Openspot. With no `action=`,
-Rename runs `swatches.sh rename` with `input.openspot.item=red`.
+A `button` in a peek becomes an action in the row's `⌘K` menu. Its `action=` lines run as
+[Items](../reference/blocks.md#items) says, and `clipboard paste` reaches the app in front before the panel, never
+Openspot. With no `action=`, Rename runs `swatches.sh rename` with `input.openspot.item=red`.
 
-A row with no peek of its own, or whose peek holds none of those blocks, gets the peek Openspot draws from its value:
-`text=` shows the whole text, `url=` the link and its host, `file=` the image or the file's thumbnail, and
-`icon=#rrggbb` the colour. A `.mov`, `.mp4` or `.m4v` plays muted on a loop once the peek is open, and `⌘K` pauses it.
-The row's `title` and `detail` show under it.
+A row without a peek of these blocks gets one that Openspot draws from its value: the whole `text=`, the link and host
+of a `url=`, the image or thumbnail of a `file=`, or the colour of `icon=#rrggbb`. A `.mov`, `.mp4` or `.m4v` plays
+muted on a loop once the peek is open, and `⌘K` pauses it. The row's `title` and `detail` show under it.
 
-The [Timeline](../remember/timeline.md#make-the-spot) keeps the peek that a spot gives with an entry.
+The [Timeline](../remember/timeline.md#make-the-spot) keeps the peek a spot gives with an entry.
 
 ## Next
 

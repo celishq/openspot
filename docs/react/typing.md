@@ -1,7 +1,7 @@
 # Answer as people type
 
-You'll build Hex. Type `0xff` in the panel's search, and a row shows 255 as you type. Type `/hex 255`, press Return,
-and a notification says 255 is 0xff.
+You'll build Hex. Type `0xff` in the panel's search, and a row shows 255 as you type. Type `/hex 255` and press
+Return, and a notification says 255 is 0xff.
 
 ## Make the spot
 
@@ -43,8 +43,9 @@ Press `⌃Space` and type `0xff`. A row, 255, shows at the top of the search, wi
 ## How it works
 
 `search = true` runs `hex.sh search`, a read, with the text as `input.openspot.query`. Your spot decides whether the
-query is for it: it prints rows, which join the search, or nothing. People choose whether they show, in your
-spot's Settings. [Run an action by name](../act/actions.md) says when such a spot gets a sheet.
+query is for it, and prints rows, which join the search, or nothing. People choose in your spot's Settings whether
+they show. [Run an action by name](../act/actions.md) says when such
+a spot gets a sheet.
 
 ## How often it runs
 
@@ -52,27 +53,27 @@ spot's Settings. [Run an action by name](../act/actions.md) says when such a spo
 | ----------------------------- | ---------------------------------------------------------------------------------- |
 | a JavaScript file             | At each key, inside the app.                                                       |
 | a program with `stay = true`  | At each key, over the link to the running program.                                 |
-| any other program             | Once typing pauses, about 100 ms by default, with only the latest query. It ends the run before. |
+| any other program             | Once typing pauses, about 100 ms by default, with only the latest query. It ends the earlier run first. |
 
-So such a spot is best [JavaScript](../further/javascript.md) or one that [stays](../further/staying.md). It can read
-a small file of [its cache](../remember/cache.md) at each key instead of a slow source.
+So such a spot works best in [JavaScript](../further/javascript.md) or as one that [stays](../further/staying.md). At
+each key, it can read a small file of [its cache](../remember/cache.md) instead of a slow source.
 
 ## A slash command
 
 `command = ["hex"]` offers `/hex` in the search. Return runs `hex.sh command`, an act, with the word as
-`input.openspot.name`, which stays `hex` when a person renames it, and the rest of the line, maybe empty, as
-`input.openspot.text`. A command word starts with a letter, and holds only letters,
-digits, `-` and `_`.
+`input.openspot.name` and the rest of the line, maybe empty, as `input.openspot.text`. The name stays `hex` when a
+person renames the command. A command word starts with a letter, and holds only letters, digits, `-` and `_`.
 
-The run's first block decides what follows: `form=` asks with a [form](../act/forms.md#ask-from-a-row), `frame=` opens
-your sheet on it, and `error=` is a failure. When the run prints nothing, the panel closes as it ends. While people type
-the command, the rows of the spot's `search` show above its row, and Return on one presses it.
+The run's first block decides what follows. `form=` asks with a [form](../act/forms.md#ask-from-a-row), `frame=` opens
+your sheet on it, and `error=` is a failure. When the run prints nothing, the panel closes as the run ends.
+
+While people type the command, the rows of the spot's `search` show above its row, and Return on one presses it.
 
 ## Put your rows in the search
 
-`places = ["card", "search"]` adds the rows of your `show` to the panel's search. Openspot indexes them, and runs nothing at
-each key. A match in a row's title shows above a match in its subtitle or keywords. Among matches of the same kind, the rows of a
-spot higher in the [search order](../use/the-panel.md#order-the-search) show first.
+`places = ["card", "search"]` adds the rows of your `show` to the panel's search. Openspot indexes them, so it runs
+nothing at each key. A match in a row's title shows above a match in its subtitle or keywords. Among matches of the
+same kind, the rows of a spot higher in the [search order](../use/the-panel.md#order-the-search) show first.
 
 ## Next
 

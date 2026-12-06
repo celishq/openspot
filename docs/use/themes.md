@@ -1,12 +1,12 @@
 # Change the look of Openspot
 
-A theme gives Openspot its colours, glass, sizes, type and motion.
+A theme sets the colours, glass, sizes, type and motion of Openspot.
 
 To use a theme, open Themes in the panel and press Return on one, or click one in Settings › Appearance.
 
 ## Make your own theme
 
-1. Run `openspot theme open`. It opens the file of the theme in use, or a copy of `Openspot` the first time.
+1. Run `openspot theme open`. It opens the file of the theme you use, or, the first time, a copy of `Openspot`.
 2. Change the values you want. This file gives Openspot the look of Dracula:
 
 ```toml
@@ -28,7 +28,7 @@ backdrop = "tint"
 corner = 20
 ```
 
-3. Draw Openspot with it:
+3. Apply your theme:
 
 ```sh
 openspot theme reload
@@ -36,7 +36,7 @@ openspot theme reload
 
 ## The keys of a theme
 
-`[dark]` and `[light]` each hold the colours of one appearance of the Mac, and `[look]` holds the choices of both:
+`[dark]` and `[light]` each hold the colours for one appearance of the Mac, and `[look]` holds the choices for both:
 
 | Key                   | Section             | `Openspot`               | Is                                                       |
 | --------------------- | ------------------- | ------------------------ | -------------------------------------------------------- |
@@ -53,13 +53,13 @@ openspot theme reload
 | `type`                | `[look]`            | `13`                     | The size of the text in points, which other text follows. |
 | `speed`               | `[look]`            | `1`                      | A factor on the speed of every motion: `2` is twice as fast. |
 
-- A key that a theme lacks keeps the value of `Openspot`.
+- A key that a theme leaves out keeps the value of `Openspot`.
 - A colour is `#RRGGBB`, `#RRGGBBAA`, or a colour of the Mac: `accent`, `green`, `orange` or `red`.
-- `openspot theme reload` prints a line for each value it can't read, and keeps the look as it was.
+- If `openspot theme reload` can't read a value, it prints a line about it and keeps the look as it was.
 
 ## Keep more than one theme
 
-Each theme is a folder, `themes/<name>.theme` in the folder of your config, with its `theme.toml` inside.
+Each theme is a folder, `themes/<name>.theme`, in your config folder, with its `theme.toml` inside.
 
 ```sh
 openspot theme list
@@ -76,13 +76,13 @@ openspot theme use "Openspot copy"
 | `openspot theme delete <name>`            | Moves a theme to the Trash.                                            |
 | `openspot theme open [name]`              | Opens the file of the theme in use, or the named one.                  |
 
-Openspot comes with built-in themes, such as `Openspot`, `Openspot Liquid` and `Dracula`, which can't change. Duplicate
-one to change it.
+Openspot comes with built-in themes, such as `Openspot`, `Openspot Liquid` and `Dracula`, which you can't change. To
+change one, duplicate it.
 
 ## Set a value exactly
 
-Set a value exactly when the value that Openspot works out isn't the one you want, such as square windows. Name a colour
-or a strength in `[dark]` or `[light]`, and a size, a time or the backdrop in `[advanced]`:
+When Openspot works out a value you don't want, set it exactly, for example to make windows square. Put a colour or a
+strength in `[dark]` or `[light]`, and a size, a time or the backdrop in `[advanced]`:
 
 ```toml
 [dark]
@@ -113,4 +113,5 @@ press-bounce = 0
 | `backdrop-blur`, `halo-size`, `halo-padding`, `card-shadow-size`    | `[advanced]`        | The blur of the backdrop, how far its halo and the shadow reach. |
 | `backdrop-ease`, `halo-roundness`, `halo-inset`                     | `[advanced]`        | How slowly the blur starts across the halo, how fast its corner rounds, and how far under the tiles it reaches full strength. |
 
-A value that follows another follows the exact one too: an exact `solid` gives `on-solid` a colour that reads on it.
+A value that follows another also follows an exact one. For example, an exact `solid` gives `on-solid` a colour that
+reads well on it.

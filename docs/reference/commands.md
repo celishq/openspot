@@ -1,10 +1,10 @@
 # The openspot command
 
-Openspot's commands are its own actions. Your spot calls one with `openspot <noun> <verb>`, as a terminal does, and one
-that needs a [use](spot-toml.md#uses) runs only for a spot that lists it. This page holds the commands a spot calls.
-[The openspot commands](../../app/Help/commands.md) lists every one, such as `spot run`, and `openspot help <noun>`
-prints the verbs of a noun. The commands grow by adding; see [Versions](protocol.md#versions). An app is its bundle
-ID, such as `com.apple.Safari`. A list prints as blocks, or as JSON with `--json`.
+This page lists the commands a spot calls. They're Openspot's own actions, and your spot calls one as
+`openspot <noun> <verb>`, as Terminal does. One that needs a [use](spot-toml.md#uses) runs only for a spot that lists
+it. [The openspot commands](../../app/Help/commands.md) lists them all, such as `spot run`, and `openspot help <noun>`
+prints a noun's verbs. Commands only grow; see [Versions](protocol.md#versions). An app is its bundle ID, such as
+`com.apple.Safari`. A list prints as blocks, or as JSON with `--json`.
 
 ## How a command ends
 
@@ -16,8 +16,8 @@ ID, such as `com.apple.Safari`. A list prints as blocks, or as JSON with `--json
 | `3`       | Openspot didn't answer.                                                                      |
 | `4`       | People closed what it showed, such as an action's form. It's not a failure.              |
 
-A command that changes the Mac, waits for people or opens a window fails in a
-[read](spot-toml.md#words-openspot-calls); see [the list](../../app/Help/commands.md#the-commands-that-fail-in-a-read).
+A command that changes the Mac, waits for people or opens a window fails in a [read](spot-toml.md#words-openspot-calls);
+see [the list](../../app/Help/commands.md#the-commands-that-fail-in-a-read).
 
 ## The sheet
 
@@ -33,9 +33,9 @@ A command that changes the Mac, waits for people or opens a window fails in a
 
 ### A notification
 
-A notification shows even when the panel is closed, but not about a card people can see. By default, up to twenty
-wait in line, the newest shows, and each leaves 5 seconds after it shows. The pointer on it holds it and restarts its
-time. A click closes it.
+A notification shows even when the panel is closed, but not for a card people can see. By default, up to 20 wait in line
+and the newest shows. Each leaves 5 seconds after it shows. Holding the pointer over it keeps it and restarts its time.
+A click closes it.
 
 ```sh
 openspot notify Saved.
@@ -52,12 +52,12 @@ openspot notify --remove upload
 | `--detail <words>` | A second, quieter line.                                                               |
 | `--icon <icon>`    | An SF Symbol, an emoji or an image file of your spot, in place of your spot's icon.   |
 
-Flags come before the words, which are the title. With no `--detail`, the first sentence is the title and the rest the
-detail. A failure shows a warning sign in place of your spot's icon.
+Put the flags before the words, which are the title. With no `--detail`, the first sentence is the title and the rest is
+the detail. A failure shows a warning sign in place of your spot's icon.
 
 With no words, it draws the frame on stdin, as `show` prints it, and may use your spot's [views](../further/views.md).
-Its head takes `title`, `detail`, `icon` and `class`, and a flag wins over its key. A button in it does nothing, since a
-click on the notification is one act. A `notification:` class applies only there. `backup.frame` above:
+Its head takes `title`, `detail`, `icon` and `class`, and a flag wins over its key. A button in it does nothing, because
+a click on the notification is one act. A `notification:` class applies only there. Here's `backup.frame` from above:
 
 ```ini
 frame=
@@ -71,9 +71,9 @@ variant=ring
 
 ## What your spot keeps
 
-A relative path is in the spot's data folder, which `file write` makes, and `~/` is the home folder; typed in a
-terminal, `file open` takes it in the spot's folder. Outside the data folder and the temp folders, `file write` and
-`file remove` need the folder in [`files`](spot-toml.md#keys). The timeline commands need `timeline`, and
+A relative path is in the spot's data folder, which `file write` creates. `~/` is the home folder. Typed in Terminal,
+`file open` takes a relative path in the spot's folder. Outside the data folder and the temp folders, `file write` and
+`file remove` need the folder in [`files`](spot-toml.md#keys). The timeline commands need `timeline`;
 [the timeline guide](../../app/Help/timeline.md) has every flag and search word.
 
 | Command | Does |
@@ -129,11 +129,11 @@ Each needs the other spot in your `[bindings]`, as [Talk to other spots](../conn
 
 ## Write a message
 
-A notification or a failure line says what happened and what to do next, in one or two calm sentences: what still
+A notification or a failure line says what happened and what to do next, in one or two calm sentences. Say what still
 worked, and the step that fixes the rest. Put each key in backticks. The title says what happened, and the detail adds
-one fact or the next step. A failure line of an attachment source shows in three short lines at most, so keep it under
-90 characters; Openspot cuts a longer one.
+one fact or the next step. A failure line of an attachment source shows in three short lines at most. Keep it under 90
+characters, since Openspot cuts a longer one.
 
 - Instead of `Oops! Something went wrong.`, write `Openspot cannot find a screenshot.`
-- Instead of `Error 1: osascript failed.`, write ``Copied, but Openspot cannot paste. Press `⌘V`, or allow Openspot in
-  Accessibility.``
+- Instead of `Error 1: osascript failed.`, write
+  ``Copied, but Openspot cannot paste. Press `⌘V`, or allow Openspot in Accessibility.``

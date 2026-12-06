@@ -17,28 +17,28 @@
 
 ## About
 
-Coding agents make it easy to write small tools for yourself, such as a watcher for your pull requests or a switch for
-the lamps in your room. On a Mac, each tool usually becomes an app. Each app asks for its own permissions, needs a paid
+Your coding agent makes it easy to write a small tool for yourself, like a watcher for your pull requests or a switch
+for your lamps. On a Mac, that tool usually becomes an app. And each app asks for its own permissions, needs a paid
 developer account to share, and needs an Xcode build for every change.
 
-Openspot lets these tools stay scripts. Each tool is a spot: a program that prints a few lines of text. Openspot turns
-those lines into native cards, lists and buttons on a panel that opens with a key. When a spot needs more, it can draw
-its own SwiftUI view, or reach the screen, the clipboard and the calendar through the `openspot` command.
+With Openspot, your tools stay scripts. Each one is a spot: a program that prints a few lines of text. Openspot turns
+those lines into native cards, lists and buttons on a panel that opens with a key. Need more? A spot can draw its own
+SwiftUI view, or reach your screen, clipboard and calendar through the `openspot` command.
 
-If you know [SwiftBar](https://github.com/swiftbar/SwiftBar) or [Hammerspoon](https://github.com/Hammerspoon/hammerspoon),
-Openspot sits between them: plain text like SwiftBar, the Mac's APIs like Hammerspoon, and a panel instead of the menu bar
-or a Lua config.
+Openspot sits between [SwiftBar](https://github.com/swiftbar/SwiftBar) and
+[Hammerspoon](https://github.com/Hammerspoon/hammerspoon). It takes plain text, like SwiftBar. It reaches the Mac's
+APIs, like Hammerspoon. And it shows a panel, not a menu bar item or a Lua config.
 
 ## Features
 
-- Write a spot in any language, and check its output in the terminal.
-- Get Liquid Glass, keyboard navigation and search with no UI code.
-- Let your coding agent write spots, since a spot is text in and text out.
-- Grant permissions once, to Openspot, not to each tool.
-- See a change a few seconds after you save it.
-- Share a spot as one signed file, with no developer account or notarization.
-- Install spots from the Store, a folder or a public GitHub repository.
-- Search back through your day in the Timeline: what you copied and what your spots kept.
+- **Any language.** Write a spot in what you know, and check its output in the terminal.
+- **Liquid Glass for free.** Get keyboard navigation and search too, with no UI code.
+- **Made for agents.** A spot is text in and text out, so your coding agent can write it.
+- **One set of permissions.** Grant them once, to Openspot, not to each tool.
+- **Live edits.** See a change a few seconds after you save it.
+- **Easy sharing.** Share a spot as one signed file, with no developer account or notarization.
+- **Many sources.** Install spots from the Store, a folder or a public GitHub repository.
+- **Your day, searchable.** The Timeline keeps what you copied and what your spots kept.
 
 ## Download
 
@@ -52,11 +52,10 @@ Or install it with Homebrew:
 brew install --cask celishq/tap/openspot
 ```
 
-
 ## Your first spot
 
-This spot lists the programs that listen on a port, such as a server you forgot on :3000. Press a row to stop that
-program. Save these two files in `~/.config/openspot/spots/ports.spot/`:
+This spot lists the programs that listen on a port, like a server you forgot on :3000. Press a row to stop it. Save
+these two files in `~/.config/openspot/spots/ports.spot/`:
 
 ```toml
 main = "ports.sh"
@@ -84,19 +83,19 @@ Run `chmod +x` on `ports.sh`, press `⌃Space`, and search for Ports.
 
 <p align="center"><img src="docs/images/ports.png" width="385" alt="The sheet of Ports: four rows, :3000 node, :5432 postgres, :8080 python3 and :6379 redis-server"></p>
 
-[Your first spot](docs/first-spot.md) explains each line. [How Openspot works](SPOTS.md) maps everything else a spot
-can do, one goal at a time. [Use Openspot](MANUAL.md) shows the keys, the Store and the themes.
+[Your first spot](docs/first-spot.md) explains each line. [How Openspot works](SPOTS.md) maps all else a spot can do,
+one goal at a time. [Use Openspot](MANUAL.md) shows the keys, the Store and the themes.
 
 ## Security
 
-Each spot declares what it uses, and Openspot blocks every call it didn't declare. Each spot also runs in a sandbox that
-keeps it off the network and out of your files unless it asks. The sandbox can't stop everything, so every spot ships as
-source you can read before you add it. [Trust in Openspot](TRUST.md) has the details.
+Each spot declares what it uses, and Openspot blocks every call it didn't declare. A sandbox keeps each spot off the
+network and out of your files unless it asks. No sandbox stops everything, so every spot ships as source you can read
+before you add it. [Trust in Openspot](TRUST.md) has the details.
 
 ## Contributing
 
-Fixes and new spots are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to build the app and what to run
-before you open a pull request.
+Fixes and new spots are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to build the app and what to run before
+you open a pull request.
 
 ## Roadmap
 
@@ -115,11 +114,11 @@ Openspot is in beta, and we use it every day.
 |  9  | macOS before 26                                         |   ❌   |
 
 The [protocol](docs/reference/protocol.md#versions) is frozen at version 1, so a spot you write today keeps working. A
-minor version only adds, and only a major version may break a spot.
+minor version only adds. Only a major version may break a spot.
 
-Spots are already signed with Nostr keys, and the store will move to Nostr too, so that no one company decides what
-people can share. You'll be able to run your own relays.
+Spots are already signed with Nostr keys. The store will move to Nostr too, so no one company decides what you can
+share. You'll be able to run your own relays.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The core will stay free.
+MIT. See [LICENSE](LICENSE). The core will stay free.

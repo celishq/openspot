@@ -44,12 +44,12 @@ binary, so the line builds for Apple and Intel and joins them with `lipo`. A lon
 with `build = "make"`. [The program](../reference/spot-toml.md#the-program) has the rules of `build`, of a share and
 of a fork.
 
-The build needs the language's own tools, such as Apple's Command Line Tools for `swiftc`, which
-`xcode-select --install` installs.
+The build needs the language's own tools, such as Apple's Command Line Tools for `swiftc`. To install them, run
+`xcode-select --install`.
 
 ## Build it while you develop
 
-A load of the spot never runs `build`, so the panel never waits on a compiler. Run `spot build` after each edit, before
+Loading the spot never runs `build`, so the panel never waits on a compiler. Run `spot build` after each edit, before
 you run the spot again. An agent that writes a compiled spot does the same:
 
 ```text
@@ -69,7 +69,7 @@ build = "cargo build --release --target aarch64-apple-darwin && cargo build --re
 The link to Openspot is fd 11. Some process tools close it, such as Swift's `Process`. Then an `openspot` command that
 such a tool starts finds your spot by the token in `OPENSPOT_LINK`.
 
-A view is not a program. It stays a SwiftUI file that Openspot builds; see [Draw your own view](views.md).
+A view isn't a program. It stays a SwiftUI file that Openspot builds; see [Draw your own view](views.md).
 
 ## Next
 

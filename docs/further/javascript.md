@@ -38,21 +38,24 @@ export default {
 }
 ```
 
-Type `tip 42` in the panel, and the rows 48.30, 50.40 and 52.50 show in the same keystroke. Don't make `tip.js`
-executable.
+Type `tip 42`, and the rows 48.30, 50.40 and 52.50 show in the same keystroke. Don't make `tip.js` executable.
 
 ## How it works
 
-Openspot runs a `.js` spot inside the app, so it answers at once, and asks it at each key. Each word is a function of
-the object that `export default` gives, and its return value is its answer.
+Openspot runs a `.js` spot inside the app, so it answers at once, and Openspot asks it on each key. Each word is a
+function of the object that `export default` gives, and its return value is its answer.
 
-A function gets the inputs by name, such as `input["openspot.query"]`. A number, a `bool` or a list comes as a number,
-a boolean or an array. Its second argument, `env`, runs Openspot's commands: each call waits, gives back what the
-command printed, and throws when it fails. A command needs its use, as in a script.
+A function gets the inputs by name, such as `input["openspot.query"]`. A number, a `bool` or a list arrives as a
+number, a boolean or an array.
+
+The second argument, `env`, runs Openspot's commands. Each call waits, gives back what the command printed, and throws
+when it fails. A command needs its use, as in a script.
 
 `openspot.call(words, stdin)` runs a command and answers at once with `{ stdout, stderr, code }`. Use it for an answer
-in the same keystroke, or for a command that reads stdin, as `clipboard copy` does. `openspot.blocks(text)` reads what
-a command printed as one object per block, with each value unescaped and a repeated key, such as `file`, as a list.
+in the same keystroke, or for a command that reads stdin, such as `clipboard copy`.
+
+`openspot.blocks(text)` reads what a command printed as one object per block. Each value is unescaped, and a repeated
+key, such as `file`, becomes a list.
 
 ## What a function returns
 

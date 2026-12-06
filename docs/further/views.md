@@ -53,16 +53,17 @@ Open the spot, and three bars and a pulsing cup show.
 
 ## How it works
 
-`views` names the file, and its name is a new kind of block: `week.swift` gives `week=`. The view takes `parent` and
-`class` like any block, and fills the room its classes give it. A view's name has no dot, so a kind that Openspot adds
-later, such as `chart.line`, never takes it.
+`views` names the file, and its name becomes a new kind of block: `week.swift` gives `week=`. The view takes `parent`
+and `class` like any block, and fills the room its classes give it. A view's name has no dot, so a kind that Openspot
+adds later, such as `chart.line`, never takes it.
 
 The file holds one `struct SpotView` with `let spot: SpotInput`, and no code at the top level. `spot` reads the view's
-block and the theme: `spot.all("value")` gives each `value=` line of `week=chart`.
+block and the theme. For example, `spot.all("value")` gives each `value=` line of `week=chart`.
 
-Openspot builds the file with Apple's Command Line Tools the first time the view shows, and again when it changes. A
-view that fails to build draws its block's title and detail, and its fault goes to `openspot check` and your spot's
-log. A view runs inside Openspot, so only Swift draws one, and a crash in it quits Openspot.
+Openspot builds the file with Apple's Command Line Tools the first time the view shows, and again when it changes. If a
+view fails to build, it draws its block's title and detail, and its fault goes to `openspot check` and your spot's log.
+
+A view runs inside Openspot, so only Swift draws one, and a crash in it quits Openspot.
 
 ## What `spot` holds
 

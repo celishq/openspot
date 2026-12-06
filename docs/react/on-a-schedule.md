@@ -1,7 +1,7 @@
 # Run every minute or on a schedule
 
-You'll build Stand-up. Its card counts down the minutes to your 9:30 stand-up, and at 9:25 on each weekday a
-notification reminds you, even when the panel is closed.
+You'll build Stand-up. Its card counts down the minutes to your 9:30 stand-up. At 9:25 each weekday, a notification
+reminds you, even when the panel is closed.
 
 ## Make the spot
 
@@ -39,26 +39,28 @@ card shows in 85 min. At 9:25 on a weekday, a notification says Stand-up in 5 mi
 
 ## How it works
 
-`every = 60` runs `standup.sh every` each 60 seconds while the spot shows. It prints what to show, as `show` does.
+`every = 60` runs `standup.sh every` every 60 seconds while the spot shows. It prints what to show, as `show` does.
 
 `schedule` runs `standup.sh schedule` at each cron line, shown or not, and may change the Mac.
-[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) gives the mode of each word. A cron line is
-minute, hour, day, month and weekday, so `"25 9 * * 1-5"` is 9:25 from Monday to Friday. The run gets the line that
-came due, and the seconds since it was due:
+[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) gives the mode of each word.
+
+A cron line is minute, hour, day, month and weekday, so `"25 9 * * 1-5"` is 9:25 from Monday to Friday. The run gets
+the line that came due, and the seconds since it was due:
 
 ```ini
 input.openspot.cron=25 9 * * 1-5
 input.openspot.late=0
 ```
 
-A time missed while the Mac slept runs once when it wakes. A spot that you put in your spots folder yourself, not by an
-install, had no review. So at its first due time Openspot asks you to allow its schedule, and the run waits for your
-click. Openspot keeps the yes.
+A time missed while your Mac slept runs once when it wakes.
+
+A spot you put in your spots folder yourself, not by an install, had no review. So at its first due time, Openspot
+asks you to allow its schedule, and the run waits for your click. Openspot remembers your yes.
 
 ## Run once, at a time
 
-For one time only, such as an hour from now, add a timer from any run. It runs an [action](../act/actions.md) of your
-spot at that time, even after a restart, and needs `timer` in `[uses]`:
+To run once, such as an hour from now, add a timer from any run. It runs an [action](../act/actions.md) of your spot
+at that time, even after a restart, and needs `timer` in `[uses]`:
 
 ```text
 openspot timer add 2026-11-24T09:25:00+01:00 remind words="Stand-up in 5 minutes"

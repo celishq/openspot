@@ -1,7 +1,6 @@
 # Keep a copy that goes old
 
-You'll build Quote, which answers `quote` in the panel's search with a line it keeps for a day. The first search shows
-Getting a quote, and the line takes its place as soon as it comes.
+You'll build Quote, which answers `quote` in the panel's search with a line it keeps for a day.
 
 ## Make the spot
 
@@ -32,27 +31,27 @@ export default {
 }
 ```
 
-Type `quote`. It shows Getting a quote, then the line.
+Type `quote`. It shows Getting a quote, and the line replaces it as soon as it arrives.
 
 ## How it works
 
-`env.cache.get(name)` gives `{ value, age }`, the age in seconds, or `null`, at once.
+`env.cache.get(name)` returns `{ value, age }`, with the age in seconds, or `null`, at once.
 
 `"openspot.cache.line" = "1d"` in `[on]` names the filler of `line`. When a read finds `line` missing or a day old,
 Openspot runs `openspot.cache.line` in the background, one run at a time. An age takes `s`, `m`, `h` or `d`. Nothing
 runs on a clock, so a cache that no one reads never fills.
 
-`env.cache.set(name, value)` keeps the value. When it changed, Openspot runs your search again and shows your open
-sheet again. So set in a filler, never in `search`, which would then ask itself again and again.
+`env.cache.set(name, value)` keeps the value. When it changed, Openspot runs your search again and shows your open sheet
+again. So set it in a filler, never in `search`, or `search` asks itself again and again.
 
-Another language uses `openspot cache get <name>`, `openspot cache age <name>` and `openspot cache set <name>`, which
+In another language, use `openspot cache get <name>`, `openspot cache age <name>` and `openspot cache set <name>`, which
 takes the value on stdin.
 
 ## What lasts
 
-A cache sits in Openspot's caches folder and holds 16 MB for each spot by default. It lasts through a restart, but it
-is a copy: Openspot may drop it from memory when the Mac runs low, and macOS may clear the folder. Keep what must last
-in [your data folder](data.md).
+A cache lives in Openspot's caches folder, with 16 MB for each spot by default. It lasts through a restart, but it's a
+copy: Openspot may drop it from memory when your Mac runs low, and macOS may clear the folder. Keep what must last in
+[your data folder](data.md).
 
 ## Next
 

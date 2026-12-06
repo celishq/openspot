@@ -36,14 +36,14 @@ Type `joke`. The row shows a joke once the web answers.
 
 ## How it works
 
-`network` in `[uses]` tells people that your spot reaches the web. Without it, a fetch fails with `refused`.
+`network` in `[uses]` tells people your spot reaches the web. Without it, a fetch fails with `refused`.
 
 `env.fetch(url, { method, headers, body })` takes `http` and `https` addresses and the options of a browser's `fetch`.
-It gives `ok`, `status`, `url`, `headers.get(name)`, `text()` and `json()`.
+Its answer has `ok`, `status`, `url`, `headers.get(name)`, `text()` and `json()`.
 
-By default, an answer holds 32 MB at most and comes within 30 seconds. Else the promise rejects with an error whose
-`cause` says why: `offline`, `timeout`, `limit`, `refused` or `unavailable`. Show each as a row of your own, such as No
-exchange rates when the Mac is offline.
+By default, an answer holds 32 MB at most and arrives within 30 seconds. Otherwise the promise rejects with an error
+whose `cause` says why: `offline`, `timeout`, `limit`, `refused` or `unavailable`. Show each as a row of your own, such
+as No exchange rates when the Mac is offline.
 
 A fetch lands after the key, so a search that fetches on each key feels slow. Keep what you fetch in
 [a cache](../remember/cache.md), and fetch it in the cache's filler.

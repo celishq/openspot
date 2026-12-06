@@ -1,7 +1,7 @@
 # A list you can press
 
-You'll build Downloads: your ten newest downloads. Press a row to open the file, press `⌘O` to show it in Finder, or
-press `⌘⌫` to move it to the Trash and keep the list open.
+You'll build Downloads, a list of your ten newest downloads. Press a row to open the file. Press `⌘O` to show it in
+Finder, or `⌘⌫` to move it to the Trash and keep the list open.
 
 ## The spot
 
@@ -46,29 +46,27 @@ Open Downloads, and you see a row for each file, with the day you got it under i
 
 ## How it works
 
-`show` prints one `item` block for each row. `data.path` is the row's own key, since it starts with `data.`. Openspot
-keeps it and sends it back when you press the row, so the script needn't look the file up again:
+`show` prints one `item` block for each row. A key that starts with `data.`, such as `data.path`, is the row's own.
+Openspot sends it back when you press the row, so the script doesn't look up the file again:
 
 ```ini
 input.openspot.item=Report.pdf
 input.openspot.item.data.path=/Users/you/Downloads/Report.pdf
 ```
 
-Nothing else of the row comes back: its title is only for display. [Items](../reference/blocks.md#items) lists every
-key of a row. A file name is data, and data can hold a new line that breaks the block; [Lines](../reference/protocol.md#lines)
-shows how to print any value safely.
+Nothing else of the row comes back; its title is only for display. [Items](../reference/blocks.md#items) lists every
+key of a row. A file name can hold a new line, which breaks the block; [Lines](../reference/protocol.md#lines) shows
+how to print any value safely.
 
-A `button` is something you do to the selected row. `⌘O` runs `downloads.sh reveal`, the action of its id, with the
-same stdin as a press. It shows in the row's `⌘K` menu with its `title` and `shortcut`. Return runs `press`, since the
-row has no `action=`.
+A `button` acts on the selected row and shows in its `⌘K` menu with its `title` and `shortcut`. `⌘O` runs `downloads.sh reveal`, the action of the
+button's id, with the same stdin as a press. Return runs `press`, since the row has no `action=`.
 
-After a press, the panel closes, which suits Open and Show in Finder. Move to Trash has `close=false`, so the panel
-stays open, Openspot runs `show` again, and the file is gone from the list.
+After a press, the panel closes. Move to Trash has `close=false`, so the panel stays open, Openspot runs `show` again,
+and the file is gone.
 
 ## Open another list
 
-A row can open a list of its own, such as the days of one month. Give it an `action` that pushes the page, such as
-`action=route push apple`.
+To let a row open a list of its own, give it an `action` that pushes the page, such as `action=route push apple`.
 
 `fruit.spot/spot.toml`:
 
@@ -90,8 +88,8 @@ case "$route" in
 esac
 ```
 
-Press Apple, and a new list slides in with one row: Color, Red. `⌘[` goes back. Openspot runs `show` for each page,
-with the page as `input.openspot.route`. The first list has no route, and any route opens.
+Press Apple, and a new list slides in with one row: Color, Red. Press `⌘[` to go back. Openspot runs `show` for each
+page, with the page as `input.openspot.route`. The first list has an empty route, and any name can be a route.
 
 ## Next
 

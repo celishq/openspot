@@ -1,8 +1,8 @@
 # Classes
 
-`class=` on a block lays it out and styles it with the names of Tailwind CSS, and each size and colour comes from the
-person's theme. The Tailwind column says yes for a class Tailwind has, none for Openspot's own, such as
-`text-primary`, or Tailwind's name. A class that isn't here, such as `w-[120px]`, is skipped, and `openspot check spots`
+`class=` lays out and styles a block with the names of Tailwind CSS. Each size and colour comes from the theme people
+choose. The Tailwind column says yes for a class Tailwind has, none for one of Openspot's own, such as `text-primary`,
+or Tailwind's name for it. Openspot skips a class that isn't listed, such as `w-[120px]`, and `openspot check spots`
 names it.
 
 ## Layout
@@ -74,13 +74,13 @@ names it.
 | `rounded-tile`                                            | none         | An icon tile's corner, as in Settings, at any size. |
 | `rounded-full`, `rounded-none`                            | yes          | A round end, and a square corner.                      |
 
-`rounded-full` on a button makes a chip, or a round button of its `icon` when it has no `title`. A field's look, such
-as `slider`, is its [`variant`](blocks.md#fields), not a class.
+`rounded-full` on a button makes a chip, or a round button of its `icon` when it has no `title`. A field's look, such as
+`slider`, is its [`variant`](blocks.md#fields), not a class.
 
 ## Prefixes
 
-A prefix applies a class only in a place or a state, such as `card:hidden` or `hover:bg-accent`. Prefixes combine, such
-as `card:hover:bg-tile`, and a class with more prefixes wins over one with fewer.
+A prefix applies a class only in a place or a state, such as `card:hidden` or `hover:bg-accent`. Prefixes combine, as in
+`card:hover:bg-tile`. A class with more prefixes wins over one with fewer.
 
 | Prefix                                           | Tailwind            | Applies                                          |
 | ------------------------------------------------ | ------------------- | ------------------------------------------------ |

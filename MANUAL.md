@@ -1,6 +1,6 @@
 # Use Openspot
 
-Openspot is a panel of spots that opens with `⌃Space`. These pages show how to use it.
+Openspot is a panel of spots that opens when you press `⌃Space`. These pages show you how to use it.
 
 ## Every day
 
@@ -15,4 +15,4 @@ Openspot is a panel of spots that opens with `⌃Space`. These pages show how to
 - [Change Settings](docs/use/change-settings.md)
 - [Change the look of Openspot](docs/use/themes.md)
 
-[Trust in Openspot](TRUST.md) says what Openspot shows you about a spot, and what a spot can and can't reach.
+To learn what Openspot shows you about a spot, and what a spot can and can't reach, see [Trust in Openspot](TRUST.md).
