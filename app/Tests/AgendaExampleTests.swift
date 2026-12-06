@@ -79,9 +79,8 @@ final class AgendaExampleTests: RepoSpotsCase {
             detail=18:00 · Family
             icon=circle
             done=false
-            url=https://example.com/plants
-            notes=Twice a week
-            link=x-apple-reminderkit://REMCDReminder/R3
+            url=x-apple-reminderkit://REMCDReminder/R3
+            page=https://example.com/plants
 
             item=reminder:R4
             title=Pay rent
@@ -336,7 +335,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             XCTAssertNil(items["event:B/2"]?.hides)
             XCTAssertEqual(items["event:C/3"]?.hides, ["join"])
             XCTAssertEqual(items["reminder:R1"]?.hides, ["join"])
-            XCTAssertEqual(items["reminder:R3"]?.fields.filter { ["url", "notes", "link"].contains($0.key) }.map(\.value), ["x-apple-reminderkit://REMCDReminder/R3"])
+            XCTAssertEqual(items["reminder:R3"]?.fields.first { $0.key == "url" }?.value, "x-apple-reminderkit://REMCDReminder/R3")
             XCTAssertEqual(items["reminder:R2"]?.symbol, "checkmark.circle.fill")
             XCTAssertEqual(items["reminder:R2"]?.title, "Take pills")
             XCTAssertEqual(output.errors, [])

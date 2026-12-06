@@ -17,6 +17,7 @@ final class FakeReminderStore: ReminderStore, @unchecked Sendable {
         let id: String
         let due: Date
         let isAllDay: Bool
+        var isAlerted = true
     }
 
     private(set) var allReminders: [Reminder]
@@ -71,9 +72,9 @@ final class FakeReminderStore: ReminderStore, @unchecked Sendable {
         return true
     }
 
-    func move(reminder id: String, to due: Date, isAllDay: Bool) throws -> Bool {
+    func move(reminder id: String, to due: Date, isAllDay: Bool, isAlerted: Bool) throws -> Bool {
         guard let index = allReminders.firstIndex(where: { $0.id == id }) else { return false }
-        moves.append(Move(id: id, due: due, isAllDay: isAllDay))
+        moves.append(Move(id: id, due: due, isAllDay: isAllDay, isAlerted: isAlerted))
         let old = allReminders[index]
         allReminders[index] = Reminder(id: id, title: old.title, due: due, isAllDay: isAllDay, list: old.list, doneAt: old.doneAt, url: old.url, notes: old.notes)
         return true

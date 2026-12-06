@@ -170,9 +170,8 @@ list() {
     }'
 }
 
-# Prints the items of the sheet in the order of the day, each with the actions that fit it, and a reminder with the
-# link that opens it, which hands it on to the spots that take it. With texts, such as the typed text and each other
-# form of it, it keeps the items whose title or detail holds any of them.
+# Prints the items of the sheet in the order of the day, each with the actions that fit it. With texts, such as the
+# typed text and each other form of it, it keeps the items whose title or detail holds any of them.
 rows() {
   printf '%s' "$day" | TEXTS=$(printf '%s\n' "$@") awk -F '\t' '
     BEGIN { count = split(tolower(ENVIRON["TEXTS"]), texts, "\n") }
@@ -187,10 +186,7 @@ rows() {
       for (t = 1; t <= count; t++) if (texts[t] != "" && index(shown, texts[t])) found = 1
       if (!found) next
       row = line[1] "\001parent=items"
-      for (i = 2; i <= n; i++) {
-        if (line[i] ~ /^(url|notes)=/) continue
-        row = row "\001" (line[i] ~ /^link=/ ? "url=" substr(line[i], 6) : line[i])
-      }
+      for (i = 2; i <= n; i++) row = row "\001" line[i]
       if ($3 == "r" || !meeting) row = row "\001hides=join"
       printf "%s\001\001\n", row
     }' | tr '\001' '\n'

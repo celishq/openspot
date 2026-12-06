@@ -43,9 +43,9 @@ public struct Reminder: Equatable, Sendable {
             .init(key: "list", value: list.id),
             .init(key: "color", value: list.color ?? ""),
             .init(key: "done", value: doneAt == nil ? "false" : "true"),
-            .init(key: "url", value: url?.absoluteString ?? ""),
-            .init(key: "notes", value: notes),
-            .init(key: "link", value: id == "new" ? "" : link)
+            .init(key: "url", value: id == "new" ? "" : link),
+            .init(key: "page", value: url?.absoluteString ?? ""),
+            .init(key: "notes", value: notes)
         ]
         fields.removeAll { $0.value.isEmpty }
         return TextBlock(fields: fields)

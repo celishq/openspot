@@ -199,7 +199,7 @@ function waitingIn(settings) {
 
 /** The row of a waiting reminder, which hands its link on with Tab. */
 function waitingRow(reminder) {
-  return { item: reminder.link, title: reminder.title, detail: reminder.due ? when(reminder.due) : "Someday", icon: iconOf(reminder.url), url: reminder.link, back: reminder.url || "", notes: reminder.notes || "" }
+  return { item: reminder.url, title: reminder.title, detail: reminder.due ? when(reminder.due) : "Someday", icon: iconOf(reminder.page), url: reminder.url, back: reminder.page || "", notes: reminder.notes || "" }
 }
 
 /** The Waiting page: each open reminder of the list, by its time and Someday last, which Return brings back now. */
@@ -301,7 +301,7 @@ async function keep(subject, until, env) {
   const time = ["--at", until === "someday" ? "none" : until, "--list", listOf(env.settings)]
   if (subject.kind === "url") {
     const made = openspot.blocks(run(["reminders", "add", "--url", subject.url, "--no-alert", ...time, subject.title], "Reminders could not keep the link."))[0]
-    if (until !== "someday" && made?.link) arm(made.link, until, timers())
+    if (until !== "someday" && made?.url) arm(made.url, until, timers())
     if (subject.app) {
       const closed = openspot.blocks(openspot.call(["browser", "close", subject.app, "--url", subject.url]).stdout || "")[0]
       if (closed?.closed === "true") return env.toast(`Snoozed the tab until ${when(until)}.`)
@@ -321,9 +321,9 @@ async function move(link, until, env) {
 
 /** Brings a reminder back now: a link opens again and the reminder is done, and a text opens in Reminders. */
 async function bringBack(reminder, env) {
-  if (!reminder.url) return run(["reminders", "show", reminder.link], "Reminders could not open the reminder.")
-  openspot.call(["browser", "open", reminder.url])
-  run(["reminders", "done", reminder.link], "Reminders could not tick the reminder.")
+  if (!reminder.page) return run(["reminders", "show", reminder.url], "Reminders could not open the reminder.")
+  openspot.call(["browser", "open", reminder.page])
+  run(["reminders", "done", reminder.url], "Reminders could not tick the reminder.")
   await env.toast(`Opened ${reminder.title} again.`)
 }
 
@@ -361,7 +361,7 @@ async function addReminder(words, env) {
 
 /** The waiting reminder of a link, read again from the list, or nil when it is done, gone or in another list. */
 function waiting(link, settings) {
-  return (waitingIn(settings) || []).find((reminder) => reminder.link === link) ?? null
+  return (waitingIn(settings) || []).find((reminder) => reminder.url === link) ?? null
 }
 
 /** Shows what waits, or the tiles on a link, a text or a reminder; another spot's pick shows only the tiles. A press
@@ -395,7 +395,7 @@ export default {
     if (item === "add-reminder") return addReminder(input["item.words"], env)
     const now = new Date()
     if (input.for) return { until: untilOf(item, now, choices(env.settings)) }
-    if (item.startsWith(reminderLink)) return bringBack({ link: item, url: input["item.back"], title: input["item.title"] || "it" }, env)
+    if (item.startsWith(reminderLink)) return bringBack({ url: item, page: input["item.back"], title: input["item.title"] || "it" }, env)
     const subject = subjectOf(input)
     if (!subject) return
     const until = untilOf(item, now, choices(env.settings))
@@ -425,18 +425,18 @@ export default {
   },
   async back({ key }, env) {
     const reminder = key ? waiting(key, env.settings) : null
-    if (!reminder?.url || !reminder.due) return
-    if (new Date(reminder.due) > new Date(Date.now() + 60000)) return arm(reminder.link, reminder.due, timers())
+    if (!reminder?.page || !reminder.due) return
+    if (new Date(reminder.due) > new Date(Date.now() + 60000)) return arm(reminder.url, reminder.due, timers())
     await bringBack(reminder, env)
   },
   async "reminders.change"(_, env) {
     const reminders = waitingIn(env.settings)
     if (!reminders) return
     const kept = timers()
-    const due = reminders.filter((reminder) => reminder.url && reminder.due)
-    for (const reminder of due) arm(reminder.link, reminder.due, kept)
+    const due = reminders.filter((reminder) => reminder.page && reminder.due)
+    for (const reminder of due) arm(reminder.url, reminder.due, kept)
     for (const timer of kept) {
-      if (!due.some((reminder) => reminder.link === timer["input.key"])) openspot.call(["timer", "remove", timer.item])
+      if (!due.some((reminder) => reminder.url === timer["input.key"])) openspot.call(["timer", "remove", timer.item])
     }
   },
 }

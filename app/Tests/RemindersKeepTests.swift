@@ -23,7 +23,7 @@ final class RemindersKeepTests: XCTestCase {
         TextBlock.blocks(in: text)
     }
 
-    func testAnAddWithASetTimeKeepsTheWordsAsTheTitleWithItsLinkNotesListAndNoAlert() async throws {
+    func testAnAddWithASetTimeKeepsTheWordsAsTheTitleWithItsPageNotesListAndNoAlertAndItsRowHandsOnItsOwnLink() async throws {
         let store = FakeReminderStore(lists: [family, openspot], defaultList: family)
         let fields = ReminderFields(url: "https://example.com/read", notes: "line one\nline two", at: "2026-11-11T08:00:00+01:00", list: "Openspot", isAlerted: false)
 
@@ -36,9 +36,10 @@ final class RemindersKeepTests: XCTestCase {
         XCTAssertEqual(store.added.map(\.notes), ["line one\nline two"])
         XCTAssertEqual(store.added.map(\.list.id), ["B200"])
         XCTAssertEqual(store.alerts, [false])
-        XCTAssertEqual(row.value("url"), "https://example.com/read")
+        XCTAssertEqual(row.value("url"), "x-apple-reminderkit://REMCDReminder/saved-1")
+        XCTAssertEqual(row.value("page"), "https://example.com/read")
         XCTAssertEqual(row.value("notes"), "line one\nline two")
-        XCTAssertEqual(row.value("link"), "x-apple-reminderkit://REMCDReminder/saved-1")
+        XCTAssertNil(row.value("link"))
     }
 
     func testAnAddAtNoneHasNoDateAndAListThatIsMissingIsMadeOnce() async throws {
@@ -54,6 +55,20 @@ final class RemindersKeepTests: XCTestCase {
         XCTAssertEqual(store.alerts, [true, true])
     }
 
+    func testAnAddAtTakesATimeInWordsAndADryRunHasNoLinkToHandOn() async throws {
+        let store = FakeReminderStore(defaultList: family)
+
+        let text = try await reminders(store).add("Read", isDry: true, fields: ReminderFields(url: "https://example.com", at: "tomorrow 8:00"))
+        let dry = try XCTUnwrap(rows(text).first)
+        _ = try await reminders(store).add("Read", isDry: false, fields: ReminderFields(at: "tomorrow 8:00"))
+
+        XCTAssertEqual(dry.value("item"), "reminder:new")
+        XCTAssertNil(dry.value("url"))
+        XCTAssertEqual(dry.value("page"), "https://example.com")
+        XCTAssertEqual(store.added.map(\.due), [at(8, day: 11)])
+        XCTAssertEqual(store.added.map(\.title), ["Read"])
+    }
+
     func testAnAddAtWordsThatAreNoTimeFails() async throws {
         let store = FakeReminderStore(defaultList: family)
 
@@ -61,7 +76,7 @@ final class RemindersKeepTests: XCTestCase {
             _ = try await reminders(store).add("Read", isDry: false, fields: ReminderFields(at: "banana"))
             XCTFail("a reminder was added")
         } catch SpotError.failed(1, let said, _) {
-            XCTAssertEqual(said, "Openspot found no time in `banana`. Write one such as `2026-11-11T08:00:00+01:00`, or `none` for no date.")
+            XCTAssertEqual(said, "Openspot found no time in `banana`. Write one such as `tomorrow 8:00` or `2026-11-11T08:00:00+01:00`, or `none` for no date.")
         }
         XCTAssertEqual(store.added, [])
     }
@@ -81,7 +96,8 @@ final class RemindersKeepTests: XCTestCase {
 
         XCTAssertEqual(byTitle.map { $0.value("title") }, ["Soon", "Later", "Someday"])
         XCTAssertEqual(byID.map { $0.value("item") }, ["reminder:a", "reminder:c", "reminder:b"])
-        XCTAssertEqual(byTitle[1].value("url"), "https://example.com")
+        XCTAssertEqual(byTitle[1].value("page"), "https://example.com")
+        XCTAssertEqual(byTitle[1].value("url"), "x-apple-reminderkit://REMCDReminder/c")
         XCTAssertEqual(missing, "")
     }
 
@@ -96,6 +112,15 @@ final class RemindersKeepTests: XCTestCase {
         XCTAssertEqual(store.marks, [.init(id: "9C41", isDone: true)])
         XCTAssertEqual(store.moves.map(\.id), ["9C41"])
         XCTAssertEqual(store.removed, ["9C41"])
+    }
+
+    func testAMoveWithNoAlertKeepsTheReminderSilentAndAPlainMoveAlerts() async throws {
+        let store = FakeReminderStore(reminders: [Reminder(id: "9C41", title: "Call mom", due: at(18), isAllDay: false, list: family, doneAt: nil)])
+
+        _ = try await reminders(store).move("reminder:9C41", to: "in 1 hour", isDry: false, isAlerted: false)
+        _ = try await reminders(store).move("reminder:9C41", to: "in 2 hours", isDry: false)
+
+        XCTAssertEqual(store.moves.map(\.isAlerted), [false, true])
     }
 
     func testMoveTakesASetTimeAsWell() async throws {

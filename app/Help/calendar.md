@@ -32,11 +32,11 @@ reminders. Each list prints items, and the id of each item goes to each other ve
 | `openspot calendar show <id>`                            | Opens Calendar on the day of an event.                                                  |
 | `openspot reminders due [--days n] [--hide id]...`       | Prints each open reminder that is late or due through the end of day `n`, and each of those done today. |
 | `openspot reminders lists`                               | Prints each list of reminders as an item.                                                 |
-| `openspot reminders add [--dry-run] [--url link] [--notes text] [--at time] [--list list] [--no-alert] <words>...` | Adds a reminder from the words to the default list, and prints its item. `--at` takes a time such as `2026-11-11T08:00:00+01:00`, or `none` for no date, and then the words are its title as they are. `--list` names a list by its id or its title, and makes it when no list has that title. `--url` and `--notes` fill those fields, and `--no-alert` sets no alert, so the reminder waits in its list without a sound. |
+| `openspot reminders add [--dry-run] [--url link] [--notes text] [--at time] [--list list] [--no-alert] <words>...` | Adds a reminder from the words to the default list, and prints its item. `--at` takes a time such as `tomorrow 8:00` or `2026-11-11T08:00:00+01:00`, or `none` for no date, and then the words are its title as they are. `--list` names a list by its id or its title, and makes it when no list has that title. `--url` and `--notes` fill those fields, and `--no-alert` sets no alert, so the reminder waits in its list without a sound. |
 | `openspot reminders in <list>`                           | Prints each open reminder of a list, named by its id or its title: those with a date by their time, then those with none. |
 | `openspot reminders remove <id>`                         | Deletes a reminder.                                                                     |
 | `openspot reminders done <id> [true\|false]` | Ticks a reminder, or with `false` opens it again, and prints nothing. |
-| `openspot reminders move <id> [--dry-run] <words>...` | Moves a reminder to the time of the words, such as `in 1 hour` or `tomorrow 9:00`, and prints its item. A day with no time makes it a reminder of the whole day. |
+| `openspot reminders move <id> [--dry-run] [--no-alert] <words>...` | Moves a reminder to the time of the words, such as `in 1 hour` or `tomorrow 9:00`, and prints its item. A day with no time makes it a reminder of the whole day. `--no-alert` sets no alert at the new time. |
 | `openspot reminders show <id>`                           | Opens Reminders on a reminder.                                                          |
 
 `--hide` takes the id of an item of `calendars` or `lists`, and leaves out its events or reminders. Repeat it for each one.
@@ -73,9 +73,9 @@ An item has the keys of an item: `title`, a `detail` in the language of the Mac 
 | `location` | Where an event is.                                                                          |
 | `meeting`  | The address of a call that the event's address, location or notes hold, such as a Zoom, Meet or Teams link. |
 | `done`     | `true` or `false` on a reminder.                                                            |
-| `url`      | The link that a reminder holds.                                                             |
+| `url`      | The link that opens a reminder in Reminders, such as `x-apple-reminderkit://REMCDReminder/9C41…`. Each verb takes it in place of the id, and a row that holds it hands the reminder to the actions that take its link. |
+| `page`     | The link that a reminder holds.                                                             |
 | `notes`    | The notes of a reminder.                                                                    |
-| `link`     | The link that opens a reminder in Reminders, such as `x-apple-reminderkit://REMCDReminder/9C41…`. Each verb takes it in place of the id. |
 
 An item of `calendars` or `lists` has `title`, the account as its `detail`, and `color`. A calendar that the person unticked in Calendar has `hidden=true`. When they unticked none, each calendar they subscribe to, such as one of holidays, the calendar of birthdays and each calendar they can't change, such as a room's or a colleague's, has `hidden=true`.
 

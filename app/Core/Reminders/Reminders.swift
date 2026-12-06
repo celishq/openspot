@@ -37,7 +37,7 @@ public struct Reminders {
         return ""
     }
 
-    public func move(_ id: String, to words: String, isDry: Bool) async throws -> String {
+    public func move(_ id: String, to words: String, isDry: Bool, isAlerted: Bool = true) async throws -> String {
         guard let moment = TimeWords(words, locale: clock.locale).moment(now: clock.now, zone: clock.calendar.timeZone) else {
             throw SpotError.failed(1, "Openspot found no time in `\(words)`. Write one such as `in 1 hour` or `tomorrow 9:00`.")
         }
@@ -45,7 +45,7 @@ public struct Reminders {
         guard case .reminder(let key)? = CalendarItemID(id), let reminder = store.reminder(key) else { throw CalendarItemID.missing(id) }
         let due = moment.hasTime ? moment.date : clock.calendar.startOfDay(for: moment.date)
         let moved = Reminder(id: reminder.id, title: reminder.title, due: due, isAllDay: !moment.hasTime, list: reminder.list, doneAt: reminder.doneAt, url: reminder.url, notes: reminder.notes)
-        if !isDry { guard try store.move(reminder: key, to: due, isAllDay: !moment.hasTime) else { throw CalendarItemID.missing(id) } }
+        if !isDry { guard try store.move(reminder: key, to: due, isAllDay: !moment.hasTime, isAlerted: isAlerted) else { throw CalendarItemID.missing(id) } }
         return Self.text([moved.row(clock)])
     }
 
@@ -99,10 +99,10 @@ public struct Reminders {
         let title = words.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { throw SpotError.failed(1, "Openspot needs a title, such as `Call mom`.") }
         if at == "none" { return (title, nil, false) }
-        guard let due = ISO8601DateFormatter().date(from: at) else {
-            throw SpotError.failed(1, "Openspot found no time in `\(at)`. Write one such as `2026-11-11T08:00:00+01:00`, or `none` for no date.")
+        guard let moment = TimeWords(at, locale: clock.locale).moment(now: clock.now, zone: clock.calendar.timeZone) else {
+            throw SpotError.failed(1, "Openspot found no time in `\(at)`. Write one such as `tomorrow 8:00` or `2026-11-11T08:00:00+01:00`, or `none` for no date.")
         }
-        return (title, due, false)
+        return (title, moment.hasTime ? moment.date : clock.calendar.startOfDay(for: moment.date), !moment.hasTime)
     }
 
     private func listNamed(_ name: String, isDry: Bool) throws -> CalendarList {
