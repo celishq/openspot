@@ -313,22 +313,17 @@ final class AttachmentActionTests: AttachmentCase {
         XCTAssertEqual(log("pages-log"), ["save", "input.url=\(pull)", "input.openspot.title=Fix"])
     }
 
-    func testAnActionWithConfirmRunsOnTheSecondReturn() async throws {
-        try actionSpot("review", title: "Review", actions: [("approve", "Approve", url(pattern: pullPattern, more: "confirm = 'Press again to approve'"))])
+    func testAnActionWithConfirmRunsWhenItsToastLeaves() async throws {
+        try actionSpot("review", title: "Review", actions: [("approve", "Approve", url(pattern: pullPattern, more: "confirm = 'Approving the pull request'"))])
         try await openPull()
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
 
-        let menu = try XCTUnwrap(model.menu)
-        XCTAssertEqual(menu.selectedRow.map { menu.title(of: $0) }, "Press again to approve")
-        XCTAssertEqual(model.hint, "⏎ Press again to approve   ⇥ Next   ⌘, Settings   Esc Leave")
-        XCTAssertTrue(model.attachments.isOn)
+        let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .undo })
+        XCTAssertEqual(toast.note.words, "Approving the pull request")
         XCTAssertEqual(log("review-log"), [])
-
-        XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
-
+        model.toasts.dismiss(toast.id)
         try await wait("the action") { self.log("review-log").first == "approve" }
-        XCTAssertFalse(model.attachments.isOn)
     }
 
     func testTypingFiltersTheActionRows() async throws {

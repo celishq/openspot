@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ToastView: View {
     let toast: Toast
+    var toasts: Toasts?
 
     var body: some View {
         switch toast.note.face {
@@ -47,6 +48,7 @@ struct ToastView: View {
         case .icon(let icon): NodeIcon(icon: icon, side: side)
         case .work: SpotWorkMark(call: nil, side: side * SpotTokens.toastSymbolScale)
         case .symbol(let name): Image(systemName: name)
+        case .countdown: ToastCountdown(toasts: toasts, side: side)
         }
     }
 

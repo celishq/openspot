@@ -1,9 +1,16 @@
 import Foundation
 
 extension SpotsModel {
-    public func toast(_ note: ToastNote, of spot: String = "") {
-        toasts.add(note, spot: spot, mark: ToastMark(of: note, from: entry(spot)?.spot), press: press(fixing: note, of: spot), fixKey: note.fix == nil ? nil : config.fixKey)
+    public func toast(_ note: ToastNote, of spot: String = "", settle: (@MainActor () -> Void)? = nil) {
+        toasts.add(
+            note, spot: spot, mark: ToastMark(of: note, from: entry(spot)?.spot), press: press(fixing: note, of: spot), fixKey: note.fix == nil ? nil : config.fixKey,
+            settle: settle
+        )
         host.toast(note, of: spot)
+    }
+
+    func delay(_ words: String, of spot: String, _ work: @escaping @MainActor () -> Void) {
+        toast(ToastNote(words: words, fix: .undo), of: spot) { [weak self] in self?.asOnePress(work) }
     }
 
     private func press(fixing note: ToastNote, of spot: String) -> @MainActor @Sendable () -> Void {

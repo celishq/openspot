@@ -122,11 +122,9 @@ public final class SpotsModel {
     }
     public var selected = 0 {
         didSet {
-            if confirming != nil, selected != oldValue { confirming = nil }
             takeShade()
         }
     }
-    public internal(set) var confirming: GlobalKey?
     public private(set) var openSheetID: String? {
         didSet { if openSheetID != oldValue { hoveredItem = nil } }
     }
@@ -667,7 +665,6 @@ public final class SpotsModel {
             if attachments.spreads { attachments.fold() }
             hideAttachments()
             pendingAsk = nil
-            if confirming != nil { confirming = nil }
             stopRecording()
             closeMenu()
             endArranging(moving: false)

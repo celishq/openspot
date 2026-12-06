@@ -6,10 +6,11 @@ public enum Fix: Equatable, Sendable {
     case schedule(String)
     case unhide(HiddenRow)
     case failures(String)
+    case undo
 
     func sentence(pressing key: Shortcut) -> String {
         switch self {
-        case .unhide: "Press `\(key.label)` to undo it."
+        case .unhide, .undo: "Press `\(key.label)` or click to undo it."
         case .failures: "Press `\(key.label)` to see it."
         default: "Press `\(key.label)` to fix it."
         }
@@ -22,6 +23,7 @@ public enum Fix: Equatable, Sendable {
         case .schedule: "Allow its schedule"
         case .unhide: "Show in Search"
         case .failures: "Show in Timeline"
+        case .undo: "Undo"
         }
     }
 }

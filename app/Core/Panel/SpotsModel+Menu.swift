@@ -248,6 +248,17 @@ extension SpotsModel {
         }
     }
 
+    func press(_ action: CommandAction, offeredBy owner: String?, on target: Target) {
+        let start: @MainActor () -> Void = { [weak self] in
+            guard let self else { return }
+            if let owner { run(action, offeredBy: owner, on: target) } else { run(action, on: target) }
+        }
+        guard let words = action.confirm else { return start() }
+        closeMenu()
+        hidePanel(after: action.after)
+        delay(words, of: target.entry.id, start)
+    }
+
     public func leaveMenu() {
         asOnePress {
             let leaves = isChipMenu && attachments.isOn
@@ -300,13 +311,16 @@ extension SpotsModel {
 
     func pressMenu() {
         let isRunning = menu?.selectedRow.map { act(of: $0) != nil } ?? false
-        guard let row = menu?.press(isRunning: isRunning), let target = menuTarget else { return }
+        guard let row = menu?.press(), let target = menuTarget else { return }
         if let action = row.action, let owner = row.owner {
-            return run(action, offeredBy: owner, on: target)
+            return isRunning ? run(action, offeredBy: owner, on: target) : press(action, offeredBy: owner, on: target)
         }
         if let own = row.action?.ownID ?? (row.action == nil && target.item == nil ? target.entry.spot.soleCommand : nil), isLocked(own, of: target.entry.spot.id) {
             closeMenu()
             return grant(target.entry, for: own)
+        }
+        if let action = row.action, action.confirm != nil, !isRunning {
+            return press(action, offeredBy: nil, on: target)
         }
         if let action = row.action, case .take = action.kind, action.after == .stay, target.chip != nil {
             cutMenu()

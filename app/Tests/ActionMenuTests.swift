@@ -119,29 +119,18 @@ final class ActionMenuTests: XCTestCase {
 
     private let forget = CommandAction(id: "forget", title: "Forget", scope: .spot, confirm: "Press again to forget")
 
-    func testAnActionWithAConfirmAsksForASecondPress() throws {
+    func testAnActionWithAConfirmRunsOnItsFirstPress() throws {
         var menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: app(forget)))
         menu.select(forget)
 
-        XCTAssertNil(menu.press())
-        XCTAssertEqual(menu.title(of: menu.rows[menu.selected]), "Press again to forget")
         XCTAssertEqual(menu.press()?.action, forget)
+        XCTAssertEqual(menu.title(of: menu.rows[menu.selected]), "Forget")
     }
 
     func testTheRowsOfTheAppStayOutOfTheHint() throws {
         let plain = Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .list)
 
         XCTAssertEqual(ActionMenu(spot: plain, item: nil, offered: app(share, delete2))?.hint, "⏎ Open   ⌘K Actions")
-    }
-
-    func testAMoveToTheSameRowKeepsItsQuestion() throws {
-        var menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: app(forget)))
-        menu.select(forget)
-        XCTAssertNil(menu.press())
-
-        menu.move(by: 0)
-
-        XCTAssertEqual(menu.press()?.action, forget)
     }
 
     func testWithNoItemOnlyTheCommandsActionsShow() throws {
@@ -193,26 +182,6 @@ final class ActionMenuTests: XCTestCase {
         XCTAssertNil(command(kind: .slider).openTitle(hasItem: false))
     }
 
-    func testAnActionThatConfirmsNeedsASecondPress() throws {
-        var menu = try XCTUnwrap(ActionMenu(spot: command(), item: item))
-        menu.select(delete)
-
-        XCTAssertNil(menu.press())
-        XCTAssertEqual(menu.title(of: menu.rows[menu.selected]), "Delete this?")
-        XCTAssertEqual(menu.press()?.action, delete)
-    }
-
-    func testMovingAwayCancelsTheConfirm() throws {
-        var menu = try XCTUnwrap(ActionMenu(spot: command(), item: item))
-        menu.select(delete)
-        _ = menu.press()
-
-        menu.move(by: -1)
-        menu.move(by: 1)
-
-        XCTAssertNil(menu.press())
-    }
-
     func testMovingStopsAtEachEnd() throws {
         var menu = try XCTUnwrap(ActionMenu(spot: command(), item: item))
 
@@ -244,10 +213,8 @@ final class ActionMenuTests: XCTestCase {
         ])
         var menu = try XCTUnwrap(ActionMenu(spot: asking, item: nil, showsOpen: false))
 
-        XCTAssertEqual(menu.press(isRunning: true)?.action?.id, "wipe")
-        XCTAssertNil(menu.confirming)
-        XCTAssertNil(menu.press())
-        XCTAssertEqual(menu.title(of: menu.rows[0]), "Wipe all?")
+        XCTAssertEqual(menu.press()?.action?.id, "wipe")
+        XCTAssertEqual(menu.title(of: menu.rows[0]), "Wipe")
         XCTAssertEqual(menu.title(of: menu.rows[0], isRunning: true), "Stop Wipe")
     }
 

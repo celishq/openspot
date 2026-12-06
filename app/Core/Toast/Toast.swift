@@ -12,6 +12,7 @@ public final class Toast: Identifiable {
     @ObservationIgnored public internal(set) var size = CGSize.zero
     @ObservationIgnored var press: (@MainActor @Sendable () -> Void)?
     @ObservationIgnored var fixKey: Shortcut?
+    @ObservationIgnored var settle: (@MainActor () -> Void)?
 
     init(id: ToastID, note: ToastNote, lines: ToastLines, mark: ToastMark) {
         self.id = id

@@ -193,6 +193,49 @@ final class ToastsTests: XCTestCase {
         XCTAssertEqual(toasts.queue.count, 0)
     }
 
+    func testAToastThatHoldsWorkRunsItWhenItsTimeEnds() async throws {
+        var runs = 0
+        toasts.add(ToastNote(words: "Wiping", fix: .undo), settle: { runs += 1 })
+        try await wait("it shows", until: { front == "Wiping" })
+
+        XCTAssertEqual(toasts.endsAt, clock.time.addingTimeInterval(Toasts.duration))
+        try await pass(Toasts.duration, sleeps: 1)
+        try await wait("it leaves", until: { toasts.count == 0 })
+        XCTAssertEqual(runs, 1)
+    }
+
+    func testAPressOfAToastThatHoldsWorkUndoesIt() async throws {
+        var runs = 0
+        toasts.add(ToastNote(words: "Wiping", fix: .undo), press: {}, settle: { runs += 1 })
+        try await wait("it shows", until: { front == "Wiping" })
+
+        toasts.press(try XCTUnwrap(toasts.queue.first).id)
+        try await pass(MotionTokens.fadeOut, sleeps: 1)
+
+        XCTAssertEqual(toasts.count, 0)
+        XCTAssertEqual(runs, 0)
+    }
+
+    func testAToastThatHoldsWorkRunsItWhenItIsClosedOrDropped() async throws {
+        var runs: [String] = []
+        toasts.add(ToastNote(words: "first", fix: .undo), settle: { runs.append("first") })
+        for index in 0..<Toasts.limit { toasts.add("\(index)") }
+        toasts.add(ToastNote(words: "closed", fix: .undo), settle: { runs.append("closed") })
+
+        toasts.dismiss(try XCTUnwrap(toasts.queue.first).id)
+
+        XCTAssertEqual(runs, ["first", "closed"])
+    }
+
+    func testHoverStopsTheEndOfTheShownToast() async throws {
+        try await show("a")
+        XCTAssertNotNil(toasts.endsAt)
+
+        toasts.hold(true)
+
+        XCTAssertNil(toasts.endsAt)
+    }
+
     func testHoverShowsWhileThePointerIsOverTheToast() async throws {
         try await show("a")
         XCTAssertFalse(toasts.isHovered)
@@ -239,7 +282,7 @@ final class ToastsTests: XCTestCase {
 
         toasts.add(ToastNote(words: "Openspot is hidden from the search.", fix: .unhide(HiddenRow(spot: "apps", run: "app", title: "Openspot"))), press: {}, fixKey: key)
 
-        XCTAssertEqual(toasts.queue.first?.lines.detail, "Press `\(key.label)` to undo it.")
+        XCTAssertEqual(toasts.queue.first?.lines.detail, "Press `\(key.label)` or click to undo it.")
     }
 
     func testAToastKeepsItsMarkAndItsCopyToo() {
