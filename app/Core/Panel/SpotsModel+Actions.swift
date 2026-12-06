@@ -96,8 +96,15 @@ extension SpotsModel {
 
     public func pressPart(_ part: SpotPart) {
         if !part.isPressable, let item = openSheet?.panel?.picks[part.id], let entry = openEntry { return pick(item, of: entry) }
-        if openSheet?.press(part) == false { return }
-        if part.after == .close, isShown, openSheet?.spot.takesHandlers != true { host.dismiss() }
+        if part.isPressable, let sheet = openSheet, let words = sheet.panel?.tree.confirm(of: part.id) {
+            return delay(words, of: sheet.spot.id) { [weak self, weak sheet] in if let sheet { self?.press(part, of: sheet) } }
+        }
+        press(part, of: openSheet)
+    }
+
+    private func press(_ part: SpotPart, of sheet: SpotRun?) {
+        if sheet?.press(part) == false { return }
+        if part.after == .close, isShown, sheet?.spot.takesHandlers != true { host.dismiss() }
     }
 
     @discardableResult
@@ -111,6 +118,17 @@ extension SpotsModel {
     }
 
     public func run(_ action: CommandAction, on target: Target, in place: SheetPlace = .panel) {
+        afterUndo(of: action, on: target) { [weak self] in self?.start(action, on: target, in: place) }
+    }
+
+    func afterUndo(of action: CommandAction, on target: Target, _ start: @escaping @MainActor () -> Void) {
+        guard let words = action.confirm else { return start() }
+        closeMenu()
+        hidePanel(after: action.after)
+        delay(words, of: target.entry.id, start)
+    }
+
+    func start(_ action: CommandAction, on target: Target, in place: SheetPlace = .panel) {
         use(target.entry.spot.id)
         noteRun()
         if action.kind == .fix {
@@ -139,13 +157,10 @@ extension SpotsModel {
             isPeekPaused.toggle()
         } else if place.isDetached {
             let declared = (try? target.entry.spot.action(action.callName)).flatMap { $0.lacksInput ? $0.itemForm(title: action.title) : nil }
-            let asks = declared != nil || action.confirm != nil
-            if asks, place == .window {
-                toast(.failure("\(action.title) asks with a form or a second press, which a window does not show yet."))
-            } else if let declared, action.confirm == nil {
+            if declared != nil, place == .window {
+                toast(.failure("\(action.title) asks with a form, which a window does not show yet."))
+            } else if let declared {
                 showInPanel(declared, of: action, on: target)
-            } else if asks {
-                press(target.entry.id)
             } else if target.entry.spot.takesHandlers, let sheet = sheets[target.entry.id] {
                 Task { [weak self] in
                     guard case .form(let form) = await sheet.answer(to: action, item: target.item), let self else { return }

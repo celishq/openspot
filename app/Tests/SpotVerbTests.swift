@@ -145,6 +145,10 @@ final class SpotVerbTests: XCTestCase {
         try? String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)
     }
 
+    private func endRemoval() throws {
+        model.toasts.dismiss(try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .undo }).id)
+    }
+
     private func select(_ id: String) async throws -> SpotsModel.Target {
         try await model.reloadOnPanel()
         model.isShown = true
@@ -439,8 +443,9 @@ final class SpotVerbTests: XCTestCase {
         XCTAssertTrue(model.act(.edit, on: "weather"))
         try await wait("the Edit sheet") { model.openSheetID == OwnedSheet.edit.id(of: "weather") }
         XCTAssertTrue(model.act(.delete, on: "weather"))
-        try await wait("the toast of the removal") { self.host.confirms.contains { $0.hasPrefix("Moved Weather to the Trash") } }
-        XCTAssertFalse(FileManager.default.fileExists(atPath: spots.spotFile("weather").path))
+        XCTAssertTrue(host.confirms.contains("Moved Weather to the Trash."))
+        try endRemoval()
+        try await wait("the removal") { !FileManager.default.fileExists(atPath: self.spots.spotFile("weather").path) }
         XCTAssertFalse(model.act(.edit, on: "gone"))
     }
 
@@ -453,6 +458,7 @@ final class SpotVerbTests: XCTestCase {
         XCTAssertTrue(store.cards.contains { $0.id == "weather" })
 
         XCTAssertTrue(model.act(.delete, on: "weather"))
+        try endRemoval()
 
         try await wait("the Store drops Weather") { !store.cards.contains { $0.id == "weather" } }
     }
@@ -467,6 +473,7 @@ final class SpotVerbTests: XCTestCase {
         let before = try XCTUnwrap(store.cards.first { $0.id == "confetti" }).mark
 
         XCTAssertTrue(model.act(.delete, on: "confetti"))
+        try endRemoval()
 
         try await wait("the Store marks Confetti anew") { store.cards.first { $0.id == "confetti" }?.mark != before }
     }
@@ -479,9 +486,10 @@ final class SpotVerbTests: XCTestCase {
         try await model.reloadOnPanel()
 
         XCTAssertTrue(model.act(.delete, on: "weather"))
-        try await wait("the toast of the removal") { self.host.confirms.contains { $0.hasPrefix("Moved Weather to the Trash") } }
+        XCTAssertEqual(try SecretStore(file: model.files.secrets.file).read().keys.sorted(), ["clock", "weather"])
+        try endRemoval()
 
-        XCTAssertEqual(try SecretStore(file: model.files.secrets.file).read(), ["clock": ["token": "clock-secret"]])
+        try await wait("the secret goes") { (try? SecretStore(file: self.model.files.secrets.file).read()) == ["clock": ["token": "clock-secret"]] }
     }
 
     func testTheFormOfASecretKeepsItInTheStoreNotTheConfigAndRefusesAShortOne() async throws {
@@ -708,7 +716,28 @@ final class SpotVerbTests: XCTestCase {
         XCTAssertEqual(host.confirms.last, "Moved Weather to the Trash.")
 
         XCTAssertFalse(model.handleKey(ActionKey(name: "z", isCommand: true)))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: spots.spotFile("weather").path))
+        try endRemoval()
+        try await wait("the removal") { !FileManager.default.fileExists(atPath: self.spots.spotFile("weather").path) }
+    }
+
+    func testAnUndoOfARemovalBringsTheSpotBackWithItsSecret() async throws {
+        try script("weather", toml: "title = 'Weather'\n\n[settings]\ntoken = { type = 'secret' }")
+        try model.files.secrets.keep("weather-secret", key: "token", of: "weather")
+        _ = try await select("weather")
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "backspace", isCommand: true)))
+
+        try await wait("the spot leaves") { !model.entries.contains { $0.id == "weather" } }
+        let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .undo })
+        XCTAssertEqual(toast.note.words, "Moved Weather to the Trash.")
+        XCTAssertEqual(toast.mark, .countdown)
+        model.toasts.press(toast.id)
+
+        XCTAssertTrue(model.entries.contains { $0.id == "weather" })
+        await model.reload()
+        XCTAssertTrue(model.entries.contains { $0.id == "weather" })
+        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.spotFile("weather").path))
+        XCTAssertEqual(try SecretStore(file: model.files.secrets.file).read(), ["weather": ["token": "weather-secret"]])
     }
 
     func testACardOfAFileThatDoesNotLoadIsThePersonsAndCanBeDeleted() async throws {
@@ -720,8 +749,9 @@ final class SpotVerbTests: XCTestCase {
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "backspace", isCommand: true)))
         try await wait("the delete") { !model.entries.contains { $0.id == "broken" } }
+        try endRemoval()
 
-        XCTAssertTrue(FileManager.default.fileExists(atPath: trash.appendingPathComponent("broken.spot").path))
+        try await wait("the Trash") { FileManager.default.fileExists(atPath: self.trash.appendingPathComponent("broken.spot").path) }
     }
 
     private func call(_ arguments: [String]) async throws -> CommandAnswer {
@@ -762,9 +792,9 @@ final class SpotVerbTests: XCTestCase {
         try await model.reloadOnPanel()
 
         XCTAssertTrue(model.act(.delete, on: "clock"))
-        try await wait("the toast of the removal") { self.host.confirms.contains("Moved Clock to the Trash.") }
+        try endRemoval()
 
-        XCTAssertTrue(FileManager.default.fileExists(atPath: trash.appendingPathComponent("clock.spot/clock.sh").path))
+        try await wait("the Trash") { FileManager.default.fileExists(atPath: self.trash.appendingPathComponent("clock.spot/clock.sh").path) }
         XCTAssertEqual(try model.files.lock.entries().map(\.paths), [])
         let again = try await call(["store", "get", "clock"])
         XCTAssertEqual(again.code, 0, again.errors)

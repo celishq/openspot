@@ -122,11 +122,10 @@ public final class SpotsModel {
     }
     public var selected = 0 {
         didSet {
-            if confirming != nil, selected != oldValue { confirming = nil }
             takeShade()
         }
     }
-    public internal(set) var confirming: GlobalKey?
+    @ObservationIgnored var trashing: Set<URL> = []
     public private(set) var openSheetID: String? {
         didSet { if openSheetID != oldValue { hoveredItem = nil } }
     }
@@ -636,7 +635,7 @@ public final class SpotsModel {
 
     private func ordered() -> [Spot] {
         let sorted = scanned.stablySorted(by: \.order)
-        return arrangement.ordered(defaultArrangement.ordered(sorted)).filter { !$0.isDraft }
+        return arrangement.ordered(defaultArrangement.ordered(sorted)).filter { !$0.isDraft && !trashing.contains($0.url) }
     }
 
     public func panelWillShow() {
@@ -667,7 +666,6 @@ public final class SpotsModel {
             if attachments.spreads { attachments.fold() }
             hideAttachments()
             pendingAsk = nil
-            if confirming != nil { confirming = nil }
             stopRecording()
             closeMenu()
             endArranging(moving: false)

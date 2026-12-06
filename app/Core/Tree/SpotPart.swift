@@ -78,7 +78,6 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
     public let isMultiline: Bool
     public let isSelectable: Bool
     let act: PeekAct?
-    public private(set) var isConfirming = false
 
     public struct NumberPiece: Equatable, Sendable {
         public let text: String
@@ -190,11 +189,6 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         case .text(_, _, let isReadOnly): !isReadOnly
         default: press != .none || isSelectable
         }
-    }
-
-    mutating func show(_ words: String?, isConfirming: Bool) {
-        self.words = words
-        self.isConfirming = isConfirming
     }
 
     public mutating func set(_ value: String) {

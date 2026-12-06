@@ -226,10 +226,6 @@ public struct SheetParts: Equatable, Sendable {
         return advance()
     }
 
-    mutating func confirm(_ id: String?) {
-        tree.confirm(id)
-    }
-
     @discardableResult
     public mutating func advance() -> Int {
         generation += 1

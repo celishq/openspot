@@ -85,7 +85,6 @@ enum SpotTheme {
     @MainActor static var cornerFill: SpotColor { loaded.cornerFill }
     @MainActor static var window: SpotColor { loaded.window }
     @MainActor static var confirm: SpotColor { loaded.confirm }
-    @MainActor static var onConfirm: SpotColor { loaded.onConfirm }
     static let onAccent = color(dark: .white, light: .white)
     static let capGlow = 0.28
     static let capBlank = 0.55

@@ -81,7 +81,6 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(dark.cornerFill, ThemeColor(text: "#52535C"))
         XCTAssertEqual(dark.window, ThemeColor(text: "#494B54"))
         XCTAssertEqual(dark.confirm, ThemeColor(text: "#FF5555"))
-        XCTAssertEqual(dark.onConfirm, ThemeColor(text: "#282A36"))
         XCTAssertEqual(dark.backdropTint, ThemeColor(text: "#282A3699"))
     }
 
@@ -325,7 +324,6 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual([theme.colours.dark.glassTint, theme.colours.light.glassTint], [ThemeColor(text: "#2C2C2E00"), ThemeColor(text: "#C4C4C400")])
         XCTAssertEqual(theme.colours.dark.glyphOnSolid, .accent)
         XCTAssertEqual([theme.colours.dark.confirm, theme.colours.light.confirm], [ThemeColor(text: "#C72924"), ThemeColor(text: "#C72924")])
-        XCTAssertEqual([theme.colours.dark.onConfirm, theme.colours.light.onConfirm], [ThemeColor(text: "#FFFFFF"), ThemeColor(text: "#FFFFFF")])
     }
 
     func testEachShippedThemeReadsWithNoFault() throws {

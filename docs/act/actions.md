@@ -84,8 +84,8 @@ esac
 ```
 
 Return first runs `water.sh reset` with `input.openspot.dry-run=true`, a read. The person sees Removes 3 glasses, and
-Return runs it for real; see [Dry-run](../reference/spot-toml.md#dry-run). Without a dry-run, `confirm` asks for a
-second Return instead.
+Return runs it for real; see [Dry-run](../reference/spot-toml.md#dry-run). Without a dry-run, `confirm` runs it after
+a toast that can undo it; see [Confirm](../reference/spot-toml.md#confirm).
 
 ## Where actions show
 

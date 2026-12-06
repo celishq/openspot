@@ -162,7 +162,7 @@ case "$1" in
     printf 'button=copy\ntitle=Copy\nshortcut=cmd+return\n\n'
     printf 'button=reveal\ntitle=Show in Finder\nshortcut=cmd+r\n\n'
     printf 'button=edit\ntitle=Edit\nshortcut=cmd+e\nclose=false\n\n'
-    printf 'button=delete\ntitle=Delete\nshortcut=cmd+backspace\nconfirm=Press again to delete\nclose=false\n\n'
+    printf 'button=delete\ntitle=Delete\nshortcut=cmd+backspace\nconfirm=Deleting the link.\nclose=false\n\n'
     printf 'button=new\ntitle=New link\nshortcut=cmd+n\nscope=spot\nclose=false\nplaceholder=Link to add\n\n'
     [ -s "$data" ] || exit 0
     set --

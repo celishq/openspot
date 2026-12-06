@@ -36,7 +36,7 @@ page() {
     printf '\nbox=end\nclass=gap-inner pt-4\n'
   fi
   printf '\nbutton=keep\nparent=end\ntitle=Keep me\nshortcut=escape\nclass=bg-accent\nclose=false\n'
-  printf '\nbutton=forget\nparent=end\ntitle=Forget everything\nconfirm=Press again to forget everything\nclose=false\n'
+  printf '\nbutton=forget\nparent=end\ntitle=Forget everything\nconfirm=Forgetting everything.\nclose=false\n'
 }
 
 case "$1" in

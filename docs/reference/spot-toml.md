@@ -167,7 +167,7 @@ no `action=`, and each `spot.send` of a view. `openspot check spots` fails on an
 | `detail`         | A line under the title, in the ⌘K menu, the search and `openspot spot actions`. |
 | `icon`           | Its icon, the spot's by default.                                            |
 | `dry-run`        | `true` runs it first as a read; see [Dry-run](#dry-run).                    |
-| `confirm`        | Words that ask for a second press, for an action with no `dry-run`.         |
+| `confirm`        | What the toast says while the action waits; see [Confirm](#confirm).        |
 | `close`          | `false` keeps the panel open after it runs.                                 |
 | `takes`          | The kinds of file a `[file]` input takes, such as `["png"]`, `["folder"]` or `["*"]`; see [How it takes it](../connect/attachments.md#how-it-takes-it). |
 | `offers`         | `["attachments"]` shows it only for a chip; see [Offer an action](../connect/attachments.md#offer-an-action). |
@@ -177,6 +177,14 @@ no `action=`, and each `spot.send` of a view. `openspot check spots` fails on an
 
 - The one action of a spot with a sheet runs on Return only when it closes the panel.
 - The spot opens without the access of an action's own `uses`, and only that action waits for it.
+
+### Confirm
+
+A press of an action with `confirm`, or of a button with it, runs nothing at once. A toast shows the words, such as
+`Deleting the link.`, and a ring that empties over the person's Time to undo, 10 seconds unless they change it. Then
+the action runs. A click on the toast or the fix key, `⌥⌘O`, undoes the press, and the action never runs. Write the
+words as what will happen. A run by `openspot spot run` or by another spot does not wait, and a quit during the wait
+drops the run.
 
 ### Dry-run
 

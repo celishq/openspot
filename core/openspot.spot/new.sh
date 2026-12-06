@@ -408,9 +408,9 @@ first_sheet() {
   printf '\nbutton=folder\ntitle=Open spots folder\nscope=spot\n'
 }
 
-# Prints the button that deletes a build, after a second press.
+# Prints the button that deletes a build, after its toast's time to undo.
 delete_button() {
-  printf '\nbutton=delete\ntitle=Delete\n%s\nshortcut=cmd+backspace\nconfirm=Press again to delete\nclose=false\n' "$1"
+  printf '\nbutton=delete\ntitle=Delete\n%s\nshortcut=cmd+backspace\nconfirm=Deleting the build.\nclose=false\n' "$1"
 }
 
 # Prints the page of the build $build: its step while it runs, then the spot it made and the form of the next change.

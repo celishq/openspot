@@ -12,7 +12,7 @@ list() {
   themes=$(openspot theme list) || exit 1
   printf 'box=list\nrole=list\nrecents=false\n\nbutton=press\ntitle=Use\nclose=false\n\n'
   printf 'button=duplicate\ntitle=Duplicate\nclose=false\n\nbutton=rename\ntitle=Rename\nclose=false\n\n'
-  printf 'button=delete\ntitle=Move to Trash\nshortcut=cmd+backspace\nconfirm=Press again to move the theme to the Trash\nclose=false\n\n'
+  printf 'button=delete\ntitle=Move to Trash\nshortcut=cmd+backspace\nconfirm=Moving the theme to the Trash.\nclose=false\n\n'
   printf 'button=file\ntitle=Open file\n\nbutton=prompt\ntitle=Copy prompt\nclose=false\n'
   printf '%s\n' "$themes" | awk 'BEGIN { RS = ""; FS = "\n" }
     { delete f

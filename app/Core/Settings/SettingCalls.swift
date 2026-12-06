@@ -82,7 +82,8 @@ struct SettingCalls {
         AppSetting.rows(flags.merging([
             .panelKey: (config.panelKey ?? .standard).text,
             .fixKey: (config.fixKey ?? .fix).text,
-            .restore: config.restoreWithin
+            .restore: config.restoreWithin,
+            .undo: config.undoWithin
         ]) { flag, _ in flag })
     }
 
