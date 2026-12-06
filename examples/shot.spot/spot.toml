@@ -2,7 +2,7 @@ main = "shot"
 build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-apple-macos26.0 main.swift sources/*.swift -o .$cpu || exit 1; done; lipo -create .arm64 .x86_64 -output shot; rm -f .arm64 .x86_64"
 title = "Shot"
 icon = "camera.viewfinder"
-detail = "Take a picture of the screen and mark it"
+detail = "Mark up a screenshot"
 stay = true
 
 [uses]

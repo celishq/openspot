@@ -1,7 +1,7 @@
 main = "shelf.sh"
 title = "Shelf"
 icon = "tray.full"
-detail = "Keeps files at hand"
+detail = "Keep files at hand"
 places = ["card"]
 
 [on]

@@ -1,6 +1,6 @@
 main = "repos.sh"
 icon = "arrow.triangle.branch"
-detail = "Open a git repo"
+detail = "Open your git repos"
 places = ["card"]
 
 [uses]

@@ -1,7 +1,7 @@
 main = "pulls.sh"
 title = "Pull requests"
 icon = "arrow.triangle.pull"
-detail = "On GitHub"
+detail = "Your pull requests on GitHub"
 places = ["card", "menubar"]
 
 [uses]

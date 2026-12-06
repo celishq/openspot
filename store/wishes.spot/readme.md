@@ -1,6 +1,4 @@
-# Wishes
-
-Wishes keeps the things you want to buy, each with its name, its picture and its price.
+Keeps the things you want to buy, each with its name, its picture and its price.
 
 - **Add a wish.** Paste a product link into the panel's search, and press Return on **Add to Wishes**. Or press `⌘N`
   in Wishes, and paste the link. A wish needs no link: type what it is instead, and the form opens with
@@ -30,3 +28,5 @@ an open tab of your browser: Chrome, Safari, Arc, Brave, Edge, Vivaldi or Opera.
 control the browser. With no such tab, Wishes takes the name from the link, and you type the price.
 
 Wishes drops tracking words, such as `utm_source`, from each link.
+
+It sends nothing over the network but its read of each shop page.

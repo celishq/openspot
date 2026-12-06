@@ -1,7 +1,7 @@
 main = "emoji.sh"
 title = "Emojis & Symbols"
 icon = "face.smiling"
-detail = "Copy an emoji or a symbol"
+detail = "Find emoji and symbols"
 size = "small"
 places = ["card", "search"]
 

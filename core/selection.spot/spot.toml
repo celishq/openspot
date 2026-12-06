@@ -1,7 +1,7 @@
 main = "selection.sh"
 title = "Selection"
 icon = "text.cursor"
-detail = "Hand what you selected to a spot"
+detail = "Hand your selection to a spot"
 
 [uses]
 attachment = "Puts what you selected in the panel's field."

@@ -13,7 +13,7 @@ uses = { app = "Restarts Openspot when an access needs it.", spots = "Reads what
 main = "actions.js"
 title = "Card actions"
 icon = "ellipsis.circle"
-detail = "Add to the panel, share, set, edit, arrange, change the icon of or remove a spot"
+detail = "Act on any card"
 uses = { spots = "Changes and removes your spots." }
 
 [scripts.actions.bindings]
@@ -85,7 +85,7 @@ uses = { app = "Quits Openspot.", account = "Removes the account." }
 main = "icon.sh"
 title = "Icon"
 icon = "paintbrush.pointed"
-detail = "Draw the icon of a spot"
+detail = "Draw an icon for a spot"
 views = ["board.swift"]
 uses = { spots = "Changes the icon of a spot." }
 
@@ -181,7 +181,7 @@ command = ["spots"]
 main = "store.sh"
 title = "Store"
 icon = "bag"
-detail = "Get spots"
+detail = "Get more spots"
 keywords = ["store", "get spots"]
 uses = { spots = "Adds the spots you pick." }
 
@@ -235,7 +235,7 @@ starts = "first-launch"
 main = "things.js"
 title = "Things"
 icon = "doc.on.doc"
-detail = "Show a file in Finder, open it, or copy or paste it, its path, a link or a text"
+detail = "Open, copy or paste anything"
 places = []
 uses = { clipboard = "Copies a thing.", paste = "Types a thing into your app.", browser = "Opens a link." }
 
@@ -355,7 +355,7 @@ evening = { type = "choice", title = "Start the evening at", description = "Toda
 main = "timeline-search.js"
 title = "Timeline in search"
 icon = "clock.arrow.circlepath"
-detail = "The newest entries of the timeline that hold the words you type"
+detail = "Search what you copied"
 uses = { spots = "Runs the spot of an entry.", timeline = "Searches the Timeline.", context = "Reads the timelines of other spots.", clipboard = "Copies an entry." }
 
 [scripts.timeline-search.on]

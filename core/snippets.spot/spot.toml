@@ -1,6 +1,6 @@
 main = "snippets.sh"
 icon = "text.quote"
-detail = "Copy text"
+detail = "Copy text you use often"
 size = "small"
 places = ["card", "search"]
 
