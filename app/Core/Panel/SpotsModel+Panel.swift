@@ -21,12 +21,12 @@ extension SpotsModel {
         if openSheetID != id { pushFirst(id, moving: isShown, isDryRun: true) }
     }
 
-    var waitingWords: String? {
+    var dryRunWords: String? {
         guard let id = openSheetID else { return nil }
         return sheets[id]?.dryRun?.title
     }
 
-    func runConfirmed() -> Bool {
+    func runOpenDryRun() -> Bool {
         guard let id = openSheetID, let sheet = sheets[id], sheet.dryRun != nil else { return false }
         sheet.runDryRun()
         return true

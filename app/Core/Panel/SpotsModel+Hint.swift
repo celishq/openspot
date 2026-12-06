@@ -16,7 +16,7 @@ extension SpotsModel {
             let run = menu.putsFirst ? "⌥⏎ \(ActionMenu.alwaysFirst)" : menu.selectedRow.map { "⏎ \(menu.title(of: $0))" }
             return [run, "⇥ Next", "⌘, Settings", "Esc Leave"].compactMap { $0 }.joined(separator: "   ")
         }
-        if let confirm = confirmRow.hint { return [confirm, settingsRow.hint, "⌘K Actions"].compactMap { $0 }.joined(separator: "   ") }
+        if let dryRun = dryRunRow.hint { return [dryRun, settingsRow.hint, "⌘K Actions"].compactMap { $0 }.joined(separator: "   ") }
         if let slashHint { return slashHint }
         if let soleHint { return soleHint }
         let keys = target.flatMap { target in

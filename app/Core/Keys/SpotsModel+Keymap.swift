@@ -131,13 +131,13 @@ extension SpotsModel {
         return rows
     }
 
-    var confirmRow: KeyRow {
-        KeyRow("return", shift: nil, words: waitingWords) { [self] _ in runConfirmed() ? true : nil }
+    var dryRunRow: KeyRow {
+        KeyRow("return", shift: nil, words: dryRunWords) { [self] _ in runOpenDryRun() ? true : nil }
     }
 
     private var searchRows: [KeyRow] {
         [
-            confirmRow,
+            dryRunRow,
             KeyRow("return", shift: nil, does: { [self] _ in runSelected() }),
         ] + Arrow.allCases.map { [self] arrow in
             KeyRow(arrow.rawValue, command: nil, shift: nil) { key in
