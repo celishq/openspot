@@ -55,6 +55,25 @@ extension PageView {
                 .padding(.bottom, SpotTokens.settingsHeadingGap)
                 .textCase(nil)
             }
+        case .card:
+            Section {
+                HStack(alignment: .center, spacing: SpotTokens.settingsCompactGap) {
+                    icon
+                    VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
+                        Text(title)
+                            .font(SpotType.settingsGroup)
+                            .lineLimit(1)
+                        if !line.isEmpty || link != nil {
+                            lineText(line, link)
+                                .font(SpotType.settingsLine)
+                        }
+                    }
+                    Spacer(minLength: SpotTokens.settingsTrailingGap)
+                    HStack(spacing: SpotTokens.settingsValueGap) { actions() }
+                        .fixedSize()
+                }
+                .padding(.vertical, SpotTokens.settingsCompactPadding)
+            }
         case .hero:
             Section {} header: {
                 VStack(spacing: SpotTokens.settingsHeroGap) {

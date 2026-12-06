@@ -49,7 +49,7 @@ struct SettingsView: PageView {
         switch book.page {
         case _ where book.isSearching: PageTitle.heading.reveal
         case .account: PageTitle.hero.reveal
-        case .accessOf, .spotOf: PageTitle.header.reveal
+        case .accessOf, .spotOf: PageTitle.card.reveal
         case .top: PageTitle.lead.reveal
         }
     }

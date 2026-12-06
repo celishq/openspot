@@ -22,6 +22,7 @@ struct SettingsPlacePicture: View {
         }
         .frame(minWidth: SpotTokens.settingsPlaceMinWidth, idealWidth: SpotTokens.settingsPlaceMinWidth, maxWidth: SpotTokens.settingsPlaceWidth)
         .frame(height: SpotTokens.settingsPlaceHeight)
+        .grayscale(isOn ? 0 : 1)
     }
 
     private var look: AttachmentChip.Look {
