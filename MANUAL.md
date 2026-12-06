@@ -103,17 +103,18 @@ with "Look in the Store" at the end of a search, or with `openspot store open`.
 Settings is one window with every setting of Openspot and of its spots. Search for Settings in the panel and press
 Return to open it, or press `⌘`, in the panel. `⌘,` on a card opens it at that spot.
 
-Its sidebar holds seven sections:
+Its sidebar holds your account, then the pages of Openspot, then a page for each spot:
 
-| Section   | Holds                                                                                   |
-| --------- | --------------------------------------------------------------------------------------- |
-| Access    | What macOS gives Openspot. Each spot that can't run yet is under Needs you, in General, where Settings opens. |
-| Spots     | A page for each spot: its state, its uses, its keys, its settings and where it shows.  |
-| Keys      | Every key of Openspot and of its spots. Two rows with the same key both show it red.    |
-| Look      | The themes. A click on a theme uses it.                                                 |
-| Account   | The account that signs what you share; see [The account](TRUST.md#the-account).        |
-| General   | The keys that open Openspot and a fix, Open at login, and Use openspot in Terminal.     |
-| Developer | Slow motion, which plays every motion ten times slower.                                 |
+| Page            | Holds                                                                                          |
+| --------------- | ---------------------------------------------------------------------------------------------- |
+| Account         | The account that signs what you share; see [The account](TRUST.md#the-account).               |
+| Needs Attention | Each spot that can't run yet, with Allow…. It shows only when something waits.                 |
+| General         | Open at login, Use openspot in Terminal, and Developer, folded: slow motion and handle registries. |
+| Keyboard        | Every shortcut of Openspot and of its spots, on a map. A key that two of them use shows in red. |
+| Appearance      | The themes, on your wallpaper. A click on a theme uses it.                                     |
+| Privacy         | What macOS gives Openspot, and the spots that use each access.                                 |
+| Context Menu    | The order of the actions that ⌘K shows on a link, a text or a file.                            |
+| A spot          | Its live card, its settings, Where It Shows, its shortcuts and the access it uses.             |
 
 - A click on a key waits for the new key. Type it, press Esc to keep the old one, or press `⌫` to remove it. A key is
   a shortcut such as `ctrl+option+k`, a shake, or a tap of one modifier, such as `option`.
@@ -179,16 +180,16 @@ Type `/spots` to list all your spots, the ones off the panel first. `⌘K` Add t
 ## Order the search
 
 A match in a row's title shows above a match in its subtitle or keywords. Among matches of the same kind, the rows of a
-spot higher in Settings › Search show first. Links, Snippets and Shortcuts start at the top, Spots, which finds your
+spot higher in the search order show first. Links, Snippets and Shortcuts start at the top, Spots, which finds your
 spots by their names, among the rest, and Openspot's own Settings at the bottom. A spot that shows only in the search,
-such as System Settings, shows its rows and not itself. Drag a row to move it, or choose Move Up or Move Down in its
-menu. Its switch keeps a spot and its rows out of the search. Items in Search, in the spot's own Settings, keeps only
-its rows out, and search still finds the spot by its name, as Emojis & Symbols starts. `openspot search order <id>...`
-sets the order, and `openspot search off <id>` turns a spot off.
+such as System Settings, shows its rows and not itself. `openspot search order <id>...` sets the order. The Spot in Search
+switch under Where It Shows, in the spot's own Settings, keeps a spot and its rows out of the search, as
+`openspot search off <id>` does. Items in Search keeps only its rows out, and search still finds the spot by its name,
+as Emojis & Symbols starts.
 
 To keep one row out of the search, select it and choose Hide from Search in its `⌘K` menu. The row stays in its own
-spot, and the notification undoes the hide with a click or `⌥⌘O`. Settings › Search lists each hidden row under Hidden, where
-Show in Search puts it back. `openspot search hide <id> <run>` and `openspot search unhide <id> <run>` do the same.
+spot, and the notification undoes the hide with a click or `⌥⌘O`. The spot's own Settings list each hidden row under Hidden
+from Search, where Show in Search puts it back. `openspot search hide <id> <run>` and `openspot search unhide <id> <run>` do the same.
 
 While you type more letters, the rows already shown keep their places, and only the ones that no longer match go.
 
@@ -316,7 +317,7 @@ search-items = true
 
 A theme gives Openspot its colours, glass, sizes, type and motion. Change it to make Openspot look your way.
 
-Open Themes in Openspot, and press Return on a theme to use it, or click one in Settings › Look. To change one, run `openspot theme open`, which opens
+Open Themes in Openspot, and press Return on a theme to use it, or click one in Settings › Appearance. To change one, run `openspot theme open`, which opens
 the file of the theme in use, or a copy of `Openspot` the first time. This file gives Openspot the look of Dracula:
 
 ```toml

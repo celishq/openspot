@@ -5,10 +5,21 @@ struct SettingsPlacePicture: View {
     let place: SpotPlace
     let spot: Spot
     let isOn: Bool
+    let theme: ListedTheme?
+    let wallpaper: CGImage?
 
     var body: some View {
+        Color.clear
+            .frame(minWidth: SpotTokens.settingsPlaceMinWidth, idealWidth: SpotTokens.settingsPlaceMinWidth, maxWidth: .infinity)
+            .aspectRatio(SpotTokens.settingsPlaceAspect, contentMode: .fit)
+            .frame(minHeight: SpotTokens.settingsPlaceHeight, maxHeight: SpotTokens.settingsPlaceMaxHeight)
+            .frame(maxWidth: .infinity)
+            .overlay { picture }
+            .background { SettingsThemeGround(look: theme, wallpaper: wallpaper) }
+    }
+
+    private var picture: some View {
         ZStack {
-            SpotTheme.highlight.opacity(SpotTheme.fill)
             switch place {
             case .search: search
             case .searchItems: items
@@ -20,21 +31,17 @@ struct SettingsPlacePicture: View {
             case .panel: EmptyView()
             }
         }
-        .frame(minWidth: SpotTokens.settingsPlaceMinWidth, idealWidth: SpotTokens.settingsPlaceMinWidth, maxWidth: SpotTokens.settingsPlaceWidth)
-        .frame(height: SpotTokens.settingsPlaceHeight)
     }
 
     private var look: AttachmentChip.Look {
         spot.attachmentLook ?? .symbol(AttachmentChip.loadingSymbol)
     }
 
-    private var shown: Double {
-        isOn ? 1 : MotionTokens.hiddenOpacity
-    }
-
-    private func fieldStrip(@ViewBuilder _ end: () -> some View) -> some View {
-        HStack(spacing: 0) {
+    private func fieldStrip(typed: String = "", @ViewBuilder _ end: () -> some View) -> some View {
+        HStack(spacing: SpotTokens.settingsPlaceSymbol) {
             SpotFieldPrompt.glyph
+            Text(typed)
+                .lineLimit(1)
             Spacer(minLength: 0)
             end()
         }
@@ -46,39 +53,49 @@ struct SettingsPlacePicture: View {
     private var field: some View {
         fieldStrip {
             SpotAttachmentCard(look: look)
-                .opacity(shown)
+                .modifier(SettingsPlaced(isOn: isOn))
         }
         .scaleEffect(SpotTokens.settingsPlaceScale)
     }
 
     private var search: some View {
-        searchResults {
-            SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
-            Text(spot.name)
-                .lineLimit(1)
-            Spacer(minLength: 0)
+        searchResults(typed: String(spot.name.prefix(SpotTokens.settingsPlaceTyped))) {
+            HStack(spacing: SpotTokens.attachmentReach) {
+                SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
+                Text(spot.name)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .frame(height: SpotTokens.settingsPlaceWindowIcon)
         }
     }
 
     private var items: some View {
-        searchResults {
-            menuLine
-            menuLine
-            menuLine
+        searchResults(typed: SpotTokens.settingsPlaceQuery) {
+            ForEach(0..<SpotTokens.settingsPlaceItems, id: \.self) { _ in
+                HStack(spacing: SpotTokens.attachmentReach) {
+                    SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
+                    menuLine
+                    Text(spot.name)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                .frame(height: SpotTokens.settingsPlaceWindowIcon)
+            }
         }
     }
 
-    private func searchResults(@ViewBuilder _ row: () -> some View) -> some View {
+    private func searchResults(typed: String, @ViewBuilder _ rows: () -> some View) -> some View {
         VStack(spacing: SpotTokens.settingsPlaceSymbol) {
-            fieldStrip { EmptyView() }
-            HStack(spacing: SpotTokens.attachmentReach) {
-                row()
+            fieldStrip(typed: typed) { EmptyView() }
+            VStack(spacing: SpotTokens.settingsPlaceSymbol) {
+                rows()
             }
-            .frame(height: SpotTokens.settingsPlaceWindowIcon)
             .padding(SpotTokens.settingsPlaceSymbol)
             .frame(width: SpotTokens.settingsPlaceFieldWidth)
             .background { SpotRoundShape(radius: SpotTokens.settingsPlaceRadius).fill(SpotTheme.attachmentFace) }
-            .opacity(shown)
+            .modifier(SettingsPlaced(isOn: isOn))
         }
         .scaleEffect(SpotTokens.settingsPlaceScale)
     }
@@ -88,7 +105,7 @@ struct SettingsPlacePicture: View {
             HStack(spacing: SpotTokens.settingsPlaceSymbol) {
                 Spacer(minLength: 0)
                 symbol(spot.symbol)
-                    .opacity(shown)
+                    .modifier(SettingsPlaced(isOn: isOn))
                 ForEach(Self.menuBarItems, id: \.self) { symbol($0).foregroundStyle(.secondary) }
             }
             .padding(.horizontal, SpotTokens.settingsPlaceSymbol)
@@ -103,7 +120,7 @@ struct SettingsPlacePicture: View {
             SpotTheme.highlight.opacity(SpotTheme.fill)
                 .frame(height: SpotTokens.settingsPlaceBar)
             SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
-                .opacity(shown)
+                .modifier(SettingsPlaced(isOn: isOn))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(width: SpotTokens.settingsPlaceWindowWidth, height: SpotTokens.settingsPlaceWindowHeight)
@@ -112,6 +129,25 @@ struct SettingsPlacePicture: View {
     }
 
     private var menu: some View {
+        VStack(alignment: .leading, spacing: SpotTokens.settingsPlaceSymbol) {
+            HStack(spacing: SpotTokens.attachmentReach) {
+                Image(systemName: Thing.ContentType.link.symbol)
+                Text(Thing.ContentType.link.example)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, SpotTokens.settingsPlaceSymbol)
+            .frame(height: SpotTokens.settingsPlaceWindowIcon + SpotTokens.settingsPlaceSymbol)
+            .background { Capsule().fill(SpotTheme.attachmentFace) }
+            .overlay(alignment: .bottomTrailing) {
+                Image(systemName: "cursorarrow")
+                    .offset(x: SpotTokens.settingsPlacePointer, y: SpotTokens.settingsPlacePointer)
+            }
+            actionsMenu
+        }
+        .scaleEffect(SpotTokens.settingsPlaceScale)
+    }
+
+    private var actionsMenu: some View {
         VStack(spacing: SpotTokens.settingsPlaceSymbol) {
             menuLine
             menuLine
@@ -121,12 +157,11 @@ struct SettingsPlacePicture: View {
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
-            .opacity(shown)
+            .modifier(SettingsPlaced(isOn: isOn))
         }
         .padding(SpotTokens.settingsPlaceSymbol)
         .frame(width: SpotTokens.settingsPlaceFieldWidth)
         .background { SpotRoundShape(radius: SpotTokens.settingsPlaceRadius).fill(SpotTheme.attachmentFace) }
-        .scaleEffect(SpotTokens.settingsPlaceScale)
     }
 
     private var menuLine: some View {
@@ -138,7 +173,7 @@ struct SettingsPlacePicture: View {
     private var float: some View {
         ZStack(alignment: .bottomTrailing) {
             SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
-                .opacity(shown)
+                .modifier(SettingsPlaced(isOn: isOn))
                 .frame(width: SpotTokens.settingsPlaceFloatWidth, height: SpotTokens.settingsPlaceFloatHeight)
                 .background(SpotTheme.attachmentFace)
                 .clipShape(SpotRoundShape(radius: SpotTokens.settingsPlaceWindowRadius))
@@ -157,5 +192,17 @@ struct SettingsPlacePicture: View {
             .resizable()
             .scaledToFit()
             .frame(width: SpotTokens.settingsPlaceSymbol, height: SpotTokens.settingsPlaceSymbol)
+    }
+}
+
+private struct SettingsPlaced: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .grayscale(isOn ? 0 : 1)
+            .opacity(isOn ? 1 : SpotTheme.settingsPlaceOff)
+            .scaleEffect(isOn ? 1 : SpotTokens.settingsPlaceOffScale)
+            .animation(SpotMotion.move, value: isOn)
     }
 }

@@ -24,7 +24,6 @@ struct StoreView: PageView {
             title: store.title,
             page: shown,
             visit: store.visit,
-            reveal: (listed == nil ? PageTitle.heading : PageTitle.header).reveal,
             query: Binding(get: { store.query }, set: { store.search($0) }),
             back: store.back.isEmpty ? nil : { Task { await store.goBack() } },
             forward: store.forward.isEmpty ? nil : { Task { await store.goForward() } }

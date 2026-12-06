@@ -10,6 +10,11 @@ public final class SettingsBook {
     public private(set) var looks: [ListedTheme] = []
     public private(set) var account: AccountStatus?
     public private(set) var author: Author?
+    private var settledAuthor: String?
+
+    public var isAuthorSettled: Bool {
+        author.map { $0.account == settledAuthor } ?? false
+    }
     public private(set) var index = SettingsIndex()
     public private(set) var trail = PageTrail(SettingsStop(page: .general, mark: .general))
     public private(set) var found = SettingsIndex.Found.none
@@ -19,9 +24,12 @@ public final class SettingsBook {
     }
     public private(set) var target: String?
     public private(set) var recording: String?
-    private var pending: [String: String] = [:]
+    public internal(set) var note: SettingsNote?
+    private var clashCounts: [String: Int] = [:]
+    var pending: [String: String] = [:]
     public private(set) var isOpen = false
     @ObservationIgnored weak var model: SpotsModel?
+    @ObservationIgnored public let undo = UndoManager()
     @ObservationIgnored public internal(set) var searchRows = ItemList()
     @ObservationIgnored var rowsRead: Task<Void, Never>?
     @ObservationIgnored private var landing: SettingsPlace?
@@ -150,10 +158,13 @@ public final class SettingsBook {
                 let read = await Task.detached(priority: .userInitiated) { places.readAuthor(account: id, handle: account.handle) }.value
                 guard !Task.isCancelled else { return }
                 if read != author { author = read }
+                if read.isConfirmed || read.handle == nil, settledAuthor != id { settledAuthor = id }
                 Task { [weak self] in
                     await Task.detached(priority: .utility) { await places.refreshHandle(of: id, handle: account.handle) }.value
                     let checked = await Task.detached(priority: .utility) { places.readAuthor(account: id, handle: account.handle) }.value
-                    if let self, checked != author { author = checked }
+                    guard let self else { return }
+                    if checked != author { author = checked }
+                    if settledAuthor != id { settledAuthor = id }
                 }
             }
             if let place = landing {
@@ -240,6 +251,10 @@ public final class SettingsBook {
         target = row.item
     }
 
+    public func point(at row: SettingRow) {
+        target = row.item
+    }
+
     public func startRecording(_ row: SettingRow) {
         recording = row.item
     }
@@ -256,7 +271,10 @@ public final class SettingsBook {
             Task { await remove(row) }
             return true
         }
-        guard modifiers.contains(where: { ["cmd", "ctrl", "option"].contains($0) }) else { return true }
+        guard modifiers.contains(where: { ["cmd", "ctrl", "option"].contains($0) }) else {
+            note = SettingsNote(words: "Add ⌘, ⌥ or ⌃ to the key")
+            return true
+        }
         recording = nil
         let value = (modifiers + [name]).joined(separator: "+")
         Task { await set(row, to: value) }
@@ -272,6 +290,16 @@ public final class SettingsBook {
     }
 
     public func set(_ row: SettingRow, to value: String) async {
+        remember([row], named: row.title)
+        await write(row, to: value)
+        if row.kind == .key, rows.clashing.contains(row.item) { clashCounts[row.item, default: 0] += 1 }
+    }
+
+    public func clashes(of item: String) -> Int {
+        clashCounts[item] ?? 0
+    }
+
+    func write(_ row: SettingRow, to value: String) async {
         pending[row.item] = value
         await run(SettingCall.setting(row.spot, row.key, to: value.isEmpty ? nil : value), as: "setting set")
     }
@@ -298,11 +326,17 @@ public final class SettingsBook {
     }
 
     public func remove(_ row: SettingRow) async {
+        remember([row], named: row.title)
+        await erase(row)
+    }
+
+    func erase(_ row: SettingRow) async {
         pending[row.item] = ""
         await run(SettingCall.removing(row.spot, row.key), as: "setting remove")
     }
 
     public func use(theme name: String) async {
+        remember(theme: looks.first(where: \.isUsed)?.name)
         await run(ThemeCall.use(name), as: "theme use")
     }
 

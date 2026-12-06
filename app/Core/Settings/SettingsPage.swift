@@ -2,7 +2,7 @@ import Foundation
 
 public enum SettingsPage: Hashable, Sendable {
     public enum Section: String, CaseIterable, Encodable, Identifiable, Sendable {
-        case general, search = "search-order", contextMenu = "context-menu", look, access, developer
+        case attention, general, keyboard, look, access, contextMenu = "context-menu"
 
         public var id: Self {
             self
@@ -10,34 +10,34 @@ public enum SettingsPage: Hashable, Sendable {
 
         public var title: String {
             switch self {
+            case .attention: "Needs Attention"
             case .access: "Privacy"
-            case .look: "Look"
+            case .look: "Appearance"
             case .general: "General"
-            case .search: "Search"
+            case .keyboard: "Keyboard"
             case .contextMenu: "Context Menu"
-            case .developer: "Developer"
             }
         }
 
         public var symbol: String {
             switch self {
+            case .attention: "exclamationmark.triangle.fill"
             case .access: "checkmark.shield"
             case .look: "circle.lefthalf.filled"
             case .general: "gearshape"
-            case .search: "magnifyingglass"
+            case .keyboard: "keyboard"
             case .contextMenu: "contextualmenu.and.cursorarrow"
-            case .developer: "chevron.left.forwardslash.chevron.right"
             }
         }
 
         public var line: String {
             switch self {
-            case .access: "Spots can use features of your Mac, such as the screen or your calendars, only after you allow Openspot to access them. Each spot gets only the access it needs."
-            case .look: "Choose a theme for the panel."
-            case .general: "What needs you, and how Openspot opens and starts up."
-            case .search: "The spots whose rows join the panel's search. Among matches of the same kind, a spot higher in the list shows first."
-            case .contextMenu: "The actions that a thing gets, such as a file or a link, in the order its menu shows them. Return runs the first."
-            case .developer: "Tools for building spots and themes."
+            case .access: "Spots use features of your Mac, such as your calendars or the screen, only after you allow it. Each spot gets only what it needs."
+            case .attention: ""
+            case .look: ""
+            case .general: ""
+            case .keyboard: "Shortcuts for Openspot and your spots. A key that two of them use shows in red."
+            case .contextMenu: "Press ⌘K on a link, a text or a file to see what you can do with it. Return runs the first action."
             }
         }
     }
@@ -47,8 +47,6 @@ public enum SettingsPage: Hashable, Sendable {
     public static let access = top(.access)
     public static let look = top(.look)
     public static let general = top(.general)
-    public static let search = top(.search)
-    public static let developer = top(.developer)
 
     public var place: String {
         switch self {

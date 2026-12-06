@@ -303,6 +303,7 @@ public final class SpotsModel {
     public private(set) var formIsMultiple = false
     public private(set) var formPickWord: String?
     public internal(set) var formSaving: String?
+    public internal(set) var settingsForm: FormSession?
     public private(set) var formHint = HintWords("")
     @ObservationIgnored var pendingAsk: UUID?
     @ObservationIgnored var askedWindows: Set<String> = []

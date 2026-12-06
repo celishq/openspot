@@ -26,6 +26,20 @@ extension Thing {
             }
         }
 
+        public var example: String {
+            switch self {
+            case .image: "Photo.heic"
+            case .video: "Trip.mov"
+            case .audio: "Voice Memo.m4a"
+            case .text: "Meet at noon"
+            case .link: "openspot.sh"
+            case .color: "#8E44AD"
+            case .file: "Invoice.pdf"
+            case .folder: "Projects"
+            case .spot: "Agenda"
+            }
+        }
+
         public var symbol: String {
             switch self {
             case .image: "photo"

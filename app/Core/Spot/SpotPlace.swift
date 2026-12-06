@@ -62,7 +62,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     public var name: String {
         switch self {
         case .panel: "Panel"
-        case .search: "Search"
+        case .search: "Spot in Search"
         case .searchItems: "Items in Search"
         case .attachment: "Search Field"
         case .menu: "Context Menu"
@@ -111,9 +111,9 @@ public enum SpotPlace: String, CaseIterable, Sendable {
 
     public var info: String? {
         switch self {
-        case .searchItems: "Search still finds the spot by its name."
-        case .attachment: "When the panel opens, what this spot reads shows on the right of the search field. Press Tab to hand it to a spot."
-        case .menu: "Its actions show in the menu of a link, a text or a file that they take."
+        case .searchItems: "Search lists what the spot holds, such as each saved link. You still find the spot by its name."
+        case .attachment: "When you open the panel, what this spot reads appears in the search field. Press Tab to pass it to a spot."
+        case .menu: "Press ⌘K on a link, a text or a file, and the spot’s actions show in its menu."
         case .panel, .search, .menuBar, .window, .float: nil
         }
     }

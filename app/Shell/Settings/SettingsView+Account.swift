@@ -5,7 +5,14 @@ extension SettingsView {
     @ViewBuilder
     var accountPage: some View {
         if let account = book.account, account.signedIn {
-            signedIn(account)
+            if book.isAuthorSettled {
+                signedIn(account)
+            } else {
+                bare {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, minHeight: SpotTokens.accountCardHeight)
+                }
+            }
         } else {
             bare {
                 AccountHandleForm(book: book, signIn: { step = .signIn }, how: { step = .how })
@@ -33,10 +40,7 @@ extension SettingsView {
         group("Backup") {
             if let sync = account.sync {
                 setting("Keep in iCloud Keychain", "Your other Macs sign in with it.") {
-                    Toggle("", isOn: Binding(get: { sync }, set: { isOn in act { await $0.sync(isOn) } }))
-                        .toggleStyle(.switch)
-                        .labelsHidden()
-                        .controlSize(.small)
+                    switchToggle("", isOn: Binding(get: { sync }, set: { isOn in act { await $0.sync(isOn) } }))
                 }
             }
             if account.sync == true || account.backedUp == true {
@@ -76,7 +80,7 @@ extension SettingsView {
         } else if account.claimed == false {
             HStack(spacing: SpotTokens.settingsUseGap) {
                 Text("Not claimed yet").foregroundStyle(SpotTheme.settingsLate)
-                Button("Try Now") { Task { await book.claim() } }.buttonStyle(.link).foregroundStyle(SpotTheme.accent)
+                Button("Try Now") { Task { await book.claim() } }.buttonStyle(.link).foregroundStyle(Color.accentColor)
             }
             .help("Openspot claims your handle again each time it starts.")
         } else if let domain = account.handle.flatMap({ AccountHandle($0)?.domain }) {

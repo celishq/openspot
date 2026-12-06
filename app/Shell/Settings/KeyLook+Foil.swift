@@ -2,18 +2,6 @@ import OpenspotCore
 import SwiftUI
 
 extension KeyLook {
-    @MainActor var engrave: Color {
-        isDark ? SpotTheme.engraveDark : SpotTheme.engraveLight
-    }
-
-    @MainActor var inverse: Color {
-        isDark ? SpotTheme.engraveLight : SpotTheme.engraveDark
-    }
-
-    @MainActor var catchLight: Color {
-        isDark ? SpotTheme.catchLightDark : SpotTheme.catchLightLight
-    }
-
     func shader(size: CGSize, tilt: CGPoint) -> Shader {
         ShaderLibrary.default.foil(
             .float2(size), .float2(tilt), .float3(seed.x, seed.y, seed.z),

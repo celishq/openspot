@@ -29,11 +29,11 @@ enum AppSetting: String, CaseIterable {
 
     var detail: String? {
         switch self {
-        case .slow: "Every motion ten times slower"
-        case .restore: "How long a reopen after a click outside brings back where you were"
-        case .undo: "How long an action that deletes waits for Undo before it runs"
+        case .slow: "Plays every animation ten times slower"
+        case .restore: "How long Openspot remembers where you were after you click away"
+        case .undo: "How long you have to undo a deletion"
         case .link: "The command line tool"
-        case .registries: "The domains that confirm a handle, such as openspot.sh, first one first"
+        case .registries: "Domains that confirm a handle, in order, such as openspot.sh"
         default: nil
         }
     }
@@ -61,11 +61,17 @@ enum AppSetting: String, CaseIterable {
         }
     }
 
+    static let developerGroup = "Developer"
+
+    var group: String? {
+        self == .slow || self == .registries ? Self.developerGroup : nil
+    }
+
     var section: SettingsPage.Section {
         switch self {
-        case .slow, .registries: .developer
+        case .panelKey, .fixKey: .keyboard
         case .theme: .look
-        case .panelKey, .fixKey, .restore, .undo, .login, .link: .general
+        case .restore, .undo, .login, .link, .slow, .registries: .general
         }
     }
 

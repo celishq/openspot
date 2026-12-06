@@ -47,6 +47,44 @@ final class PanelAskTests: PanelCase {
         XCTAssertEqual(host.focusTakes, takes + 1)
     }
 
+    func testChooseOnASettingOpensItsSpotsFormInSettingsAndSendsItThereWithThePanelClosed() async throws {
+        try script("editor", toml: "title = 'Editor'\n[settings]\neditor = { type = 'text' }", """
+        if [ "$1" = openspot.setting.change ]; then printf 'form=editor\\ntitle=Editor\\n\\nfield=editor\\ntitle=Editor\\n'
+        elif [ "$1" != show ]; then { echo "$1"; cat; } > '\(called.path)'; fi
+        """)
+        await model.reload()
+
+        model.chooseSetting("editor", of: "editor")
+
+        try await wait("the form in Settings") { self.model.settingsForm != nil }
+        XCTAssertNil(model.form)
+        XCTAssertEqual(host.shows, 0)
+        model.setSettingsFormValue("vim", for: "editor")
+        model.submitSettingsForm()
+        try await wait("the sent form") { (try? String(contentsOf: self.called, encoding: .utf8))?.contains("input.editor=vim") == true }
+        try await wait("the closed form") { self.model.settingsForm == nil }
+        XCTAssertEqual(host.shows, 0)
+    }
+
+    func testATickInAPickerFormInSettingsSendsTheTickedOptionAloneAndKeepsTheNextForm() async throws {
+        try script("agenda", toml: "title = 'Agenda'\n[settings]\ncalendars = { type = 'text' }", """
+        if [ "$1" = show ]; then exit 0; fi
+        [ "$1" = openspot.setting.change ] || { echo "$1"; cat; } >> '\(called.path)'
+        printf 'form=calendars\\ntitle=Calendars\\n\\nfield=calendars\\ntype=[choice]\\ntitle=Calendars\\nvalue=work\\n\\noption=work\\nparent=calendars\\ntitle=Work\\n\\noption=home\\nparent=calendars\\ntitle=Home\\n'
+        """)
+        await model.reload()
+        model.chooseSetting("calendars", of: "agenda")
+        try await wait("the form in Settings") { self.model.settingsForm != nil }
+        let first = try XCTUnwrap(model.settingsForm?.id)
+
+        model.tapSettingsForm("home")
+
+        try await wait("the sent tick") { (try? String(contentsOf: self.called, encoding: .utf8))?.contains("input.calendars=home") == true }
+        XCTAssertFalse(try String(contentsOf: called, encoding: .utf8).contains("input.calendars=work"))
+        XCTAssertEqual(model.settingsForm?.id, first)
+        XCTAssertEqual(host.shows, 0)
+    }
+
     func testASettingThatItsSpotChangesLeavesThePanelOpen() async throws {
         try script("editor", toml: "title = 'Editor'\n[settings]\neditor = { type = 'text' }", "touch '\(called.path)'")
         await model.reload()

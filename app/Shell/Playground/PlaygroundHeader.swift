@@ -10,7 +10,7 @@ struct PlaygroundHeader: View {
             PlaygroundTile(kind: page.place.kind, side: SpotTokens.settingsCompactTile)
             VStack(alignment: .leading, spacing: SpotTokens.settingsTitleGap) {
                 Text(page.title)
-                    .font(SpotType.settingsHeader)
+                    .font(SpotType.settingsGroup)
                     .lineLimit(1)
                 if !page.detail.isEmpty {
                     Text(page.detail)

@@ -249,7 +249,7 @@ extension SpotTokens {
     public static let dragFan: CGFloat = 6
     public static let menuDragStart: CGFloat = 6
 
-    public static let settingsWindowSize = CGSize(width: 880, height: 620)
+    public static let settingsWindowSize = CGSize(width: 860, height: 620)
     public static let playgroundWindowSize = CGSize(width: 1120, height: 760)
     public static let playgroundEditorMin: CGFloat = 320
     public static let playgroundStageMin: CGFloat = 380
@@ -258,33 +258,30 @@ extension SpotTokens {
     public static let playgroundGutterGap: CGFloat = 8
     public static let playgroundEditorInset = CGSize(width: 8, height: 12)
     public static let settingsWindowMinSize = CGSize(width: settingsSidebarMax + settingsPageMinWidth, height: 460)
-    public static let settingsSidebarMin: CGFloat = 200
-    public static let settingsSidebarIdeal: CGFloat = 240
-    public static let settingsSidebarMax: CGFloat = 320
+    public static let settingsSidebarMin: CGFloat = 180
+    public static let settingsSidebarIdeal: CGFloat = 220
+    public static let settingsSidebarMax: CGFloat = 240
     public static let settingsPageMinWidth: CGFloat = 440
     public static let settingsPagePadding: CGFloat = 24
-    public static var settingsTitleReveal: CGFloat { settingsPagePadding + settingsCompactPadding + settingsCompactTile }
-    public static var settingsBannerReveal: CGFloat { settingsPagePadding + settingsBannerPadding + settingsBannerTile + 2 * settingsBannerGap + settingsTitleLine }
-    public static let settingsBannerTile: CGFloat = 56
-    public static let settingsBannerGap: CGFloat = 6
-    public static let settingsBannerPadding: CGFloat = 18
     public static let settingsCompactTile: CGFloat = 32
     public static let settingsCompactGap: CGFloat = 12
     public static let settingsCompactPadding: CGFloat = 4
-    public static var settingsHeadingReveal: CGFloat { settingsPagePadding + settingsTitleLine }
-    public static let settingsTitleLine: CGFloat = 32
     public static let settingsHeadingGap: CGFloat = 20
     public static let settingsAccountTile: CGFloat = 28
     public static let settingsAccountPadding: CGFloat = 8
     public static let settingsAccountInset: CGFloat = 10
     public static let settingsFormWidth: CGFloat = 640
-    public static let pageMargin: CGFloat = 24
+    public static let pageMargin: CGFloat = 20
+    public static let pageFormInset: CGFloat = 20
+    public static let pageToolbarTitleGap: CGFloat = 12
     public static let settingsBarFade: CGFloat = 14
     public static let settingsSectionTile: CGFloat = 20
     public static let settingsRowTile: CGFloat = 22
-    public static let settingsPlaceWidth: CGFloat = 136
-    public static let settingsPlaceMinWidth: CGFloat = 124
+    public static let settingsFoundTile: CGFloat = 24
+    public static let settingsPlaceMinWidth: CGFloat = 132
     public static let settingsPlaceHeight: CGFloat = 72
+    public static let settingsPlaceMaxHeight: CGFloat = 120
+    public static let settingsPlaceAspect: CGFloat = 1.8
     public static let settingsPlaceRadius: CGFloat = 10
     public static let settingsPlaceScale: CGFloat = 0.55
     public static let settingsPlaceFieldWidth: CGFloat = 220
@@ -297,6 +294,9 @@ extension SpotTokens {
     public static let settingsPlaceFloatWidth: CGFloat = 46
     public static let settingsPlaceFloatHeight: CGFloat = 34
     public static let settingsPlacePointer: CGFloat = 12
+    public static let settingsPlaceTyped = 3
+    public static let settingsPlaceItems = 2
+    public static let settingsPlaceQuery = "inv"
     public static let settingsInfoWidth: CGFloat = 240
     public static let settingsInfoPadding: CGFloat = 12
     public static let settingsChipTile: CGFloat = 18
@@ -304,8 +304,22 @@ extension SpotTokens {
     public static let settingsChipInset: CGFloat = 3
     public static let settingsChipPadding: CGFloat = 10
     public static let settingsHeroGap: CGFloat = 8
-    public static let settingsFoundTile: CGFloat = 24
-    public static let settingsSpotIcon: CGFloat = 44
+    public static let settingsEmptyPadding: CGFloat = 24
+    public static let settingsDisclosure: CGFloat = 12
+    public static let settingsStageHeight: CGFloat = 200
+    public static let settingsStageCard: CGFloat = 150
+    public static let settingsPlaceOffScale: CGFloat = 0.8
+    public static let settingsFormHeight: CGFloat = 360
+    public static let settingsKeySide: CGFloat = 30
+    public static let settingsNotePadding: CGFloat = 12
+    public static let settingsKeyGap: CGFloat = 5
+    public static let settingsKeyRadius: CGFloat = 6
+    public static let settingsKeyIcon: CGFloat = 14
+    public static var settingsKeyIconShift: CGFloat { settingsKeyIcon / 3 }
+    public static let settingsKeyStagger: CGFloat = 12
+    public static let settingsSpaceWidth: CGFloat = 180
+    public static var settingsShiftWidth: CGFloat { settingsKeySide + settingsKeyStagger * 3 - settingsKeyGap }
+    public static let settingsModifierWidth: CGFloat = 44
     public static let settingsTileCorner: CGFloat = 0.225
     public static let settingsBadge: CGFloat = 18
     public static let settingsRowGap: CGFloat = 10
@@ -321,19 +335,22 @@ extension SpotTokens {
     public static let settingsRecordRing: CGFloat = 1
     public static let settingsRecordClear: CGFloat = 5
     public static let settingsRecordCorner: CGFloat = 5
-    public static let settingsKeyName: CGFloat = 150
     public static let settingsFieldWidth: CGFloat = 220
     public static let settingsTableHeight: CGFloat = 120
     public static let settingsTableButton: CGFloat = 22
     public static let settingsUseGap: CGFloat = 6
-    public static let settingsLookHeight: CGFloat = 150
-    public static let settingsLookSpots = 6
-    public static let settingsLookHalo: CGFloat = 3
-    public static let settingsLookFade: CGFloat = 0.75
+    public static let settingsLookStage: CGFloat = 240
+    public static let settingsLookWallShare: CGFloat = 1.0 / 3
+    public static let settingsStageBlur: CGFloat = 18
+    public static let settingsLookChip: CGFloat = 32
+    public static let settingsLookChipPadding: CGFloat = 12
+    public static let settingsLookSwatch: CGFloat = 16
+    public static var settingsLookSwatchRim: CGFloat { settingsLookSwatch / 4 }
     public static let settingsLookPictureScale: CGFloat = 2
-    public static let settingsLookFill: CGFloat = 0.92
+    public static let settingsLookFill: CGFloat = 0.78
     public static let settingsLookWords: CGFloat = 6
-    public static let settingsLookRing: CGFloat = 3
+    public static let settingsLookRing: CGFloat = 2
+    public static let settingsLookColumns = 4
     public static let settingsLookDash: [CGFloat] = [5, 4]
     public static let settingsWishLines = 3
     public static let settingsSheetWidth: CGFloat = 460
@@ -355,7 +372,6 @@ extension SpotTokens {
 
     public static let emblemSide: CGFloat = 26
     public static let publisherPillGap: CGFloat = 5
-    public static var settingsCardReveal: CGFloat { settingsPagePadding + accountChopSide + settingsHeroGap }
 
     public static let storeMarkerWidth: CGFloat = 18
 
@@ -376,9 +392,14 @@ extension SpotTokens {
     public static let storeTileLineGap: CGFloat = 4
     public static let pageTileGap: CGFloat = 12
     public static let pageTileColumns = 2
-    public static let settingsTypeList: CGFloat = 150
-    public static let settingsTypeRow: CGFloat = 26
-    public static let settingsTypeRowRadius: CGFloat = 6
+    public static let settingsTypeSegments = 5
+    public static let settingsLookActive = 3
+    public static let settingsMenuFooterLines = 2
+    public static let settingsExplainerIcon: CGFloat = 52
+    public static let settingsFactSymbol: CGFloat = 28
+    public static let settingsMenuItem: CGFloat = 28
+    public static let settingsMenuItemPadding: CGFloat = 12
+    public static let settingsMenuStagePadding: CGFloat = 24
     public static let storePreviewWidth: CGFloat = 240
     public static let storePreviewHeight: CGFloat = 84
     public static let storeModalSize = CGSize(width: settingsFormWidth + 2 * pageMargin, height: 560)
@@ -412,6 +433,7 @@ extension SpotTokens {
     public static let accountCardCorner: CGFloat = 16
     public static let accountCardRing: CGFloat = 1.5
     public static let accountCardWidth: CGFloat = 320
+    public static let accountCardHeight: CGFloat = 200
     public static let accountCheckPause: Duration = .milliseconds(300)
     public static let chopMarkShadow: CGFloat = 5
     public static let chopMarkShadowDrop: CGFloat = 2

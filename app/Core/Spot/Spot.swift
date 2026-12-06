@@ -187,7 +187,7 @@ public struct Spot: Equatable, Sendable {
     private var settingKeys: [SpotRows.Key] {
         let icon = picture
         let commands = self.commands.map { SpotRows.Key(act: .command($0.id), title: $0.title ?? "", icon: $0.icon ?? icon) }
-        let float = offers(.float) ? [SpotRows.Key(act: .float, title: SpotPlace.float.title, icon: icon)] : []
+        let float = offers(.float) ? [SpotRows.Key(act: .float, title: SpotPlace.float.title, icon: SpotPlace.float.icon)] : []
         return [SpotRows.Key(act: .open, title: "Open", icon: icon)] + commands + float
     }
 
@@ -200,7 +200,8 @@ public struct Spot: Equatable, Sendable {
             tiles: SpotPlace.tiles.filter { $0.control == .toggle && offers($0) },
             keys: settingKeys,
             defaults: defaults,
-            name: self.name
+            name: self.name,
+            chosen: Set(self.actions.map(\.id))
         )
         if !self.hasSheet, !self.commands.isEmpty {
             spot.opensToKeys = true

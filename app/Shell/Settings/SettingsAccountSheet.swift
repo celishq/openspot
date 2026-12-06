@@ -23,7 +23,7 @@ struct SettingsAccountSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: SpotTokens.settingsSheetGap) {
             switch shown {
-            case .how: SettingsExplainer(title: "How your account works", line: "Openspot signs each spot you publish. There is no email, password or server.", facts: AccountStatus.about) { step = nil }
+            case .how: SettingsExplainer(symbol: "person.badge.key", color: SpotTheme.settings(.general), title: "How Your Account Works", line: "Openspot signs each spot you publish. There is no email, password or server.", facts: AccountStatus.about) { step = nil }
             case .handle: AccountRenameStep(book: book, step: $step)
             case .signIn: AccountSignInStep(book: book, step: $step)
             case .words: AccountWordsStep(book: book, step: $step)
@@ -33,8 +33,7 @@ struct SettingsAccountSheet: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
-        .padding(SpotTokens.settingsSheetPadding)
-        .frame(width: SpotTokens.settingsSheetWidth, alignment: .leading)
+        .settingsSheet()
         .onChange(of: step) { if let step { shown = step } }
     }
 }

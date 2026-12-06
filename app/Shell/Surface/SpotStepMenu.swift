@@ -47,7 +47,7 @@ struct SpotStepMenu: NSViewRepresentable {
         Press(menu: self)
     }
 
-    final class Press: NSObject {
+    @MainActor final class Press: NSObject {
         var menu: SpotStepMenu
 
         init(menu: SpotStepMenu) {
@@ -58,8 +58,14 @@ struct SpotStepMenu: NSViewRepresentable {
             switch control.selectedSegment {
             case 0: menu.step(-1)
             case 2: menu.step(1)
-            default: break
+            default: pop(control)
             }
+        }
+
+        private func pop(_ control: NSSegmentedControl) {
+            guard let items = control.menu(forSegment: 1), let window = control.window else { return }
+            let point = control.convert(window.mouseLocationOutsideOfEventStream, from: nil)
+            items.popUp(positioning: items.items.first { $0.state == .on }, at: NSPoint(x: point.x, y: control.bounds.midY), in: control)
         }
 
         @objc func pick(_ item: NSMenuItem) {

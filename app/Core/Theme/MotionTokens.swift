@@ -25,6 +25,7 @@ public enum MotionTokens {
     public static var pressBounce: Double { SpotTokens.layout.motion.pressBounce }
     public static var shake: Double { 0.25 * slow }
     public static let shakeReach = 6.0
+    public static let noteHold: TimeInterval = 2
     public static let refusalWindow: TimeInterval = 0.5
     public static let videoStill: TimeInterval = 0.7
     public static let keycapArrivalScale = 0.85

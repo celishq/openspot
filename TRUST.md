@@ -214,7 +214,7 @@ Its id is the id of its first event, so the same words always give the same acco
   spots you added and `openspot.sh`, not only the one a file carries. So a release that your old key signs after the
   replacement is refused, even in a file whose chain stops before the replacement.
 - A handle names its registry, such as `alice@openspot.sh`, and a handle you type without one takes the first registry
-  of Settings › Developer › Handle registries, `openspot.sh` by default. Openspot asks a registry about a handle only when
+  of Settings › General › Handle registries, `openspot.sh` by default. Openspot asks a registry about a handle only when
   the registry is in that list, with a NIP-05 request: `https://openspot.sh/.well-known/nostr.json?name=alice`. It
   confirms the handle when the answer names the current key of the signer's account and carries that account's events.
   A confirmed signer reads `@alice`, with `✓ openspot.sh` under it on the stamp, and any other reads `@alice·k3j9ab`,

@@ -31,7 +31,7 @@ struct AccountHandleForm: View {
                     Button(action: how) { Image(systemName: "info.circle") }
                         .buttonStyle(.borderless)
                         .foregroundStyle(.secondary)
-                        .help("How your account works")
+                        .help("How Your Account Works")
                 }
                 Text("It's how people see you on the spots you share.")
                     .foregroundStyle(.secondary)
@@ -63,7 +63,7 @@ struct AccountHandleForm: View {
                 .disabled(!draft.canCreate)
                 Button("Sign in with your recovery words", action: signIn)
                     .buttonStyle(.link)
-                    .foregroundStyle(SpotTheme.accent)
+                    .foregroundStyle(Color.accentColor)
                     .font(SpotType.settingsLine)
             }
         }
