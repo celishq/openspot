@@ -16,6 +16,7 @@ public struct ItemList: Equatable, Sendable {
     public private(set) var selected = 0
     public private(set) var perLine = 1
     private var hasHotkeys = false
+    public private(set) var opensPeek = false
     private var numbers: [String: Int] = [:]
     public static let hotkeyCount = 9
     public private(set) var isWaiting = false
@@ -87,7 +88,7 @@ public struct ItemList: Equatable, Sendable {
     }
 
     private var firstSelectable: Int {
-        shown.firstIndex(where: \.isSelectable) ?? 0
+        (query.isEmpty ? shown.firstIndex { $0.isSelectable && $0.startsSelected } : nil) ?? shown.firstIndex(where: \.isSelectable) ?? 0
     }
 
     private func selectable(from start: Int, by step: Int, until end: Int? = nil) -> Int? {
@@ -345,6 +346,7 @@ public struct ItemList: Equatable, Sendable {
         take(search: shape.search)
         take(perLine: shape.perLine)
         take(hotkeys: shape.hotkeys)
+        if opensPeek != shape.opensPeek { opensPeek = shape.opensPeek }
     }
 
     public mutating func take(hotkeys: Bool) {

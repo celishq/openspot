@@ -80,6 +80,7 @@ A `box` lays out its children in the order you print them.
 | `role`       | `list` for the list of the frame, or `peek` for the peek of its `parent`.         |
 | `recents`    | On a list, `false` keeps your order, in place of the last pressed first.          |
 | `hotkeys`    | On a list, `true` keeps your order and presses the first nine selectable blocks with ⌘1 to ⌘9, shown while ⌘ is held. An item that hides `press` takes no number. |
+| `peek`       | On a list, `true` opens the [peek](../show/peek.md) of the selected item when the sheet opens. `⌘P` still closes it. |
 | `selectable` | `true` lets people [select](#selected-blocks) the box.                            |
 
 The arrow keys move among a list's selectable children, but a list makes no child selectable. A frame holds one list at
@@ -141,6 +142,7 @@ An `item` is one entry of a list. A press runs `press`, or its `action`.
 | `wait`          | What it says while its press waits, such as Reading the page.             |
 | `close`         | `false` keeps the panel open after a press.                               |
 | `selectable`    | `false` keeps it from being [selected](#selected-blocks).                 |
+| `selected`      | `true` selects it when the list opens with no words typed, in place of the first item. |
 | `data.<key>`    | Your own key, such as `data.path=`, which a press sends back as `input.openspot.item.data.path=`. |
 
 On an item, a button or a field, `action=` says what a press runs:

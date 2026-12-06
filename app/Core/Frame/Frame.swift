@@ -31,6 +31,7 @@ public struct Frame: Equatable, Sendable {
     private var partIDs: [String] = []
     public private(set) var columns = 1
     public private(set) var hotkeys = false
+    public private(set) var opensPeek = false
     public private(set) var recents = true
     public private(set) var ends: [String] = []
     public private(set) var start: String?
@@ -106,6 +107,7 @@ public struct Frame: Equatable, Sendable {
         let list = blocks.first(where: BlockKind.items.holds)
         let repeated = list?.fields.first?.value
         hotkeys = list?.flag(BlockKind.hotkeysKey) == true
+        opensPeek = list?.flag(BlockKind.opensPeekKey) == true
         recents = list?.flag(BlockKind.recentsKey) != false
         if let repeated, let style = tree.node(repeated)?.style.resolved(for: [.sheet]), style.arrangement == .grid {
             columns = style.columns ?? 1
