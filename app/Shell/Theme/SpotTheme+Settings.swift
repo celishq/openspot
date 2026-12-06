@@ -23,7 +23,7 @@ extension SpotTheme {
     static let settingsSelection = Color(nsColor: .controlAccentColor)
     static let settingsLookWall = 0.35
     static let settingsPlaceOff = 0.6
-    static let settingsLookCards = [("plus.forwardslash.minus", "Calculator"), ("face.smiling", "Emoji"), ("cloud.sun.fill", "Weather"), ("moon.fill", "Focus"), ("cup.and.saucer.fill", "Caffeinate"), ("calendar", "Agenda"), ("party.popper", "Confetti"), ("doc.on.clipboard", "Clipboard"), ("music.note", "Music"), ("timer", "Timer")]
+    static let settingsLookCards = [("clock.arrow.circlepath", "Timeline"), ("gearshape", "Settings"), ("cloud.sun.fill", "Weather"), ("moon.fill", "Focus"), ("cup.and.saucer.fill", "Caffeinate"), ("calendar", "Agenda"), ("party.popper", "Confetti"), ("music.note", "Music"), ("face.smiling", "Emoji"), ("doc.on.clipboard", "Clipboard")]
 
     static let settingsSpotColours: [Color] = [.blue, .indigo, .purple, .pink, .red, .orange, .yellow, .green, .mint, .teal, .cyan, .brown, .gray]
 
