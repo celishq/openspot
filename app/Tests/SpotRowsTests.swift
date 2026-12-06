@@ -60,6 +60,15 @@ final class SpotRowsTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(try scan().scripts.first { $0.id == "sum" }).hasSheet)
     }
 
+    func testTheOpenKeyOfASpotShowsItsIconAndTheFloatKeyTheSymbolOfAFloat() throws {
+        try "#!/bin/sh\n".writeScript(to: folder.spotFile("move"), toml: "title = 'Move'\nicon = 'arrow.left'")
+
+        let rows = try rows(of: "move")
+
+        XCTAssertEqual(rows.first { $0.key == "open" }?.icon, "arrow.left")
+        XCTAssertEqual(rows.first { $0.key == "float" }?.icon, "rectangle.on.rectangle")
+    }
+
     func testAValueWithANewLineStaysInItsRow() throws {
         try "#!/bin/sh\n".writeScript(to: folder.spotFile("move"), toml: "title = 'Move'\n\n[settings]\nplace = { type = 'text', title = 'Place' }")
         try file.set(setting: "place", of: "move", to: "far\n\ntext=other\nvalue=Other")
@@ -117,7 +126,7 @@ final class SpotRowsTests: XCTestCase {
         XCTAssertEqual(rows.map(\.key), ["folder", "editor", "theme", "open", "key.left", "key.right", "float", "menubar", "window"])
         XCTAssertEqual(rows.map(\.title), ["Folder", "Default app", "Theme", "Open", "Left side", "Right side", "Float at the pointer", "Show in the menu bar", "Open in a window"])
         XCTAssertEqual(rows.map(\.value), ["~/Code", nil, "dark", nil, nil, nil, nil, "false", "false"])
-        XCTAssertEqual(rows.map(\.icon), ["slider.horizontal.3", "app.badge", "slider.horizontal.3", "tray.full", "tray.full", "tray.full", "tray.full", "menubar.rectangle", "macwindow"])
+        XCTAssertEqual(rows.map(\.icon), ["slider.horizontal.3", "app.badge", "slider.horizontal.3", "tray.full", "tray.full", "tray.full", "rectangle.on.rectangle", "menubar.rectangle", "macwindow"])
     }
 
     func testASourceOfAttachmentsHasAShowAsAttachmentRowThatReadsItsKey() throws {

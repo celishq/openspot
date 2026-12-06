@@ -72,8 +72,13 @@ extension SettingsView {
         .id(row.item)
     }
 
+    @ViewBuilder
     func rowTile(_ row: SettingRow) -> some View {
-        SettingsTile(symbol: row.icon, color: row.section.map(SpotTheme.settings) ?? SpotTheme.settingsSpot(row.spot), side: SpotTokens.settingsRowTile)
+        if let spot = book.spots.standing(row.spot)?.spot, row.icon == spot.picture {
+            SettingsSpotIcon(spot: spot, side: SpotTokens.settingsRowTile)
+        } else {
+            SettingsTile(symbol: row.icon, color: row.section.map(SpotTheme.settings) ?? SpotTheme.settingsSpot(row.spot), side: SpotTokens.settingsRowTile)
+        }
     }
 
     private func valueLine(_ row: SettingRow) -> some View {
