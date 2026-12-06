@@ -111,7 +111,7 @@ inputs.spot = { type = "text", required = true, description = "The spot whose ic
 main = "new.sh"
 title = "New spot"
 icon = "plus"
-detail = "Make your own"
+detail = "Make your own spot"
 uses = { clipboard = "Copies the prompt.", spots = "Makes and changes your spots.", agent = "Runs the agent you pick." }
 edits = "spots"
 
@@ -167,7 +167,7 @@ close = false
 main = "spots.sh"
 title = "Spots"
 icon = "puzzlepiece.extension"
-detail = "Arrange all"
+detail = "Your spots"
 keywords = ["arrange", "edit spots"]
 
 [scripts.spots.actions.edit]
@@ -181,7 +181,7 @@ command = ["spots"]
 main = "store.sh"
 title = "Store"
 icon = "bag"
-detail = "Add spots"
+detail = "Discover more"
 keywords = ["store", "get spots"]
 uses = { spots = "Adds the spots you pick." }
 

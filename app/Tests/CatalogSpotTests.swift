@@ -20,7 +20,7 @@ final class CatalogSpotTests: BuiltInCase {
         let defaults = Config(text: try String(contentsOf: repoSpots.deletingLastPathComponent().appendingPathComponent("app/defaults.toml"), encoding: .utf8))
 
         XCTAssertEqual(spot.name, "Spots")
-        XCTAssertEqual(spot.subtitle, "Arrange all")
+        XCTAssertEqual(spot.subtitle, "Your spots")
         XCTAssertFalse(spot.triggers.shows)
         XCTAssertEqual(defaults.arrangement.size(of: spot.id), .wide)
         XCTAssertEqual(defaults.arrangement.isOnPanel(of: spot.id), true)
