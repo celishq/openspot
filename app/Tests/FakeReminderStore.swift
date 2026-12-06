@@ -20,7 +20,6 @@ final class FakeReminderStore: ReminderStore {
     }
 
     private let allReminders: [Reminder]
-    private let allLists: [CalendarList]
     private let list: CalendarList?
     private var state: CalendarAccess
     private let answer: CalendarAccess
@@ -29,10 +28,14 @@ final class FakeReminderStore: ReminderStore {
     private(set) var marks: [Mark] = []
     private(set) var added: [Reminder] = []
     private(set) var moves: [Move] = []
+    private(set) var alerts: [Bool] = []
+    private(set) var madeLists: [String] = []
+    private(set) var removed: [String] = []
+    private var shownLists: [CalendarList]
 
     init(reminders: [Reminder] = [], lists: [CalendarList] = [], defaultList: CalendarList? = nil, access: CalendarAccess = .allowed, answer: CalendarAccess = .allowed) {
         allReminders = reminders
-        allLists = lists
+        shownLists = lists
         list = defaultList
         state = access
         self.answer = answer
@@ -73,15 +76,33 @@ final class FakeReminderStore: ReminderStore {
     }
 
     func lists() -> [CalendarList] {
-        allLists
+        shownLists
     }
 
     func defaultList() -> CalendarList? {
         list
     }
 
-    func add(_ reminder: Reminder) throws -> Reminder {
+    func add(_ reminder: Reminder, isAlerted: Bool) throws -> Reminder {
         added.append(reminder)
-        return Reminder(id: "saved-\(added.count)", title: reminder.title, due: reminder.due, isAllDay: reminder.isAllDay, list: list!, doneAt: nil)
+        alerts.append(isAlerted)
+        return Reminder(id: "saved-\(added.count)", title: reminder.title, due: reminder.due, isAllDay: reminder.isAllDay, list: reminder.list, doneAt: nil, url: reminder.url, notes: reminder.notes)
+    }
+
+    func addList(titled title: String) throws -> CalendarList {
+        madeLists.append(title)
+        let made = CalendarList(id: "made-\(madeLists.count)", title: title, account: "iCloud", color: nil)
+        shownLists.append(made)
+        return made
+    }
+
+    func reminders(in list: String) async -> [Reminder] {
+        allReminders.filter { $0.list.id == list }
+    }
+
+    func remove(reminder id: String) throws -> Bool {
+        guard allReminders.contains(where: { $0.id == id }) else { return false }
+        removed.append(id)
+        return true
     }
 }

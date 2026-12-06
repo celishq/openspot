@@ -17,8 +17,16 @@ final class RemindersCalls: @unchecked Sendable {
         CommandAnswer.work { try await self.reminders(isInShow).lists() }
     }
 
-    func add(_ words: String, isDry: Bool, isInShow: Bool) -> CommandAPI.Work {
-        CommandAnswer.work { try await self.reminders(isInShow).add(words, isDry: isDry) }
+    func add(_ words: String, isDry: Bool, fields: ReminderFields, isInShow: Bool) -> CommandAPI.Work {
+        CommandAnswer.work { try await self.reminders(isInShow).add(words, isDry: isDry, fields: fields) }
+    }
+
+    func open(in list: String, isInShow: Bool) -> CommandAPI.Work {
+        CommandAnswer.work { try await self.reminders(isInShow).open(in: list) }
+    }
+
+    func remove(_ id: String, isInShow: Bool) -> CommandAPI.Work {
+        CommandAnswer.work { try await self.reminders(isInShow).remove(id) }
     }
 
     func done(_ id: String, _ isDone: Bool, isInShow: Bool) -> CommandAPI.Work {
