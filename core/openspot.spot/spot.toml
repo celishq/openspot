@@ -324,6 +324,7 @@ uses = { timeline = "Shows the Timeline.", context = "Reads the timelines of oth
 "openspot.sheet.open" = true
 "openspot.sheet.text" = true
 "openspot.sheet.more" = true
+search = true
 command = ["timeline"]
 
 [scripts.timeline.actions.sessions]
@@ -346,16 +347,6 @@ in-search = { type = "bool", title = "Show in search", icon = "magnifyingglass",
 morning = { type = "choice", title = "Start the morning at", description = "Today's copies fold into Morning from this hour.", icon = "sunrise", options = ["4:00", "5:00", "6:00", "7:00", "8:00", "9:00"], default = "5:00" }
 afternoon = { type = "choice", title = "Start the afternoon at", description = "Today's copies fold into Afternoon from this hour.", icon = "sun.max", options = ["11:00", "12:00", "13:00", "14:00"], default = "12:00" }
 evening = { type = "choice", title = "Start the evening at", description = "Today's copies fold into Evening from this hour.", icon = "sunset", options = ["16:00", "17:00", "18:00", "19:00", "20:00"], default = "17:00" }
-
-[scripts.timeline-search]
-main = "timeline-search.js"
-title = "Timeline in search"
-icon = "clock.arrow.circlepath"
-detail = "Search what you copied"
-uses = { spots = "Runs the spot of an entry.", timeline = "Searches the Timeline.", context = "Reads the timelines of other spots.", clipboard = "Copies an entry." }
-
-[scripts.timeline-search.on]
-search = true
 
 [scripts.forget.actions.forget]
 
