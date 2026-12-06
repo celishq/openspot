@@ -28,7 +28,7 @@ public final class Toasts {
         self.clock = clock
     }
 
-    public func add(_ note: ToastNote, spot: String = "", mark: ToastMark? = nil, press: (@MainActor @Sendable () -> Void)? = nil, fixKey key: Shortcut? = nil, settle: (@MainActor () -> Void)? = nil) {
+    public func add(_ note: ToastNote, spot: String = "", mark: ToastMark? = nil, press: (@MainActor @Sendable () -> Void)? = nil, fixKey key: Shortcut? = nil, lasts: TimeInterval = Toasts.duration, settle: (@MainActor () -> Void)? = nil) {
         let id = ToastID(spot: spot, name: note.id.map(ToastID.Name.given) ?? .made(nextMade()))
         let existing = queue.first { $0.id == id }
         let isFront = existing == nil || front?.id == id
@@ -41,6 +41,7 @@ public final class Toasts {
         toast.press = press
         toast.fixKey = key
         toast.settle = settle
+        toast.lasts = lasts
         toast.size = window?.measure(toast) ?? .zero
         var settled: [@MainActor () -> Void] = []
         if existing == nil {
@@ -165,9 +166,9 @@ public final class Toasts {
         guard toast.note.kind != .work else { return }
         let id = toast.id
         ending?.cancel()
-        let ends = clock.now().addingTimeInterval(Self.duration)
+        let ends = clock.now().addingTimeInterval(toast.lasts)
         if ends != endsAt { endsAt = ends }
-        ending = after(Self.duration) { [weak self] in self?.leave(id) }
+        ending = after(toast.lasts) { [weak self] in self?.leave(id) }
     }
 
     @discardableResult

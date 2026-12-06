@@ -181,9 +181,10 @@ no `action=`, and each `spot.send` of a view. `openspot check spots` fails on an
 ### Confirm
 
 A press of an action with `confirm`, or of a button with it, runs nothing at once. A toast shows the words, such as
-`Deleting the link.`, and a ring that empties over 5 s. Then the action runs. A click on the toast or the fix key, `⌥⌘O`,
-undoes the press, and the action never runs. Write the words as what will happen. A run by `openspot spot run` or by
-another spot does not wait, and a quit during the wait drops the run.
+`Deleting the link.`, and a ring that empties over the person's Time to undo, 10 seconds unless they change it. Then
+the action runs. A click on the toast or the fix key, `⌥⌘O`, undoes the press, and the action never runs. Write the
+words as what will happen. A run by `openspot spot run` or by another spot does not wait, and a quit during the wait
+drops the run.
 
 ### Dry-run
 

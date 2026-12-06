@@ -26,7 +26,8 @@ opens the whole Timeline and `⇧⌘C` copies a path or a link. No spot's action
 - A spot whose Return runs its action, such as Dictate, shows its sheet from Open in its ⌘K menu.
 - Move to Trash, or `⌘⌫`, takes the spot off at once and moves its folder to the Trash when its toast ends. A click on
   the toast or `⌥⌘O` puts it back. Its data and its settings stay, so the spot has them again when you install it again.
-- An action that deletes, such as Delete in Links, waits behind a toast for 5 s, and a click on it or `⌥⌘O` undoes it.
+- An action that deletes, such as Delete in Links, waits behind a toast for 10 seconds, and a click on it or `⌥⌘O`
+  undoes it. Time to undo, in the General section of Settings, sets that time: 5, 10, 20 or 30 seconds.
 - An install of a spot whose id your spots have already asks, as Finder does: Replace moves yours to the Trash, Keep
   Both installs the new one under a new id, such as `ports-2`, and Stop leaves both as they are.
 - A spot you installed updates from its store while you leave its files as they came. The Store shows the day of its

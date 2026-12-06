@@ -204,6 +204,18 @@ final class ToastsTests: XCTestCase {
         XCTAssertEqual(runs, 1)
     }
 
+    func testAToastThatHoldsWorkLastsItsOwnTime() async throws {
+        var runs = 0
+        toasts.add(ToastNote(words: "Wiping", fix: .undo), lasts: 10, settle: { runs += 1 })
+        try await wait("it shows", until: { front == "Wiping" })
+
+        XCTAssertEqual(toasts.endsAt, clock.time.addingTimeInterval(10))
+        XCTAssertEqual(toasts.front?.lasts, 10)
+        try await pass(10, sleeps: 1)
+        try await wait("it leaves", until: { toasts.count == 0 })
+        XCTAssertEqual(runs, 1)
+    }
+
     func testAPressOfAToastThatHoldsWorkUndoesIt() async throws {
         var runs = 0
         toasts.add(ToastNote(words: "Wiping", fix: .undo), press: {}, settle: { runs += 1 })

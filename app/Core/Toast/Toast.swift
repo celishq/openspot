@@ -13,6 +13,7 @@ public final class Toast: Identifiable {
     @ObservationIgnored var press: (@MainActor @Sendable () -> Void)?
     @ObservationIgnored var fixKey: Shortcut?
     @ObservationIgnored var settle: (@MainActor () -> Void)?
+    @ObservationIgnored public internal(set) var lasts = Toasts.duration
 
     init(id: ToastID, note: ToastNote, lines: ToastLines, mark: ToastMark) {
         self.id = id

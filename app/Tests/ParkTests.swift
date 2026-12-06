@@ -177,6 +177,16 @@ final class ParkTests: PanelCase {
         XCTAssertEqual(model.searchText, "ban")
     }
 
+    func testTheUndoTimeIsAChoiceOfGeneralOfTenSecondsAndAnUnknownOneIsAFault() throws {
+        let row = try XCTUnwrap(AppSetting.rows([.undo: "10 seconds"]).first)
+
+        XCTAssertEqual(row.section, .general)
+        XCTAssertEqual(row.choices, ["5 seconds", "10 seconds", "20 seconds", "30 seconds"])
+        XCTAssertEqual(Config().undoTime, 10)
+        XCTAssertEqual(Config(text: "undo-within = \"30 seconds\"\n").undoTime, 30)
+        XCTAssertEqual(Config(text: "undo-within = \"forever\"\n").faults, ["config.toml: undo-within is \"5 seconds\", \"10 seconds\", \"20 seconds\", \"30 seconds\"."])
+    }
+
     func testTheRestoreTimeIsAChoiceOfGeneralAndAnUnknownOneIsAFault() throws {
         let row = try XCTUnwrap(AppSetting.rows([.restore: "90 seconds"]).first)
 
