@@ -21,6 +21,10 @@ extension SpotsModel {
         sheet.isNew = false
     }
 
+    public func settleNewCards() {
+        for id in newCards { use(id) }
+    }
+
     func seePanel() {
         let now = runs.now()
         panelSeen = now

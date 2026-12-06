@@ -16,6 +16,16 @@ final class NewCardTests: PanelCase {
         XCTAssertEqual(model.newCards, ["fresh"])
     }
 
+    func testASettledPanelMarksNoCardAndKeepsTheStamp() async throws {
+        try await install("fresh")
+        let seen = defaults.object(forKey: "grid.seen") as? Date
+
+        model.settleNewCards()
+
+        XCTAssertTrue(model.newCards.isEmpty)
+        XCTAssertEqual(defaults.object(forKey: "grid.seen") as? Date, seen)
+    }
+
     func testATapClearsTheMark() async throws {
         try await install("fresh")
         XCTAssertEqual(model.newCards, ["fresh"])
