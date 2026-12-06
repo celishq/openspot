@@ -6,7 +6,7 @@ extension SettingsView {
     var lookPage: some View {
         let spots = model.visible.filter { NSImage(systemSymbolName: $0.spot.symbol, accessibilityDescription: nil) != nil }
             .prefix(SpotTokens.settingsLookSpots).map { LookSpot(symbol: $0.spot.symbol, name: $0.spot.name) }
-        let shown = spots.isEmpty ? SpotTheme.settingsLookCards.map { LookSpot(symbol: $0, name: "") } : Array(spots)
+        let shown = spots.isEmpty ? SpotTheme.settingsLookCards.map { LookSpot(symbol: $0.0, name: $0.1) } : Array(spots)
         let staged = book.looks.first { $0.id == hoveredLook } ?? book.looks.first(where: \.isUsed)
         return Group {
             title(of: .look)
@@ -21,7 +21,7 @@ extension SettingsView {
                     .padding(.bottom, SpotTokens.settingsHeadingGap)
                 }
             }
-            tiles(columns: SpotTokens.settingsLookColumns) {
+            tiles(columns: SpotTokens.settingsLookColumns, gap: 0) {
                 ForEach(book.looks) { tile($0, spots: Array(shown.prefix(1))) }
                 makeTile
             }
@@ -44,6 +44,7 @@ extension SettingsView {
                     .lineLimit(1)
             }
         }
+        .padding(SpotTokens.pageTileGap / 2)
         .contentShape(Rectangle())
         .onHover { isIn in
             if isIn { hoveredLook = look.id } else if hoveredLook == look.id { hoveredLook = nil }
@@ -76,6 +77,7 @@ extension SettingsView {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
+        .padding(SpotTokens.pageTileGap / 2)
         .contentShape(Rectangle())
         .onTapGesture { isThemeAsked = true }
         .accessibilityAddTraits(.isButton)

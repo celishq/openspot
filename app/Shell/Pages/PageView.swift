@@ -145,10 +145,10 @@ extension PageView {
         }
     }
 
-    func tiles<Tiles: View>(columns: Int = SpotTokens.pageTileColumns, @ViewBuilder _ tiles: () -> Tiles) -> some View {
+    func tiles<Tiles: View>(columns: Int = SpotTokens.pageTileColumns, gap: CGFloat = SpotTokens.pageTileGap, @ViewBuilder _ tiles: () -> Tiles) -> some View {
         Section {} header: {
-            VStack(alignment: .leading, spacing: SpotTokens.pageTileGap) {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SpotTokens.pageTileGap), count: columns), spacing: SpotTokens.pageTileGap) {
+            VStack(alignment: .leading, spacing: gap) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: gap), count: columns), spacing: gap) {
                     tiles()
                 }
                 .padding(.horizontal, -SpotTokens.pageTileBleed)

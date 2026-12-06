@@ -23,7 +23,7 @@ extension SpotTheme {
     static let settingsSelection = Color(nsColor: .controlAccentColor)
     static let settingsLookWall = 0.35
     static let settingsPlaceOff = 0.6
-    static let settingsLookCards = ["plus.forwardslash.minus", "face.smiling", "party.popper", "doc.on.clipboard"]
+    static let settingsLookCards = [("plus.forwardslash.minus", "Calculator"), ("face.smiling", "Emoji"), ("party.popper", "Confetti"), ("doc.on.clipboard", "Clipboard")]
 
     static let settingsSpotColours: [Color] = [.blue, .indigo, .purple, .pink, .red, .orange, .yellow, .green, .mint, .teal, .cyan, .brown, .gray]
 
