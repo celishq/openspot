@@ -123,7 +123,6 @@ struct SettingsView: PageView {
             case .top(.access): accessPage
             case .top(.general): sectionPage(.general) { needsYou }
             case .top(.look): lookPage
-            case .top(.search): searchPage
             case .top(.contextMenu): contextMenuPage
             case .account: accountPage
             case .top(let section): sectionPage(section)

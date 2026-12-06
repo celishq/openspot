@@ -15,6 +15,7 @@ extension SettingsView {
                     group(rows.id == SettingRows.ownGroup ? nil : rows.id) { lines(rows.rows) { settingLine($0) } }
                 }
             }
+            hiddenGroup(of: standing)
             if !standing.accesses.isEmpty {
                 group("Access") {
                     lines(standing.accesses.compactMap(book.access.access)) { accessLine($0) }

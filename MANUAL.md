@@ -177,16 +177,16 @@ Type `/spots` to list all your spots, the ones off the panel first. `⌘K` Add t
 ## Order the search
 
 A match in a row's title shows above a match in its subtitle or keywords. Among matches of the same kind, the rows of a
-spot higher in Settings › Search show first. Links, Snippets and Shortcuts start at the top, Spots, which finds your
+spot higher in the search order show first. Links, Snippets and Shortcuts start at the top, Spots, which finds your
 spots by their names, among the rest, and Openspot's own Settings at the bottom. A spot that shows only in the search,
-such as System Settings, shows its rows and not itself. Drag a row to move it, or choose Move Up or Move Down in its
-menu. Its switch keeps a spot and its rows out of the search. Items in Search, in the spot's own Settings, keeps only
-its rows out, and search still finds the spot by its name, as Emojis & Symbols starts. `openspot search order <id>...`
-sets the order, and `openspot search off <id>` turns a spot off.
+such as System Settings, shows its rows and not itself. `openspot search order <id>...` sets the order. The Search
+switch under Where It Shows, in the spot's own Settings, keeps a spot and its rows out of the search, as
+`openspot search off <id>` does. Items in Search keeps only its rows out, and search still finds the spot by its name,
+as Emojis & Symbols starts.
 
 To keep one row out of the search, select it and choose Hide from Search in its `⌘K` menu. The row stays in its own
-spot, and the toast undoes the hide with a click or `⌥⌘O`. Settings › Search lists each hidden row under Hidden, where
-Show in Search puts it back. `openspot search hide <id> <run>` and `openspot search unhide <id> <run>` do the same.
+spot, and the toast undoes the hide with a click or `⌥⌘O`. The spot's own Settings list each hidden row under Hidden
+from Search, where Show in Search puts it back. `openspot search hide <id> <run>` and `openspot search unhide <id> <run>` do the same.
 
 While you type more letters, the rows already shown keep their places, and only the ones that no longer match go.
 

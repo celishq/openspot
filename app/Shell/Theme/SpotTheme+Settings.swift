@@ -49,7 +49,6 @@ extension SpotTheme {
         case .access: .blue
         case .look: Color(white: 0.15)
         case .general: .gray
-        case .search: .indigo
         case .contextMenu: .teal
         case .developer: Color(white: 0.3)
         }

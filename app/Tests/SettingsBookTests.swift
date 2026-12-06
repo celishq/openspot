@@ -254,7 +254,7 @@ final class SettingsBookTests: PanelCase {
 
     func testSettingsOpensOnGeneralWithTheSectionsInTheirOrder() {
         XCTAssertEqual(SettingsBook().page, .general)
-        XCTAssertEqual(SettingsPage.Section.allCases, [.general, .search, .contextMenu, .look, .access, .developer])
+        XCTAssertEqual(SettingsPage.Section.allCases, [.general, .contextMenu, .look, .access, .developer])
         XCTAssertEqual(SettingsPlace(place: "context-menu"), .page(.top(.contextMenu)))
         XCTAssertEqual(SettingsPage.Section.access.title, "Privacy")
         XCTAssertEqual(SettingsPlace(place: "privacy"), .access)
@@ -357,6 +357,10 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(try row("cups/display-on").kind, .toggle)
         XCTAssertEqual(try row("cups/lid-closed").kind, .toggle)
         XCTAssertEqual(try row("cups/size").kind, .text)
+    }
+
+    func testSettingsHasNoPageOfItsOwnForTheSearch() {
+        XCTAssertNil(SettingsPlace(place: "search-order"))
     }
 
     func testASettingOfTypeFormIsARowThatTheSpotsOwnFormChanges() async throws {
