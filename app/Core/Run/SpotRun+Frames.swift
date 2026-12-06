@@ -196,7 +196,8 @@ extension SpotRun {
     private func takeHeader(_ lines: Frame) {
         guard route == nil else { return }
         let title = lines.root?.value(RootKey.title)
-        let header = title.map { SpotState.Header(title: $0, detail: lines.root?.value(RootKey.detail)) }
+        let icon = Icon(text: lines.root?.value(RootKey.icon))?.placed(beside: spot.url)
+        let header = title.map { SpotState.Header(title: $0, detail: lines.root?.value(RootKey.detail), icon: icon) }
         if header != answerHeader { answerHeader = header }
     }
 

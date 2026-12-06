@@ -256,7 +256,7 @@ An input, an output or a value of an event takes a type alone, such as `url = "u
 
 ## [bindings]
 
-`name = { spot = "<id>" }` names one spot that your spot calls or hears, such as `picker = { spot = "snooze" }`. Your
+`name = { spot = "<id>" }` names one spot that your spot calls or hears, such as `picker = { spot = "reminders" }`. Your
 spot runs `<binding>.<action>` and hears `<binding>.<event>` only of a spot it binds. A name holds no space and no dot,
 and is no [reserved word](#reserved-words), or `openspot check spots` fails. See
 [Talk to other spots](../connect/other-spots.md).

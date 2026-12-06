@@ -31,12 +31,12 @@ final class SpotReminderStore: ReminderStore, @unchecked Sendable {
         return true
     }
 
-    func move(reminder id: String, to due: Date, isAllDay: Bool) throws -> Bool {
+    func move(reminder id: String, to due: Date, isAllDay: Bool, isAlerted: Bool) throws -> Bool {
         guard let reminder = store.calendarItem(withIdentifier: id) as? EKReminder else { return false }
         let parts: Set<Calendar.Component> = isAllDay ? [.year, .month, .day] : [.year, .month, .day, .hour, .minute]
         reminder.dueDateComponents = Calendar.current.dateComponents(parts, from: due)
         for alarm in reminder.alarms ?? [] where alarm.absoluteDate != nil { reminder.removeAlarm(alarm) }
-        if !isAllDay { reminder.addAlarm(EKAlarm(absoluteDate: due)) }
+        if !isAllDay, isAlerted { reminder.addAlarm(EKAlarm(absoluteDate: due)) }
         try store.save(reminder, commit: true)
         return true
     }
@@ -49,17 +49,38 @@ final class SpotReminderStore: ReminderStore, @unchecked Sendable {
         store.defaultCalendarForNewReminders().map(SpotEventStore.list)
     }
 
-    func add(_ reminder: Reminder) throws -> Reminder {
+    func add(_ reminder: Reminder, isAlerted: Bool) throws -> Reminder {
         let new = EKReminder(eventStore: store)
         new.title = reminder.title
-        new.calendar = store.defaultCalendarForNewReminders()
+        new.calendar = store.calendar(withIdentifier: reminder.list.id) ?? store.defaultCalendarForNewReminders()
+        new.url = reminder.url
+        new.notes = reminder.notes.isEmpty ? nil : reminder.notes
         if let due = reminder.due {
             let parts: Set<Calendar.Component> = reminder.isAllDay ? [.year, .month, .day] : [.year, .month, .day, .hour, .minute]
             new.dueDateComponents = Calendar.current.dateComponents(parts, from: due)
-            if !reminder.isAllDay { new.addAlarm(EKAlarm(absoluteDate: due)) }
+            if !reminder.isAllDay, isAlerted { new.addAlarm(EKAlarm(absoluteDate: due)) }
         }
         try store.save(new, commit: true)
-        return Reminder(id: new.calendarItemIdentifier, title: reminder.title, due: reminder.due, isAllDay: reminder.isAllDay, list: SpotEventStore.list(new.calendar), doneAt: nil)
+        return Self.reminder(new)
+    }
+
+    func addList(titled title: String) throws -> CalendarList {
+        let list = EKCalendar(for: .reminder, eventStore: store)
+        list.title = title
+        list.source = store.defaultCalendarForNewReminders()?.source ?? store.sources.first { $0.sourceType == .local }
+        try store.saveCalendar(list, commit: true)
+        return SpotEventStore.list(list)
+    }
+
+    func reminders(in list: String) async -> [Reminder] {
+        guard let calendar = store.calendar(withIdentifier: list) else { return [] }
+        return await fetch(store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: nil, calendars: [calendar]))
+    }
+
+    func remove(reminder id: String) throws -> Bool {
+        guard let reminder = store.calendarItem(withIdentifier: id) as? EKReminder else { return false }
+        try store.remove(reminder, commit: true)
+        return true
     }
 
     func sample(_ reach: DateInterval) async -> CalendarSample? {
@@ -93,7 +114,9 @@ final class SpotReminderStore: ReminderStore, @unchecked Sendable {
             due: parts.flatMap { Calendar.current.date(from: $0) },
             isAllDay: parts != nil && parts?.hour == nil,
             list: SpotEventStore.list(reminder.calendar),
-            doneAt: reminder.isCompleted ? reminder.completionDate ?? Date() : nil
+            doneAt: reminder.isCompleted ? reminder.completionDate ?? Date() : nil,
+            url: reminder.url,
+            notes: reminder.notes ?? ""
         )
     }
 }

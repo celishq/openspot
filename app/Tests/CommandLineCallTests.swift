@@ -348,6 +348,12 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(CommandLineCall(arguments: ["reminders", "add", "Call mom"])?.value as? RemindersCall, .add(words: "Call mom", isDry: false))
         XCTAssertEqual(CommandLineCall(arguments: ["reminders", "add", "--dry-run", "Call", "mom"], environment: read, reason: "search")?.value as? RemindersCall, .add(words: "Call mom", isDry: true))
         XCTAssertEqual(CommandLineCall(arguments: ["reminders", "add"])?.value as? CallFault, .unknown(["reminders", "add"]))
+        XCTAssertEqual(
+            CommandLineCall(arguments: ["reminders", "add", "--url", "https://a.b", "--notes", "n", "--at", "none", "--list", "Openspot", "--no-alert", "Read", "it"])?.value as? RemindersCall,
+            .add(words: "Read it", isDry: false, fields: ReminderFields(url: "https://a.b", notes: "n", at: "none", list: "Openspot", isAlerted: false)))
+        XCTAssertEqual(CommandLineCall(arguments: ["reminders", "in", "Openspot"], environment: read, reason: "panel")?.value as? RemindersCall, .open(list: "Openspot"))
+        XCTAssertEqual(CommandLineCall(arguments: ["reminders", "remove", "reminder:9C41"])?.value as? RemindersCall, .remove(id: "reminder:9C41"))
+        XCTAssertEqual(CommandLineCall(arguments: ["reminders", "move", "reminder:9C41", "--no-alert", "in", "1", "hour"])?.value as? RemindersCall, .move(id: "reminder:9C41", words: "in 1 hour", isDry: false, isAlerted: false))
         XCTAssertEqual(CommandLineCall(arguments: ["calendar", "add", "--dry-run"])?.value as? CallFault, .unknown(["calendar", "add", "--dry-run"]))
         XCTAssertEqual(
             CommandLineCall(arguments: ["calendar", "add", "Lunch"], environment: read, reason: "search")?.value as? CallFault, .refused("`openspot calendar add` changes your calendars, so it cannot run in a show. Run it from a pick or an action."))
@@ -368,7 +374,8 @@ final class CommandLineCallTests: XCTestCase {
 
     func testAReminderShowTakesOneIdAndIsRefusedInARead() {
         XCTAssertEqual(CommandLineCall(arguments: ["reminders", "show", "reminder:9C41"])?.value as? RemindersCall, .show(id: "reminder:9C41"))
-        XCTAssertEqual(CommandLineCall(arguments: ["reminders", "show"])?.value as? CallFault, .unknown(["reminders", "show"]))
+        XCTAssertEqual(CommandLineCall(arguments: ["reminders", "show"])?.value as? RemindersCall, .show(id: nil))
+        XCTAssertEqual(CommandLineCall(arguments: ["reminders", "show", "a", "b"])?.value as? CallFault, .unknown(["reminders", "show", "a", "b"]))
         XCTAssertEqual(
             CommandLineCall(arguments: ["reminders", "show", "reminder:9C41"], environment: [:], reason: "panel")?.value as? CallFault, .refused("`openspot reminders show` opens Reminders, so it cannot run in a show. Run it from a pick or an action."))
         XCTAssertTrue(CommandLineCall.usage.contains("openspot reminders show"))

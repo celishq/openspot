@@ -55,7 +55,7 @@ on the card or in the menu bar, the first one leads.
 | ------------ | ------------------------------------------------------------------------------------ |
 | `title`      | The title of the card, and of the sheet while it shows this answer.                  |
 | `detail`     | The line under that title.                                                           |
-| `icon`       | Replaces the spot's icon on the card and the sheet while the action that prints it runs. It breathes. |
+| `icon`       | Replaces the spot's icon in the sheet's header while the sheet shows this answer, and on the card while the action that prints it runs, where it breathes. |
 | `class`      | The classes of the whole sheet. With it, the frame has a layout.                     |
 | `active`     | `true` while your spot's thing is on, such as a timer.                               |
 | `progress`   | How much of the work is done, from 0 to 1.                                           |

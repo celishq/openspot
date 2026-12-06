@@ -60,6 +60,20 @@ final class SettingsEntryTests: PanelCase {
         XCTAssertEqual(book.page, .spotOf("draw"))
     }
 
+    func testASheetNamesItsSettingsInTheHintAndInTheMenuOfARow() async throws {
+        try script("draw", toml: "title = 'Draw'", "printf 'item=own\\ntitle=Own\\n'")
+        try await open(selecting: "draw")
+        model.pushFirst("draw", moving: false)
+        try await wait("the sheet") { self.model.openSheetID == "draw" && self.model.openSheet?.list.shown.isEmpty == false }
+
+        XCTAssertTrue(model.hint.contains("⌘, Settings"), model.hint)
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+        let row = try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "Settings" }, "\(model.menu?.shown.map(\.title) ?? [])")
+        model.pressMenu(row: row)
+
+        XCTAssertEqual(book.page, .spotOf("draw"))
+    }
+
     func testTheSettingsActionOfACardOpensSettingsAtItsSpot() async throws {
         try script("draw", toml: "title = 'Draw'", "printf 'item=own\\ntitle=Own\\n'")
         await model.reload()
