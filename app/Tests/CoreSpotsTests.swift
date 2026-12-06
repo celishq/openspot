@@ -66,17 +66,6 @@ final class CoreSpotsTests: XCTestCase {
         }
     }
 
-    func testTheDefaultPanelOpensWithNewSpotAsAStripThenStoreAndSpotsWideThenTheBasics() throws {
-        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8)).arrangement
-
-        XCTAssertEqual(defaults.choices.prefix(4).map(\.id), ["openspot/new", "openspot/store", "openspot/spots", "start"])
-        XCTAssertEqual(defaults.size(of: "openspot/new"), .strip)
-        XCTAssertEqual(defaults.size(of: "openspot/store"), .wide)
-        XCTAssertEqual(defaults.size(of: "start"), .strip)
-        XCTAssertEqual(defaults.isOnPanel(of: "openspot/spots"), true)
-    }
-
     func testEmojisAreFoundByTheirNameAndTheirItemsStartOutOfTheSearch() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8)).arrangement

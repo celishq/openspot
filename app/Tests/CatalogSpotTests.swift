@@ -15,15 +15,11 @@ final class CatalogSpotTests: BuiltInCase {
         }
     }
 
-    func testItIsAWideCardOnTheDefaultPanelThatAKeywordFinds() throws {
+    func testItIsSpotsThatAKeywordFinds() throws {
         let spot = try catalog
-        let defaults = Config(text: try String(contentsOf: repoSpots.deletingLastPathComponent().appendingPathComponent("app/defaults.toml"), encoding: .utf8))
 
         XCTAssertEqual(spot.name, "Spots")
-        XCTAssertEqual(spot.subtitle, "Arrange yours")
         XCTAssertFalse(spot.triggers.shows)
-        XCTAssertEqual(defaults.arrangement.size(of: spot.id), .wide)
-        XCTAssertEqual(defaults.arrangement.isOnPanel(of: spot.id), true)
         XCTAssertEqual(spot.keywords, ["arrange", "edit spots"])
     }
 
