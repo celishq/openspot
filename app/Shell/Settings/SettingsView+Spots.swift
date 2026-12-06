@@ -4,6 +4,9 @@ import SwiftUI
 extension SettingsView {
     func spotPage(of standing: SpotStanding) -> some View {
         Group {
+            if let entry = model.entry(standing.id) {
+                bare { SettingsSpotStage(entry: entry, look: book.looks.first(where: \.isUsed), model: model) }
+            }
             title(.card, SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsCompactTile), standing.title, standing.detail) {}
             if let banner = standing.banner {
                 self.banner(standing, banner.title, banner.line)
