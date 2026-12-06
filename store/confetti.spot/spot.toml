@@ -2,7 +2,7 @@ main = "confetti"
 build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-apple-macos26.0 main.swift sources/*.swift -o .$cpu || exit 1; done; lipo -create .arm64 .x86_64 -output confetti; rm -f .arm64 .x86_64"
 title = "Confetti"
 icon = "party.popper"
-detail = "Celebrate on each screen"
+detail = "Celebrate with confetti"
 stay = true
 
 [actions.play]

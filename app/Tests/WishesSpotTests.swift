@@ -185,6 +185,18 @@ final class WishesSpotTests: XCTestCase {
         XCTAssertTrue(value(context, "calls.join('|')").hasSuffix("route close"), value(context, "calls.join('|')"))
     }
 
+    func testTheSheetShownAgainAfterTheSaveOfAChipsLinkListsTheWishesAndSelectsNothing() throws {
+        let link = "https://shop.example/p/6"
+        let context = try context(files: ["Wishes.md": book], pages: [link: "<title>Desk lamp</title>"])
+        try call(context, "save", ["url": link, "link": link, "name": "Desk lamp", "type": hex("Home")])
+        context.evaluateScript("calls = []")
+
+        let shown = try call(context, "show", ["url": link])
+
+        XCTAssertNil(shown.first?.value("form"))
+        XCTAssertEqual(value(context, "calls.filter((one) => one.startsWith('select') || one.startsWith('notify')).length"), "0", value(context, "calls.join('|')"))
+    }
+
     func testSaveReadsNoPageEvenWhenTheLinkChanged() throws {
         let link = "https://shop.example/p/8"
         let context = try context(files: ["Wishes.md": book], pages: [link: #"<title>Lamp</title><meta property="product:price:amount" content="40"><meta property="product:price:currency" content="EUR">"#])

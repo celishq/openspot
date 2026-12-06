@@ -141,7 +141,7 @@ final class CaffeinateSpotTests: XCTestCase {
 
         try await wait("the rows") { !sheet.list.all.isEmpty }
 
-        XCTAssertEqual(sheet.shownState.subtitle, "Keep the Mac awake")
+        XCTAssertEqual(sheet.shownState.subtitle, "Keep your Mac awake")
         XCTAssertEqual(sheet.list.all.map(\.run), ["1800", "7200", "0", "process", "display-row", "lid-row"])
         XCTAssertEqual(sheet.list.all.map(\.title), ["30 minutes", "2 hours", "Until turned off", "While a process runs…", "Keep the display on", "Work with the lid closed"])
         XCTAssertEqual(sheet.list.all.suffix(2).map(\.isOn), [true, false])
@@ -616,7 +616,7 @@ final class CaffeinateSpotTests: XCTestCase {
         let answer = try await sheet.launch(start, search: SearchQuery(text: "", layouts: []))
 
         guard case .form(let form) = answer else { return XCTFail("no form: \(answer)") }
-        XCTAssertEqual(form.title, "Keep the Mac awake")
+        XCTAssertEqual(form.title, "Keep your Mac awake")
         XCTAssertEqual(form.fields.map(\.label), ["Minutes"])
         XCTAssertTrue(running().isEmpty)
     }
@@ -665,7 +665,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try await wait("the end of the calls") { sheet.calls.isEmpty }
         try await wait("the rows without Turn off") { sheet.list.all.first?.run == "1800" }
         XCTAssertEqual(lines("toasts").last, "Caffeinate is off")
-        XCTAssertEqual(sheet.shownState.subtitle, "Keep the Mac awake")
+        XCTAssertEqual(sheet.shownState.subtitle, "Keep your Mac awake")
     }
 
     func testAnotherDurationReplacesTheOneThatRuns() async throws {
@@ -702,7 +702,7 @@ final class CaffeinateSpotTests: XCTestCase {
 
         try await wait("the end of the call") { !self.awake().isEmpty && sheet.calls.isEmpty }
         try await wait("the rows without Turn off") { sheet.list.all.first?.run == "1800" }
-        XCTAssertEqual(sheet.shownState.subtitle, "Keep the Mac awake")
+        XCTAssertEqual(sheet.shownState.subtitle, "Keep your Mac awake")
         XCTAssertEqual(running(), [])
     }
 

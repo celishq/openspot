@@ -106,7 +106,8 @@ extension SpotsModel {
 
     func move(_ move: FlowMove, in id: String) {
         let isPush = if case .push = move { true } else { false }
-        guard openSheetID == id || openSheetID == nil && isPush else { return }
+        let isClose = move == .close && flow.current?.spot == id
+        guard openSheetID == id || openSheetID == nil && (isPush || isClose) else { return }
         switch move {
         case .pop(true): pop(in: id, all: true)
         case .pop(false) where flow.behind == nil && flow.current?.spot == id: closeSheet(moving: isShown)

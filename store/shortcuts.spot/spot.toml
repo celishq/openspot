@@ -1,6 +1,6 @@
 main = "shortcuts.sh"
 icon = "/System/Applications/Shortcuts.app"
-detail = "Run a shortcut"
+detail = "Run your shortcuts"
 size = "small"
 places = ["card", "search"]
 

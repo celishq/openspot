@@ -7,6 +7,9 @@ These rules hold for the core spots in `core/`, the spots of the built-in store 
 
 - A spot folder describes each of its spots in its `spot.toml`, as [spot.toml](../docs/reference/spot-toml.md) shows.
   A script holds no header.
+- A spot's `detail` reads like a subtitle of an Apple app: 30 characters or fewer, sentence case, no full stop, and
+  what the person gets rather than how it works. A spot you act with starts with a verb, such as `Keep your Mac awake`,
+  and a spot you watch names what it shows, such as `Your events and reminders`. Say "your" for what is the person's.
 - A spot may hold comments.
 - A spot keeps its state in `OPENSPOT_DATA`. A folder from `mktemp` that the spot removes is not state.
 - A core or store spot does no work all day: it reads on an event, never on a clock. An example may poll, and its readme

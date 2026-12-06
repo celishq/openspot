@@ -1,7 +1,7 @@
 main = "settings.sh"
 title = "System Settings"
 icon = "gearshape"
-detail = "Open a setting"
+detail = "Jump to any setting"
 places = ["search"]
 
 [settings]

@@ -576,7 +576,7 @@ export default {
     if (route === "types") return typesPage(env)
     if (route === "add") return linkForm()
     if (route.startsWith("edit/")) return edit(route.slice(5), {}, env)
-    if (input.url) return add(input, env)
+    if (input.url && !parse(readBook(env)).wishes.some((wish) => wish.link === untrack(linkIn(clean(input.url))))) return add(input, env)
     return list(env)
   },
 

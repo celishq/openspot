@@ -1,7 +1,7 @@
 main = "now-playing.sh"
 title = "Now playing"
 icon = "music.note"
-detail = "The song in Music, with its controls"
+detail = "Control your music"
 places = ["card", "menubar"]
 
 [on]

@@ -1,6 +1,6 @@
 main = "links.sh"
 icon = "link"
-detail = "Open a link"
+detail = "Open your saved links"
 places = ["card", "search"]
 
 [uses]
