@@ -74,7 +74,7 @@ struct SettingsKeyboardMap: View {
             .overlay(alignment: .topTrailing) {
                 if let owner = owners.first {
                     icon(of: owner)
-                        .offset(x: SpotTokens.settingsKeyIcon / 3, y: -SpotTokens.settingsKeyIcon / 3)
+                        .offset(x: SpotTokens.settingsKeyIconShift, y: -SpotTokens.settingsKeyIconShift)
                 }
             }
             .contentShape(Rectangle())
