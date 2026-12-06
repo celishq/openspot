@@ -56,7 +56,7 @@ those, and the files as a chip; Return runs the first.
 
 `offers = ["attachments"]` shows an action only for a chip, not in the search, the `⌘K` menu or the keys. A [`pattern`](../reference/spot-toml.md#an-input) on its input shows it only for the values that match.
 
-The rows come in this order, five at most: Openspot's own actions for the value's type, in the order the person keeps ([Hand what you work on to a spot](../../MANUAL.md#hand-what-you-work-on-to-a-spot)); then the
+The rows come in this order, five at most: Openspot's own actions for the value's type, in the order the person keeps ([Hand what you work on to a spot](../use/hand-to-a-spot.md)); then the
 actions whose `pattern` matches; then the rest. People take your spot's actions out of these menus with its Context
 Menu switch, or with `openspot setting set --spot <id> menu false`.
 
@@ -82,7 +82,7 @@ With `close = false` on the action, Return opens your sheet on the value instead
 A source has `attachment` in its `[uses]`, and adds a chip with `openspot attachment add`. It runs one of two ways:
 
 - `"openspot.attachment.pick"` in `[on]` takes a regular expression of the front app's bundle ID, or `"browsers"`: each
-  browser Openspot reads, and each that people add in [config.toml](../../MANUAL.md#hand-what-you-work-on-to-a-spot).
+  browser Openspot reads, and each that people add in [config.toml](../use/hand-to-a-spot.md).
   The chip shows at once over a matching app, and the source runs when Tab first picks it in that open. Use it for a
   slow read. Only this way ties a source to an app.
 - `"openspot.panel.open" = true` runs `show` at each open, and the chip shows once it adds a value. Use it for a quick

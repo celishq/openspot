@@ -11,7 +11,7 @@ Store's page about it, and `samples/`; see [Show it in the Store](../build-and-c
 
 By default the folder holds 64 MB at most, and a share 25 MB. A share sends every file but the hidden ones and `tests/`;
 see [Share your spot](../further/share.md). People choose where a spot shows; see
-[Choose where a spot shows](../../MANUAL.md#choose-where-a-spot-shows).
+[Choose where a spot shows](../use/the-panel.md#choose-where-a-spot-shows).
 
 ## Keys
 

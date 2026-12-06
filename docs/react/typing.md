@@ -72,7 +72,7 @@ the command, the rows of the spot's `search` show above its row, and Return on o
 
 `places = ["card", "search"]` adds the rows of your `show` to the panel's search. Openspot indexes them, and runs nothing at
 each key. A match in a row's title shows above a match in its subtitle or keywords. Among matches of the same kind, the rows of a
-spot higher in the person's [search order](../../MANUAL.md#order-the-search) show first.
+spot higher in the person's [search order](../use/the-panel.md#order-the-search) show first.
 
 ## Next
 
