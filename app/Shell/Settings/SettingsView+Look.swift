@@ -13,7 +13,8 @@ extension SettingsView {
             if let staged {
                 bare {
                     VStack(spacing: SpotTokens.settingsLookWords) {
-                        preview(staged, spots: shown, height: SpotTokens.settingsLookStage, isMarked: false)
+                        LookStage(look: staged, spots: shown, wallpaper: wallpaper)
+                            .task { if wallpaper == nil, let screen = NSScreen.main { wallpaper = await DesktopPicture.small(for: screen) } }
                         Text(staged.id)
                             .font(SpotType.settingsGroup)
                     }
@@ -29,7 +30,7 @@ extension SettingsView {
 
     private func tile(_ look: ListedTheme, spots: [LookSpot]) -> some View {
         VStack(spacing: SpotTokens.settingsLookWords) {
-            preview(look, spots: spots, height: SpotTokens.settingsLookHeight, isMarked: look.isUsed)
+            preview(look, spots: spots, isMarked: look.isUsed)
             HStack(spacing: SpotTokens.settingsLookWords) {
                 if !look.isBuiltIn {
                     Image(systemName: "person.crop.circle")
@@ -118,21 +119,15 @@ extension SettingsView {
         }
     }
 
-    private func preview(_ look: ListedTheme, spots: [LookSpot], height: CGFloat, isMarked: Bool) -> some View {
+    private func preview(_ look: ListedTheme, spots: [LookSpot], isMarked: Bool) -> some View {
+        let height = SpotTokens.settingsLookHeight
         let shape = SpotRoundShape(radius: SpotTokens.pageTileRadius)
         let isDark = colorScheme == .dark
-        let swatch = isDark ? look.colours.dark : look.colours.light
         let ring = SpotRoundShape(radius: SpotTokens.pageTileRadius + SpotTokens.settingsLookRing + SpotTokens.settingsLookRingGap)
         return Color.clear
             .frame(height: height)
             .frame(maxWidth: .infinity)
-            .background {
-                ZStack {
-                    swatch.background.color
-                    if look.layout.backdrop.style != .blur { swatch.backdropTint.color }
-                    LinearGradient(colors: [swatch.accent.color.opacity(SpotTheme.settingsLookWall), .clear], startPoint: .top, endPoint: .bottom)
-                }
-            }
+            .background { SettingsThemeGround(look: look) }
             .overlay {
                 LookPictures.shared.picture(of: look, isDark: isDark, spots: spots)?
                     .resizable()

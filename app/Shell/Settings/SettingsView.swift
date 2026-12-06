@@ -16,6 +16,7 @@ struct SettingsView: PageView {
     @State var hoveredLook: String?
     @State var isDeveloperOpen = false
     @State var isUnsetFolded = true
+    @State var wallpaper: CGImage?
 
     var book: SettingsBook {
         model.settingsBook

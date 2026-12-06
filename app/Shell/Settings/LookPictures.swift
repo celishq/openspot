@@ -26,8 +26,8 @@ final class LookPictures {
         let key = Key(colours: look.colours, layout: look.layout, isDark: isDark, spots: spots)
         let name = "\(look.id)/\(isDark)/\(spots.count)"
         guard kept[name]?.key != key else { return }
-        let panel = LookPanel(swatch: isDark ? look.colours.dark : look.colours.light, layout: look.layout, spots: spots)
-        let renderer = ImageRenderer(content: panel.environment(\.colorScheme, isDark ? .dark : .light))
+        let panel = LookPanel(swatch: isDark ? look.colours.dark : look.colours.light, glass: look.colours.glass, layout: look.layout, spots: spots)
+        let renderer = ImageRenderer(content: panel.environment(\.colorScheme, isDark ? .dark : .light).environment(\.spotDrawsGlass, false))
         renderer.scale = SpotTokens.settingsLookPictureScale
         guard let image = renderer.cgImage else { return }
         if kept.count >= Self.limit { kept.removeAll() }

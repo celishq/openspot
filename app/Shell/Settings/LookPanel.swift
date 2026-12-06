@@ -3,8 +3,10 @@ import SwiftUI
 
 struct LookPanel: View {
     let swatch: Theme.Appearance
+    let glass: Theme.Glass
     let layout: Theme.Layout
     let spots: [LookSpot]
+    @Environment(\.spotDrawsGlass) private var drawsGlass
 
     private var faces: SpotType.Faces { SpotType.Faces(layout.type) }
     private var padding: CGFloat { CGFloat(layout.space.padding) }
@@ -41,8 +43,13 @@ struct LookPanel: View {
         .frame(width: size.width, height: size.height)
     }
 
+    @ViewBuilder
     private func glass(_ shape: SpotRoundShape) -> some View {
-        shape.fill(swatch.glass.color).overlay(shape.stroke(SpotTheme.pictureRim, lineWidth: SpotTokens.pictureRimLine))
+        if drawsGlass {
+            Color.clear.spotGlass(SpotTheme.glass(glass).tint(swatch.glassTint.color), in: shape)
+        } else {
+            shape.fill(swatch.glass.color).overlay(shape.stroke(SpotTheme.pictureRim, lineWidth: SpotTokens.pictureRimLine))
+        }
     }
 
     private func field(_ faces: SpotType.Faces) -> some View {
