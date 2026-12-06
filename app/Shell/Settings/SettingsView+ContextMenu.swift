@@ -5,7 +5,7 @@ extension SettingsView {
     var contextMenuPage: some View {
         Group {
             title(of: .contextMenu)
-            SettingsContextMenu(model: model, orders: model.contextMenuOrders, type: $contextType)
+            SettingsContextMenu(model: model, orders: model.contextMenuOrders, look: book.looks.first(where: \.isUsed), wallpaper: wallpaper, type: $contextType)
         }
     }
 }

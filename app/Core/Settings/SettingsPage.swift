@@ -37,7 +37,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .look: ""
             case .general: ""
             case .keyboard: "Every key of Openspot and of your spots. A key that two of them take is marked."
-            case .contextMenu: "The actions that a thing gets, such as a file or a link, in the order its menu shows them. Return runs the first."
+            case .contextMenu: "Press ⌘K on a link, a text or a file to see what you can do with it. Return runs the first action."
             }
         }
     }
