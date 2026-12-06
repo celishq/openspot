@@ -40,7 +40,10 @@ final class ToastPanel: NSPanel, ToastWindow {
     private var surface: CGRect {
         guard let toasts, isVisible else { return .zero }
         let size = toasts.frontSize
-        return CGRect(x: frame.midX + toasts.frontShift - size.width / 2, y: frame.maxY - SpotTokens.toastRoom - size.height, width: size.width, height: size.height)
+        let body = CGRect(x: frame.midX + toasts.frontShift - size.width / 2, y: frame.maxY - SpotTokens.toastRoom - size.height, width: size.width, height: size.height)
+        let inset = SurfaceEdge(toast: size).rim - SpotTokens.cornerMark / 2
+        let close = CGRect(x: body.minX + inset, y: body.maxY - inset - SpotTokens.cornerMark, width: SpotTokens.cornerMark, height: SpotTokens.cornerMark)
+        return body.union(close)
     }
 
     func bringToFront() {

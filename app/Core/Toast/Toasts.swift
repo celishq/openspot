@@ -20,7 +20,7 @@ public final class Toasts {
     @ObservationIgnored private var lastMade = 0
     @ObservationIgnored private var ending: Task<Void, Never>?
     @ObservationIgnored private var hiding: Task<Void, Never>?
-    @ObservationIgnored private var isHeld = false
+    public private(set) var isHovered = false
     @ObservationIgnored private var fixKeyToast: ToastID?
 
     public init(clock: RunClock = RunClock()) {
@@ -45,7 +45,7 @@ public final class Toasts {
             dropped(by: toast).forEach(forget)
         }
         update()
-        if existing != nil, front?.id == id, !isHeld { end(toast) }
+        if existing != nil, front?.id == id, !isHovered { end(toast) }
     }
 
     public func drop(_ id: String, of spot: String) {
@@ -57,9 +57,13 @@ public final class Toasts {
         leave(id)
     }
 
+    public func dismiss(_ id: ToastID) {
+        leave(id)
+    }
+
     public func hold(_ isHovered: Bool) {
-        guard isHovered != isHeld else { return }
-        isHeld = isHovered
+        guard isHovered != self.isHovered else { return }
+        self.isHovered = isHovered
         if isHovered {
             ending?.cancel()
             ending = nil
@@ -113,7 +117,7 @@ public final class Toasts {
             hiding = after(MotionTokens.fadeOut) { [weak self] in
                 guard let self, queue.isEmpty else { return }
                 front = nil
-                isHeld = false
+                if isHovered { isHovered = false }
                 window?.putAway()
             }
         }
@@ -131,7 +135,7 @@ public final class Toasts {
     private func cut(to toast: Toast?) {
         ending?.cancel()
         ending = nil
-        if let toast, !isHeld { end(toast) }
+        if let toast, !isHovered { end(toast) }
         if let toast, let key = toast.fixKey {
             if fixKeyToast != toast.id { holdFixKey(toast.id, key: key) }
         } else if fixKeyToast != nil {

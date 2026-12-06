@@ -193,6 +193,29 @@ final class ToastsTests: XCTestCase {
         XCTAssertEqual(toasts.queue.count, 0)
     }
 
+    func testHoverShowsWhileThePointerIsOverTheToast() async throws {
+        try await show("a")
+        XCTAssertFalse(toasts.isHovered)
+
+        toasts.hold(true)
+        XCTAssertTrue(toasts.isHovered)
+
+        toasts.hold(false)
+        XCTAssertFalse(toasts.isHovered)
+    }
+
+    func testDismissClosesTheToastWithoutRunningIt() async throws {
+        var runs = 0
+        try await show("a")
+        try await show("working", kind: .work, press: { runs += 1 })
+
+        toasts.dismiss(try XCTUnwrap(toasts.queue.first).id)
+
+        XCTAssertEqual(runs, 0)
+        XCTAssertEqual(front, "a")
+        XCTAssertEqual(toasts.count, 1)
+    }
+
     func testTheLeadFollowsTheNewestShownToast() async throws {
         try await show("saved")
         XCTAssertEqual(toasts.leadKind, .confirm)

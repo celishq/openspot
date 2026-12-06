@@ -9,12 +9,12 @@ struct SpotCornerButton: View {
     let symbol: String
     let label: String
     let corner: Corner
-    let size: SpotSize
+    let edge: SurfaceEdge
     var onHover: ((Bool) -> Void)?
     let action: () -> Void
 
     var body: some View {
-        let inset = SurfaceEdge(card: size).rim - SpotTokens.cornerMark / 2
+        let inset = edge.rim - SpotTokens.cornerMark / 2
         Button(action: action) {
             Image(systemName: symbol)
                 .font(SpotType.cornerMark)
