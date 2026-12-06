@@ -42,7 +42,6 @@ extension Theme {
         public let cornerFill: ThemeColor
         public let window: ThemeColor
         public let confirm: ThemeColor
-        public let onConfirm: ThemeColor
         public let backdropTint: ThemeColor
         public let cardShadow: ThemeColor
         public let attachmentFace: ThemeColor
@@ -60,7 +59,7 @@ extension Theme {
         public let menuDim: Double
 
         static let exactKinds: [(String, ThemeKind)] = [
-            "solid", "on-solid", "glyph-on-solid", "glass-tint", "corner-fill", "window", "confirm", "on-confirm", "backdrop-tint", "card-shadow"
+            "solid", "on-solid", "glyph-on-solid", "glass-tint", "corner-fill", "window", "confirm", "backdrop-tint", "card-shadow"
         ].map { ($0, ThemeKind.colour) } + ["fill", "selected", "disc", "chip", "control", "track", "secondary", "menu-dim"].map { ($0, ThemeKind.strength) }
 
         private static let openspot = (
@@ -97,7 +96,6 @@ extension Theme {
             cornerFill = exact("corner-fill") ?? background.mixed(with: ink, by: isDark ? 0.2 : 0.02)
             window = exact("window") ?? background.mixed(with: ink, by: isDark ? 0.16 : 0.08)
             confirm = exact("confirm") ?? bad
-            onConfirm = exact("on-confirm") ?? confirm.legible(background, or: ink)
             backdropTint = exact("backdrop-tint") ?? background.with(alpha: isDark ? 0.6 : 0.5)
             cardShadow = exact("card-shadow") ?? ThemeColor.hex(HexColor(red: 0, green: 0, blue: 0)).with(alpha: isDark ? 0.15 : 0.04)
             attachmentFace = isDark ? ink.with(alpha: 0.22) : background

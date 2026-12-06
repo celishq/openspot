@@ -406,7 +406,7 @@ press-bounce = 0
 | ------------------------------------------------------------------- | ------------------- | ------------------------------------------------------ |
 | `solid`, `on-solid`, `glyph-on-solid`                               | `[dark]`, `[light]` | A filled card, its text and its glyph.                 |
 | `glass-tint`, `corner-fill`, `window`                               | `[dark]`, `[light]` | The tint of the glass, the fill behind a corner button, and a window. |
-| `confirm`, `on-confirm`                                             | `[dark]`, `[light]` | The words of an action that deletes, and an unused text colour. |
+| `confirm`                                                           | `[dark]`, `[light]` | The words of an action that deletes. |
 | `backdrop-tint`, `card-shadow`                                      | `[dark]`, `[light]` | The colour of the backdrop's `tint` and `veil`, and of the shadow under the glass. |
 | `fill`, `selected`, `disc`, `chip`, `control`, `track`, `secondary` | `[dark]`, `[light]` | Strengths of the `ink` from 0 to 1, such as the fill of a card. |
 | `menu-dim`                                                          | `[dark]`, `[light]` | How much of each other card shows while the ⌘K menu is open, from 0 to 1. |
