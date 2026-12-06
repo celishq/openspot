@@ -24,12 +24,13 @@ class PanelCase: XCTestCase {
         defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         let host = FakeHost()
         self.host = host
+        let environment = ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path, "OPENSPOT_CORE": core.path]
         let files = AppPlaces(
-            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path, "OPENSPOT_CORE": core.path],
+            environment: environment,
             home: folder,
             defaults: defaults
         )
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(opening: SheetOpening(motionLength: motionLength), stopPause: stopPause, prepare: { await host.prepare($0, glyphs: $1) }, timeline: files.timeline))
+        model = SpotsModel(host: host, files: files, runs: SpotRuns(environment: TestEnvironment.values.merging(["OPENSPOT_CONFIG": environment["OPENSPOT_CONFIG"] ?? ""]) { _, new in new }, opening: SheetOpening(motionLength: motionLength), stopPause: stopPause, prepare: { await host.prepare($0, glyphs: $1) }, timeline: files.timeline))
         host.model = model
     }
 
@@ -67,9 +68,9 @@ class PanelCase: XCTestCase {
     }
 
     func openList() async throws {
-        try script("list", toml: "title = 'List'\npages = ['*']", """
-        page=$(sed -n 's/^input\\.route=//p')
-        if [ -n "$page" ]; then printf 'item=x\\ntitle=Detail %s\\n' "$page"; else printf 'item=a\\ntitle=A\\nroute=a\\n'; fi
+        try script("list", toml: "title = 'List'", """
+        page=$(\(TestSpot.input("route")))
+        if [ -n "$page" ]; then printf 'item=x\\ntitle=Detail %s\\n' "$page"; else printf 'item=a\\ntitle=A\\naction=route push a\\n'; fi
         """)
         try script("other", toml: "", "printf 'item=o\\ntitle=Other\\n'")
         await model.reload()

@@ -31,8 +31,8 @@ final class SandboxTests: SpotRunsCase {
         try await super.tearDown()
     }
 
-    private func trying(uses: String = "") throws -> SpotRun {
-        try script(toml: "uses = [\(uses.split(separator: ",").map { "'\($0)'" }.joined(separator: ", "))]", """
+    private func trying(uses: String = "", files: String = "") throws -> SpotRun {
+        try script(toml: "files = [\(files)]\nuses = { \(uses.split(separator: ",").map { "\($0) = ''" }.joined(separator: ", ")) }", """
         r=
         echo a > "$OPENSPOT_DATA/kept" 2>/dev/null && r="${r}data "
         echo a > "${TMPDIR:-/tmp}/careful-$$" 2>/dev/null && r="${r}temp " && rm -f "${TMPDIR:-/tmp}/careful-$$"
@@ -41,7 +41,7 @@ final class SandboxTests: SpotRunsCase {
         echo a > "$(getconf DARWIN_USER_CACHE_DIR)careful-$$" 2>/dev/null && r="${r}cache " && rm -f "$(getconf DARWIN_USER_CACHE_DIR)careful-$$"
         mkdir -p "$HOME/Desktop" && echo a > "$HOME/Desktop/careful-$$" 2>/dev/null && r="${r}screenshots " && rm -f "$HOME/Desktop/careful-$$"
         head -c 1 /etc/hosts >/dev/null && r="${r}read"
-        printf 'text=t\\ntitle=%s\\n' "$r"
+        printf 'text=t\\nvalue=%s\\n' "$r"
         """)
         return try sheet()
     }
@@ -60,8 +60,8 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: outside.appendingPathComponent("written").path))
     }
 
-    func testASpotHasWhatItsUsesName() async throws {
-        let result = try await result(of: trying(uses: "files,network"))
+    func testASpotHasWhatItsUsesNameAndWritesAnywhereWithTheHomeInFiles() async throws {
+        let result = try await result(of: trying(uses: "network", files: "'~'"))
 
         XCTAssertEqual(result, "data temp files network cache screenshots read")
     }
@@ -93,7 +93,7 @@ final class SandboxTests: SpotRunsCase {
         echo a > '\(outside.path)/written' 2>/dev/null && r=files || r=kept
         while IFS= read -r line; do
           case "$line" in call=*) call=${line#call=} ;; esac
-          [ -n "$line" ] || printf 'end=%s\\n\\ntext=t\\ntitle=%s\\n---\\n' "$call" "$r"
+          [ -n "$line" ] || printf 'end=%s\\n\\ntext=t\\nvalue=%s\\n---\\n' "$call" "$r"
         done
         """)
 
@@ -103,7 +103,7 @@ final class SandboxTests: SpotRunsCase {
     }
 
     func testASpotWithNoUsesListsTheProcessesOfTheMac() async throws {
-        try script(toml: "", "printf 'text=t\\ntitle=%s\\n' \"$(/bin/ps -p $$ > /dev/null && echo listed)\"")
+        try script(toml: "", "printf 'text=t\\nvalue=%s\\n' \"$(/bin/ps -p $$ > /dev/null && echo listed)\"")
 
         let result = try await result(of: try sheet())
 
@@ -114,13 +114,13 @@ final class SandboxTests: SpotRunsCase {
         let home = try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"])
         try FileManager.default.createDirectory(atPath: home + "/.Trash", withIntermediateDirectories: true)
         for name in ["a", "b"] { try FileManager.default.createDirectory(at: outside.appendingPathComponent(name), withIntermediateDirectories: true) }
-        try script(toml: "writes = ['\(outside.path)/a']", """
+        try script(toml: "files = ['\(outside.path)/a']", """
         r=
         echo a > '\(outside.path)/a/w' 2>/dev/null && r="${r}a "
         echo a > '\(outside.path)/b/w' 2>/dev/null && r="${r}b "
         echo a > '\(outside.path)/w' 2>/dev/null && r="${r}outside "
         echo a > "$HOME/.Trash/careful-$$" 2>/dev/null && r="${r}trash" && rm -f "$HOME/.Trash/careful-$$"
-        printf 'text=t\\ntitle=%s\\n' "${r:-none}"
+        printf 'text=t\\nvalue=%s\\n' "${r:-none}"
         """)
         return try sheet()
     }
@@ -133,7 +133,7 @@ final class SandboxTests: SpotRunsCase {
 
     func testThePersonsFoldersTakeThePlaceOfTheDefaultFolders() async throws {
         let sheet = try writing()
-        runs.take(settings: [KeptSetting(spot: "script", key: "writes", value: outside.appendingPathComponent("b").path)])
+        runs.take(settings: [KeptSetting(spot: "script", key: "files", value: outside.appendingPathComponent("b").path)])
 
         let result = try await result(of: sheet)
 
@@ -142,7 +142,7 @@ final class SandboxTests: SpotRunsCase {
 
     func testAPersonWhoRemovesEveryFolderLeavesTheSpotNoFolderToWrite() async throws {
         let sheet = try writing()
-        runs.take(settings: [KeptSetting(spot: "script", key: "writes", value: "")])
+        runs.take(settings: [KeptSetting(spot: "script", key: "files", value: "")])
 
         let result = try await result(of: sheet)
 
@@ -153,7 +153,7 @@ final class SandboxTests: SpotRunsCase {
         _ = try writing()
         let home = try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"])
         let places = AppPlaces.test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path, "HOME": home])
-        _ = try places.config.change { $0.set(setting: "writes", of: "script", to: outside.appendingPathComponent("b").path) }
+        _ = try places.config.change { $0.set(setting: "files", of: "script", to: outside.appendingPathComponent("b").path) }
         let api = CommandAPI(mac: Mac(), places: places, app: FakeRunningApp(), runs: runs)
         runs.api = api
 
@@ -161,13 +161,13 @@ final class SandboxTests: SpotRunsCase {
         let answer = await work()
 
         XCTAssertEqual(answer.code, 0, answer.errors)
-        XCTAssertTrue(answer.output.contains("title=b trash\n"), answer.output)
+        XCTAssertTrue(answer.output.contains("value=b trash\n"), answer.output)
     }
 
     private func api(folders: String? = nil) throws -> CommandAPI {
         let home = try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"])
         let places = AppPlaces.test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path, "HOME": home])
-        if let folders { _ = try places.config.change { $0.set(setting: "writes", of: "script", to: folders) } }
+        if let folders { _ = try places.config.change { $0.set(setting: "files", of: "script", to: folders) } }
         let api = CommandAPI(mac: Mac(), places: places, app: FakeRunningApp(), runs: runs)
         runs.api = api
         return api
@@ -182,16 +182,16 @@ final class SandboxTests: SpotRunsCase {
         let sheet = try writing()
         let api = try api()
 
-        let answer = try await call(["setting", "set", "writes", "/"], from: sheet.spot, in: api)
+        let answer = try await call(["setting", "set", "files", "/"], from: sheet.spot, in: api)
 
         XCTAssertEqual(answer.code, 1)
         XCTAssertEqual(answer.errors, "Only you choose the folders that script writes to. Open the Settings of script, and add a folder under its row.\n")
-        XCTAssertNil(api.places.config.read().setting("writes", of: "script"))
+        XCTAssertNil(api.places.config.read().setting("files", of: "script"))
     }
 
     func testAFolderThatIsNotAFullPathOpensNothing() async throws {
         let sheet = try writing()
-        runs.take(settings: [KeptSetting(spot: "script", key: "writes", value: ".\n~/x\n")])
+        runs.take(settings: [KeptSetting(spot: "script", key: "files", value: ".\n~/x\n")])
 
         let result = try await result(of: sheet)
 
@@ -226,7 +226,7 @@ final class SandboxTests: SpotRunsCase {
         runs = runs(environment: ProcessInfo.processInfo.environment.merging(["PATH": "\(bin.path):\(path)"]) { _, new in new })
         let script = folder.spotFile("script", extension: "js")
         try FileManager.default.createDirectory(at: script.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "export default { async show() { return `text=t\\ntitle=${openspot.call([\"color\", \"pick\"]).stdout.trim()}\\n` } }\n"
+        try "export default { async show() { return `text=t\\nvalue=${openspot.call([\"color\", \"pick\"]).stdout.trim()}\\n` } }\n"
             .writeInline(to: script, toml: "")
         let sheet = try sheet()
 

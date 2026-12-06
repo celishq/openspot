@@ -27,20 +27,22 @@ function entries(text) {
 }
 
 export default {
-  search({ text }) {
+  search({ "openspot.query": text }) {
     if (!isOn()) return []
-    const sheet = openspot.call(["spot", "run", "openspot/timeline", "sheet.text", `value=${text}`, "limit=3"])
+    const sheet = openspot.call(["spot", "run", "openspot/timeline", "openspot.sheet.text", `openspot.value=${text}`, "limit=3"])
     if (sheet.code !== 0) return []
-    return entries(sheet.stdout)
-      .filter((row) => row.item && row.item !== "empty" && !row.item.startsWith("group-") && !row.item.startsWith("word-"))
-      .map(({ parent, ...row }) => ({ ...row, detail: `Timeline · ${row.detail}` }))
+    const blocks = entries(sheet.stdout)
+    const rows = blocks.filter((row) => row.item && row.item !== "empty" && !row.item.startsWith("group-") && !row.item.startsWith("word-"))
+    const kept = new Set(rows.map((row) => row.item))
+    const presses = blocks.filter((block) => block.button === "press" && kept.has(block.parent))
+    return [...rows.map(({ parent, ...row }) => ({ ...row, detail: `Timeline · ${row.detail}` })), ...presses]
   },
   press(input) {
-    if (input["item.file"] && !input["item.text"]) {
-      openspot.call(["clipboard", "copy", input["item.file"]])
+    if (input["openspot.item.data.file"]) {
+      openspot.call(["clipboard", "copy", input["openspot.item.data.file"]])
     } else {
-      openspot.call(["clipboard", "copy"], openspot.call(["timeline", "get", input.item]).stdout)
+      openspot.call(["clipboard", "copy"], openspot.call(["timeline", "get", input["openspot.item"]]).stdout)
     }
-    openspot.call(["toast", "Copied."])
+    openspot.call(["notify", "Copied."])
   },
 }

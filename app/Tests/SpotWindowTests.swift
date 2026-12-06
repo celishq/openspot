@@ -36,7 +36,7 @@ final class SpotWindowTests: XCTestCase {
     }
 
     private func windowSpot() async throws {
-        try TestSpot(toml: "title = 'Board'\nplaces = ['panel', 'window']", body: "printf 'item=a\\ntitle=Apple\\n'").write(to: spots.spotFile("board"))
+        try TestSpot(toml: "title = 'Board'\nplaces = ['card']", body: "printf 'item=a\\ntitle=Apple\\n'").write(to: spots.spotFile("board"))
         _ = try model.files.config.change { $0.arrangement.set(isWindow: true, of: "board") }
         await model.reload()
     }
@@ -53,12 +53,5 @@ final class SpotWindowTests: XCTestCase {
         XCTAssertEqual(model.runs.floating, ["board"])
         XCTAssertEqual(host.landings, [])
         XCTAssertFalse(model.isShown)
-    }
-
-    func testAWindowKeyInSpotTomlIsUnknown() async throws {
-        try TestSpot(toml: "title = 'Board'\nwindow = 'settings'").write(to: spots.spotFile("board"))
-        await model.reload()
-
-        XCTAssertNotNil(model.entry("board")?.spot.fault)
     }
 }

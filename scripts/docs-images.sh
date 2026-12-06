@@ -6,7 +6,7 @@ work=$PWD/.temp/docs-images
 echo "This shows each picture in the middle of the main screen and takes the keyboard focus for about a second per picture. A key typed then is lost."
 rm -rf "$work"
 mkdir -p "$work/spots" "$work/config" "$work/core" "$work/examples" docs/images
-pages=$(grep -o '](docs/[^)#]*\.md)' PROTOCOL.md | sed -e 's/^](//' -e 's/)$//' | awk '!seen[$0]++')
+pages=$(grep -o '](docs/[^)#]*\.md)' SPOTS.md | sed -e 's/^](//' -e 's/)$//' | awk '!seen[$0]++')
 awk -v out="$work/examples" '
   function emit(name, draw, card) {
     printf "%s", last > (out "/" name ".example"); close(out "/" name ".example")
@@ -45,7 +45,7 @@ stub() {
     *) title=$1 value="42" ;;
   esac
   mkdir -p "$work/spots/$1.spot"
-  printf 'title = "%s"\n\n[on]\nevery = 60\n' "$title" > "$work/spots/$1.spot/spot.toml"
+  printf 'main = "%s.sh"\ntitle = "%s"\n\n[on]\nevery = 60\n' "$1" "$title" > "$work/spots/$1.spot/spot.toml"
   printf '#!/bin/sh\nprintf '"'"'item=v\\ntitle=%s\\n'"'"'\n' "$value" > "$work/spots/$1.spot/$1.sh"
   chmod +x "$work/spots/$1.spot/$1.sh"
 }
@@ -59,13 +59,14 @@ for example in "$work"/examples/*.example; do
   mkdir -p "$spot"
   manifest="$work/examples/$name.toml"
   cp "$manifest" "$spot/spot.toml"
+  main=$(sed -n -E 's/^main = "(.*)"$/\1/p' "$manifest")
   if [ -n "$draw" ]; then
     cp "$example" "$work/$name.source"
-    printf '#!/bin/sh\nEXAMPLE="%s"\n%s\n' "$work/$name.source" "$draw" > "$spot/$name.sh"
-    chmod +x "$spot/$name.sh"
+    printf '#!/bin/sh\nEXAMPLE="%s"\n%s\n' "$work/$name.source" "$draw" > "$spot/$main"
+    chmod +x "$spot/$main"
   else
-    cp "$example" "$spot/$name.$kind"
-    [ "$kind" = js ] || chmod +x "$spot/$name.$kind"
+    cp "$example" "$spot/$main"
+    [ "$kind" = js ] || chmod +x "$spot/$main"
   fi
   number=0
   for file in $(sed -n -E 's/^(view|views|source) = //p' "$manifest" | tr -d '[]",'); do

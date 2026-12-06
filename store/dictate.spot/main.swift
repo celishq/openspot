@@ -64,20 +64,20 @@ func sheet(downloading share: Double? = nil) -> String {
     if let share {
         root.append("progress=\(String(format: "%.3f", share))\ntitle=Downloading speech model\ndetail=\(percent(share))")
     }
-    var blocks = past.isEmpty ? ["items=items"] : []
+    var blocks = past.isEmpty ? ["box=items\nrole=list"] : []
     let place = past.isEmpty ? "parent=items\n" : ""
     if Tool.path(of: "whisper-server") == nil {
-        blocks.append("item=engine\n\(place)title=Install speech engine\ndetail=\(install)\nicon=terminal\nopen.title=Copy\nclose=false\nhides=delete\npin=top")
+        blocks.append("item=engine\n\(place)title=Install speech engine\ndetail=\(install)\nicon=terminal\nclose=false\nhides=delete\npin=top\n\nbutton=press\nparent=engine\ntitle=Copy")
     }
     if !FileManager.default.fileExists(atPath: model.path) {
         if let download {
-            blocks.append("item=whisper\n\(place)title=Downloading speech model\ndetail=\(percent(download.share))\nicon=arrow.down.circle\nopen.title=Stop\nclose=false\nhides=delete\npin=top")
+            blocks.append("item=whisper\n\(place)title=Downloading speech model\ndetail=\(percent(download.share))\nicon=arrow.down.circle\nclose=false\nhides=delete\npin=top\n\nbutton=press\nparent=whisper\ntitle=Stop")
         } else {
-            blocks.append("item=whisper\n\(place)title=Download speech model\ndetail=1.6 GB\nicon=arrow.down.circle\nopen.title=Download\nclose=false\nhides=delete\npin=top")
+            blocks.append("item=whisper\n\(place)title=Download speech model\ndetail=1.6 GB\nicon=arrow.down.circle\nclose=false\nhides=delete\npin=top\n\nbutton=press\nparent=whisper\ntitle=Download")
         }
     }
     if past.isEmpty {
-        root.append("class=gap-part")
+        root.append("class=gap-inner")
     } else {
         blocks.append("button=press\ntitle=Copy")
         blocks.append("button=delete\ntitle=Delete\nshortcut=cmd+backspace\nclose=false")
@@ -101,9 +101,9 @@ func show(_ share: Double, in id: String) {
     Link.frame(sheet(downloading: share))
 }
 
-/// Shows a toast with `openspot toast`, then calls `done`.
+/// Shows a toast with `openspot notify`, then calls `done`.
 func toast(_ text: String, then done: @escaping () -> Void = {}) {
-    Tool.run(["openspot", "toast", text]) { _, _, _ in done() }
+    Tool.run(["openspot", "notify", text]) { _, _, _ in done() }
 }
 
 /// Downloads the model in a call that stays open until the model lands. The items come before the call's own output.
@@ -171,7 +171,7 @@ func delete(_ item: String) {
 
 func serve() {
     Link.listen { call in
-        let row = call.value("input.item") ?? ""
+        let row = call.value("input.openspot.item") ?? ""
         if let setting = call.value("setting.history") { keeps = setting != "false" }
         switch call.arguments.first {
         case "show":

@@ -169,7 +169,7 @@ final class ReposSpotTests: RepoSpotsCase {
             let pages = repos.taking(output).frameActions.filter { $0.title.hasPrefix("Open on ") }
             let app = try XCTUnwrap(output.items.first { $0.title == "app" })
             let github = try XCTUnwrap(pages.first { $0.title == "Open on GitHub" })
-            try await kept(in: folder) { try await repos.perform(github.callName, input: "input.item=\(app.run)\n" + TextBlock(fields: app.fields.map { .init(key: "item.\($0.key)", value: $0.value) }).text, timeout: 60) }
+            try await kept(in: folder) { try await repos.perform(github.callName, input: "input.openspot.item=\(app.run)\n" + TextBlock(fields: app.fields.map { .init(key: "input.openspot.item.\($0.key)", value: $0.value) }).text, timeout: 60) }
 
             XCTAssertEqual(pages.map(\.title), ["Open on git.example.com", "Open on GitHub", "Open on GitLab"])
             XCTAssertEqual(output.items.map(\.title), ["app", "lab", "local", "own"])

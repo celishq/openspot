@@ -4,19 +4,26 @@ import XCTest
 @MainActor
 final class PlaygroundTests: XCTestCase {
     private static let guide = """
-    # What your script prints
+    # Blocks
 
-    ## Kinds of block
+    ## Each kind owns its keys
 
-    | Kind      | Is                                     | Its own keys                                                         |
-    | --------- | -------------------------------------- | -------------------------------------------------------------------- |
-    | `item`    | A row of the list. A press runs `press`. | See [Items](#what-your-script-prints/items).                       |
-    | `text`    | Words.                                 | `value`, the value on a card.                                        |
-    | A view    | A block your SwiftUI file draws.       | Any key.                                                             |
+    | Key      | Is                          |
+    | -------- | --------------------------- |
+    | `parent` | The id of the block it sits in. |
 
-    ## A frame of each kind
+    | Kind                 | Is                                       |
+    | -------------------- | ---------------------------------------- |
+    | [`item`](#items)     | A row. A press runs `press`.             |
+    | [`text`](#text)      | Words.                                   |
+    | [A view](#views)     | A block your SwiftUI file draws.         |
 
-    ### `item`
+    ## Items
+
+    | Key             | Is                       |
+    | --------------- | ------------------------ |
+    | `title`         | The first line of the row. |
+    | `url`, `text`   | The value the row stands for. |
 
     ```ini
     frame=
@@ -25,17 +32,21 @@ final class PlaygroundTests: XCTestCase {
     title=A
     ```
 
-    ### `text`
+    ## Text
+
+    | Key          | Is         |
+    | ------------ | ---------- |
+    | `value`      | The words. |
 
     ```ini
     frame=
-    class=gap-part
+    class=gap-inner
 
     text=a
-    title=A
+    value=A
     ```
 
-    ## Keys of every block
+    ## Views
 
     ```ini
     frame=
@@ -58,9 +69,9 @@ final class PlaygroundTests: XCTestCase {
 
         XCTAssertEqual(blocks.map(\.title), ["item", "text"])
         XCTAssertEqual(blocks.map(\.place.place), ["block/item", "block/text"])
-        XCTAssertEqual(blocks.first?.detail, "A row of the list. A press runs press.")
-        XCTAssertEqual(blocks.first?.keys, "See Items.")
-        XCTAssertEqual(blocks.last?.text, "frame=\nclass=gap-part\n\ntext=a\ntitle=A\n")
+        XCTAssertEqual(blocks.first?.detail, "A row. A press runs press.")
+        XCTAssertEqual(blocks.first?.keys, "title, url, text")
+        XCTAssertEqual(blocks.last?.text, "frame=\nclass=gap-inner\n\ntext=a\nvalue=A\n")
     }
 
     func testTheExamplesFollowTheBlocks() throws {
@@ -74,10 +85,10 @@ final class PlaygroundTests: XCTestCase {
     func testEachKindOfTheReferenceHasAFrameWithNoFaults() throws {
         let blocks = try playground(guide: try RepoDoc("docs/reference/blocks.md").text).blocks
 
-        XCTAssertEqual(blocks.first { $0.title == "text" }?.keys, "`value`, the value on a card.")
-        XCTAssertEqual(blocks.first { $0.title == "box" }?.keys, "")
+        XCTAssertEqual(blocks.first { $0.title == "text" }?.keys, "value, color, selectable")
+        XCTAssertEqual(blocks.first { $0.title == "box" }?.keys, "role, recents, hotkeys, selectable")
 
-        XCTAssertEqual(blocks.map(\.title), ["item", "items", "box", "peek", "text", "number", "series", "icon", "picture", "button", "field", "switch", "choice", "option", "part"])
+        XCTAssertEqual(blocks.map(\.title), ["box", "item", "text", "number", "picture", "button", "field", "option"])
         for block in blocks {
             XCTAssertFalse(block.text.isEmpty, block.title)
             XCTAssertEqual(FrameCheck(text: block.text).sheetFaults, [], block.title)
@@ -96,9 +107,9 @@ final class PlaygroundTests: XCTestCase {
     func testAnEditDrawsTheSheetAndReportsItsFaults() throws {
         let playground = try playground()
 
-        playground.edit("frame=\nclass=gap-part glow\n\ntext=b\ntitle=B\n")
+        playground.edit("frame=\nclass=gap-inner glow\n\ntext=b\nvalue=B\n")
 
-        XCTAssertEqual(playground.text, "frame=\nclass=gap-part glow\n\ntext=b\ntitle=B\n")
+        XCTAssertEqual(playground.text, "frame=\nclass=gap-inner glow\n\ntext=b\nvalue=B\n")
         XCTAssertEqual(SheetParts(output: playground.output).parts.map(\.id), ["b"])
         XCTAssertEqual(playground.faults, [FrameFault(words: "the root has an unknown class: glow", line: 2)])
     }
@@ -172,7 +183,7 @@ final class PlaygroundTests: XCTestCase {
     func testFaultsComeInTheOrderOfTheirLines() throws {
         let playground = try playground()
 
-        playground.edit("frame=\nclass=gap-part glow\n\ntext=song\ntitle=A\nshade=dark\n")
+        playground.edit("frame=\nclass=gap-inner glow\n\ntext=song\nvalue=A\nshade=dark\n")
 
         XCTAssertEqual(playground.faults.map(\.line), [2, 6])
     }

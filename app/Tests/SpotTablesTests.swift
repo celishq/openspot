@@ -16,7 +16,7 @@ final class SpotTablesTests: XCTestCase {
 
     private func fault(of toml: String) -> String? {
         do {
-            _ = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml, folder: "/none").script("probe.sh"), id: "probe")
+            _ = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest.test(toml, main: "probe.sh"), id: "probe")
             return nil
         } catch {
             return (error as? SpotError)?.reason
@@ -28,16 +28,43 @@ final class SpotTablesTests: XCTestCase {
         return await SpotCheck(folder: SpotsFolder(url: folder)).findings().map(\.fault)
     }
 
-    func testAKeyThatOpenspotDoesNotKnowIsAFault() {
-        XCTAssertEqual(fault(of: "titel = 'Coffee'"), "Probe has an unknown key in its spot.toml: titel")
-        XCTAssertEqual(fault(of: "title = 'T'\nTitle = 'U'"), "T has an unknown key in its spot.toml: Title")
-        XCTAssertEqual(fault(of: "title = 'T'\n[look]\ncolour = 'red'"), "T has an unknown key in its spot.toml: look")
-        XCTAssertNil(fault(of: "title = 'Coffee'\npages = ['day:*']\n# Set CITY=Paris to change it"))
+    private func unknownKeys(of toml: String) throws -> [String] {
+        try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest.test(toml, main: "probe.sh"), id: "probe").spots.first?.unknownKeys ?? []
+    }
+
+    func testANameThatOpenspotKeepsRefusesTheSpot() {
+        XCTAssertEqual(fault(of: "title = 'T'\n[actions.openspot]"), "T has [actions.openspot], and Openspot keeps the word openspot. Give the action another name.")
+        XCTAssertEqual(fault(of: "title = 'T'\n[actions.data]"), "T has [actions.data], and Openspot keeps the word data. Give the action another name.")
+        XCTAssertEqual(fault(of: "title = 'T'\n[events.openspot]"), "T has [events.openspot], and Openspot keeps the word openspot. Give the event another name.")
+        XCTAssertEqual(fault(of: "title = 'T'\n[bindings]\nopenspot = { spot = 'x' }"), "T has [bindings] openspot, and Openspot keeps the word openspot. Give the binding another name.")
+        XCTAssertEqual(fault(of: "title = 'T'\n[settings]\npress = 'text'"), "T has [settings] press, a key that Openspot keeps for the person. Give the setting another name.")
+        XCTAssertEqual(fault(of: "title = 'T'\n[settings]\nopen = 'text'"), "T has [settings] open, a key that Openspot keeps for the person. Give the setting another name.")
+        XCTAssertEqual(fault(of: "title = 'T'\n[settings]\nfiles = 'text'"), "T has [settings] files, a key that Openspot keeps for the person. Give the setting another name.")
+        XCTAssertNil(fault(of: "title = 'T'\n[actions.open]\n[settings]\nopener = 'text'"))
+    }
+
+    func testASpotOfANewerMajorProtocolIsRefusedWithUpdateOpenspot() throws {
+        XCTAssertEqual(try unknownKeys(of: "protocol = 1"), [])
+        XCTAssertEqual(try unknownKeys(of: "protocol = 1.4"), [])
+        XCTAssertEqual(fault(of: "title = 'T'\nprotocol = 2"), "T is written for protocol 2, and this Openspot runs protocol 1. Update Openspot.")
+        XCTAssertEqual(fault(of: "title = 'T'\nprotocol = 'one'"), "T has protocol = one. Write the number of the protocol, such as protocol = 1.")
+    }
+
+    func testAnUnknownKeyIsLoggedOnceAndCheckFailsOnIt() async throws {
+        let id = "probe-\(UUID().uuidString.prefix(8).lowercased())"
+        try "#!/bin/sh\necho\n".writeScript(to: folder.appendingPathComponent("\(id).spot/\(id).sh"), toml: "title = 'Probe'\ncolour = 'red'\n[actions.go]\nlater = 1")
+
+        let scans = try (0..<2).map { _ in try SpotsFolder(url: folder).scan() }
+        let faults = await SpotCheck(folder: SpotsFolder(url: folder)).findings().map(\.fault)
+
+        XCTAssertEqual(scans.map { $0.spots.map(\.id) }, [[id], [id]])
+        XCTAssertEqual(UnknownKeyLog.shared.told(of: id), ["colour", "[actions.go] later"])
+        XCTAssertEqual(faults, ["Probe has an unknown key in its spot.toml: colour", "Probe has an unknown key in its spot.toml: [actions.go] later"])
     }
 
     private func appFault(of toml: String) -> String? {
         do {
-            _ = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest(text: toml, folder: "/none").script("probe.sh"), id: "probe", isApp: true)
+            _ = try SpotFile(script: URL(fileURLWithPath: "/none/probe.sh"), manifest: Manifest.test(toml, main: "probe.sh"), id: "probe", isApp: true)
             return nil
         } catch {
             return (error as? SpotError)?.reason
@@ -51,66 +78,60 @@ final class SpotTablesTests: XCTestCase {
         XCTAssertNil(appFault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+g'"))
     }
 
-    func testASpotThatGivesAnActionAShortcutHearsThatItIsAnUnknownKey() {
-        XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\nshortcut = 'cmd+return'"), "T has an unknown key in [actions.go]: shortcut")
-    }
-
     func testAKeyThatAnActionOrASettingDoesNotTakeIsAFault() {
-        XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ntakes = ['photo']"), "Probe cannot load: spot.toml: [actions.go] has a type in takes that Openspot doesn't know. Use image, video, audio, text, link, color, file, folder, spot.")
-        XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ncolour = 'red'"), "Probe cannot load: spot.toml: [actions.go] has an unknown key: colour. Use title, icon, confirm, takes, uses, inputs.<name> or outputs.<name>.")
-        XCTAssertEqual(fault(of: "title = 'T'\n[settings]\nlook = { type = 'text', titel = 'Look' }"), "Probe cannot load: spot.toml: [settings] look has an unknown key: titel. Use default, description, icon, options, title, type.")
+        XCTAssertEqual(fault(of: "title = 'T'\n[actions.go]\ntitle = 'Go'\ntakes = ['.png']"), "Probe cannot load: spot.toml: [actions.go] has a type in takes that Openspot doesn't know. Use image, video, audio, text, link, color, file, folder, spot, a file ending such as png, or *.")
     }
 
     func testASpotTomlThatCannotBeReadIsAFaultThatNamesItsLine() {
-        XCTAssertEqual(fault(of: "title = 'T'\non sheet.open"), "Probe cannot load: spot.toml, line 2: expected a key and a value")
+        XCTAssertEqual(fault(of: "title = 'T'\non openspot.sheet.open"), "Probe cannot load: spot.toml, line 3: expected a key and a value")
     }
 
     func testASettingThatAsksForAHotkeyIsAFault() {
         XCTAssertEqual(
             fault(of: "title = 'T'\n[settings]\nkey = { type = 'hotkey', title = 'Shortcut' }"),
-            "Probe cannot load: spot.toml: [settings] key has an unknown type: hotkey. Use text, number, bool, date, duration, url, file, secret, choice, form, or a list such as [text]."
+            "Probe cannot load: spot.toml: [settings] key has an unknown type: hotkey. Use text, number, bool, date, duration, url, file, secret, choice, or a list such as [text]."
         )
         XCTAssertNil(fault(of: "title = 'T'\n[settings]\ntoken = { type = 'secret' }"))
     }
 
-    func testWritesNamesTheFoldersASpotWritesToAsARowOfItsSettings() throws {
-        let manifest = try Manifest(text: "title = 'T'\nwrites = ['/a', '/b']", folder: "/none")
+    func testFilesNamesTheFoldersASpotWritesToAsARowOfItsSettings() throws {
+        let manifest = try Manifest(text: "title = 'T'\nfiles = ['/a', '/b']", folder: "/none")
         let row = try XCTUnwrap(manifest.settings.first)
 
-        XCTAssertEqual(row.id, "writes")
+        XCTAssertEqual(row.id, "files")
         XCTAssertEqual(row.title, "Folders it writes to")
         XCTAssertEqual(row.parameter.type, ValueType(.file, isList: true))
         XCTAssertEqual(row.defaultValue, "/a\n/b")
         XCTAssertTrue(row.writes)
     }
 
-    func testWritesTakesFullPathsAndTheHomeFolderForATilde() throws {
-        let manifest = try Manifest(text: "title = 'T'\nwrites = ['~/b']", folder: "/none")
+    func testFilesTakesFullPathsTheHomeFolderForATildeAndTheTildeAloneForAnywhere() throws {
+        let manifest = try Manifest(text: "title = 'T'\nfiles = ['~/b', '~']", folder: "/none")
 
-        XCTAssertEqual(manifest.settings.first?.defaultValue, NSString(string: "~/b").expandingTildeInPath)
+        XCTAssertEqual(manifest.settings.first?.defaultValue, NSString(string: "~/b").expandingTildeInPath + "\n~")
         XCTAssertEqual(
-            fault(of: "title = 'T'\nwrites = ['b']"),
-            "Probe cannot load: spot.toml: writes takes folders that start with / or ~, such as writes = [\"~/Library/Caches\"], and got b."
+            fault(of: "title = 'T'\nfiles = ['b']"),
+            "Probe cannot load: spot.toml: files takes folders that start with / or ~, such as files = [\"~/Library/Caches\"], and got b."
         )
     }
 
-    func testWritesTakesNeitherASettingOfTheSameNameNorFilesNorStay() {
+    func testFilesTakesNeitherASettingOfTheSameNameNorStay() {
         XCTAssertEqual(
-            fault(of: "title = 'T'\nwrites = ['/a']\n[settings]\nwrites = 'text'"),
-            "T has writes = [...] and [settings] writes. Give the setting another name."
+            fault(of: "title = 'T'\nfiles = ['/a']\n[settings]\nfiles = 'text'"),
+            "T has files = [...] and [settings] files. Give the setting another name."
         )
         XCTAssertEqual(
-            fault(of: "title = 'T'\nuses = ['files']\nwrites = ['/a']"),
-            "T has writes = [...] and files in its uses, which lets it write anywhere. Remove one."
-        )
-        XCTAssertEqual(
-            fault(of: "title = 'T'\nstay = true\nwrites = ['/a']"),
-            "T has writes = [...] and stay = true, so a folder that people remove would stay open to it. Remove one."
+            fault(of: "title = 'T'\nstay = true\nfiles = ['/a']"),
+            "T has files = [...] and stay = true, so a folder that people remove would stay open to it. Remove one."
         )
     }
 
-    func testARowHoldsKeysOfItsOwnWhichACheckDoesNotReport() async throws {
-        let faults = try await findings("#!/bin/sh\nprintf 'item=a\\ntitle=A\\nruns=38\\n\\nitem=b\\ntitle=B\\npush.replace=true\\n'\n", toml: "")
+    func testFilesIsNoUse() {
+        XCTAssertEqual(fault(of: "title = 'T'\nuses = { files = '' }"), "T has an unknown use in its uses: files. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser or timeline")
+    }
+
+    func testARowHoldsKeysOfItsOwnUnderDataWhichACheckDoesNotReport() async throws {
+        let faults = try await findings("#!/bin/sh\nprintf 'item=a\\ntitle=A\\ndata.runs=38\\n\\nitem=b\\ntitle=B\\ndata.push.replace=true\\n'\n", toml: "")
 
         XCTAssertEqual(faults, [])
     }
@@ -140,14 +161,14 @@ final class SpotTablesTests: XCTestCase {
     func testANewKindOfBlockIsOneValueOfTheTable() {
         let meter = BlockKind(
             name: "meter",
-            keys: ["steps"],
+            keys: ["title", "value", "steps"],
             holdsValue: true,
             isReading: true,
             control: { .number(NumberReading(block: $0)) },
             faults: { $0.value("steps") == "0" ? ["the part \($0.fields.first?.value ?? "") needs a step"] : [] },
             field: { block, name, label in ItemForm.Field(name: name, label: label, value: block.value("value")) }
         )
-        let frame = "frame=\ntype=form\ntitle=T\nclass=gap-part\n\nmeter=m\ntitle=M\nvalue=3\nsteps=0\ncolour=red\n"
+        let frame = "form=\ntitle=T\nclass=gap-inner\n\nmeter=m\ntitle=M\nvalue=3\nsteps=0\ncolour=red\n"
 
         let check = FrameCheck(text: frame, kinds: BlockKind.all + [meter])
 
@@ -161,12 +182,12 @@ final class SpotTablesTests: XCTestCase {
     }
 
     func testABlockIsReadByTheKindThatItsWordAndItsTypeName() {
-        let output = Frame(text: "frame=\nclass=gap-part\n\nnumber=one\nvalue=0.5\nmax=1\n\nseries=bars\nvalue=1,2\n\nfield=level\ntype=slider\n\nfield=key\ntype=hotkey\n\nfield=name\n\nswitch=done\ntype=tick\n")
+        let output = Frame(text: "frame=\nclass=gap-inner\n\nnumber=one\nvalue=0.5\nmax=1\n\nnumber=bars\nvariant=series\nvalue=1\nvalue=2\n\nfield=level\ntype=number\nvariant=slider\n\nfield=key\ntype=shortcut\n\nfield=name\n\nfield=done\ntype=bool\nvariant=tick\n")
 
         XCTAssertEqual(output.parts.map(\.kind), ["number", "series", "slider", "hotkey", "field", "switch"])
         XCTAssertEqual(output.parts.last?.isTick, true)
         XCTAssertEqual(output.fields.map(\.kind.name), ["slider", "field", "switch"])
-        XCTAssertEqual(BlockKind.words, ["text", "item", "number", "series", "picture", "icon", "switch", "field", "choice", "option", "part", "button", "items", "box", "peek"])
+        XCTAssertEqual(BlockKind.words, ["box", "item", "text", "number", "picture", "button", "field", "option"])
     }
 
     private func unknownKeys(in frame: String) -> [String] {
@@ -177,19 +198,23 @@ final class SpotTablesTests: XCTestCase {
     func testEachShippedExampleAndEachFrameOfTheDocsHoldsOnlyKeysOfTheTables() throws {
         let tiles = """
         frame=
-        class=gap-part
+        class=gap-inner
 
-        choice=tone
+        field=tone
+        type=choice
         title=Skin tone
         value=none
 
         option=none
+        parent=tone
         title=Yellow
 
         option=light
+        parent=tone
         title=Light
 
-        items=a
+        box=a
+        role=list
         class=grid grid-cols-7
 
         button=open
@@ -270,7 +295,7 @@ final class SpotTablesTests: XCTestCase {
         for example in PlaygroundFrames(folder: Repo.root.appendingPathComponent("app/Frames")).read(as: .example) {
             XCTAssertEqual(FrameCheck(text: example.text).partFaults, [], example.title)
         }
-        for doc in try [RepoDoc("PROTOCOL.md")] + RepoDoc.all().filter({ $0.path.hasPrefix("app/Help/") || $0.path.hasPrefix("docs/") }) {
+        for doc in try [RepoDoc("SPOTS.md")] + RepoDoc.all().filter({ $0.path.hasPrefix("app/Help/") || $0.path.hasPrefix("docs/") }) {
             for fence in doc.fences where fence.language == "ini" {
                 for frame in fence.text.components(separatedBy: "\n\(SheetFrames.mark)") {
                     XCTAssertEqual(unknownKeys(in: frame), [], "\(doc.path): \(frame.prefix(60))")
@@ -297,7 +322,7 @@ final class SpotTablesTests: XCTestCase {
         try FileManager.default.createDirectory(at: samples, withIntermediateDirectories: true)
         try "item=a\ntitle=Fine\n".write(to: samples.appendingPathComponent("1-fine.frame"), atomically: true, encoding: .utf8)
         try "frame=\n".write(to: samples.appendingPathComponent("2-empty.frame"), atomically: true, encoding: .utf8)
-        try "frame=\nclass=gap-part\n\ntext=a\ntitle=Odd\ncolour=red\n".write(to: samples.appendingPathComponent("3-odd.frame"), atomically: true, encoding: .utf8)
+        try "frame=\nclass=gap-inner\n\ntext=a\nvalue=Odd\ncolour=red\n".write(to: samples.appendingPathComponent("3-odd.frame"), atomically: true, encoding: .utf8)
 
         let faults = try await findings("#!/bin/sh\nprintf 'item=a\\ntitle=Real\\n'\n", toml: "title = 'Probe'")
 
@@ -322,13 +347,13 @@ final class SpotTablesTests: XCTestCase {
     }
 
     func testTheAccountUseOnASpotThatDoesNotShipInOpenspotIsReportedByACheck() async throws {
-        let faults = try await findings("#!/bin/sh\n", toml: "title = 'Mine'\nuses = ['account', 'network']")
+        let faults = try await findings("#!/bin/sh\n", toml: "title = 'Mine'\nuses = { account = '', network = '' }")
 
         XCTAssertEqual(faults, ["Mine has account in its uses, which only a spot of Openspot takes. Remove it"])
     }
 
     func testTheAgentUseOnASpotThatDoesNotShipInOpenspotIsReportedByACheck() async throws {
-        let faults = try await findings("#!/bin/sh\n", toml: "title = 'Mine'\nuses = ['agent']")
+        let faults = try await findings("#!/bin/sh\n", toml: "title = 'Mine'\nuses = { agent = '' }")
 
         XCTAssertEqual(faults, ["Mine has agent in its uses, which only a spot of Openspot takes. Remove it"])
     }

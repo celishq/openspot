@@ -15,6 +15,8 @@ public struct ViewTree: Equatable, Sendable {
     private(set) var order: [String] = []
     private var rows: [String: Row] = [:]
     private var colors: [String: PartColor] = [:]
+    private var headings: [String: String] = [:]
+    public private(set) var headingIDs: Set<String> = []
 
     private struct Row: Equatable, Sendable {
         let parent: String?
@@ -39,7 +41,7 @@ public struct ViewTree: Equatable, Sendable {
 
     func group(of id: String) -> String? {
         guard let box = (nodes[id]?.parent ?? rows[id]?.parent).flatMap({ nodes[$0] }), box.kind == .box, listed.contains(box.id) else { return nil }
-        return box.block.value("title")
+        return headings[box.id]
     }
 
     public func partIDs(shownIn places: [Set<Style.Variant>]) -> [String] {
@@ -77,7 +79,7 @@ public struct ViewTree: Equatable, Sendable {
     }
 
     public var drawsOnBar: Bool {
-        places.contains(.bar)
+        places.contains(.menubar)
     }
 
     public func shown(in active: Set<Style.Variant>) -> [String] {
@@ -99,7 +101,7 @@ public struct ViewTree: Equatable, Sendable {
     }
 
     static func patchID(of block: TextBlock, in kinds: [BlockKind]) -> String? {
-        guard let first = block.fields.first, !first.value.isEmpty, first.key != BlockKind.option.word, first.key != BlockKind.part.word,
+        guard let first = block.fields.first, !first.value.isEmpty, first.key != BlockKind.option.word,
               FrameRoot.isKind(first.key, in: kinds) else { return nil }
         return first.value
     }
@@ -121,9 +123,10 @@ public struct ViewTree: Equatable, Sendable {
             order.append(id)
         }
         let named = order.filter { id in found[id]?.value(ViewNode.parentKey).map { $0 != id && found[$0] != nil } ?? false }
-        isWritten = written ?? (rootClasses != nil || order.contains { found[$0]?.fields.first?.key == BlockKind.items.word })
+        let holders = Set(found.values.compactMap { $0.value(ViewNode.parentKey) })
+        isWritten = written ?? (rootClasses != nil || order.contains { id in found[id].map { BlockKind.items.holds($0) && ($0.value(ViewNode.classKey) != nil || holders.contains(id)) } == true })
         if written == nil, !isWritten {
-            faults += order.filter { found[$0]?.fields.first?.key == BlockKind.box.word || named.contains($0) }.map { "the part \($0) needs a layout, so give the root a class" }
+            faults += order.filter { found[$0].map { $0.fields.first?.key == BlockKind.box.word && !BlockKind.items.holds($0) } == true || named.contains($0) }.map { "the part \($0) needs a layout, so give the root a class" }
         }
         var parents: [String: String] = [:]
         for id in order {
@@ -150,18 +153,27 @@ public struct ViewTree: Equatable, Sendable {
         for id in order {
             if let parent = parents[id] { held[parent, default: []].append(id) } else { children.append(id) }
         }
-        let word = { (id: String?) in id.flatMap { found[$0]?.fields.first?.key } }
+        let isList = { (id: String?) in id.flatMap { found[$0] }.map(BlockKind.items.holds) == true }
+        for (list, ids) in held where isList(list) {
+            for (heading, box) in zip(ids, ids.dropFirst()) {
+                guard let text = found[heading], text.fields.first?.key == BlockKind.text.word, let group = found[box], BlockKind.box.holds(group),
+                      !BlockKind.items.holds(group), let words = text.value("value") else { continue }
+                headings[box] = words
+                headingIDs.insert(heading)
+            }
+        }
+        let isBox = { (id: String?) in id.flatMap { found[$0] }.map(BlockKind.box.holds) == true }
         var rowIDs: [(id: String, block: TextBlock, style: Style, classes: String?, partKind: BlockKind?)] = []
         for id in order {
-            guard let block = found[id], let first = block.fields.first?.key else { continue }
+            guard let block = found[id] else { continue }
             let partKind = BlockKind.of(block, in: kinds)
-            guard let kind = partKind ?? BlockKind.lists.first(where: { $0.word == first }) ?? kinds.first(where: { $0.name == first }) else { continue }
+            guard let kind = partKind ?? BlockKind.holder(of: block) else { continue }
             let classes = block.value(ViewNode.classKey)
             let style = classes.map(styles.style(of:)) ?? Style()
             faults += style.unknown.map { "the part \(id) has an unknown class: \($0)" }
             places.formUnion(style.named)
             let parent = parents[id]
-            let isListed = word(parent) == BlockKind.items.word || word(parent) == BlockKind.box.word && word(parent.flatMap { parents[$0] }) == BlockKind.items.word
+            let isListed = isList(parent) || isBox(parent) && isList(parent.flatMap { parents[$0] })
             if kind == .item, held[id] == nil, isListed || written == nil && !isWritten && parent == nil {
                 rowIDs.append((id, block, style, classes, partKind))
                 continue
@@ -194,7 +206,6 @@ public struct ViewTree: Equatable, Sendable {
             return parent.kind == .items || parent.kind == .box && holder(parent.parent)?.kind == .items
         }.map(\.id)).union(rowsListed)
         let listedRows = isWritten ? listed : written == nil ? Set(nodes.keys).union(rowIDs.map(\.id)) : []
-        faults += order.filter { listedRows.contains($0) && nodes[$0]?.kind == .text }.map(BlockKind.rowFault(of:))
         faults += order.filter { !listedRows.contains($0) && nodes[$0]?.kind == .item }.map(BlockKind.placedItemFault(of:))
         for (id, node) in nodes where node.isSearch || node.part?.isPressable == true && (!isWritten || listed.contains(id)) {
             nodes[id]?.part = nil

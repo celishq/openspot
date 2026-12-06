@@ -139,7 +139,7 @@ final class GitHubStoreTests: XCTestCase {
 
         XCTAssertEqual(listed(), ["clock", "clock-2"])
         let copy = try XCTUnwrap(places.foundStores(in: places.config.read()).first { $0.link != nil }?.fetch("clock-2"))
-        XCTAssertTrue(FileManager.default.fileExists(atPath: copy.appendingPathComponent("clock-2.sh").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: copy.appendingPathComponent("clock.sh").path))
     }
 
     func testGetInstallsASpotOfAGitHubStore() async throws {
@@ -244,11 +244,11 @@ final class GitHubStoreTests: XCTestCase {
 
     func testAnEditedCopyTakesNoPushedChange() async throws {
         try await installedClock()
-        try "title = 'My clock'".write(to: spots.appendingPathComponent("clock.spot/spot.toml"), atomically: true, encoding: .utf8)
+        try "main = 'clock.sh'\ntitle = 'My clock'".write(to: spots.appendingPathComponent("clock.spot/spot.toml"), atomically: true, encoding: .utf8)
 
         _ = try await run(["store", "update", "clock"])
 
-        XCTAssertEqual(try String(contentsOf: spots.appendingPathComponent("clock.spot/spot.toml"), encoding: .utf8), "title = 'My clock'")
+        XCTAssertEqual(try String(contentsOf: spots.appendingPathComponent("clock.spot/spot.toml"), encoding: .utf8), "main = 'clock.sh'\ntitle = 'My clock'")
     }
 
     func testAStoreIsCheckedAtMostOnceAnHourAndAnUnchangedCommitDownloadsNothing() async throws {

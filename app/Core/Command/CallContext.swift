@@ -33,7 +33,7 @@ struct CallContext {
     }
 
     func readFence() -> (caller: Spot, sandbox: Sandbox)? {
-        guard let caller, !caller.uses.contains(.files) else { return nil }
+        guard let caller else { return nil }
         var chosen: [String: [String: String]] = [:]
         for setting in places.config.read().settings where setting.spot == caller.id { chosen[caller.id, default: [:]][setting.key] = setting.value }
         return (caller, Sandbox(uses: caller.uses, folders: caller.writes(in: chosen)))

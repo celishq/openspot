@@ -29,7 +29,7 @@ extension SpotsModel {
             sheet.afterAnswer { [weak self] in self?.openWindow(id) }
             return
         }
-        if !runs.floating.contains(id) { runs.float(id, isWindow: true) }
+        if !runs.floating.contains(id) { runs.float(id) }
         host.window(entry)
     }
 
@@ -68,6 +68,11 @@ extension SpotsModel {
             }
         }
         return [
+            KeyRow("return") { _ in
+                guard sheet.dryRun != nil else { return nil }
+                sheet.runDryRun()
+                return true
+            },
             .any { key in
                 guard let part = sheet.panel?.parts.first(where: { $0.key == key }) else { return nil }
                 sheet.press(part)

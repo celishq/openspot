@@ -71,7 +71,7 @@ final class SpotSampleTests: XCTestCase {
 
     func testASampleReadsTheViewsOfItsSpot() throws {
         let cups = try spot("title = 'Cups'\nviews = ['liquid.swift']", named: "cups")
-        try write("frame=\nclass=gap-part\n\nliquid=glass\nclass=h-20\n", to: "1-full.frame", of: "cups")
+        try write("frame=\nclass=gap-inner\n\nliquid=glass\nclass=h-20\n", to: "1-full.frame", of: "cups")
 
         let sample = try XCTUnwrap(SpotSample.read(in: cups.folder, kinds: cups.kinds).first)
 

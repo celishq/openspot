@@ -52,10 +52,10 @@ public actor ShareSetup {
         case "show", "claim", "sign", "stamp", "key", "found":
             break
         case "handle":
-            handle = await draft.type(fields?.value("input.value") ?? "")
+            handle = await draft.type(fields?.value("input.openspot.value") ?? "")
             problem = nil
         case "own-handle":
-            ownHandle = AccountHandle.suggestion(from: fields?.value("input.value") ?? "")
+            ownHandle = AccountHandle.suggestion(from: fields?.value("input.openspot.value") ?? "")
             problem = nil
         case "create":
             if let typed = fields?.value("input.handle") { handle = await draft.type(typed) }
@@ -70,7 +70,7 @@ public actor ShareSetup {
             ownKeyPage.withLock { $0 = isOwn }
             problem = nil
         case "phrase":
-            phrase = fields?.value("input.value") ?? ""
+            phrase = fields?.value("input.openspot.value") ?? ""
             problem = nil
             await fillHandle()
         case "sign-in":
@@ -100,28 +100,34 @@ public actor ShareSetup {
         [
             RootKey.block([.init(key: "class", value: "gap-0")]),
             TextBlock("box", "head", [("class", "gap-2 px-1.5 pt-3")]),
-            TextBlock("text", "heading", [("parent", "head"), ("class", "font-heading"), ("title", title)]),
-            TextBlock("text", "lead", [("parent", "head"), ("class", "font-lead text-secondary"), ("title", lead)]),
-            TextBlock("box", "steps", [("class", "gap-part pt-5")])
+            TextBlock("text", "heading", [("parent", "head"), ("class", "font-heading"), ("value", title)]),
+            TextBlock("text", "lead", [("parent", "head"), ("class", "font-subheading text-secondary"), ("value", lead)]),
+            TextBlock("box", "steps", [("class", "gap-inner pt-5")])
         ]
     }
 
     private var problemBlocks: [TextBlock] {
-        problem.map { [TextBlock("text", "problem", [("parent", "steps"), ("title", $0), ("icon", "exclamationmark.triangle"), ("tone", "bad")])] } ?? []
+        problem.map {
+            [
+                TextBlock("box", "problem", [("parent", "steps"), ("class", "flex-row items-center gap-2")]),
+                TextBlock("picture", "problem-icon", [("parent", "problem"), ("class", "size-4 shrink-0 text-bad"), ("value", "exclamationmark.triangle")]),
+                TextBlock("text", "problem-words", [("parent", "problem"), ("class", "grow"), ("value", $0), ("color", "bad")])
+            ]
+        } ?? []
     }
 
     private var frame: String {
         let blocks = head("Publish as yourself", "Your handle names you on every spot you share. No email, no password.") + [
             TextBlock("box", "claim-step", [("parent", "steps"), ("class", "bg-tile rounded-card p-3 gap-4")]),
             Self.step("claim", in: "claim-step", icon: "at", "Your handle", "Openspot claims it when you share.", lines: 1),
-            TextBlock("field", "handle", [("parent", "claim-step"), ("grow", "false"), ("placeholder", "yourname"), ("value", handle)]),
+            TextBlock("field", "handle", [("parent", "claim-step"), ("placeholder", "yourname"), ("value", handle)]),
             TextBlock("box", "sign-step", [("parent", "steps"), ("class", "bg-tile rounded-card p-3 gap-4")]),
             Self.step("sign", in: "sign-step", icon: "checkmark.seal", "Your stamp", "It shows that the spot comes from you.", lines: 1),
             TextBlock(SharedSpot.stampKind, "stamp", [
-                ("parent", "sign-step"), ("class", "h-24"), ("grow", "false"), ("preview", "true")
+                ("parent", "sign-step"), ("class", "h-24"), ("preview", "true")
             ] + Author(account: id, handle: handle.isEmpty ? "yourname" : handle, chop: chop).stamp)
         ] + problemBlocks + [
-            TextBlock("box", "end", [("class", "gap-part pt-6")]),
+            TextBlock("box", "end", [("class", "gap-inner pt-6")]),
             TextBlock("button", "create", [("parent", "end"), ("title", "Create Account and Share"), ("shortcut", "cmd+return"), ("class", "bg-accent"), ("close", "false")]),
             TextBlock("button", "own", [("parent", "end"), ("title", "I Already Have an Account"), ("close", "false")])
         ]
@@ -131,19 +137,20 @@ public actor ShareSetup {
     private var ownFrame: String {
         let found: [TextBlock] = AccountPhrase(phrase).remark(isSignedIn: false).map { remark in
             let words = [remark.text, remark.detail].compactMap { $0 }.joined(separator: " ")
-            let tone = remark.tone == .quiet ? [] : [("tone", remark.tone.rawValue)]
-            return [TextBlock("text", "found", [("parent", "key-step"), ("title", words)] + (remark.symbol.map { [("icon", $0)] } ?? []) + tone)]
+            let tone = remark.tone == .quiet ? [] : [("color", remark.tone.rawValue)]
+            let icon = remark.symbol.map { [TextBlock("picture", "found-icon", [("parent", "found"), ("class", "size-4 shrink-0 text-secondary"), ("value", $0)])] } ?? []
+            return [TextBlock("box", "found", [("parent", "key-step"), ("class", "flex-row items-center gap-2")])] + icon + [TextBlock("text", "found-words", [("parent", "found"), ("class", "grow"), ("value", words)] + tone)]
         } ?? []
         let blocks = head("Sign in", "Type the 12 recovery words of your account.") + [
             TextBlock("box", "key-step", [("parent", "steps"), ("class", "bg-tile rounded-card p-3 gap-4")]),
             Self.step("key", in: "key-step", icon: "list.number", "Your recovery words", "They stay on this Mac.", lines: 1),
-            TextBlock("field", "phrase", [("parent", "key-step"), ("class", "h-24"), ("grow", "false"), ("type", "multiline"), ("placeholder", "word1 word2 word3 …"), ("value", phrase)])
+            TextBlock("field", "phrase", [("parent", "key-step"), ("class", "h-24"), ("variant", "multiline"), ("placeholder", "word1 word2 word3 …"), ("value", phrase)])
         ] + found + [
             TextBlock("box", "claim-step", [("parent", "steps"), ("class", "bg-tile rounded-card p-3 gap-4")]),
             Self.step("claim", in: "claim-step", icon: "at", "Your handle", "Openspot fills it in when it knows your account.", lines: 1),
-            TextBlock("field", "own-handle", [("parent", "claim-step"), ("grow", "false"), ("placeholder", "yourname"), ("value", ownHandle)])
+            TextBlock("field", "own-handle", [("parent", "claim-step"), ("placeholder", "yourname"), ("value", ownHandle)])
         ] + problemBlocks + [
-            TextBlock("box", "end", [("class", "gap-part pt-6")]),
+            TextBlock("box", "end", [("class", "gap-inner pt-6")]),
             TextBlock("button", "sign-in", [("parent", "end"), ("title", "Sign In and Share"), ("shortcut", "cmd+return"), ("class", "bg-accent"), ("close", "false")]),
             TextBlock("button", "new", [("parent", "end"), ("title", "Create a New Account"), ("close", "false")])
         ]
@@ -151,7 +158,7 @@ public actor ShareSetup {
     }
 
     private static func step(_ id: String, in box: String, icon: String, _ title: String, _ detail: String, lines: Int) -> TextBlock {
-        TextBlock(stepKind, id, [("parent", box), ("class", lines == 1 ? "h-10" : "h-12"), ("grow", "false"), ("title", title), ("detail", detail), ("icon", icon)])
+        TextBlock(stepKind, id, [("parent", box), ("class", lines == 1 ? "h-10" : "h-12"), ("title", title), ("detail", detail), ("icon", icon)])
     }
 }
 

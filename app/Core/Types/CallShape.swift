@@ -3,20 +3,22 @@ import Foundation
 struct CallShape: Equatable, Sendable {
     let name: String
     let title: String?
+    let detail: String?
     let inputs: [Manifest.Parameter]
     let outputs: [Manifest.Parameter]
     let isLoose: Bool
 
-    init(name: String, title: String? = nil, inputs: [Manifest.Parameter] = [], outputs: [Manifest.Parameter] = [], isLoose: Bool = false) {
+    init(name: String, title: String? = nil, detail: String? = nil, inputs: [Manifest.Parameter] = [], outputs: [Manifest.Parameter] = [], isLoose: Bool = false) {
         self.name = name
         self.title = title
+        self.detail = detail
         self.inputs = inputs
         self.outputs = outputs
         self.isLoose = isLoose
     }
 
     static func actions(of spot: Spot) -> [CallShape] {
-        spot.actions.map { CallShape(name: $0.id, title: $0.title, inputs: $0.inputs, outputs: $0.outputs) }
+        spot.actions.map { CallShape(name: $0.id, title: $0.title, detail: $0.detail, inputs: $0.inputs, outputs: $0.outputs) }
     }
 
     static func all(of spot: Spot, bound: [String: Spot]) -> [CallShape] {

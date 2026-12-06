@@ -99,6 +99,7 @@ reset-account:
 	rm -f .temp/openspot/account
 
 store examples:
+	sh scripts/spot-build.sh $@/*.spot
 	mkdir -p .temp/openspot/spots
 	cp -R $@/. .temp/openspot/spots/
 

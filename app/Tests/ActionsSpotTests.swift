@@ -27,7 +27,7 @@ final class ActionsSpotTests: BuiltInCase {
         let actions = try spot("actions")
 
         for act in ["settings", "edit", "share", "delete", "arrange"] {
-            try await actions.perform(act, input: "input.item=weather\n", timeout: 60)
+            try await actions.perform(act, input: "input.openspot.item=weather\n", timeout: 60)
         }
 
         let opened = await app.opened
@@ -36,7 +36,7 @@ final class ActionsSpotTests: BuiltInCase {
 
     func testAddToPanelPutsTheSpotOnTopSelected() async throws {
         let actions = try spot("actions")
-        try await actions.perform("add", input: "input.item=weather\n", timeout: 60)
+        try await actions.perform("add", input: "input.openspot.item=weather\n", timeout: 60)
 
         let opened = await app.opened
         XCTAssertEqual(opened, ["top weather select"])
@@ -51,16 +51,16 @@ final class ActionsSpotTests: BuiltInCase {
         runs.take(try SpotsFolder(url: root.appendingPathComponent("none"), core: repoSpots).scan())
         defer { runs.quit() }
         let acts = try XCTUnwrap(runs.sheets["openspot/actions"])
-        let weather = [TextBlock.Field(key: "item", value: "weather")]
+        let weather = [TextBlock.Field(key: "openspot.item", value: "weather")]
 
         let before = await ask("weather")
-        _ = try await acts.call("icon.draw", inputs: weather)
-        try await icon.perform("drawer", input: "input.value=0" + String(repeating: ".", count: 80) + "\n", timeout: 60)
+        _ = try await acts.answer(to: Message("icon.draw", inputs: weather), key: "call:icon.draw")
+        try await icon.perform("drawer", input: "input.openspot.value=0" + String(repeating: ".", count: 80) + "\n", timeout: 60)
         try await icon.perform("save", timeout: 60)
         let drawn = await ask("weather")
         _ = try await acts.call("icon.reset", inputs: weather)
         let after = await ask("weather")
-        _ = try await acts.call("icon.file", inputs: weather)
+        _ = try await acts.answer(to: Message("icon.file", inputs: weather), key: "call:icon.file")
 
         let opened = await app.opened
         XCTAssertEqual([before, drawn, after], [false, true, false])
@@ -69,7 +69,7 @@ final class ActionsSpotTests: BuiltInCase {
 
     func testAWhenHandlerThatReturnsAnyTextSaysYes() async throws {
         let js = try temporaryFolder().appendingPathComponent("hooks.js")
-        try "export default { named({ item }) { return item === \"a\" ? \"yes\" : \"\" } }\n".writeInline(to: js, toml: "title = 'Hooks'\n[actions.go]\ntitle = 'Go'\nwhen = 'named'\noffers = ['actions']")
+        try "export default { named({ \"openspot.item\": item }) { return item === \"a\" ? \"yes\" : \"\" } }\n".writeInline(to: js, toml: "title = 'Hooks'\n[actions.go]\ntitle = 'Go'\nwhen = 'named'\noffers = ['actions']")
         let hooks = try XCTUnwrap(try SpotFile(file: js, id: "hooks", isApp: true)?.spots.first)
 
         let a = await hooks.hook("named", card: "a", origin: "mine")

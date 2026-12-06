@@ -1,9 +1,14 @@
 main = "repos.sh"
 icon = "arrow.triangle.branch"
 detail = "Open a git repo"
-uses = ["clipboard"]
-places = ["panel", "window"]
+places = ["card"]
+
+[uses]
+clipboard = "Copies the path of a repo."
 
 [settings]
 folder = { type = "text" }
 editor = { type = "text", title = "Default app" }
+
+[actions.editor]
+inputs.editor = "text"

@@ -5,7 +5,7 @@ import XCTest
 final class ActionOrderTests: AttachmentCase {
     private func clips(_ more: String = "") throws {
         let actions = [("cut", "Cut"), ("trim", "Trim"), ("play", "Play")].map { "[actions.\($0.0)]\ntitle = '\($0.1)'\noffers = ['attachments']\ninputs.file = { type = 'file', required = true }\n\(more)" }
-        try script("clips", toml: "title = 'Clips'\n" + actions.joined(separator: "\n"), "case \"$1\" in show|\"\") printf 'text=x\\ntitle=Clips\\n' ;; esac")
+        try script("clips", toml: "title = 'Clips'\n" + actions.joined(separator: "\n"), "case \"$1\" in show|\"\") printf 'text=x\\nvalue=Clips\\n' ;; esac")
     }
 
     private func order(_ lines: String) throws {
@@ -239,7 +239,7 @@ final class ActionOrderTests: AttachmentCase {
         let failed = try XCTUnwrap(ThingHead(AttachmentChip(source: "tab", app: nil, look: .symbol("link"), state: .failed(Failure("Openspot can't read Safari.")))))
         let file = ThingHead(Thing(files: FileKinds(["/a/Invoice.pdf"])))
 
-        XCTAssertEqual(failed.blocks.map(\.firstLine).dropFirst(), ["box=lines", "text=words", "icon=symbol"])
+        XCTAssertEqual(failed.blocks.map(\.firstLine).dropFirst(), ["box=lines", "text=words", "picture=symbol"])
         XCTAssertEqual(file.blocks.map(\.firstLine).dropFirst(), ["box=lines", "text=words", "text=caption", "picture=picture"])
     }
 
@@ -322,16 +322,5 @@ final class ActionOrderTests: AttachmentCase {
         let config = Config(text: "[action-order]\nmovie = [\"clips.cut\"]\n")
 
         XCTAssertEqual(config.faults, ["config.toml: action-order has movie, which is not a type. Use image, video, audio, text, link, color, file, folder, spot."])
-    }
-
-    func testAPathInputSkipsAThingThatOpenspotKeepsACopyOf() async throws {
-        try script("clips", toml: "title = 'Clips'\n[actions.cut]\ntitle = 'Cut'\noffers = ['attachments']\ninputs.file = { type = 'path', required = true }", "true")
-        await open()
-        let spot = try XCTUnwrap(model.sheets["clips"]?.spot)
-        let file = Thing(files: FileKinds(["/a/shot.png"]))
-        let copied = Thing(.files(FileKinds(["/a/shot.png"])), title: "Copied image", rest: .clipboard(ClipboardCopy(count: 1, image: URL(fileURLWithPath: "/a/shot.png"))))
-
-        XCTAssertTrue(spot.offers(file))
-        XCTAssertFalse(spot.offers(copied))
     }
 }

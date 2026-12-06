@@ -67,7 +67,7 @@ final class DrawSheetTests: XCTestCase {
     func testTheHeadOfTheFrameHoldsTheLinesOfTheCall() {
         let frame = Sheet(shelf: Shelf(folder: folder), now: now).frame(head: ["end=4", "call=5"])
 
-        XCTAssertTrue(frame.hasPrefix("frame=\nrecents=false\nend=4\ncall=5\n\nbutton=press\n"))
+        XCTAssertTrue(frame.hasPrefix("frame=\nend=4\ncall=5\n\nbox=list\nrole=list\nrecents=false\n\nbutton=press\n"))
     }
 
     func testEachTurnGivesTheRowsAndTheNewButtonOtherIDsAndTheSameNames() throws {
@@ -98,7 +98,7 @@ final class DrawSheetTests: XCTestCase {
     }
 
     func testTheRenameFormHoldsTheTitleOfTheBoard() {
-        XCTAssertEqual(Sheet.renameForm(title: "Flows", head: ["end=3"]), "frame=\ntype=form\nend=3\ntitle=Rename board\n\nfield=name\ntitle=Name\nvalue=Flows\nrequired=true\n")
+        XCTAssertEqual(Sheet.renameForm(title: "Flows", head: ["end=3"]), "form=rename\nend=3\ntitle=Rename board\n\nfield=name\ntitle=Name\nvalue=Flows\nrequired=true\n")
     }
 
     func testTheSampleIsTheSheetOverSampleBoards() throws {

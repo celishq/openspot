@@ -55,7 +55,7 @@ public struct CommandAction: Equatable, Sendable {
     }
 
     static func take(_ action: ThingAction, by spot: String) -> CommandAction {
-        CommandAction(kind: .take(spot: spot, action: action.name), title: action.isDrop ? "Open in \(action.title)" : action.title, key: action.key, scope: .item, after: action.after, confirm: action.confirm)
+        CommandAction(kind: .take(spot: spot, action: action.name), title: action.title, key: action.key, scope: .item, after: action.after, confirm: action.confirm)
     }
 
     static let settings = CommandAction(kind: .settings, title: "Settings", key: ActionKey(name: ",", isCommand: true), scope: .spot, after: .stay)
@@ -80,6 +80,7 @@ public struct CommandAction: Equatable, Sendable {
     public let confirm: String?
     public let placeholder: String?
     public let wait: String?
+    private var call: String?
 
     public init(
         id: String,
@@ -141,7 +142,7 @@ public struct CommandAction: Equatable, Sendable {
     }
 
     public var callName: String {
-        if case .command(let id) = kind { id } else { id }
+        if let call { call } else if case .command(let id) = kind { id } else { id }
     }
 
     public init?(id: String, block: TextBlock) {
@@ -162,5 +163,10 @@ public struct CommandAction: Equatable, Sendable {
             placeholder: block.value("placeholder"),
             wait: block.value("wait")
         )
+        switch PeekAct(block: block) {
+        case .handler(let word)?: call = word
+        case let act?: self = .act(act, name: id, title: title)
+        case nil: break
+        }
     }
 }

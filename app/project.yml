@@ -140,6 +140,10 @@ targets:
           cp -R "$SRCROOT/Frames" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Frames"
           rm -rf "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Themes"
           cp -R "$SRCROOT/Themes" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Themes"
+      - name: Build the programs of the spots
+        basedOnDependencyAnalysis: false
+        script: |
+          sh "$SRCROOT/../scripts/spot-build.sh" "$SRCROOT"/../core/*.spot "$SRCROOT"/../store/*.spot "$SRCROOT"/../examples/*.spot
       - name: Copy the core spots and their defaults
         basedOnDependencyAnalysis: false
         script: |
@@ -153,7 +157,7 @@ targets:
           cp -RL "$SRCROOT/../store" "$store"
           rm -rf "$store"/*.spot/tests
           cp "$SRCROOT/defaults.toml" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/defaults.toml"
-      - name: Build the views of the core spots and the store
+      - name: Build the views and sign the programs of the core spots and the store
         basedOnDependencyAnalysis: false
         script: |
           set -e
@@ -165,6 +169,11 @@ targets:
           while IFS= read -r library; do
             codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" -o runtime $OTHER_CODE_SIGN_FLAGS "$library"
           done < "$list"
+          for toml in "$resources"/core/*.spot/spot.toml "$resources"/store/*.spot/spot.toml; do
+            [ -n "$(sed -n '/^\[/q;s/^build = "\(.*\)"$/\1/p' "$toml")" ] || continue
+            main=$(sed -n '/^\[/q;s/^main = "\(.*\)"$/\1/p' "$toml")
+            codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" -o runtime $OTHER_CODE_SIGN_FLAGS "$(dirname "$toml")/$main"
+          done
       - name: Copy the emoji keywords
         basedOnDependencyAnalysis: false
         script: |

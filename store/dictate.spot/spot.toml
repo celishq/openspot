@@ -1,18 +1,23 @@
-main = "dictate.swift"
+main = "dictate"
+build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-apple-macos26.0 main.swift sources/*.swift -o .$cpu || exit 1; done; lipo -create .arm64 .x86_64 -output dictate; rm -f .arm64 .x86_64"
 title = "Dictate"
 icon = "mic"
 detail = "Convert speech to text"
 stay = true
-uses = ["clipboard", "paste", "network", "timeline"]
-source = ["dictate"]
-places = ["panel", "window"]
+places = ["card"]
+
+[uses]
+clipboard = "Copies what you said."
+paste = "Types what you said into your app."
+network = "Sends your voice to the service you pick."
+timeline = "Keeps each dictation in the Timeline."
 
 [actions.dictate]
 title = "Dictate"
 icon = "mic"
 
 [on]
-"sheet.open" = true
+"openspot.sheet.open" = true
 
 [settings]
 history = { type = "bool", title = "Keep history", default = true }

@@ -35,14 +35,14 @@ gather() {
 }
 
 form() {
-  printf 'frame=new\ntype=form\ntitle=New feed\n'
+  printf 'form=follow\ntitle=New feed\n'
   [ -z "$2" ] || openspot_kv error "$2"
   printf '\nfield=url\ntitle=Link\nplaceholder=https://example.com/feed.xml\nrequired=true\n'
   openspot_kv value "$1"
 }
 
 add_row() {
-  printf 'item=add\ntitle=Add feed\nicon=plus.circle.fill\npin=top\nroute=new\nroute.title=New feed\n'
+  printf 'item=add\ntitle=Add feed\nicon=plus.circle.fill\npin=top\naction=route push new --title "New feed"\n'
   [ -z "$1" ] || printf 'detail=%s\n' "$1"
   echo
 }
@@ -68,10 +68,11 @@ items() {
       if (n == 1) printf "frame=\ndetail=%s\n\n%s\n\n", esc($3), add
       when = ago($1)
       line = esc($2) (when != "" ? " · " when : "")
-      printf "item=i%d\ntitle=%s\ndetail=%s\nicon=dot.radiowaves.up.forward\nurl=%s\nlink=%s\n\n", n, esc($3), line, esc($4), esc($4)
-      printf "peek=i%d-peek\nparent=i%d\nclass=flex-col gap-part\n\n", n, n
-      printf "text=i%d-head\nparent=i%d-peek\ntitle=%s\ndetail=%s\nclass=font-title\n\n", n, n, esc($3), line
-      if ($5 != "") printf "text=i%d-body\nparent=i%d-peek\ntitle=%s\nclass=line-clamp-12\n\n", n, n, esc($5)
+      printf "item=i%d\ntitle=%s\ndetail=%s\nicon=dot.radiowaves.up.forward\nurl=%s\ndata.link=%s\n\n", n, esc($3), line, esc($4), esc($4)
+      printf "box=i%d-peek\nrole=peek\nparent=i%d\nclass=flex-col gap-inner\n\n", n, n
+      printf "text=i%d-head\nparent=i%d-peek\nclass=font-title\nvalue=%s\n\n", n, n, esc($3)
+      printf "text=i%d-head-meta\nparent=i%d-peek\nclass=font-detail text-secondary\nvalue=%s\n\n", n, n, line
+      if ($5 != "") printf "text=i%d-body\nparent=i%d-peek\nclass=line-clamp-12\nvalue=%s\n\n", n, n, esc($5)
     }
     END { if (n == 0) printf "frame=\ndetail=Gathering feeds\n\n%s\n\nitem=wait\ntitle=Gathering feeds\ndetail=The items show once they come\nicon=arrow.clockwise\nclose=false\n", add }'
 }
@@ -93,7 +94,7 @@ keep_feed() {
 }
 
 bad="This link is not an RSS or Atom feed."
-route=$(value input.route)
+route=$(value openspot.route)
 
 case "$1" in
   show)
@@ -103,11 +104,8 @@ case "$1" in
       items
     fi
     ;;
-  press)
-    if [ "$route" != new ]; then
-      open "$(value item.link)"
-      exit 0
-    fi
+  press) open "$(value openspot.item.data.link)" ;;
+  follow)
     url=$(link)
     if [ -z "$url" ] || ! is_feed "$url"; then
       form "$url" "$bad"
@@ -123,7 +121,7 @@ case "$1" in
       exit 1
     fi
     keep_feed "$url"
-    openspot toast "Added the feed"
+    openspot notify "Added the feed"
     ;;
-  cache.items) gather ;;
+  openspot.cache.items) gather ;;
 esac

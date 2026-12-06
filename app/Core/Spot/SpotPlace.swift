@@ -15,6 +15,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case uses
         case items
         case offers
+        case sheet
         case window
     }
 
@@ -28,7 +29,8 @@ public enum SpotPlace: String, CaseIterable, Sendable {
 
     public var source: Source {
         switch self {
-        case .panel, .search, .menuBar, .window: .manifest
+        case .panel, .search, .menuBar: .manifest
+        case .window: .sheet
         case .searchItems: .items
         case .attachment: .uses
         case .menu: .offers
@@ -46,6 +48,15 @@ public enum SpotPlace: String, CaseIterable, Sendable {
 
     public var key: String {
         rawValue
+    }
+
+    public var word: String {
+        self == .panel ? "card" : rawValue
+    }
+
+    public init?(word: String) {
+        guard let place = Self.allCases.first(where: { $0.word == word }) else { return nil }
+        self = place
     }
 
     public var name: String {

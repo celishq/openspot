@@ -16,7 +16,7 @@ final class BindingsTests: SpotRunsCase {
     private func picker(_ body: String = "") throws {
         try script("picker", toml: "[actions.pick]\ninputs.when = 'text'\noutputs.until = 'text'", log: "picker-log", """
         case "$1" in
-          pick) w=$(sed -n 's/^input.when=//p'); printf 'out.until=%s-later\\n' "$w" ;;
+          pick) w=$(sed -n 's/^input.when=//p'); printf 'out=\\nuntil=%s-later\\n' "$w" ;;
         esac
         \(body)
         """)
@@ -41,7 +41,7 @@ final class BindingsTests: SpotRunsCase {
         let scan = try SpotsFolder(url: spots).scan()
 
         XCTAssertEqual(scan.spots.first { $0.id == "snooze" }?.bindings.map(\.line), ["picker: time-picker"])
-        XCTAssertEqual(scan.refused.map(\.reason), ["Broken cannot load: spot.toml: [bindings] picker has an unknown key: id. Use spot."])
+        XCTAssertEqual(scan.refused.map(\.reason), ["Broken cannot load: spot.toml: [bindings] picker needs the ID of a spot, such as picker = { spot = \"time-picker\" }."])
     }
 
     func testARunThroughABindingThatTheSpotDoesNotDeclareExits2() async throws {
@@ -70,7 +70,7 @@ final class BindingsTests: SpotRunsCase {
         try await press()
 
         XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
-        XCTAssertEqual(log("out"), ["out.until=now-later"])
+        XCTAssertEqual(log("out"), ["out=", "until=now-later"])
         XCTAssertEqual(log("picker-log"), ["pick"])
     }
 
@@ -113,10 +113,10 @@ final class BindingsTests: SpotRunsCase {
         runs.quit()
         runs = SpotRuns(environment: ProcessInfo.processInfo.environment, showLimit: 2, clock: clock.value, stopPause: 0.2)
         takeCalls()
-        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "if [ \"$1\" = slow ]; then touch '\(path("waiting"))'; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; echo out.v=late; fi")
-        try script("asker", toml: "[bindings]\npicker = { spot = 'picker' }\n[on]\n'panel.open' = true", log: "asker-log", """
+        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "if [ \"$1\" = slow ]; then touch '\(path("waiting"))'; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'out=\\nv=late\\n'; fi")
+        try script("asker", toml: "[bindings]\npicker = { spot = 'picker' }\n[on]\n'openspot.panel.open' = true", log: "asker-log", """
         v=$('\(client.path)' run picker.slow --out v 2> '\(path("errors"))'); echo $? >> '\(path("done"))'
-        printf 'text=v\\ntitle=%s\\n' "$v"
+        printf 'text=v\\nvalue=%s\\n' "$v"
         """)
         _ = try scanned()
 
@@ -130,13 +130,14 @@ final class BindingsTests: SpotRunsCase {
         try await wait("the value in the show") { self.runs.sheets["asker"]?.rows.all.first?.title == "late" }
     }
 
-    func testAProcessWithNoChannelCannotRunOrEmit() async throws {
+    func testAProcessWithNoChannelAndNoLinkCannotRunOrEmit() async throws {
         let config = try temporaryFolder()
         let socket = try XCTUnwrap(CommandSocket(folder: config, api: try XCTUnwrap(runs.api)))
         defer { socket.close() }
         try picker()
         try script("asker", toml: "\(TestSpot.command)\n[bindings]\npicker = { spot = 'picker' }\n[events.asked]\nwhen = 'text'", log: "asker-log", """
         export OPENSPOT_CONFIG='\(config.path)'
+        unset OPENSPOT_LINK
         '\(client.path)' run picker.pick when=now 11>&- 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'
         '\(client.path)' emit asked when=now 11>&- 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'
         """)

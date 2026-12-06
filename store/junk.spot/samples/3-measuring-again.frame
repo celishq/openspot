@@ -1,17 +1,15 @@
 frame=
-class=gap-part
-recents=false
-value=ring
+class=gap-inner
 detail=Scanning ~/.npm/_cacache
 progress=0.412
 
 box=card
-class=hidden card:flex card:grow gap-part small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center
+class=hidden card:flex card:grow gap-inner small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center
 
 number=ring
 parent=card
 class=hidden small:flex wide:flex strip:flex aspect-square small:h-full wide:h-full strip:h-full shrink-0
-type=ring
+variant=ring
 display=41%
 value=0.412
 max=1
@@ -19,24 +17,27 @@ color=accent
 
 box=words
 parent=card
-class=small:hidden card:grow gap-part justify-center
+class=small:hidden card:grow gap-inner justify-center
 
 text=brief
 parent=words
 class=hidden wide:flex strip:flex font-title font-semibold truncate
-title=Scanning
-detail=~/.npm/_cacache
+value=Scanning
 
 text=head
 parent=words
 class=wide:hidden strip:hidden font-title font-semibold truncate
-title=Scanning 41%
-detail=~/.npm/_cacache
+value=Scanning 41%
+
+text=detail
+parent=words
+class=font-detail text-secondary truncate
+value=~/.npm/_cacache
 
 number=bar
 parent=words
 class=hidden strip:flex square:flex large:flex h-2
-type=bar
+variant=bar
 display=
 value=0.412
 max=1
@@ -44,21 +45,25 @@ color=accent
 
 number=caches
 parent=words
-type=list
+variant=list
 class=hidden square:flex large:flex opacity-50
 max=33973861
 
-part=caches-xcode-builds
+number=caches-xcode-builds
+parent=caches
 title=Xcode builds
 value=25480396
 display=24.3 GB
 
-part=caches-ios-support
+number=caches-ios-support
+parent=caches
 title=iOS device support
 value=8493465
 display=8.1 GB
 
-items=list
+box=list
+role=list
+recents=false
 class=card:hidden
 
 item=scanning
@@ -71,30 +76,36 @@ detail=41% · cache 8 of 17
 
 item=xcode-builds
 parent=list
-value=true
-open.title=Keep
+checked=true
 title=Xcode builds
 detail=24.3 GB · ~/Library/Developer/Xcode/DerivedData
 icon=hammer
-path=/Users/you/Library/Developer/Xcode/DerivedData
+data.path=/Users/you/Library/Developer/Xcode/DerivedData
 close=false
+
+button=press
+parent=xcode-builds
+title=Keep
 
 item=ios-support
 parent=list
-value=true
-open.title=Keep
+checked=true
 title=iOS device support
 detail=8.1 GB · ~/Library/Developer/Xcode/iOS DeviceSupport
 icon=iphone
-path=/Users/you/Library/Developer/Xcode/iOS DeviceSupport
+data.path=/Users/you/Library/Developer/Xcode/iOS DeviceSupport
 close=false
+
+button=press
+parent=ios-support
+title=Keep
 
 button=press
 title=Keep
 scope=item
 
 box=foot
-class=card:hidden gap-part pt-4
+class=card:hidden gap-inner pt-4
 
 button=remove
 parent=foot

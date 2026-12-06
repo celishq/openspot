@@ -94,9 +94,6 @@ public final class SpotsModel {
     @ObservationIgnored var spotListBuilds = 0
     @ObservationIgnored var visibleUpdates = 0
     @ObservationIgnored var missedSearch = MissedSearch()
-    var answerMatches: AnswerMatches {
-        runs.answerMatches
-    }
     @ObservationIgnored var panelSearch = PanelSearch()
     @ObservationIgnored var foundSpots: [Entry] = []
     public internal(set) var placements: [SpotPlacement] = [] {
@@ -357,6 +354,7 @@ public final class SpotsModel {
     @ObservationIgnored private(set) var defaultSearchOrder: [String] = []
     @ObservationIgnored private(set) var defaultActionOrder = ActionOrder()
     public internal(set) var searchSources: [SearchSource] = []
+    @ObservationIgnored var answersBelow: Set<String> = []
     public internal(set) var hiddenSources: [SearchSource] = []
     public internal(set) var flashSymbol: String?
     @ObservationIgnored public var flashPause: Duration = .milliseconds(1500)
@@ -743,6 +741,8 @@ public final class SpotsModel {
             if isShown { host.dismiss() } else { sheets[id]?.showHeld() }
         case .form(let form):
             showPageForm(form, of: id)
+        case .dryRun:
+            showDryRun(of: id)
         case .attachment(let value, let key, let lasts):
             takeAttachment(value, of: AttachmentChip.id(of: id, key: key), until: lasts.map { runs.clock.now().addingTimeInterval($0) })
         case .attachmentFailed(let failure):

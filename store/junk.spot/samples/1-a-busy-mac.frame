@@ -1,155 +1,182 @@
 frame=
-class=gap-part
-recents=false
-value=ring
+class=gap-inner
 detail=Measured 2 h ago
 
 box=card
-class=hidden card:flex card:grow gap-part small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center
+class=hidden card:flex card:grow gap-inner small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center
 
 number=ring
 parent=card
 class=hidden small:flex wide:flex strip:flex aspect-square small:h-full wide:h-full strip:h-full shrink-0
-type=ring
+variant=ring
 display=37G
 max=39531313
 
-part=ring-xcode-builds
+number=ring-xcode-builds
+parent=ring
 title=Xcode builds
 value=25480396
 display=24.3 GB
 color=accent
 
-part=ring-ios-support
+number=ring-ios-support
+parent=ring
 title=iOS device support
 value=8493465
 display=8.1 GB
 color=warn
 
-part=ring-npm
+number=ring-npm
+parent=ring
 title=npm cache
 value=3565158
 display=3.4 GB
 color=good
 
-part=ring-homebrew
+number=ring-homebrew
+parent=ring
 title=Homebrew downloads
 value=1992294
 display=1.9 GB
 
 box=words
 parent=card
-class=small:hidden card:grow gap-part justify-center
+class=small:hidden card:grow gap-inner justify-center
 
 text=head
 parent=words
 class=font-title font-semibold truncate
-title=37.7 GB
-detail=to free · 2 h ago
+value=37.7 GB
+
+text=detail
+parent=words
+class=font-detail text-secondary truncate
+value=to free · 2 h ago
 
 number=bar
 parent=words
 class=hidden strip:flex square:flex large:flex h-2
-type=bar
+variant=bar
 display=
 max=39531313
 
-part=bar-xcode-builds
+number=bar-xcode-builds
+parent=bar
 title=Xcode builds
 value=25480396
 display=24.3 GB
 color=accent
 
-part=bar-ios-support
+number=bar-ios-support
+parent=bar
 title=iOS device support
 value=8493465
 display=8.1 GB
 color=warn
 
-part=bar-npm
+number=bar-npm
+parent=bar
 title=npm cache
 value=3565158
 display=3.4 GB
 color=good
 
-part=bar-homebrew
+number=bar-homebrew
+parent=bar
 title=Homebrew downloads
 value=1992294
 display=1.9 GB
 
 number=caches
 parent=words
-type=list
+variant=list
 class=hidden square:flex large:flex
 max=39531313
 
-part=caches-xcode-builds
+number=caches-xcode-builds
+parent=caches
 title=Xcode builds
 value=25480396
 display=24.3 GB
 color=accent
 
-part=caches-ios-support
+number=caches-ios-support
+parent=caches
 title=iOS device support
 value=8493465
 display=8.1 GB
 color=warn
 
-part=caches-npm
+number=caches-npm
+parent=caches
 title=npm cache
 value=3565158
 display=3.4 GB
 color=good
 
-items=list
+box=list
+role=list
+recents=false
 class=card:hidden
 
 item=xcode-builds
 parent=list
-value=true
-open.title=Keep
+checked=true
 title=Xcode builds
 detail=24.3 GB · ~/Library/Developer/Xcode/DerivedData
 icon=hammer
-path=/Users/you/Library/Developer/Xcode/DerivedData
+data.path=/Users/you/Library/Developer/Xcode/DerivedData
 close=false
+
+button=press
+parent=xcode-builds
+title=Keep
 
 item=ios-support
 parent=list
-value=true
-open.title=Keep
+checked=true
 title=iOS device support
 detail=8.1 GB · ~/Library/Developer/Xcode/iOS DeviceSupport
 icon=iphone
-path=/Users/you/Library/Developer/Xcode/iOS DeviceSupport
+data.path=/Users/you/Library/Developer/Xcode/iOS DeviceSupport
 close=false
+
+button=press
+parent=ios-support
+title=Keep
 
 item=npm
 parent=list
-value=true
-open.title=Keep
+checked=true
 title=npm cache
 detail=3.4 GB · ~/.npm/_cacache
 icon=shippingbox
-path=/Users/you/.npm/_cacache
+data.path=/Users/you/.npm/_cacache
 close=false
+
+button=press
+parent=npm
+title=Keep
 
 item=homebrew
 parent=list
-value=true
-open.title=Keep
+checked=true
 title=Homebrew downloads
 detail=1.9 GB · ~/Library/Caches/Homebrew
 icon=mug
-path=/Users/you/Library/Caches/Homebrew
+data.path=/Users/you/Library/Caches/Homebrew
 close=false
+
+button=press
+parent=homebrew
+title=Keep
 
 button=press
 title=Keep
 scope=item
 
 box=foot
-class=card:hidden gap-part pt-4
+class=card:hidden gap-inner pt-4
 
 button=remove
 parent=foot

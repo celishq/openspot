@@ -2,6 +2,7 @@ import Foundation
 
 public final class SpotCaller: @unchecked Sendable, Equatable {
     public let spot: Spot
+    let link = UUID().uuidString
     let keepsFix: Bool
     private let lock = NSLock()
     private var reasonValue: String?
@@ -35,6 +36,22 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
     @MainActor
     var install: InstallGrant? {
         call?.request.install
+    }
+
+    @MainActor
+    var mayOpen: Bool {
+        guard let request = call?.request else { return false }
+        return request.isByPerson || request.install == .open
+    }
+
+    @MainActor
+    var isByPerson: Bool {
+        call?.request.isByPerson ?? false
+    }
+
+    @MainActor
+    var chain: [String] {
+        call?.request.chain ?? []
     }
 
     @MainActor

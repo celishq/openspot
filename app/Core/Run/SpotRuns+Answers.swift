@@ -4,9 +4,8 @@ extension SpotRuns {
     func ask(_ query: String) {
         let text = query.trimmingCharacters(in: .whitespaces)
         answerWaits = []
-        for sheet in sheets.values {
-            guard let pattern = sheet.spot.triggers.search else { continue }
-            sheet.answer(!text.isEmpty && answerMatches.matches(pattern, text) ? text : "")
+        for sheet in sheets.values where sheet.spot.triggers.search {
+            sheet.answer(text)
         }
         let waits = answerWaits ?? []
         answerWaits = nil

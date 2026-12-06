@@ -10,8 +10,9 @@
   - `Shared/` — the files that both `Client/` and `Core/` compile: how the command finds the app's socket and its run's link.
   - `StandIn/` — a small program for tests: a capability that needs no Mac feature. It does not ship.
   - `Views/` — `openspot-views`, which a Release build runs to compile each view of the core spots and the store into a
-    `.view`, and each Swift spot into a `.program`, beside its source, so that it runs on a Mac with no developer tools. It does not ship.
-    Debug compiles each at its first use.
+    `.view`, beside its source, so that it draws on a Mac with no developer tools. It does not ship. Debug compiles each at
+    its first use. The build runs the `build` of each spot of `core/`, `store/` and `examples/` that is due
+    (`scripts/spot-build.sh`), and a Release build signs each program.
   - `Tests/` — XCTest, through `@testable import OpenspotCore`.
 - The Debug build is `Openspot Nightly.app`, with the program `OpenspotNightly` and the bundle id `openspot.celis.ai.dev`. Release keeps
   `Openspot`. The `openspot` command runs the program that `CFBundleExecutable` of its bundle names.
@@ -56,7 +57,7 @@ Each part of what the key opens has one name, in words and in code.
 
 - The **panel** is what the key opens: the field, the cards under it and the hint. Its cards lie on a layout of cells
   (`PanelLayout`, `PanelCell`), and a spot is on the panel or off it (`isOnPanel`). A word that people or spots use, such
-  as `openspot panel`, the `panel.open` event, `panel-key` and Esc that closes the panel, says panel too. So does a name of
+  as `openspot panel`, the `openspot.panel.open` event, `panel-key` and Esc that closes the panel, says panel too. So does a name of
   its showing and hiding, such as `panelWillShow` and `isPanelOpen`.
 - The **window** is the whole floating surface that holds the panel, a sheet or the menu, by its shape and mode:
   `WindowFoot`, `WindowMode`, `SpotTokens.windowFrame`. An AppKit panel type, such as `SpotsPanel` or `ToastPanel`, keeps
@@ -68,7 +69,7 @@ Each part of what the key opens has one name, in words and in code.
 
 ## Docs
 
-`PROTOCOL.md` is the map of a spot's contract: `docs/first-spot.md` builds the first spot, a page in `docs/show`, `docs/act`, `docs/remember`, `docs/react`, `docs/connect` and `docs/further` for each goal, and `docs/reference` every key, block, class and command. `MANUAL.md` is the person's page, `app/Help/` the reference of the `openspot` commands, `TRUST.md` what Openspot shows the person about a spot, and `core/AGENTS.md` the words of the app's own spots. No doc describes the app's code.
+`SPOTS.md` is the map of a spot's contract: `docs/first-spot.md` builds the first spot, a page in `docs/show`, `docs/act`, `docs/remember`, `docs/react`, `docs/connect` and `docs/further` for each goal, and `docs/reference` the protocol and every key, block, class and command. `MANUAL.md` is the person's page, `app/Help/` the reference of the `openspot` commands, `TRUST.md` what Openspot shows the person about a spot, and `core/AGENTS.md` the words of the app's own spots. No doc describes the app's code.
 
 `make verify` checks facts, not style: a link or a cited heading that doesn't exist (`DocReferenceTests`), an `sh`, `js` or `swift` example that doesn't run (`DocExampleTests`; put one that needs a network or a rare tool in a `text` fence), a picture of a page older than its example (`GuideImageTests`), and an `openspot` command that a doc names but the command doesn't take (`DocCommandTests`).
 

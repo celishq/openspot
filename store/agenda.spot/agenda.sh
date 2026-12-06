@@ -31,7 +31,7 @@ toggle() {
 calendars_form() {
   calendars=$(openspot calendar calendars </dev/null) || { printf '%s\n' "$calendars"; exit 1; }
   lists=$(openspot reminders lists </dev/null) || { printf '%s\n' "$lists"; exit 1; }
-  printf 'frame=\ntype=form\ntitle=Calendars\nclass=gap-part\n\nchoice=calendars\ntitle=Calendars\ntype=multiple\n'
+  printf 'form=calendars\ntitle=Calendars\nclass=gap-inner\n\nfield=calendars\ntype=[choice]\ntitle=Calendars\n'
   { printf '%s\n' "$calendars" | sed 's/^item=/item=calendar /'; printf '\n'; printf '%s\n' "$lists" | sed 's/^item=/item=list.bullet /'; } |
     awk -v hidden=" $hidden " 'BEGIN { RS = ""; FS = "\n" }
       /^item=/ {
@@ -41,7 +41,7 @@ calendars_form() {
           if ($i ~ /^title=/) title = substr($i, 7)
           if ($i ~ /^detail=/) account = substr($i, 8)
         }
-        options = options sprintf("\noption=%s\ntitle=%s · %s\nicon=%s\n", head[2], title, account, head[1])
+        options = options sprintf("\noption=%s\nparent=calendars\ntitle=%s · %s\nicon=%s\n", head[2], title, account, head[1])
         if (!index(hidden, " " head[2] " ")) printf "value=%s\n", head[2]
       }
       END { printf "%s", options }'
@@ -75,7 +75,7 @@ day() {
       split("", key)
       for (i = 2; i <= NF; i++) { at = index($i, "="); key[substr($i, 1, at - 1)] = substr($i, at + 1) }
       title = key["title"]; gsub(/\t/, " ", title)
-      block = $0; gsub(/\t/, " ", block); gsub(/\n/, "\001", block)
+      block = $0; gsub(/\t/, " ", block); gsub(/\ntone=/, "\ncolor=", block); gsub(/\n/, "\001", block)
       if ($1 ~ /^item=event:/) {
         day = substr(key["start"], 1, 10)
         if (day < today) day = today
@@ -122,10 +122,10 @@ $(printf '%s\n' "$day" | awk -F '\t' -v today="$today" -v now="$now" -v next1="$
     printf "%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n", value, named, color, said, about, meta, joins, shown
   }')
 NEXT
-  printf 'frame=\nclass=gap-part\nrecents=false\nvalue=next\n\nitems=items\nclass=card:hidden\n\n'
-  printf 'box=head\nclass=hidden bar:flex flex-row gap-part grow\n\n'
+  printf 'frame=\nclass=gap-inner\n\nbox=items\nrole=list\nrecents=false\nclass=card:hidden\n\n'
+  printf 'box=head\nclass=hidden menubar:flex flex-row gap-inner grow\n\n'
   printf 'number=next\nparent=head\nclass=grow\nvalue=%s\ntitle=%s\ncolor=%s\n\n' "$value" "$title" "$color"
-  printf 'box=sum\nclass=hidden small:flex wide:flex square:flex small:grow wide:grow flex-row items-center gap-part\n\n'
+  printf 'box=sum\nclass=hidden small:flex wide:flex square:flex small:grow wide:grow flex-row items-center gap-inner\n\n'
   printf 'number=at\nparent=sum\nclass=grow text-center wide:hidden square:hidden\nvalue=%s\ntitle=%s\n\n' "${said#in }" "$about"
   printf 'number=at-more\nparent=sum\nclass=hidden wide:flex square:flex grow\nvalue=%s\ntitle=%s%s\n\n' "$said" "$about" "${meta:+ · $meta}"
   [ -z "$joins" ] || printf 'button=at-join:%s\nparent=sum\nicon=video\ntitle=Join\nclass=hidden wide:flex square:flex shrink-0\n\n' "$joins"
@@ -154,21 +154,21 @@ list() {
       when = dated($7); span = dated($9)
       start("box")
       printf " flex-row items-center gap-2\n\n"
-      tint = $6 == "" ? "" : "color=" $6 "\n"
       if ($3 == "e") {
         printf "box=row%d-mark\nparent=row%d\nclass=w-3 shrink-0 self-stretch items-center\n\n", rows, rows
-        printf "box=row%d-bar\nparent=row%d-mark\nclass=w-1 grow rounded-full bg-current\n%s\n", rows, rows, tint
-        printf "text=row%d-title\nparent=row%d\ntitle=%s\nclass=grow truncate\n\n", rows, rows, $5
+        if ($6 == "") printf "box=row%d-bar\nparent=row%d-mark\nclass=w-1 grow rounded-full bg-current\n\n", rows, rows
+        else printf "picture=row%d-bar\nparent=row%d-mark\nclass=w-1 grow rounded-full\nvalue=%s\n\n", rows, rows, $6
+        printf "text=row%d-title\nparent=row%d\nvalue=%s\nclass=grow truncate\n\n", rows, rows, $5
       } else {
-        printf "switch=%s\nparent=row%d\nclass=grow\ntype=tick\ntitle=%s\nvalue=false\n%s\n", $4, rows, $5, tint
+        printf "field=%s\ntype=bool\nparent=row%d\nclass=grow\nvariant=tick\ntitle=%s\nvalue=false\n\n", $4, rows, $5
       }
       look = $7 == "Now" ? "font-semibold bg-bad rounded-full px-1.5" : $7 == "Late" ? "text-bad" : "text-secondary"
       if ($8 != "") printf "button=join:%s\nparent=row%d\nicon=video\nclass=hidden strip:flex large:flex shrink-0 rounded-full\n\n", $8, rows
-      if (when != "") printf "text=row%d-time\nparent=row%d\ntitle=%s\nclass=shrink-0 font-detail tabular-nums %s%s\n\n", rows, rows, when, look, ($7 == "All day" && $1 == today ? " hidden strip:flex large:flex" : span != when ? " strip:hidden large:hidden" : "")
-      if (span != when) printf "text=row%d-span\nparent=row%d\ntitle=%s\nclass=hidden strip:flex large:flex shrink-0 font-detail tabular-nums %s\n\n", rows, rows, span, look
+      if (when != "") printf "text=row%d-time\nparent=row%d\nvalue=%s\nclass=shrink-0 font-detail tabular-nums %s%s\n\n", rows, rows, when, look, ($7 == "All day" && $1 == today ? " hidden strip:flex large:flex" : span != when ? " strip:hidden large:hidden" : "")
+      if (span != when) printf "text=row%d-span\nparent=row%d\nvalue=%s\nclass=hidden strip:flex large:flex shrink-0 font-detail tabular-nums %s\n\n", rows, rows, span, look
     }
     END {
-      if (rows == 0) printf "text=row1\nparent=list\nclass=font-detail font-semibold text-secondary\ntitle=%s\n\n", (unasked ? "Allow Calendar to show your day" : "Nothing on these days")
+      if (rows == 0) printf "text=row1\nparent=list\nclass=font-detail font-semibold text-secondary\nvalue=%s\n\n", (unasked ? "Allow Calendar to show your day" : "Nothing on these days")
     }'
 }
 
@@ -188,7 +188,7 @@ rows() {
       for (t = 1; t <= count; t++) if (texts[t] != "" && index(shown, texts[t])) found = 1
       if (!found) next
       row = line[1] "\001parent=items"
-      for (i = 2; i <= n; i++) row = row "\001" line[i]
+      for (i = 2; i <= n; i++) if (line[i] !~ /^(allday|start|end|due|value)=/) row = row "\001" (line[i] ~ /^(meeting|done)=/ ? "data." : "") line[i] (line[i] ~ /^title=/ ? "\001data." line[i] : "")
       if ($3 == "r") row = row "\001hides=join\001" ($10 == "done" ? "hides=tick\001hides=snooze\001hides=move" : "hides=untick")
       else row = row "\001hides=tick\001hides=untick\001hides=snooze\001hides=move" (meeting ? "" : "\001hides=join")
       printf "%s\001\001\n", row
@@ -200,14 +200,14 @@ adding() {
   made=$(openspot "$1" add --dry-run "$2" </dev/null 2>/dev/null) || return 0
   [ "$made" != status=unasked ] || return 0
   printf 'item=add-%s\nparent=items\ntitle=%s\ndetail=%s · %s\nicon=plus.circle\nhides=join\nhides=tick\nhides=snooze\nhides=move\n' "$3" "$4" "$(field title "$made")" "$(field detail "$made")"
-  openspot_kv words "$2"
+  openspot_kv data.words "$2"
   echo
 }
 
 # Adds the reminder or the event that the words make, and says so.
 add() {
   added=$(openspot "$1" add "$2" </dev/null) || { printf '%s\n' "$added"; exit 1; }
-  openspot toast "Added $(field title "$added")."
+  openspot notify "Added $(field title "$added")."
 }
 
 # Prints when the row of a reminder is due, its detail with no list.
@@ -216,7 +216,7 @@ due() { field detail "$1" | sed 's/ · [^·]*$//'; }
 # Moves the reminder to the time of the words, and says when it is due.
 move() {
   moved=$(openspot reminders move "$1" "$2" </dev/null) || { printf '%s\n' "$moved"; exit 1; }
-  openspot toast "Moved $(field title "$moved") to $(due "$moved")."
+  openspot notify "Moved $(field title "$moved") to $(due "$moved")."
 }
 
 # Prints the times of the page that moves the reminder, or the one time of the typed words, each with when the move
@@ -227,7 +227,7 @@ dates() {
   while [ $# -gt 1 ]; do
     if made=$(openspot reminders move "$id" --dry-run "$2" </dev/null 2>/dev/null); then
       printf 'item=to-%s\ntitle=%s\ndetail=%s\nicon=clock\nclose=false\n' "$(printf '%s' "$2" | tr ' ' -)" "$1" "$(due "$made")"
-      openspot_kv words "$2"
+      openspot_kv data.words "$2"
       echo
     fi
     shift 2
@@ -240,11 +240,13 @@ allow() {
 }
 
 picked=$(value setting.calendars)
-route=$(value route)
+route=$(value openspot.route)
+
+[ "$1" != openspot.setting.change ] || set -- "$(value openspot.name)"
 
 case "$1" in
-  show | sheet.text | calendar.change | reminders.change)
-    case "$route" in move/*) dates "${route#move/}" "$(value value)"; exit 0 ;; esac
+  show | openspot.sheet.text | openspot.calendar.change | openspot.reminders.change)
+    case "$route" in move/*) dates "${route#move/}" "$(value openspot.value)"; exit 0 ;; esac
     clock
     events=$(events) || { printf '%s\n' "$events"; exit 1; }
     reminders=$(reminders) || { printf '%s\n' "$reminders"; exit 1; }
@@ -252,32 +254,34 @@ case "$1" in
     card
     printf 'button=press\nparent=items\ntitle=Open\n\nbutton=join\nparent=items\ntitle=Join call\nshortcut=cmd+j\n\n'
     printf 'button=tick\nparent=items\ntitle=Mark as done\nshortcut=cmd+shift+c\nclose=false\n\nbutton=untick\nparent=items\ntitle=Mark as not done\nshortcut=cmd+shift+c\nclose=false\n\nbutton=snooze\nparent=items\ntitle=Snooze for an hour\nclose=false\n\nbutton=move\nparent=items\ntitle=Change date…\nclose=false\n\nbutton=calendars\nparent=items\ntitle=Choose calendars\nscope=spot\nclose=false\n\n'
-    typed=$(value value)
+    typed=$(value openspot.value)
     if [ -n "$typed" ]; then
       adding reminders "$typed" reminder 'Add reminder'
       adding calendar "$typed" event 'Add event'
     fi
     [ "$events" != status=unasked ] || printf 'item=allow-calendar\nparent=items\ntitle=Allow Calendar\ndetail=Show your events here\nicon=calendar\nhides=join\nhides=tick\nhides=snooze\nhides=move\n\n'
     [ "$reminders" != status=unasked ] || printf 'item=allow-reminders\nparent=items\ntitle=Allow Reminders\ndetail=Show and tick your reminders here\nicon=checklist\nhides=join\nhides=tick\nhides=snooze\nhides=move\n\n'
-    rows "$typed" "$(value alt)"
+    rows "$typed" "$(value openspot.alt)"
     ;;
   press)
-    case "$route" in move/*) move "${route#move/}" "$(value item.words)"; openspot route back </dev/null; exit 0 ;; esac
-    picked=$(value item)
+    case "$route" in move/*) move "${route#move/}" "$(value openspot.item.data.words)"; openspot route back </dev/null; exit 0 ;; esac
+    picked=$(value openspot.item)
     case "$picked" in
       allow-calendar) allow calendar events ;;
       allow-reminders) allow reminders due ;;
       add-reminder | add-event)
         noun=reminders
         [ "$picked" = add-event ] && noun=calendar
-        add "$noun" "$(value item.words)"
+        add "$noun" "$(value openspot.item.data.words)"
         ;;
       reminder:*) openspot reminders show "$picked" </dev/null ;;
       *) openspot calendar show "$picked" </dev/null ;;
     esac
     ;;
   search)
-    words=$(value input.text | sed -E 's#(^|[[:space:]])/remind([[:space:]]|$)# #; s/[[:space:]]+/ /g; s/^ //; s/ $//')
+    query=$(value openspot.query)
+    case " $query " in *[[:space:]]/remind[[:space:]]*) ;; *) exit 0 ;; esac
+    words=$(printf '%s\n' "$query" | sed -E 's#(^|[[:space:]])/remind([[:space:]]|$)# #; s/[[:space:]]+/ /g; s/^ //; s/ $//')
     [ -n "$words" ] || exit 0
     made=$(openspot reminders add --dry-run "$words" </dev/null 2>/dev/null) || exit 0
     if [ "$made" = status=unasked ]; then
@@ -285,11 +289,11 @@ case "$1" in
       exit 0
     fi
     printf 'item=add-reminder\ntitle=%s\ndetail=%s\nicon=plus.circle\n' "$(field title "$made")" "$(field detail "$made")"
-    openspot_kv words "$words"
+    openspot_kv data.words "$words"
     echo
     ;;
   command)
-    words=$(value input.text)
+    words=$(value openspot.text)
     [ -n "$words" ] || { echo 'Type what to remind you of before /remind, such as call mom tomorrow at 10.' >&2; exit 1; }
     add reminders "$words"
     ;;
@@ -299,22 +303,22 @@ case "$1" in
     [ -z "$picked" ] || toggle $picked
     calendars_form
     ;;
-  snooze) move "$(value item)" 'in an hour' ;;
-  move) openspot route push "move/$(value item)" --title "$(value item.title)" </dev/null ;;
+  snooze) move "$(value openspot.item)" 'in an hour' ;;
+  move) openspot route push "move/$(value openspot.item)" --title "$(value openspot.item.data.title)" </dev/null ;;
   tick | untick)
-    state=$(value item.done)
+    state=$(value openspot.item.data.done)
     to=true
     [ "$state" = true ] && to=false
-    openspot reminders done "$(value item)" "$to" </dev/null
+    openspot reminders done "$(value openspot.item)" "$to" </dev/null
     ;;
   join | *join:*)
-    link=$(value item.meeting)
+    link=$(value openspot.item.data.meeting)
     [ -n "$link" ] || [ "$1" = join ] || link=$(events | awk -v id="item=${1#*join:}" 'BEGIN { RS = ""; FS = "\n" } $1 == id { for (i = 2; i <= NF; i++) if ($i ~ /^meeting=/) print substr($i, 9) }')
     [ -n "$link" ] || { echo 'This event has no call link.' >&2; exit 1; }
     open "$link"
     ;;
   *)
-    ticked=$(value value)
+    ticked=$(value openspot.value)
     case "$ticked" in
       true | false) openspot reminders done "reminder:$1" "$ticked" </dev/null ;;
     esac

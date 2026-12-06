@@ -73,7 +73,7 @@ with "Look in the Store" at the end of a search, or with `openspot store open`.
    Samples hold made-up data, and showing them runs none of the spot's code. Show Files lists its files, and a click
    on one shows it in Finder.
 3. Press Install on its page, and it is copied at once, since the page is its review. Install on its card, or a drag
-   onto My spots, opens the review first, and nothing is copied until its Install. While you drag, My spots says
+   onto My spots, opens its page over the list, and nothing is copied until you press Install there. While you drag, My spots says
    Drop to install.
 
 - Once the spot is yours, its page says Installed, or Comes with Openspot, and offers Open, which opens its sheet, and
@@ -87,7 +87,7 @@ with "Look in the Store" at the end of a search, or with `openspot store open`.
 - Add Store… takes a link to a public GitHub repository, such as `github.com/celishq/openspot/tree/main/examples`.
   The store holds each `.spot` folder of the repository at any depth, or only those under the folder that the link
   names. Openspot checks it for a new commit at most once an hour, when the Store opens, and keeps its last copy, so it
-  works offline. A spot built in Swift needs the Command Line Tools, and its page says so on a Mac without them.
+  works offline. A spot with a view that its store didn't build needs the Command Line Tools, and its page says so on a Mac without them.
 - A link opens the Store from any page: `openspot://store/<id>` opens the page of a spot, and
   `openspot://store?search=<words>` the Store with the words in its search. `openspot://spot/<id>` opens the panel on a
   spot of yours. `openspot://install?from=<link>` fetches one spot, from an https address of a `.spot` file or a GitHub
@@ -185,7 +185,7 @@ switch under Where It Shows, in the spot's own Settings, keeps a spot and its ro
 as Emojis & Symbols starts.
 
 To keep one row out of the search, select it and choose Hide from Search in its `⌘K` menu. The row stays in its own
-spot, and the toast undoes the hide with a click or `⌥⌘O`. The spot's own Settings list each hidden row under Hidden
+spot, and the notification undoes the hide with a click or `⌥⌘O`. The spot's own Settings list each hidden row under Hidden
 from Search, where Show in Search puts it back. `openspot search hide <id> <run>` and `openspot search unhide <id> <run>` do the same.
 
 While you type more letters, the rows already shown keep their places, and only the ones that no longer match go.
@@ -271,6 +271,9 @@ what it can become under Filters, and Return types the one you pick.
 | `⌘K` Pin   | Keeps the entry above the rest, under Pinned, for as long as you like. Unpin lets Keep for take it again. |
 | `⌘1`–`⌘9`  | Copies the entry of that number. Hold `⌘` to see the numbers.         |
 
+- macOS tells no app when the clipboard changes, so Openspot looks for a new copy: each half second while the panel
+  shows, each second while you use the Mac, and each 10 seconds after half a minute with no key or click. It looks at
+  once when another app comes to the front, and not at all while the screen sleeps or is locked.
 - The Clipboard spot keeps each copy, also while the panel is closed. It keeps a picture, and a file of up to 25 MB,
   as a copy, so the entry still pastes after you delete the file. It keeps nothing that a password manager copied.
 - A copy shows the icon of the app you copied it from. A copied picture shows itself, and a copied colour, such as

@@ -35,6 +35,12 @@ public struct TextBlock: Equatable, Sendable {
         TextBlock(fields: fields, firstLine: firstLine, children: children + [child])
     }
 
+    func dropping(_ keys: [String], children kept: [TextBlock]) -> TextBlock {
+        guard !keys.isEmpty || kept != children else { return self }
+        let fields = fields.enumerated().filter { $0.offset == 0 || !keys.contains($0.element.key) }.map(\.element)
+        return TextBlock(fields: fields, firstLine: firstLine, children: kept)
+    }
+
     func replacing(child: TextBlock) -> TextBlock {
         let id = child.fields.first?.value
         return TextBlock(fields: fields, firstLine: firstLine, children: children.map { $0.fields.first?.value == id ? $0.patched(by: child) : $0 })
@@ -83,10 +89,6 @@ public struct TextBlock: Equatable, Sendable {
         fields.filter { $0.key == key && !$0.value.isEmpty }.map(\.value)
     }
 
-    public func list(_ key: String) -> [String] {
-        (value(key) ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-    }
-
     public func number(_ key: String) -> Double? {
         value(key).flatMap(Double.init).flatMap { $0.isFinite ? $0 : nil }
     }
@@ -101,10 +103,6 @@ public struct TextBlock: Equatable, Sendable {
 
     public func values<Key: RawRepresentable>(_ key: Key) -> [String] where Key.RawValue == String {
         values(key.rawValue)
-    }
-
-    public func list<Key: RawRepresentable>(_ key: Key) -> [String] where Key.RawValue == String {
-        list(key.rawValue)
     }
 
     public func number<Key: RawRepresentable>(_ key: Key) -> Double? where Key.RawValue == String {

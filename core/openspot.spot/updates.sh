@@ -23,7 +23,7 @@ warned() {
 }
 
 case "$1" in
-  show | app.launch | app.update)
+  show | openspot.app.launch | openspot.app.update)
     if [ -z "$ready" ]; then
       rm -f "$warned"
       printf 'frame=\ntitle=Updates\ndetail=%s\nshown=false\n' "$version"
@@ -40,6 +40,6 @@ case "$1" in
       exec openspot update install
     fi
     printf '%s' "$calls" > "$warned.$$" && mv "$warned.$$" "$warned"
-    openspot toast "Restarting stops $(calls "$calls"). Press again to restart."
+    openspot notify "Restarting stops $(calls "$calls"). Press again to restart."
     ;;
 esac

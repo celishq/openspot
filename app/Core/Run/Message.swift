@@ -13,6 +13,8 @@ public struct Message: Equatable, Sendable {
         self.settings = settings
     }
 
+    static let dryRun = TextBlock.Field(key: "openspot.dry-run", value: "true")
+
     public static func stopEvent(id: Int) -> String {
         "stop=\(id)\n\n"
     }

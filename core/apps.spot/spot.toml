@@ -1,8 +1,13 @@
 main = "apps.sh"
 icon = "/System/Applications/Apps.app"
 detail = "Open app"
-places = ["panel", "search"]
-pages = ["uninstall:*"]
+places = ["card", "search"]
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true
+
+[actions.quit]
+
+[actions.reveal]
+
+[actions.uninstall]

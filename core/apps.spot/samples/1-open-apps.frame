@@ -21,7 +21,7 @@ hides=uninstall
 item=/System/Applications/Calendar.app
 title=Calendar
 icon=/System/Applications/Calendar.app
-value=true
+checked=true
 hides=uninstall
 
 item=/System/Applications/Maps.app
@@ -33,13 +33,13 @@ hides=uninstall
 item=/System/Applications/Music.app
 title=Music
 icon=/System/Applications/Music.app
-value=true
+checked=true
 hides=uninstall
 
 item=/System/Applications/Notes.app
 title=Notes
 icon=/System/Applications/Notes.app
-value=true
+checked=true
 hides=uninstall
 
 item=/System/Applications/Photos.app
@@ -51,7 +51,7 @@ hides=uninstall
 item=/Applications/Safari.app
 title=Safari
 icon=/Applications/Safari.app
-value=true
+checked=true
 
 item=/System/Applications/System Settings.app
 title=System Settings

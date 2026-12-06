@@ -1,38 +1,13 @@
 frame=
-class=gap-part
-value=cpu
+class=gap-inner
 
 box=gauges
-class=grid grid-cols-5 gap-part wide:grow square:grow strip:grow large:grow wide:flex-row wide:justify-between square:grid-cols-2 strip:grid-cols-2 large:grid-cols-2
-
-number=battery
-parent=gauges
-type=ring
-class=sheet:h-20 wide:aspect-square large:row-span-4 strip:hidden bar:hidden
-title=Battery
-value=84
-max=100
-unit=%
-detail=3:12 left
-icon=battery.75
-tone=
-
-number=battery-bar
-parent=gauges
-type=bar
-class=hidden strip:flex bar:hidden
-title=Battery
-value=84
-max=100
-unit=%
-detail=3:12 left
-icon=battery.75
-tone=
+class=grid grid-cols-5 gap-inner wide:grow square:grow strip:grow large:grow wide:flex-row wide:justify-between square:grid-cols-2 strip:grid-cols-2 large:grid-cols-2
 
 number=cpu
 parent=gauges
-type=ring
-class=sheet:h-20 wide:aspect-square large:hidden strip:hidden bar:hidden
+variant=ring
+class=sheet:h-20 wide:aspect-square large:hidden strip:hidden menubar:hidden
 title=CPU
 max=100
 unit=%
@@ -40,63 +15,83 @@ value=23
 
 number=cpu-bar
 parent=gauges
-type=bar
-class=hidden large:flex strip:flex bar:hidden
+variant=bar
+class=hidden large:flex strip:flex menubar:hidden
 title=CPU
 max=100
 unit=%
 value=23
 
+number=battery
+parent=gauges
+variant=ring
+class=sheet:h-20 wide:aspect-square large:row-span-4 strip:hidden menubar:hidden
+title=Battery
+value=84
+max=100
+unit=%
+detail=3:12 left
+color=
+
+number=battery-bar
+parent=gauges
+variant=bar
+class=hidden strip:flex menubar:hidden
+title=Battery
+value=84
+max=100
+unit=%
+detail=3:12 left
+color=
+
 number=memory
 parent=gauges
-type=ring
-class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden bar:hidden
+variant=ring
+class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden menubar:hidden
 title=Memory
 value=61
 max=100
 unit=%
 detail=
-tone=
+color=
 
 number=memory-bar
 parent=gauges
-type=bar
-class=hidden large:flex bar:hidden
+variant=bar
+class=hidden large:flex menubar:hidden
 title=Memory
 value=61
 max=100
 unit=%
 detail=
-tone=
+color=
 
 number=devices
 parent=gauges
-type=ring
-class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden bar:hidden
+variant=ring
+class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden menubar:hidden
 title=Devices
 detail=AirPods Pro
-icon=airpods
 value=72
 max=100
 unit=%
-tone=
+color=
 
 number=devices-bar
 parent=gauges
-type=bar
-class=hidden large:flex bar:hidden
+variant=bar
+class=hidden large:flex menubar:hidden
 title=Devices
 detail=AirPods Pro
-icon=airpods
 value=72
 max=100
 unit=%
-tone=
+color=
 
 number=disk
 parent=gauges
-type=ring
-class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden bar:hidden
+variant=ring
+class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden menubar:hidden
 title=Disk
 value=58
 max=100
@@ -105,8 +100,8 @@ detail=412 GB free
 
 number=disk-bar
 parent=gauges
-type=bar
-class=hidden large:flex bar:hidden
+variant=bar
+class=hidden large:flex menubar:hidden
 title=Disk
 value=58
 max=100
@@ -114,102 +109,153 @@ unit=%
 detail=412 GB free
 
 text=bar
-class=hidden bar:flex
-title=CPU 23%  Mem 61%  Bat 84%
-tone=
+class=hidden menubar:flex
+value=CPU 23%  Mem 61%  Bat 84%
+color=
 
-items=list
+box=list
+role=list
 class=wide:hidden square:hidden strip:hidden large:hidden
+
+text=bluetooth-head
+parent=list
+class=font-section
+value=Devices
 
 box=bluetooth
 parent=list
-title=Devices
 
-number=device-1
+item=device-1
 title=AirPods Pro, left
 icon=airpodpro.left
+parent=bluetooth
+
+number=device-1-level
+parent=device-1
 value=72
 max=100
-type=ring
+variant=ring
 unit=%
-open.title=Bluetooth Settings
-parent=bluetooth
 
-number=device-2
+item=device-2
 title=AirPods Pro, right
 icon=airpodpro.right
-value=75
-max=100
-type=ring
-unit=%
-open.title=Bluetooth Settings
 parent=bluetooth
 
-number=device-3
+number=device-2-level
+parent=device-2
+value=75
+max=100
+variant=ring
+unit=%
+
+item=device-3
 title=AirPods Pro, case
 icon=airpodspro.chargingcase.wireless
+parent=bluetooth
+
+number=device-3-level
+parent=device-3
 value=40
 max=100
-type=ring
+variant=ring
 unit=%
-open.title=Bluetooth Settings
-parent=bluetooth
+
+button=press
+parent=device-1
+title=Bluetooth Settings
+
+button=press
+parent=device-2
+title=Bluetooth Settings
+
+button=press
+parent=device-3
+title=Bluetooth Settings
+
+text=top-cpu-head
+parent=list
+class=font-section
+value=CPU
 
 box=top-cpu
 parent=list
-title=CPU
 
 number=cpu-1
 title=Xcode
 value=38.2
 unit=%
-open.title=Activity Monitor
 parent=top-cpu
 
 number=cpu-2
 title=Safari
 value=12.5
 unit=%
-open.title=Activity Monitor
 parent=top-cpu
 
 number=cpu-3
 title=Music
 value=4.1
 unit=%
-open.title=Activity Monitor
 parent=top-cpu
+
+button=press
+parent=cpu-1
+title=Activity Monitor
+
+button=press
+parent=cpu-2
+title=Activity Monitor
+
+button=press
+parent=cpu-3
+title=Activity Monitor
+
+text=top-memory-head
+parent=list
+class=font-section
+value=Memory
 
 box=top-memory
 parent=list
-title=Memory
 
 number=swap
 parent=top-memory
 title=Swap
 value=512
 display=512 MB
-open.title=Activity Monitor
+
+button=press
+parent=swap
+title=Activity Monitor
 
 
 number=memory-1
 title=Xcode
 value=2457600
 display=2.3 GB
-open.title=Activity Monitor
 parent=top-memory
 
 number=memory-2
 title=Safari
 value=1228800
 display=1.2 GB
-open.title=Activity Monitor
 parent=top-memory
 
 number=memory-3
 title=Mail
 value=409600
 display=400 MB
-open.title=Activity Monitor
 parent=top-memory
 
+button=press
+parent=memory-1
+title=Activity Monitor
+
+button=press
+parent=memory-2
+title=Activity Monitor
+
+button=press
+parent=memory-3
+title=Activity Monitor

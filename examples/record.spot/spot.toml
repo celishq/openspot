@@ -2,10 +2,16 @@ main = "record.sh"
 title = "Record"
 icon = "record.circle"
 detail = "Record the screen, again to stop"
-uses = ["screen", "clipboard"]
+
+[uses]
+screen = "Records the screen."
+clipboard = "Copies the path of the recording."
 
 [actions.record]
 title = "Record"
+
+[actions.inputs]
+inputs.inputs = "text"
 
 [settings]
 inputs = { type = "text", title = "Sound and camera", icon = "mic" }

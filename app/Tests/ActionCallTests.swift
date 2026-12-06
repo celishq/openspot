@@ -41,9 +41,9 @@ final class ActionCallTests: SpotRunsCase {
               echo "$1" >> '\(path("called-\(mode)"))'
               openspot_input > '\(path("stdin"))'
               case "$1" in
-                make) echo "out.code=42" ;;
-                take) printf 'out.took=%s %s\\n' "$(value code)" "$(value size)" ;;
-                wrong) echo "out.code=many" ;;
+                make) printf 'out=\\ncode=42\\n' ;;
+                take) printf 'out=\\ntook=%s %s\\n' "$(value code)" "$(value size)" ;;
+                wrong) printf 'out=\\ncode=many\\n' ;;
                 broken) printf 'error=The disk is full\\n' ;;
               esac
             }
@@ -51,7 +51,6 @@ final class ActionCallTests: SpotRunsCase {
             """)
         case .inline:
             let url = folder.spotFile("\(mode)", extension: "js")
-            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try """
             export default {
               make() { return { code: 42 } },
@@ -59,8 +58,7 @@ final class ActionCallTests: SpotRunsCase {
               wrong() { return { code: "many" } },
               broken() { return "error=The disk is full\\n" },
             }
-            """.write(to: url, atomically: true, encoding: .utf8)
-            try Self.toml.write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+            """.writeInline(to: url, toml: Self.toml)
         }
         return try sheet("\(mode)")
     }
@@ -142,14 +140,14 @@ final class ActionCallTests: SpotRunsCase {
         . "$OPENSPOT_SH"
         case "$1" in
           show) printf '\(show)' ;;
-          *) printf '%s %s|' "$*" "$(value value)$(value item)" >> '\(path("pressed"))' ;;
+          *) printf '%s %s|' "$*" "$(value openspot.value)$(value openspot.item)" >> '\(path("pressed"))' ;;
         esac
         """)
         return try sheet()
     }
 
     func testAChangeOfAFieldThatNamesAnActionPassesItsValueAsAnInput() async throws {
-        let sheet = try pressed(show: "frame=\\nclass=gap-part\\n\\nfield=note\\nvalue=\\n")
+        let sheet = try pressed(show: "frame=\\nclass=gap-inner\\n\\nfield=note\\nvalue=\\n")
         sheet.open {}
         try await wait("the field") { sheet.panel != nil && !sheet.isShowing }
 
@@ -159,7 +157,7 @@ final class ActionCallTests: SpotRunsCase {
     }
 
     func testAnActionOnARowThatNamesAnActionPassesTheItemAsAnInput() async throws {
-        let sheet = try pressed(show: "text=a\\ntitle=A\\n")
+        let sheet = try pressed(show: "text=a\\nvalue=A\\n")
         sheet.open {}
         try await wait("the row") { sheet.list.all.count == 1 && !sheet.isShowing }
 

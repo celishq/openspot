@@ -4,6 +4,7 @@ extension SpotsModel {
     func takeSearchSources() {
         let next = orderedSearchSources()
         if next != searchSources { searchSources = next }
+        answersBelow = Set(searchOrder.drop { $0 != Self.otherSources }.dropFirst())
         let hiding = next.filter { !$0.hidden.isEmpty }
         if hiding != hiddenSources { hiddenSources = hiding }
     }

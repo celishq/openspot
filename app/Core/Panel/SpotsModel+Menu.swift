@@ -126,6 +126,10 @@ extension SpotsModel {
     }
 
     private func actionMenu(on target: Target, answers: inout HookAnswers, asks: Bool) -> ActionMenu? {
+        if let files = target.files {
+            let spot = target.entry.spot
+            return ActionMenu(spot: spot, item: nil, showsOpen: false, showsOwn: false, extras: spot.dropActions(files).map { CommandAction.take($0, by: spot.id) }, head: ThingHead(files))
+        }
         if let chip = target.chip {
             guard let value = chip.value else {
                 let fix: [CommandAction] = if case .failed(let failure) = chip.state, let fix = failure.fix { [.fix(fix.title)] } else { [] }

@@ -3,7 +3,10 @@ icon = "eyedropper"
 detail = "Copy a color"
 size = "small"
 keywords = ["eyedropper", "hex", "rgb", "pixel", "colour"]
-uses = ["color", "clipboard"]
+
+[uses]
+color = "Picks a colour on the screen."
+clipboard = "Copies the colour."
 
 [actions.pick]
 title = "Pick a color"

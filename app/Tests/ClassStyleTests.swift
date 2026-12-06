@@ -54,7 +54,7 @@ final class ClassStyleTests: XCTestCase {
     }
 
     func testAMeasuredSpaceKeepsItsOwnValue() {
-        let style = Style(classes: "gap-part py-group")
+        let style = Style(classes: "gap-inner py-section")
         XCTAssertEqual(style.columnGap?.points(of: 0), SpotTokens.partGap)
         XCTAssertEqual(style.rowGap?.points(of: 0), 6)
         XCTAssertEqual(style.padding[.top]?.points(of: 0), SpotTokens.partGroupGap)
@@ -81,7 +81,7 @@ final class ClassStyleTests: XCTestCase {
         let words = Style(classes: "font-section font-semibold text-right truncate line-clamp-2 tabular-nums")
         XCTAssertEqual(words.font, .section)
         XCTAssertEqual(Style(classes: "font-heading").font, .heading)
-        XCTAssertEqual(Style(classes: "font-lead").font, .lead)
+        XCTAssertEqual(Style(classes: "font-subheading").font, .lead)
         XCTAssertEqual(words.weight, .semibold)
         XCTAssertEqual(words.textAlignment, .right)
         XCTAssertTrue(words.truncates)
@@ -91,7 +91,7 @@ final class ClassStyleTests: XCTestCase {
         let colour = Style(classes: "text-secondary bg-tile backdrop-blur opacity-45")
         XCTAssertEqual(colour.ink, .secondary)
         XCTAssertEqual(colour.fill, .tile)
-        XCTAssertEqual(Style(classes: "bg-well").fill, .well)
+        XCTAssertEqual(Style(classes: "bg-inset").fill, .well)
         XCTAssertEqual(Style(classes: "bg-track").fill, .track)
         XCTAssertTrue(colour.blursBackdrop)
         XCTAssertEqual(colour.opacity, 0.45)
@@ -114,7 +114,7 @@ final class ClassStyleTests: XCTestCase {
     func testWordsOnASolidToneFillTakeTheInkOnTheFillUnlessAClassNamesOne() {
         for fill in ["bg-accent", "bg-good", "bg-warn", "bg-bad"] {
             XCTAssertEqual(Style(classes: fill).wordsInk, .onFill, fill)
-            XCTAssertEqual(Style(classes: "\(fill) text-ink").wordsInk, .ink, fill)
+            XCTAssertEqual(Style(classes: "\(fill) text-primary").wordsInk, .ink, fill)
         }
         XCTAssertNil(Style(classes: "bg-tile").wordsInk)
         XCTAssertNil(Style(classes: "bg-current").wordsInk)
@@ -137,7 +137,7 @@ final class ClassStyleTests: XCTestCase {
         XCTAssertEqual(style.variants[[.dark]]?.ink, .accent)
         XCTAssertEqual(style.variants[[.wide]]?.arrangement, .row)
         XCTAssertEqual(Set(Style.Variant.allCases.map(\.rawValue)), [
-            "sheet", "card", "bar", "float", "window", "toast", "details", "peek", "small", "wide", "square", "strip", "large",
+            "card", "sheet", "menubar", "notification", "peek", "attachments", "small", "wide", "square", "strip", "large",
             "hover", "pressed", "selected", "focus", "dark", "light"
         ])
         XCTAssertTrue(style.unknown.isEmpty)

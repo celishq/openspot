@@ -2,7 +2,9 @@ main = "translate.sh"
 icon = "translate"
 detail = "Between languages"
 size = "small"
-uses = ["clipboard"]
+
+[uses]
+clipboard = "Copies a translation."
 
 [on]
 command = ["translate"]
@@ -12,3 +14,7 @@ title = "Translate"
 offers = ["attachments"]
 close = false
 inputs.text = { type = "text", required = true, description = "The text to translate" }
+
+[actions.input]
+
+[actions.swap]

@@ -11,8 +11,8 @@ final class AttachmentClipboardTests: AttachmentCase {
         model.runs.api = CommandAPI(mac: Mac(clipboard: board), places: model.files, app: ModelApp(model: model), runs: model.runs)
     }
 
-    private func openCopy(uses: String = "'attachment', 'clipboard'") async throws {
-        try script("copy", toml: "title = 'copy'\nuses = [\(uses)]\n\n[on]\n\"panel.open\" = true", """
+    private func openCopy(uses: String = "attachment = '', clipboard = ''") async throws {
+        try script("copy", toml: "title = 'copy'\nuses = { \(uses) }\n\n[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
           show) \(cli) attachment add clipboard 2>> '\(path("errors"))'; echo $? >> '\(path("done"))' ;;
         esac
@@ -47,7 +47,7 @@ final class AttachmentClipboardTests: AttachmentCase {
         try await wait("the hand-off") { self.log("keep-drops").count == 2 }
         XCTAssertEqual(held.count, Clipboard.heldLength)
         XCTAssertEqual(log("keep-drops").first?.count, "input.text=".count + long.count)
-        XCTAssertEqual(log("keep-drops").last, "input.title=Copied text")
+        XCTAssertEqual(log("keep-drops").last, "input.openspot.title=Copied text")
     }
 
     func testTheCopyBeforeTheNewestShowsAsASecondCardWithItsOwnMenu() async throws {
@@ -56,7 +56,7 @@ final class AttachmentClipboardTests: AttachmentCase {
         _ = try model.runs.timeline.add(Timeline.Draft(kind: .text, values: ["the older words"], title: "Older"), of: "copy", at: Date().addingTimeInterval(-30))
         board.copy("the newest words")
 
-        try await openCopy(uses: "'attachment', 'clipboard', 'timeline'")
+        try await openCopy(uses: "attachment = '', clipboard = '', timeline = ''")
         try await wait("both cards") { self.chips.count == 2 && self.chips.allSatisfy { $0.value != nil } }
 
         XCTAssertEqual(chips.map(\.source), ["copy", "copy#previous"])
@@ -75,7 +75,7 @@ final class AttachmentClipboardTests: AttachmentCase {
         model.runs.listen(to: board)
         board.copy("the newest words")
 
-        try await openCopy(uses: "'attachment', 'clipboard', 'timeline'")
+        try await openCopy(uses: "attachment = '', clipboard = '', timeline = ''")
         try await wait("the card") { self.chips.first?.value != nil }
 
         XCTAssertEqual(chips.map(\.source), ["copy"])
@@ -114,9 +114,9 @@ final class AttachmentClipboardTests: AttachmentCase {
         let writtenAtOpen = FileManager.default.fileExists(atPath: file)
         try await give()
 
-        try await wait("the drop") { self.log("keep-drops").count == 1 }
+        try await wait("the drop") { self.log("keep-drops").count == 2 }
         XCTAssertFalse(writtenAtOpen)
-        XCTAssertEqual(log("keep-drops"), ["input.file=\(file)"])
+        XCTAssertEqual(log("keep-drops"), ["input.file=\(file)", "input.openspot.title=Copied image"])
         XCTAssertEqual(FileManager.default.contents(atPath: file), Data("png bytes".utf8))
     }
 
@@ -157,7 +157,7 @@ final class AttachmentClipboardTests: AttachmentCase {
         board.copy("words")
         try taker(takes: "'text'")
 
-        try await openCopy(uses: "'attachment'")
+        try await openCopy(uses: "attachment = ''")
 
         XCTAssertEqual(chips, [])
         XCTAssertEqual(log("done"), ["1"])

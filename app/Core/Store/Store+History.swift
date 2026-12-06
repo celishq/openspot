@@ -2,7 +2,7 @@ import Foundation
 
 extension Store {
     public var title: String {
-        page?.spot.name ?? place.source?.name ?? "My spots"
+        (isModal ? nil : page)?.spot.name ?? place.source?.name ?? "My spots"
     }
 
     public var back: [PageTrail<StoreStop>.Stop] { trail.back }
@@ -10,7 +10,7 @@ extension Store {
     public var visit: Int { trail.now.visit }
 
     var stop: StoreStop {
-        StoreStop(place: place, spot: page?.id)
+        StoreStop(place: place, spot: isModal ? nil : page?.id)
     }
 
     func arrive() {

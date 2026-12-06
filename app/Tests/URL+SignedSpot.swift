@@ -12,7 +12,7 @@ extension URL {
         let files = try names.sorted().map { name in
             SpotPackage.File(path: "spot.spot/\(name)", isExecutable: manager.isExecutableFile(atPath: appendingPathComponent(name).path), contents: try Data(contentsOf: appendingPathComponent(name)))
         }
-        let proof = try SpotPackage(files: files).signed(
+        let proof = try SpotPackage(naming: files).signed(
             spot: spot, over: base ?? SpotProof(installedIn: self), by: AccountChain.derive(from: words, through: 0), key: AccountKey(words: words), handle: "tester@handles.test"
         )
         let place = appendingPathComponent(SpotProof.folder, isDirectory: true)

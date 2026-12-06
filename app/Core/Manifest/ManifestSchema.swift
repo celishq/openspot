@@ -26,16 +26,17 @@ public enum ManifestSchema {
         for key in Manifest.keys { properties[key] = reference("texts") }
         properties["stay"] = ["type": "boolean"]
         properties[Manifest.mainKey] = ["type": "string"]
-        properties[Manifest.writesKey] = ["type": "array", "items": ["type": "string"]]
-        properties["fetch-limit"] = ["type": "string", "pattern": "^[0-9]+MB$"]
+        properties["build"] = ["type": "string"]
+        properties[Manifest.protocolKey] = ["type": "number", "minimum": 1]
+        properties[Manifest.filesKey] = ["type": "array", "items": ["type": "string"]]
         properties["state"] = ["enum": [SpotFile.draft]]
         properties["size"] = ["enum": SpotSize.all.map(\.name)]
         properties[Manifest.Triggers.table] = reference("on")
-        properties[Manifest.Setting.table] = table(["anyOf": [reference("settingType"), reference("setting")]])
+        properties[Manifest.Setting.table] = table(["anyOf": [reference("type"), reference("setting")]])
         properties[Manifest.Action.table] = table(reference("action"))
         properties[Manifest.Binding.table] = table(reference("binding"))
         properties[Manifest.Event.table] = table(table(reference("parameter")))
-        properties[Manifest.descriptionsTable] = ["type": "object", "additionalProperties": false, "properties": Dictionary(uniqueKeysWithValues: SpotUse.allCases.map { ($0.rawValue, ["type": "string"]) })]
+        properties[Manifest.usesKey] = reference("uses")
         properties[scripts] = table(reference("script"))
         return ["type": "object", "additionalProperties": false, "properties": properties]
     }
@@ -49,26 +50,28 @@ public enum ManifestSchema {
         let value: [String: Any] = ["type": ["string", "number", "boolean"]]
         let fields: [String: [String: Any]] = [
             "type": reference("type"), "required": ["type": "boolean"], "default": value, "description": ["type": "string"],
-            "options": ["type": "array", "items": ["type": "string"]], "pattern": ["type": "string"], "title": ["type": "string"], "icon": ["type": "string"], "confirm": ["type": "string"],
+            "options": ["type": "array", "items": ["type": "string"]], "pattern": ["type": "string"], "title": ["type": "string"], "detail": ["type": "string"], "icon": ["type": "string"], "confirm": ["type": "string"],
             "offers": ["type": "array", "items": ["type": "string"]], "shortcut": ["type": "string"], "close": ["type": "boolean"], "when": ["type": "string"],
-            Manifest.Action.takesKey: ["type": "array", "items": ["enum": Thing.ContentType.allCases.map(\.rawValue)]]
+            Manifest.Action.takesKey: ["type": "array", "items": ["enum": Thing.ContentType.allCases.map(\.rawValue)]],
+            Manifest.Action.dryRunKey: ["type": "boolean"]
         ]
         let settingKeys = Manifest.Parameter.settingKeys
         let parameter: [String: Any] = ["anyOf": [reference("type"), object(Manifest.Parameter.inputKeys, from: fields, required: ["type"])]]
-        var action = object(Manifest.Action.keys.union(Manifest.Action.appKeys).union([Manifest.Action.takesKey]), from: fields)
+        var action = object(Manifest.Action.keys.union(Manifest.Action.appKeys).union([Manifest.Action.takesKey, Manifest.Action.dryRunKey]), from: fields)
         var actionProperties = action["properties"] as? [String: Any] ?? [:]
         actionProperties[Manifest.Action.inputs] = table(reference("parameter"))
         actionProperties[Manifest.Action.outputs] = table(reference("parameter"))
+        actionProperties[Manifest.Action.usesKey] = reference("uses")
         action["properties"] = actionProperties
         return [
             "texts": ["anyOf": [["type": "string"], ["type": "array", "items": ["type": "string"]]]],
             "type": ["enum": names],
-            "settingType": ["enum": names + [Manifest.Parameter.formType]],
-            "setting": object(settingKeys, from: fields.merging(["type": reference("settingType")]) { $1 }),
+            "setting": object(settingKeys, from: fields),
             "parameter": parameter,
             "action": action,
             "binding": object([Manifest.Binding.spotKey], from: [Manifest.Binding.spotKey: ["type": "string"]], required: [Manifest.Binding.spotKey]),
             "on": triggers,
+            "uses": ["type": "object", "additionalProperties": false, "properties": Dictionary(uniqueKeysWithValues: SpotUse.allCases.map { ($0.rawValue, ["type": "string"]) })],
             "script": script
         ]
     }
@@ -76,8 +79,8 @@ public enum ManifestSchema {
     private static var triggers: [String: Any] {
         let words: [String: Any] = ["type": "array", "items": ["type": "string"]]
         let properties: [String: Any] = [
-            Manifest.Triggers.command: words, Manifest.Triggers.search: ["type": ["boolean", "string"]], Manifest.Triggers.schedule: words,
-            Manifest.Triggers.every: ["type": "integer", "minimum": 1], Manifest.Triggers.drop: words, Manifest.Triggers.pick: ["type": "string"]
+            Manifest.Triggers.command: words, Manifest.Triggers.search: ["type": "boolean"], Manifest.Triggers.schedule: words,
+            Manifest.Triggers.every: ["type": "integer", "minimum": 1], Manifest.Triggers.pick: ["type": "string"]
         ]
         return ["type": "object", "properties": properties, "additionalProperties": ["type": ["boolean", "string"]]]
     }

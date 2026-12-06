@@ -56,7 +56,7 @@ final class CommandLineCallTests: XCTestCase {
 
     func testAccountPrintsItsFactsAndReachesTheKey() {
         XCTAssertEqual(CommandLineCall(arguments: ["account", "show"])?.value as? AccountCall, .status(.frame))
-        XCTAssertEqual(CommandLineCall(arguments: ["account", "show", "--json"], environment: [:], reason: "sheet.open")?.value as? AccountCall, .status(.json))
+        XCTAssertEqual(CommandLineCall(arguments: ["account", "show", "--json"], environment: [:], reason: "openspot.sheet.open")?.value as? AccountCall, .status(.json))
         XCTAssertEqual(CommandLineCall(arguments: ["account", "open"])?.value as? CallFault, .unknown(["account", "open"]))
         XCTAssertEqual(CommandLineCall(arguments: ["account", "new", "tony"])?.value as? AccountCall, .make(handle: "tony"))
         XCTAssertEqual(CommandLineCall(arguments: ["account", "sign-out"])?.value as? AccountCall, .signOut)
@@ -112,6 +112,11 @@ final class CommandLineCallTests: XCTestCase {
             .store("a.png", scene: StoreScene(spot: "clock", sample: "2-late", isSheet: true))
         )
         XCTAssertNil(CommandLineCall(arguments: ["render", "store", "--sheet", "a.png"])?.value as? RenderCall)
+        XCTAssertEqual(
+            CommandLineCall(arguments: ["render", "store", "--spot", "clock", "--modal", "a.png"])?.value as? RenderCall,
+            .store("a.png", scene: StoreScene(spot: "clock", isModal: true))
+        )
+        XCTAssertNil(CommandLineCall(arguments: ["render", "store", "--modal", "a.png"])?.value as? RenderCall)
         XCTAssertNil(CommandLineCall(arguments: ["render", "store", "--sample", "2-late", "a.png"])?.value as? RenderCall)
         XCTAssertEqual(
             CommandLineCall(arguments: ["render", "store", "--spot", "clock", "--light", "a.png"])?.value as? RenderCall, .store("a.png", scene: StoreScene(spot: "clock", isLight: true))
@@ -133,6 +138,7 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(CommandLineCall(arguments: ["spot", "new", "Weather", "--from", "tree"])?.value as? CallFault, .unknown(["spot", "new", "Weather", "--from", "tree"]))
         XCTAssertEqual(CommandLineCall(arguments: ["spot", "run", "weather"])?.value as? SpotCall, .run(id: "weather", arguments: []))
         XCTAssertEqual(CommandLineCall(arguments: ["spot", "run", "weather", "open", "today"])?.value as? SpotCall, .run(id: "weather", arguments: ["open", "today"]))
+        XCTAssertEqual(CommandLineCall(arguments: ["spot", "run", "weather", "clear", "--dry-run"])?.value as? SpotCall, .run(id: "weather", arguments: ["clear"], isDryRun: true))
         XCTAssertEqual(CommandLineCall(arguments: ["spot", "open", "weather", "--select"])?.value as? SpotCall, .show("weather"))
         XCTAssertNil(CommandLineCall(arguments: ["spot", "open", "settings", "--at", "spot/notes"])?.value as? SpotCall)
         XCTAssertNil(CommandLineCall(arguments: ["spot", "settings", "weather"])?.value as? SpotCall)
@@ -270,12 +276,12 @@ final class CommandLineCallTests: XCTestCase {
             (["setting", "set", "menubar", "true"], "`openspot setting set menubar` changes the menu bar"),
         ]
         for (arguments, act) in refusals {
-            XCTAssertEqual(CommandLineCall(arguments: arguments, environment: read, reason: "panel.open")?.value as? CallFault, .refused("\(act), so it cannot run in a show. Run it from a pick or an action."), arguments.joined(separator: " "))
+            XCTAssertEqual(CommandLineCall(arguments: arguments, environment: read, reason: "openspot.panel.open")?.value as? CallFault, .refused("\(act), so it cannot run in a show. Run it from a pick or an action."), arguments.joined(separator: " "))
             XCTAssertNotEqual(CommandLineCall(arguments: arguments, environment: ["OPENSPOT_ID": "tools"])?.value as? CallFault, .refused("\(act), so it cannot run in a show. Run it from a pick or an action."))
         }
-        XCTAssertEqual(CommandLineCall(arguments: ["clipboard", "read"], environment: read, reason: "panel.open")?.value as? ClipboardCall, .read(within: nil))
-        XCTAssertEqual(CommandLineCall(arguments: ["window", "frame"], environment: read, reason: "panel.open")?.value as? WindowCall, .frame)
-        XCTAssertEqual(CommandLineCall(arguments: ["setting", "set", "folder", "/tmp"], environment: read, reason: "panel.open")?.value as? SettingCall, .set(spot: "tools", key: "folder", value: "/tmp"))
+        XCTAssertEqual(CommandLineCall(arguments: ["clipboard", "read"], environment: read, reason: "openspot.panel.open")?.value as? ClipboardCall, .read(within: nil))
+        XCTAssertEqual(CommandLineCall(arguments: ["window", "frame"], environment: read, reason: "openspot.panel.open")?.value as? WindowCall, .frame)
+        XCTAssertEqual(CommandLineCall(arguments: ["setting", "set", "folder", "/tmp"], environment: read, reason: "openspot.panel.open")?.value as? SettingCall, .set(spot: "tools", key: "folder", value: "/tmp"))
     }
 
     func testAScreenCaptureIsRefusedInAReadAndTheSourcesAreNot() {

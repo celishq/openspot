@@ -12,6 +12,6 @@ extension SpotRuns {
         let button = { (id: String, title: String, verb: String) in
             TextBlock(fields: [.init(key: BlockKind.button.word, value: id), .init(key: ViewNode.parentKey, value: "fix"), .init(key: "title", value: title), .init(key: PeekAct.key, value: "spot \(verb) \(spot.id)")])
         }
-        return [TextBlock(fields: [.init(key: BlockKind.peek.word, value: "fix")]), button("prompt", "Copy prompt for AI", "prompt"), button("edit", "Edit", "edit")]
+        return [TextBlock(fields: [.init(key: BlockKind.peek.word, value: "fix"), .init(key: BlockKind.roleKey, value: "peek")]), button("prompt", "Copy prompt for AI", "prompt"), button("edit", "Edit", "edit")]
     }
 }

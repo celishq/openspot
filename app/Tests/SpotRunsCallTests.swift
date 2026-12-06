@@ -5,7 +5,7 @@ import XCTest
 final class SpotRunsCallTests: SpotRunsCase {
     func testAReadAtThePanelThatTakesTooLongMarksItsCardAndTellsNoOne() async throws {
         runs = SpotRuns(showLimit: 0.3)
-        try script(toml: "[on]\n\"panel.open\" = true", "sleep 30")
+        try script(toml: "[on]\n\"openspot.panel.open\" = true", "sleep 30")
         let sheet = try sheet()
         var failures: [String] = []
         sheet.onReport = { if case .toast(let note) = $0, note.kind == .failure, note.fix == nil { failures.append(note.words) } }
@@ -17,13 +17,33 @@ final class SpotRunsCallTests: SpotRunsCase {
         XCTAssertEqual(failures, [])
     }
 
-    func testAReadHasTenSecondsAndAnyOtherNameHasNoLimit() async throws {
+    func testAnActPastItsLimitEndsThoughItPrintedABlock() async throws {
+        runs = SpotRuns(runLimit: 0.5)
+        try script(toml: "", """
+        case "$1" in
+          show) printf 'frame=\\ntitle=1\\n\\nitem=a\\ntitle=A\\n' ;;
+          press) echo $$ > '\(path("pid"))'; printf 'out=\\n\\n'; sleep 30 ;;
+        esac
+        """)
+        let sheet = try sheet()
+        sheet.show()
+        try await wait("the row") { sheet.list.shown.count == 1 }
+
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+
+        try await wait("the start of the act") { !self.log("pid").isEmpty }
+        let pid = try XCTUnwrap(Int32(log("pid")[0]))
+        try await wait("the end of the act") { kill(pid, 0) != 0 }
+    }
+
+    func testAReadHasTenSecondsAndAnyOtherRunSixty() async throws {
         XCTAssertEqual(SpotRuns().showLimit, 10)
+        XCTAssertEqual(SpotRuns().runLimit, 60)
         runs = SpotRuns(showLimit: 1.5)
         try script(toml: "", """
         case "$1" in
           show) [ -f '\(path("slow"))' ] && sleep 30; touch '\(path("slow"))'; printf 'frame=\\ntitle=1\\n\\nitem=a\\ntitle=A\\n' ;;
-          press) sed -n 's/^input\\.item=//p' > '\(path("item"))'; \(untilRelease); touch '\(path("done"))' ;;
+          press) \(TestSpot.input("item")) > '\(path("item"))'; \(untilRelease); touch '\(path("done"))' ;;
         esac
         """)
         let sheet = try sheet()
@@ -51,7 +71,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         try script(toml: "[on]\nevery = 5", """
         [ -f '\(path("second"))' ] && exit 1
         touch '\(path("second"))'
-        printf 'frame=\\nclass=gap-part\\n\\ntext=m\\nclass=bar:flex\\ntitle=3\\n'
+        printf 'frame=\\nclass=gap-inner\\n\\ntext=m\\nclass=menubar:flex\\nvalue=3\\n'
         """)
         let sheet = try sheet()
         var failures: [String] = []
@@ -123,7 +143,7 @@ final class SpotRunsCallTests: SpotRunsCase {
     func testASheetOfRowsSaysItsKindWhileItsFirstAnswerWaitsForTheOpenMotion() async throws {
         runs.quit()
         runs = SpotRuns(opening: SheetOpening(motionLength: 30), stopPause: 0.2)
-        try script(toml: "", "printf 'frame=\\nclass=gap-part\\n\\nitems=list\\n\\ntext=a\\nparent=list\\ntitle=A\\n'")
+        try script(toml: "", "printf 'frame=\\nclass=gap-inner\\n\\nbox=list\\nrole=list\\n\\ntext=a\\nparent=list\\nvalue=A\\n'")
         let sheet = try sheet()
         runs.panelOpened()
         runs.opening.moving = "script"
@@ -139,7 +159,7 @@ final class SpotRunsCallTests: SpotRunsCase {
     func testASheetOfPartsWithNoRowsSaysItsKindWhileItsFirstAnswerWaitsForTheOpenMotion() async throws {
         runs.quit()
         runs = SpotRuns(opening: SheetOpening(motionLength: 30), stopPause: 0.2)
-        try script(toml: "", "printf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=A\\n'")
+        try script(toml: "", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'")
         let sheet = try sheet()
         runs.panelOpened()
         runs.opening.moving = "script"
@@ -156,7 +176,7 @@ final class SpotRunsCallTests: SpotRunsCase {
     func testASheetForgetsTheKindOfAHeldAnswerThatItsStoppedReadDrops() async throws {
         runs.quit()
         runs = SpotRuns(opening: SheetOpening(motionLength: 30), stopPause: 0.2)
-        try script(toml: "", "printf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=A\\n'")
+        try script(toml: "", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'")
         let sheet = try sheet()
         runs.panelOpened()
         runs.opening.moving = "script"
@@ -197,7 +217,7 @@ final class SpotRunsCallTests: SpotRunsCase {
     }
 
     func testAReadStopsWhenThePanelThatWantedItCloses() async throws {
-        try script(toml: "places = ['panel', 'search']\n[on]\n\"panel.open\" = true", "printf 'item=a\\ntitle=A\\n---\\n'\nsleep 5\ntouch '\(path("went-on"))'")
+        try script(toml: "places = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=a\\ntitle=A\\n---\\n'\nsleep 5\ntouch '\(path("went-on"))'")
         let sheet = try sheet()
         runs.panelOpened()
         try await wait("the first frame") { sheet.list.shown.count == 1 }
@@ -210,7 +230,7 @@ final class SpotRunsCallTests: SpotRunsCase {
     }
 
     func testClosingASheetLeavesAReadThatThePanelWants() async throws {
-        try script(toml: "places = ['panel', 'search']\n[on]\n\"panel.open\" = true", "sleep 0.2\nprintf 'item=a\\ntitle=A\\n'")
+        try script(toml: "places = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "sleep 0.2\nprintf 'item=a\\ntitle=A\\n'")
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}
@@ -263,14 +283,14 @@ final class SpotRunsCallTests: SpotRunsCase {
 
     private static let worker = """
     case "$1" in
-      show) printf 'frame=\\ntitle=Sheet\\nclass=gap-part\\n\\nbutton=go\\ntitle=Go\\nclose=false\\n\\ntext=bar\\ntitle=idle\\n' ;;
+      show) printf 'frame=\\ntitle=Sheet\\nclass=gap-inner\\n\\nbutton=go\\ntitle=Go\\nclose=false\\n\\ntext=bar\\nvalue=idle\\n' ;;
       go)
-        \(TestSpot.toast) Started
-        printf 'frame=\\nclass=gap-part\\n\\ntext=bar\\ntitle=half\\n---\\n'
+        \(TestSpot.notify) Started
+        printf 'frame=\\nclass=gap-inner\\n\\ntext=bar\\nvalue=half\\n---\\n'
         sleep 0.3
         touch '%@'
-        \(TestSpot.toast) Done
-        printf 'text=bar\\ntitle=done\\n'
+        \(TestSpot.notify) Done
+        printf 'text=bar\\nvalue=done\\n'
         ;;
     esac
     """
@@ -296,15 +316,15 @@ final class SpotRunsCallTests: SpotRunsCase {
 
         try await wait("the end of the work") { self.exists("done") && sheet.calls.isEmpty }
         XCTAssertEqual(toasts, ["Started", "Done"])
-        XCTAssertEqual(frames.last, "frame=\nclass=gap-part\n\ntext=bar\ntitle=done\n")
+        XCTAssertEqual(frames.last, "frame=\nclass=gap-inner\n\ntext=bar\nvalue=done\n")
         XCTAssertEqual(sheet.panel?.parts.map(\.title) ?? ["done"], ["done"])
     }
 
     func testAFrameOfAPickWithNoOpenSheetIsTheWholePicture() async throws {
-        try script(toml: "[on]\n\"panel.open\" = true", """
+        try script(toml: "[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
-          show) printf 'frame=\\nclass=gap-part\\ndetail=Idle\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n\\ntext=bar\\ntitle=idle\\n' ;;
-          press) printf 'frame=\\nclass=gap-part\\ntitle=Other\\nactive=true\\n\\ntext=bar\\ntitle=work\\n' ;;
+          show) printf 'frame=\\nclass=gap-inner\\ndetail=Idle\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n\\ntext=bar\\nvalue=idle\\n' ;;
+          press) printf 'frame=\\nclass=gap-inner\\ntitle=Other\\nactive=true\\n\\ntext=bar\\nvalue=work\\n' ;;
         esac
         """)
         let sheet = try sheet()
@@ -323,7 +343,7 @@ final class SpotRunsCallTests: SpotRunsCase {
     func testOpeningASheetWhileACallRunsShowsItsRead() async throws {
         try script(toml: "", """
         case "$1" in
-          show) printf 'frame=\\nclass=gap-part\\n\\nbutton=go\\ntitle=Go\\n\\nfield=note\\nvalue=\\n\\ntext=bar\\ntitle=idle\\n' ;;
+          show) printf 'frame=\\nclass=gap-inner\\n\\nbutton=go\\ntitle=Go\\n\\nfield=note\\nvalue=\\n\\ntext=bar\\nvalue=idle\\n' ;;
           go) printf 'frame=\\ntitle=Half\\nprogress=0.5\\n---\\n'; sleep 30 ;;
         esac
         """)
@@ -344,11 +364,11 @@ final class SpotRunsCallTests: SpotRunsCase {
 
     func testANewValueStopsTheOlderCallOfThatPartAndNoOther() async throws {
         try script(toml: "", """
-        v=$(sed -n 's/^input\\.value=//p')
+        v=$(\(TestSpot.input("value")))
         case "$1" in
-          show) printf 'frame=\\nclass=gap-part\\n\\nswitch=a\\nvalue=false\\n\\nswitch=b\\nvalue=false\\n\\ntext=out\\ntitle=none\\n' ;;
-          a) [ "$v" = true ] && { touch '\(path("a-true"))'; sleep 30; touch '\(path("old-a"))'; exit 0; }; touch '\(path("new-a"))'; printf 'frame=\\nclass=gap-part\\n\\nswitch=a\\nvalue=false\\n\\nswitch=b\\nvalue=true\\n\\ntext=out\\ntitle=new\\n' ;;
-          b) \(untilRelease); touch '\(path("b"))'; printf 'frame=\\nclass=gap-part\\n\\nswitch=a\\nvalue=false\\n\\nswitch=b\\nvalue=true\\n\\ntext=out\\ntitle=b\\n' ;;
+          show) printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=false\\n\\nfield=b\\ntype=bool\\nvalue=false\\n\\ntext=out\\nvalue=none\\n' ;;
+          a) [ "$v" = true ] && { touch '\(path("a-true"))'; sleep 30; touch '\(path("old-a"))'; exit 0; }; touch '\(path("new-a"))'; printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=false\\n\\nfield=b\\ntype=bool\\nvalue=true\\n\\ntext=out\\nvalue=new\\n' ;;
+          b) \(untilRelease); touch '\(path("b"))'; printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=false\\n\\nfield=b\\ntype=bool\\nvalue=true\\n\\ntext=out\\nvalue=b\\n' ;;
         esac
         """)
         let sheet = try sheet()
@@ -372,11 +392,11 @@ final class SpotRunsCallTests: SpotRunsCase {
 
     func testAnOlderCallOfAnotherPartLeavesAPartThatChangedSince() async throws {
         try script(toml: "", """
-        v=$(sed -n 's/^input\\.value=//p')
+        v=$(\(TestSpot.input("value")))
         case "$1" in
-          show) printf 'frame=\\nclass=gap-part\\n\\nswitch=a\\nvalue=%s\\n\\nswitch=b\\nvalue=%s\\n' "$(cat '\(path("a"))' 2>/dev/null || echo false)" "$(cat '\(path("b"))' 2>/dev/null || echo false)" ;;
-          a) sleep 0.2; echo "$v" > '\(path("a"))'; printf 'frame=\\nclass=gap-part\\n\\nswitch=a\\nvalue=true\\n\\nswitch=b\\nvalue=false\\n' ;;
-          b) echo "$v" > '\(path("b"))'; printf 'frame=\\nclass=gap-part\\n\\nswitch=a\\nvalue=false\\n\\nswitch=b\\nvalue=true\\n' ;;
+          show) printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=%s\\n\\nfield=b\\ntype=bool\\nvalue=%s\\n' "$(cat '\(path("a"))' 2>/dev/null || echo false)" "$(cat '\(path("b"))' 2>/dev/null || echo false)" ;;
+          a) sleep 0.2; echo "$v" > '\(path("a"))'; printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=true\\n\\nfield=b\\ntype=bool\\nvalue=false\\n' ;;
+          b) echo "$v" > '\(path("b"))'; printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntype=bool\\nvalue=false\\n\\nfield=b\\ntype=bool\\nvalue=true\\n' ;;
         esac
         """)
         let sheet = try sheet()
@@ -394,7 +414,7 @@ final class SpotRunsCallTests: SpotRunsCase {
     func testASecondPressOfARunningPartStopsItAndChangesNothing() async throws {
         try script(toml: "", """
         case "$1" in
-          show) printf 'frame=\\nclass=gap-part\\n\\nbutton=go\\ntitle=Go\\n' ;;
+          show) printf 'frame=\\nclass=gap-inner\\n\\nbutton=go\\ntitle=Go\\n' ;;
           go) sleep 5; touch '\(path("went-on"))' ;;
         esac
         """)
@@ -417,7 +437,7 @@ final class SpotRunsCallTests: SpotRunsCase {
     func testASecondPressOfARunningActionStopsIt() async throws {
         try script(toml: "", """
         case "$1" in
-          show) printf 'button=go\\ntitle=Go\\nscope=spot\\n\\ntext=a\\ntitle=A\\n' ;;
+          show) printf 'button=go\\ntitle=Go\\nscope=spot\\n\\ntext=a\\nvalue=A\\n' ;;
           go) sleep 5; touch '\(path("went-on"))' ;;
         esac
         """)
@@ -437,7 +457,7 @@ final class SpotRunsCallTests: SpotRunsCase {
     }
 
     func testAStoppedToggleGoesBack() async throws {
-        try script(toml: "[on]\n\"panel.open\" = true", "[ \"$1\" = show ] && { printf 'switch=power\\nclass=card:flex\\nvalue=false\\n'; exit 0; }\nsleep 5")
+        try script(toml: "[on]\n\"openspot.panel.open\" = true", "[ \"$1\" = show ] && { printf 'field=power\ntype=bool\\nclass=card:flex\\nvalue=false\\n'; exit 0; }\nsleep 5")
         let sheet = try sheet()
         runs.panelOpened()
         try await wait("the kind") { sheet.spot.kind == .toggle }
@@ -455,7 +475,7 @@ final class SpotRunsCallTests: SpotRunsCase {
     func testATwoMegabyteValueOfAPartIsLeftOutOfTheArgumentsAndStdinHoldsIt() async throws {
         try script(toml: "", """
         case "$1" in
-          show) printf 'frame=\\nclass=gap-part\\n\\nfield=input\\nvalue=\\n' ;;
+          show) printf 'frame=\\nclass=gap-inner\\n\\nfield=input\\nvalue=\\n' ;;
           input) printf '%s' "$#" > '\(path("count"))'; cat > '\(path("got"))'; touch '\(path("done"))' ;;
         esac
         """)

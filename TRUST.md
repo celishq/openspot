@@ -5,7 +5,9 @@ after each use, and how the sandbox and signed releases limit what a spot can do
 
 ```toml
 title = "Coffee"
-uses = ["app"]
+
+[uses]
+app = "Quits Openspot when your coffee is done."
 ```
 
 ```sh
@@ -13,13 +15,13 @@ uses = ["app"]
 openspot app quit
 ```
 
-Coffee names `app` in its `uses`, so its quit of Openspot is a use it declared. Openspot asks you nothing in daily use.
+Coffee names `app` in its `[uses]`, so its quit of Openspot is a use it declared. Openspot asks you nothing in daily use.
 It shows what a spot can do when you add or update it, and shows each use after it happens. A spot gets only the uses
 it declares.
 
 ## Uses
 
-`uses` in a spot's `spot.toml` names what the spot uses. Openspot doesn't load a spot with an unknown use.
+`[uses]` in a spot's `spot.toml` names what the spot uses, each with why. Openspot doesn't load a spot with an unknown use.
 
 | Use         | The calls that need it                                                                                                                                          |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -38,7 +40,7 @@ it declares.
 | `attachment` | `attachment add`. A spot with it runs when the panel opens and puts a value in the panel's field. It stays off the panel unless it has a sheet.                                             |
 | `read`      | `front app`, `browser tab`, `browser tabs`, `selection read`, `access list` and `access ask`. A read from `show` never asks macOS for access, and fails when Openspot doesn't have it yet.                                             |
 | `browser`   | `browser open` and `browser close`. Each asks macOS for the Automation access to the browser, as a read of its tabs does.                                             |
-| `network`   | No call. The spot reaches the network. A fetch reads up to 2 MB, or up to the `fetch-limit` of its `spot.toml`, at most 32 MB.                                    |
+| `network`   | No call. The spot reaches the network. A fetch reads up to 32 MB.                                    |
 | `files`     | No call. The spot writes outside its data folder.                                                                                                               |
 | `account`   | `account new`, `account sign-out`, `account sync` and `app forget`. Only a spot of `core/openspot.spot` can have it; see [The account](#the-account). |
 | `agent`     | No call. The spot and the agent it starts run outside the sandbox, so the agent reaches its own account, the network and your files, and can open a terminal. Only a spot of `core/openspot.spot` can have it: New spot. |
@@ -111,7 +113,7 @@ To take an access away from one spot of yours, remove the spot. To take it from 
 A spot that lacks an access of macOS asks you for it in the panel when you press its card, or in an alert on Settings when
 you press Allow… in Needs you. The ask
 names the spot and each access it lacks, with the spot's reason from its
-[`[descriptions]`](docs/reference/spot-toml.md#descriptions). Allow hides the panel and shows macOS's question or its switch,
+[`[uses]`](docs/reference/spot-toml.md#descriptions). Allow hides the panel and shows macOS's question or its switch,
 and the panel comes back at the next access once you turn one on or answer macOS's question. Each next access waits for your
 press of Allow. When the last one is on, a spot with a view opens. Screen Recording
 needs Openspot to start again, so its step offers Quit & Reopen, and the ask opens again at the same step. Not Now
@@ -133,19 +135,16 @@ microphone or camera, another program it starts, another app it drives with `osa
 It reads the code, not the readme. A spot that names no use and does none of these shows Uses as No Mac features, and
 one that does shows None declared. It warns, and never blocks the add. A bound spot that isn't installed and doesn't come with Openspot shows as not installed.
 
-- The review names each file that Openspot can't show as text, such as the built program of a Swift spot or a built
-  view, and says that it can do all that you can. For a built file, it says that the source beside it may not match.
-  Openspot can't prove that a built file comes from its source: it only skips one whose name doesn't hold the hash of
-  the source that is there now.
-- So Openspot runs the program that a Swift spot carries only in three cases: the spot ships inside Openspot, its signed
-  release names the program as it is, or the Mac has no Command Line Tools. In the last two, the review has said that the program
-  may not match its source. Otherwise, on a Mac with the tools, a spot that you added runs only what Openspot built there
-  from the source you can read. A share builds the program and the views first, and its release names them, so a change
-  to one after the signing fails the check.
+- The review names each file that Openspot can't show as text, such as the program of a compiled spot or a built
+  view, and says that it can do all that you can. For a built view, it says that the source beside it may not match.
+- A compiled spot runs the program that its folder holds. Openspot can't prove that the program comes from its source,
+  so a share holds the source too, and its signed release names the program as it is: a change to the program after
+  the signing fails the check. A fork builds the program again with the spot's `build`. A share builds the views first,
+  and its release names them too.
 - An install from a store, a drop on My spots, Install on a spot's page or `openspot store get`, shows the same review before it copies the spot's
   folder. In the app, a spot's page shows the review, so its Install copies at once. When the spot changed since the
-  page showed it, or its id clashes with one of yours, the review opens again first. A drop or Install on a card opens
-  the review, and only its Install copies. `openspot store get` prints the title, the
+  page showed it, the page shows it again and copies nothing. When its id clashes with one of yours, Openspot asks
+  whether to replace yours or keep both. A drop or Install on a card opens the page over the list, and only its Install copies. `openspot store get` prints the title, the
   uses, Permissions, Binds, Can also, Runs by itself and each file. When the review names any of them but the files, it copies
   nothing until `--yes`.
 - After an install in the app, a spot that lacks an access that Permissions named opens its ask in the panel.
@@ -161,12 +160,12 @@ one that does shows None declared. It warns, and never blocks the add. A bound s
 
 ## The sandbox
 
-Each process of a spot runs in a sandbox, which holds `network` and `files` to what `uses` declares.
+Each process of a spot runs in a sandbox, which holds the network to its `[uses]` and its writes to its `files`.
 
-- A spot reaches no network unless `uses` names `network`.
-- A spot writes only to its data folder and the temp folders unless `uses` names `files`. With `screen`, it can also
-  write to the Desktop, Movies and the screenshots folder. `writes` adds the folders that its Settings list, and the
-  Trash while the list holds one.
+- A spot reaches no network unless `[uses]` names `network`.
+- A spot writes only to its data folder and the temp folders, and to the folders of its `files`, which its Settings
+  list, with the Trash while the list holds one. `files = ["~"]` lets it write anywhere. With `screen`, it can also
+  write to the Desktop, Movies and the screenshots folder.
 - The sandbox stops nothing else. A spot still reads your files, starts programs and sends Apple events.
 
 ## Signed releases

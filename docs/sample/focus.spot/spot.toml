@@ -1,5 +1,6 @@
+main = "focus.sh"
 title = "Focus"
 icon = "moon.fill"
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true

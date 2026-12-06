@@ -180,7 +180,7 @@ final class AccountCallsTests: XCTestCase {
     func testReplaceKeyVouchesForTheLastReleaseOfEachSpotOfTheAccountAndSignsWithTheKeptChain() async throws {
         try await secret.signIn(AccountPhrase(phrase), handle: "kolom")
         let record = try XCTUnwrap(try store.record())
-        let spot = try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))])
+        let spot = try SpotPackage(naming: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))])
         let proof = try spot.signed(spot: "cups0", over: nil, by: record.chain(), key: record.key, handle: "kolom")
         try Proofs(url: folder).keep(proof)
         let chains = KnownChains(url: folder, spots: nil)

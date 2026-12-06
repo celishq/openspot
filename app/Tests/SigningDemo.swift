@@ -46,7 +46,7 @@ struct SigningDemo {
             turns = try sign(index.isMultiple(of: 2) ? bobs : carols, over: turns, as: account, day: 5 + Double(index))
         }
         try zip(carols, turns, to: folder, "Twelve Runs.spot")
-        let changed = try SpotPackage(files: cups2.files.map { file in
+        let changed = try SpotPackage(naming: cups2.files.map { file in
             file.path.hasSuffix(".sh") ? .init(path: file.path, isExecutable: true, contents: Data("#!/bin/sh\necho 'title=Cups, changed after signing'\n".utf8)) : file
         })
         try zip(changed, two, to: folder, "Changed After Signing.spot")
@@ -70,7 +70,7 @@ struct SigningDemo {
             .init(path: "\(name).spot/readme.md", isExecutable: false, contents: Data("\(title).\n".utf8))
         ]
         for file in files { blobs[BLAKE3.name(of: file.contents)] = file.contents }
-        return try SpotPackage(files: files)
+        return try SpotPackage(naming: files)
     }
 
     private mutating func sign(_ spot: SpotPackage, over base: SpotProof?, as account: DemoAccount, key index: Int = 0, day: Double) throws -> SpotProof {

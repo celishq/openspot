@@ -51,12 +51,12 @@ final class AppCallsSocketTests: XCTestCase {
     }
 
     func testASpotRunGetsTheFolderAndTheStdinOfItsCallerAndTheVariablesOfTheApp() throws {
-        try spot("echo", toml: TestSpot.command, "printf 'folder=%s\\ntone=%s\\n---\\n' \"$PWD\" \"$TONE\"; cat")
+        try spot("echo", toml: TestSpot.command, "printf 'folder=%s\\ncolor=%s\\n---\\n' \"$PWD\" \"$TONE\"; cat")
         listen()
 
         let answer = try ask(["spot", "run", "echo"], cwd: outside, input: ["note=", "hi\n"])
 
-        XCTAssertEqual(answer.stdout, "folder=\(outside.path)\ntone=warm\n---\nnote=hi\n")
+        XCTAssertEqual(answer.stdout, "folder=\(outside.path)\ncolor=warm\n---\nnote=hi\n")
         XCTAssertEqual(answer.code, 0, answer.stderr)
     }
 
@@ -94,8 +94,8 @@ final class AppCallsSocketTests: XCTestCase {
     }
 
     func testAPersonsSpotRunRunsInItsUsesAndASpotsRunIsLeftToItsOwnSandbox() async throws {
-        try spot("writer", toml: "uses = ['files']", "echo a > '\(outside.path)/'\"$1\" && echo wrote")
-        try spot("reader", toml: "uses = ['spots']", "echo")
+        try spot("writer", toml: "files = ['~']", "echo a > '\(outside.path)/'\"$1\" && echo wrote")
+        try spot("reader", toml: "uses = { spots = '' }", "echo")
         let runs = await SpotRuns()
         listen(runs: runs)
         let reader = try XCTUnwrap(SpotsFolder(url: spots).scan().scripts.first { $0.id == "reader" })

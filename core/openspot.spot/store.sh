@@ -10,11 +10,11 @@ case "$1" in
     exec openspot store open --file "$(value input.file)"
     ;;
   search)
-    text=$(value text | awk '{ sub(/^[ \t]+/, ""); sub(/[ \t]+$/, ""); print }')
+    text=$(value openspot.query | awk '{ sub(/^[ \t]+/, ""); sub(/[ \t]+$/, ""); print }')
     [ -z "$text" ] || openspot_item "$text" "Look in the Store for “${text}”" '' bag
     ;;
   press)
-    exec openspot store open --search "$(value item)"
+    exec openspot store open --search "$(value openspot.item)"
     ;;
   *)
     echo 'Store cannot do that.' >&2

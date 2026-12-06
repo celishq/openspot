@@ -148,18 +148,18 @@ duration() {
 
 # Prints the items of the sheet, with Turn off first while the Mac is kept awake.
 sheet() {
-  printf 'frame=\nrecents=false\n\n'
-  printf 'field=search\ntype=search\nplaceholder=Search or type minutes\n\n'
+  printf 'box=list\nrole=list\nrecents=false\n\n'
+  printf 'field=search\nvariant=search\nplaceholder=Search or type minutes\n\n'
   printf 'button=press\ntitle=Select\n\n'
   printf 'button=start\ntitle=Keep awake for…\nscope=spot\nplaceholder=Minutes, such as 45\n\n'
   awake && printf 'item=off\ntitle=Turn off\n\n'
   duration 1800 '30 minutes'; echo
   duration 7200 '2 hours'; echo
   duration 0 'Until turned off'; echo
-  printf 'item=process\ntitle=While a process runs…\nroute=processes\n\n'
-  printf 'switch=display\ntitle=Keep the display on\ndetail=Off lets the screen lock\nicon=display\npin=bottom\nvalue=%s\nclose=false\n' "${display:-true}"
+  printf 'item=process\ntitle=While a process runs…\naction=route push processes\n\n'
+  printf 'item=display-row\ntitle=Keep the display on\ndetail=Off lets the screen lock\nicon=display\npin=bottom\nclose=false\n\nfield=display\nparent=display-row\ntype=bool\nvalue=%s\n' "${display:-true}"
   [ "$lidded" = true ] || return 0
-  printf '\nswitch=lid\ntitle=Work with the lid closed\ndetail=Can grow hot in a bag\nicon=laptopcomputer\npin=bottom\nvalue=%s\nclose=false\n' "${lid:-false}"
+  printf '\nitem=lid-row\ntitle=Work with the lid closed\ndetail=Can grow hot in a bag\nicon=laptopcomputer\npin=bottom\nclose=false\n\nfield=lid\nparent=lid-row\ntype=bool\nvalue=%s\n' "${lid:-false}"
 }
 
 # Prints the blocks on stdin, with only the rows whose title, detail or keywords hold the text given, in any case.
@@ -167,12 +167,13 @@ sheet() {
 # row that keeps the Mac awake for that time.
 narrowed() {
   awk -v text="$1" -v times="${2:-}" 'BEGIN { RS = ""; ORS = "\n\n"; text = tolower(text) }
-    !/^(item|switch)=/ { print; next }
+    /^field=[^\n]*\nparent=/ { split($0, line, "\n"); if (shown[substr(line[2], 8)]) print; next }
+    !/^item=/ { print; next }
     {
       words = ""
       n = split($0, line, "\n")
       for (i = 1; i <= n; i++) if (line[i] ~ /^(title|detail|keywords)=/) words = words " " tolower(substr(line[i], index(line[i], "=") + 1))
-      if (index(words, text)) { print; kept++ }
+      if (index(words, text)) { print; kept++; shown[substr(line[1], 6)] = 1 }
     }
     END {
       if (times == "" || kept) exit
@@ -224,7 +225,7 @@ hold() {
     let_go
     if [ -f "$mark" ]; then
       rm -f "$mark"
-      openspot toast "Caffeinate is off. $named wrote nothing for 10 minutes." </dev/null >/dev/null 2>&1
+      openspot notify "Caffeinate is off. $named wrote nothing for 10 minutes." </dev/null >/dev/null 2>&1
     fi
     watcher=
     printf 'end=%s\n---\n%s\n---\n' "$1" "$(sheet)"
@@ -237,9 +238,9 @@ hold() {
 # seconds given, gets a toast, and so does a hold that lost the lid.
 begin() {
   if ! hold "$@"; then
-    openspot toast "$(toast "$2" lost)"
+    openspot notify "$(toast "$2" lost)"
   elif [ $# -lt 3 ]; then
-    openspot toast "$(toast "$2")"
+    openspot notify "$(toast "$2")"
   fi
   printf '%s%s\n---\ncall=%s\n---\nframe=\ndetail=%s\n---\n' "$ended" "$(sheet)" "$1" "$(card)"
 }
@@ -305,7 +306,7 @@ function place(p,  where, flat) {
   return flat == "" || flat == where ? where : where " · " branch[p]
 }
 function words(text) {
-  gsub(/[ \/,]+-*/, ",", text)
+  gsub(/[ \/,]+-*/, "\nkeywords=", text)
   sub(/^-*/, "", text)
   return text
 }
@@ -345,9 +346,9 @@ END {
     p = docked[i]
     if (p in elapsed) apps = apps sprintf("item=pid.%s\nparent=apps\ntitle=%s\ndetail=running %s\nicon=%s\nkeywords=%s\n\n", p, label[p], since(elapsed[p]), bundle[p], words(label[p] " " bundle[p]))
   }
-  printf "field=search\ntype=search\nplaceholder=Search processes\n\nitems=list\n\n"
-  for (g = 1; g <= groups; g++) printf "box=terminal-%d\nparent=list\ntitle=%s\n\n%s", g, title[g], rows[g]
-  if (apps != "") printf "box=apps\nparent=list\ntitle=Apps\n\n%s", apps
+  printf "field=search\nvariant=search\nplaceholder=Search processes\n\nbox=list\nrole=list\n\n"
+  for (g = 1; g <= groups; g++) printf "text=terminal-%d-head\nparent=list\nclass=font-section\nvalue=%s\n\nbox=terminal-%d\nparent=list\n\n%s", g, title[g], g, rows[g]
+  if (apps != "") printf "text=apps-head\nparent=list\nclass=font-section\nvalue=Apps\n\nbox=apps\nparent=list\n\n%s", apps
 }'
 
 # Prints the branch of the git repository that holds the folder given, read from its HEAD file with no process, or
@@ -452,16 +453,16 @@ toast() {
 serve() {
   lid_on
   display_on
-  item=$(given input.item)
-  page=$(given input.route)
+  item=$(given input.openspot.item)
+  page=$(given input.openspot.route)
   case "$1 ${item:-$page}" in
     'press off')
       release
-      openspot toast 'Caffeinate is off'
+      openspot notify 'Caffeinate is off'
       printf '%scall=%s\n---\nend=%s\n---\n%s\n---\n' "$ended" "$call" "$call" "$(sheet)"
       ;;
-    'sheet.text '*)
-      text=$(given input.value)
+    'openspot.sheet.text '*)
+      text=$(given input.openspot.value)
       if [ "$page" = processes ]; then
         [ -n "$process_rows" ] || process_rows=$(processes)
         printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(printf '%s\n' "$process_rows" | narrowed "$text")" "$call"
@@ -473,10 +474,10 @@ serve() {
       minutes=$(given input.minutes)
       case $minutes in
         '')
-          printf 'call=%s\n---\nframe=\ntype=form\ntitle=Keep the Mac awake\n\nfield=minutes\ntitle=Minutes\nplaceholder=45\n---\nend=%s\n---\n' "$call" "$call"
+          printf 'call=%s\n---\nform=start\ntitle=Keep the Mac awake\n\nfield=minutes\ntitle=Minutes\nplaceholder=45\n---\nend=%s\n---\n' "$call" "$call"
           ;;
         *[!0-9]* | 0*)
-          openspot toast 'Caffeinate takes minutes as a number, such as 45.'
+          openspot notify 'Caffeinate takes minutes as a number, such as 45.'
           printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(sheet)" "$call"
           ;;
         *)
@@ -489,10 +490,10 @@ serve() {
       if awake; then
         seconds=$(remaining)
         release
-        "$1"_keep "$(given input.value)"
+        "$1"_keep "$(given input.openspot.value)"
         begin "$call" "$picked" "$seconds"
       else
-        "$1"_keep "$(given input.value)"
+        "$1"_keep "$(given input.openspot.value)"
         printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(sheet)" "$call"
       fi
       ;;
@@ -508,7 +509,7 @@ serve() {
         [ "$quiet_tty" != '??' ] || quiet_tty=
         begin "$call" "$item"
       else
-        openspot toast 'That process has ended. Pick one that still runs.'
+        openspot notify 'That process has ended. Pick one that still runs.'
         process_rows=$(processes)
         printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$process_rows" "$call"
       fi

@@ -12,7 +12,7 @@ final class FormDraftTests: XCTestCase {
     }
 
     func testAChoiceOfSeveralPicksBesideAFieldKeepsItsPicksAndUnpicksOne() throws {
-        let form = try XCTUnwrap(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=Types\n\nfield=new\ntitle=New type\n\nchoice=keep\ntitle=Types\ntype=multiple\nvalue=b\nvalue=a\n\noption=a\ntitle=A\n\noption=b\ntitle=B\n\noption=c\ntitle=C\n")))
+        let form = try XCTUnwrap(ItemForm(output: Frame(text: "form=\ntitle=Types\n\nfield=new\ntitle=New type\n\nfield=keep\ntype=[choice]\ntitle=Types\nvalue=b\nvalue=a\n\noption=a\nparent=keep\ntitle=A\n\noption=b\nparent=keep\ntitle=B\n\noption=c\nparent=keep\ntitle=C\n")))
         var draft = FormDraft(form: form)
         let keep = try XCTUnwrap(form.fields.last)
 
@@ -40,32 +40,36 @@ final class FormDraftTests: XCTestCase {
     }
 
     func testAFormReadsTheValueOfASwitchASliderAndAField() throws {
-        let form = try XCTUnwrap(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=Repos\n\nswitch=hidden\ntitle=Hidden\nvalue=true\n\nfield=depth\ntype=slider\ntitle=Depth\nvalue=3\nmin=1\nmax=4\n\nfield=note\ntitle=Note\nvalue=Hi\n")))
+        let form = try XCTUnwrap(ItemForm(output: Frame(text: "form=\ntitle=Repos\n\nfield=hidden\ntype=bool\ntitle=Hidden\nvalue=true\n\nfield=depth\ntype=number\nvariant=slider\ntitle=Depth\nvalue=3\nmin=1\nmax=4\n\nfield=note\ntitle=Note\nvalue=Hi\n")))
 
         XCTAssertEqual(FormDraft(form: form).values, ["hidden": "true", "depth": "3", "note": "Hi"])
     }
 
     func testAFormTakesAChoiceASwitchAndASliderWithTheirValues() throws {
         let form = try XCTUnwrap(ItemForm(output: Frame(text: """
-        frame=
-        type=form
+        form=
         title=Repos
 
-        choice=editor
+        field=editor
+        type=choice
         title=Editor
 
         option=/Applications/Zed.app
+        parent=editor
         title=Zed
 
         option=/System/Library/CoreServices/Finder.app
+        parent=editor
         title=Finder
 
-        switch=hidden
+        field=hidden
+        type=bool
         title=Show hidden folders
         value=true
 
         field=depth
-        type=slider
+        type=number
+        variant=slider
         title=Depth
         value=2
         min=1
@@ -73,7 +77,7 @@ final class FormDraftTests: XCTestCase {
 
         field=note
         title=Note
-        type=choice
+        type=text
         """)))
 
         XCTAssertEqual(form.fields.map(\.type), [.choice, .switch, .slider, .text])
@@ -83,7 +87,7 @@ final class FormDraftTests: XCTestCase {
     }
 
     func testAFormOfOneChoiceListsItsOptionsAsRowsThatTheArrowsChoose() throws {
-        let form = try XCTUnwrap(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=Editor\n\nchoice=editor\ntitle=Editor\nvalue=b\n\noption=a\ntitle=A\n\noption=b\ntitle=B\n\noption=c\ntitle=C\n")))
+        let form = try XCTUnwrap(ItemForm(output: Frame(text: "form=\ntitle=Editor\n\nfield=editor\ntype=choice\ntitle=Editor\nvalue=b\n\noption=a\nparent=editor\ntitle=A\n\noption=b\nparent=editor\ntitle=B\n\noption=c\nparent=editor\ntitle=C\n")))
         var draft = FormDraft(form: form)
 
         XCTAssertEqual(draft.choices?.shown.map(\.title), ["A", "B", "C"])
@@ -97,31 +101,33 @@ final class FormDraftTests: XCTestCase {
         XCTAssertEqual(draft.values["editor"], "a")
         XCTAssertEqual(draft.choices?.selectedItem?.run, "a")
         XCTAssertEqual(draft.choices?.shown.map(\.isOn), [false, true, false])
-        let longer = try XCTUnwrap(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=Editor\n\nchoice=editor\ntitle=Editor\n\noption=a\n\noption=b\n\noption=c\n\noption=d\n")))
+        let longer = try XCTUnwrap(ItemForm(output: Frame(text: "form=\ntitle=Editor\n\nfield=editor\ntype=choice\ntitle=Editor\n\noption=a\nparent=editor\n\noption=b\nparent=editor\n\noption=c\nparent=editor\n\noption=d\nparent=editor\n")))
         let rows = [draft, FormDraft(form: longer)].map { SpotTokens.choiceRect(options: $0.pickedField?.options.count ?? 0).height }
         XCTAssertLessThan(rows[0], rows[1])
     }
 
     func testAChoiceOfSeveralMarksEachPickAndSendsTheOptionThatAPressTurnsOrEachOneThatSelectAllTurnsOn() throws {
         let form = try XCTUnwrap(ItemForm(output: Frame(text: """
-        frame=
-        type=form
+        form=
         title=Calendars
 
-        choice=shown
+        field=shown
+        type=[choice]
         title=Calendars
-        type=multiple
         value=a
         value=c
 
         option=a
+        parent=shown
         title=Work · iCloud
         icon=calendar
 
         option=b
+        parent=shown
         title=Home
 
         option=c
+        parent=shown
         title=Family · iCloud
         icon=list.bullet
         """)))
@@ -139,23 +145,23 @@ final class FormDraftTests: XCTestCase {
         let kept = FormDraft(form: form, after: draft)
         XCTAssertEqual(kept.choices?.selectedItem?.run, "b")
         XCTAssertEqual(kept.values["shown"], "b")
-        let all = try XCTUnwrap(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=A\n\nchoice=shown\ntitle=A\ntype=multiple\nvalue=a\nvalue=b\n\noption=a\n\noption=b\n")))
+        let all = try XCTUnwrap(ItemForm(output: Frame(text: "form=\ntitle=A\n\nfield=shown\ntype=[choice]\ntitle=A\nvalue=a\nvalue=b\n\noption=a\nparent=shown\n\noption=b\nparent=shown\n")))
         XCTAssertEqual(FormDraft(form: all).picksAll, true)
         XCTAssertEqual(FormDraft(form: all).togglingAll()?.values["shown"], "a\nb")
-        let none = try XCTUnwrap(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=A\n\nchoice=shown\ntitle=A\ntype=multiple\n\noption=a\n\noption=b\n")))
+        let none = try XCTUnwrap(ItemForm(output: Frame(text: "form=\ntitle=A\n\nfield=shown\ntype=[choice]\ntitle=A\n\noption=a\nparent=shown\n\noption=b\nparent=shown\n")))
         XCTAssertEqual(FormDraft(form: none).togglingAll()?.values["shown"], "a\nb")
         XCTAssertEqual(FormDraft(form: none).picksAll, false)
-        XCTAssertNil(FormDraft(form: try XCTUnwrap(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=A\n\nchoice=one\ntitle=A\n\noption=a\n\noption=b\n")))).togglingAll())
+        XCTAssertNil(FormDraft(form: try XCTUnwrap(ItemForm(output: Frame(text: "form=\ntitle=A\n\nfield=one\ntype=choice\ntitle=A\n\noption=a\nparent=one\n\noption=b\nparent=one\n")))).togglingAll())
     }
 
     func testAnOptionKeepsEachColonOfItsTitleBeforeItsIcon() throws {
-        let form = try XCTUnwrap(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=A\n\nchoice=c\ntitle=A\n\noption=a\ntitle=Team: Design\nicon=calendar\n\noption=b\ntitle=B\n\noption=c\n")))
+        let form = try XCTUnwrap(ItemForm(output: Frame(text: "form=\ntitle=A\n\nfield=c\ntype=choice\ntitle=A\n\noption=a\nparent=c\ntitle=Team: Design\nicon=calendar\n\noption=b\nparent=c\ntitle=B\n\noption=c\nparent=c\n")))
 
         XCTAssertEqual(form.fields[0].options, [.init(id: "a", title: "Team: Design", icon: "calendar"), .init(id: "b", title: "B"), .init(id: "c", title: "c")])
     }
 
     func testAFormWithAChoiceAndAFieldKeepsItsControls() throws {
-        let form = try XCTUnwrap(ItemForm(output: Frame(text: "frame=\ntype=form\ntitle=Editor\n\nchoice=editor\ntitle=Editor\n\noption=a\ntitle=A\n\nfield=note\ntitle=Note\n")))
+        let form = try XCTUnwrap(ItemForm(output: Frame(text: "form=\ntitle=Editor\n\nfield=editor\ntype=choice\ntitle=Editor\n\noption=a\nparent=editor\ntitle=A\n\nfield=note\ntitle=Note\n")))
 
         XCTAssertNil(FormDraft(form: form).choices)
     }

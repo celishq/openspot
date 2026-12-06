@@ -5,8 +5,8 @@ public struct ThingHead: Hashable, Sendable {
     static let failedSymbol = "exclamationmark.triangle"
     static let reading = "Reading…"
 
-    static let kinds: [BlockKind] = [.text, .number, .series, .picture, .icon]
-    public static let variants: Set<Style.Variant> = [.details]
+    static let kinds: [BlockKind] = [.text, .number, .series, .picture]
+    public static let variants: Set<Style.Variant> = [.attachments]
 
     let blocks: [TextBlock]
     public let tree: ViewTree
@@ -36,10 +36,10 @@ public struct ThingHead: Hashable, Sendable {
     private init(title: String, caption: String?, picture: String?, symbol: String? = nil, titleLines: Int = SpotTokens.menuHeadTitleLines, wide: String? = nil, pixels: CGSize? = nil) {
         var blocks = [TextBlock("frame", "", [("class", "flex-row items-center gap-2")])]
         blocks.append(TextBlock("box", "lines", [("class", "flex-col grow")]))
-        blocks.append(TextBlock("text", "words", [("title", title), ("class", titleLines == 1 ? "truncate" : "line-clamp-\(titleLines)"), ("parent", "lines")]))
-        if let caption, !caption.isEmpty { blocks.append(TextBlock("text", "caption", [("title", caption), ("class", "font-detail text-secondary truncate"), ("parent", "lines")])) }
-        if let picture { blocks.append(TextBlock("picture", "picture", [("icon", picture), ("class", "size-7 shrink-0 rounded-inner bg-tile overflow-hidden")])) }
-        if let symbol { blocks.append(TextBlock("icon", "symbol", [("value", symbol), ("class", "text-secondary shrink-0")])) }
+        blocks.append(TextBlock("text", "words", [("value", title), ("class", titleLines == 1 ? "truncate" : "line-clamp-\(titleLines)"), ("parent", "lines")]))
+        if let caption, !caption.isEmpty { blocks.append(TextBlock("text", "caption", [("value", caption), ("class", "font-detail text-secondary truncate"), ("parent", "lines")])) }
+        if let picture { blocks.append(TextBlock("picture", "picture", [("value", picture), ("class", "size-7 shrink-0 rounded-inner bg-tile overflow-hidden")])) }
+        if let symbol { blocks.append(TextBlock("picture", "symbol", [("value", symbol), ("class", "text-secondary shrink-0")])) }
         let band = wide.map { ($0, SpotTokens.menuHeadBandHeight(of: pixels)) }
         self.init(label: title, blocks: blocks, room: SpotTokens.menuHeadRoom + Self.room(of: band), band: band)
     }

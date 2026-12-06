@@ -43,7 +43,7 @@ days.
 | `call.<noun>.<verb>` | The count of one call that needs a use, such as `call.screen.shot=2`. |
 | `network`            | `declared` when its manifest names `network`.                         |
 | `bodies`, `body` | The runs of the `body` of its `SpotView`, and their seconds in all, less the bodies of the views inside it, which SwiftUI runs later. |
-| `fault`, `tone`      | Its last error, with `tone=bad`.                                      |
+| `fault`, `color`     | Its last error, with `color=bad`.                                      |
 
 - A `search` block holds a search of the panel that found nothing, folded to lower case, and its `count`. A search of
   3 letters or more counts when you clear it or hide the panel with no pick, by the longest text that found nothing.

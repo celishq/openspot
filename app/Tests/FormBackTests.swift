@@ -14,14 +14,14 @@ final class FormBackTests: PanelCase {
     }
 
     func testEscOnAPushedFormLeavesFromTheFormAndNotFromAnEmptyList() async throws {
-        try script("feeds", toml: "title = 'Feeds'\npages = ['new']", """
+        try script("feeds", toml: "title = 'Feeds'", """
         os='\(client.path)'
         input=$(cat)
-        page=$(printf '%s\\n' "$input" | sed -n 's/^input\\.route=//p')
+        page=$(printf '%s\\n' "$input" | \(TestSpot.input("route")))
         case "$1" in
           show)
             if [ "$page" = new ]; then
-              printf 'frame=new\\ntype=form\\ntitle=New feed\\n\\nfield=url\\ntitle=Link\\nrequired=true\\n'
+              printf 'form=follow\\ntitle=New feed\\n\\nfield=url\\ntitle=Link\\nrequired=true\\n'
             else
               printf 'frame=\\ndetail=No feeds yet\\n\\nbutton=new\\ntitle=New feed\\nshortcut=cmd+n\\nscope=spot\\nclose=false\\n'
             fi

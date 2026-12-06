@@ -20,13 +20,15 @@ public struct TerminalRun {
     let environment: [String: String]?
     let folder: URL?
     let usage: StatsLog?
+    let isDryRun: Bool
 
     public init(spot: Spot, handler: String?, input: String?) {
         self.init(spot: spot, handler: handler, input: input, inputs: [], settings: [], chosen: [:], callers: nil, environment: nil, folder: nil)
     }
 
-    init(spot: Spot, handler: String?, input: String?, inputs: [TextBlock.Field], settings: [TextBlock.Field], chosen: [String: [String: String]], callers: SpotCallers?, environment: [String: String]?, folder: URL?, usage: StatsLog? = nil) {
+    init(spot: Spot, handler: String?, input: String?, inputs: [TextBlock.Field], settings: [TextBlock.Field], chosen: [String: [String: String]], callers: SpotCallers?, environment: [String: String]?, folder: URL?, usage: StatsLog? = nil, isDryRun: Bool = false) {
         self.usage = usage
+        self.isDryRun = isDryRun
         self.spot = spot
         self.handler = handler
         self.input = input
@@ -43,10 +45,14 @@ public struct TerminalRun {
     }
 
     private func message(isInShow: Bool) -> Message {
-        var message = isInShow ? ShowEvent.sheet.message(after: inputs) : Message(called, inputs: inputs)
+        var message = isInShow ? ShowEvent.sheet.message(after: inputs) : Message(called, inputs: inputs + (isDryRun ? [Message.dryRun] : []))
         message.given = input
         message.settings = settings
         return message
+    }
+
+    private func reason(isInShow: Bool) -> String? {
+        isInShow ? ShowEvent.sheet.name : isDryRun ? Message.dryRun.key : nil
     }
 
     public func start(isolation: isolated (any Actor)? = #isolation, frame: (String) -> Void) async -> End {
@@ -55,11 +61,9 @@ public struct TerminalRun {
         }
         let isInShow = called == ScriptEntry.show.name
         if spot.mode == .inline { return await inline(isInShow: isInShow, frame: frame) }
-        let swift = SwiftProgram()
-        let program = swift.runnable(for: spot, builds: false)
-        let caller = callers?.issue(for: spot, reason: isInShow ? ShowEvent.sheet.name : nil)
+        let caller = callers?.issue(for: spot, reason: reason(isInShow: isInShow))
         let process = ScriptProcess(
-            spot: spot, program: program, swift: swift, sending: spot.mode.stays ? nil : message(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil,
+            spot: spot, sending: spot.mode.stays ? nil : message(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil,
             settings: chosen, errorLimit: Self.errorLimit, base: environment, folder: folder
         )
         usage?.track(process, of: spot.id)
@@ -95,7 +99,7 @@ public struct TerminalRun {
     private func inline(isolation: isolated (any Actor)? = #isolation, isInShow: Bool, frame: (String) -> Void) async -> End {
         let script = InlineScript(spot: spot, api: nil, callers: callers, limit: Self.showLimit, base: environment ?? ProcessInfo.processInfo.environment)
         defer { script.end() }
-        let call = InlineCall(arguments: [called], variables: ["OPENSPOT_ID": spot.id], input: message(isInShow: isInShow).text, reason: isInShow ? ShowEvent.sheet.name : nil, limit: isInShow ? Self.showLimit : nil)
+        let call = InlineCall(arguments: [called], variables: ["OPENSPOT_ID": spot.id], input: message(isInShow: isInShow).text, reason: reason(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil)
         script.send(call)
         let outcome = await withTaskCancellationHandler {
             await call.outcome(limit: isInShow ? Self.showLimit : nil)

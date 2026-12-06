@@ -69,7 +69,7 @@ final class CommandNounTests: XCTestCase {
 
     func testARunThatOpenspotRefusesCountsNothing() async throws {
         let core = folder.appendingPathComponent("core", isDirectory: true)
-        try "#!/bin/sh\necho 'title=hi'\n".writeScript(to: core.appendingPathComponent("openspot.spot/keyed.sh"), toml: "title = 'Keyed'\nuses = ['account']")
+        try "#!/bin/sh\necho 'title=hi'\n".writeScript(to: core.appendingPathComponent("openspot.spot/keyed.sh"), toml: "title = 'Keyed'\nuses = { account = '' }")
         api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_CORE": core.path]), app: FakeRunningApp(), runs: runs, nouns: nouns)
 
         let answer = try await ask(["spot", "run", "openspot/keyed"])
@@ -80,10 +80,10 @@ final class CommandNounTests: XCTestCase {
 
     func testTheRuleOfAVerbRefusesItInARead() {
         XCTAssertEqual(
-            CommandLineCall(arguments: ["bell", "ring", "hi"], reason: "panel.open", nouns: nouns)?.value as? CallFault,
+            CommandLineCall(arguments: ["bell", "ring", "hi"], reason: "openspot.panel.open", nouns: nouns)?.value as? CallFault,
             .refused("`openspot bell ring` rings a bell, so it cannot run in a show. Run it from a pick or an action.")
         )
-        XCTAssertEqual(CommandLineCall(arguments: ["bell", "count"], reason: "panel.open", nouns: nouns)?.value as? BellCall, .count)
+        XCTAssertEqual(CommandLineCall(arguments: ["bell", "count"], reason: "openspot.panel.open", nouns: nouns)?.value as? BellCall, .count)
     }
 
     func testADeclaredUseOfAVerbIsAdmittedAndCountedAndAnUndeclaredOneIsRefused() async throws {

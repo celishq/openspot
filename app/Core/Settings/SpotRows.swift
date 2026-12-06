@@ -15,6 +15,7 @@ public struct SpotRows: Equatable, Sendable {
     let keys: [Key]
     let defaults: SpotChoices
     let name: String
+    var chosen: Set<String> = []
 
     private func kept(in config: Config) -> [KeptSetting] {
         config.settings.filter { value in
@@ -31,7 +32,7 @@ public struct SpotRows: Equatable, Sendable {
             field.isSecret
                 ? row(field.id, field.title, secrets[field.id].map { _ in SettingRow.secretValue }, .secret, field.icon ?? Self.valueIcon)
                 : SettingRow(
-                    spot: spot, name: name, key: field.id, title: field.title, value: config.setting(field.id, of: spot).flatMap { $0.isEmpty && field.defaultValue == nil ? nil : $0 }, kind: Self.kind(of: field),
+                    spot: spot, name: name, key: field.id, title: field.title, value: config.setting(field.id, of: spot).flatMap { $0.isEmpty && field.defaultValue == nil ? nil : $0 }, kind: chosen.contains(field.id) && field.options.isEmpty && field.parameter.type.kind == .text ? .form : Self.kind(of: field),
                     section: nil, icon: field.icon ?? Self.valueIcon, detail: detail(of: field), options: field.options, default: field.defaultValue
                 )
         }
@@ -46,7 +47,6 @@ public struct SpotRows: Equatable, Sendable {
     }
 
     private static func kind(of field: Manifest.Setting) -> SettingRow.Kind {
-        if field.isForm { return .form }
         if !field.options.isEmpty || field.parameter.type.kind == .choice { return .choice }
         if field.parameter.type == ValueType(.file, isList: true) { return .files }
         if field.parameter.type.isList { return .list }

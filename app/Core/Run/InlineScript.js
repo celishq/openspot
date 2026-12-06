@@ -23,14 +23,12 @@ openspot.answer = function answer(value) {
   if (typeof value === "string") return value
   if (typeof value === "boolean") return value ? "true" : ""
   if (Array.isArray(value)) return frame(value)
-  const out = {}
-  for (const [key, each] of Object.entries(value)) out["out." + key] = each
-  return frame(out)
+  return "out=\n" + frame(value)
 }
 openspot.env = function env(call, spec, bindings, settings, mac) {
   const failure = (argv, answer) => new Error(answer.errors || `openspot ${argv.join(" ")} exited ${answer.code}.`)
-  const run = async (argv) => {
-    const answer = await openspot.ask(call, argv)
+  const run = async (argv, input) => {
+    const answer = await openspot.ask(call, argv, input)
     if (answer.code !== 0) throw failure(argv, answer)
     return answer
   }
@@ -77,8 +75,15 @@ openspot.env = function env(call, spec, bindings, settings, mac) {
       json: async () => JSON.parse(answer.body),
     }
   }
+  const notify = env.notify
+  if (notify) env.notify = async (value, options) => Array.isArray(value)
+    ? (await run(["notify", ...words(spec.notify[""].slots.filter((slot) => slot.option), [options])], openspot.answer(value))).output.replace(/\n$/, "")
+    : notify(value, options)
   env.emit = async (event, values) => { await run(["emit", event, ...pairs(values)]) }
   env.open = async (spot) => { await run(["spot", "open", spot]) }
+  env.words = (id, words, detail, { parent, class: style } = {}) => [{ text: id, parent, class: style, value: words }, { text: `${id}-detail`, parent, class: "font-detail text-secondary", value: detail }]
+  env.group = (id, title, parent) => [{ text: `${id}-head`, parent, class: "font-section", value: title }, { box: id, parent }]
+  env.item = (block, press) => press ? [block, { button: "press", parent: block.item, title: press }] : [block]
   for (const name of bindings) {
     env[name] = new Proxy({}, {
       get: (_, action) => typeof action !== "string" || action === "then" ? undefined : async (inputs) => {

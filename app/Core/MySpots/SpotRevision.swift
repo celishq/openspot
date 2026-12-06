@@ -3,7 +3,6 @@ import Foundation
 public struct SpotRevision: Comparable, Hashable, Sendable {
     static let hashLength = 7
     private static let dateFormat = "yyyy-MM-dd'T'HH:mm'Z'"
-    private static let stand = "*"
 
     public let date: Date
     public let hash: String
@@ -22,7 +21,6 @@ public struct SpotRevision: Comparable, Hashable, Sendable {
 
     public init(of spot: URL) throws {
         let parent = spot.deletingLastPathComponent()
-        let root = spot.lastPathComponent
         let files = try Self.shared(in: spot)
         let digest = try SpotDigest(walking: files, in: parent)
         let proof = SpotProof(installedIn: spot)
@@ -30,12 +28,11 @@ public struct SpotRevision: Comparable, Hashable, Sendable {
         let date = try release.map { Date(timeIntervalSince1970: TimeInterval($0.event.createdAt)) } ?? files.map { path in
             try FileManager.default.attributesOfItem(atPath: parent.appendingPathComponent(path).path)[.modificationDate] as? Date ?? .distantPast
         }.max() ?? .distantPast
-        self.init(date: date, hash: Self.hash(of: digest, root: root))
+        self.init(date: date, hash: Self.hash(of: digest))
     }
 
     public static func hash(of spot: URL) throws -> String {
-        let root = spot.lastPathComponent
-        return hash(of: try SpotDigest(walking: shared(in: spot), in: spot.deletingLastPathComponent()), root: root)
+        hash(of: try SpotDigest(walking: shared(in: spot), in: spot.deletingLastPathComponent()))
     }
 
     public var text: String {
@@ -71,15 +68,9 @@ public struct SpotRevision: Comparable, Hashable, Sendable {
         }.map { "\(root)/\($0)" }
     }
 
-    private static func hash(of digest: SpotDigest, root: String) -> String {
-        let name = SpotID(path: root).name
+    private static func hash(of digest: SpotDigest) -> String {
         let files = digest.files.map { file in
-            var parts = file.path.split(separator: "/").map(String.init).dropFirst()
-            if parts.count == 1, let only = parts.first, (only as NSString).deletingPathExtension == name {
-                let kind = (only as NSString).pathExtension
-                parts = [kind.isEmpty ? stand : "\(stand).\(kind)"]
-            }
-            return Release.File(path: parts.joined(separator: "/"), hash: file.hash, size: file.size, isExecutable: file.isExecutable)
+            Release.File(path: file.path.split(separator: "/").dropFirst().joined(separator: "/"), hash: file.hash, size: file.size, isExecutable: file.isExecutable)
         }
         return String(SpotDigest(files).hash.prefix(hashLength))
     }

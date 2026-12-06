@@ -29,7 +29,7 @@ now=$(date +%s)
 
 # Prints each folder of the list that exists, as id, title, icon and path, named as its tool calls it when Junk knows it.
 targets() {
-  { value setting.writes; echo; } | while IFS= read -r t_path; do
+  { value setting.files; echo; } | while IFS= read -r t_path; do
     [ -n "$t_path" ] && [ -d "$t_path" ] || continue
     t_known=$(places | awk -F '\t' -v rel="${t_path#"$HOME"/}" '$4 == rel { print $1 "\t" $2 "\t" $3; exit }')
     if [ -n "$t_known" ]; then
@@ -178,41 +178,41 @@ spared() {
 card_box() {
   if [ -n "$rows" ] || { [ -z "$at" ] && [ "$kind" != scanning ]; }; then b_show='hidden card:flex'; else b_show=flex; fi
   printf '\nbox=card\n'
-  openspot_kv class "$b_show card:grow gap-part small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center"
+  openspot_kv class "$b_show card:grow gap-inner small:items-center small:justify-center wide:flex-row wide:items-center strip:flex-row strip:items-center"
 }
 
 # Prints the ring of the card: its words, and either the caches as parts or one fraction in one colour.
 ring() {
-  printf '\nnumber=ring\nparent=card\nclass=hidden small:flex wide:flex strip:flex aspect-square small:h-full wide:h-full strip:h-full shrink-0\ntype=ring\n'
+  printf '\nnumber=ring\nparent=card\nclass=hidden small:flex wide:flex strip:flex aspect-square small:h-full wide:h-full strip:h-full shrink-0\nvariant=ring\n'
   openspot_kv display "$1"
   measure ring "$2" "$3" 4
 }
 
 # Prints the words beside the ring: a title and a line, with a short title for a wide or a strip card when one is given.
 words() {
-  printf '\nbox=words\nparent=card\nclass=small:hidden card:grow gap-part justify-center\n'
+  printf '\nbox=words\nparent=card\nclass=small:hidden card:grow gap-inner justify-center\n'
   if [ -n "${3-}" ]; then
     printf '\ntext=brief\nparent=words\nclass=hidden wide:flex strip:flex font-title font-semibold truncate\n'
-    openspot_kv title "$3"
-    openspot_kv detail "$2"
+    openspot_kv value "$3"
     printf '\ntext=head\nparent=words\nclass=wide:hidden strip:hidden font-title font-semibold truncate\n'
   else
     printf '\ntext=head\nparent=words\nclass=font-title font-semibold truncate\n'
   fi
-  openspot_kv title "$1"
-  openspot_kv detail "$2"
+  openspot_kv value "$1"
+  printf '\ntext=detail\nparent=words\nclass=font-detail text-secondary truncate\n'
+  openspot_kv value "$2"
 }
 
 # Prints the bar under the words, of the caches as parts or of one fraction in one colour.
 bar() {
-  printf '\nnumber=bar\nparent=words\nclass=hidden strip:flex square:flex large:flex h-2\ntype=bar\ndisplay=\n'
+  printf '\nnumber=bar\nparent=words\nclass=hidden strip:flex square:flex large:flex h-2\nvariant=bar\ndisplay=\n'
   measure bar "$1" "$2" 4
 }
 
 # Prints the biggest caches as rows of a list, faded while Junk works.
 caches() {
   [ -n "$rows" ] || return 0
-  printf '\nnumber=caches\nparent=words\ntype=list\n'
+  printf '\nnumber=caches\nparent=words\nvariant=list\n'
   openspot_kv class "hidden square:flex large:flex${1-}"
   measure caches parts "" 3
 }
@@ -223,7 +223,8 @@ measure() {
     printf 'max=%s\n' "$total"
     printf '%s\n' "$rows" | head -n "$4" | awk 'BEGIN { split("accent warn good", c, " ") } NF { print (NR in c ? c[NR] : "-") "\t" $0 }' | while IFS='	' read -r m_paint m_kb m_id m_title m_icon m_path m_n; do
       printf '\n'
-      openspot_kv part "$1-$m_id"
+      openspot_kv number "$1-$m_id"
+      openspot_kv parent "$1"
       openspot_kv title "$m_title"
       openspot_kv value "$m_kb"
       openspot_kv display "$(size "$m_kb")"
@@ -277,7 +278,7 @@ card_clean() {
 
 finish() {
   trashes && f_verb="Moved to the Trash:" || f_verb=Freed
-  openspot toast --icon trash "$f_verb $(size "$1")." </dev/null
+  openspot notify --icon trash "$f_verb $(size "$1")." </dev/null
 }
 
 case "$1" in
@@ -302,7 +303,7 @@ case "$1" in
       scanning_what=$(tilde "$scan_entry")
     fi
 
-    printf 'frame=\nclass=gap-part\nrecents=false\nvalue=ring\n'
+    printf 'frame=\nclass=gap-inner\n'
     if [ "$kind" = scanning ]; then
       openspot_kv detail "Scanning $scanning_what"
       printf 'progress=%s\n' "$fraction"
@@ -322,7 +323,7 @@ case "$1" in
       card_clean
     fi
 
-    [ -n "$rows" ] && printf '\nitems=list\nclass=card:hidden\n'
+    [ -n "$rows" ] && printf '\nbox=list\nrole=list\nrecents=false\nclass=card:hidden\n'
     if [ -n "$rows" ] && [ "$kind" = scanning ]; then
       printf '\nitem=scanning\nparent=list\npin=top\nicon=hourglass\nhides=press\n'
       openspot_kv title "Scanning $scanning_what"
@@ -334,7 +335,7 @@ case "$1" in
       printf '\n'
       openspot_kv item "$r_id"
       printf 'parent=list\n'
-      if [ "$r_tick" = true ]; then printf 'value=true\nopen.title=Keep\n'; else printf 'value=false\n'; openspot_kv open.title "$verb"; fi
+      if [ "$r_tick" = true ]; then printf 'checked=true\n'; else printf 'checked=false\n'; fi
       openspot_kv title "$r_title"
       if [ "$kind" = removing ] && [ "$(printf '%s' "$state" | cut -f2)" = "$r_id" ]; then
         openspot_kv detail "Removing $(printf '%s' "$state" | cut -f3) of $(printf '%s' "$state" | cut -f4) · $(printf '%s' "$state" | cut -f5)"
@@ -342,8 +343,10 @@ case "$1" in
         openspot_kv detail "$(size "$r_kb") · $(tilde "$r_path")"
       fi
       openspot_kv icon "$r_icon"
-      openspot_kv path "$r_path"
-      printf 'close=false\n'
+      openspot_kv data.path "$r_path"
+      printf 'close=false\n\nbutton=press\n'
+      openspot_kv parent "$r_id"
+      if [ "$r_tick" = true ]; then printf 'title=Keep\n'; else openspot_kv title "$verb"; fi
     done
     if [ -n "$rows" ]; then
       printf '\nbutton=press\ntitle=Keep\nscope=item\n'
@@ -358,13 +361,13 @@ EOF
       printf '\nbutton=reveal\ntitle=Show in Finder\nicon=folder\nscope=item\nshortcut=cmd+o\n'
     fi
     if [ "$kind" != scanning ] && [ -z "$at" ]; then
-      printf '\nitems=list\nclass=card:hidden\n\nitem=measure\nparent=list\ntitle=Measure your caches\nicon=arrow.clockwise\nclose=false\nwait=Measuring\n'
+      printf '\nbox=list\nrole=list\nrecents=false\nclass=card:hidden\n\nitem=measure\nparent=list\ntitle=Measure your caches\nicon=arrow.clockwise\nclose=false\nwait=Measuring\n'
     fi
     printf '\nbutton=rescan\ntitle=Measure again\nicon=arrow.clockwise\nscope=spot\nshortcut=cmd+r\nwait=Measuring\nclose=false\n'
     printf '\nbutton=log\ntitle=Show what was removed\nicon=list.bullet.rectangle\nscope=spot\nshortcut=cmd+l\n'
     ;;
   press)
-    p_id=$(value item)
+    p_id=$(value openspot.item)
     [ "$p_id" = measure ] && { scan; exit 0; }
     openspot_toggle "$OPENSPOT_DATA/spared" "$p_id"
     ;;
@@ -378,7 +381,7 @@ EOF
     openspot route close </dev/null
     ;;
   reveal)
-    open "$(value item.path)" </dev/null
+    open "$(value openspot.item.data.path)" </dev/null
     ;;
   log)
     touch "$OPENSPOT_DATA/removed.log"
@@ -387,7 +390,7 @@ EOF
   rescan)
     scan
     ;;
-  cache.scan)
+  openspot.cache.scan)
     last=$(openspot cache get scan | awk -F '\t' '$1 == "at" { print $2 }')
     case "$(value setting.rescan)" in
       Week) due=604800 ;;

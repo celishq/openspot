@@ -25,7 +25,7 @@ public struct GlyphKeywords: Sendable {
 
     func field(of glyph: String) -> [TextBlock.Field] {
         let words = of(glyph)
-        return words.isEmpty ? [] : [.init(key: "keywords", value: words.joined(separator: ", "))]
+        return words.map { .init(key: "keywords", value: $0) }
     }
 
     private static func read(_ text: String) -> [String: [String]] {

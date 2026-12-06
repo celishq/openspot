@@ -8,7 +8,7 @@ case "$1" in
     openspot panel list
     printf 'button=pin\ntitle=Add to panel\nicon=pin\nclose=false\n'
     ;;
-  pin) exec openspot panel top "$(value item)" ;;
+  pin) exec openspot panel top "$(value openspot.item)" ;;
   *)
     echo 'Spots cannot do that.' >&2
     exit 1

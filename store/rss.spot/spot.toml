@@ -2,8 +2,9 @@ main = "rss.sh"
 title = "RSS"
 icon = "dot.radiowaves.up.forward"
 detail = "Read your feeds"
-uses = ["network"]
-pages = ["new"]
+
+[uses]
+network = "Reads your feeds."
 
 [settings]
 feeds = { type = "[url]", title = "Feeds", icon = "dot.radiowaves.up.forward", description = "The links of the RSS and Atom feeds to read" }
@@ -14,5 +15,8 @@ icon = "plus"
 offers = ["attachments"]
 inputs.url = { type = "url", required = true, description = "https://example.com/feed.xml" }
 
+[actions.follow]
+inputs.url = { type = "url", required = true, description = "https://example.com/feed.xml" }
+
 [on]
-"cache.items" = "30m"
+"openspot.cache.items" = "30m"

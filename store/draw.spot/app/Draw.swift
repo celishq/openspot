@@ -10,7 +10,6 @@ final class Draw: NSObject, NSApplicationDelegate {
     static let busy = "Another Draw has these boards open, so nothing changed. Close it, then try again."
 
     private let shelf: Shelf
-    private let home: URL
     private let host: Host
     private let ends: () -> Void
     /// Whether a board shows in a window. A test sends the call `windowless` first, and then none does.
@@ -24,9 +23,8 @@ final class Draw: NSObject, NSApplicationDelegate {
     private var turn = 0
 
     /// Draw over the boards in a folder. `ends` is what ends the process.
-    init(boards: URL, home: URL, host: Host = Host(), ends: @escaping () -> Void = { exit(0) }) {
+    init(boards: URL, host: Host = Host(), ends: @escaping () -> Void = { exit(0) }) {
         shelf = Shelf(folder: boards)
-        self.home = home
         self.host = host
         self.ends = ends
     }
@@ -68,7 +66,7 @@ final class Draw: NSObject, NSApplicationDelegate {
     func take(_ call: Call?) {
         switch call {
         case .ask(let id, let arguments, let input):
-            let argument = arguments.dropFirst().first ?? input["input.item"]
+            let argument = arguments.dropFirst().first ?? input["input.openspot.item"]
             let row = argument.map(Sheet.name(in:))
             let word = Sheet.name(in: arguments.first ?? "")
             let changes = ["press", "new", "delete"].contains(word) || (word == "rename" && input["input.name"] != nil)
@@ -144,25 +142,23 @@ final class Draw: NSObject, NSApplicationDelegate {
         guard let file = name.flatMap(sheet.file(named:)) else { return end(call, saying: "This board is gone.") }
         let title = Titles.shared.title(of: file)
         desk?.close(boardsAt: [file])
-        let trash = home.appendingPathComponent(".Trash", isDirectory: true)
-        let stem = "\(title.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-"))-\(Int(Date().timeIntervalSince1970))"
         do {
-            try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
             try shelf.discard(file) { part in
-                try FileManager.default.moveItem(at: part, to: trash.appendingPathComponent(stem).appendingPathExtension(part.pathExtension))
+                host.call(["file", "remove", part.path])
+                if FileManager.default.fileExists(atPath: part.path) { throw CocoaError(.fileWriteNoPermission) }
             }
         } catch {
-            host.call(["toast", "Draw cannot move \(title) to the Trash, so it stays."])
+            host.call(["notify", "Draw cannot move \(title) to the Trash, so it stays."])
             return host.send(sheet.frame(head: ["end=\(call)"]))
         }
         desk?.listChanged()
-        host.call(["toast", "Moved \(title) to the Trash."])
+        host.call(["notify", "Moved \(title) to the Trash."])
         host.send(sheet.frame(head: ["end=\(call)"]))
     }
 
     /// Ends a call with a toast that says why.
     private func end(_ call: Int, saying toast: String) {
-        host.call(["toast", toast])
+        host.call(["notify", toast])
         host.send("end=\(call)")
     }
 

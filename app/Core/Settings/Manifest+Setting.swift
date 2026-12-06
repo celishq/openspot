@@ -38,10 +38,6 @@ extension Manifest {
             parameter.writes
         }
 
-        public var isForm: Bool {
-            parameter.isForm
-        }
-
         public var isSecret: Bool {
             parameter.type == ValueType(.secret)
         }

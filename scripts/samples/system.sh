@@ -17,6 +17,6 @@ tool ps 'case "$*" in
   *pcpu*) printf "%s\n" "38.2 Xcode" "12.5 Safari" "4.1 Music" ;;
   *rss*) printf "%s\n" "2457600 Xcode" "1228800 Safari" "409600 Mail" ;;
 esac'
-printf 'input.value=cpu=23 memory=61\n' |
+printf 'input.openspot.cpu=23\ninput.openspot.memory=61\n' |
   PATH="$work/bin:/usr/bin:/bin" OPENSPOT_SH="$root/app/Shell/openspot.sh" OPENSPOT_DATA="$work/data" \
-  sh "$root/store/system.spot/system.sh" system.load > "$out/1-a-busy-day.frame"
+  sh "$root/store/system.spot/system.sh" openspot.system.load > "$out/1-a-busy-day.frame"

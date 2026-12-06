@@ -2,8 +2,8 @@ main = "now-playing.sh"
 title = "Now playing"
 icon = "music.note"
 detail = "The song in Music, with its controls"
-places = ["panel", "menubar"]
+places = ["card", "menubar"]
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true
 every = 5

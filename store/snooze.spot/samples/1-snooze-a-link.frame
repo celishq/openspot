@@ -2,7 +2,8 @@ frame=
 title=The case for slow reading
 detail=Link
 
-items=list
+box=list
+role=list
 class=grid grid-cols-3
 
 button=waiting
@@ -71,5 +72,5 @@ title=Pick Date
 detail=Choose…
 icon=calendar.badge.clock
 class=bg-tile
-route=date
+action=route push date
 parent=list

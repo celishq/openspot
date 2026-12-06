@@ -79,7 +79,7 @@ apps() {
   { echo; running; } > "$live"
   find_apps
   awk -F'\t' 'NR == FNR { live[$0] = 1; next }
-      { printf "%s\t%s\t\t%s\t%s\t%s\n", $2, $1, $2, ($2 in live ? "value=true" : "hides=quit"), ($2 ~ /^\/System\// ? "hides=uninstall" : "") }' "$live" "$found" |
+      { printf "%s\t%s\t\t%s\t%s\t%s\n", $2, $1, $2, ($2 in live ? "checked=true" : "hides=quit"), ($2 ~ /^\/System\// ? "hides=uninstall" : "") }' "$live" "$found" |
     openspot_items
 }
 
@@ -90,8 +90,8 @@ uninstall_page() {
   names=$(by_name "$app")
   note=
   [ -z "$names" ] || note=" A folder found only by the app's name waits for your tick."
-  printf 'frame=%s\nclass=gap-part\ndetail=Move the app and its files to the Trash.%s\n\n' "$route" "$note"
-  printf 'items=files\n\n'
+  printf 'frame=%s\nclass=gap-inner\ndetail=Move the app and its files to the Trash.%s\n\n' "$route" "$note"
+  printf 'box=files\nrole=list\n\n'
   printf 'button=press\nparent=files\ntitle=Keep\nclose=false\n\n'
   marked=$(printf '%s\n' "$files" | while IFS= read -r path; do
     if chosen "$path"; then printf 'true\t%s\n' "$path"; else printf 'false\t%s\n' "$path"; fi
@@ -99,9 +99,8 @@ uninstall_page() {
   count=$(printf '%s\n' "$marked" | grep -c '^true')
   printf '%s\n' "$marked" | while IFS='	' read -r ticked path; do
     where=$(dirname "$path" | sed "s#^$HOME#~#")
-    openspot_item "$path" "$(basename "$path")" "$where" "$path"
-    if [ "$ticked" = true ]; then printf 'value=true\nopen.title=Keep\n'; else printf 'value=false\nopen.title=Move to Trash\n'; fi
-    openspot_kv parent files
+    if [ "$ticked" = true ]; then press=Keep; else press='Move to Trash'; fi
+    openspot_item "$path" "$(basename "$path")" "$where" "$path" "checked=$ticked" parent=files "press=$press"
   done
   act=
   [ "$count" -eq 0 ] || act="Move $count to Trash"
@@ -117,7 +116,7 @@ trash_files() {
 }
 
 # The page of an uninstall is uninstall:<path of the app>.
-route=$(value route)
+route=$(value openspot.route)
 app=
 case "$route" in
   uninstall:*) app=${route#uninstall:} ;;
@@ -128,10 +127,10 @@ case "$1" in
     if [ -n "$app" ]; then uninstall_page "$app"; else apps; fi
     ;;
   reveal)
-    open -R "$(value item)"
+    open -R "$(value openspot.item)"
     ;;
   press)
-    item=$(value item)
+    item=$(value openspot.item)
     if [ -n "$app" ]; then
       openspot_toggle "$kept" "$item"
     else
@@ -139,7 +138,7 @@ case "$1" in
     fi
     ;;
   quit)
-    item=$(value item)
+    item=$(value openspot.item)
     if ! quit_app "$item"; then
       echo "Openspot cannot quit $(basename "$item" .app). Allow Openspot to control it in Privacy & Security, then try again." >&2
       echo "link=x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"
@@ -147,7 +146,7 @@ case "$1" in
     fi
     ;;
   uninstall)
-    item=$(value item)
+    item=$(value openspot.item)
     case "$item" in
       /System/*) echo "$(basename "$item" .app) is part of macOS, so it cannot be uninstalled." >&2; exit 1 ;;
     esac
@@ -199,12 +198,12 @@ EOF
     if [ "$1" != "$app" ]; then
       files="$# files"
       [ $# -gt 1 ] || files="1 file"
-      openspot toast "Moved $files of $name to the Trash"
+      openspot notify "Moved $files of $name to the Trash"
     else
       case $# in
-        1) openspot toast "Moved $name to the Trash" ;;
-        2) openspot toast "Moved $name and 1 of its files to the Trash" ;;
-        *) openspot toast "Moved $name and $(($# - 1)) of its files to the Trash" ;;
+        1) openspot notify "Moved $name to the Trash" ;;
+        2) openspot notify "Moved $name and 1 of its files to the Trash" ;;
+        *) openspot notify "Moved $name and $(($# - 1)) of its files to the Trash" ;;
       esac
     fi
     openspot route back

@@ -14,20 +14,18 @@ final class SpotCacheTests: SpotRunsCase {
 
     private func inline(toml: String, _ body: String) throws -> SpotRun {
         let url = folder.spotFile("script", extension: "js")
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "\(body)\n".write(to: url, atomically: true, encoding: .utf8)
-        try toml.write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try "\(body)\n".writeInline(to: url, toml: toml)
         return try sheet()
     }
 
     private func filling(_ age: String = "1d") throws -> SpotRun {
-        try inline(toml: "[on]\nsearch = '^[0-9]'\n\"cache.rates\" = '\(age)'", """
+        try inline(toml: "[on]\nsearch = true\n\"openspot.cache.rates\" = '\(age)'", """
         export default {
-          search({ text }, env) {
+          search({ "openspot.query": text }, env) {
             const rates = env.cache.get("rates")
             return `item=${text}\\ntitle=${rates ? rates.value : "loading"}\\n`
           },
-          "cache.rates"(_, env) {
+          "openspot.cache.rates"(_, env) {
             const fills = env.cache.get("fills")
             env.cache.set("fills", String(Number(fills ? fills.value : "0") + 1))
             env.cache.set("rates", "fresh")
@@ -38,9 +36,9 @@ final class SpotCacheTests: SpotRunsCase {
 
     func testAKeptValueAnswersInTheTurnOfTheKeyWithItsAge() async throws {
         try cache.keep("kept", as: "rates", of: "script", at: Date().addingTimeInterval(-90))
-        let sheet = try inline(toml: "[on]\nsearch = '^[0-9]'", """
+        let sheet = try inline(toml: "[on]\nsearch = true", """
         export default {
-          search({ text }, env) {
+          search({ "openspot.query": text }, env) {
             const rates = env.cache.get("rates")
             return `item=${text}\\ntitle=${rates.value}\\ndetail=${rates.age}\\n`
           },
@@ -80,10 +78,10 @@ final class SpotCacheTests: SpotRunsCase {
     }
 
     func testASetOfTheSameValueAsksTheSpotNothingAgain() async throws {
-        let sheet = try inline(toml: "[on]\nsearch = '^[0-9]'", """
+        let sheet = try inline(toml: "[on]\nsearch = true", """
         let searches = 0
         export default {
-          search({ text }, env) {
+          search({ "openspot.query": text }, env) {
             searches += 1
             env.cache.set("seen", "same")
             return `item=${text}\\ntitle=${searches}\\n`
@@ -99,7 +97,7 @@ final class SpotCacheTests: SpotRunsCase {
     }
 
     func testASetShowsTheOpenSheetAgain() async throws {
-        let sheet = try inline(toml: "[on]\n\"sheet.open\" = true", """
+        let sheet = try inline(toml: "\(TestSpot.sheet)", """
         export default {
           show(_, env) {
             const word = env.cache.get("word")
@@ -140,10 +138,10 @@ final class SpotCacheTests: SpotRunsCase {
     }
 
     func testTheOnTableTakesAnAgeForEachCache() throws {
-        let manifest = { (on: String) in try Manifest(text: "[on]\n\(on)", folder: "/spots/script.spot").script("script.js") }
+        let manifest = { (on: String) in try Manifest.test("[on]\n\(on)", main: "script.js") }
 
-        XCTAssertEqual(try manifest("\"cache.rates\" = '1d'\n\"cache.news\" = '30m'\n").triggers.fills, ["rates": 86_400, "news": 1_800])
-        XCTAssertThrowsError(try manifest("\"cache.rates\" = 'soon'\n"))
-        XCTAssertThrowsError(try manifest("\"cache.rates\" = true\n"))
+        XCTAssertEqual(try manifest("\"openspot.cache.rates\" = '1d'\n\"openspot.cache.news\" = '30m'\n").triggers.fills, ["rates": 86_400, "news": 1_800])
+        XCTAssertThrowsError(try manifest("\"openspot.cache.rates\" = 'soon'\n"))
+        XCTAssertThrowsError(try manifest("\"openspot.cache.rates\" = true\n"))
     }
 }

@@ -6,9 +6,9 @@ struct Call {
     let arguments: [String]
     let input: [String]
 
-    /// The first value of a key in its message, such as `setting.look` of `setting.look=gold`.
-    func value(_ key: String) -> String? {
-        input.first { $0.hasPrefix("\(key)=") }.map { Link.plain(String($0.dropFirst(key.count + 1))) }
+    /// The first value of an input in its message, such as `openspot.panel.open` of `input.openspot.event=openspot.panel.open`.
+    func input(_ name: String) -> String? {
+        input.first { $0.hasPrefix("input.\(name)=") }.map { Link.plain(String($0.dropFirst(name.count + 7))) }
     }
 }
 
@@ -53,22 +53,6 @@ enum Link {
     /// Prints a frame.
     static func frame(_ text: String) {
         write(text + "\n---\n")
-    }
-
-    /// Shows a toast through `openspot toast` for the call that plays, and waits for its end.
-    static func toast(_ text: String) {
-        let words = ["toast", text]
-        let argv = (["/usr/bin/env", "openspot"] + words).map { strdup($0) } + [nil]
-        defer { argv.forEach { free($0) } }
-        var actions: posix_spawn_file_actions_t?
-        posix_spawn_file_actions_init(&actions)
-        defer { posix_spawn_file_actions_destroy(&actions) }
-        posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0)
-        posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0)
-        var child: pid_t = 0
-        guard posix_spawn(&child, argv[0], &actions, nil, argv, environ) == 0 else { return }
-        var status: Int32 = 0
-        while waitpid(child, &status, 0) < 0, errno == EINTR {}
     }
 
     /// Ends a call.

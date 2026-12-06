@@ -5,19 +5,17 @@ import XCTest
 final class SpotRunsInlineTests: SpotRunsCase {
     private func inline(_ name: String = "script", toml: String, _ body: String) throws {
         let url = folder.spotFile(name, extension: "js")
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "\(body)\n".write(to: url, atomically: true, encoding: .utf8)
-        try toml.write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try "\(body)\n".writeInline(to: url, toml: toml)
     }
 
     private func answering() throws {
-        try inline(toml: "[on]\nsearch = '^[0-9]'", """
+        try inline(toml: "[on]\nsearch = true", """
         export default {
-          search({ text }) {
+          search({ "openspot.query": text }) {
             if (text === "12") { const end = Date.now() + 300; while (Date.now() < end) {} }
             return `item=${text}\\ntitle=Is ${text}\\ndetail=search\\n`
           },
-          press({ item }) { return `item=${item}\\ntitle=Is ${item}\\ndetail=press\\n` },
+          press({ "openspot.item": item }) { return `item=${item}\\ntitle=Is ${item}\\ndetail=press\\n` },
         }
         """)
     }
@@ -37,10 +35,10 @@ final class SpotRunsInlineTests: SpotRunsCase {
     }
 
     private func searching(after busy: Int = 0) throws -> SpotRun {
-        try inline(toml: "[on]\n\"sheet.open\" = true\n\"sheet.text\" = true", """
+        try inline(toml: "\(TestSpot.sheet)\n\"openspot.sheet.text\" = true", """
         export default {
           show() { return "item=a\\ntitle=Alpha\\n\\nitem=b\\ntitle=Beta\\n" },
-          "sheet.text"({ value }) {
+          "openspot.sheet.text"({ "openspot.value": value }) {
             const end = Date.now() + \(busy); while (Date.now() < end) {}
             return `item=found\\ntitle=Found ${value}\\n`
           },
@@ -75,13 +73,13 @@ final class SpotRunsInlineTests: SpotRunsCase {
     private func slowAnswering(_ names: [String]) throws -> [SpotRun] {
         let body = """
         export default {
-          search({ text }) {
+          search({ "openspot.query": text }) {
             if (text === "12") { const end = Date.now() + 300; while (Date.now() < end) {} }
             return `item=${text}\\ntitle=Is ${text}\\n`
           },
         }
         """
-        for name in names { try inline(name, toml: "[on]\nsearch = '^[0-9]'", body) }
+        for name in names { try inline(name, toml: "[on]\nsearch = true", body) }
         _ = try scanned()
         return names.compactMap { runs.sheets[$0] }
     }
@@ -89,7 +87,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
     func testAnInlineSpotGetsTheEventAndTheSettingsInItsInput() async throws {
         try inline(toml: "[settings]\ncity = { type = 'text' }", """
         export default {
-          show({ event }, env) { return `item=a\\ntitle=${event} ${env.settings.city}\\n` },
+          show({ "openspot.event": event }, env) { return `item=a\\ntitle=${event} ${env.settings.city}\\n` },
         }
         """)
         let sheet = try sheet()
@@ -97,7 +95,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
 
         sheet.show(need: .change)
 
-        try await wait("the show") { sheet.list.all.first?.title == "spot.change Paris" }
+        try await wait("the show") { sheet.list.all.first?.title == "openspot.spot.change Paris" }
     }
 
     func testThreeSlowInlineSpotsShareOneWaitForTheirAnswers() async throws {
@@ -155,9 +153,9 @@ final class SpotRunsInlineTests: SpotRunsCase {
 
     func testOpenspotCallAsksTheAPIInTheApp() async throws {
         runs.api = CommandAPI(mac: Mac(), places: .test(), runs: runs)
-        try inline(toml: "[on]\nsearch = '^[0-9]'", """
+        try inline(toml: "[on]\nsearch = true", """
         export default {
-          search({ text }) {
+          search({ "openspot.query": text }) {
             const answer = openspot.call(["version"])
             return `item=${text}\ntitle=${answer.stdout.trim()}\ndetail=${answer.code}\n`
           },
@@ -173,10 +171,10 @@ final class SpotRunsInlineTests: SpotRunsCase {
     }
 
     func testAPickRunsItsOpenFunctionWithTheRow() async throws {
-        try inline(toml: "[on]\nsearch = '^[0-9]'", """
+        try inline(toml: "[on]\nsearch = true", """
         export default {
-          search({ text }) { return `item=${text}\\ntitle=${text}\\n` },
-          press({ item }) { return `item=picked\\ntitle=Picked ${item}\\n` },
+          search({ "openspot.query": text }) { return `item=${text}\\ntitle=${text}\\n` },
+          press({ "openspot.item": item }) { return `item=picked\\ntitle=Picked ${item}\\n` },
         }
         """)
         let sheet = try sheet()
@@ -210,12 +208,12 @@ final class SpotRunsInlineTests: SpotRunsCase {
     }
 
     func testACallAfterAnEditOfTheFileRunsTheNewCodeOnceTheScanSeesIt() async throws {
-        try inline(toml: "[on]\nsearch = '^[0-9]'", "export default { search() { return 'item=a\\ntitle=Old' } }")
+        try inline(toml: "[on]\nsearch = true", "export default { search() { return 'item=a\\ntitle=Old' } }")
         let sheet = try sheet()
         sheet.answer("1")
         try await wait("the old answer") { sheet.answers.map(\.title) == ["Old"] }
 
-        try inline(toml: "[on]\nsearch = '^[0-9]'", "export default { search() { return 'item=a\\ntitle=New' } }")
+        try inline(toml: "[on]\nsearch = true", "export default { search() { return 'item=a\\ntitle=New' } }")
         try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(60)], ofItemAtPath: path("script.spot/script.js"))
         _ = try scanned()
         sheet.answer("2")
@@ -258,14 +256,14 @@ final class SpotRunsInlineTests: SpotRunsCase {
     }
 
     func testAnAnswerOfBlocksWritesAValueWithANewLineAndAKeyLineAsOneValue() async throws {
-        try inline(toml: "title = 'Script'", "export default { show() { return [{ item: 'a', title: 'one\\n\\ntext=x\\ntitle=x', hides: ['x', 'y'], none: null }, { item: 'b', value: true }] } }")
+        try inline(toml: "title = 'Script'", "export default { show() { return [{ item: 'a', title: 'one\\n\\ntext=x\\nvalue=x', hides: ['x', 'y'], none: null }, { item: 'b', checked: true }] } }")
         let spot = try XCTUnwrap(try scanned().scripts.first)
 
         let text = try await runs.answer(of: spot, "show", limit: 60)
 
         let items = Frame(text: text).items
         XCTAssertEqual(items.map(\.run), ["a", "b"], text)
-        XCTAssertEqual(items.first?.title, "one\n\ntext=x\ntitle=x")
+        XCTAssertEqual(items.first?.title, "one\n\ntext=x\nvalue=x")
         XCTAssertEqual(items.first?.hides, ["x", "y"])
         XCTAssertEqual(items.last?.isOn, true)
     }
@@ -279,8 +277,8 @@ final class SpotRunsInlineTests: SpotRunsCase {
         runs(limit: 0.5)
         try inline(toml: "", """
         export default {
-          show({ event }) {
-            if (event === "sheet.open") while (true) {}
+          show({ "openspot.event": event }) {
+            if (event === "openspot.sheet.open") while (true) {}
             return "item=a\\ntitle=A\\n"
           },
         }
@@ -339,8 +337,8 @@ final class SpotRunsInlineTests: SpotRunsCase {
         try fakeOpenspot("echo $$ > '\(path("child"))'\nexec sleep 30")
         try inline(toml: "", """
         export default {
-          show({ event }) {
-            if (event === "sheet.open") openspot.call(["version"])
+          show({ "openspot.event": event }) {
+            if (event === "openspot.sheet.open") openspot.call(["version"])
             return "item=a\\ntitle=A\\n"
           },
         }

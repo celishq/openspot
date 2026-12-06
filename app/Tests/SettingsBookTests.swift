@@ -45,7 +45,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testASourceShowsBesideTheSearchFieldAmongItsPlacesAndNamesTheAccessItsReadNeeds() async throws {
-        try script("tab", toml: "title = 'Tab'\nicon = 'safari'\ndetail = 'Hand the front tab to a spot'\nuses = ['attachment', 'read', 'clipboard']\n\n[on]\n\"panel.open\" = true", "openspot selection read com.apple.Safari")
+        try script("tab", toml: "title = 'Tab'\nicon = 'safari'\ndetail = 'Hand the front tab to a spot'\nuses = { attachment = '', context = '', clipboard = '' }\n\n[on]\n\"openspot.panel.open\" = true", "openspot selection read com.apple.Safari")
 
         await read()
 
@@ -61,7 +61,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testTheFactsHoldEveryAccessSpotRowThemeAndTheAccount() async throws {
-        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
+        try script("cups", toml: "title = 'Cups'\nuses = { screen = '' }\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
         accesses.set(.screen, to: .denied)
 
         await read()
@@ -84,7 +84,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testAnOpenShowsTheSpotsAndRowsOfTheLoadedSpotsWhileTheSystemReadsWait() async throws {
-        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
+        try script("cups", toml: "title = 'Cups'\nuses = { screen = '' }\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
         accesses.hold(.screen)
         await model.reload()
 
@@ -102,8 +102,8 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testTheReadAfterAnOpenKeepsTheSpotsAndTheirRows() async throws {
-        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
-        try script("tab", toml: "title = 'Tab'\nuses = ['attachment', 'read']\n[on]\n\"panel.open\" = true", "openspot selection read com.apple.Safari")
+        try script("cups", toml: "title = 'Cups'\nuses = { screen = '' }\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
+        try script("tab", toml: "title = 'Tab'\nuses = { attachment = '', context = '' }\n[on]\n\"openspot.panel.open\" = true", "openspot selection read com.apple.Safari")
         await model.reload()
         model.openSettings()
         try await wait("the spots show") { book.spots.standing("tab") != nil }
@@ -117,7 +117,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testASlowAccessReadHoldsBackOnlyItsOwnMarkWhileTheOtherFactsLand() async throws {
-        try script("cups", toml: "title = 'Cups'\nuses = ['screen']", "openspot screen shot")
+        try script("cups", toml: "title = 'Cups'\nuses = { screen = '' }", "openspot screen shot")
         accesses.hold(.screen)
         accesses.set(.camera, to: .denied)
         await model.reload()
@@ -262,7 +262,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testASpotPageMarksItsRowAndAnAccessPageKeepsTheMarkItCameFrom() async throws {
-        try script("cups", toml: "title = 'Cups'\nuses = ['screen']", "openspot screen shot")
+        try script("cups", toml: "title = 'Cups'\nuses = { screen = '' }", "openspot screen shot")
         await read()
         book.land(.general)
 
@@ -284,7 +284,7 @@ final class SettingsBookTests: PanelCase {
 
     func testTheSidebarListsEachSpotOnceByNameAndASearchNarrowsIt() async throws {
         try script("mugs", toml: "title = 'Mugs'\n[actions.pour]\ntitle = 'Pour'", "")
-        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
+        try script("cups", toml: "title = 'Cups'\nuses = { screen = '' }\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
         accesses.set(.screen, to: .denied)
         await read()
 
@@ -403,8 +403,8 @@ final class SettingsBookTests: PanelCase {
         XCTAssertNil(SettingsPlace(place: "search-order"))
     }
 
-    func testASettingOfTypeFormIsARowThatTheSpotsOwnFormChanges() async throws {
-        try script("diary", toml: "title = 'Diary'\n[settings]\nbooks = { type = 'form', title = 'Books' }", "")
+    func testATextSettingWithAnActionOfItsNameIsARowThatTheSpotsOwnFormChanges() async throws {
+        try script("diary", toml: "title = 'Diary'\n[settings]\nbooks = { type = 'text', title = 'Books' }\n[actions.books]", "")
         await read()
 
         XCTAssertEqual(try row("diary/books").kind, .form)
@@ -429,16 +429,16 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testAListOfFoldersASpotWritesToShowsItsDefaultsSaysSoAndStaysEmptyOnceEachIsRemoved() async throws {
-        try script("junk", toml: "title = 'Junk'\nwrites = ['/a/one', '/a/two']", "")
+        try script("junk", toml: "title = 'Junk'\nfiles = ['/a/one', '/a/two']", "")
         await read()
 
-        XCTAssertEqual(book.items(of: try row("junk/writes")), ["/a/one", "/a/two"])
-        XCTAssertEqual(try row("junk/writes").detail, "Junk writes only to these folders and the Trash.")
-        await book.remove("/a/one", from: try row("junk/writes"))
-        await book.remove("/a/two", from: try row("junk/writes"))
+        XCTAssertEqual(book.items(of: try row("junk/files")), ["/a/one", "/a/two"])
+        XCTAssertEqual(try row("junk/files").detail, "Junk writes only to these folders and the Trash.")
+        await book.remove("/a/one", from: try row("junk/files"))
+        await book.remove("/a/two", from: try row("junk/files"))
 
-        XCTAssertEqual(book.items(of: try row("junk/writes")), [])
-        XCTAssertEqual(try row("junk/writes").value, "")
+        XCTAssertEqual(book.items(of: try row("junk/files")), [])
+        XCTAssertEqual(try row("junk/files").value, "")
     }
 
     func testAListOfAnyOtherTypeIsARowOfValuesThatAnAddJoinsAndARemovalLeaves() async throws {
@@ -616,7 +616,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testAllowStartsTheGuidedGrantOfTheSpot() async throws {
-        try script("agenda", toml: "title = 'Agenda'\nuses = ['calendar']", "openspot calendar events")
+        try script("agenda", toml: "title = 'Agenda'\nuses = { calendar = '' }", "openspot calendar events")
         accesses.set(.calendars, to: .denied)
         await read()
 
@@ -691,7 +691,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testFloatIsAPlaceBesideTheWindowWithItsKeyUnderIt() async throws {
-        try script("board", toml: "title = 'Board'\nplaces = ['panel', 'window']", "printf 'item=a\\ntitle=A\\n'")
+        try script("board", toml: "title = 'Board'\nplaces = ['card']", "printf 'item=a\\ntitle=A\\n'")
         await read()
 
         let groups = book.rows.groups(of: "board")
@@ -703,7 +703,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testTheFactsSayWhatAPageShowsSoTheWindowOnlyDrawsIt() async throws {
-        try script("cups", toml: "title = 'Cups'\nuses = ['screen']\nplaces = ['panel', 'menubar']\n[actions.fill]\ntitle = 'Fill'\n[settings]\ncity = 'text'\nkeep = { type = 'bool', title = 'Keep' }", "openspot screen shot")
+        try script("cups", toml: "title = 'Cups'\nuses = { screen = '' }\nplaces = ['card', 'menubar']\n[actions.fill]\ntitle = 'Fill'\n[settings]\ncity = 'text'\nkeep = { type = 'bool', title = 'Keep' }", "openspot screen shot")
         accesses.set(.screen, to: .denied)
         await read()
         let cups = try XCTUnwrap(book.spots.standing("cups"))
