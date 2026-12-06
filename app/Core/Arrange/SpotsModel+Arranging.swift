@@ -167,12 +167,3 @@ extension SpotsModel {
         }, completion: landed)
     }
 }
-
-extension SpotsModel {
-    public func setSize(_ size: SpotSize, of id: String) {
-        guard let entry = entry(id), entry.size != size, sizes(of: entry).contains(size) else { return }
-        asOnePress {
-            if save({ $0.set(size: size, of: id) }) { rebuildEntries() }
-        }
-    }
-}
