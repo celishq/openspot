@@ -38,6 +38,17 @@ final class SpotCheckTests: XCTestCase {
         ])
     }
 
+    func testASpotThatSendsAnAppleEventFromTheSandboxGetsANote() async throws {
+        try "#!/bin/sh\nosascript -e 'tell application \"Music\" to playpause'\n".writeScript(to: folder.spotFile("music"), toml: "main = 'music.sh'")
+        try "#!/bin/sh\nosascript -e 'return 2 + 2'\n".writeScript(to: folder.spotFile("sum"), toml: "main = 'sum.sh'")
+
+        let check = SpotCheck(folder: SpotsFolder(url: folder))
+
+        XCTAssertEqual(try check.notes(), [
+            "music: it tells another app to act with osascript, which macOS refuses from the spot sandbox. Use an openspot command, such as browser or clipboard paste."
+        ])
+    }
+
     func testAPlaceThatTheAuthorCannotChooseGetsANoteAndNoFault() async throws {
         try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("tray"), toml: "main = 'tray.sh'\nplaces = ['card', 'attachment']")
         let check = SpotCheck(folder: SpotsFolder(url: folder))

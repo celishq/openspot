@@ -2,7 +2,7 @@ import XCTest
 
 final class CheckScriptTests: XCTestCase {
     private static let checks = ["core", "tests", "comments", "motion", "names", "files", "getters", "spots", "processes", "glass", "shapes", "tools"]
-    private static let lists = ["names", "files", "getters", "test-pauses", "spot-clocks", "spot-state", "processes", "shapes", "test-clocks", "core-timers"]
+    private static let lists = ["names", "files", "getters", "test-pauses", "spot-clocks", "spot-state", "spot-apple-events", "processes", "shapes", "test-clocks", "core-timers"]
 
     private static let breaches: [(check: String, file: String, text: String)] = [
         ("core", "app/Core/Panel.swift", "@preconcurrency import AppKit\n"),
@@ -44,7 +44,8 @@ final class CheckScriptTests: XCTestCase {
         ("processes", "app/Client/main.swift", "_ = posix_spawn(&started, path, nil, nil, words, environ)\n"),
         ("spots", "core/weather.spot/spot.toml", "title = \"Weather\"\n\n[on]\nevery = 5\n"),
         ("spots", "store/weather.spot/spot.toml", "title = \"Weather\"\n\n[on]\nevery = 5\n"),
-        ("spots", "examples/weather.spot/weather.sh", "#!/bin/sh\necho 1 > \"${TMPDIR:-/tmp}/weather\"\n")
+        ("spots", "examples/weather.spot/weather.sh", "#!/bin/sh\necho 1 > \"${TMPDIR:-/tmp}/weather\"\n"),
+        ("spots", "core/music.spot/music.sh", "#!/bin/sh\nosascript -e 'tell application \"Music\" to playpause'\n")
     ]
 
     private var scripts: URL {

@@ -1,0 +1,2 @@
+examples/agents.spot/main.swift
+examples/now-playing.spot/now-playing.sh
