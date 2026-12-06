@@ -1,7 +1,7 @@
 import Foundation
 @testable import OpenspotCore
 
-final class FakeReminderStore: ReminderStore {
+final class FakeReminderStore: ReminderStore, @unchecked Sendable {
     struct Range: Equatable {
         let start: Date
         let end: Date
@@ -19,7 +19,7 @@ final class FakeReminderStore: ReminderStore {
         let isAllDay: Bool
     }
 
-    private let allReminders: [Reminder]
+    private(set) var allReminders: [Reminder]
     private let list: CalendarList?
     private var state: CalendarAccess
     private let answer: CalendarAccess
@@ -64,14 +64,18 @@ final class FakeReminderStore: ReminderStore {
     }
 
     func mark(reminder id: String, done: Bool) throws -> Bool {
-        guard allReminders.contains(where: { $0.id == id }) else { return false }
+        guard let index = allReminders.firstIndex(where: { $0.id == id }) else { return false }
         marks.append(Mark(id: id, isDone: done))
+        let old = allReminders[index]
+        allReminders[index] = Reminder(id: id, title: old.title, due: old.due, isAllDay: old.isAllDay, list: old.list, doneAt: done ? Date() : nil, url: old.url, notes: old.notes)
         return true
     }
 
     func move(reminder id: String, to due: Date, isAllDay: Bool) throws -> Bool {
-        guard allReminders.contains(where: { $0.id == id }) else { return false }
+        guard let index = allReminders.firstIndex(where: { $0.id == id }) else { return false }
         moves.append(Move(id: id, due: due, isAllDay: isAllDay))
+        let old = allReminders[index]
+        allReminders[index] = Reminder(id: id, title: old.title, due: due, isAllDay: isAllDay, list: old.list, doneAt: old.doneAt, url: old.url, notes: old.notes)
         return true
     }
 
@@ -86,7 +90,9 @@ final class FakeReminderStore: ReminderStore {
     func add(_ reminder: Reminder, isAlerted: Bool) throws -> Reminder {
         added.append(reminder)
         alerts.append(isAlerted)
-        return Reminder(id: "saved-\(added.count)", title: reminder.title, due: reminder.due, isAllDay: reminder.isAllDay, list: reminder.list, doneAt: nil, url: reminder.url, notes: reminder.notes)
+        let saved = Reminder(id: "saved-\(added.count)", title: reminder.title, due: reminder.due, isAllDay: reminder.isAllDay, list: reminder.list, doneAt: nil, url: reminder.url, notes: reminder.notes)
+        allReminders.append(saved)
+        return saved
     }
 
     func addList(titled title: String) throws -> CalendarList {
@@ -103,6 +109,7 @@ final class FakeReminderStore: ReminderStore {
     func remove(reminder id: String) throws -> Bool {
         guard allReminders.contains(where: { $0.id == id }) else { return false }
         removed.append(id)
+        allReminders.removeAll { $0.id == id }
         return true
     }
 }

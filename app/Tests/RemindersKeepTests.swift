@@ -98,6 +98,14 @@ final class RemindersKeepTests: XCTestCase {
         XCTAssertEqual(store.removed, ["9C41"])
     }
 
+    func testMoveTakesASetTimeAsWell() async throws {
+        let store = FakeReminderStore(reminders: [Reminder(id: "9C41", title: "Call mom", due: at(18), isAllDay: false, list: family, doneAt: nil)])
+
+        _ = try await reminders(store).move("reminder:9C41", to: "2026-11-11T08:00:00+01:00", isDry: false)
+
+        XCTAssertEqual(store.moves, [.init(id: "9C41", due: at(8, day: 11), isAllDay: false)])
+    }
+
     func testRemoveOfAnIdThatNamesNoReminderFails() async throws {
         let store = FakeReminderStore()
 

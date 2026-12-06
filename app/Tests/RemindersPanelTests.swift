@@ -1,0 +1,265 @@
+import XCTest
+@testable import OpenspotCore
+
+@MainActor
+final class RemindersPanelTests: AttachmentCase {
+    private let reads = FakeReads()
+    private let tab = ActionKey(name: "tab")
+    private let family = CalendarList(id: "7D10", title: "Family", account: "iCloud", color: nil)
+    private let kept = CalendarList(id: "B200", title: "Openspot", account: "iCloud", color: nil)
+    private var store = FakeReminderStore()
+
+    private var tools: URL {
+        folder.appendingPathComponent("tools", isDirectory: true)
+    }
+
+    override func setUp() async throws {
+        try await super.setUp()
+        try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: Repo.spot("reminders"), to: core.appendingPathComponent("reminders.spot"))
+        try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: tools.appendingPathComponent("openspot"))
+        let files = AppPlaces(
+            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path, "OPENSPOT_CORE": core.path],
+            home: folder,
+            defaults: defaults
+        )
+        model.quit()
+        let environment = ProcessInfo.processInfo.environment.merging(["PATH": "\(tools.path):/usr/bin:/bin"]) { _, new in new }
+        model = SpotsModel(host: host, files: files, runs: SpotRuns(environment: environment, stopPause: stopPause, timers: folder.appendingPathComponent("config/timers.json"), timeline: files.timeline))
+        host.model = model
+        reads.set(front: "com.apple.Safari", installed: ["com.apple.Safari"], answers: ["return {URL of front_tab": ["https://example.com/a", "Example page"], "close front_tab": ["true"]])
+        use(FakeReminderStore(lists: [family], defaultList: family))
+    }
+
+    private func use(_ store: FakeReminderStore, clipboard: FakeClipboard? = nil) {
+        self.store = store
+        model.runs.api = CommandAPI(mac: Mac(reminders: FakeReminders(kept: store), clipboard: clipboard, reads: reads), places: model.files, app: ModelApp(model: model), runs: model.runs)
+    }
+
+    private func answer(_ words: [String]) async throws -> String {
+        let api = try XCTUnwrap(model.runs.api)
+        let caller = SpotCaller(spot: try XCTUnwrap(model.sheets["reminders"]?.spot))
+        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: folder.path, caller: caller), input: { "" }))
+        return await work().output
+    }
+
+    private func timers() async throws -> String {
+        try await answer(["timer", "list"])
+    }
+
+    private var closed: [String] {
+        reads.scripts.filter { $0.contains("close front_tab") }
+    }
+
+    private var opened: [String] {
+        reads.scripts.filter { $0.contains("open location") }
+    }
+
+    private var rows: [SpotItem] {
+        model.sheets["reminders"]?.list.shown ?? []
+    }
+
+    private var header: (title: String?, detail: String?) {
+        (model.sheets["reminders"]?.sheetState.title, model.sheets["reminders"]?.sheetState.subtitle)
+    }
+
+    private func press(_ run: String) {
+        model.sheets["reminders"]?.list.select(run: run)
+        model.runSelectedItem()
+    }
+
+    private var tomorrowMorning: Date {
+        let calendar = Calendar.current
+        let day = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date()))!
+        return calendar.date(bySettingHour: 8, minute: 0, second: 0, of: day)!
+    }
+
+    private func reminder(_ id: String, _ title: String, due: Date?, url: String? = nil, notes: String = "") -> Reminder {
+        Reminder(id: id, title: title, due: due, isAllDay: false, list: kept, doneAt: nil, url: url.flatMap(URL.init(string:)), notes: notes)
+    }
+
+    private func chip(_ words: String) async throws -> [String] {
+        try source(adds: words)
+        await open()
+        try await wait("the value of the chip") { self.chips.first?.value != nil }
+        XCTAssertTrue(model.handleKey(tab))
+        return model.menu?.shown.map(\.title) ?? []
+    }
+
+    private func pressMenu(_ title: String) throws {
+        model.pressMenu(row: try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == title }, "\(model.menu?.shown.map(\.title) ?? [])"))
+    }
+
+    private func openReminders(until fact: @escaping () -> Bool) async throws {
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("reminders")
+        try await wait("the sheet of Reminders") { self.model.openSheetID == "reminders" && fact() }
+    }
+
+    func testRemindMeOnALinkChipShowsTheTilesAndATileKeepsItSilentInTheOpenspotListWithATimer() async throws {
+        let menu = try await chip("url=https://example.com/other title=Other app=com.apple.Safari")
+        XCTAssertTrue(menu.contains("Remind Me…") && menu.contains("Remind Me in an Hour"), "\(menu)")
+        XCTAssertFalse(menu.contains("Change Date…") || menu.contains("Mark as Done"), "\(menu)")
+        try pressMenu("Remind Me…")
+        try await wait("the tiles on the chip") { self.model.openSheetID == "reminders" && self.header.title == "Remind me of “Other”" && self.titles.contains("Tomorrow") }
+        XCTAssertEqual(header.detail, "Opens the link again at the time you pick")
+        XCTAssertTrue(["Weekend", "Next Week", "Someday", "Pick Date"].allSatisfy(titles.contains), "\(titles)")
+
+        press("tomorrow")
+
+        try await wait("the toast of the link") { self.host.confirms.contains { $0.hasPrefix("Snoozed the link until ") } }
+        let made = try XCTUnwrap(store.added.first)
+        XCTAssertEqual(made.title, "Other")
+        XCTAssertEqual(made.url, URL(string: "https://example.com/other"))
+        XCTAssertEqual(made.due, tomorrowMorning)
+        XCTAssertEqual(made.list.title, "Openspot")
+        XCTAssertEqual(store.madeLists, ["Openspot"])
+        XCTAssertEqual(store.alerts, [false])
+        XCTAssertEqual(closed, [])
+        let list = try await timers()
+        XCTAssertTrue(list.contains("input.key=x-apple-reminderkit://REMCDReminder/saved-1"), list)
+    }
+
+    func testTheFrontTabClosesWhenItIsKept() async throws {
+        _ = try await chip("url=https://example.com/a title=Example\\ page app=com.apple.Safari")
+        try pressMenu("Remind Me…")
+        try await wait("the tiles on the tab") { self.header.detail == "Closes the tab, and opens it again in Safari at the time you pick" && self.titles.contains("Someday") }
+
+        press("someday")
+
+        try await wait("the toast of the tab") { self.host.confirms.contains("Snoozed the tab until Someday.") }
+        XCTAssertEqual(closed.count, 1)
+        XCTAssertEqual(store.added.map(\.due), [nil])
+        let list = try await timers()
+        XCTAssertFalse(list.contains("item="), list)
+    }
+
+    func testRemindMeInAnHourOnATextKeepsItsFirstLineAsTitleAndTheWholeTextAsNotesWithAnAlert() async throws {
+        let board = FakeClipboard()
+        use(FakeReminderStore(lists: [family], defaultList: family), clipboard: board)
+        board.copy("Call Ann\nabout the flat")
+        try script("copy", toml: "title = 'copy'\nuses = ['attachment', 'clipboard']\n\n[on]\n\"panel.open\" = true", """
+        case "$1" in
+          show) \(cli) attachment add clipboard; echo $? >> '\(path("done"))' ;;
+        esac
+        """)
+        await open()
+        try await wait("the value of the copy") { self.chips.first?.value != nil }
+        XCTAssertTrue(model.handleKey(tab))
+
+        try pressMenu("Remind Me in an Hour")
+
+        try await wait("the toast of the text") { self.host.confirms.contains { $0.hasPrefix("Snoozed the text until ") } }
+        let made = try XCTUnwrap(store.added.first)
+        XCTAssertEqual(made.title, "Call Ann")
+        XCTAssertEqual(made.notes, "Call Ann\nabout the flat")
+        XCTAssertEqual(try XCTUnwrap(made.due).timeIntervalSinceNow, 3600, accuracy: 120)
+        XCTAssertEqual(store.alerts, [true])
+    }
+
+    func testTheLinkOfAReminderOffersItsOwnVerbsAndAnHourMovesItFromNow() async throws {
+        use(FakeReminderStore(reminders: [reminder("9C41", "Call mom", due: Date(timeIntervalSinceNow: -3600))], lists: [family, kept], defaultList: family))
+        let menu = try await chip("url=x-apple-reminderkit://REMCDReminder/9C41 title=Call\\ mom")
+
+        XCTAssertTrue(["Change Date…", "Mark as Done", "Remind Me in an Hour"].allSatisfy(menu.contains), "\(menu)")
+        XCTAssertFalse(menu.contains("Remind Me…"), "\(menu)")
+        try pressMenu("Remind Me in an Hour")
+
+        try await wait("the move") { self.store.moves.count == 1 }
+        XCTAssertEqual(store.moves[0].id, "9C41")
+        XCTAssertEqual(store.moves[0].due.timeIntervalSinceNow, 3600, accuracy: 120)
+        XCTAssertEqual(store.added, [])
+    }
+
+    func testChangeDateOpensTheTilesWithNoSomedayAndATileMovesTheReminder() async throws {
+        use(FakeReminderStore(reminders: [reminder("9C41", "Call mom", due: Date())], lists: [family, kept], defaultList: family))
+        _ = try await chip("url=x-apple-reminderkit://REMCDReminder/9C41 title=Call\\ mom")
+        try pressMenu("Change Date…")
+        try await wait("the tiles of the move") { self.header.title == "Change the date of “Call mom”" && self.titles.contains("Tomorrow") }
+        XCTAssertFalse(titles.contains("Someday"), "\(titles)")
+
+        press("tomorrow")
+
+        try await wait("the move") { self.store.moves.count == 1 }
+        XCTAssertEqual(store.moves, [.init(id: "9C41", due: tomorrowMorning, isAllDay: false)])
+    }
+
+    func testMarkAsDoneTicksTheReminderOfTheLink() async throws {
+        use(FakeReminderStore(reminders: [reminder("9C41", "Call mom", due: Date())], lists: [family, kept], defaultList: family))
+        _ = try await chip("url=x-apple-reminderkit://REMCDReminder/9C41 title=Call\\ mom")
+
+        try pressMenu("Mark as Done")
+
+        try await wait("the tick") { self.store.marks == [.init(id: "9C41", isDone: true)] }
+    }
+
+    func testTheSpotListsWhatWaitsAndReturnOpensALinkAgainAndTicksIt() async throws {
+        use(FakeReminderStore(reminders: [
+            reminder("b", "Someday read", due: nil, url: "https://example.com/b"),
+            reminder("a", "Slow reading", due: Date(timeIntervalSinceNow: 86400), url: "https://example.com/a"),
+            Reminder(id: "c", title: "Not ours", due: Date(), isAllDay: false, list: family, doneAt: nil)
+        ], lists: [family, kept], defaultList: family))
+        try await openReminders { self.rows.map(\.title) == ["Slow reading", "Someday read"] }
+        XCTAssertEqual(rows.last?.subtitle, "Someday")
+
+        press("x-apple-reminderkit://REMCDReminder/a")
+
+        try await wait("the link opened again") { self.opened.count == 1 && self.opened[0].contains("https://example.com/a") }
+        try await wait("the tick") { self.store.marks == [.init(id: "a", isDone: true)] }
+    }
+
+    func testWithNothingWaitingTheSpotSaysHowToKeepOne() async throws {
+        try await openReminders { self.rows.first?.title == "Nothing waits" }
+
+        XCTAssertEqual(rows.first?.subtitle, "Press Tab on a link or a text, and choose Remind Me…")
+    }
+
+    func testRemoveDeletesAWaitingReminder() async throws {
+        use(FakeReminderStore(reminders: [reminder("a", "Slow reading", due: nil, url: "https://example.com/a")], lists: [family, kept], defaultList: family))
+        try await openReminders { self.rows.map(\.title) == ["Slow reading"] }
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "backspace", isCommand: true)))
+
+        try await wait("the removal") { self.store.removed == ["a"] }
+    }
+
+    func testATimerOpensItsLinkAndTicksItOnlyWhileItWaitsAndSetsItselfAgainForAMovedTime() async throws {
+        let later = Date(timeIntervalSinceNow: 7200)
+        use(FakeReminderStore(reminders: [
+            reminder("due", "Due now", due: Date(timeIntervalSinceNow: -60), url: "https://example.com/due"),
+            reminder("moved", "Moved", due: later, url: "https://example.com/moved")
+        ], lists: [family, kept], defaultList: family))
+        await model.reload()
+
+        _ = try await answer(["timer", "add", "2020-01-01T00:00:00Z", "back", "key=x-apple-reminderkit://REMCDReminder/gone"])
+        _ = try await answer(["timer", "add", "2020-01-01T00:00:00Z", "back", "key=x-apple-reminderkit://REMCDReminder/moved"])
+        _ = try await answer(["timer", "add", "2020-01-01T00:00:00Z", "back", "key=x-apple-reminderkit://REMCDReminder/due"])
+
+        try await wait("the link opened again") { self.opened.count == 1 && self.opened[0].contains("https://example.com/due") }
+        try await wait("the tick") { self.store.marks == [.init(id: "due", isDone: true)] }
+        let list = try await timers()
+        XCTAssertTrue(list.contains("input.key=x-apple-reminderkit://REMCDReminder/moved"), list)
+        XCTAssertEqual(opened.count, 1)
+    }
+
+    func testAPickForAnotherSpotGivesItTheTimeAndKeepsNothing() async throws {
+        try script("asker", toml: "title = 'Asker'\n[bindings]\npicker = { spot = 'reminders' }", """
+        case "$1" in
+          show) printf 'text=x\\ntitle=Asker\\n' ;;
+          *) '\(tools.path)/openspot' run picker.pick title="A thing" --out until > '\(folder.path)/out'; echo $? >> '\(folder.path)/done' ;;
+        esac
+        """)
+        await model.reload()
+        try XCTUnwrap(model.sheets["asker"]).pressCard()
+        try await wait("the tiles") { self.model.openSheetID == "reminders" && self.titles.contains("Tomorrow") }
+
+        press("tomorrow")
+
+        try await wait("the end of the run") { self.log("done").count == 1 }
+        XCTAssertEqual(ISO8601DateFormatter().date(from: log("out").first ?? ""), tomorrowMorning)
+        XCTAssertEqual(store.added, [])
+    }
+}

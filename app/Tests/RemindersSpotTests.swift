@@ -2,11 +2,11 @@ import JavaScriptCore
 import XCTest
 @testable import OpenspotCore
 
-final class SnoozeSpotTests: XCTestCase {
+final class RemindersSpotTests: XCTestCase {
     private let defaults = "{ morning: [8, 0], evening: [19, 0], later: 3, weekend: 6 }"
 
     private func context() throws -> JSContext {
-        let file = Repo.spot("snooze").appendingPathComponent("snooze.js")
+        let file = Repo.spot("reminders").appendingPathComponent("reminders.js")
         let context = try XCTUnwrap(JSContext())
         context.evaluateScript("var written = (blocks) => blocks.map((b) => Object.entries(b).map(([k, v]) => `${k}=${v}`).join('\\n')).join('\\n\\n') + '\\n'")
         context.evaluateScript("""
@@ -62,23 +62,23 @@ final class SnoozeSpotTests: XCTestCase {
         let tiles = TextBlock.blocks(in: text).filter { $0.value("parent") == "tiles" }
         let asked = try XCTUnwrap(context.evaluateScript("asked.join('|')")?.toString())
 
-        XCTAssertEqual(tiles.map { $0.value("title") ?? "" }, ["In an Hour", "Later", "Evening", "Tomorrow", "Weekend", "Next Week", "In a Month", "Someday", "Pick Date"])
-        XCTAssertEqual(tiles.map { $0.value("detail") ?? "" }, ["15:20", "17:20", "19:00", "Thu 8:00", "Sat 8:00", "Mon 8:00", "Dec 18", "No date", "Choose…"])
+        XCTAssertEqual(tiles.map { $0.value("title") ?? "" }, ["Later Today", "This Evening", "Tomorrow", "Weekend", "Next Week", "Someday", "Pick Date"])
+        XCTAssertEqual(tiles.map { $0.value("detail") ?? "" }, ["17:20", "19:00", "Thu 8:00", "Sat 8:00", "Mon 8:00", "No date", "Choose…"])
         XCTAssertEqual(asked, "date read --morning 7:30 --evening 18:00 --later 2 --weekend sunday")
         XCTAssertEqual(TextBlock.blocks(in: text).first?.value("title"), "A tab")
     }
 
-    func testATypedTimeIsTheFirstTileAndWithNothingToSnoozeTheRestIsTheNote() throws {
-        let context = try context()
-        let parts = { (text: String, hasSubject: Bool) in
-            context.evaluateScript("JSON.stringify((({ moment, note }) => ({ at: moment ? iso(moment).slice(0, 16) : null, note: note ?? null }))(typedParts('\(text)', momentsOf(typedPhrases('\(text)', \(hasSubject)), \(self.now), \(self.defaults)), \(hasSubject))))")?.toString()
-        }
+    func testLaterAndThisEveningShowOnlyWhileTheirMomentIsToday() throws {
+        let tiles = try frame("pickSheet(new Date(2026, 10, 18, 22, 30), \(defaults), '')").filter { $0.value("parent") == "tiles" }
 
-        XCTAssertEqual(parts("2h", true), #"{"at":"2026-11-18T16:20","note":null}"#)
-        XCTAssertEqual(parts("call mom tomorrow 9am", false), #"{"at":"2026-11-19T09:00","note":"call mom"}"#)
-        XCTAssertEqual(parts("buy milk", false), #"{"at":null,"note":"buy milk"}"#)
-        XCTAssertEqual(parts("buy milk", true), #"{"at":null,"note":null}"#)
-        XCTAssertEqual(parts("monday", true), #"{"at":null,"note":null}"#)
+        XCTAssertFalse(tiles.contains { ["Later Today", "This Evening"].contains($0.value("title") ?? "") })
+    }
+
+    func testATypedTimeIsTheOneTile() throws {
+        let tiles = try frame("pickSheet(\(now), \(defaults), '', '2h')").filter { $0.value("parent") == "tiles" }
+
+        XCTAssertEqual(tiles.map { $0.value("item") ?? "" }.count, 1)
+        XCTAssertEqual(tiles.first?.value("detail"), "16:20")
     }
 
     func testTypedWordsThatNameNoTimeKeepOnlyTheTilesTheyName() throws {
@@ -100,19 +100,10 @@ final class SnoozeSpotTests: XCTestCase {
         XCTAssertEqual(context.evaluateScript("JSON.stringify(out)")?.toString(), #"{"someday":"someday","part":"2026-11-20T08:00:00+01:00","date":true}"#)
     }
 
-    func testReturnOnSnoozeOpensItsSheet() throws {
-        let spot = try XCTUnwrap(try Repo.scan("snooze"))
+    func testReturnOnRemindersOpensItsSheetAndItHasNoCommandOfItsOwn() throws {
+        let spot = try XCTUnwrap(try Repo.scan("reminders"))
 
         XCTAssertEqual(spot.mainAct, .sheet)
-        XCTAssertEqual(spot.commands.map(\.id), ["waiting", "help"])
-    }
-
-    func testHowSnoozeWorksIsOneLineAndAFactWithAnIconOnEachRowThatPressesNothing() throws {
-        let blocks = try frame("page('help', \(now), \(defaults))")
-        let facts = blocks.filter { $0.value("item") != nil }
-
-        XCTAssertEqual(blocks.first { $0.value("text") == "line" }?.value("title"), "Put something away now. It comes back at the time you pick.")
-        XCTAssertEqual(facts.count, 6)
-        XCTAssertTrue(facts.allSatisfy { $0.value("icon") != nil && $0.value("hides") == "press" })
+        XCTAssertEqual(spot.commands.map(\.id), [])
     }
 }

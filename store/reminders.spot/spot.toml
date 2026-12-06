@@ -1,0 +1,75 @@
+main = "reminders.js"
+title = "Reminders"
+icon = "checklist"
+detail = "Bring links and notes back later"
+uses = ["timer", "reminders", "read", "browser", "clipboard"]
+pages = ["date", "date/*"]
+places = ["panel", "window"]
+
+[on]
+"sheet.open" = true
+"sheet.text" = true
+"reminders.change" = { days = 30 }
+
+[actions.remind]
+title = "Remind Me…"
+icon = "bell"
+offers = ["attachments"]
+close = false
+inputs.url = { type = "url", required = true, pattern = "^https?://", description = "The link to bring back" }
+inputs.title = "text"
+
+[actions.remind-text]
+title = "Remind Me…"
+icon = "bell"
+offers = ["attachments"]
+close = false
+inputs.text = { type = "text", required = true, description = "The text to bring back" }
+inputs.title = "text"
+
+[actions.hour]
+title = "Remind Me in an Hour"
+icon = "clock"
+offers = ["attachments"]
+inputs.url = { type = "url", required = true, pattern = "^(https?|x-apple-reminderkit)://", description = "The link to bring back, or the link of a reminder to move" }
+inputs.title = "text"
+
+[actions.hour-text]
+title = "Remind Me in an Hour"
+icon = "clock"
+offers = ["attachments"]
+inputs.text = { type = "text", required = true, description = "The text to bring back" }
+inputs.title = "text"
+
+[actions.change]
+title = "Change Date…"
+icon = "calendar"
+offers = ["attachments"]
+close = false
+inputs.url = { type = "url", required = true, pattern = "^x-apple-reminderkit://", description = "The link of a reminder" }
+inputs.title = "text"
+
+[actions.done]
+title = "Mark as Done"
+icon = "checkmark.circle"
+offers = ["attachments"]
+inputs.url = { type = "url", required = true, pattern = "^x-apple-reminderkit://", description = "The link of a reminder" }
+inputs.title = "text"
+
+[actions.back]
+inputs.key = { type = "text", description = "The link of the reminder whose time came" }
+
+[actions.pick]
+inputs.title = { type = "text", description = "What the time is for, as the title of the sheet" }
+outputs.until = { type = "text", required = true, description = "An ISO 8601 time with its offset, or someday" }
+
+[actions.at]
+inputs.tile = { type = "text", required = true, description = "A tile with a moment, such as tomorrow, weekend or week" }
+outputs.until = { type = "text", required = true, description = "An ISO 8601 time with its offset" }
+
+[settings]
+list = { type = "text", title = "List", icon = "list.bullet" }
+morning = { type = "choice", title = "Morning", icon = "sunrise", options = ["6:00", "7:00", "8:00", "9:00", "10:00"] }
+evening = { type = "choice", title = "Evening", icon = "moon.stars", options = ["17:00", "18:00", "19:00", "20:00", "21:00"] }
+later = { type = "choice", title = "Later", icon = "cup.and.saucer", options = ["1 hour", "2 hours", "3 hours", "4 hours", "6 hours"] }
+weekend = { type = "choice", title = "Weekend", icon = "sofa", options = ["Saturday", "Sunday"] }
