@@ -7,13 +7,14 @@ struct SettingsKeyboardMap: View {
     @State private var picked: String?
 
     private static let lines: [[String]] = ["1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].map { $0.map(String.init) }
+    private static let faces = ["Shift": "⇧", "Ctrl": "⌃", "Option": "⌥", "Cmd": "⌘"]
 
     var body: some View {
         let marks = picked.flatMap { map.marks.contains($0) ? $0 : nil } ?? map.marks.first ?? ""
         VStack(alignment: .leading, spacing: SpotTokens.settingsKeyGap) {
             if map.marks.count > 1 {
                 Picker("Modifiers", selection: Binding(get: { marks }, set: { picked = $0 })) {
-                    ForEach(map.marks, id: \.self) { Text($0).tag($0) }
+                    ForEach(map.marks, id: \.self) { Text($0.isEmpty ? "Tap" : $0).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -22,12 +23,17 @@ struct SettingsKeyboardMap: View {
             }
             ForEach(Self.lines.indices, id: \.self) { index in
                 HStack(spacing: SpotTokens.settingsKeyGap) {
+                    if index == Self.lines.count - 1 {
+                        key("Shift", with: marks, width: SpotTokens.settingsShiftWidth)
+                    }
                     ForEach(Self.lines[index], id: \.self) { key($0, with: marks) }
                 }
-                .padding(.leading, CGFloat(index) * SpotTokens.settingsKeyStagger)
+                .padding(.leading, index == Self.lines.count - 1 ? 0 : CGFloat(index) * SpotTokens.settingsKeyStagger)
             }
-            key("Space", with: marks, width: SpotTokens.settingsSpaceWidth)
-                .padding(.leading, SpotTokens.settingsSpaceLead)
+            HStack(spacing: SpotTokens.settingsKeyGap) {
+                ForEach(["Ctrl", "Option", "Cmd"], id: \.self) { key($0, with: marks, width: SpotTokens.settingsModifierWidth) }
+                key("Space", with: marks, width: SpotTokens.settingsSpaceWidth)
+            }
             legend(with: marks)
                 .padding(.top, SpotTokens.settingsKeyGap)
         }
@@ -68,7 +74,7 @@ struct SettingsKeyboardMap: View {
     private func key(_ name: String, with marks: String, width: CGFloat = SpotTokens.settingsKeySide) -> some View {
         let owners = map.owners(of: name, with: marks)
         let fill: Color = owners.count > 1 ? SpotTheme.settingsKeyClash : owners.isEmpty ? Color.primary.opacity(SpotTheme.settingsQuietFill) : .accentColor
-        return Text(name)
+        return Text(Self.faces[name] ?? name)
             .font(SpotType.settingsLine)
             .foregroundStyle(owners.isEmpty ? Color.secondary : SpotTheme.settingsKeyInk)
             .frame(width: width, height: SpotTokens.settingsKeySide)
