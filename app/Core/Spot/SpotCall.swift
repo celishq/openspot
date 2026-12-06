@@ -46,7 +46,7 @@ public enum SpotCall: NounCall {
         ) { $0.fit.flatMap(stats) },
         CommandVerb(
             "list", "[--core] [--json]",
-            "Prints an item, an item=<id> block, for each spot that the app loads, with its state= (ready, access or review), uses=, needs= each macOS access that a call in its files or a call it made needs and that is denied or not asked yet, and last.<use>= the time of its last call of each use, then a button=<id> or field=<id> block for each of its own. --core prints each spot that comes with the app, and whether a spot of your spots folder takes its place. --json prints them as JSON, with their keys."
+            "Prints an item, an item=<id> block, for each spot that the app loads, with its state= (ready, access or review), uses=, needs= each macOS permission that a call in its files or a call it made needs and that is denied or not asked yet, and last.<use>= the time of its last call of each use, then a button=<id> or field=<id> block for each of its own. --core prints each spot that comes with the app, and whether a spot of your spots folder takes its place. --json prints them as JSON, with their keys."
         ) { words in
             words.fit.flatMap { $0.rest.isEmpty ? Self.list(core: $0.has("--core"), form: $0.form) : nil }
         },
@@ -73,15 +73,15 @@ public enum SpotCall: NounCall {
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return fit.has("--select") ? Self.show(fit.rest[0]) : Self.open(fit.rest[0], query: fit.value("--query"))
         },
-        CommandVerb("push", "<id> [page] [--replace] [--title <words>]", "Pushes a spot, or a page of it, over the flow that shows, or opens the panel on it when no sheet shows.", rule: CallRule(inShow: .changes(panel))) { $0.fit.flatMap(push) },
+        CommandVerb("push", "<id> [page] [--replace] [--title <words>]", "Pushes a spot, or a sheet of it, over the flow that shows, or opens the panel on it when no sheet shows.", rule: CallRule(inShow: .changes(panel))) { $0.fit.flatMap(push) },
         CommandVerb("pop", "<id> [--all]", "Goes back one sheet of a spot that shows, or to its first sheet.", rule: CallRule(inShow: .changes("moves the panel"))) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.pop(fit.rest[0], all: fit.has("--all"))
         },
         CommandVerb("choose", "<id>", "Asks for files and drops them on a spot that takes them.", rule: CallRule(inShow: .changes(window))) { $0.one.map(Self.choose) },
-        act(.edit, "Opens the file of a spot to edit, as the row of a card's menu does.", rule: CallRule(use: .spots, used: "opened the file of a spot", inShow: .changes(window))),
-        act(.prompt, "Copies a prompt to change a spot, as the row of a card's menu does.", rule: CallRule(use: .spots, used: "copied a prompt to change a spot", inShow: .changes(window))),
-        act(.share, "Shares a spot, as the row of a card's menu does.", rule: CallRule(use: .spots, used: "shared a spot", inShow: .changes(window))),
+        act(.edit, "Opens the file of a spot to edit, as the action of a card's menu does.", rule: CallRule(use: .spots, used: "opened the file of a spot", inShow: .changes(window))),
+        act(.prompt, "Copies a prompt to change a spot, as the action of a card's menu does.", rule: CallRule(use: .spots, used: "copied a prompt to change a spot", inShow: .changes(window))),
+        act(.share, "Shares a spot, as the action of a card's menu does.", rule: CallRule(use: .spots, used: "shared a spot", inShow: .changes(window))),
         act(.delete, "Moves the folder of a spot to the Trash and keeps its data, as Remove in a card's menu does.", rule: CallRule(use: .spots, used: "deleted a spot", inShow: .changes(folder))),
         CommandVerb("verify", "<file.spot | folder>", "Checks the proof of a spot: that each file is the one its last release signed, and that each release and account event is signed and follows the one before. Prints who signed it, its version and what it was forked from, or the first fault.") { $0.one.map(Self.verify) },
         CommandVerb(

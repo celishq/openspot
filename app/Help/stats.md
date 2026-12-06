@@ -12,7 +12,7 @@ needs a use, the newest first, then a `search=<text>` block for each search that
 days.
 
 - Openspot keeps one file for each day, for 90 days. Today's numbers are live.
-- An act is something the person did with a spot: they opened its sheet, picked a row, pressed, set or toggled
+- An act is something the person did with a spot: they opened its sheet, picked an item, pressed, set or toggled
   something, or ran one of its actions. A read, such as a show, is never an act, and acts on one spot within 2 seconds count as one.
 - `--days N` adds up the last N days. `--spot <id>` shows one spot.
 - `--by version` prints a row for each version of a spot, the oldest first, so you can compare a spot before and after

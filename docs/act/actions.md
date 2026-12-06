@@ -1,7 +1,7 @@
 # Run an action by name
 
-An action is a call that waits for its answer. It takes typed inputs, gives typed outputs, and exactly one spot answers
-it. You'll build Water: type `drink` in the panel, press Return, and Openspot counts one more glass.
+An action is a call that waits for its answer. It takes typed inputs and gives typed outputs, and exactly one spot
+answers it. You'll build Water: type `drink` in the panel, press Return, and Openspot counts one more glass.
 
 ## The spot
 
@@ -37,26 +37,25 @@ Type `drink` in the panel, and press Return on Drink a glass. Water keeps one mo
 
 ## How it works
 
-Each `[actions.<id>]` table is one action. People search for its `title`, and agents read its `detail` too. Its id,
-which has no dot, is the word Openspot runs: `water.sh drink`. [`[actions.<id>]`](../reference/spot-toml.md#actionsid)
-lists every key.
+Each `[actions.<id>]` table is one action; see [`[actions.<id>]`](../reference/spot-toml.md#actionsid). People search
+for its `title`, and agents also read its `detail`. Its id has no dot, and it's the word Openspot runs: `water.sh drink`.
 
-`input.glasses=1` comes on stdin: nobody typed a number, so Openspot sent the `default`. Openspot checks each input
+The script gets `input.glasses=1` on stdin, the `default`, since nobody typed a number. Openspot checks each input
 against its type first, so `glasses=two` fails and the script doesn't run. `total` comes back in the `out=` block,
 which is data and draws nothing. An action is an act: it may change the Mac, and the Timeline keeps each run.
 
 ## Run it from anywhere
 
-- The panel runs an action with a `title` from its search, its spot's `⌘K` menu, and a key people record.
-- A button runs the action of its id, so `button=drink` runs Drink a glass. A row runs the action of its `action=`. A
-  button, a field, a row and a view run only an action that `[actions]` declares, but `press` needs no table.
-- An agent, or you, runs `openspot spot run water drink glasses=2`, which prints `out=` and `total=3`.
+- The panel runs an action that has a `title` from its search, its spot's `⌘K` menu, or a shortcut people record.
+- A button runs the action of its id, so `button=drink` runs Drink a glass. An item runs the action of its `action=`.
+  A button, field, item or view runs only an action that `[actions]` declares, but `press` needs no table.
+- You or an agent can run `openspot spot run water drink glasses=2`. It prints `out=` and `total=3`.
 - Another spot binds Water and runs `openspot run water.drink glasses=2 --out total`; see
   [Talk to other spots](../connect/other-spots.md).
 
 A call ends with its outputs, a failure, or exit code 4; see [How a command ends](../reference/commands.md#how-a-command-ends).
-An action may ask the person first, with a [form](forms.md) or a view, which ends the call with `spot.send`. An input
-of type `[file]` takes files; see [How it takes it](../connect/attachments.md#how-it-takes-it).
+An action may ask people first, with a [form](forms.md) or a view, which ends the call with `spot.send`. An input of
+type `[file]` takes files; see [How it takes it](../connect/attachments.md#how-it-takes-it).
 
 ## Dry-run
 
@@ -83,15 +82,15 @@ case "$1" in
 esac
 ```
 
-Return first runs `water.sh reset` with `input.openspot.dry-run=true`, a read. The person sees Removes 3 glasses, and
-Return runs it for real; see [Dry-run](../reference/spot-toml.md#dry-run). Without a dry-run, `confirm` runs it after
-a toast that can undo it; see [Confirm](../reference/spot-toml.md#confirm).
+Return first runs `water.sh reset` with `input.openspot.dry-run=true`, as a read. People see Removes 3 glasses, and
+Return again runs it for real; see [Dry-run](../reference/spot-toml.md#dry-run). Without a dry-run, `confirm` runs the
+action after a toast that can undo it; see [Confirm](../reference/spot-toml.md#confirm).
 
 ## Where actions show
 
-Water has no sheet, so a press on its card runs its first action. A spot whose only answers are titled actions or
+Water has no sheet, so pressing its card runs its first action. A spot whose only answers are titled actions or
 `search` gets a sheet only when `[on]` names an event or `every`, or `places` holds `"search"`. `⌘,` on Water opens its
-Settings, with a key for each action.
+Settings, with a shortcut for each action.
 
 ## Next
 

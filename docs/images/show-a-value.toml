@@ -1,7 +1,0 @@
-main = "disk.sh"
-title = "Disk"
-icon = "internaldrive"
-
-[on]
-"openspot.panel.open" = true
-every = 300

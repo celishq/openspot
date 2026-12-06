@@ -3,7 +3,7 @@ set -e
 cd "$(dirname "$0")/.."
 app=${OPENSPOT_APP:-.temp/dd/Build/Products/Debug/Openspot Nightly.app/Contents/MacOS/OpenspotNightly}
 work=$PWD/.temp/docs-images
-echo "This shows each picture in the middle of the main screen and takes the keyboard focus for about a second per picture. A key typed then is lost."
+echo "This draws each picture from its frame in docs/images and runs no example. It shows each picture in the middle of the main screen and takes the keyboard focus for about a second per picture. A key typed then is lost."
 rm -rf "$work"
 mkdir -p "$work/spots" "$work/config" "$work/core" "$work/examples" docs/images
 pages=$(grep -o '](docs/[^)#]*\.md)' SPOTS.md | sed -e 's/^](//' -e 's/)$//' | awk '!seen[$0]++')
@@ -28,7 +28,6 @@ awk -v out="$work/examples" '
     next
   }
   inside { text = text $0 "\n"; next }
-  /^<!-- draw: .* -->$/ { draw = $0; sub(/^<!-- draw: /, "", draw); sub(/ -->$/, "", draw); next }
   /^<!-- card: [a-z]+ -->$/ { card = $3; next }
   /^!\[[^]]*\]\([.\/]*images\/[^)]*\.png\)$/ {
     name = $0; sub(/.*images\//, "", name); sub(/\.png\)$/, "", name)
@@ -49,25 +48,22 @@ stub() {
   printf '#!/bin/sh\nprintf '"'"'item=v\\ntitle=%s\\n'"'"'\n' "$value" > "$work/spots/$1.spot/$1.sh"
   chmod +x "$work/spots/$1.spot/$1.sh"
 }
+: > "$work/drawn.txt"
 for example in "$work"/examples/*.example; do
   name=$(basename "$example" .example)
   kind=$(cat "$work/examples/$name.kind")
-  draw=$(cat "$work/examples/$name.draw")
   card=$(cat "$work/examples/$name.card")
+  frame="docs/images/$name.frame"
+  [ -f "$frame" ] || { echo "$frame is missing: write the frame that the example above the picture prints"; exit 1; }
   rm -rf "$work"/spots/*
   spot="$work/spots/$name.spot"
-  mkdir -p "$spot"
+  mkdir -p "$spot/samples"
   manifest="$work/examples/$name.toml"
   cp "$manifest" "$spot/spot.toml"
   main=$(sed -n -E 's/^main = "(.*)"$/\1/p' "$manifest")
-  if [ -n "$draw" ]; then
-    cp "$example" "$work/$name.source"
-    printf '#!/bin/sh\nEXAMPLE="%s"\n%s\n' "$work/$name.source" "$draw" > "$spot/$main"
-    chmod +x "$spot/$main"
-  else
-    cp "$example" "$spot/$main"
-    [ "$kind" = js ] || chmod +x "$spot/$main"
-  fi
+  cp "$example" "$spot/$main"
+  [ "$kind" = js ] || chmod +x "$spot/$main"
+  cp "$frame" "$spot/samples/$name.frame"
   number=0
   for file in $(sed -n -E 's/^(view|views|source) = //p' "$manifest" | tr -d '[]",'); do
     number=$((number + 1))
@@ -79,11 +75,12 @@ for example in "$work"/examples/*.example; do
   size=""
   [ -n "$card" ] && size="--card $card"
   "$app" --picture-on-screen --spots "$work/spots" --config "$work/config" --core "$work/core" \
-    render spot "$name" $size "docs/images/$name.png"
-  cp "$example" "docs/images/$name.example"
-  cp "$manifest" "docs/images/$name.toml"
+    render spot "$name" --sample "$name" $size "docs/images/$name.png"
+  printf '%s %s\n' "$name" "$(cat "$manifest" "$frame" | shasum -a 256 | cut -d' ' -f1)" >> "$work/drawn.txt"
+  rm -f "docs/images/$name.example" "docs/images/$name.toml"
   echo "docs/images/$name.png"
 done
+sort "$work/drawn.txt" > docs/images/drawn.txt
 rm -rf "$work/config"/* "$work/spots"/*
 cp -R docs/sample/. "$work/spots/"
 rm "$work/spots/config.toml"

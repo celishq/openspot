@@ -12,7 +12,7 @@ const tiles = [
   ["date", "Pick Date", "calendar.badge.clock", null, "Choose…"],
 ]
 
-/** The kinds of a value, as a chip, a row, a timer and a timeline entry write them. */
+/** The kinds of a value, as an attachment, an item, a timer and a timeline entry write them. */
 const kinds = ["url", "text", "file"]
 
 /** The hour and minute of a setting such as `8:30`, or the fallback. */
@@ -370,7 +370,7 @@ function waiting(id) {
 /** Shows what Snooze snoozes, its tiles and what waits, or a page of Pick Date; typed text names a moment, or a note
  * to remember when there is nothing to snooze; pick shows the tiles under the title of what another spot snoozes, and
  * a press there gives the moment as `until`; at gives the moment of a tile with no sheet. A press of a tile snoozes,
- * and a press of what waits brings it back now. Snooze… opens the sheet on a chip, and Snooze for an hour snoozes it
+ * and a press of what waits brings it back now. Snooze… opens the sheet on an attachment, and Snooze for an hour snoozes it
  * at once; back brings an item back when its timer ends. */
 export default {
   async show(input, env) {

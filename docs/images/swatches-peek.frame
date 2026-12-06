@@ -1,0 +1,32 @@
+item=red
+title=Red
+text=#ff3b30
+
+box=red-peek
+role=peek
+parent=red
+class=flex-col gap-inner
+
+picture=red-square
+parent=red-peek
+value=#ff3b30
+
+text=red-hex
+parent=red-peek
+value=#FF3B30
+class=font-title
+
+button=red-rgb
+parent=red-peek
+title=Copy RGB
+action=clipboard copy --text "rgb(255 59 48)"
+
+button=red-paste
+parent=red-peek
+title=Paste HEX
+action=clipboard copy --text "#FF3B30"
+action=clipboard paste
+
+button=rename
+parent=red-peek
+title=Rename

@@ -12,32 +12,32 @@ Lists the programs that listen on a port. Press a row to stop it.
 ![Ports in the panel](ports.png)
 ```
 
-It is Markdown: headings, **bold**, _italics_, `code`, links, lists, quotes, code blocks, tables and rules. An image
+It's Markdown: headings, **bold**, _italics_, `code`, links, lists, quotes, code blocks, tables and rules. An image
 line shows an image or a video, from the folder or the web. A first heading that repeats your spot's name is left out.
 People can select the words, and Copy takes the whole readme as you wrote it. The Store shows `detail` of `spot.toml`
 under the name, and your [samples](../build-and-check-a-spot.md#show-it-in-the-store) beside it.
 
 ## Share it
 
-Press `⌘K` on your card, then Share (`⌘⇧C`). Or run:
+Press `⌘K` on your card, then choose Share (`⌘⇧C`). Or run:
 
 ```text
 openspot spot share ports
 ```
 
-Openspot signs a release with your account, and copies `Ports.spot` to the clipboard. The panel shows Ready to share:
-the file, to drag into a message, and your account's stamp. The first time, it asks for a handle and makes your key.
+Openspot signs a release with your account and copies `Ports.spot` to the clipboard. The panel shows Ready to share,
+with the file to drag into a message and your account's stamp. The first time, it asks for a handle and makes your key.
 
 - Openspot keeps the release. The first share writes an `id` into your `spot.toml`, and nothing else.
-- A share of changed files adds the next version. A share with no change copies the file with the stamp of its signer,
-  and asks for no account and no Touch ID.
+- A share of changed files adds the next version. A share with no change copies the file with its signer's stamp, and
+  asks for no account and no Touch ID.
 - The file holds every earlier version, so it proves who made each one; see [The .spot file](../reference/spot-file.md).
 - It holds every file of the folder but the hidden ones and `tests/`, with the source of the program and each view;
   see [The program](../reference/spot-toml.md#the-program).
-- It holds 25 MB at most by default. A bigger spot fails to share and says so.
+- It holds 25 MB at most by default. A bigger spot fails to share, and says so.
 - Your files go as they are, so check them for secrets first.
 
-To offer your spot in a store instead, publish it into a folder of spots, or into a public GitHub repository, such as
+To offer your spot in a store instead, publish it into a folder of spots or a public GitHub repository, such as
 `github.com/you/spots`. Your friend adds it with Add Store….
 
 ```text

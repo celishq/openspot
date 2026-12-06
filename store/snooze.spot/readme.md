@@ -4,7 +4,7 @@ Press Return on Snooze, and its header names what it will snooze, with the app i
 
 With nothing to snooze, its header says so: type what to remember and when, such as `call mom 2h`, and press Return on its tile.
 
-With a chip in the panel's field, press Tab and pick Snooze… to see the tiles for it, or Snooze for an hour to snooze it at once.
+With an attachment in the panel's field, press Tab and pick Snooze… to see the tiles for it, or Snooze for an hour to snooze it at once.
 
 Snooze's history, `⌘Y` on Snooze, shows each item with its status: waiting until a time, back, or removed. The header counts what waits, and Show Waiting in its `⌘K` menu lists it: Return brings an item back now, Copy copies it, `⌘⌫` removes it, and Bring All Back brings back every one. When its time comes, a link opens again in its browser, and a notification says what came back. Openspot keeps each snoozed item across a restart, and brings it back when the Mac wakes if its time passed while it slept.
 

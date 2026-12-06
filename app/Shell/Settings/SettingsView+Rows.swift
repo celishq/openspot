@@ -6,7 +6,7 @@ extension SettingsView {
         let waiting = book.spots.waiting
         return Group {
             if waiting.isEmpty {
-                empty("checkmark.circle", "Nothing Needs You", "Each spot has the access and the settings it needs.")
+                empty("checkmark.circle", "Nothing Needs You", "Each spot has the permissions and the settings it needs.")
             } else {
                 group(waiting.count == 1 ? "1 spot needs you" : "\(waiting.count) spots need you") {
                     lines(waiting) { standing in

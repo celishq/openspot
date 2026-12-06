@@ -167,7 +167,7 @@ final class PanelSearchTests: PanelCase {
         try await wait("the row again") { self.shown.contains("apps\napp") }
         let again = try await call(["search", "unhide", "apps", "app"])
         XCTAssertEqual(again.code, 1)
-        XCTAssertEqual(again.errors, "No row `app` of `apps` is hidden from the search. Run `openspot search hidden` to see each one.\n")
+        XCTAssertEqual(again.errors, "No item `app` of `apps` is hidden from the search. Run `openspot search hidden` to see each one.\n")
         let unknown = try await call(["search", "hide", "nope", "app"])
         XCTAssertEqual(unknown.code, 1)
         XCTAssertEqual(unknown.errors, "No spot `nope` joins the search. Run `openspot search list` to see each one.\n")

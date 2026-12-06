@@ -1,10 +1,10 @@
 # The openspot command
 
-Openspot's commands are its own actions. Your spot calls one with `openspot <noun> <verb>`, as a terminal does, and one
-that needs a [use](spot-toml.md#uses) runs only for a spot that lists it. This page holds the commands a spot calls.
-[The openspot commands](../../app/Help/commands.md) lists every one, such as `spot run`, and `openspot help <noun>`
-prints the verbs of a noun. The commands grow by adding; see [Versions](../../SPOTS.md#versions). An app is its bundle
-ID, such as `com.apple.Safari`. A list prints as blocks, or as JSON with `--json`.
+This page lists the commands a spot calls. They're Openspot's own actions, and your spot calls one as
+`openspot <noun> <verb>`, as Terminal does. One that needs a [use](spot-toml.md#uses) runs only for a spot that lists
+it. [The openspot commands](../../app/Help/commands.md) lists them all, such as `spot run`, and `openspot help <noun>`
+prints a noun's verbs. Commands only grow; see [Versions](protocol.md#versions). An app is its bundle ID, such as
+`com.apple.Safari`. A list prints as blocks, or as JSON with `--json`.
 
 ## How a command ends
 
@@ -14,28 +14,28 @@ ID, such as `com.apple.Safari`. A list prints as blocks, or as JSON with `--json
 | `1`       | Failed, such as an action that answered `error=`. The message is on stderr.                  |
 | `2`       | Words it doesn't take: an unknown verb, binding or action, or an input of the wrong type.    |
 | `3`       | Openspot didn't answer.                                                                      |
-| `4`       | The person closed what it showed, such as an action's form. It's not a failure.              |
+| `4`       | People closed what it showed, such as an action's form. It's not a failure.              |
 
-A command that changes the Mac, waits for the person or opens a window fails in a
-[read](spot-toml.md#words-openspot-calls); see [the list](../../app/Help/commands.md#the-commands-that-fail-in-a-read).
+A command that changes the Mac, waits for people or opens a window fails in a [read](spot-toml.md#words-openspot-calls);
+see [the list](../../app/Help/commands.md#the-commands-that-fail-in-a-read).
 
 ## The sheet
 
 | Command | Does |
 | ------- | ---- |
-| `openspot route push <route> [--title <words>] [--replace] [--query <text>]` | Shows a page of your spot over the sheet. `--query` types the text in its field. |
-| `openspot route back [--root]`                      | Goes back one page, or to the first.                                     |
+| `openspot route push <route> [--title <words>] [--replace] [--query <text>]` | Pushes another sheet of your spot over the sheet. `--query` types the text in its field. |
+| `openspot route back [--root]`                      | Goes back one sheet, or to the first.                                    |
 | `openspot route close`                              | Takes each sheet of your spot off.                                       |
-| `openspot select <item>`                            | Selects a row of your sheet once your next frame shows.                  |
+| `openspot select <item>`                            | Selects an item of your sheet once your next frame shows.                |
 | `openspot spot open <id>`                           | Opens the panel on a spot, or its window.                                |
 | `openspot notify [--id <id>] [--work] [--action <name>] [--detail <words>] [--icon <icon>] <title>...` | Shows a [notification](#a-notification) of the words, or of the frame on stdin. Works in a read. |
 | `openspot notify --remove <id>`                     | Takes your notification with the id away.                                |
 
 ### A notification
 
-A notification shows even when the panel is closed, but not about a card the person can see. By default, up to twenty
-wait in line, the newest shows, and each leaves 5 seconds after it shows. The pointer on it holds it and restarts its
-time. A click closes it.
+A notification shows even when the panel is closed, but not for a card people can see. By default, up to 20 wait in line
+and the newest shows. Each leaves 5 seconds after it shows. Holding the pointer over it keeps it and restarts its time.
+A click closes it.
 
 ```sh
 openspot notify Saved.
@@ -52,12 +52,12 @@ openspot notify --remove upload
 | `--detail <words>` | A second, quieter line.                                                               |
 | `--icon <icon>`    | An SF Symbol, an emoji or an image file of your spot, in place of your spot's icon.   |
 
-Flags come before the words, which are the title. With no `--detail`, the first sentence is the title and the rest the
-detail. A failure shows a warning sign in place of your spot's icon.
+Put the flags before the words, which are the title. With no `--detail`, the first sentence is the title and the rest is
+the detail. A failure shows a warning sign in place of your spot's icon.
 
 With no words, it draws the frame on stdin, as `show` prints it, and may use your spot's [views](../further/views.md).
-Its head takes `title`, `detail`, `icon` and `class`, and a flag wins over its key. A button in it does nothing, since a
-click on the notification is one act. A `notification:` class applies only there. `backup.frame` above:
+Its head takes `title`, `detail`, `icon` and `class`, and a flag wins over its key. A button in it does nothing, because
+a click on the notification is one act. A `notification:` class applies only there. Here's `backup.frame` from above:
 
 ```ini
 frame=
@@ -71,9 +71,9 @@ variant=ring
 
 ## What your spot keeps
 
-A relative path is in the spot's data folder, which `file write` makes, and `~/` is the home folder; typed in a
-terminal, `file open` takes it in the spot's folder. Outside the data folder and the temp folders, `file write` and
-`file remove` need the folder in [`files`](spot-toml.md#keys). The timeline commands need `timeline`, and
+A relative path is in the spot's data folder, which `file write` creates. `~/` is the home folder. Typed in Terminal,
+`file open` takes a relative path in the spot's folder. Outside the data folder and the temp folders, `file write` and
+`file remove` need the folder in [`files`](spot-toml.md#keys). The timeline commands need `timeline`;
 [the timeline guide](../../app/Help/timeline.md) has every flag and search word.
 
 | Command | Does |
@@ -84,7 +84,7 @@ terminal, `file open` takes it in the spot's folder. Outside the data folder and
 | `openspot file read <path>`                         | Prints the text of a file.                                               |
 | `openspot file write <path>`                        | Writes stdin as the whole file, in a folder that is there already. From JavaScript, `openspot.call(["file", "write", path], text)`. |
 | `openspot file remove <path> [--force]`             | Moves a file to the Trash, or with `--force` deletes it. It removes no folder. |
-| `openspot folder pick`                              | Prints the folder the person picks, or nothing after Cancel.             |
+| `openspot folder pick`                              | Prints the folder people pick, or nothing after Cancel.             |
 | `openspot cache get <name>`                         | Prints the value your spot keeps as `<name>`, and runs its filler when it's missing or old. |
 | `openspot cache age <name>`                         | Prints the seconds since your spot kept `<name>`, or nothing.            |
 | `openspot cache set <name>`                         | Keeps stdin as `<name>`, and asks your spot again for the panel's search. |
@@ -96,14 +96,14 @@ terminal, `file open` takes it in the spot's folder. Outside the data folder and
 | `openspot timeline forget <id>`, `restore <id>`     | Takes an entry out, or brings it back within 10 minutes.                 |
 | `openspot timeline tag <id> <tag>`, `untag <id> <tag>` | Adds a tag to an entry, or takes it away. `failure` and `session` are Openspot's, and fail with exit code 2. |
 
-## What the person works on
+## What people work on
 
 | Command | Does |
 | ------- | ---- |
-| `openspot front app`, `browser tab <app>`, `browser tabs <app>`, `selection read <app>` | Prints what the person works on, or nothing. Needs `context`, and fails in `show` while Openspot may not read it yet. |
+| `openspot front app`, `browser tab <app>`, `browser tabs <app>`, `selection read <app>` | Prints what people work on, or nothing. Needs `context`, and fails in `show` while Openspot may not read it yet. |
 | `openspot browser open <url> [--app <app>]`, `browser close <app> [--url <url>]` | Opens a page, or closes a browser's front tab while it shows the page. Needs `browser`. |
-| `openspot attachment add [--id <id>] [--for <time>] <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]` | Puts a value in the panel's field as a [chip](../connect/attachments.md#give-a-value). Works in `show` and `openspot.attachment.pick`. Needs `attachment`. |
-| `openspot attachment add clipboard [--within <age>]` | Puts the [clipboard](#the-clipboard) in the field as a chip. Needs `attachment` and `clipboard`. |
+| `openspot attachment add [--id <id>] [--for <time>] <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]` | Puts a value in the panel's field as an [attachment](../connect/attachments.md#give-a-value). Works in `show` and `openspot.attachment.pick`. Needs `attachment`. |
+| `openspot attachment add clipboard [--within <age>]` | Puts the [clipboard](#the-clipboard) in the field as an attachment. Needs `attachment` and `clipboard`. |
 | `openspot clipboard copy [file] [--text <words>]`  | Copies the file as Finder does, the words of `--text`, or stdin. Needs `clipboard`. |
 | `openspot clipboard read [--within <age>]`          | Prints the text on the clipboard.                                        |
 | `openspot clipboard read --blocks [--within <age>]` | Prints the copy as `timeline add` takes it: `text=`, `url=` or `file=` once for each file, with `app=` and `icon=`. |
@@ -114,9 +114,9 @@ terminal, `file open` takes it in the spot's folder. Outside the data folder and
 - `--within` takes only a copy that Openspot first saw within the age, such as `90`, `2m`, `1h` or `1d`.
 - `--blocks` saves an image to a file, and `app=` and `icon=` name the app in front at the copy. It prints nothing for a
   password, a one-time code or a text over 25 MB.
-- `attachment add clipboard` adds nothing for a password or a one-time code. Its chip keeps the first million characters
+- `attachment add clipboard` adds nothing for a password or a one-time code. Its attachment keeps the first million characters
   of a text, and the spot that takes it gets the whole text, read at the hand-on, when an image is saved to a file too.
-  When your spot's timeline holds the copy before it, within the same age, that copy shows as a second chip.
+  When your spot's timeline holds the copy before it, within the same age, that copy shows as a second attachment.
 
 ## Talk to another spot
 
@@ -129,11 +129,11 @@ Each needs the other spot in your `[bindings]`, as [Talk to other spots](../conn
 
 ## Write a message
 
-A notification or a failure line says what happened and what to do next, in one or two calm sentences: what still
+A notification or a failure line says what happened and what to do next, in one or two calm sentences. Say what still
 worked, and the step that fixes the rest. Put each key in backticks. The title says what happened, and the detail adds
-one fact or the next step. A failure line of an attachment source shows in three short lines at most, so keep it under
-90 characters; Openspot cuts a longer one.
+one fact or the next step. A failure line of an attachment source shows in three short lines at most. Keep it under 90
+characters, since Openspot cuts a longer one.
 
 - Instead of `Oops! Something went wrong.`, write `Openspot cannot find a screenshot.`
-- Instead of `Error 1: osascript failed.`, write ``Copied, but Openspot cannot paste. Press `⌘V`, or allow Openspot in
-  Accessibility.``
+- Instead of `Error 1: osascript failed.`, write
+  ``Copied, but Openspot cannot paste. Press `⌘V`, or allow Openspot in Accessibility.``

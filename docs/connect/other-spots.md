@@ -9,7 +9,7 @@ Here Focus calls an action of Snooze, then sends an event that Streak hears:
       |                                 | (waits)                 |                         |
       | ------------------------- pick -------------------------> |                         |
       |                                 |                         | shows its tiles,        |
-      |                                 |                         | the person picks one    |
+      |                                 |                         | people pick one         |
       | <--------------------- out= until= ---------------------- |                         |
       | --------- out= until= --------> |                         |                         |
       | <- emit finished minutes=25 --- |                         |                         |
@@ -18,7 +18,7 @@ Here Focus calls an action of Snooze, then sends an event that Streak hears:
       |                                 |                         |                         | runs it
 ```
 
-An action may ask the person, with a form or a view. An event may lead to a sheet only when a person's act sent it.
+An action may ask people, with a form or a view. An event may lead to a sheet only when a person's act sent it.
 
 A spot calls or hears only a spot it binds in `[bindings]`. People approve each binding when they add your spot.
 
@@ -65,27 +65,29 @@ case "$1" in
 esac
 ```
 
-Choose Next session later in the `⌘K` menu, and pick Tomorrow in the tiles of Snooze. Tomorrow a notification says
-Time to focus.
+Choose Next session later in the `⌘K` menu, and pick Tomorrow in Snooze's tiles. Tomorrow, a notification says Time
+to focus.
 
 `[bindings]` names another spot by its [`id`](../reference/spot-toml.md#keys), such as `snooze`, or `openspot/timeline`
-for a spot of the app. The name, here `picker`, is none of the [reserved words](../reference/spot-toml.md#reserved-words).
+for a spot of the app. The name, here `picker`, can't be one of the
+[reserved words](../reference/spot-toml.md#reserved-words).
 
 `openspot run picker.pick` runs `pick` and waits. `--out until` prints only that output, one value a line. Without it,
-the command prints the whole `out=` block. Exit 4 means people closed what it showed, which is no failure;
-[How a command ends](../reference/commands.md#how-a-command-ends) lists each code. `openspot spot actions snooze` prints
-the actions of a spot with their inputs and outputs.
+the command prints the whole `out=` block.
 
-A view that `pick` answers with shows over your sheet. Until the run ends, each call of that view has
-`input.openspot.for` with your spot's id. The view ends the call with `spot.send`, and the next run of `pick` answers
-`out=`.
+Exit 4 means people closed what it showed, which isn't a failure.
+[How a command ends](../reference/commands.md#how-a-command-ends) lists each code. To see a spot's actions with their
+inputs and outputs, run `openspot spot actions snooze`.
+
+When `pick` answers with a view, it shows over your sheet. Until the run ends, each call of that view has your spot's id
+in `input.openspot.for`. The view ends the call with `spot.send`, and the next run of `pick` answers `out=`.
 
 In JavaScript, `env.picker.pick()` runs the same action, and `env.emit()` sends an event.
 
 ## Tell other spots what happened
 
-`[events.finished]` declares the event of Focus and the type of each value. `openspot emit` checks each value, and
-exits 2 on a wrong one. A spot that listens binds Focus and names the event in `[on]` as `<binding>.<event>`:
+`[events.finished]` declares Focus's event and the type of each value. `openspot emit` checks each value and exits 2
+on a wrong one. A spot that listens binds Focus and names the event in `[on]` as `<binding>.<event>`:
 
 `streak.spot/spot.toml`:
 
@@ -110,8 +112,8 @@ case "$1" in
 esac
 ```
 
-Run Finish Focus, and a notification says Nice: 25 minutes of focus. The run of Streak is a reaction. A press started
-its chain, so it may also open a sheet; see [What a reaction may do](../react/mac-events.md#what-a-reaction-may-do).
+Run Finish Focus, and a notification says Nice: 25 minutes of focus. Streak's run is a reaction. Because a press
+started its chain, it may also open a sheet; see [What a reaction may do](../react/mac-events.md#what-a-reaction-may-do).
 
 ## Next
 

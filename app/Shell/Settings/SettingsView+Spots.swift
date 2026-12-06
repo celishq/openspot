@@ -28,7 +28,7 @@ extension SettingsView {
             }
             hiddenGroup(of: standing)
             if !standing.accesses.isEmpty {
-                group("Access") {
+                group("Permissions") {
                     lines(standing.accesses.compactMap(book.access.access)) { accessLine($0) }
                 }
             }

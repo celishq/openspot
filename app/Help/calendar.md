@@ -92,9 +92,9 @@ is the title (E4). `Call mom tomorrow 9am` is a reminder `Call mom` due tomorrow
 - A repeat, such as `every Monday`, is not read, so the item happens once.
 
 `--dry-run` prints the item that `add` would make, with the id `event:new` or `reminder:new`, and changes nothing (E5).
-Use it to show what the words will make before the person presses Enter.
+Use it to show what the words will make before the person presses Return.
 
-## Access
+## Permissions
 
 The `calendar` verbs need the person's leave to use Calendars, and the `reminders` verbs need it for Reminders.
 

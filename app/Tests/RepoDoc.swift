@@ -18,13 +18,13 @@ struct RepoDoc {
     static func all() throws -> [RepoDoc] {
         let help = try FileManager.default.contentsOfDirectory(atPath: Repo.root.appendingPathComponent("app/Help").path)
             .filter { $0.hasSuffix(".md") }.sorted().map { "app/Help/" + $0 }
-        return try (["AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "SPOTS.md", "README.md", "TRUST.md", "MANUAL.md", "core/AGENTS.md"] + help)
-            .map(RepoDoc.init) + pages()
+        return try (["AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "GLOSSARY.md", "SPOTS.md", "README.md", "TRUST.md", "MANUAL.md", "core/AGENTS.md"] + help)
+            .map(RepoDoc.init) + pages() + pages(of: "MANUAL.md")
     }
 
-    static func pages() throws -> [RepoDoc] {
+    static func pages(of map: String = "SPOTS.md") throws -> [RepoDoc] {
         var paths: [String] = []
-        for path in matches(#"\]\((docs/[^)#]+\.md)\)"#, in: try RepoDoc("SPOTS.md").text).map({ $0[1] }) where !paths.contains(path) {
+        for path in matches(#"\]\((docs/[^)#]+\.md)\)"#, in: try RepoDoc(map).text).map({ $0[1] }) where !paths.contains(path) {
             paths.append(path)
         }
         return try paths.map(RepoDoc.init)

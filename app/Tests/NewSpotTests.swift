@@ -650,7 +650,7 @@ final class NewSpotTests: BuiltInCase {
     }
 
     func testEachTopicOfTheGuideIsAPageOfTheMapOnce() throws {
-        let docs = try [RepoDoc("SPOTS.md")] + RepoDoc.pages() + [RepoDoc("MANUAL.md")]
+        let docs = try [RepoDoc("SPOTS.md")] + RepoDoc.pages() + [RepoDoc("MANUAL.md")] + RepoDoc.pages(of: "MANUAL.md")
         let topics = Guide(text: guideText, pages: [:]).topics
 
         XCTAssertEqual(topics.map(\.title), try docs.map { try XCTUnwrap($0.headings.first) })

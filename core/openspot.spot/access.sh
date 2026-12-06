@@ -16,7 +16,7 @@ steps() {
     END { out() }'
 }
 
-# Prints the tile of an access, its Settings icon on its Settings colour. Takes the step, its box, its icon and colour.
+# Prints the tile of a permission, its Settings icon on its Settings colour. Takes the step, its box, its icon and colour.
 tile() {
   printf '\nbox=%s-tile\nparent=%s\nclass=size-7 shrink-0 rounded-tile overflow-hidden items-center justify-center\n' "$1" "$2"
   printf '\ntext=%s-fill\nparent=%s-tile\nclass=absolute inset-0 bg-current\ncolor=%s\n' "$1" "$1" "$4"
@@ -24,7 +24,7 @@ tile() {
 }
 
 # Prints one step. A step done or still to come is one quiet line; the step the walk waits on is a tile with why it is
-# needed and, for a switch in System Settings, where it is. Takes the access, its title, its state, its icon, its colour,
+# needed and, for a switch in System Settings, where it is. Takes the permission, its title, its state, its icon, its colour,
 # the line of its switch and why.
 step() {
   if [ "$3" != now ]; then

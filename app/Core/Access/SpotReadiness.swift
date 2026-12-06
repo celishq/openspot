@@ -20,8 +20,8 @@ public enum SpotReadiness: String, CaseIterable, Sendable {
     public var line: String {
         switch self {
         case .ready: "Has every permission it needs."
-        case .access: "Waits for you to allow an access."
-        case .review: "Tried to use an access it didn’t list. You can allow it."
+        case .access: "Waits for you to give a permission."
+        case .review: "Tried to use a permission it didn’t list. You can allow it."
         case .unread: "Checking what it needs."
         }
     }

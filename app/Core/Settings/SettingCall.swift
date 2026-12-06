@@ -23,7 +23,7 @@ public enum SettingCall: NounCall {
         },
         CommandVerb(
             "set", "[--spot id] <key> [value]",
-            "Keeps a value for the spot, or removes it with no value. The person's choices of a spot: menubar, window (true or false), attachment (true or false, which hides the chip of a source), menu (true or false, which hides the actions it adds to context menus), open, float and key.<command> (a key such as ctrl+option+k, or shake; none takes it away). Of the spot openspot: login, link, slow (true or false), panel-key, fix-key, theme (the name of a theme) and registries (domains, such as openspot.sh, split by commas)."
+            "Keeps a value for the spot, or removes it with no value. The person's choices of a spot: menubar, window (true or false), attachment (true or false, which hides the attachment of a source), menu (true or false, which hides the actions it adds to context menus), open, float and key.<command> (a key such as ctrl+option+k, or shake; none takes it away). Of the spot openspot: login, link, slow (true or false), panel-key, fix-key, theme (the name of a theme) and registries (domains, such as openspot.sh, split by commas)."
         ) { words in
             pair(words, sets: true) { spot, key, value in reserved(spot, key, value, isInShow: words.isInShow) ?? Self.set(spot: spot, key: key, value: value) }
         },

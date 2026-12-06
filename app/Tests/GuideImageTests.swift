@@ -1,4 +1,5 @@
 import CoreGraphics
+import CryptoKit
 import ImageIO
 import XCTest
 
@@ -49,18 +50,18 @@ final class GuideImageTests: XCTestCase {
         return found
     }
 
-    func testEachImageOfTheDocsIsDrawnFromItsExampleAsItIsNow() throws {
+    func testEachImageOfTheDocsIsDrawnFromItsFrameAsItIsNow() throws {
         let images = try images()
         XCTAssertGreaterThan(images.count, 2)
+        let folder = repo.appendingPathComponent("docs/images")
+        let drawn = try String(contentsOf: folder.appendingPathComponent("drawn.txt"), encoding: .utf8)
         for (name, manifest, example) in images {
-            let folder = repo.appendingPathComponent("docs/images")
             XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("\(name).png").path), name)
-            let drawn = try? String(contentsOf: folder.appendingPathComponent("\(name).example"), encoding: .utf8)
-            let described = try? String(contentsOf: folder.appendingPathComponent("\(name).toml"), encoding: .utf8)
             XCTAssertFalse(example.isEmpty, "\(name) has no example of a spot right above it")
             XCTAssertFalse(manifest.isEmpty, "\(name) has no spot.toml right before its example")
-            XCTAssertEqual(drawn, example, "\(name).png shows an older example. Run make docs-images.")
-            XCTAssertEqual(described, manifest, "\(name).png shows an older spot.toml. Run make docs-images.")
+            let frame = try XCTUnwrap(try? String(contentsOf: folder.appendingPathComponent("\(name).frame"), encoding: .utf8), "\(name) has no frame in docs/images")
+            let hash = SHA256.hash(data: Data((manifest + frame).utf8)).map { String(format: "%02x", $0) }.joined()
+            XCTAssertTrue(drawn.contains("\(name) \(hash)\n"), "\(name).png shows an older frame or spot.toml. Run make docs-images.")
         }
     }
 

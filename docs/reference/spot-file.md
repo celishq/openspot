@@ -1,8 +1,8 @@
 # The .spot file
 
-A `.spot` is one spot that proves, with no network, who made it and each version before. It is a folder, or that folder
-zipped with its files at the top. It installs into a folder named after the [`id`](spot-toml.md#keys) of its
-`spot.toml`. `openspot spot verify` checks one:
+A `.spot` is one spot that proves, with no network, who made it and each version before it. It's a folder, or that
+folder zipped with its files at the top. It installs into a folder named after the [`id`](spot-toml.md#keys) of its
+`spot.toml`. To check one, run `openspot spot verify`:
 
 ```text
 openspot spot verify ~/Downloads/Cups.spot
@@ -21,14 +21,13 @@ Cups.spot
 
 Openspot reads the files outside `.openspot/`. They hold the program that [`build`](spot-toml.md#the-program) made, as a
 universal binary, and the `.view` file of each view, so the spot runs on a Mac with no developer tools. They also hold
-the source of the program and of each view. Openspot clears the quarantine of each program of a `.spot` it installs.
+the source of the program and of each view. When Openspot installs a `.spot`, it clears the quarantine of each program.
 
 ## Proof records
 
-Each line of `proof.jsonl` is one Nostr record, which
-[NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md) calls an event. Its `id` is the sha256 of
-`[0, pubkey, created_at, kind, tags, content]`, and `sig` is a Schnorr signature of the `id` over secp256k1.
-A file hash is BLAKE3, written `b3:<64 hex>`.
+Each line of `proof.jsonl` is one Nostr record, which [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md)
+calls an event. Its `id` is the sha256 of `[0, pubkey, created_at, kind, tags, content]`, and `sig` is a Schnorr
+signature of the `id` over secp256k1. A file hash is BLAKE3, written `b3:<64 hex>`.
 
 ### Account record, kind 3060
 
@@ -43,8 +42,8 @@ The account id is the `id` of the first account record, and it never changes. Ea
 that the one before named in `next`, so only the holder of the next key can replace a key. Key n is account n of
 [NIP-06](https://github.com/nostr-protocol/nips/blob/master/06.md), from the account's 12 words.
 
-Replace Key adds a record with a `vouch` for the last release of each spot of the account that the Mac knows. The first
-record, and a later one with no `vouch`, are the same for the same words on any Mac.
+Replace Key adds a record with a `vouch` for the last release of each of the account's spots that the Mac knows. The
+first record, and any later one with no `vouch`, come out the same on any Mac from the same words.
 
 ### Release, kind 30063
 
@@ -63,15 +62,15 @@ The content is the spot's `readme.md`.
 
 ### The chop
 
-`chop.json` maps each file of the signer's chop to its hash. It and each file it names lie in `.openspot/blobs/`:
+`chop.json` maps each file of the signer's chop to its hash. It and each file it names are in `.openspot/blobs/`:
 
 ```json
 {"chop.toml":"b3:…","shape.svg":"b3:…"}
 ```
 
 It names any of `chop.toml`, `shape.svg`, `body.png`, `normal.png`, `relief.png`, `relief.svg` and `finish.png`. A chop
-over 512 KB travels as `chop.toml` alone. Openspot shows a chop only when its blobs match the hashes its release names,
-and otherwise the mark made from the account id.
+over 512 KB travels as `chop.toml` alone. Openspot shows a chop only when its blobs match the hashes its release names.
+Otherwise, it shows the mark made from the account id.
 
 ## The check
 

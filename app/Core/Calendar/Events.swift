@@ -2,7 +2,7 @@ import Foundation
 
 public struct Events {
     private static let pane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!
-    private static let refusal = "Openspot has no access to your calendars. Allow Openspot in Privacy & Security › Calendars, then try again."
+    private static let refusal = "Openspot has no permission to use your calendars. Allow Openspot in Privacy & Security › Calendars, then try again."
 
     private let store: any EventStore
     private let clock: CalendarClock

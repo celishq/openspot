@@ -11,7 +11,7 @@ extension SettingsView {
                 title(.heading, EmptyView(), "Results for “\(book.query)”", "") {}
             }
             if !found.accesses.isEmpty {
-                group("Access") {
+                group("Permissions") {
                     lines(found.accesses) { access in
                         accessLine(access) { SettingsAccessMark(status: access.status) }
                     }

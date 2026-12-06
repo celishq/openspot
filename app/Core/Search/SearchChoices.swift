@@ -17,7 +17,7 @@ public struct SearchChoices: Equatable, Sendable {
         }
         for table in document.tables(named: Self.hiddenTable) {
             guard case .string(let spot)? = table["spot"], case .string(let run)? = table["run"] else {
-                faults.append("config.toml: a row hidden from the search needs a spot and a run.")
+                faults.append("config.toml: an item hidden from the search needs a spot and a run.")
                 unread.append(table)
                 continue
             }
