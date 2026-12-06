@@ -12,7 +12,7 @@ title=Nothing waiting yet
 text=line
 parent=head
 class=font-lead text-secondary
-title=Save a link or a note for later, and it comes back right when you need it.
+title=Save it now. Get it back later.
 
 box=facts
 class=gap-4 px-1.5 pt-4
@@ -29,8 +29,8 @@ value=arrow.right.to.line
 text=tab-words
 parent=tab
 class=grow
-title=Press Tab, then Remind Me…
-detail=Pick a time on any link or text, and it’s out of your way until then.
+title=Press Tab on a link or text
+detail=Then choose Remind Me…
 
 box=type
 parent=facts
@@ -44,8 +44,8 @@ value=keyboard
 text=type-words
 parent=type
 class=grow
-title=Type what and when
-detail=Such as Call Mom at 9, right here. Or add /remind anywhere in Openspot.
+title=Or type what and when
+detail=Here, or anywhere with /remind
 
 box=back
 parent=facts
@@ -54,13 +54,13 @@ class=flex-row items-center gap-3
 icon=back-icon
 parent=back
 class=size-6 shrink-0 text-accent
-value=arrow.uturn.backward
+value=bell
 
 text=back-words
 parent=back
 class=grow
-title=When it’s time, it comes right back
-detail=Links open in your browser. Notes alert you like any reminder.
+title=It comes back on time
+detail=On your Mac and iPhone
 
 box=foot
 class=gap-2 px-1.5 pt-6
@@ -69,8 +69,3 @@ button=open-list
 parent=foot
 title=Open Reminders
 close=false
-
-text=list-note
-parent=foot
-class=font-detail text-secondary
-title=Everything waits in your Openspot list, on your iPhone too.

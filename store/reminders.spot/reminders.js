@@ -185,18 +185,18 @@ function waitingRow(reminder) {
 }
 
 /** The page of an empty list, as the basics page of Openspot shows its facts: a heading and its line, a fact with a
- * symbol on each line, and one button that opens Reminders on the list. */
-function emptyPage(list) {
+ * symbol on each line, and one button that opens Reminders. */
+function emptyPage() {
   const facts = [
-    ["tab", "arrow.right.to.line", "Press Tab, then Remind Me…", "Pick a time on any link or text, and it’s out of your way until then."],
-    ["type", "keyboard", "Type what and when", "Such as Call Mom at 9, right here. Or add /remind anywhere in Openspot."],
-    ["back", "arrow.uturn.backward", "When it’s time, it comes right back", "Links open in your browser. Notes alert you like any reminder."],
+    ["tab", "arrow.right.to.line", "Press Tab on a link or text", "Then choose Remind Me…"],
+    ["type", "keyboard", "Or type what and when", "Here, or anywhere with /remind"],
+    ["back", "bell", "It comes back on time", "On your Mac and iPhone"],
   ]
   return [
     { frame: "", class: "gap-0" },
     { box: "head", class: "gap-1.5 px-1.5 pt-2" },
     { text: "title", parent: "head", class: "font-heading", title: "Nothing waiting yet" },
-    { text: "line", parent: "head", class: "font-lead text-secondary", title: "Save a link or a note for later, and it comes back right when you need it." },
+    { text: "line", parent: "head", class: "font-lead text-secondary", title: "Save it now. Get it back later." },
     { box: "facts", class: "gap-4 px-1.5 pt-4" },
     ...facts.flatMap(([id, icon, title, detail]) => [
       { box: id, parent: "facts", class: "flex-row items-center gap-3" },
@@ -205,7 +205,6 @@ function emptyPage(list) {
     ]),
     { box: "foot", class: "gap-2 px-1.5 pt-6" },
     { button: "open-list", parent: "foot", title: "Open Reminders", close: "false" },
-    { text: "list-note", parent: "foot", class: "font-detail text-secondary", title: `Everything waits in your ${list} list, on your iPhone too.` },
   ]
 }
 
@@ -215,7 +214,7 @@ function waitingPage(settings, text = "") {
   const reminders = waitingIn(settings)
   if (!reminders) return [{ item: "allow", title: "Allow Reminders", detail: "Keep links and notes in your reminders", icon: "checklist" }]
   const typed = remindRow(text, listOf(settings))
-  if (!reminders.length && !typed.length) return emptyPage(listOf(settings))
+  if (!reminders.length && !typed.length) return emptyPage()
   return [{ button: "remove-row", title: "Remove", shortcut: "cmd+backspace" }, ...typed, ...reminders.map(waitingRow)]
 }
 
