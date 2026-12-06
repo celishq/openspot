@@ -50,8 +50,10 @@
   `scripts/check-files.sh` fails on a file that breaks this.
 - Nouns own their data. Verbs are methods on the noun that owns the data.
 - A toast or a failure line follows [Write a message](docs/reference/commands.md#write-a-message).
-- Text that a person reads in the app follows the [Apple Style Guide](https://help.apple.com/applestyleguide/): Return, not
-  Enter, keys as symbols, such as `⌘K`, and "your" for what is the person's. A spot's `detail` follows [its rule](core/AGENTS.md#rules).
+- Text that a person reads in the app, and every doc, follows the [Apple Style Guide](https://help.apple.com/applestyleguide/):
+  Return, not Enter, keys as symbols, such as `⌘K`, and "your" for what is the person's. A doc speaks to "you", in verbs
+  and everyday words, with contractions, and gives a task as "To …, do …". The words a spot's contract defines, such as
+  use, word, frame and block, keep that meaning, and the person's pages in `docs/use` don't need them. A spot's `detail` follows [its rule](core/AGENTS.md#rules).
 
 ### The parts of the panel
 
