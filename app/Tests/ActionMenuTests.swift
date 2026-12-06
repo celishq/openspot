@@ -117,7 +117,7 @@ final class ActionMenuTests: XCTestCase {
         XCTAssertEqual(ActionMenu(spot: slider, item: nil, offered: app(share))?.rows.map(\.title), ["Share"])
     }
 
-    private let forget = CommandAction(id: "forget", title: "Forget", scope: .spot, confirm: "Press again to forget")
+    private let forget = CommandAction(id: "forget", title: "Forget", scope: .spot, confirm: "Forgetting.")
 
     func testAnActionWithAConfirmRunsOnItsFirstPress() throws {
         var menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: app(forget)))

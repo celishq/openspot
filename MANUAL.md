@@ -22,10 +22,11 @@ opens the whole Timeline and `⇧⌘C` copies a path or a link. No spot's action
 
 - A press of a card, its key, a click in the menu bar and its slash command do what Return does.
 - A right click or a force click on a card, or on a row of a sheet, does what `⌘K` does.
-- The ⌘K menu of a card starts with what you do with the spot, then Settings, Edit and Change Icon, then Remove.
+- The ⌘K menu of a card starts with what you do with the spot, then Settings, Edit and Change Icon, then Move to Trash.
 - A spot whose Return runs its action, such as Dictate, shows its sheet from Open in its ⌘K menu.
-- Remove, or `⌘⌫`, moves the spot's folder to the Trash. Its data and its settings stay, so the spot has them again when
-  you install it again.
+- Move to Trash, or `⌘⌫`, takes the spot off at once and moves its folder to the Trash when its toast ends. A click on
+  the toast or `⌥⌘O` puts it back. Its data and its settings stay, so the spot has them again when you install it again.
+- An action that deletes, such as Delete in Links, waits behind a toast for 5 s, and a click on it or `⌥⌘O` undoes it.
 - An install of a spot whose id your spots have already asks, as Finder does: Replace moves yours to the Trash, Keep
   Both installs the new one under a new id, such as `ports-2`, and Stop leaves both as they are.
 - A spot you installed updates from its store while you leave its files as they came. The Store shows the day of its
@@ -33,7 +34,7 @@ opens the whole Timeline and `⇧⌘C` copies a path or a link. No spot's action
   Once you edit the spot, it takes no update: the Store says "Edited, updates paused", and `openspot store revert`
   moves your copy to the Trash and puts the store's version back. Its data stays.
 - Edit copies a prompt that sends an agent to the spot's file. You change a spot there, not in its Settings.
-- A spot that comes with Openspot is always on, and has no Edit and no Remove. Its − in Arrange takes it off the panel.
+- A spot that comes with Openspot is always on, and has no Edit and no Move to Trash. Its − in Arrange takes it off the panel.
 - A card with a lock can't run yet. A press of it asks you for what it needs, in the panel; see
   [Let a spot use what it needs](#let-a-spot-use-what-it-needs).
 
@@ -124,8 +125,8 @@ Its sidebar holds seven sections:
 
 ## Start over
 
-Search Forget everything and press Return. The page lists what goes, and Forget everything asks for a second press, then
-for Touch ID or your password. Openspot then moves your spots, your settings, your history and its caches to the Trash, removes your account key and the
+Search Forget everything and press Return. The page lists what goes, and Forget everything waits behind a toast you can
+undo, then asks for Touch ID or your password. Openspot then moves your spots, your settings, your history and its caches to the Trash, removes your account key and the
 secrets of your spots from the Keychain, and quits. The app stays, and its next start is a first start. The key also
 leaves your other Macs, since it syncs through iCloud Keychain. While your account's words are not backed up, the page
 says so, and Back up my words opens your account in Settings. Esc keeps everything.
@@ -405,7 +406,7 @@ press-bounce = 0
 | ------------------------------------------------------------------- | ------------------- | ------------------------------------------------------ |
 | `solid`, `on-solid`, `glyph-on-solid`                               | `[dark]`, `[light]` | A filled card, its text and its glyph.                 |
 | `glass-tint`, `corner-fill`, `window`                               | `[dark]`, `[light]` | The tint of the glass, the fill behind a corner button, and a window. |
-| `confirm`, `on-confirm`                                             | `[dark]`, `[light]` | A press that asks again before it deletes, and its text. |
+| `confirm`, `on-confirm`                                             | `[dark]`, `[light]` | The words of an action that deletes, and an unused text colour. |
 | `backdrop-tint`, `card-shadow`                                      | `[dark]`, `[light]` | The colour of the backdrop's `tint` and `veil`, and of the shadow under the glass. |
 | `fill`, `selected`, `disc`, `chip`, `control`, `track`, `secondary` | `[dark]`, `[light]` | Strengths of the `ink` from 0 to 1, such as the fill of a card. |
 | `menu-dim`                                                          | `[dark]`, `[light]` | How much of each other card shows while the ⌘K menu is open, from 0 to 1. |
