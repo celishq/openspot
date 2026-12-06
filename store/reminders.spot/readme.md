@@ -8,6 +8,8 @@ Return on Reminders shows what waits in the list, by its time. Return opens a li
 
 On the link of a reminder, such as a row of Agenda, it offers Change Date…, Remind Me in an Hour and Mark as Done.
 
+Type `call mom tomorrow at 10 /remind` in the search to see the reminder it makes, and press Return to add it to your default list.
+
 Its Settings set the list, the morning, the evening, how long Later waits and which day starts the weekend. Another spot asks it for a time through its `pick` action, as [Use another spot](https://github.com/celishq/openspot/blob/main/docs/connect/other-spots.md) shows. It asks for access to Reminders on its first use.
 
 It sends nothing over the network.

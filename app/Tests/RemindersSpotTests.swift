@@ -100,6 +100,33 @@ final class RemindersSpotTests: XCTestCase {
         XCTAssertEqual(context.evaluateScript("JSON.stringify(out)")?.toString(), #"{"someday":"someday","part":"2026-11-20T08:00:00+01:00","date":true}"#)
     }
 
+    func testRemindPreviewsTheReminderOfTheWordsAroundItAndItsCommandAddsIt() throws {
+        let spot = try XCTUnwrap(try Repo.scan("reminders"))
+        XCTAssertEqual(spot.triggers.commands, ["remind"])
+        var matches = AnswerMatches()
+        let pattern = try XCTUnwrap(spot.triggers.search)
+        XCTAssertEqual(["Call Ana tomorrow 9am /remind", "/remind Call Ana", "Call /reminders", "Call Ana"].map { matches.matches(pattern, $0) }, [true, true, false, false])
+        let context = try context()
+        context.evaluateScript("""
+        var toasts = []
+        openspot.call = (words) => {
+          asked.push(words.join(" "))
+          return { stdout: "item=reminder:new\\ntitle=Call Ana\\ndetail=Tomorrow 09:00 · Family\\n", stderr: "", code: 0 }
+        }
+        var preview = written(remindRow("Call Ana tomorrow /remind 9am"))
+        handlers.command({ text: "Call Ana tomorrow 9am" }, { toast: async (text) => { toasts.push(text) } })
+        """)
+
+        XCTAssertNil(context.exception)
+        let row = try XCTUnwrap(TextBlock.blocks(in: context.evaluateScript("preview")?.toString() ?? "").first)
+        XCTAssertEqual(row.value("item"), "add-reminder")
+        XCTAssertEqual(row.value("title"), "Call Ana")
+        XCTAssertEqual(row.value("detail"), "Tomorrow 09:00 · Family")
+        XCTAssertEqual(row.value("words"), "Call Ana tomorrow 9am")
+        XCTAssertEqual(context.evaluateScript("asked.join('|')")?.toString(), "reminders add --dry-run Call Ana tomorrow 9am|reminders add Call Ana tomorrow 9am")
+        XCTAssertEqual(context.evaluateScript("toasts.join('|')")?.toString(), "Added Call Ana.")
+    }
+
     func testReturnOnRemindersOpensItsSheetAndItHasNoCommandOfItsOwn() throws {
         let spot = try XCTUnwrap(try Repo.scan("reminders"))
 

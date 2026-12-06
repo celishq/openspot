@@ -336,6 +336,29 @@ async function inAnHour(input, env) {
   await keep(subject, until, env)
 }
 
+/** The words around `/remind`, with the command taken out. */
+function remindWords(text) {
+  return String(text || "").replace(/(^|\s)\/remind(\s|$)/, " ").replace(/\s+/g, " ").trim()
+}
+
+/** The row that previews the reminder that typed words make, which Return adds, or none when they make none. */
+function remindRow(text) {
+  const words = remindWords(text)
+  if (!words) return []
+  const made = openspot.call(["reminders", "add", "--dry-run", words])
+  if (made.code !== 0) return []
+  if ((made.stdout || "").trim() === "status=unasked") return [{ item: "allow", title: "Allow Reminders", detail: "Add reminders from the search", icon: "checklist" }]
+  const row = openspot.blocks(made.stdout || "")[0]
+  return row ? [{ item: "add-reminder", title: row.title, detail: row.detail, icon: "plus.circle", words }] : []
+}
+
+/** Adds the reminder that the words make, and says so. */
+async function addReminder(words, env) {
+  if (!words) throw new Error("Type what to remind you of before /remind, such as call mom tomorrow at 10.")
+  const added = openspot.blocks(run(["reminders", "add", words], "Reminders could not add the reminder."))[0]
+  await env.toast(`Added ${added?.title || words}.`)
+}
+
 /** The waiting reminder of a link, read again from the list, or nil when it is done, gone or in another list. */
 function waiting(link, settings) {
   return (waitingIn(settings) || []).find((reminder) => reminder.link === link) ?? null
@@ -344,13 +367,20 @@ function waiting(link, settings) {
 /** Shows what waits, or the tiles on a link, a text or a reminder; another spot's pick shows only the tiles. A press
  * of a tile keeps or moves, and a press of what waits brings it back now. Remind Me… opens the tiles on a chip, Remind
  * Me in an Hour keeps it or moves a reminder at once, Change Date… opens the tiles on a reminder, and Mark as Done ticks
- * it. back opens a link when its timer ends, and a change of the reminders sets the timers again. */
+ * it. back opens a link when its timer ends, and a change of the reminders sets the timers again. `/remind` with words
+ * previews the reminder they make, and Return adds it. */
 export default {
   async show(input, env) {
     return sheet(input, env)
   },
   async "sheet.text"(input, env) {
     return sheet(input, env, input.value || "")
+  },
+  async search({ text }) {
+    return remindRow(text)
+  },
+  async command({ text }, env) {
+    await addReminder(remindWords(text), env)
   },
   async pick({ title }, env) {
     return pickSheet(new Date(), choices(env.settings), title)
@@ -362,6 +392,7 @@ export default {
     const item = input.item
     if (!item || item === "none" || item === "date" || item.startsWith("date/")) return
     if (item === "allow") return run(["reminders", "in", listOf(env.settings)], "Reminders could not read your reminders.")
+    if (item === "add-reminder") return addReminder(input["item.words"], env)
     const now = new Date()
     if (input.for) return { until: untilOf(item, now, choices(env.settings)) }
     if (item.startsWith(reminderLink)) return bringBack({ link: item, url: input["item.back"], title: input["item.title"] || "it" }, env)

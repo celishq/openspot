@@ -10,6 +10,8 @@ places = ["panel", "window"]
 "sheet.open" = true
 "sheet.text" = true
 "reminders.change" = { days = 30 }
+command = ["remind"]
+search = '(^|\s)/remind(\s|$)'
 
 [actions.remind]
 title = "Remind Me…"

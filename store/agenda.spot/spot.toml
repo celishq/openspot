@@ -4,15 +4,12 @@ icon = "calendar"
 detail = "Today and the next two days, with your reminders"
 uses = ["calendar", "reminders"]
 places = ["panel", "menubar", "window"]
-pages = ["move/*"]
 
 [on]
 "panel.open" = true
 "sheet.text" = true
 "calendar.change" = { days = 3 }
 "reminders.change" = { days = 3 }
-command = ["remind"]
-search = '(^|\s)/remind(\s|$)'
 
 [settings]
 calendars = { type = "text", icon = "calendar" }
