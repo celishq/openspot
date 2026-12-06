@@ -6,7 +6,7 @@
     <a href="https://github.com/celishq/openspot/releases/latest">Download</a> ·
     <a href="SPOTS.md">Documentation</a> ·
     <a href="CONTRIBUTING.md">Contributing</a> ·
-    <a href="#roadmap-and-status">Roadmap</a>
+    <a href="#roadmap">Roadmap</a>
   </p>
 </div>
 
@@ -17,37 +17,34 @@
 
 ## About
 
-If you use coding agents, you've probably started making small tools for yourself, like something that watches your
-pull requests or a controller for the lamps in your room. On macOS, each of those quietly turns into an app, and that's
-where it gets annoying, with permission prompts for every new one, a paid Apple developer account just to send it to a
-friend, and another Xcode build whenever you want to change a line.
+Coding agents make it easy to write small tools for yourself, such as a watcher for your pull requests or a switch for
+the lamps in your room. On a Mac, each tool usually becomes an app. Each app asks for its own permissions, needs a paid
+developer account to share, and needs an Xcode build for every change.
 
-Openspot is the launcher we built so these tools don't have to be apps. Each tool (we call them spots) is just an
-executable that prints a few lines of plain text, and Openspot turns that into native UI on a panel you open with a
-hotkey, with cards, lists, buttons and search results that look like they belong on a Mac. When a script needs more, it
-can bring its own SwiftUI view, and when it needs the system, the `openspot` command gives it the screen, the
-clipboard, calendars, windows and more as we add them.
+Openspot lets these tools stay scripts. Each tool is a spot: a program that prints a few lines of text. Openspot turns
+those lines into native cards, lists and buttons on a panel that opens with a key. When a spot needs more, it can draw
+its own SwiftUI view, or reach the screen, the clipboard and the calendar through the `openspot` command.
 
-If this sounds a bit like [SwiftBar](https://github.com/swiftbar/SwiftBar) or [Hammerspoon](https://github.com/Hammerspoon/hammerspoon), it is, and we've used both a lot. SwiftBar showed us how far you can
-get with stdout, but it lives in the menu bar, and Hammerspoon gives you the macOS APIs, but in Lua and mostly in one
-big config. Openspot sits somewhere in between.
+If you know [SwiftBar](https://github.com/swiftbar/SwiftBar) or [Hammerspoon](https://github.com/Hammerspoon/hammerspoon),
+Openspot sits between them: plain text like SwiftBar, the Mac's APIs like Hammerspoon, and a panel instead of the menu bar
+or a Lua config.
 
 ## Features
 
-- Write a spot in whatever you like (shell, Python, Swift, Go) and check its output right in the terminal
-- Liquid Glass, keyboard navigation and search come with every spot, with no UI code
-- Agents are good at writing spots, since a spot is just a CLI with text in and text out
-- Permissions live with Openspot, so a new tool doesn't mean a new round of prompts
-- Hot reload, so a change shows up a few seconds after you save
-- A spot is one signed file you can drop in a chat, with no Apple developer account or notarization involved
-- The Store shows the spots you have and installs new ones from a folder or a public GitHub repository
-- The Timeline keeps what you copied and what your spots keep, so you can search back through your day
+- Write a spot in any language, and check its output in the terminal.
+- Get Liquid Glass, keyboard navigation and search with no UI code.
+- Let your coding agent write spots, since a spot is text in and text out.
+- Grant permissions once, to Openspot, not to each tool.
+- See a change a few seconds after you save it.
+- Share a spot as one signed file, with no developer account or notarization.
+- Install spots from the Store, a folder or a public GitHub repository.
+- Search back through your day in the Timeline: what you copied and what your spots kept.
 
 ## Download
 
 1. Download the [latest release](https://github.com/celishq/openspot/releases/latest). It needs macOS 26 or later.
 2. Open the disk image and drag Openspot to Applications.
-3. Open it and hit `⌃Space`. That's it.
+3. Open it and press `⌃Space`.
 
 Or install it with Homebrew:
 
@@ -55,52 +52,55 @@ Or install it with Homebrew:
 brew install --cask celishq/tap/openspot
 ```
 
+
 ## Your first spot
 
-A spot is just a script that prints a few lines, and Openspot draws them. Here's a small one that lists whatever is
-listening on a port and kills the process when you pick it, which comes in handy when something is sitting on
-:3000. Save it as `~/.config/openspot/spots/ports.spot/ports.sh`, with this `spot.toml` beside it, run
-`chmod +x` on the script, and search for Ports in Openspot:
+This spot lists the programs that listen on a port, such as a server you forgot on :3000. Press a row to stop that
+program. Save these two files in `~/.config/openspot/spots/ports.spot/`:
 
 ```toml
+main = "ports.sh"
 title = "Ports"
 icon = "network"
 ```
 
 ```sh
 #!/bin/sh
-. "$OPENSPOT_SH"
-[ "$1" = press ] && kill "$(value openspot.item)"
-lsof -nP -iTCP -sTCP:LISTEN | awk 'NR > 1 && !seen[$2]++ {
-  sub(/.*:/, ":", $9)
-  printf "item=%s\ntitle=%s\ndetail=%s\n\n", $2, $9, $1
-}'
+case "$1" in
+  show)
+    lsof -nP -iTCP -sTCP:LISTEN | tail -n +2 | sort -u -k2,2 |
+      while read -r name pid _ _ _ _ _ _ address _; do
+        printf 'item=%s\ntitle=:%s\ndetail=%s\n\n' "$pid" "${address##*:}" "$name"
+      done
+    ;;
+  press)
+    pid=$(sed -n 's/^input.openspot.item=//p')
+    kill "$pid"
+    ;;
+esac
 ```
+
+Run `chmod +x` on `ports.sh`, press `⌃Space`, and search for Ports.
 
 <p align="center"><img src="docs/images/ports.png" width="385" alt="The sheet of Ports: four rows, :3000 node, :5432 postgres, :8080 python3 and :6379 redis-server"></p>
 
-That's most of the model. [How Openspot works](SPOTS.md) maps the rest (lists, buttons, cards, your own SwiftUI
-views) one goal at a time, with a reference of every rule, and [Use Openspot](MANUAL.md) shows the keys, the places and
-the themes that you choose.
+[Your first spot](docs/first-spot.md) explains each line. [How Openspot works](SPOTS.md) maps everything else a spot
+can do, one goal at a time. [Use Openspot](MANUAL.md) shows the keys, the Store and the themes.
 
 ## Security
 
-Each spot names what it uses in its `spot.toml`, and Openspot holds it to that. A call of the `openspot` command that
-the spot didn't declare fails. Every spot also runs in a sandbox through `sandbox-exec`, which keeps it off the network
-and out of your files unless it declares them. We know `sandbox-exec` is deprecated, but Bazel, Nix and Codex CLI still
-rely on the same Seatbelt sandbox. The sandbox stops nothing else, so a spot can still read your files and start
-programs. That's why every spot ships as source, so you or your agent can read it before you add it.
-[TRUST.md](TRUST.md) says what Openspot shows you about a spot, and what a spot can and can't reach.
+Each spot declares what it uses, and Openspot blocks every call it didn't declare. Each spot also runs in a sandbox that
+keeps it off the network and out of your files unless it asks. The sandbox can't stop everything, so every spot ships as
+source you can read before you add it. [Trust in Openspot](TRUST.md) has the details.
 
 ## Contributing
 
-Fixes and new spots are very welcome. Please skim [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request,
-it's short and it explains how to build the app and what to run before you push.
+Fixes and new spots are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to build the app and what to run
+before you open a pull request.
 
-## Roadmap and Status
+## Roadmap
 
-Openspot is in beta, and we use it every day. Its protocol is frozen at version 1, so a spot you write today keeps
-working.
+Openspot is in beta, and we use it every day.
 
 |  #  | Step                                                    | Status |
 | :-: | ------------------------------------------------------- | :----: |
@@ -114,15 +114,11 @@ working.
 |  8  | A store on Nostr                                        |   🚧   |
 |  9  | macOS before 26                                         |   ❌   |
 
-#### A stable protocol
+The [protocol](SPOTS.md#versions) is frozen at version 1, so a spot you write today keeps working. A
+minor version only adds, and only a major version may break a spot.
 
-The [protocol](SPOTS.md#versions) is frozen at version 1: a typed `spot.toml`, the words Openspot calls, and a view
-tree of nine kinds of block and their classes. A minor version only adds, and only a major version may break a spot.
-
-#### A store on Nostr
-
-Spots are already signed with Nostr keys, and a store is going to live on Nostr too, because we don't want to be the
-ones who decide what people can share. You'll be able to run your own relays.
+Spots are already signed with Nostr keys, and the store will move to Nostr too, so that no one company decides what
+people can share. You'll be able to run your own relays.
 
 ## License
 
