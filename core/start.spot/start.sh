@@ -23,7 +23,7 @@ case "$1" in
     fact done minus.circle 'Done? Take this card off the panel' 'Press ⌘K, choose Arrange, then drag it out.'
     ;;
   *)
-    echo 'Start here cannot do that.' >&2
+    echo 'Get started cannot do that.' >&2
     exit 1
     ;;
 esac
