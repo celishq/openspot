@@ -13,6 +13,7 @@ struct SettingsView: PageView {
     @State var drafts: [String: String] = [:]
     @State var step: SettingsAccountSheet.Step?
     @State var contextType = Thing.ContentType.file
+    @State var hoveredLook: String?
 
     var book: SettingsBook {
         model.settingsBook

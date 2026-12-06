@@ -7,8 +7,19 @@ extension SettingsView {
         let spots = model.visible.filter { NSImage(systemSymbolName: $0.spot.symbol, accessibilityDescription: nil) != nil }
             .prefix(SpotTokens.settingsLookSpots).map { LookSpot(symbol: $0.spot.symbol, name: $0.spot.name) }
         let shown = spots.isEmpty ? SpotTheme.settingsLookCards.map { LookSpot(symbol: $0, name: "") } : Array(spots)
+        let staged = book.looks.first { $0.id == hoveredLook } ?? book.looks.first(where: \.isUsed)
         return Group {
             title(of: .look)
+            if let staged {
+                bare {
+                    VStack(spacing: SpotTokens.settingsLookWords) {
+                        preview(staged, spots: shown, height: SpotTokens.settingsLookStage, isMarked: false)
+                        Text(staged.id)
+                            .font(SpotType.settingsGroup)
+                    }
+                    .padding(.bottom, SpotTokens.settingsHeadingGap)
+                }
+            }
             tiles(columns: SpotTokens.settingsLookColumns) {
                 ForEach(book.looks) { tile($0, spots: shown) }
                 makeTile
@@ -18,7 +29,7 @@ extension SettingsView {
 
     private func tile(_ look: ListedTheme, spots: [LookSpot]) -> some View {
         VStack(spacing: SpotTokens.settingsLookWords) {
-            preview(look, spots: spots)
+            preview(look, spots: spots, height: SpotTokens.settingsLookHeight, isMarked: look.isUsed)
             HStack(spacing: SpotTokens.settingsLookWords) {
                 if !look.isBuiltIn {
                     Image(systemName: "person.crop.circle")
@@ -33,6 +44,9 @@ extension SettingsView {
             }
         }
         .contentShape(Rectangle())
+        .onHover { isIn in
+            if isIn { hoveredLook = look.id } else if hoveredLook == look.id { hoveredLook = nil }
+        }
         .onTapGesture { if !look.isUsed { act { await $0.use(theme: look.id) } } }
         .contextMenu {
             Button("Use") { act { await $0.use(theme: look.id) } }
@@ -104,13 +118,13 @@ extension SettingsView {
         }
     }
 
-    private func preview(_ look: ListedTheme, spots: [LookSpot]) -> some View {
+    private func preview(_ look: ListedTheme, spots: [LookSpot], height: CGFloat, isMarked: Bool) -> some View {
         let shape = SpotRoundShape(radius: SpotTokens.pageTileRadius)
         let isDark = colorScheme == .dark
         let swatch = isDark ? look.colours.dark : look.colours.light
         let ring = SpotRoundShape(radius: SpotTokens.pageTileRadius + SpotTokens.settingsLookRing + SpotTokens.settingsLookRingGap)
         return Color.clear
-            .frame(height: SpotTokens.settingsLookHeight)
+            .frame(height: height)
             .frame(maxWidth: .infinity)
             .background {
                 ZStack {
@@ -123,12 +137,12 @@ extension SettingsView {
                 LookPictures.shared.picture(of: look, isDark: isDark, spots: spots)?
                     .resizable()
                     .scaledToFit()
-                    .padding(SpotTokens.settingsLookHeight * (1 - SpotTokens.settingsLookFill) / 2)
+                    .padding(height * (1 - SpotTokens.settingsLookFill) / 2)
             }
             .clipShape(shape)
             .overlay(shape.strokeBorder(Color.primary.opacity(SpotTheme.settingsStepFill), lineWidth: SpotTokens.settingsRim))
             .overlay {
-                if look.isUsed {
+                if isMarked {
                     ring.strokeBorder(Color.accentColor, lineWidth: SpotTokens.settingsLookRing)
                         .padding(-(SpotTokens.settingsLookRing + SpotTokens.settingsLookRingGap))
                 }
