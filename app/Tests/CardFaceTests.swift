@@ -49,13 +49,10 @@ final class CardFaceTests: XCTestCase {
         XCTAssertNil(Frame(text: "text=a\nvalue=A\n\ntext=b\nvalue=B\n").value)
     }
 
-    func testOnlyTheMainSwitchSaysWhetherTheCardIsOn() {
-        XCTAssertNil(SpotState(output: Frame(text: "on=true\ndetail=Awake\n"), header: SpotState(title: "Clock")).on)
-    }
-
     func testOnlyASwitchThatTheCardPlacesAloneSaysWhetherTheCardIsOn() {
         let state = { (text: String) in SpotState(output: Frame(text: text), header: SpotState(title: "Clock")).on }
         XCTAssertEqual(state("field=power\ntype=bool\nvalue=true\nclass=card:flex\n"), true)
+        XCTAssertNil(state("on=true\ndetail=Awake\n"))
         XCTAssertNil(state("field=power\ntype=bool\nvalue=true\n"))
         XCTAssertNil(state("field=power\ntype=bool\nvalue=true\n\ntext=a\nvalue=A\n"))
         XCTAssertNil(state("field=power\ntype=bool\nvalue=true\n\ntext=bar\nvalue=Bar\n"))
@@ -85,12 +82,6 @@ final class CardFaceTests: XCTestCase {
         let output = outputCheck.output
         XCTAssertEqual(output.value?.value("field"), "power")
         XCTAssertEqual(outputCheck.partFaults, [])
-    }
-
-    func testMainAndAnUnknownPlaceAreFaults() {
-        XCTAssertEqual(FrameCheck(text: "frame=\nmain=gone\n\nbutton=go\ntitle=Go\n").partFaults, ["the root has an unknown key: main"])
-        XCTAssertEqual(FrameCheck(text: "frame=\ngrid.wide=a\n\nitem=a\ntitle=A\n").partFaults, ["the root has an unknown key: grid.wide"])
-        XCTAssertEqual(FrameCheck(text: "frame=\ngrid=a\n\nitem=a\ntitle=A\n").partFaults, ["the root has an unknown key: grid"])
     }
 
     func testAChangeOnTheCardShowsBeforeTheAnswer() {

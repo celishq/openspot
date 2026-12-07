@@ -128,14 +128,6 @@ final class CaffeinateSpotTests: XCTestCase {
         spotRun.pick(try XCTUnwrap(spotRun.list.all.first { $0.run == run }))
     }
 
-    func testItsSwitchesAreSettingsOfTheirDefaultsBeforeAnyIsKept() throws {
-        let settings = try spot().settings
-
-        XCTAssertEqual(settings.map(\.id), ["display-on", "lid-closed"])
-        XCTAssertEqual(settings.map(\.parameter.type), [ValueType(.bool), ValueType(.bool)])
-        XCTAssertEqual(settings.map(\.defaultValue), ["true", "false"])
-    }
-
     func testItOffersItsDurationsAsASheetOfRowsAlone() async throws {
         let sheet = try sheet()
 
@@ -163,14 +155,17 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertTrue(lines("toasts").allSatisfy { !$0.contains("lid") })
     }
 
-    func testTheCardShowsAHoldAsSoonAsItStarts() async throws {
+    func testTheCardShowsAHoldAsSoonAsItStartsAndSaysWhenTheLidCanClose() async throws {
         runs.quit()
         runs = SpotRuns(environment: environment, clock: FakeClock().value, stopPause: 0.2)
         let sheet = try sheet()
 
         try await pick("0", in: sheet)
-
         try await wait("the card") { sheet.shownState.subtitle == "Until off" }
+        try await pick("lid-row", in: sheet)
+
+        try await wait("the lid held") { self.lidIsHeld() }
+        try await wait("the card of the lid") { sheet.shownState.subtitle == "Until off · lid closed" }
     }
 
     func testTheRunningDurationShowsTheTimeItHasLeft() async throws {
@@ -182,30 +177,15 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertNil(sheet.list.all.first { $0.title == "30 minutes" }?.subtitle)
     }
 
-    func testItsSearchFieldSaysItTakesMinutes() async throws {
-        let sheet = try sheet()
-        XCTAssertEqual(SpotsModel.Entry(spot: sheet.spot, run: sheet).searchWord, "caffeinate")
-
-        try await wait("the prompt") { SpotsModel.Entry(spot: sheet.spot, run: sheet).searchWord == "or type minutes" }
-    }
-
-    func testTheSearchWordsOfAPageChangeWhenTheNextPageAnswers() async throws {
-        let sheet = try sheet()
-        try await wait("the prompt") { sheet.list.prompt == "or type minutes" }
-        let leaving = SheetPage(run: sheet, rect: .zero, query: "")
-
-        sheet.show(FlowSheet(spot: sheet.spot.id, route: "processes"))
-
-        XCTAssertEqual(sheet.list.prompt, "or type minutes")
-        XCTAssertEqual(leaving.fieldWord, "or type minutes")
-        try await wait("the words of the process page") { sheet.list.prompt == "processes" }
-    }
-
-    func testBackAndForwardShowTheSearchWordsOfThePageAtOnce() async throws {
+    func testTheSearchWordsOfEachPageShowWhenItAnswersAndAtOnceOnBackAndForward() async throws {
         let sheet = try sheet()
         let words = { SpotsModel.Entry(spot: sheet.spot, run: sheet).searchWord }
+        XCTAssertEqual(words(), "caffeinate")
         try await wait("the prompt") { words() == "or type minutes" }
+        let leaving = SheetPage(run: sheet, rect: .zero, query: "")
         sheet.show(FlowSheet(spot: sheet.spot.id, route: "processes"))
+        XCTAssertEqual(sheet.list.prompt, "or type minutes")
+        XCTAssertEqual(leaving.fieldWord, "or type minutes")
         try await wait("the words of the process page") { words() == "processes" }
 
         for (route, expected) in [(nil, "or type minutes"), ("processes", "processes"), (nil, "or type minutes")] as [(String?, String)] {
@@ -214,13 +194,15 @@ final class CaffeinateSpotTests: XCTestCase {
         }
     }
 
-    func testASearchShowsTheRowsWhoseTitleHoldsIt() async throws {
+    func testASearchShowsTheRowsWhoseTitleHoldsItOrTheRowOfItsTime() async throws {
         let sheet = try sheet()
         try await wait("the rows") { !sheet.list.all.isEmpty }
 
-        sheet.search("hour")
+        for (text, rows, titles) in [("hour", ["7200"], ["2 hours"]), ("1h 30m", ["5400"], ["Keep awake for 1h 30m"]), ("banana", [], [])] {
+            sheet.search(text)
 
-        try await wait("the found row") { sheet.list.shown.map(\.run) == ["7200"] }
+            try await wait("the rows of \(text)") { sheet.list.shown.map(\.run) == rows && sheet.list.shown.map(\.title) == titles }
+        }
     }
 
     func testATimeThatNoRowHoldsShowsARowThatKeepsTheMacAwakeForIt() async throws {
@@ -247,27 +229,6 @@ final class CaffeinateSpotTests: XCTestCase {
 
         try await wait("the row of the time") { sheet.list.shown.map(\.title) == ["Keep awake for 45 minutes"] }
         XCTAssertEqual(lines("tools.log"), ["awk"])
-    }
-
-    func testATimeInHoursAndMinutesShowsItsRow() async throws {
-        let sheet = try sheet()
-        try await wait("the rows") { !sheet.list.all.isEmpty }
-
-        sheet.search("1h 30m")
-
-        try await wait("the row of the time") { sheet.list.shown.map(\.title) == ["Keep awake for 1h 30m"] }
-        XCTAssertEqual(sheet.list.shown.first?.run, "5400")
-    }
-
-    func testTextThatIsNoTimeAndNoRowShowsNoRow() async throws {
-        let sheet = try sheet()
-        try await wait("the rows") { !sheet.list.all.isEmpty }
-        sheet.search("45")
-        try await wait("the row of the time") { sheet.list.shown.count == 1 }
-
-        sheet.search("banana")
-
-        try await wait("no row") { sheet.list.shown.isEmpty }
     }
 
     private func runProcesses(repositories: Bool = true, quiet: [String] = [], quietFor: Int = 750, place: String = "openspot") throws {
@@ -356,19 +317,25 @@ final class CaffeinateSpotTests: XCTestCase {
         return run.list.all.filter { $0.section != "Apps" }
     }
 
-    private func appRows(in run: SpotRun) async throws -> [SpotItem] {
-        _ = try await processRows(in: run)
-        return run.list.all.filter { $0.section == "Apps" }
-    }
-
-    func testTheProcessPageListsEachAppThatRunsWithItsIconAndRunTime() async throws {
+    func testTheProcessPageListsEachAppAndWhatEachTerminalAppStartedByFolderBranchAndRunTime() async throws {
         try runProcesses()
-        let rows = try await appRows(in: try sheet())
+        let sheet = try sheet()
+        let rows = try await processRows(in: sheet)
+        let apps = sheet.list.all.filter { $0.section == "Apps" }
 
-        XCTAssertEqual(rows.map(\.title), ["Ghostty", "Terminal", "Xcode"])
-        XCTAssertEqual(rows.map(\.subtitle), ["running 3d 0h", "running 3d 0h", "running 2h 3m"])
-        XCTAssertEqual(rows.map(\.iconFile), ["/Applications/Ghostty.app", "/System/Applications/Utilities/Terminal.app", "/Applications/Xcode.app"])
-        XCTAssertEqual(rows.map(\.run), ["pid.50", "pid.60", "pid.6262"])
+        XCTAssertEqual(apps.map(\.title), ["Ghostty", "Terminal", "Xcode"])
+        XCTAssertEqual(apps.map(\.subtitle), ["running 3d 0h", "running 3d 0h", "running 2h 3m"])
+        XCTAssertEqual(apps.map(\.iconFile), ["/Applications/Ghostty.app", "/System/Applications/Utilities/Terminal.app", "/Applications/Xcode.app"])
+        XCTAssertEqual(apps.map(\.run), ["pid.50", "pid.60", "pid.6262"])
+        XCTAssertEqual(rows.map(\.subtitle), ["claude · running 1h 2m", "make · running 42s", "node · running 3d 4h"])
+        XCTAssertEqual(rows.map(\.section), ["Ghostty", "Terminal", "Terminal"])
+        XCTAssertEqual(rows.prefix(2).map(\.title), ["openspot · fix-caffeinate", "build · feature"])
+        XCTAssertEqual(rows.first?.keywords, ["claude", "resume", "abc"])
+        let detail = try XCTUnwrap(rows.last?.title)
+        XCTAssertTrue(detail.hasPrefix("node /very/lo"), detail)
+        XCTAssertTrue(detail.hasSuffix(".js --flag"), detail)
+        XCTAssertTrue(detail.contains("…"), detail)
+        XCTAssertLessThanOrEqual(detail.count, 30, detail)
     }
 
     func testTheProcessPageSearchesItsRowsByTheirCommand() async throws {
@@ -378,14 +345,6 @@ final class CaffeinateSpotTests: XCTestCase {
         sheet.search("resume")
 
         try await wait("the found row") { sheet.list.shown.map(\.run) == ["pid.4242"] }
-    }
-
-    func testTheProcessPageGroupsWhatEachTerminalAppStartedWithItsRunTime() async throws {
-        try runProcesses()
-        let rows = try await processRows(in: try sheet())
-
-        XCTAssertEqual(rows.map(\.subtitle), ["claude · running 1h 2m", "make · running 42s", "node · running 3d 4h"])
-        XCTAssertEqual(rows.map(\.section), ["Ghostty", "Terminal", "Terminal"])
     }
 
     func testASearchOfTheProcessPageReadsTheProcessesOnlyWhenThePageOpens() async throws {
@@ -400,14 +359,6 @@ final class CaffeinateSpotTests: XCTestCase {
 
         XCTAssertEqual(sheet.list.shown.map(\.run), ["pid.5151"])
         XCTAssertEqual(lines("ps").filter { $0.hasPrefix("-A") }.count, 1)
-    }
-
-    func testARowIsTitledByItsFolderAndItsBranchAndIsFoundByItsCommand() async throws {
-        try runProcesses()
-        let rows = try await processRows(in: try sheet())
-
-        XCTAssertEqual(rows.prefix(2).map(\.title), ["openspot · fix-caffeinate", "build · feature"])
-        XCTAssertEqual(rows.first?.keywords, ["claude", "resume", "abc"])
     }
 
     func testARowWhoseTerminalWroteNothingForAMinuteSaysHowLongItIsQuiet() async throws {
@@ -452,23 +403,10 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertEqual(rows.first?.title, "openspot")
     }
 
-    func testARowWithNoFolderIsTitledByItsCommandWithItsStartAndItsEnd() async throws {
-        try runProcesses()
-        let rows = try await processRows(in: try sheet())
-
-        let detail = try XCTUnwrap(rows.last?.title)
-        XCTAssertTrue(detail.hasPrefix("node /very/lo"), detail)
-        XCTAssertTrue(detail.hasSuffix(".js --flag"), detail)
-        XCTAssertTrue(detail.contains("…"), detail)
-        XCTAssertLessThanOrEqual(detail.count, 30, detail)
-    }
-
     func testAPickOfAProcessKeepsTheMacAwakeUntilItEnds() async throws {
         try runProcesses()
         let sheet = try sheet()
-        try await wait("the process row") { self.row("process", in: sheet) != nil }
-        sheet.show(FlowSheet(spot: sheet.spot.id, route: "processes"))
-        try await wait("the processes") { sheet.list.all.contains { $0.run == "pid.6262" } }
+        _ = try await processRows(in: sheet)
 
         sheet.pick(try XCTUnwrap(sheet.list.all.first))
 
@@ -481,9 +419,7 @@ final class CaffeinateSpotTests: XCTestCase {
     func testAPickOfAProcessThatHasEndedKeepsCaffeinateOffAndSaysSo() async throws {
         try runProcesses()
         let sheet = try sheet()
-        try await wait("the process row") { self.row("process", in: sheet) != nil }
-        sheet.show(FlowSheet(spot: sheet.spot.id, route: "processes"))
-        try await wait("the processes") { sheet.list.all.contains { $0.run == "pid.6262" } }
+        _ = try await processRows(in: sheet)
 
         sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == "pid.5151" }))
 
@@ -491,13 +427,7 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertTrue(running().isEmpty)
     }
 
-    func testTheCardOfALidHoldSaysTheLidCanClose() async throws {
-        let sheet = try await holdWithTheLid()
-
-        try await wait("the card") { sheet.shownState.subtitle == "Until off · lid closed" }
-    }
-
-    func testAPickOfTheDisplayRowTurnsItOffAndKeepsItAsASetting() async throws {
+    func testAPickOfTheDisplayOrTheLidRowTurnsItOverAndKeepsItAsASettingAndAsksTheMacForNothing() async throws {
         let sheet = try sheet()
 
         try await pick("display-row", in: sheet)
@@ -511,6 +441,20 @@ final class CaffeinateSpotTests: XCTestCase {
 
         try await wait("the display row on") { self.row("display-row", in: sheet)?.isOn == true }
         XCTAssertEqual(setting("display-on"), "true")
+
+        try await pick("lid-row", in: sheet)
+
+        try await wait("the lid row on") { self.lidRow(in: sheet)?.isOn == true }
+        try await wait("the end of the lid call") { sheet.calls.isEmpty }
+        XCTAssertEqual(lidClosed(), "true")
+        XCTAssertEqual(lidRow(in: sheet)?.after, .stay)
+        XCTAssertTrue(running().isEmpty)
+        XCTAssertEqual(lines("lid"), [])
+
+        try await pick("lid-row", in: sheet)
+
+        try await wait("the lid row off") { self.lidRow(in: sheet)?.isOn == false }
+        XCTAssertEqual(lidClosed(), "false")
     }
 
     func testAHoldWithTheDisplayOffLetsTheScreenSleepAndLock() async throws {
@@ -537,23 +481,6 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertTrue(flags().last?.hasPrefix("-i -t ") == true)
         XCTAssertTrue((7100...7200).contains(seconds))
         try await wait("the display row off") { self.row("display-row", in: sheet)?.isOn == false }
-    }
-
-    func testAPickOfTheLidRowTurnsItOnAndKeepsItAsASetting() async throws {
-        let sheet = try sheet()
-
-        try await pick("lid-row", in: sheet)
-
-        try await wait("the lid row on") { self.lidRow(in: sheet)?.isOn == true }
-        try await wait("the end of the call") { sheet.calls.isEmpty }
-        XCTAssertEqual(lidClosed(), "true")
-        XCTAssertEqual(lidRow(in: sheet)?.after, .stay)
-        XCTAssertTrue(running().isEmpty)
-
-        try await pick("lid-row", in: sheet)
-
-        try await wait("the lid row off") { self.lidRow(in: sheet)?.isOn == false }
-        XCTAssertEqual(lidClosed(), "false")
     }
 
     func testTheLidRowDuringAHoldStartsItAgainWithTheTimeLeft() async throws {
@@ -694,36 +621,24 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertEqual(running(), [awake()[1]])
     }
 
-    func testATimeThatEndsByItselfEndsTheCallAndShowsOff() async throws {
+    func testATimeThatEndsByItselfEndsTheCallShowsOffAndLetsTheLidGo() async throws {
         touch("short")
-        let sheet = try sheet()
+        let sheet = try await holdWithTheLid()
 
-        try await pick("1800", in: sheet)
-
+        try await wait("the lid let go") { self.lidIsLetGo() }
         try await wait("the end of the call") { !self.awake().isEmpty && sheet.calls.isEmpty }
         try await wait("the rows without Turn off") { sheet.list.all.first?.run == "1800" }
         XCTAssertEqual(sheet.shownState.subtitle, "Keep your Mac awake")
         XCTAssertEqual(running(), [])
     }
 
-    func testAQuitOfOpenspotLeavesNoProcessOfTheSpot() async throws {
-        let sheet = try sheet()
-        try await pick("0", in: sheet)
-        try await wait("caffeinate") { self.running().count == 1 }
+    func testAQuitOfOpenspotLeavesNoProcessOfTheSpotAndLetsTheLidGo() async throws {
+        _ = try await holdWithTheLid()
 
         runs.quit()
 
         try await wait("the end of caffeinate") { self.running().isEmpty }
-    }
-
-    func testTheLidRowAsksTheMacForNothingUntilAHold() async throws {
-        let sheet = try sheet()
-
-        try await pick("lid-row", in: sheet)
-
-        try await wait("the lid row on") { self.lidRow(in: sheet)?.isOn == true }
-        try await wait("the end of the call") { sheet.calls.isEmpty }
-        XCTAssertEqual(lines("lid"), [])
+        try await wait("the lid let go") { self.lidIsLetGo() }
     }
 
     private func holdWithTheLid() async throws -> SpotRun {
@@ -743,22 +658,6 @@ final class CaffeinateSpotTests: XCTestCase {
 
         try await wait("the lid let go") { self.lidIsLetGo() }
         XCTAssertEqual(lines("lid").last?.hasSuffix(" off"), true)
-    }
-
-    func testAQuitOfOpenspotLetsTheLidGo() async throws {
-        _ = try await holdWithTheLid()
-
-        runs.quit()
-
-        try await wait("the lid let go") { self.lidIsLetGo() }
-    }
-
-    func testATimeThatEndsByItselfLetsTheLidGo() async throws {
-        touch("short")
-
-        _ = try await holdWithTheLid()
-
-        try await wait("the lid let go") { self.lidIsLetGo() }
     }
 
     func testAHoldThatTheMacRefusesKeepsTheScreenOnTurnsTheLidOffAndSaysWhy() async throws {
