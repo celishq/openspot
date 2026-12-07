@@ -20,23 +20,13 @@
 
 Openspot is a new way to work with your Mac.
 
-Much of a day at a computer is shallow work. You check a build, read a usage limit, turn on Focus, find what you copied
-an hour ago, or stop a server you forgot. Each one takes seconds, yet each one sends you to another app, tab or menu,
-and away from the work that matters.
+Much of a day at a computer is shallow work. You check a build, turn on Focus, find what you copied an hour ago, or
+stop a server you forgot. Each one sends you to another app and away from the work that matters. Openspot is the layer
+for all of it. To open it, press `⌃Space` in any app.
 
-Openspot is the layer for all of it. To open it, press `⌃Space` in any app. What you check and switch during the day
-is on one panel, and the app you were in stays where it was.
-
-Each card on the panel is a spot. A spot is a script that prints a few lines of text, and Openspot draws those lines
-as native cards, lists and buttons. When a spot needs more, it can draw its own SwiftUI view, or reach your screen,
-clipboard and calendar through the `openspot` command.
-
-We made Openspot because our coding agents could now write any tool we asked for, but on a Mac each tool became an
-app. Each app asked for its own permissions, needed a paid developer account to share, and needed an Xcode build for
-every change.
-
-With Openspot, a tool stays a script. Your agent writes it, you can read it, and when you save a change, you see it on
-the panel. To share it, you send one signed file.
+Each card on the panel is a spot, a script that prints a few lines of text. Openspot draws those lines as native cards,
+lists and buttons. So your coding agent writes the tool you ask for, and it stays a script, not an app: when you save a
+change, you see it on the panel.
 
 ## Install
 
