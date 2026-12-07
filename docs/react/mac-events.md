@@ -1,10 +1,14 @@
 # Answer when the Mac changes
 
-You'll build Power, which shows whether your Mac runs on power or on battery. Pull the cable, and it changes at once.
+A spot can run when something on the Mac changes, such as the power source.
 
-## Make the spot
+To hear an event, name it in `[on]`. Openspot then runs your spot with the event's name as the word. A run for an event
+is a reaction, and it may do less than a run that people start.
 
-`power.spot/spot.toml`:
+## Run when an event comes
+
+Use an event when what your spot shows depends on the Mac, such as Power, which shows whether your Mac runs on power or
+on battery. Its `power.spot/spot.toml` names the event:
 
 ```toml
 main = "power.sh"
@@ -16,7 +20,8 @@ icon = "bolt"
 "openspot.power.change" = true
 ```
 
-`power.spot/power.sh`:
+When the power changes, Openspot runs `power.sh openspot.power.change`. The script reads the new value on stdin and
+prints what to show, as it does for `show`:
 
 ```sh
 #!/bin/sh
@@ -33,43 +38,55 @@ fi
 ```
 ![Power's sheet, with On power and a plug icon.](../images/power.png)
 
-Open Power. It shows On power. Pull the cable while it's open, and it shows On battery.
-
-## How it works
-
-When the power changes, Openspot runs `power.sh openspot.power.change` with the new value on stdin. Your script prints
-what to show, as it does for `show`:
+Power shows On power. When you pull the cable while it's open, it shows On battery. The new value came on stdin as one
+line:
 
 ```ini
 input.openspot.value=battery
 ```
 
-`"openspot.panel.open" = true` runs `show` each time the panel opens, with `input.openspot.event=openspot.panel.open`.
-So Power is right even after a change it missed.
+An event of the Mac reaches your spot only while it shows.
+[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) lists each event and when it comes.
+[What each word gets](../reference/protocol.md#what-each-word-gets) lists its values.
 
-When people open your sheet, Openspot runs `show` again only if the last run was 5 seconds ago or more.
-`"openspot.sheet.open" = true` runs it each time the sheet opens.
+## Catch up when the panel opens
 
-A regular expression in place of `true`, such as `"openspot.power.change" = "^battery$"`, runs your spot only for the
-values that match.
+Use `openspot.panel.open` when your spot may miss a change while it doesn't show. `"openspot.panel.open" = true` runs
+`show` each time the panel opens, with `input.openspot.event=openspot.panel.open`. So Power is right even after a change
+it missed.
 
-[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) lists each event, when it comes and which spots
-hear it. [What each word gets](../reference/protocol.md#what-each-word-gets) lists its values. You hear an event of
-another spot the same way, as `<binding>.<event>`; see
-[Tell other spots what happened](../connect/other-spots.md#tell-other-spots-what-happened).
+A sheet works the same way. When people open your sheet, Openspot runs `show` again only if the last run was 5 seconds
+ago or more. To run it at each open, add the event to `[on]`:
 
-`openspot.calendar.change` and `openspot.reminders.change` come once after a burst of changes, such as a sync, and only
-once people allow Openspot to read Calendar or Reminders. They say only that something changed. Read what you need
-with `openspot calendar events` or `openspot reminders due`, as [its guide](../../app/Help/calendar.md) shows.
+```toml
+[on]
+"openspot.sheet.open" = true
+```
+
+## Run only for some values
+
+To skip the values your spot doesn't need, give a regular expression in place of `true`. Your spot then runs only for
+the values that match:
+
+```toml
+[on]
+"openspot.power.change" = "^battery$"
+```
+
+## Hear Calendar and Reminders
+
+`openspot.calendar.change` and `openspot.reminders.change` come once after a burst of changes, such as a sync. They come
+only once people allow Openspot to read Calendar or Reminders. Each says only that something changed, so read what you
+need with `openspot calendar events` or `openspot reminders due`, as [its guide](../../app/Help/calendar.md) shows.
 
 ## What a reaction may do
 
-A run for an event is a reaction. It may change the Mac with the commands its `[uses]` names, run an action of a spot it
-binds, and write its own data. Openspot keeps each reaction in the timeline.
+A reaction may change the Mac with the commands its `[uses]` names. It may also run an action of a spot it binds, and
+write its own data. Openspot keeps each reaction in the Timeline.
 
-A reaction may open a view, a form or a sheet only when a person's act started its chain. In a reaction to the Mac, a
-timer or a schedule, a command that would open one fails. Tell people with the
-[`notify` command](../connect/the-mac.md#tell-people) instead.
+A reaction may open a view, a form or a sheet only when an act of a person started its chain. In a reaction to the Mac,
+a timer or a schedule, a command that would open one fails. To reach people there, use the
+[`notify` command](../connect/the-mac.md#tell-people):
 
 ```text
 a press in Focus ─▶ finish ─▶ emit finished ─▶ Streak's reaction    may open a sheet
@@ -77,10 +94,9 @@ an install ─▶ openspot.spot.install ─────────▶ your reac
 openspot.power.change, every, schedule ──────▶ your reaction        notify only
 ```
 
-A file dropped on your card isn't an event. It goes to an action whose input has the type `[file]`, as
-[How it takes it](../connect/attachments.md#how-it-takes-it) shows.
+## See also
 
-## Next
-
-- [Run every minute or on a schedule](on-a-schedule.md)
-- [Answer as people type](typing.md)
+- [Run every minute or on a schedule](on-a-schedule.md) runs your spot at a time, not at a change.
+- [Tell other spots what happened](../connect/other-spots.md#tell-other-spots-what-happened) hears the events of
+  another spot.
+- [How it takes it](../connect/attachments.md#how-it-takes-it) takes a file dropped on your card, which isn't an event.

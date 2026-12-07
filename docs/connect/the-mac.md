@@ -1,10 +1,14 @@
 # Use the Mac: clipboard, screen, timers
 
-You'll build Dates, a list of today's date in three forms. Press one, and it's on your clipboard.
+Your spot asks the Mac for things with the `openspot` command.
 
-## Make the spot
+The command is on the `PATH` of every run. It works the same in Terminal, so you can try each call by hand. Each family
+of its commands needs a use, which your spot names in `[uses]`.
 
-`dates.spot/spot.toml`:
+## Change the Mac from an action
+
+Use a command that changes the Mac, such as `clipboard copy`, when people press something. Dates lists today's date in
+three forms and copies the one people press. Its `dates.spot/spot.toml` names the use and why it needs it:
 
 ```toml
 main = "dates.sh"
@@ -15,7 +19,7 @@ icon = "calendar"
 clipboard = "Copies the date you pick."
 ```
 
-`dates.spot/dates.sh`:
+People see that reason before your spot runs. `dates.sh` lists the dates in `show`, and copies one in `press`:
 
 ```sh
 #!/bin/sh
@@ -35,40 +39,48 @@ esac
 
 ![Dates: three items, 2026-11-23, 23 Nov 2026 and 23/11/2026](../images/dates-list.png)
 
-Open Dates. It lists 2026-11-23, 23 Nov 2026 and 23/11/2026. Press one to copy it, and a notification says
-Copied 2026-11-23.
+When you press 2026-11-23, it's on your clipboard, and a notification says Copied 2026-11-23.
 
-## How it works
-
-Your spot asks the Mac for things with the `openspot` command. It's on the `PATH` of every run and works the same in
-Terminal, so you can try each call by hand.
-
-`[uses]` names what your spot needs, each with a reason in your spot's words. People see the list before your spot runs.
-
-A command that changes the Mac, such as `clipboard copy`, works only in an act, such as `press`. It fails in a read,
-such as `show`. [Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) gives the mode of each word.
+`clipboard copy` works only in an act, such as `press`. In a read, such as `show`, it fails.
+[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) gives the mode of each word.
 
 ## Tell people
 
-`openspot notify` shows a notification, even when the panel is closed, and it works in a read too. It takes words, or
-a frame on stdin with the same lines that `show` prints. [A notification](../reference/commands.md#a-notification) has
-its flags and rules.
+Use `openspot notify` to reach people even when the panel is closed, such as from a schedule. It works in a read too.
+It takes words:
 
-## What you can ask
+```sh
+openspot notify "Copied the date"
+```
 
-Each use lets your spot run a family of commands: `clipboard`, `paste`, `windows`, `screen`, `color`, `timer`,
-`calendar`, `reminders` and `power`. [`[uses]`](../reference/spot-toml.md#uses) says what each one does, and
-`openspot help <noun>` prints the verbs of one, such as `openspot help screen`. `notify` and `folder pick` need no use.
+It also takes a frame on stdin, with the same lines that `show` prints.
+[A notification](../reference/commands.md#a-notification) has its flags and rules.
+
+## Find the command you need
+
+Each use lets your spot run one family of commands: `clipboard`, `paste`, `windows`, `screen`, `color`, `timer`,
+`calendar`, `reminders` and `power`. `notify` and `folder pick` need no use. To see the verbs of a family, run
+`openspot help` with its name:
+
+```sh
+openspot help screen
+```
+
+[`[uses]`](../reference/spot-toml.md#uses) says what each use does.
+
+## Ask for a permission of macOS
+
+Some commands also need a permission that macOS gives Openspot, such as Accessibility for `clipboard paste`. People
+allow it in Settings. [What macOS gives Openspot](../../TRUST.md#what-macos-gives-openspot) lists the permissions of
+each command.
+
+## Know what your spot can't reach
 
 Without the use `network`, your spot can't reach the network. It writes only to its [data folder](../remember/data.md),
 the temp folders and the folders of [`files`](../remember/settings.md#write-only-to-some-folders).
 [The sandbox](../../TRUST.md#the-sandbox) says what else it holds.
 
-Some commands also need a permission that macOS gives Openspot, such as Accessibility for `clipboard paste`. People allow it
-in Settings. [What macOS gives Openspot](../../TRUST.md#what-macos-gives-openspot) lists the permissions of each
-command.
+## See also
 
-## Next
-
-- [Use another spot](other-spots.md)
-- [The openspot command](../reference/commands.md)
+- [Talk to other spots](other-spots.md) calls the actions of another spot.
+- [The openspot command](../reference/commands.md) lists every command.

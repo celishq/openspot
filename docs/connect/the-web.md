@@ -1,10 +1,14 @@
 # Fetch from the web
 
-You'll build Joke, which answers `joke` in the panel's search with a joke from the web.
+A spot can fetch from the web once it names `network` in `[uses]`.
 
-## Make the spot
+A spot in JavaScript fetches with `env.fetch`. A shell spot uses `curl`, and a [compiled spot](../further/swift.md) its
+language's own client, such as `URLSession`. Without `network`, each of them fails to reach the web.
 
-`joke.spot/spot.toml`:
+## Fetch in JavaScript
+
+Use `env.fetch` in a JavaScript spot. Joke answers `joke` in the panel's search with a joke from the web. Its
+`joke.spot/spot.toml` names the use, with a reason people see:
 
 ```text
 main = "joke.js"
@@ -18,7 +22,7 @@ network = "Fetches a joke from the web."
 search = true
 ```
 
-`joke.spot/joke.js`:
+`joke.js` fetches the joke when the query is `joke`:
 
 ```text
 export default {
@@ -32,25 +36,30 @@ export default {
 }
 ```
 
-Type `joke`. The item shows a joke once the web answers.
-
-## How it works
-
-`network` in `[uses]` tells people your spot reaches the web. Without it, a fetch fails with `refused`.
+When you type `joke`, the item shows a joke once the web answers.
 
 `env.fetch(url, { method, headers, body })` takes `http` and `https` addresses and the options of a browser's `fetch`.
 Its answer has `ok`, `status`, `url`, `headers.get(name)`, `text()` and `json()`.
 
-By default, an answer holds 32 MB at most and arrives within 30 seconds. Otherwise the promise rejects with an error
-whose `cause` says why: `offline`, `timeout`, `limit`, `refused` or `unavailable`. Show each as an item of your own, such
-as No exchange rates when the Mac is offline.
+## Handle a failed fetch
 
-A fetch lands after the key, so a search that fetches on each key feels slow. Keep what you fetch in
+An answer holds 32 MB at most and arrives within 30 seconds. Otherwise the promise rejects with an error whose `cause`
+says why:
+
+- `offline`: the Mac has no network.
+- `timeout`: no answer came in time.
+- `limit`: the answer was too large.
+- `refused`: the spot has no `network` in `[uses]`.
+- `unavailable`: the address can't be reached, or isn't `http` or `https`.
+
+Show each as an item of your own, such as No exchange rates when the Mac is offline.
+
+## Keep the search quick
+
+A fetch lands after the key, so a search that fetches at each key feels slow. Keep what you fetch in
 [a cache](../remember/cache.md), and fetch it in the cache's filler.
 
-A shell spot uses `curl`, and a [compiled spot](../further/swift.md) its language's own client, such as `URLSession`.
+## See also
 
-## Next
-
-- [Keep a copy that goes old](../remember/cache.md)
-- [Use the Mac](the-mac.md)
+- [Keep a copy that goes old](../remember/cache.md) keeps what you fetch.
+- [Use the Mac](the-mac.md) lists the other uses a spot can name.

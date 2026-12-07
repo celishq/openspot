@@ -1,11 +1,14 @@
 # Run every minute or on a schedule
 
-You'll build Stand-up. Its card counts down the minutes to your 9:30 stand-up. At 9:25 each weekday, a notification
-reminds you, even when the panel is closed.
+A spot can run on its own, with no press from people.
 
-## Make the spot
+It runs in one of three ways. `every` keeps what its card shows up to date. `schedule` runs it at set times, whether it
+shows or not. A timer runs one of its actions once, at a time your spot picks.
 
-`standup.spot/spot.toml`:
+## Keep the card up to date
+
+Use `every` when what your spot shows goes stale with time, such as a countdown. Stand-up counts down the minutes to a
+9:30 stand-up, so it asks for a run each minute in `standup.spot/spot.toml`:
 
 ```toml
 main = "standup.sh"
@@ -17,7 +20,8 @@ every = 60
 schedule = ["25 9 * * 1-5"]
 ```
 
-`standup.spot/standup.sh`:
+`every = 60` runs `standup.sh every` each 60 seconds while the spot shows. The run prints what to show, as `show` does,
+so `standup.sh` answers both words the same way:
 
 ```sh
 #!/bin/sh
@@ -36,41 +40,45 @@ esac
 <!-- card: wide -->
 ![Stand-up's wide card, which shows in 85 min.](../images/standup-card.png)
 
-A new spot's card starts off the panel, so add Stand-up in Arrange, or run `openspot panel top standup`. At 8:05, the
-card shows in 85 min. At 9:25 on a weekday, a notification says Stand-up in 5 minutes.
+At 8:05, the card shows in 85 min. A new spot's card starts off the panel. To add it, use Arrange, or run:
 
-## How it works
+```sh
+openspot panel top standup
+```
 
-`every = 60` runs `standup.sh every` every 60 seconds while the spot shows. It prints what to show, as `show` does.
+## Run at set times
 
-`schedule` runs `standup.sh schedule` at each cron line, shown or not, and may change the Mac.
-[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) gives the mode of each word.
+Use `schedule` when the work must happen at a time, even with the panel closed, such as a reminder. Each entry is a cron
+line of minute, hour, day, month and weekday. So Stand-up's `"25 9 * * 1-5"` runs `standup.sh schedule` at 9:25 from
+Monday to Friday, and a notification says Stand-up in 5 minutes.
 
-A cron line is minute, hour, day, month and weekday, so `"25 9 * * 1-5"` is 9:25 from Monday to Friday. The run gets
-the line that came due, and the seconds since it was due:
+The run gets the line that came due, and the seconds since it was due:
 
 ```ini
 input.openspot.cron=25 9 * * 1-5
 input.openspot.late=0
 ```
 
-A time missed while your Mac slept runs once when it wakes.
+A time missed while your Mac slept runs once when it wakes. Unlike `every`, a scheduled run may change the Mac.
+[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) gives the mode of each word.
 
-A spot you put in your spots folder yourself, not by an install, had no review. So at its first due time, Openspot
-asks you to allow its schedule, and the run waits for your click. Openspot remembers your yes.
+A spot you put in your spots folder yourself, not by an install, had no review. So at its first due time, Openspot asks
+you to allow its schedule, and the run waits for your answer. Openspot remembers a yes.
 
 ## Run once, at a time
 
-To run once, such as an hour from now, add a timer from any run. It runs an [action](../act/actions.md) of your spot
-at that time, even after a restart, and needs `timer` in `[uses]`:
+Use a timer when the time comes from people or from data, such as an hour from now. Any run of your spot can add one.
+The timer runs an [action](../act/actions.md) of your spot at that time, even after a restart. It needs `timer` in
+`[uses]`:
 
 ```text
 openspot timer add 2026-11-24T09:25:00+01:00 remind words="Stand-up in 5 minutes"
 ```
 
-`openspot timer list` prints your spot's timers, and `openspot timer remove <id>` removes one.
+To see your spot's timers, run `openspot timer list`. To remove one, run `openspot timer remove <id>`.
 
-## Next
+## See also
 
-- [Answer when the Mac changes](mac-events.md)
-- [Use the Mac: clipboard, screen, timers](../connect/the-mac.md)
+- [Answer when the Mac changes](mac-events.md) runs your spot when the Mac changes, not at a time.
+- [Use the Mac](../connect/the-mac.md) has the other commands a run can use.
+- [`[on]`](../reference/spot-toml.md#on) lists every key of `[on]`.
