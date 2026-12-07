@@ -10,18 +10,14 @@ final class ViewBuildsTests: XCTestCase {
     }
 
     private func builds(selector: String = "exit 0", compiler: String) throws -> ViewBuilds {
-        let place = folder.appendingPathComponent("tools")
-        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
-        try "#!/bin/sh\necho x >> '\(folder.appendingPathComponent("asks").path)'\n\(selector)\n".writeScript(to: place.appendingPathComponent("xcode-select"))
-        try "#!/bin/sh\necho x >> '\(folder.appendingPathComponent("compiles").path)'\n\(compiler)\n".writeScript(to: place.appendingPathComponent("swiftc"))
-        return ViewBuilds(library: ViewLibrary(cache: folder.appendingPathComponent("cache"), tools: place))
+        ViewBuilds(library: ViewLibrary(cache: folder.appendingPathComponent("cache"), tools: try FakeViewTools(folder: folder).write(selector: selector, compiler: compiler)))
     }
 
-    private let writes = "while [ $# -gt 0 ]; do [ \"$1\" = -o ] && printf built > \"$2\"; shift; done"
+    private let writes = FakeViewTools.writes
     private let breaks = "echo 'cups.swift:5:1: error: expected a view' >&2; exit 1"
 
     private func count(_ name: String) -> Int {
-        ((try? String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)) ?? "").split(separator: "\n").count
+        FakeViewTools(folder: folder).count(name)
     }
 
     private func source(_ text: String? = nil) throws -> URL {

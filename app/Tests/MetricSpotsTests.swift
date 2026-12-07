@@ -3,24 +3,6 @@ import XCTest
 
 @MainActor
 final class MetricSpotsTests: SpotRunsCase {
-    private final class FakeMac: MacEvents, @unchecked Sendable {
-        var sample = LoadSample(busy: 0, total: 0, memory: 0)
-
-        func listen(_ heard: @escaping @MainActor (AppSignal) -> Void) {}
-
-        var clipboardCount: Int {
-            0
-        }
-
-        var idleSeconds: TimeInterval {
-            0
-        }
-
-        func measureLoad() -> LoadSample {
-            sample
-        }
-    }
-
     private let mac = FakeMac()
     private let fake = FakeClock()
 

@@ -41,14 +41,6 @@ final class SpotUpdateTests: XCTestCase {
         XCTAssertEqual(answer.code, 0, answer.errors)
     }
 
-    private func release(_ id: String, _ body: String, toml: String, in store: URL? = nil) throws {
-        let folder = (store ?? source).appendingPathComponent("\(id).spot")
-        try write(body, to: folder.appendingPathComponent("\(id).sh"))
-        try toml.naming(main: "\(id).sh").write(to: folder.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
-        let later = try XCTUnwrap(ISO8601DateFormatter().date(from: "2031-11-25T12:00:00Z"))
-        try FileManager.default.setAttributes([.modificationDate: later], ofItemAtPath: folder.appendingPathComponent("spot.toml").path)
-    }
-
     private func write(_ body: String, to file: URL) throws {
         try body.write(to: file, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
@@ -70,7 +62,7 @@ final class SpotUpdateTests: XCTestCase {
 
     func testStoreListTakesTheNewerVersionOfAnUntouchedCopy() async throws {
         try await installed("clock")
-        try release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
+        try source.release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
 
         let row = try await listed("clock")
 
@@ -86,7 +78,7 @@ final class SpotUpdateTests: XCTestCase {
         try FileManager.default.createDirectory(at: moved.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.moveItem(at: source, to: moved)
         places = places(builtIn: moved)
-        try release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n", in: moved)
+        try moved.release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
 
         let answer = try await call(["store", "update", "clock"])
 
@@ -98,7 +90,7 @@ final class SpotUpdateTests: XCTestCase {
         try await installed("clock")
         let same = try await call(["store", "update", "clock"])
         XCTAssertEqual(same.output, "Clock is up to date.\n")
-        try release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
+        try source.release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
 
         let answer = try await call(["store", "update", "clock"])
 
@@ -110,7 +102,7 @@ final class SpotUpdateTests: XCTestCase {
         try await installed("clock")
         let folder = spots.appendingPathComponent("clock.spot", isDirectory: true)
         try folder.take(added: String.past)
-        try release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
+        try source.release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
 
         let answer = try await call(["store", "update", "clock"])
 
@@ -123,7 +115,7 @@ final class SpotUpdateTests: XCTestCase {
         try await installed("clock")
         try FileManager.default.createDirectory(at: spots.appendingPathComponent("clock.spot/tests"), withIntermediateDirectories: true)
         try "mine".write(to: spots.appendingPathComponent("clock.spot/tests/mine.txt"), atomically: true, encoding: .utf8)
-        try release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
+        try source.release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
 
         let answer = try await call(["store", "update", "clock"])
 
@@ -135,7 +127,7 @@ final class SpotUpdateTests: XCTestCase {
 
     func testAnUpdateThatAsksForANewUseWaitsForAYesAndNamesOnlyTheNewPower() async throws {
         try await installed("paste")
-        try release("paste", "#!/bin/sh\npbcopy\n", toml: "title = 'Paste'\nuses = { clipboard = '', network = '' }\n")
+        try source.release("paste", "#!/bin/sh\npbcopy\n", toml: "title = 'Paste'\nuses = { clipboard = '', network = '' }\n")
 
         let row = try await listed("paste")
         XCTAssertEqual(row?.value("copy"), "update")
@@ -155,7 +147,7 @@ final class SpotUpdateTests: XCTestCase {
     func testAnEditedCopyIsAForkThatTakesNoUpdate() async throws {
         try await installed("clock")
         try write("#!/bin/sh\necho mine\n", to: spots.appendingPathComponent("clock.spot/clock.sh"))
-        try release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
+        try source.release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
 
         let row = try await listed("clock")
         let refused = try await call(["store", "update", "clock"])
@@ -171,7 +163,7 @@ final class SpotUpdateTests: XCTestCase {
         let clean = try await call(["store", "revert", "clock"])
         XCTAssertEqual(clean.output, "Clock has no edit to revert.\n")
         try write("#!/bin/sh\necho mine\n", to: spots.appendingPathComponent("clock.spot/clock.sh"))
-        try release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
+        try source.release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
         let data = root.appendingPathComponent("config/data/clock/kept")
         try FileManager.default.createDirectory(at: data.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "kept".write(to: data, atomically: true, encoding: .utf8)
@@ -190,7 +182,7 @@ final class SpotUpdateTests: XCTestCase {
         try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'My clock'")
         let kept = try await call(["store", "get", "clock", "--keep-both"])
         XCTAssertEqual(kept.code, 0, kept.errors)
-        try release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
+        try source.release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
 
         let answer = try await call(["store", "update", "clock-2"])
 

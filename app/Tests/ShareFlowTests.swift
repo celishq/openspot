@@ -180,7 +180,7 @@ final class ShareFlowTests: PanelCase {
     }
 
     func testASignInWithNoHandleTakesTheHandleOfASpotThatItsKeySignedOnThisMac() async throws {
-        let phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+        let phrase = DemoAccount.alice.phrase
         let book = model.settingsBook
         let first = await book.signIn(phrase, handle: "kolom")
         model.share(try await hello())
@@ -248,7 +248,7 @@ final class ShareFlowTests: PanelCase {
         XCTAssertNil(try store.key())
     }
 
-    private static let words = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    private static let words = DemoAccount.alice.phrase
 
     private func openOwnKey() async throws {
         try await openSetup()

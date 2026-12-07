@@ -47,7 +47,7 @@ final class SpringEndTests: XCTestCase {
         let copy = folder.appendingPathComponent("themes/openspot.theme/theme.toml")
         try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "[advanced]\ngrow = \(SpotTokens.layout.motion.grow * 2)\n".write(to: copy, atomically: true, encoding: .utf8)
-        SpotTokens.take(ThemeFolder.read(builtIn: builtInURL, copy: copy).layout)
+        SpotTokens.take(ThemeFolder.read(builtIn: Repo.theme, copy: copy).layout)
 
         XCTAssertEqual(SpringEnd(duration: MotionTokens.grow, bounce: 0).end() ?? 0, plain * 2, accuracy: plain / 100)
     }
@@ -86,6 +86,4 @@ final class SpringEndTests: XCTestCase {
         XCTAssertEqual(end.reach(offset: 0.25, speed: 0), 0.25, accuracy: 1e-12)
         XCTAssertFalse(end.isDone(offset: 0, speed: 5, travel: 1))
     }
-
-    private let builtInURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Themes/openspot.theme/theme.toml")
 }

@@ -6,7 +6,6 @@ final class RemindersSpotTests: XCTestCase {
     private let defaults = "{ morning: [8, 0], evening: [19, 0], later: 3, weekend: 6 }"
 
     private func context() throws -> JSContext {
-        let file = Repo.spot("reminders").appendingPathComponent("reminders.js")
         let context = try XCTUnwrap(JSContext())
         context.evaluateScript("var written = (blocks) => blocks.map((b) => Object.entries(b).map(([k, v]) => `${k}=${v}`).join('\\n')).join('\\n\\n') + '\\n'")
         context.evaluateScript("""
@@ -24,11 +23,10 @@ final class RemindersSpotTests: XCTestCase {
             const blocks = String(stdin || "").split("\\n").filter(Boolean).map((line) => `words=${line}\\n` + (reads[line] ? `item=x\\ntime=true\\nat=${reads[line]}\\n` : ""))
             return { stdout: blocks.join("\\n"), stderr: "", code: 0 }
           },
-          blocks: (text) => text.split("\\n\\n").filter((b) => b.trim()).map((b) => Object.fromEntries(b.split("\\n").filter((l) => l.includes("=")).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]))),
+          \(SpotScript.blocks)
         }
         """)
-        context.evaluateScript(try String(contentsOf: file, encoding: .utf8).replacingOccurrences(of: "export default", with: "var handlers ="))
-        XCTAssertNil(context.exception)
+        try SpotScript.load("reminders", into: context)
         return context
     }
 

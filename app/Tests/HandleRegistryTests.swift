@@ -3,7 +3,7 @@ import XCTest
 
 final class HandleRegistryTests: XCTestCase {
     private let domain = "registry.test"
-    private let phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    private let phrase = DemoAccount.alice.phrase
     private var folder: URL!
 
     override func setUpWithError() throws {

@@ -22,7 +22,6 @@ final class WishesSpotTests: XCTestCase {
     """
 
     private func context(files: [String: String] = [:], settings: String = "{}", pages: [String: String] = [:], picked: String = "") throws -> JSContext {
-        let file = Repo.spot("wishes").appendingPathComponent("wishes.js")
         let context = try XCTUnwrap(JSContext())
         context.setObject(try String(data: JSONSerialization.data(withJSONObject: files), encoding: .utf8), forKeyedSubscript: "filesJSON" as NSString)
         context.setObject(try String(data: JSONSerialization.data(withJSONObject: pages), encoding: .utf8), forKeyedSubscript: "pagesJSON" as NSString)
@@ -45,7 +44,7 @@ final class WishesSpotTests: XCTestCase {
             if (words[0] === "clipboard") clipboard = stdin
             return { stdout: "", stderr: "", code: 0 }
           },
-          blocks: (text) => text.split("\\n\\n").filter((b) => b.trim()).map((b) => Object.fromEntries(b.split("\\n").filter((l) => l.includes("=")).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]))),
+          \(SpotScript.blocks)
         }
         var env = {
           settings: \(settings),
@@ -72,8 +71,7 @@ final class WishesSpotTests: XCTestCase {
         let library = try XCTUnwrap(Bundle(for: InlineScript.self).url(forResource: "InlineScript", withExtension: "js"))
         context.evaluateScript(try String(contentsOf: library, encoding: .utf8))
         context.evaluateScript("const { words, group, item } = openspot.env(null, {}, [], {}, {}); Object.assign(env, { words, group, item })")
-        context.evaluateScript(try String(contentsOf: file, encoding: .utf8).replacingOccurrences(of: "export default", with: "var handlers ="))
-        XCTAssertNil(context.exception)
+        try SpotScript.load("wishes", into: context)
         return context
     }
 

@@ -7,7 +7,7 @@ final class AccountCallsTests: XCTestCase {
     private var runs: SpotRuns!
     private var app: FakeRunningApp!
     private var api: CommandAPI!
-    private let phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    private let phrase = DemoAccount.alice.phrase
 
     override func setUp() async throws {
         folder = try temporaryFolder()

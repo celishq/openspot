@@ -15,19 +15,12 @@ final class ViewLibraryTests: XCTestCase {
         folder.appendingPathComponent("cache")
     }
 
-    private func tools(selector: String = "exit 0", compiler: String? = nil) throws -> ViewLibrary {
-        let place = folder.appendingPathComponent("tools")
-        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
-        let builds = folder.appendingPathComponent("builds").path
-        let compile = compiler ?? "echo x >> '\(builds)'; while [ $# -gt 0 ]; do [ \"$1\" = -o ] && printf built > \"$2\"; shift; done"
-        try "#!/bin/sh\n\(selector)\n".writeScript(to: place.appendingPathComponent("xcode-select"))
-        try "#!/bin/sh\n\(compile)\n".writeScript(to: place.appendingPathComponent("swiftc"))
-        try "#!/bin/sh\nwhile [ $# -gt 0 ]; do [ \"$1\" = -output ] && printf both > \"$2\"; shift; done\n".writeScript(to: place.appendingPathComponent("lipo"))
-        return ViewLibrary(cache: cache, tools: place)
+    private func tools(selector: String = "exit 0", compiler: String = FakeViewTools.writes) throws -> ViewLibrary {
+        ViewLibrary(cache: cache, tools: try FakeViewTools(folder: folder).write(selector: selector, compiler: compiler))
     }
 
     private var builds: Int {
-        ((try? String(contentsOf: folder.appendingPathComponent("builds"), encoding: .utf8)) ?? "").split(separator: "\n").count
+        FakeViewTools(folder: folder).count("compiles")
     }
 
     private func source(_ name: String = "cups.swift", _ text: String? = nil) throws -> URL {

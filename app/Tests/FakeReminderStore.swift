@@ -2,12 +2,6 @@ import Foundation
 @testable import OpenspotCore
 
 final class FakeReminderStore: ReminderStore, @unchecked Sendable {
-    struct Range: Equatable {
-        let start: Date
-        let end: Date
-        let hidden: [String]
-    }
-
     struct Mark: Equatable {
         let id: String
         let isDone: Bool
@@ -25,7 +19,7 @@ final class FakeReminderStore: ReminderStore, @unchecked Sendable {
     private var state: CalendarAccess
     private let answer: CalendarAccess
     private(set) var asks = 0
-    private(set) var ranges: [Range] = []
+    private(set) var ranges: [AskedRange] = []
     private(set) var marks: [Mark] = []
     private(set) var added: [Reminder] = []
     private(set) var moves: [Move] = []
@@ -53,7 +47,7 @@ final class FakeReminderStore: ReminderStore, @unchecked Sendable {
     }
 
     func reminders(dueBefore end: Date, doneSince start: Date, hiding hidden: [String]) async -> [Reminder] {
-        ranges.append(Range(start: start, end: end, hidden: hidden))
+        ranges.append(AskedRange(start: start, end: end, hidden: hidden))
         return allReminders.filter { reminder in
             guard let done = reminder.doneAt else { return reminder.due.map { $0 < end } ?? false }
             return done >= start

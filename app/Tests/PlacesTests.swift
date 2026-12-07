@@ -11,10 +11,6 @@ final class PlacesTests: PanelCase {
         "echo \"$1\" >> '\(folder.appendingPathComponent(name).path)'"
     }
 
-    private func log(_ name: String) -> [String] {
-        ((try? String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
-    }
-
     func testASpotWithNoOffersCanBeACardInTheMenuBarAFloatAndAWindow() async throws {
         try script("shelf", toml: "title = 'Shelf'\nplaces = ['card', 'menubar']", "\(TestSpot.frame)")
         _ = try model.files.config.change { $0.arrangement.set(isInMenuBar: true, of: "shelf") }

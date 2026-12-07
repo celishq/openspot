@@ -52,15 +52,6 @@ final class StoreTests: XCTestCase {
         FileManager.default.fileExists(atPath: spots.appendingPathComponent(path).path)
     }
 
-    private func release(_ id: String, _ body: String, toml: String) throws {
-        let folder = examples.appendingPathComponent("\(id).spot")
-        try body.write(to: folder.appendingPathComponent("\(id).sh"), atomically: true, encoding: .utf8)
-        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.appendingPathComponent("\(id).sh").path)
-        try toml.naming(main: "\(id).sh").write(to: folder.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
-        let later = try XCTUnwrap(ISO8601DateFormatter().date(from: "2031-11-25T12:00:00Z"))
-        try FileManager.default.setAttributes([.modificationDate: later], ofItemAtPath: folder.appendingPathComponent("spot.toml").path)
-    }
-
     private func installed(_ id: String) async throws {
         if store.page?.id != id { await store.open(id) }
         await store.installPage()
@@ -621,7 +612,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testACardOfMySpotsNamesTheAccountThatSignedItAndAnUnsignedOneNamesNone() async throws {
-        let words = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init)
+        let words = DemoAccount.alice.words
         let account = try AccountChain.derive(from: words, through: 0)
         let file = root.appendingPathComponent("Cups.spot")
         let cups = try SpotPackage(naming: [
@@ -644,7 +635,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testAnOpenedSpotFileNamesTheKeyThatSignedItAndAnUnsignedOneNamesNone() async throws {
-        let words = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init)
+        let words = DemoAccount.alice.words
         let account = try AccountChain.derive(from: words, through: 0)
         let file = root.appendingPathComponent("Cups.spot")
         let cups = try SpotPackage(naming: [
@@ -692,7 +683,7 @@ final class StoreTests: XCTestCase {
     func testAnOpenedForkNamesEveryAuthorOwnerFirstWithTheChopItsReleaseNames() async throws {
         let bob = "legal winner thank year wave sausage worth useful legal winner thank yellow".split(separator: " ").map(String.init)
         let file = root.appendingPathComponent("Cups.spot")
-        let first = try chopped("star", by: SpotPackage.testWords, over: nil, script: "#!/bin/sh\n")
+        let first = try chopped("star", by: DemoAccount.alice.words, over: nil, script: "#!/bin/sh\n")
         try first.zip(to: file)
         try chopped("leaf", by: bob, over: first.proof, script: "#!/bin/sh\necho fork\n").zip(to: file)
 
@@ -707,7 +698,7 @@ final class StoreTests: XCTestCase {
 
     func testAChopWhoseFilesDoNotMatchItsReleaseShowsTheMarkOfTheID() async throws {
         let file = root.appendingPathComponent("Cups.spot")
-        try chopped("star", by: SpotPackage.testWords, over: nil, script: "#!/bin/sh\n", swapping: true).zip(to: file)
+        try chopped("star", by: DemoAccount.alice.words, over: nil, script: "#!/bin/sh\n", swapping: true).zip(to: file)
 
         _ = await store.show(source: file.path)
 
@@ -781,7 +772,7 @@ final class StoreTests: XCTestCase {
         await store.read()
         store.choose(.source(.builtIn(examples)))
         try await installed("clock")
-        try release("clock", "#!/bin/sh\npbcopy\n", toml: "title = 'Clock'\nuses = { clipboard = '', network = '' }\n")
+        try examples.release("clock", "#!/bin/sh\npbcopy\n", toml: "title = 'Clock'\nuses = { clipboard = '', network = '' }\n")
         await store.read()
         store.choose(.mine)
 
@@ -804,10 +795,10 @@ final class StoreTests: XCTestCase {
         await store.read()
         store.choose(.source(.builtIn(examples)))
         try await installed("clock")
-        try release("clock", "#!/bin/sh\npbcopy\n", toml: "title = 'Clock'\nuses = { clipboard = '' }\n")
+        try examples.release("clock", "#!/bin/sh\npbcopy\n", toml: "title = 'Clock'\nuses = { clipboard = '' }\n")
         await store.read()
         await store.update("clock")
-        try release("clock", "#!/bin/sh\npbcopy\n", toml: "title = 'Clock'\nuses = { clipboard = '', network = '' }\n")
+        try examples.release("clock", "#!/bin/sh\npbcopy\n", toml: "title = 'Clock'\nuses = { clipboard = '', network = '' }\n")
 
         await store.confirm()
 

@@ -26,14 +26,6 @@ final class BoundViewTests: PanelCase {
         await model.reload()
     }
 
-    private func path(_ name: String) -> String {
-        folder.appendingPathComponent(name).path
-    }
-
-    private func log(_ name: String) -> [String] {
-        ((try? String(contentsOfFile: path(name), encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
-    }
-
     private func runPick() async throws {
         try XCTUnwrap(model.runsByID["asker"]).pressCard()
         try await wait("the pushed view of the action") { self.model.transition.phase == .open && self.titles == ["Morning", "Evening"] }

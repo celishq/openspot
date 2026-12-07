@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-class PanelCase: XCTestCase {
+class PanelCase: XCTestCase, FolderCase {
     var folder: URL!
     var defaults: UserDefaults!
     var suite = ""
@@ -81,6 +81,10 @@ class PanelCase: XCTestCase {
         model.quit()
         SpotTokens.take(SpotTokens.layout.with(columns: SpotTokens.columns))
         defaults.removePersistentDomain(forName: suite)
+    }
+
+    func log(_ name: String) -> [String] {
+        lines(of: name, keepsBlank: false)
     }
 
     func takeCalls(mac: Mac = Mac()) {

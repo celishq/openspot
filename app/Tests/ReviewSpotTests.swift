@@ -432,7 +432,7 @@ final class ReviewSpotTests: XCTestCase {
         return spots
     }
 
-    private let alice = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init)
+    private let alice = DemoAccount.alice.words
     private let bob = "legal winner thank year wave sausage worth useful legal winner thank yellow".split(separator: " ").map(String.init)
 
     private func signed(_ package: SpotPackage, by words: [String], over base: SpotProof? = nil) throws -> SpotPackage {

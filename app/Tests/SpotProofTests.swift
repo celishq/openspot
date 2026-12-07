@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 final class SpotProofTests: XCTestCase {
-    private let aliceWords = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    private let aliceWords = DemoAccount.alice.phrase
     private let bobWords = "legal winner thank year wave sausage worth useful legal winner thank yellow"
 
     private func key(_ words: String, _ index: Int = 0) throws -> AccountKey {

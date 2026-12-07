@@ -16,14 +16,6 @@ final class SpotEffectTests: PanelCase {
         model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
     }
 
-    private func path(_ name: String) -> String {
-        folder.appendingPathComponent(name).path
-    }
-
-    private func log(_ name: String) -> [String] {
-        ((try? String(contentsOfFile: path(name), encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
-    }
-
     private func writeFlow(show: String = "") throws {
         let buttons = ["next", "root", "back", "close", "saved", "pick", "late", "other", "upload", "wrong", "drop"].map { "button=\($0)\\ntitle=\($0)\\nscope=spot\\n\\n" }.joined()
         try script("flow", toml: "title = 'Flow'\n\n[actions.again]", """
