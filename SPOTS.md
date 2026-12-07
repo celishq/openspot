@@ -2,8 +2,8 @@
 
 **Openspot is a runtime, and a spot is a program that runs in it.**
 
-A spot is a folder with `spot.toml` and a program. Openspot runs the program with a word, like `show` or `press`, and
-the program prints what to show.
+A spot is a folder with `spot.toml` and a program. Openspot runs the program with an argument, like `show` or `press`,
+and the program prints what to show.
 
 <img src="docs/images/panel.png" alt="The Openspot panel: a search field, then a card for each spot" width="360">
 
