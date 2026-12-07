@@ -50,7 +50,7 @@ brew install --cask celishq/tap/openspot
 ## Security
 
 Each spot declares what it uses, and Openspot blocks every call it didn't declare. A sandbox keeps each spot off the
-network and out of your files unless it asks. No sandbox stops everything, so every spot ships as source you can read
+network and limits where it writes, unless it asks. No sandbox stops everything, so every spot ships as source you can read
 before you add it.
 
 ## Contributing

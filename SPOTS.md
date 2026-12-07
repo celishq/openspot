@@ -1,54 +1,54 @@
 # How Openspot works
 
-**Openspot is a runtime, and a spot is a program that runs in it.**
+A spot is a program that Openspot runs. It's a folder with `spot.toml` and a program in any language.
 
-A spot is a folder with `spot.toml` and a program. Openspot runs the program with a word, like `show` or `press`, and
-the program prints what to show.
+When people open the panel or press a card, Openspot runs the program with a word, such as `show` or `press`. The
+program prints a few lines of text, and Openspot draws them as native cards, lists and buttons.
 
 <img src="docs/images/panel.png" alt="The Openspot panel: a search field, then a card for each spot" width="360">
 
-The [glossary](GLOSSARY.md) names each part once. Start with **[Your first spot](docs/first-spot.md)**. It takes one folder, two files and five minutes. Then
-[build and check a spot](docs/build-and-check-a-spot.md) from the terminal, and pick what you want your spot to do.
+To start, build [your first spot](docs/first-spot.md). Then [build and check it](docs/build-and-check-a-spot.md) from the
+terminal, and pick what you want your spot to do below. The [glossary](GLOSSARY.md) gives each word its one meaning.
 
 ## Show
 
-- [A list you can press](docs/show/a-list.md)
-- [A value on the card](docs/show/the-card.md)
-- [Lay out a sheet](docs/show/a-layout.md)
-- [Peek at an item](docs/show/peek.md)
+- [Show a list](docs/show/a-list.md): items people search and press, such as your newest downloads.
+- [Show a value on the card](docs/show/the-card.md): a line or a block right on the panel, without a press.
+- [Lay out a sheet](docs/show/a-layout.md): blocks in rows and columns, with a list beside them.
+- [Peek at an item](docs/show/peek.md): a quick preview of the selected item.
 
 ## Act
 
-- [Run an action by name](docs/act/actions.md)
-- [Ask for details in a form](docs/act/forms.md)
+- [Run an action by name](docs/act/actions.md): a named act that people, agents and other spots can run.
+- [Ask for details in a form](docs/act/forms.md): the values an action needs before it runs.
 
 ## Remember
 
-- [Settings people choose](docs/remember/settings.md)
-- [Keep your own data](docs/remember/data.md)
-- [Keep a copy that goes old](docs/remember/cache.md)
-- [Keep a timeline](docs/remember/timeline.md)
+- [Settings people choose](docs/remember/settings.md): values and secrets people set once.
+- [Keep your own data](docs/remember/data.md): files your spot keeps between runs.
+- [Keep a copy that goes old](docs/remember/cache.md): a value you fetched, until it's too old.
+- [Keep a timeline](docs/remember/timeline.md): entries people can search later.
 
 ## React
 
-- [Run every minute or on a schedule](docs/react/on-a-schedule.md)
-- [Answer when the Mac changes](docs/react/mac-events.md)
-- [Answer as people type](docs/react/typing.md)
+- [Run every minute or on a schedule](docs/react/on-a-schedule.md): a card that stays fresh, or a run at set times.
+- [Answer when the Mac changes](docs/react/mac-events.md): power, disks, devices, Calendar and more.
+- [Answer as people type](docs/react/typing.md): results in the search, and slash commands.
 
 ## Connect
 
-- [Use the Mac: clipboard, screen, timers](docs/connect/the-mac.md)
-- [Use another spot](docs/connect/other-spots.md)
-- [Attach what people work on](docs/connect/attachments.md)
-- [Fetch from the web](docs/connect/the-web.md)
+- [Use the Mac: clipboard, screen, timers](docs/connect/the-mac.md): the Mac's features through the `openspot` command.
+- [Talk to other spots](docs/connect/other-spots.md): call their actions, and hear their events.
+- [Attach what people work on](docs/connect/attachments.md): a link, words or files handed to your spot.
+- [Fetch from the web](docs/connect/the-web.md): read a page or an API.
 
 ## Go further
 
-- [Keep your spot running](docs/further/staying.md)
-- [Write it in JavaScript](docs/further/javascript.md)
-- [Build a compiled spot](docs/further/swift.md)
-- [Draw your own view](docs/further/views.md)
-- [Share your spot](docs/further/share.md)
+- [Keep your spot running](docs/further/staying.md): one process that keeps its values in memory.
+- [Write it in JavaScript](docs/further/javascript.md): a spot that runs inside Openspot.
+- [Build a compiled spot](docs/further/swift.md): a program in Swift or Rust, built from its source.
+- [Draw your own view](docs/further/views.md): a block drawn in SwiftUI.
+- [Share your spot](docs/further/share.md): a signed file, or a store.
 
 ## Reference
 
