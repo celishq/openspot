@@ -4,6 +4,21 @@ Each thing in Openspot has one name. The docs and the app use only these words, 
 
 ## What you see
 
+Each part sits inside the one above it:
+
+```text
+Openspot
+├── panel: the search field, the cards under it and a hint
+│   ├── attachment: beside the field, and Tab hands it to a spot
+│   ├── card: one spot, which can open a sheet
+│   │   └── sheet: pushes more sheets, and lists items
+│   │       └── item: ⌘K opens its menu, and ⌘P a peek
+│   ├── Timeline: a sheet of what you copied and kept
+│   └── Arrange: the mode in which you place the cards
+├── menu bar, window, float: other places a spot can show
+└── Store, Settings: windows of their own
+```
+
 | Word        | Means                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | Openspot    | The app. It opens the panel when you press its shortcut, `⌃Space` by default.               |
@@ -26,7 +41,7 @@ Each thing in Openspot has one name. The docs and the app use only these words, 
 
 ## What a spot is made of
 
-These words are for the developer pages. Each one is also a key or a command, so it keeps this meaning exactly.
+These words are for the developer pages. [The model](SPOTS.md#the-model) shows how they fit. Each one is also a key or a command, so it keeps this meaning exactly.
 
 | Word        | Means                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
