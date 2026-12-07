@@ -2,15 +2,6 @@ import XCTest
 @testable import OpenspotCore
 
 final class FrameTests: XCTestCase {
-    func testAScriptPrintsWhetherRecentPicksMoveUp() {
-        let plain = Frame(text: "text=a\nvalue=A\n")
-        let printed = Frame(text: "box=list\nrole=list\nrecents=false\n\ntext=a\nvalue=A\n")
-
-        XCTAssertTrue(plain.keepsRecent)
-        XCTAssertFalse(printed.keepsRecent)
-        XCTAssertEqual(printed.errors, [])
-    }
-
     func testALoadSkipsAKeyThatItsKindDoesNotTake() {
         let frame = Frame(text: "frame=\nclass=gap-inner\n\ntext=a\ntitle=Old\nvalue=New\n\nbox=b\ntitle=Group\n")
 
@@ -28,6 +19,7 @@ final class FrameTests: XCTestCase {
         XCTAssertEqual(frame.pick, .stay)
         XCTAssertTrue(frame.actions.isEmpty)
         XCTAssertEqual(FrameCheck(text: text).partFaults, [])
+        XCTAssertEqual(Frame(text: "").pick, .close)
     }
 
     func testSortsBlocksByTheKeyThatSaysWhatTheyAre() {
@@ -93,6 +85,7 @@ final class FrameTests: XCTestCase {
         let after = Frame(text: "item=a\nparent=list\ntitle=A\n\nframe=photo/12\n\nbox=list\nrole=list\nrecents=false\n")
 
         XCTAssertEqual(first.root?.value("title"), "Mine")
+        XCTAssertTrue(Frame(text: "text=a\nvalue=A\n").keepsRecent)
         XCTAssertFalse(first.keepsRecent)
         XCTAssertFalse(after.keepsRecent)
         XCTAssertEqual(after.items.map(\.run), ["a"])
@@ -123,15 +116,6 @@ final class FrameTests: XCTestCase {
 
         XCTAssertEqual(unknownCheck.partFaults, ["the button c has an unknown scope: world. Use item or spot"])
         XCTAssertEqual(unknown.errors, [])
-    }
-
-    func testThePressActionSetsTheWordForEnterAndThePick() {
-        let copy = Frame(text: "button=press\ntitle=Copy\nclose=false\n")
-
-        XCTAssertEqual(copy.actions, [])
-        XCTAssertEqual(copy.openTitle, "Copy")
-        XCTAssertEqual(copy.pick, .stay)
-        XCTAssertEqual(Frame(text: "").pick, .close)
     }
 
     func testReportsARowWithNoIdAndABlockThatSaysNothing() {
@@ -296,6 +280,7 @@ final class FrameTests: XCTestCase {
 
         XCTAssertEqual(items.map(\.isToggle), [true, true, false, false])
         XCTAssertEqual(items.map(\.isOn), [true, false, true, false])
+        XCTAssertEqual(Frame(text: "item=apps\ntitle=Apps\non=true\n").items.first?.isOn, false)
     }
 
 

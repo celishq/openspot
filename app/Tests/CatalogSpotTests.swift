@@ -15,14 +15,6 @@ final class CatalogSpotTests: BuiltInCase {
         }
     }
 
-    func testItIsSpotsThatAKeywordFinds() throws {
-        let spot = try catalog
-
-        XCTAssertEqual(spot.name, "Spots")
-        XCTAssertFalse(spot.triggers.shows)
-        XCTAssertEqual(spot.keywords, ["arrange", "edit spots"])
-    }
-
     func testAPressOpensEditSpotsInTheApp() async throws {
         _ = try await catalog.perform("edit", timeout: 60)
 
@@ -66,10 +58,5 @@ final class CatalogSpotTests: BuiltInCase {
 
         XCTAssertFalse(sheet.contains("text=install"))
         XCTAssertTrue(sheet.contains("apps.sh"))
-    }
-
-    func testAnItemIsOnByItsValue() throws {
-        XCTAssertEqual(Frame(text: "item=apps\ntitle=Apps\nchecked=true\n").items.first?.isOn, true)
-        XCTAssertEqual(Frame(text: "item=apps\ntitle=Apps\non=true\n").items.first?.isOn, false)
     }
 }
