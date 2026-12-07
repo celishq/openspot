@@ -9,17 +9,17 @@ extension SpotsModel {
     }
 
     private func read(_ paths: [String]) {
-        readPaths = paths
-        dragRead?.cancel()
+        incomingDrop.readPaths = paths
+        incomingDrop.read?.cancel()
         if runs.dragged != FileKinds() { runs.dragged = FileKinds() }
-        if draggedSpot != nil { moveDrop { draggedSpot = nil } }
+        if incomingDrop.spot != nil { moveDrop { incomingDrop.spot = nil } }
         guard !paths.isEmpty else { return }
         let kinds = files.kinds
         let folder = folder.url
-        dragRead = Task { [weak self] in
+        incomingDrop.read = Task { [weak self] in
             let (kinds, drop) = await Self.read(paths, kinds, folder)
-            guard !Task.isCancelled, let self, readPaths == paths else { return }
-            if let drop { moveDrop { draggedSpot = drop } } else { runs.dragged = kinds }
+            guard !Task.isCancelled, let self, incomingDrop.readPaths == paths else { return }
+            if let drop { moveDrop { incomingDrop.spot = drop } } else { runs.dragged = kinds }
         }
     }
 
@@ -29,7 +29,7 @@ extension SpotsModel {
     }
 
     public func dropsSpot(_ paths: [String]) -> Bool {
-        SpotPackage.isFile(paths) || (paths == readPaths && draggedSpot != nil)
+        SpotPackage.isFile(paths) || (paths == incomingDrop.readPaths && incomingDrop.spot != nil)
     }
 
     public func card(at point: CGPoint) -> String? {
@@ -42,26 +42,26 @@ extension SpotsModel {
 
     public func followDrag() {
         let paths = host.draggedPaths
-        guard paths != dragPaths else { return }
-        dragPaths = paths
+        guard paths != incomingDrop.paths else { return }
+        incomingDrop.paths = paths
         read(paths)
-        moveDrop { isPointerOverDrop = host.isPointerOverDrop }
-        dragWatch?.cancel()
-        dragWatch = Task { [weak self] in
+        moveDrop { incomingDrop.isPointerOver = host.isPointerOverDrop }
+        incomingDrop.watch?.cancel()
+        incomingDrop.watch = Task { [weak self] in
             while self?.host.isMouseDown == true {
                 try? await Task.sleep(for: Self.dragWatchPause)
                 if Task.isCancelled { return }
-                if let self { moveDrop { isPointerOverDrop = host.isPointerOverDrop } }
+                if let self { moveDrop { incomingDrop.isPointerOver = host.isPointerOverDrop } }
             }
             try? await Task.sleep(for: Self.dropPause)
             guard !Task.isCancelled, let self else { return }
             endDrag()
-            if isOpenForDrag, isShown { host.dismiss() }
+            if incomingDrop.openedPanel, isShown { host.dismiss() }
         }
     }
 
     public var spotDrop: SpotDrop? {
-        isPointerOverDrop ? draggedSpot : nil
+        incomingDrop.isPointerOver ? incomingDrop.spot : nil
     }
 
     private func moveDrop(_ write: () -> Void) {
@@ -71,7 +71,7 @@ extension SpotsModel {
     }
 
     private func endDrag() {
-        dragPaths = []
+        incomingDrop.paths = []
         read([])
     }
 
@@ -99,7 +99,7 @@ extension SpotsModel {
             return
         }
         presentSheet(of: id) {
-            isSettlingDrop = true
+            incomingDrop.isSettling = true
             host.present()
         }
     }
@@ -114,7 +114,6 @@ extension SpotsModel {
     }
 
     public func prepareForDrag() {
-        isOpenForDrag = true
         if park.isParked { park.state = .shown }
         followDrag()
         guard openSheetID != nil else { return }
@@ -157,7 +156,11 @@ extension SpotsModel {
     }
 
     public var holdsFocus: Bool {
-        isReviewing || isFirstLaunch || isSettlingDrop || isAsking
+        isReviewing || isFirstLaunch || incomingDrop.isSettling || isAsking
+    }
+
+    public func holdFocusForDrop(_ holds: Bool) {
+        incomingDrop.isSettling = holds
     }
 
     public var isReviewing: Bool {
@@ -174,7 +177,7 @@ extension SpotsModel {
     public func openInStore(_ urls: [URL]) {
         asOnePress {
             guard let url = urls.first else { return }
-            dragWatch?.cancel()
+            incomingDrop.watch?.cancel()
             endDrag()
             host.openStore(file: url)
             if urls.count > 1 { toast(.failure("Openspot opens one spot at a time.")) }

@@ -140,7 +140,7 @@ struct SpotsView: View {
     }
 
     private var surfaceIsOut: Bool {
-        sheetOpen || (model.showsFieldDrop && !(model.transition.phase == .closing && isInstall))
+        sheetOpen || (model.incomingDrop.showsField && !(model.transition.phase == .closing && isInstall))
     }
 
     private var isInstall: Bool {

@@ -270,7 +270,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.dragSourceFocusDelay) { [weak self] in
             guard self?.model.holdsFocus == true else { return }
             self?.panel?.makeKeyAndOrderFront(nil)
-            self?.model.isSettlingDrop = false
+            self?.model.holdFocusForDrop(false)
         }
     }
 

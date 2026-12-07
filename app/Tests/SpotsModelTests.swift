@@ -1656,12 +1656,12 @@ final class SpotsModelTests: XCTestCase {
     private func trackPanelAndField(_ told: @escaping @Sendable () -> Void) {
         withObservationTracking {
             let id = model.transition.id
-            _ = (model.transition, model.fieldSheet, model.showsFieldDrop, model.isShown, model.isMenuOpen, model.menuContentHeight, model.menuFrame)
+            _ = (model.transition, model.fieldSheet, model.incomingDrop.showsField, model.isShown, model.isMenuOpen, model.menuContentHeight, model.menuFrame)
             _ = (model.panelHeight, model.formRect, model.formHasChoices, model.entries.first { $0.id == id })
             _ = SpotSheetCard.of(id, in: model)
             _ = model.runsByID[id ?? ""].map { ($0.sheetRect, $0.showsField) }
             _ = model.transition.replaced.map { model.runsByID[$0]?.sheetRect }
-            _ = (model.isArranging, model.fieldDrop, model.entries.first { $0.id == id }?.state.title)
+            _ = (model.isArranging, model.incomingDrop.field, model.entries.first { $0.id == id }?.state.title)
         } onChange: {
             told()
         }
@@ -2108,7 +2108,7 @@ final class SpotsModelTests: XCTestCase {
         try await openList()
         model.followHint()
         await hopsEnd()
-        model.fieldDrop = SpotDrop(paths: [folder.path], folder: folder)
+        model.incomingDrop.field = SpotDrop(paths: [folder.path], folder: folder)
         let writes = host.hintWrites.count
         let joined = host.joinedHints.count
 

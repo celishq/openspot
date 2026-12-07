@@ -80,6 +80,7 @@ public final class SpotsModel {
     @ObservationIgnored var isAttachmentOpen = false
     public private(set) var isFieldCovered = false
     public let peekPane = PeekPane()
+    public let incomingDrop = IncomingDrop()
     @ObservationIgnored var attachmentWatch: Task<Void, Never>?
     @ObservationIgnored var spotListBuilds = 0
     @ObservationIgnored var visibleUpdates = 0
@@ -165,14 +166,6 @@ public final class SpotsModel {
     public let runs: SpotRuns
     public let toasts: Toasts
     public let waitLine: WaitLine
-    @ObservationIgnored public var dragWatch: Task<Void, Never>?
-    public var dragPaths: [String] = []
-    @ObservationIgnored var dragRead: Task<Void, Never>?
-    @ObservationIgnored var readPaths: [String] = []
-    public var draggedSpot: SpotDrop?
-    public var isPointerOverDrop = false
-    public var fieldDrop: SpotDrop?
-    public var showsFieldDrop = false
     public var reviewed: ReviewSpot?
     @ObservationIgnored var shareSetup: ShareSetup?
     @ObservationIgnored public internal(set) var sharedSpot: SharedSpot?
@@ -188,8 +181,6 @@ public final class SpotsModel {
     @ObservationIgnored var heldArrivals: [(value: Thing, id: String, until: Date?)] = []
     @ObservationIgnored var attachmentEnd: Task<Void, Never>?
     public var isWarming = false
-    public var isOpenForDrag = false
-    public var isSettlingDrop = false
     public var isAsking = false
 
     public var entryKey = Shortcut.standard
@@ -630,8 +621,9 @@ public final class SpotsModel {
         return arrangement.ordered(defaultArrangement.ordered(sorted)).filter { !$0.isDraft && !trashing.contains($0.url) }
     }
 
-    public func panelWillShow() {
+    public func panelWillShow(forDrag: Bool = false) {
         asOnePress {
+            incomingDrop.openedPanel = forDrag
             isPanelHidden = false
             readLocks()
             readGrant()

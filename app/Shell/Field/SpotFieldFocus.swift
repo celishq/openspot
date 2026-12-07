@@ -15,7 +15,7 @@ struct SpotFieldFocus: View {
                     return
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + MotionTokens.fadeIn) {
-                    if model.isShown, model.showsSearch, !model.isOpenForDrag { isFocused.wrappedValue = true }
+                    if model.isShown, model.showsSearch, !model.incomingDrop.openedPanel { isFocused.wrappedValue = true }
                 }
             }
             .onChange(of: model.textSelections) {

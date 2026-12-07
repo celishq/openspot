@@ -233,8 +233,8 @@ extension SpotsModel {
     func cutSheet(to list: String?) {
         snap {
             if let list { transition.show(list, moves: false, page: flow.current) } else { transition.hide(moves: false) }
-            fieldDrop = nil
-            showsFieldDrop = false
+            incomingDrop.field = nil
+            incomingDrop.showsField = false
         }
         if list == nil { endHostedSheets() }
     }
@@ -255,8 +255,8 @@ extension SpotsModel {
             snap {
                 self.transition.finish(motion)
                 if isInstall, self.transition.phase == .open {
-                    self.fieldDrop = nil
-                    self.showsFieldDrop = false
+                    self.incomingDrop.field = nil
+                    self.incomingDrop.showsField = false
                 }
             }
             if isInstall, transition.phase == .closed { hideFieldDrop() }
@@ -267,16 +267,16 @@ extension SpotsModel {
 
     private func holdFieldDrop() {
         guard let drop = reviewDrop else { return }
-        fieldDrop = drop
-        showsFieldDrop = true
+        incomingDrop.field = drop
+        incomingDrop.showsField = true
     }
 
     func followSpotDrop(from old: SpotDrop?) {
         guard spotDrop != old else { return }
         if let drop = spotDrop {
             change(.grow(isOpen: true)) {
-                fieldDrop = drop
-                showsFieldDrop = true
+                incomingDrop.field = drop
+                incomingDrop.showsField = true
             }
         } else if !isReviewing {
             hideFieldDrop()
@@ -284,9 +284,9 @@ extension SpotsModel {
     }
 
     private func hideFieldDrop() {
-        change(.grow(isOpen: false), { showsFieldDrop = false }) { [weak self] in
-            guard let self, !showsFieldDrop else { return }
-            fieldDrop = nil
+        change(.grow(isOpen: false), { incomingDrop.showsField = false }) { [weak self] in
+            guard let self, !incomingDrop.showsField else { return }
+            incomingDrop.field = nil
         }
     }
 
