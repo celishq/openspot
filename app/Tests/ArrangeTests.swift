@@ -163,14 +163,12 @@ final class ArrangeTests: PanelCase {
         await model.reload()
         model.arrange()
         XCTAssertGreaterThan(model.visible.count, 8)
+        let ways = ["right": (1, 0), "down": (0, 1), "left": (-1, 0), "up": (0, -1)]
         for start in [0, model.visible.count - 1] {
             for name in ["right", "down", "left", "up"] {
-                model.selected = start
-                var far: Int
-                repeat {
-                    far = model.selected
-                    _ = model.handleKey(ActionKey(name: name))
-                } while model.selected != far
+                let (dx, dy) = ways[name]!
+                var far = start
+                while let next = model.panel.neighbour(of: far, in: model.placements, dx: dx, dy: dy) { far = next }
                 model.selected = start
 
                 XCTAssertTrue(model.handleKey(ActionKey(name: name, isCommand: true)))

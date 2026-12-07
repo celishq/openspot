@@ -53,9 +53,9 @@ public final class SpotsModel {
             guard query != oldValue else { return }
             noteQuery()
             if query.trimmingCharacters(in: .whitespaces).isEmpty { noteMiss() }
-            selected = 0
             askAnswers()
             showVisible()
+            selected = firstCard
         }
     }
     public internal(set) var visible: [Entry] = []
@@ -627,7 +627,7 @@ public final class SpotsModel {
             settingsBook.readRows()
             finishPick()
             resumePark()
-            selected = 0
+            selected = firstCard
             openAttachment()
             askAnswers()
             host.nextFrame { [weak self] in
