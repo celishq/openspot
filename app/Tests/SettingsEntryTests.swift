@@ -57,6 +57,7 @@ final class SettingsEntryTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
+        XCTAssertEqual(host.settingsOpens, 1)
         XCTAssertEqual(book.page, .spotOf("draw"))
     }
 
@@ -80,6 +81,7 @@ final class SettingsEntryTests: PanelCase {
 
         XCTAssertTrue(model.openSettings(at: .spotOf("draw")))
 
+        XCTAssertEqual(host.settingsOpens, 1)
         XCTAssertEqual(book.page, .spotOf("draw"))
         XCTAssertNil(model.openSheetID)
     }
@@ -122,24 +124,6 @@ final class SettingsEntryTests: PanelCase {
         model.toasts.press(try XCTUnwrap(model.toasts.queue.last).id)
 
         try await wait("Settings at General") { self.book.page == .general }
-    }
-
-    func testCommandCommaOverAnOpenSheetOpensSettings() async throws {
-        try script("draw", toml: "title = 'Draw'", "printf 'item=own\\ntitle=Own\\n'")
-        try await open(selecting: "draw")
-        model.runSelected()
-        try await wait("the sheet") { self.model.openSheetID == "draw" }
-
-        XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
-
-        XCTAssertEqual(host.settingsOpens, 1)
-    }
-
-    func testAPublishWithNoAccountOpensSettingsAtTheAccount() async throws {
-        model.openSettings(at: .account)
-
-        XCTAssertEqual(book.page, .account)
-        XCTAssertEqual(host.settingsOpens, 1)
     }
 
     func testTheFactsLoadOnlyWhileTheWindowIsOpenAndEachLandingWaitsForThem() async throws {

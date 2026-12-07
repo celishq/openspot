@@ -39,16 +39,14 @@ final class SessionWindowTests: PanelCase {
         try await wait("the sheet \(id ?? "none")") { self.model.openSheetID == id && self.model.transition.phase != .opening }
     }
 
-    func testCommandBracketOnThePanelBringsBackTheSheetThatEscLeft() async throws {
-        try await visit("other")
-
-        try await walk(earlier, to: "other")
-    }
-
-    func testAQuickLookIsNotKept() async throws {
+    func testAQuickLookIsNotKeptByLaterTimeOnThePanelNorByARunThere() async throws {
         try await visit("other", for: 0.5)
 
-        XCTAssertFalse(model.handleKey(earlier))
+        XCTAssertFalse(model.handleKey(earlier), "right after the look")
+        clock.advance(by: 3)
+        XCTAssertFalse(model.handleKey(earlier), "after time on the panel")
+        model.noteRun()
+        XCTAssertFalse(model.handleKey(earlier), "after a run on the panel")
         XCTAssertNil(model.openSheetID)
     }
 
@@ -180,22 +178,6 @@ final class SessionWindowTests: PanelCase {
         try await wait("the rows of the timeline") { self.model.runsByID[SpotsModel.timelineSpot]?.list.all.isEmpty == false }
         XCTAssertEqual(host.dismissals, 0)
         XCTAssertNotNil(model.openSheetID)
-    }
-
-    func testTimeOnThePanelAfterAQuickLookDoesNotKeepIt() async throws {
-        try await visit("other", for: 0.5)
-        clock.advance(by: 3)
-
-        XCTAssertFalse(model.handleKey(earlier))
-        XCTAssertNil(model.openSheetID)
-    }
-
-    func testARunOnThePanelAfterAQuickLookDoesNotKeepTheLook() async throws {
-        try await visit("other", for: 0.5)
-        model.noteRun()
-
-        XCTAssertFalse(model.handleKey(earlier))
-        XCTAssertNil(model.openSheetID)
     }
 
     func testTheFirstCommandBracketOnThePanelSkipsThePlaceItShows() async throws {

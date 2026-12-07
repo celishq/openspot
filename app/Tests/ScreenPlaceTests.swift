@@ -31,8 +31,53 @@ final class ScreenPlaceTests: XCTestCase {
         XCTAssertEqual(place.origin(ofDropdown: CGSize(width: 289, height: 900), under: item), CGPoint(x: 1000, y: 86))
     }
 
-    func testAToastHangsCentredUnderTheMenuBarItemAsHighAsTheSystemHUD() {
-        XCTAssertEqual(place.origin(ofToast: toast, inset: 16, under: item, window: nil, pointer: pointer), CGPoint(x: 916, y: 876))
+    func testAToastHangsUnderTheItemInTheMenuBarOfTheScreenItBelongsTo() {
+        let edge = CGRect(x: 1450, y: 938, width: 33, height: 29)
+        let cases: [(name: String, under: CGRect?, window: CGRect?, pointer: CGPoint, origin: CGPoint)] = [
+            ("centred under the menu bar item as high as the system HUD", item, nil, pointer, CGPoint(x: 916, y: 876)),
+            ("under an item near the edge it stays whole on the screen", edge, nil, pointer, CGPoint(x: 1296, y: 876)),
+            ("with no item it sits at the top centre of the main screen", nil, nil, pointer, CGPoint(x: 648, y: 876)),
+            ("under the item's place in the menu bar of the front window's screen", item, window, pointer, CGPoint(x: -580, y: 1060)),
+            ("with no window in the menu bar of the pointer's screen", item, nil, CGPoint(x: -1000, y: 10), CGPoint(x: -580, y: 1060)),
+            ("with no item at the top centre of the front window's screen", nil, window, pointer, CGPoint(x: -1380, y: 1060))
+        ]
+
+        for test in cases {
+            XCTAssertEqual(place.origin(ofToast: toast, inset: 16, under: test.under, window: test.window, pointer: test.pointer), test.origin, test.name)
+        }
+    }
+
+    func testAToastShowsOverThePanelWhileOpenspotHoldsTheFrontAndElseOverTheFrontWindow() {
+        let left = CGRect(x: -1600, y: 229, width: 640, height: 720)
+        let centred = CGRect(x: 428, y: 185, width: 640, height: 720)
+        let cases: [(name: String, panel: CGRect, isPanelShown: Bool, isAppInFront: Bool, front: CGRect?, window: CGRect?)] = [
+            ("over the panel while it shows", left, true, true, item, left),
+            ("over the front window once the panel closes", centred, false, false, window, window),
+            ("over the front window once the panel closes with Openspot in front", centred, false, true, window, window),
+            ("over the panel that closed while Openspot is in front with no window", left, false, true, nil, left),
+            ("nowhere with no window and another app in front", left, false, false, nil, nil)
+        ]
+
+        for test in cases {
+            XCTAssertEqual(ScreenPlace.toastWindow(panel: test.panel, isPanelShown: test.isPanelShown, isAppInFront: test.isAppInFront, front: { test.front }), test.window, test.name)
+        }
+    }
+
+    func testThePanelOpensCentredOnTheScreenOfTheFrontWindowElseOfThePointerElseOnTheMain() {
+        let one = ScreenPlace(screens: [main])
+        let cases: [(name: String, place: ScreenPlace, window: CGRect?, pointer: CGPoint, origin: CGPoint)] = [
+            ("it sits as a centred window sits", one, nil, CGPoint(x: 10, y: 10), CGPoint(x: 428, y: 185)),
+            ("with one screen it opens there wherever the window is", one, CGRect(x: 100, y: 100, width: 800, height: 600), CGPoint(x: 10, y: 10), CGPoint(x: 428, y: 185)),
+            ("with one screen it opens there with a window and a pointer off it", one, CGRect(x: -2000, y: 100, width: 800, height: 600), CGPoint(x: 9000, y: 9000), CGPoint(x: 428, y: 185)),
+            ("on the screen of the front window", place, CGRect(x: -2000, y: 100, width: 800, height: 600), CGPoint(x: 10, y: 10), CGPoint(x: -1600, y: 229)),
+            ("a window on two screens takes the screen that holds more of it", place, CGRect(x: -300, y: 100, width: 1000, height: 600), CGPoint(x: -1000, y: 10), CGPoint(x: 428, y: 185)),
+            ("with no window on the screen of the pointer", place, nil, CGPoint(x: -1000, y: 10), CGPoint(x: -1600, y: 229)),
+            ("a pointer off every screen takes the main screen", place, nil, CGPoint(x: 9000, y: 9000), CGPoint(x: 428, y: 185))
+        ]
+
+        for test in cases {
+            XCTAssertEqual(test.place.origin(of: size, window: test.window, pointer: test.pointer), test.origin, test.name)
+        }
     }
 
     func testAToastAnchorKeepsTheToastUnderTheItemAndShiftsAWideOneOntoTheScreen() throws {
@@ -42,50 +87,6 @@ final class ScreenPlaceTests: XCTestCase {
         XCTAssertEqual(anchor.top, 944)
         XCTAssertEqual(anchor.shift(for: 20), 0)
         XCTAssertEqual(anchor.midX + anchor.shift(for: 200) + 100, main.area.maxX)
-    }
-
-    func testAToastUnderAnItemNearTheEdgeStaysWholeOnTheScreen() {
-        XCTAssertEqual(place.origin(ofToast: toast, inset: 16, under: CGRect(x: 1450, y: 938, width: 33, height: 29), window: nil, pointer: pointer), CGPoint(x: 1296, y: 876))
-    }
-
-    func testAToastWithNoItemToHangFromSitsAtTheTopCentreOfTheMainScreen() {
-        XCTAssertEqual(place.origin(ofToast: toast, inset: 16, under: nil, window: nil, pointer: pointer), CGPoint(x: 648, y: 876))
-    }
-
-    func testAToastHangsUnderTheItemsPlaceInTheMenuBarOfTheFrontWindowsScreen() {
-        XCTAssertEqual(place.origin(ofToast: toast, inset: 16, under: item, window: window, pointer: pointer), CGPoint(x: -580, y: 1060))
-    }
-
-    func testWithNoWindowAToastHangsInTheMenuBarOfThePointersScreen() {
-        XCTAssertEqual(place.origin(ofToast: toast, inset: 16, under: item, window: nil, pointer: CGPoint(x: -1000, y: 10)), CGPoint(x: -580, y: 1060))
-    }
-
-    func testAToastWithNoItemSitsAtTheTopCentreOfTheFrontWindowsScreen() {
-        XCTAssertEqual(place.origin(ofToast: toast, inset: 16, under: nil, window: window, pointer: pointer), CGPoint(x: -1380, y: 1060))
-    }
-
-    func testAToastShowsOverThePanelWhileItShows() {
-        let panel = CGRect(x: -1600, y: 229, width: 640, height: 720)
-
-        XCTAssertEqual(ScreenPlace.toastWindow(panel: panel, isPanelShown: true, isAppInFront: true, front: { self.item }), panel)
-    }
-
-    func testAToastShowsOverTheFrontWindowOnceThePanelCloses() {
-        let panel = CGRect(x: 428, y: 185, width: 640, height: 720)
-
-        XCTAssertEqual(ScreenPlace.toastWindow(panel: panel, isPanelShown: false, isAppInFront: false, front: { self.window }), window)
-        XCTAssertEqual(ScreenPlace.toastWindow(panel: panel, isPanelShown: false, isAppInFront: true, front: { self.window }), window)
-    }
-
-    func testAToastShowsOverThePanelThatClosedWhileOpenspotIsInFrontWithNoWindow() {
-        let panel = CGRect(x: -1600, y: 229, width: 640, height: 720)
-
-        XCTAssertEqual(ScreenPlace.toastWindow(panel: panel, isPanelShown: false, isAppInFront: true, front: { nil }), panel)
-        XCTAssertNil(ScreenPlace.toastWindow(panel: panel, isPanelShown: false, isAppInFront: false, front: { nil }))
-    }
-
-    func testThePanelSitsAsACentredWindowSits() {
-        XCTAssertEqual(ScreenPlace(screens: [main]).origin(of: size, window: nil, pointer: CGPoint(x: 10, y: 10)), CGPoint(x: 428, y: 185))
     }
 
     func testAKeptTopCentreOnAScreenIsWhereThePanelOpensWhateverWindowIsInFront() {
@@ -107,34 +108,6 @@ final class ScreenPlaceTests: XCTestCase {
         let one = ScreenPlace(screens: [main])
 
         XCTAssertEqual(one.origin(of: size, keptTop: CGPoint(x: -2000, y: 100), window: nil, pointer: pointer), CGPoint(x: 428, y: 185))
-    }
-
-    func testWithOneScreenThePanelOpensThereWhereverTheWindowIs() {
-        let one = ScreenPlace(screens: [main])
-        let alone = one.origin(of: size, window: nil, pointer: CGPoint(x: 10, y: 10))
-
-        XCTAssertEqual(one.origin(of: size, window: CGRect(x: 100, y: 100, width: 800, height: 600), pointer: CGPoint(x: 10, y: 10)), alone)
-        XCTAssertEqual(one.origin(of: size, window: CGRect(x: -2000, y: 100, width: 800, height: 600), pointer: CGPoint(x: 9000, y: 9000)), alone)
-    }
-
-    func testThePanelOpensOnTheScreenOfTheFrontWindow() {
-        let window = CGRect(x: -2000, y: 100, width: 800, height: 600)
-
-        XCTAssertEqual(place.origin(of: size, window: window, pointer: CGPoint(x: 10, y: 10)), CGPoint(x: -1600, y: 229))
-    }
-
-    func testAWindowOnTwoScreensTakesTheScreenThatHoldsMoreOfIt() {
-        let window = CGRect(x: -300, y: 100, width: 1000, height: 600)
-
-        XCTAssertEqual(place.origin(of: size, window: window, pointer: CGPoint(x: -1000, y: 10)), CGPoint(x: 428, y: 185))
-    }
-
-    func testWithNoWindowThePanelOpensOnTheScreenOfThePointer() {
-        XCTAssertEqual(place.origin(of: size, window: nil, pointer: CGPoint(x: -1000, y: 10)), CGPoint(x: -1600, y: 229))
-    }
-
-    func testAPointerOffEveryScreenTakesTheMainScreen() {
-        XCTAssertEqual(place.origin(of: size, window: nil, pointer: CGPoint(x: 9000, y: 9000)), CGPoint(x: 428, y: 185))
     }
 
     func testAWindowFrameCountsFromTheBottomLeftOfTheMainScreen() {

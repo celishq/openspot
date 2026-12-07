@@ -50,7 +50,7 @@ final class ShortcutTests: XCTestCase {
         XCTAssertNil(Shortcut(code: 999, modifiers: [.control]))
     }
 
-    func testReadsAnArrowKey() throws {
+    func testReadsAnArrowKeyAndShowsItsArrow() throws {
         let shortcut = try XCTUnwrap(Shortcut(text: "ctrl+option+left"))
 
         XCTAssertEqual(shortcut.code, 123)
@@ -59,13 +59,7 @@ final class ShortcutTests: XCTestCase {
         XCTAssertEqual(Shortcut(text: "ctrl+up")?.code, 126)
         XCTAssertEqual(shortcut.label, "⌃⌥←")
         XCTAssertEqual(Shortcut(code: 126, modifiers: [.control]), Shortcut(text: "ctrl+up"))
-    }
-
-    func testAnArrowKeyShowsItsArrowAndReadsBackFromIt() {
-        XCTAssertEqual(Shortcut.keyLabel(of: 123), "←")
-        XCTAssertEqual(Shortcut.keyLabel(of: 124), "→")
-        XCTAssertEqual(Shortcut.keyLabel(of: 125), "↓")
-        XCTAssertEqual(Shortcut.keyLabel(of: 126), "↑")
+        XCTAssertEqual([123, 124, 125, 126].map { Shortcut.keyLabel(of: $0) }, ["←", "→", "↓", "↑"])
         XCTAssertEqual(KeyText(label: "⌃⌥↑"), KeyText(modifiers: [.control, .option], name: "up"))
     }
 

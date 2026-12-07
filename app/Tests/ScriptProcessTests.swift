@@ -91,31 +91,23 @@ final class ScriptProcessTests: XCTestCase {
         XCTAssertEqual(path, "/usr/local/bin:/usr/bin:/opt/homebrew/bin")
     }
 
-    func testTheDataFolderIsInTheHomeOfTheRunWithNoConfigPath() {
-        let environment = ScriptProcess.environment(base: ["HOME": folder.path], app: "")
+    func testARunNamesTheConfigOfTheAppAndADataFolderInsideItsData() {
+        let config = folder.appendingPathComponent(".config/openspot")
+        let cases: [(name: String, dataName: String?, key: String, path: URL)] = [
+            ("the config folder of the app", nil, "OPENSPOT_CONFIG", config),
+            ("the data folder with no config path", nil, "OPENSPOT_DATA", config.appendingPathComponent("data")),
+            ("a data folder of the spot's own", "links", "OPENSPOT_DATA", config.appendingPathComponent("data/links")),
+            ("a data folder that stays inside the data of the app", "../../up", "OPENSPOT_DATA", config.appendingPathComponent("data/up"))
+        ]
 
-        XCTAssertEqual(environment["OPENSPOT_DATA"], folder.appendingPathComponent(".config/openspot/data").path)
-    }
+        for test in cases {
+            let environment = ScriptProcess.environment(base: ["HOME": folder.path], app: "", dataName: test.dataName)
 
-    func testARunNamesTheConfigFolderOfTheApp() {
-        let environment = ScriptProcess.environment(base: ["HOME": folder.path], app: "")
-
-        XCTAssertEqual(environment["OPENSPOT_CONFIG"], folder.appendingPathComponent(".config/openspot").path)
-    }
-
-    func testASpotHasADataFolderOfItsOwn() {
-        let environment = ScriptProcess.environment(base: ["HOME": folder.path], app: "", dataName: "links")
-
-        XCTAssertEqual(environment["OPENSPOT_DATA"], folder.appendingPathComponent(".config/openspot/data/links").path)
+            XCTAssertEqual(environment[test.key], test.path.path, test.name)
+        }
         var isFolder: ObjCBool = false
-        XCTAssertTrue(FileManager.default.fileExists(atPath: environment["OPENSPOT_DATA"] ?? "", isDirectory: &isFolder))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: config.appendingPathComponent("data/links").path, isDirectory: &isFolder))
         XCTAssertTrue(isFolder.boolValue)
-    }
-
-    func testADataFolderStaysInsideTheDataOfTheApp() {
-        let environment = ScriptProcess.environment(base: ["HOME": folder.path], app: "", dataName: "../../up")
-
-        XCTAssertEqual(environment["OPENSPOT_DATA"], folder.appendingPathComponent(".config/openspot/data/up").path)
     }
 
     private func exists(_ name: String) -> Bool {
@@ -380,48 +372,23 @@ final class ScriptProcessTests: XCTestCase {
         XCTAssertLessThan(Date().timeIntervalSince(started), 2)
     }
 
-    func testAFailureNamesTheLastLineOfALongStderr() async throws {
-        let body = "i=0\nwhile [ $i -lt 5000 ]; do echo \"line $i of the log\" >&2; i=$((i+1)); done\nprintf 'the last\\n\\n' >&2\nprintf 'cut' >&2\nprintf ' short\\n' >&2\nexit 3\n"
-        let spot = try writeSpot("noisy.sh", "#!/bin/sh\n\(body)")
+    func testAFailureNamesItsCodeAndTheLastLineOfItsStderr() async throws {
+        let cases: [(name: String, body: String, error: SpotError)] = [
+            ("a long stderr", "i=0\nwhile [ $i -lt 5000 ]; do echo \"line $i of the log\" >&2; i=$((i+1)); done\nprintf 'the last\\n\\n' >&2\nprintf 'cut' >&2\nprintf ' short\\n' >&2\nexit 3\n", .failed(3, "cut short")),
+            ("many blank lines", "echo boom >&2\ni=0\nwhile [ $i -lt 80000 ]; do echo >&2; i=$((i+1)); done\nexit 3\n", .failed(3, "boom")),
+            ("Windows line ends", "printf 'first\\r\\nboom\\r\\n\\r\\n' >&2\nexit 3\n", .failed(3, "boom")),
+            ("a kill by something else", "kill -KILL $$\n", .failed(9, ""))
+        ]
 
-        do {
-            _ = try await ScriptProcess.output(url: spot.url, limit: 60)
-            XCTFail("expected a failure")
-        } catch {
-            XCTAssertEqual(error as? SpotError, .failed(3, "cut short"))
-        }
-    }
+        for (index, test) in cases.enumerated() {
+            let spot = try writeSpot("fails\(index).sh", "#!/bin/sh\n\(test.body)")
 
-    func testAFailureNamesItsLastWordsAfterManyBlankLines() async throws {
-        let spot = try writeSpot("blank.sh", "#!/bin/sh\necho boom >&2\ni=0\nwhile [ $i -lt 80000 ]; do echo >&2; i=$((i+1)); done\nexit 3\n")
-
-        do {
-            _ = try await ScriptProcess.output(url: spot.url, limit: 60)
-            XCTFail("expected a failure")
-        } catch {
-            XCTAssertEqual(error as? SpotError, .failed(3, "boom"))
-        }
-    }
-
-    func testAFailureNamesTheLastLineOfAStderrWithWindowsLineEnds() async throws {
-        let spot = try writeSpot("crlf.sh", "#!/bin/sh\nprintf 'first\\r\\nboom\\r\\n\\r\\n' >&2\nexit 3\n")
-
-        do {
-            _ = try await ScriptProcess.output(url: spot.url, limit: 60)
-            XCTFail("expected a failure")
-        } catch {
-            XCTAssertEqual(error as? SpotError, .failed(3, "boom"))
-        }
-    }
-
-    func testAScriptKilledBySomethingElseIsAFailure() async throws {
-        let spot = try writeSpot("killed.sh", "#!/bin/sh\nkill -KILL $$\n")
-
-        do {
-            _ = try await ScriptProcess.output(url: spot.url, limit: 60)
-            XCTFail("expected a failure")
-        } catch {
-            XCTAssertEqual(error as? SpotError, .failed(9, ""))
+            do {
+                _ = try await ScriptProcess.output(url: spot.url, limit: 60)
+                XCTFail("expected a failure: \(test.name)")
+            } catch {
+                XCTAssertEqual(error as? SpotError, test.error, test.name)
+            }
         }
     }
 

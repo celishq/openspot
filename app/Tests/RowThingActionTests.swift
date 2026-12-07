@@ -48,7 +48,7 @@ final class RowThingActionTests: AttachmentCase {
         XCTAssertFalse(model.attachments.isOn)
     }
 
-    func testTabOnARowNoSpotTakesDoesNothingToTheSheet() async throws {
+    func testARowNoSpotTakesGetsNothingFromTabNorFromTheMenu() async throws {
         try taker(takes: "'url'")
         try await openHistory("item=a\\ntitle=Note\\ntext=words\\n")
 
@@ -56,6 +56,7 @@ final class RowThingActionTests: AttachmentCase {
 
         XCTAssertEqual(model.openSheetID, "history")
         XCTAssertFalse(model.attachments.isOn)
+        XCTAssertFalse(try menuOnTheRow().contains("keep"))
     }
     func testTabOnARowOfAPictureHandsAnImageWithTheAppItCameFrom() async throws {
         try taker(takes: "'png'")
@@ -134,12 +135,6 @@ final class RowThingActionTests: AttachmentCase {
         XCTAssertEqual(log("keep-drops"), ["input.url=https://a.com", "input.openspot.title=A page"])
     }
 
-    func testCommandKOnARowNoSpotTakesListsNoActionOfAnotherSpot() async throws {
-        try taker(takes: "'url'")
-        try await openHistory("item=a\\ntitle=Note\\ntext=words\\n")
-
-        XCTAssertFalse(try menuOnTheRow().contains("keep"))
-    }
     private func searchLinks() async throws {
         try taker(takes: "'url'")
         try script("links", toml: "title = 'Links'\nplaces = ['search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=a\\ntitle=Apple page\\nurl=https://apple.com\\n'")

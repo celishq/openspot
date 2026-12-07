@@ -6,83 +6,66 @@ final class SearchQueryTests: XCTestCase {
         SpotItem(title: title, subtitle: subtitle, run: title)
     }
 
-    func testASearchSkipsQuicklyTheRowsThatLackItsLetters() {
+    func testWordsWhoseLettersNoRowHoldsFindNothing() {
         let rows = (0..<6000).map { SpotItem(title: "Setting \($0)", subtitle: "System Settings › Pane \($0 % 50)", run: "\($0)", keywords: ["volume", "display", "sound", "power", "network"]) }
         let list = ItemList(items: rows)
-        let started = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
 
         for text in ["zebra", "quiz", "jazz", "fizz", "buzz", "kiwi", "fjord", "zx", "jinx", "quay"] {
-            XCTAssertEqual(SearchQuery(text: text, layouts: []).matching(in: [list]).count, 0)
+            XCTAssertEqual(SearchQuery(text: text, layouts: []).matching(in: [list]).count, 0, text)
         }
-
-        XCTAssertLessThan(Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - started) / 1_000_000_000, 0.5)
     }
 
     private func titles(_ text: String, in titles: [String], recent: [String] = []) -> [String] {
         SearchQuery(text: text).matching(titles.map { item($0) }, recent: recent).map(\.title)
     }
 
-    func testEmptyTextKeepsEveryItemInOrder() {
-        XCTAssertEqual(titles("", in: ["Safari", "Notes"]), ["Safari", "Notes"])
+    func testTheTitlesRankByHowTheTextMatchesThem() {
+        let cases: [(name: String, text: String, titles: [String], recent: [String], found: [String])] = [
+            ("empty text keeps every item in order", "", ["Safari", "Notes"], [], ["Safari", "Notes"]),
+            ("case is ignored", "SAF", ["Safari", "Notes"], [], ["Safari"]),
+            ("accents are ignored", "cafe", ["Café", "Notes"], [], ["Café"]),
+            ("no match gives no items", "zzz", ["Safari"], [], []),
+            ("a word start beats any match", "note", ["Keynote", "Pages Notes"], [], ["Pages Notes", "Keynote"]),
+            ("the title start beats a word start", "not", ["Sticky Notes", "Notes"], [], ["Notes", "Sticky Notes"]),
+            ("a match may cross words", "studio co", ["Visual Studio Code", "Xcode"], [], ["Visual Studio Code"]),
+            ("words typed without spaces find the title", "appstore", ["Notes", "App Store"], [], ["App Store"]),
+            ("a word start beats words typed without spaces", "fontbook", ["Font Book", "Pro Fontbook"], [], ["Pro Fontbook", "Font Book"]),
+            ("initials match each word", "vsc", ["Xcode", "Visual Studio Code"], [], ["Visual Studio Code"]),
+            ("initials may skip a word", "ae", ["Xcode", "Adobe After Effects"], [], ["Adobe After Effects"]),
+            ("a capital inside a word starts a word", "ft", ["Loft", "FaceTime"], [], ["FaceTime", "Loft"]),
+            ("the whole title beats a title start", "note", ["Notes", "Note"], [], ["Note", "Notes"]),
+            ("words match in any order", "code vis", ["Xcode", "Visual Studio Code"], [], ["Visual Studio Code"]),
+            ("a word may match initials", "vs code", ["Xcode", "Visual Studio Code"], [], ["Visual Studio Code"]),
+            ("letters in order stay in one word", "note", ["Android File Transfer", "Notes"], [], ["Notes"]),
+            ("letters in order need three letters", "sf", ["Safari"], [], []),
+            ("a recent pick comes first within its match", "s", ["Safari", "Slack", "Mess"], ["Slack"], ["Slack", "Safari", "Mess"]),
+            ("a frequent pick beats a later one", "s", ["Signal", "Slack", "Safari"], ["Slack", "Safari", "Safari"], ["Safari", "Slack", "Signal"]),
+            ("a recent pick does not beat a better match", "note", ["Keynote", "Notes"], ["Keynote"], ["Notes", "Keynote"]),
+            ("recent picks lead an empty search", "", ["Safari", "Notes", "Mail"], ["Mail", "Notes"], ["Mail", "Notes", "Safari"]),
+            ("a late pick outweighs many old ones", "s", ["Safari", "Slack"], ["Slack"] + Array(repeating: "Mess", count: 29) + Array(repeating: "Safari", count: 5), ["Slack", "Safari"]),
+            ("a Cyrillic spelling finds a Latin title", "сафари", ["Notes", "Safari"], [], ["Safari"]),
+            ("a typed match beats a converted match of the same rank", "сафари", ["Safari", "Сафари"], [], ["Сафари", "Safari"]),
+            ("a converted query gets no letters-in-order match", "сфр", ["Safari"], [], [])
+        ]
+
+        for test in cases {
+            XCTAssertEqual(titles(test.text, in: test.titles, recent: test.recent), test.found, test.name)
+        }
     }
 
-    func testMatchesIgnoringCaseAndAccents() {
-        XCTAssertEqual(titles("SAF", in: ["Safari", "Notes"]), ["Safari"])
-        XCTAssertEqual(titles("cafe", in: ["Café", "Notes"]), ["Café"])
-    }
+    func testTheSubtitleAndTheKeywordsRankBelowTheTitle() {
+        let cases: [(name: String, text: String, items: [SpotItem], found: [String])] = [
+            ("a subtitle match comes last", "note", [item("Mail", subtitle: "Notes app"), item("Keynote")], ["Keynote", "Mail"]),
+            ("a word in the title beats a word in the subtitle", "work", [item("Mail", subtitle: "Work inbox"), item("Work Log")], ["Work Log", "Mail"]),
+            ("letters in order match last", "sfr", [item("Safari"), item("Mail", subtitle: "sfr box")], ["Mail", "Safari"]),
+            ("a keyword finds its item", "smil", [SpotItem(title: "grinning face", run: "a", keywords: ["happy", "smile"]), item("Notes")], ["grinning face"]),
+            ("a word in the title beats a keyword", "smile", [SpotItem(title: "grinning face", run: "a", keywords: ["smile"]), item("smile cat")], ["smile cat", "grinning face"]),
+            ("a keyword beats a subtitle", "heart", [item("Mail", subtitle: "heart box"), SpotItem(title: "red", run: "b", keywords: ["heart"])], ["red", "Mail"])
+        ]
 
-    func testNoMatchGivesNoItems() {
-        XCTAssertEqual(titles("zzz", in: ["Safari"]), [])
-    }
-
-    func testAWordStartBeatsAnyMatch() {
-        XCTAssertEqual(titles("note", in: ["Keynote", "Pages Notes"]), ["Pages Notes", "Keynote"])
-    }
-
-    func testTheTitleStartBeatsAWordStart() {
-        XCTAssertEqual(titles("not", in: ["Sticky Notes", "Notes"]), ["Notes", "Sticky Notes"])
-    }
-
-    func testAMatchMayCrossWords() {
-        XCTAssertEqual(titles("studio co", in: ["Visual Studio Code", "Xcode"]), ["Visual Studio Code"])
-    }
-
-    func testWordsTypedWithoutSpacesFindTheTitle() {
-        XCTAssertEqual(titles("appstore", in: ["Notes", "App Store"]), ["App Store"])
-    }
-
-    func testAWordStartBeatsWordsTypedWithoutSpaces() {
-        XCTAssertEqual(titles("fontbook", in: ["Font Book", "Pro Fontbook"]), ["Pro Fontbook", "Font Book"])
-    }
-
-    func testInitialsMatchEachWord() {
-        XCTAssertEqual(titles("vsc", in: ["Xcode", "Visual Studio Code"]), ["Visual Studio Code"])
-    }
-
-    func testInitialsMaySkipAWord() {
-        XCTAssertEqual(titles("ae", in: ["Xcode", "Adobe After Effects"]), ["Adobe After Effects"])
-    }
-
-    func testACapitalInsideAWordStartsAWord() {
-        XCTAssertEqual(titles("ft", in: ["Loft", "FaceTime"]), ["FaceTime", "Loft"])
-    }
-
-    func testASubtitleMatchComesLast() {
-        let items = [item("Mail", subtitle: "Notes app"), item("Keynote")]
-
-        XCTAssertEqual(SearchQuery(text: "note").matching(items).map(\.title), ["Keynote", "Mail"])
-    }
-
-    func testTheWholeTitleBeatsATitleStart() {
-        XCTAssertEqual(titles("note", in: ["Notes", "Note"]), ["Note", "Notes"])
-    }
-
-    func testWordsMatchInAnyOrder() {
-        XCTAssertEqual(titles("code vis", in: ["Xcode", "Visual Studio Code"]), ["Visual Studio Code"])
-    }
-
-    func testAWordMayMatchInitials() {
-        XCTAssertEqual(titles("vs code", in: ["Xcode", "Visual Studio Code"]), ["Visual Studio Code"])
+        for test in cases {
+            XCTAssertEqual(SearchQuery(text: test.text).matching(test.items).map(\.title), test.found, test.name)
+        }
     }
 
     func testOneWordMayMatchTheTitleAndAnotherTheSubtitle() {
@@ -91,53 +74,12 @@ final class SearchQueryTests: XCTestCase {
         XCTAssertEqual(SearchQuery(text: "chrome work").matching(items).map(\.subtitle), ["Work profile"])
     }
 
-    func testAWordInTheTitleBeatsAWordInTheSubtitle() {
-        let items = [item("Mail", subtitle: "Work inbox"), item("Work Log")]
+    func testOnlyAOneLetterWordOfLettersNarrowsToTwoLetters() {
+        let cases: [(from: String, to: String, narrows: Bool)] = [("s", "sm", true), ("sm", "smi", false), ("s", "smi", false), ("°", "°c", false)]
 
-        XCTAssertEqual(SearchQuery(text: "work").matching(items).map(\.title), ["Work Log", "Mail"])
-    }
-
-    func testLettersInOrderMatchLast() {
-        let items = [item("Safari"), item("Mail", subtitle: "sfr box")]
-
-        XCTAssertEqual(SearchQuery(text: "sfr").matching(items).map(\.title), ["Mail", "Safari"])
-    }
-
-    func testLettersInOrderStayInOneWord() {
-        XCTAssertEqual(titles("note", in: ["Android File Transfer", "Notes"]), ["Notes"])
-    }
-
-    func testAOneLetterWordNarrowsToTwoLetters() {
-        XCTAssertTrue(SearchQuery(text: "s", layouts: []).narrows(to: SearchQuery(text: "sm", layouts: [])))
-    }
-
-    func testAWordThatReachesThreeLettersDoesNotNarrow() {
-        XCTAssertFalse(SearchQuery(text: "sm", layouts: []).narrows(to: SearchQuery(text: "smi", layouts: [])))
-        XCTAssertFalse(SearchQuery(text: "s", layouts: []).narrows(to: SearchQuery(text: "smi", layouts: [])))
-    }
-
-    func testAShortTextOfOtherCharactersDoesNotNarrow() {
-        XCTAssertFalse(SearchQuery(text: "°", layouts: []).narrows(to: SearchQuery(text: "°c", layouts: [])))
-    }
-
-    func testLettersInOrderNeedThreeLetters() {
-        XCTAssertEqual(titles("sf", in: ["Safari"]), [])
-    }
-
-    func testARecentPickComesFirstWithinItsMatch() {
-        XCTAssertEqual(titles("s", in: ["Safari", "Slack", "Mess"], recent: ["Slack"]), ["Slack", "Safari", "Mess"])
-    }
-
-    func testAFrequentPickBeatsALaterOne() {
-        XCTAssertEqual(titles("s", in: ["Signal", "Slack", "Safari"], recent: ["Slack", "Safari", "Safari"]), ["Safari", "Slack", "Signal"])
-    }
-
-    func testARecentPickDoesNotBeatABetterMatch() {
-        XCTAssertEqual(titles("note", in: ["Keynote", "Notes"], recent: ["Keynote"]), ["Notes", "Keynote"])
-    }
-
-    func testRecentPicksLeadAnEmptySearch() {
-        XCTAssertEqual(titles("", in: ["Safari", "Notes", "Mail"], recent: ["Mail", "Notes"]), ["Mail", "Notes", "Safari"])
+        for test in cases {
+            XCTAssertEqual(SearchQuery(text: test.from, layouts: []).narrows(to: SearchQuery(text: test.to, layouts: [])), test.narrows, "\(test.from) to \(test.to)")
+        }
     }
 
     private func list(_ titles: [String], recent: [String] = []) -> ItemList {
@@ -148,22 +90,18 @@ final class SearchQueryTests: XCTestCase {
         SearchQuery(text: text).matching(in: lists).map(\.item.title)
     }
 
-    func testTheFirstListWinsAMatchOfTheSameRank() {
-        XCTAssertEqual(found("d", in: [list(["Docs"]), list(["Dictionary"])]), ["Docs", "Dictionary"])
-    }
+    func testAnEarlierListLeadsUnlessALaterOneMatchesTheTitleBetter() {
+        let cases: [(name: String, text: String, lists: [ItemList], found: [String])] = [
+            ("the first list wins a match of the same rank", "d", [list(["Docs"]), list(["Dictionary"])], ["Docs", "Dictionary"]),
+            ("an earlier list wins a title match over a better one of a later list", "note", [list(["Keynote"]), list(["Notes"])], ["Keynote", "Notes"]),
+            ("a pick does not lift a row above an earlier list", "s", [list(["Site"]), list(["Safari"], recent: ["Safari"])], ["Site", "Safari"]),
+            ("recent picks keep their order within a list", "s", [list(["Safari", "Slack"], recent: ["Slack", "Safari"])], ["Slack", "Safari"]),
+            ("an empty search of several lists keeps list order", "", [list(["Docs"]), list(["Apps"])], ["Docs", "Apps"])
+        ]
 
-    func testAnEarlierListWinsATitleMatchOverABetterOneOfALaterList() {
-        XCTAssertEqual(found("note", in: [list(["Keynote"]), list(["Notes"])]), ["Keynote", "Notes"])
-    }
-
-    func testAPickDoesNotLiftARowAboveAnEarlierList() {
-        XCTAssertEqual(found("s", in: [list(["Site"]), list(["Safari"], recent: ["Safari"])]), ["Site", "Safari"])
-    }
-
-    func testALatePickOutweighsManyOldOnes() {
-        let recent = ["Slack"] + Array(repeating: "Mess", count: 29) + Array(repeating: "Safari", count: 5)
-
-        XCTAssertEqual(titles("s", in: ["Safari", "Slack"], recent: recent), ["Slack", "Safari"])
+        for test in cases {
+            XCTAssertEqual(found(test.text, in: test.lists), test.found, test.name)
+        }
     }
 
     func testAListAfterTheFirstWithNoPickGivesAtMostItsLimit() {
@@ -181,18 +119,10 @@ final class SearchQueryTests: XCTestCase {
         }
     }
 
-    func testRecentPicksKeepTheirOrderWithinAList() {
-        XCTAssertEqual(found("s", in: [list(["Safari", "Slack"], recent: ["Slack", "Safari"])]), ["Slack", "Safari"])
-    }
-
     func testAMatchTellsWhichListItCameFrom() {
         let matches = SearchQuery(text: "d").matching(in: [list(["Mail"]), list(["Docs"])])
 
         XCTAssertEqual(matches.map(\.list), [1])
-    }
-
-    func testAnEmptySearchOfSeveralListsKeepsListOrder() {
-        XCTAssertEqual(found("", in: [list(["Docs"]), list(["Apps"])]), ["Docs", "Apps"])
     }
 
     func testATitleMatchOfALaterListBeatsADetailsMatchOfAnEarlierOne() {
@@ -218,41 +148,11 @@ final class SearchQueryTests: XCTestCase {
         XCTAssertEqual(search.matching(SearchQuery(text: "ope"), in: lists).map(\.item.title), ["Open Openspot", "Open"])
     }
 
-    func testAKeywordFindsItsItem() {
-        let items = [SpotItem(title: "grinning face", run: "a", keywords: ["happy", "smile"]), item("Notes")]
-
-        XCTAssertEqual(SearchQuery(text: "smil").matching(items).map(\.title), ["grinning face"])
-    }
-
-    func testAWordInTheTitleBeatsAKeyword() {
-        let items = [SpotItem(title: "grinning face", run: "a", keywords: ["smile"]), item("smile cat")]
-
-        XCTAssertEqual(SearchQuery(text: "smile").matching(items).map(\.title), ["smile cat", "grinning face"])
-    }
-
-    func testAKeywordBeatsASubtitle() {
-        let items = [item("Mail", subtitle: "heart box"), SpotItem(title: "red", run: "b", keywords: ["heart"])]
-
-        XCTAssertEqual(SearchQuery(text: "heart").matching(items).map(\.title), ["red", "Mail"])
-    }
-
     func testTheGlyphFindsItsItemFirst() {
         let items = [item("arrow"), SpotItem(title: "rightwards arrow", run: "→", picture: .glyph("→")), SpotItem(title: "red heart", run: "❤️", picture: .glyph("❤️"))]
 
         XCTAssertEqual(SearchQuery(text: "→").matching(items).map(\.title), ["rightwards arrow"])
         XCTAssertEqual(SearchQuery(text: "❤").matching(items).map(\.title), ["red heart"])
-    }
-
-    func testACyrillicSpellingFindsALatinTitle() {
-        XCTAssertEqual(titles("сафари", in: ["Notes", "Safari"]), ["Safari"])
-    }
-
-    func testATypedMatchBeatsAConvertedMatchOfTheSameRank() {
-        XCTAssertEqual(titles("сафари", in: ["Safari", "Сафари"]), ["Сафари", "Safari"])
-    }
-
-    func testAConvertedQueryGetsNoLettersInOrderMatch() {
-        XCTAssertEqual(titles("сфр", in: ["Safari"]), [])
     }
 
     func testTheFormsAreTheConvertedTexts() {

@@ -4,46 +4,33 @@ import XCTest
 final class ScrollWindowTests: XCTestCase {
     private let window = ScrollWindow(top: 100, bottom: 400, viewHeight: 500, contentHeight: 1000)
 
-    func testASpanInTheClearPartDoesNotMove() {
-        XCTAssertEqual(window.offset(showing: 150...300, from: 0), 0)
+    func testASpanScrollsOnlyAsFarAsItTakesToShowItAndStopsAtTheEdgesOfTheContent() {
+        let cases: [(name: String, window: ScrollWindow, span: ClosedRange<Double>, from: Double, offset: Double)] = [
+            ("a span in the clear part does not move", window, 150...300, 0, 0),
+            ("a span below the clear part scrolls up until its bottom shows", window, 500...600, 0, 200),
+            ("a span above the clear part scrolls down until its top shows", window, 250...300, 300, 150),
+            ("the offset stops at the top of the content", window, 50...100, 300, 0),
+            ("the offset stops at the end of the content", window, 900...1000, 0, 500),
+            ("content that fits never scrolls", ScrollWindow(top: 100, bottom: 400, viewHeight: 500, contentHeight: 300), 450...480, 0, 0)
+        ]
+
+        for test in cases {
+            XCTAssertEqual(test.window.offset(showing: test.span, from: test.from), test.offset, test.name)
+        }
     }
 
-    func testASpanBelowTheClearPartScrollsUpUntilItsBottomShows() {
-        XCTAssertEqual(window.offset(showing: 500...600, from: 0), 200)
-    }
+    func testAPointPastTheClearPartScrollsFasterTheDeeperItLiesAndStopsAtTheEdgesOfTheContent() {
+        let cases: [(name: String, point: Double, from: Double, offset: Double)] = [
+            ("a point in the clear part does not scroll", 300, 200, 200),
+            ("a point just past the bottom scrolls down", 425, 0, 5),
+            ("a deeper point past the bottom scrolls faster", 480, 0, 10),
+            ("a point past the top scrolls up", 275, 200, 195),
+            ("a point past the top stops at the top", 50, 4, 0),
+            ("a point past the bottom stops at the end of the content", 990, 498, 500)
+        ]
 
-    func testASpanAboveTheClearPartScrollsDownUntilItsTopShows() {
-        XCTAssertEqual(window.offset(showing: 250...300, from: 300), 150)
-    }
-
-    func testTheOffsetStopsAtTheTopOfTheContent() {
-        XCTAssertEqual(window.offset(showing: 50...100, from: 300), 0)
-    }
-
-    func testTheOffsetStopsAtTheEndOfTheContent() {
-        XCTAssertEqual(window.offset(showing: 900...1000, from: 0), 500)
-    }
-
-    func testAPointInTheClearPartDoesNotScroll() {
-        XCTAssertEqual(window.offset(scrolling: 300, from: 200, by: 10, over: 50), 200)
-    }
-
-    func testAPointPastTheBottomScrollsDownFasterTheDeeperItLies() {
-        XCTAssertEqual(window.offset(scrolling: 425, from: 0, by: 10, over: 50), 5)
-        XCTAssertEqual(window.offset(scrolling: 480, from: 0, by: 10, over: 50), 10)
-    }
-
-    func testAPointPastTheTopScrollsUpAndStopsAtTheTop() {
-        XCTAssertEqual(window.offset(scrolling: 275, from: 200, by: 10, over: 50), 195)
-        XCTAssertEqual(window.offset(scrolling: 50, from: 4, by: 10, over: 50), 0)
-    }
-
-    func testAPointPastTheBottomStopsAtTheEndOfTheContent() {
-        XCTAssertEqual(window.offset(scrolling: 990, from: 498, by: 10, over: 50), 500)
-    }
-
-    func testContentThatFitsNeverScrolls() {
-        let short = ScrollWindow(top: 100, bottom: 400, viewHeight: 500, contentHeight: 300)
-        XCTAssertEqual(short.offset(showing: 450...480, from: 0), 0)
+        for test in cases {
+            XCTAssertEqual(window.offset(scrolling: test.point, from: test.from, by: 10, over: 50), test.offset, test.name)
+        }
     }
 }

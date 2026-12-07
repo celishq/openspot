@@ -63,21 +63,7 @@ final class ScheduleTests: SpotRunsCase {
         XCTAssertEqual(log("script.calls"), ["schedule|input.openspot.cron=\(Self.line) input.openspot.late=0 "])
     }
 
-    func testATimeMissedWhileOpenspotWasAwayRunsOnceWithHowLateItIs() async throws {
-        try write("script")
-        _ = try load()
-        let due = firstDue
-        runs.quit()
-
-        time += 3600
-        runs = scheduled()
-        _ = try load()
-
-        try await self.wait("the late run") { self.log("script.calls").count == 1 && self.ended("script") }
-        XCTAssertEqual(log("script.calls"), ["schedule|input.openspot.cron=\(Self.line) input.openspot.late=\(Int(3600 - due)) "])
-    }
-
-    func testAReloadThatBrieflyLoadsNoSpotsKeepsTheRecordOfAMissedTime() async throws {
+    func testATimeMissedWhileOpenspotWasAwayRunsOnceWithHowLateItIsAlsoAfterAReloadThatBrieflyLoadsNoSpots() async throws {
         try write("script")
         _ = try load()
         let due = firstDue
