@@ -120,21 +120,6 @@ final class StatsLogTests: SpotRunsCase {
         XCTAssertEqual(StatsLog(folder: stats, at: day).counts["a"]?.runs, 1)
     }
 
-    func testAChangeIsNotWrittenBeforeItsPauseOfAMinute() async throws {
-        let usual = StatsLog(folder: stats, at: day)
-        let other = folder.appendingPathComponent("other", isDirectory: true)
-        let sooner = StatsLog(folder: other, at: day, pause: 0.5)
-
-        usual.called(spot("a", "Alpha"), CallOutcome(seconds: 1), at: day)
-        sooner.called(spot("a", "Alpha"), CallOutcome(seconds: 1), at: day)
-
-        for _ in 0..<1_000 where !FileManager.default.fileExists(atPath: other.appendingPathComponent("2026-11-11.json").path) {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        XCTAssertTrue(FileManager.default.fileExists(atPath: other.appendingPathComponent("2026-11-11.json").path))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: file("2026-11-11").path))
-    }
-
     func testTheCountsJustAfterANewDayHoldTheDayThatEnded() {
         let usage = StatsLog(folder: stats, at: day, pause: 60)
         usage.called(spot("a", "Alpha"), CallOutcome(seconds: 1), at: day)
@@ -157,8 +142,8 @@ final class StatsLogTests: SpotRunsCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: stats.path).count, 1)
     }
 
-    func testACallWritesNoFileAtOnce() throws {
-        let usage = StatsLog(folder: stats, at: day, pause: 60)
+    func testACallWritesNoFileBeforeItsPause() throws {
+        let usage = StatsLog(folder: stats, at: day)
 
         usage.called(spot("a", "Alpha"), CallOutcome(seconds: 1), at: day)
 

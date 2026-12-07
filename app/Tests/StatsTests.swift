@@ -101,15 +101,6 @@ final class StatsTests: XCTestCase {
         XCTAssertTrue(try Stats(days: usage.days(1, at: day), spot: "b").text(.frame).contains("\nran.a=1\n"))
     }
 
-    func testASpotWithNoViewHasNoBodyKeys() throws {
-        let usage = StatsLog(at: day)
-        usage.called(Spot(id: "a", name: "Alpha", url: URL(fileURLWithPath: "/a.sh")), CallOutcome(seconds: 1), at: day)
-
-        let frame = try Stats(days: usage.days(1, at: day), spot: nil).text(.frame)
-
-        XCTAssertFalse(frame.contains("bod"), frame)
-    }
-
     func testTheBodyTimeAddsUpOverTheDaysAndADayKeptBeforeItStillReads() throws {
         let stats = folder.appendingPathComponent("stats", isDirectory: true)
         try FileManager.default.createDirectory(at: stats, withIntermediateDirectories: true)

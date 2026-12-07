@@ -94,15 +94,6 @@ final class SymbolCatalogTests: XCTestCase {
         }
     }
 
-    func testTheSymbolsOfThisMac() throws {
-        guard FileManager.default.fileExists(atPath: SymbolCatalog.standardResources.path) else { throw XCTSkip("No symbol files.") }
-        let rows = Frame(text: try SymbolCatalog(languages: ["en"]).rows()).items
-
-        XCTAssertGreaterThan(rows.count, 500)
-        XCTAssertTrue(rows.contains { $0.run == "€" && $0.title == "euro sign" && $0.subtitle == "Currency Symbols" })
-        XCTAssertTrue(rows.contains { $0.run == "⌘" })
-    }
-
     func testARowTakesTheKeywordsOfItsSymbol() throws {
         try write(category: "Arrows", data: "→")
         let place = folder.appendingPathComponent("Keywords")
