@@ -5,6 +5,7 @@ icon = "sparkles"
 detail = "Claude Code and Codex at work"
 views = ["card.swift"]
 places = ["card", "menubar"]
+uses = { full-access = "Opens Claude Code or Codex in Terminal." }
 
 [settings]
 claude = { type = "text", title = "Claude command" }

@@ -28,6 +28,12 @@ extension StoreView {
                 .foregroundStyle(.primary)
                 .textCase(nil)
         }
+        if let warning = page.warning {
+            Section {
+                RemarkLine(remark: warning)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
         group("About") {
             ReadmeView(blocks: page.shown, readme: page.readme.text, name: page.spot.name)
                 .id(page.id)
