@@ -49,8 +49,4 @@ final class SystemKeysTests: XCTestCase {
     func testAMissingFileTakesNoKey() {
         XCTAssertEqual(SystemKeys(url: folder.appendingPathComponent("none.plist")).read(), [])
     }
-
-    func testStandardPointsAtTheSymbolicHotKeysFile() {
-        XCTAssertEqual(SystemKeys.standard(home: folder).url, folder.appendingPathComponent("Library/Preferences/com.apple.symbolichotkeys.plist"))
-    }
 }

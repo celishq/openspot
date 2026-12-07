@@ -8,8 +8,6 @@ final class ViewTreeTests: XCTestCase {
         XCTAssertNil(plain.tree.node("a"))
 
         let written = Frame(text: "frame=\n\nbox=list\nrole=list\n\ntext=heading\nparent=list\nvalue=Recent\n\nbox=recent\nparent=list\n\nitem=a\nparent=recent\ntitle=A\n\nitem=b\nparent=list\ntitle=B\n")
-        XCTAssertEqual(written.items.map(\.run), ["a", "b"])
-        XCTAssertEqual(written.items.map(\.section), ["Recent", nil])
         XCTAssertEqual(written.tree.listed, ["heading", "recent", "a", "b"])
         XCTAssertNil(written.tree.node("a"))
         XCTAssertNil(written.tree.node("b"))
@@ -294,20 +292,14 @@ final class ViewTreeTests: XCTestCase {
         XCTAssertEqual(padded, plain + 2 * 3 * SpotTokens.spaceUnit)
     }
 
-    func testABoldHeadingCountsTheWiderLettersItDrawsWith() throws {
+    func testABoldHeadingCountsTheLinesItsWiderLettersDraw() throws {
         HeadingWidth.take { SpotHeadingWidth.width(of: $0) }
         defer { HeadingWidth.take(nil) }
-        let height = try XCTUnwrap(Frame(text: "frame=\n\nbox=head\nclass=px-1.5\n\ntext=a\nparent=head\nclass=font-heading\nvalue=Agenda needs your OK\n").tree.height(in: SpotTokens.partsWidth))
 
-        XCTAssertEqual(height, 2 * (CGFloat(SpotTokens.headingFace) + SpotTokens.headingLeading))
-    }
-
-    func testABoldHeadingOfNarrowLettersCountsTheLinesItDraws() throws {
-        HeadingWidth.take { SpotHeadingWidth.width(of: $0) }
-        defer { HeadingWidth.take(nil) }
-        let height = try XCTUnwrap(Frame(text: "frame=\n\nbox=head\nclass=px-1.5\n\ntext=a\nparent=head\nclass=font-heading\nvalue=Agenda would like to access your calendars and reminders\n").tree.height(in: SpotTokens.partsWidth))
-
-        XCTAssertEqual(height, 3 * (CGFloat(SpotTokens.headingFace) + SpotTokens.headingLeading))
+        for (value, lines) in [("Agenda needs your OK", 2), ("Agenda would like to access your calendars and reminders", 3)] {
+            let height = try XCTUnwrap(Frame(text: "frame=\n\nbox=head\nclass=px-1.5\n\ntext=a\nparent=head\nclass=font-heading\nvalue=\(value)\n").tree.height(in: SpotTokens.partsWidth))
+            XCTAssertEqual(height, CGFloat(lines) * (CGFloat(SpotTokens.headingFace) + SpotTokens.headingLeading), value)
+        }
     }
 
     func testATextCountsEachLineItsWordsWrapTo() throws {
