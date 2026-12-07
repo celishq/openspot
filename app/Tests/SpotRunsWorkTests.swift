@@ -224,6 +224,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         XCTAssertNil(runs.runningSummary)
         XCTAssertNil(runs.actSpot)
         try await wait("the end of the press") { ended == 1 }
+        XCTAssertTrue(sheet.calls.isEmpty)
         XCTAssertEqual(log(), ["press"])
     }
 
@@ -561,10 +562,12 @@ final class SpotRunsWorkTests: SpotRunsCase {
     }
 
     func testAReadThatWaitsToRunAgainDoesNotRunAfterAQuit() async throws {
-        try script(toml: "", "printf 'item=a\\ntitle=A\\n---\\n'\nsleep 30")
+        try script(toml: "", "[ -e '\(path("shown"))' ] || { touch '\(path("shown"))'; printf 'item=a\\ntitle=A\\n---\\n'; }\nsleep 30")
         let sheet = try sheet()
         sheet.open {}
         try await wait("the row") { sheet.list.shown.count == 1 }
+        sheet.show(need: .change)
+        try await wait("the second read") { self.log() == ["show", "show"] }
         sheet.show(need: .change)
         var ended = 0
         runs.onCall = { _ in ended += 1 }
@@ -572,7 +575,8 @@ final class SpotRunsWorkTests: SpotRunsCase {
         runs.quit()
 
         try await wait("the end of the read") { ended == 1 }
-        XCTAssertEqual(log(), ["show"])
+        XCTAssertTrue(sheet.calls.isEmpty)
+        XCTAssertEqual(log(), ["show", "show"])
     }
 
     func testAQuitChangesNothingOnAStayingScriptThatFailsAsItEnds() async throws {

@@ -125,6 +125,8 @@ final class CapabilityTests: XCTestCase {
         })
 
         XCTAssertEqual(seen, [id])
+        let next = try await call()
+        XCTAssertEqual(try field("pid", in: next), id)
     }
 
     func testAHelperLeftByACrashDoesNotBlockANewOne() async throws {

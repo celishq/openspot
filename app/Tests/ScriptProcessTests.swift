@@ -232,7 +232,7 @@ final class ScriptProcessTests: XCTestCase {
     }
 
     func testAScriptThatIgnoresTheTerminateSignalEndsAfterTwoSeconds() async throws {
-        let spot = try writeSpot("deaf.sh", "#!/bin/sh\ntrap '' TERM\nprintf 'a=1\\n---\\n'\n\(String.longLoop)\n")
+        let spot = try writeSpot("deaf.sh", "#!/bin/sh\n\(marksTerm("script-term"))\nprintf 'a=1\\n---\\n'\n\(String.longLoop)\n")
         let clock = FakeClock()
         let process = ScriptProcess(url: spot.url, stopClock: clock.value)
         var frames = process.start().makeAsyncIterator()
@@ -240,6 +240,7 @@ final class ScriptProcessTests: XCTestCase {
 
         process.stop()
 
+        try await wait("the terminate signal in the script") { self.exists("script-term") }
         XCTAssertTrue(process.isRunning)
         XCTAssertTrue(clock.hasTimer(dueIn: 2))
         clock.advance(by: 2)
@@ -252,6 +253,14 @@ final class ScriptProcessTests: XCTestCase {
 
     private func deafChild() -> String {
         "sh -c \"trap '' TERM; \(writesPid("child").replacingOccurrences(of: "$$", with: "\\$\\$")); exec sleep 30\" >/dev/null 2>&1 &\n"
+    }
+
+    private func marksTerm(_ mark: String) -> String {
+        "trap 'touch \(path(mark))' TERM"
+    }
+
+    private func deafChild(marking mark: String) -> String {
+        "sh -c \"\(marksTerm(mark)); \(writesPid("child").replacingOccurrences(of: "$$", with: "\\$\\$")); \(String.longLoop.replacingOccurrences(of: "$", with: "\\$"))\" >/dev/null 2>&1 &\n"
     }
 
     private func pid(_ name: String) async throws -> Int32 {
@@ -277,7 +286,7 @@ final class ScriptProcessTests: XCTestCase {
     }
 
     func testAScriptAndAChildThatIgnoreTheTerminateSignalAreGoneOnePauseAfterAStop() async throws {
-        let spot = try writeSpot("deaf.sh", "#!/bin/sh\ntrap '' TERM\n\(writesPid("script"))\n\(deafChild())printf 'a=1\\n---\\n'\n\(String.longLoop)\n")
+        let spot = try writeSpot("deaf.sh", "#!/bin/sh\n\(marksTerm("script-term"))\n\(writesPid("script"))\n\(deafChild(marking: "child-term"))printf 'a=1\\n---\\n'\n\(String.longLoop)\n")
         let clock = FakeClock()
         let process = ScriptProcess(url: spot.url, stopPause: Self.stopPause, stopClock: clock.value)
         var frames = process.start().makeAsyncIterator()
@@ -287,6 +296,7 @@ final class ScriptProcessTests: XCTestCase {
 
         process.stop()
 
+        try await wait("the terminate signal in the script and its child") { self.exists("script-term") && self.exists("child-term") }
         XCTAssertTrue(runs(script) && runs(child))
         XCTAssertTrue(clock.hasTimer(dueIn: Self.stopPause))
         clock.advance(by: Self.stopPause)
@@ -329,6 +339,7 @@ final class ScriptProcessTests: XCTestCase {
         defer { kill(child, SIGKILL) }
 
         process.stop()
+        XCTAssertFalse(clock.hasTimer(dueIn: Self.stopPause))
         clock.advance(by: Self.stopPause)
 
         XCTAssertFalse(process.needsFinish)
@@ -336,7 +347,7 @@ final class ScriptProcessTests: XCTestCase {
     }
 
     func testAnEndClosesTheInputThenStopsThenKillsTheGroupOfAStayingScript() async throws {
-        let spot = try writeSpot("stay.sh", "#!/bin/sh\ntrap '' TERM\n\(writesPid("script"))\n\(deafChild())printf 'a=1\\n---\\n'\n\(String.longLoop)\n")
+        let spot = try writeSpot("stay.sh", "#!/bin/sh\n\(marksTerm("script-term"))\n\(writesPid("script"))\n\(deafChild(marking: "child-term"))printf 'a=1\\n---\\n'\n\(String.longLoop)\n")
         let clock = FakeClock()
         let live = ScriptProcess(url: spot.url, mode: .stays, stopPause: Self.stopPause, stopClock: clock.value)
         var frames = live.start().makeAsyncIterator()
@@ -348,6 +359,7 @@ final class ScriptProcessTests: XCTestCase {
         XCTAssertFalse(live.isStopped)
         clock.advance(by: Self.stopPause)
         XCTAssertTrue(live.isStopped)
+        try await wait("the terminate signal in the script and its child") { self.exists("script-term") && self.exists("child-term") }
         XCTAssertTrue(runs(script) && runs(child))
         XCTAssertTrue(clock.hasTimer(dueIn: Self.stopPause))
         clock.advance(by: Self.stopPause)
@@ -356,7 +368,7 @@ final class ScriptProcessTests: XCTestCase {
     }
 
     func testAnEndReachesAChildAfterAStayingScriptEndedWithItsInput() async throws {
-        let spot = try writeSpot("stay.sh", "#!/bin/sh\n\(deafChild())printf 'a=1\\n---\\n'\ncat >/dev/null\n")
+        let spot = try writeSpot("stay.sh", "#!/bin/sh\n\(deafChild(marking: "child-term"))printf 'a=1\\n---\\n'\ncat >/dev/null\n")
         let clock = FakeClock()
         let live = ScriptProcess(url: spot.url, mode: .stays, stopPause: Self.stopPause, stopClock: clock.value)
         var frames = live.start().makeAsyncIterator()
@@ -367,6 +379,7 @@ final class ScriptProcessTests: XCTestCase {
         try await wait("the end of the script with its input") { !live.isLive }
         XCTAssertTrue(runs(child))
         clock.advance(by: Self.stopPause)
+        try await wait("the terminate signal in the child") { self.exists("child-term") }
         XCTAssertTrue(runs(child))
         XCTAssertTrue(clock.hasTimer(dueIn: Self.stopPause))
         clock.advance(by: Self.stopPause)

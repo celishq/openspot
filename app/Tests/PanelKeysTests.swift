@@ -666,6 +666,18 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(keyField?.value, "option+space")
     }
 
+    func testANewRecordingStartsWithNoPressedKey() async throws {
+        try await openPick()
+        try await wait("the recording") { self.model.recording == "key" }
+        model.record(code: 1, modifiers: [])
+        model.stopRecording()
+
+        model.toggleRecording(id: "key")
+
+        XCTAssertEqual(model.recording, "key")
+        XCTAssertNil(model.keys.pressed)
+    }
+
     func testAnAppThatOpensWhileKeysAreHeldIsNamedAndTheRecordingGoesOn() async throws {
         try await openPick()
         try await wait("the recording") { self.model.recording == "key" }
