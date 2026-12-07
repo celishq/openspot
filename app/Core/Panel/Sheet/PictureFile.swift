@@ -1,16 +1,17 @@
 import Foundation
+import Synchronization
 
 public struct PictureFile: Sendable {
     public let path: String
 
-    nonisolated(unsafe) static var reads = 0
+    static let reads = Mutex<Int>(0)
 
     public init(path: String) {
         self.path = path
     }
 
     public var changed: Double? {
-        Self.reads += 1
+        Self.reads.withLock { $0 += 1 }
         var info = stat()
         guard stat(path, &info) == 0 else { return nil }
         return Double(info.st_mtimespec.tv_sec) + Double(info.st_mtimespec.tv_nsec) / 1e9
