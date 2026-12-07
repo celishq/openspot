@@ -61,7 +61,6 @@ final class SoleCommandTests: PanelCase {
           echo "$1" >> '\(log.path)'
         fi
         """.writeScript(to: spots.spotFile("water"), toml: "title = 'Water'\n[actions.reset]\ntitle = 'Reset water'\ndry-run = true")
-        let ran = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -70,11 +69,7 @@ final class SoleCommandTests: PanelCase {
 
         model.runSelected()
 
-        try await wait("the dry-run in the sheet") { self.model.openSheetID == "water" && self.model.openItems?.shown.map(\.title) == ["Removes 3 glasses"] }
-        XCTAssertEqual(ran(), ["dry"])
-        XCTAssertTrue(model.hint.hasPrefix("⏎ Reset water"), model.hint)
-        XCTAssertTrue(model.handleSearchKey(ActionKey(name: "return")))
-        try await wait("the action itself") { ran() == ["dry", "reset"] }
+        try await returnRunsTheDryRun(log)
     }
 
     func testAnActionWithADryRunInTheMenuShowsWhatItWouldDoInItsSheetAndReturnRunsIt() async throws {
@@ -90,7 +85,6 @@ final class SoleCommandTests: PanelCase {
           echo "$1" >> '\(log.path)'
         fi
         """.writeScript(to: spots.spotFile("water"), toml: "title = 'Water'\n[actions.reset]\ntitle = 'Reset water'\ndry-run = true\n[actions.drink]\ntitle = 'Drink'\n\(TestSpot.sheet)")
-        let ran = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -101,12 +95,20 @@ final class SoleCommandTests: PanelCase {
 
         model.run(reset, on: SpotsModel.Target(entry: try entry("water"), item: nil))
 
-        try await wait("the dry-run in the sheet") { self.model.openSheetID == "water" && self.model.openItems?.shown.map(\.title) == ["Removes 3 glasses"] }
+        try await returnRunsTheDryRun(log)
         XCTAssertNil(model.menu)
-        XCTAssertEqual(ran(), ["dry"])
+    }
+
+    private func lines(of log: URL) -> [String] {
+        ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
+    }
+
+    private func returnRunsTheDryRun(_ log: URL) async throws {
+        try await wait("the dry-run in the sheet") { self.model.openSheetID == "water" && self.model.openItems?.shown.map(\.title) == ["Removes 3 glasses"] }
+        XCTAssertEqual(lines(of: log), ["dry"])
         XCTAssertTrue(model.hint.hasPrefix("⏎ Reset water"), model.hint)
         XCTAssertTrue(model.handleSearchKey(ActionKey(name: "return")))
-        try await wait("the action itself") { ran() == ["dry", "reset"] }
+        try await wait("the action itself") { self.lines(of: log) == ["dry", "reset"] }
     }
 
     private func water(_ log: URL) throws {
@@ -126,7 +128,6 @@ final class SoleCommandTests: PanelCase {
     func testAButtonOfASheetWithADryRunShowsWhatItWouldDoAndReturnRunsIt() async throws {
         let log = folder.appendingPathComponent("log")
         try water(log)
-        let ran = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -136,17 +137,13 @@ final class SoleCommandTests: PanelCase {
 
         model.run(try XCTUnwrap(run.spot.frameActions.first { $0.id == "reset" }), on: SpotsModel.Target(entry: try entry("water"), item: nil))
 
-        try await wait("the dry-run in the sheet") { self.model.openItems?.shown.map(\.title) == ["Removes 3 glasses"] }
-        XCTAssertEqual(ran(), ["dry"])
-        XCTAssertTrue(model.hint.hasPrefix("⏎ Reset water"), model.hint)
-        XCTAssertTrue(model.handleSearchKey(ActionKey(name: "return")))
-        try await wait("the action itself") { ran() == ["dry", "reset"] }
+        try await returnRunsTheDryRun(log)
     }
 
     func testASearchRowOfAnActionWithADryRunShowsWhatItWouldDoFirst() async throws {
         let log = folder.appendingPathComponent("log")
         try water(log)
-        let ran = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
+        let ran = { self.lines(of: log) }
         await model.reload()
         let run = try XCTUnwrap(model.runsByID["water"])
         let reset = try XCTUnwrap(run.spot.commands.first { $0.id == "reset" }.map(CommandAction.command))
@@ -299,28 +296,21 @@ final class SoleCommandTests: PanelCase {
         XCTAssertFalse(model.toasts.queue.contains { $0.note.fix == .undo })
     }
 
-    func testAGlobalKeyOfACommandWithConfirmRunsWhenItsToastLeavesWithNoPanel() async throws {
+    func testAGlobalKeyOrAnOpenKeyOfACommandWithConfirmRunsWhenItsToastLeavesWithNoPanel() async throws {
         try script("wipe", toml: wiping)
         _ = try model.files.config.change { $0.assign(.tap(.option), to: "wipe", act: .command("wipe")) }
         await model.reload()
         let key = try XCTUnwrap(model.assignedKeys.first { $0.spot == "wipe" })
 
-        model.press(key)
+        let open = GlobalKey(spot: "wipe", act: .open, trigger: .key(try XCTUnwrap(Shortcut(text: "ctrl+option+w"))))
 
-        XCTAssertEqual(host.shows, 0)
-        model.toasts.dismiss(try waiting().id)
-        try await wait("the command") { host.confirms.contains("Ran wipe") }
-    }
+        for (count, pressed) in [key, open].enumerated() {
+            model.press(pressed)
 
-    func testAnOpenKeyOfACommandWithConfirmRunsWhenItsToastLeaves() async throws {
-        try script("wipe", toml: wiping)
-        await model.reload()
-
-        model.press(GlobalKey(spot: "wipe", act: .open, trigger: .key(try XCTUnwrap(Shortcut(text: "ctrl+option+w")))))
-
-        XCTAssertEqual(host.shows, 0)
-        model.toasts.dismiss(try waiting().id)
-        try await wait("the command") { host.confirms.contains("Ran wipe") }
+            XCTAssertEqual(host.shows, 0, "\(pressed.act)")
+            model.toasts.dismiss(try waiting().id)
+            try await wait("the command of \(pressed.act)") { self.host.confirms.filter { $0 == "Ran wipe" }.count == count + 1 }
+        }
     }
 
     func testAMenuRowWithConfirmClosesTheMenuAndRunsWhenItsToastLeaves() async throws {

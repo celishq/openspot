@@ -167,8 +167,7 @@ final class SpotPackageTests: XCTestCase {
     func testAZipWithItsFilesAtTheTopAndNoMainTakesTheNameOfItsFile() async throws {
         let loose = target.appendingPathComponent("loose")
         try script("weather.sh", in: loose)
-        let zip = target.appendingPathComponent("Loose.spot")
-        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/ditto"), arguments: ["-c", "-k", loose.path, zip.path])
+        let zip = try await zipped(loose, as: "Loose.spot")
 
         XCTAssertEqual(try SpotPackage(contentsOf: zip).files.map(\.path), ["loose.spot/weather.sh"])
     }
@@ -218,33 +217,21 @@ final class SpotPackageTests: XCTestCase {
         return zip
     }
 
-    func testAZipOfASpotFolderHoldsThatSpot() async throws {
-        let place = target.appendingPathComponent("sent")
-        try script("weather.spot/weather.sh", in: place)
-        try plain("__MACOSX/._weather.spot", Data("fork".utf8), in: place)
+    func testAZipOfASpotFolderOfAFolderThatHoldsOneOrOfASpotFileHoldsThatSpot() async throws {
+        let folder = target.appendingPathComponent("folder")
+        try script("weather.spot/weather.sh", in: folder)
+        try plain("__MACOSX/._weather.spot", Data("fork".utf8), in: folder)
+        let downloads = target.appendingPathComponent("downloads")
+        try script("Downloads/weather.spot/weather.sh", in: downloads)
+        let file = target.appendingPathComponent("file")
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+        try SpotPackage(naming: [self.file("weather.spot/weather.sh")]).zip(to: file.appendingPathComponent("Weather.spot"))
 
-        let zip = try await zipped(place, as: "weather.spot.zip")
+        for (place, name) in [(folder, "weather.spot.zip"), (downloads, "Downloads.zip"), (file, "Weather.spot.zip")] {
+            let zip = try await zipped(place, as: name)
 
-        XCTAssertEqual(try SpotPackage(contentsOf: zip).files.map(\.path), ["weather.spot/spot.toml", "weather.spot/weather.sh"])
-    }
-
-    func testAZipOfAFolderThatHoldsASpotFolderHoldsThatSpot() async throws {
-        let place = target.appendingPathComponent("sent")
-        try script("Downloads/weather.spot/weather.sh", in: place)
-
-        let zip = try await zipped(place, as: "Downloads.zip")
-
-        XCTAssertEqual(try SpotPackage(contentsOf: zip).files.map(\.path), ["weather.spot/spot.toml", "weather.spot/weather.sh"])
-    }
-
-    func testAZipOfASpotFileHoldsThatSpot() async throws {
-        let place = target.appendingPathComponent("sent")
-        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
-        try SpotPackage(naming: [file("weather.spot/weather.sh")]).zip(to: place.appendingPathComponent("Weather.spot"))
-
-        let zip = try await zipped(place, as: "Weather.spot.zip")
-
-        XCTAssertEqual(try SpotPackage(contentsOf: zip).files.map(\.path), ["weather.spot/spot.toml", "weather.spot/weather.sh"])
+            XCTAssertEqual(try SpotPackage(contentsOf: zip).files.map(\.path), ["weather.spot/spot.toml", "weather.spot/weather.sh"], name)
+        }
     }
 
     func testAZipOfTwoSpotsSaysItOpensOneAtATime() async throws {
@@ -318,33 +305,22 @@ final class SpotPackageTests: XCTestCase {
         XCTAssertFalse(SpotPackage.isSafe(entry: "/etc/hosts"))
     }
 
-    func testAFileOutsideASpotFolderIsRefused() {
-        assertRefused([file("a.sh")], says: "is not in a .spot folder")
-        assertRefused([file("home/a.sh")], says: "is not in a .spot folder")
-        assertRefused([file("a.spot")], says: "is not in a .spot folder")
-    }
+    func testAPackageWithFilesItCannotUseIsRefusedAndSaysWhy() {
+        let unsafe = ["../a.sh", "/tmp/a.sh", "home.spot/../../a.sh", ".zshrc", "home.spot/.ssh/a", "", "home.spot//a.sh", "a.spot/a\u{0}b", "a.spot/a\nb"]
+        let cases: [(files: [SpotPackage.File], says: String)] = [
+            ([file("a.sh")], "is not in a .spot folder"),
+            ([file("home/a.sh")], "is not in a .spot folder"),
+            ([file("a.spot")], "is not in a .spot folder"),
+            ([], "holds no files"),
+            ([file("a.spot/a.sh"), file("A.SPOT/A.SH")], "twice"),
+            ([file("a.spot/a"), file("a.spot/a/b")], "twice"),
+            ([file("a.spot/a.sh", "safe\u{202E}evil")], "hidden characters"),
+            ([SpotPackage.File(path: "a.spot/a.sh", isExecutable: true, contents: Data(count: SpotPackage.sizeLimit + 1))], "64 MB")
+        ] + unsafe.map { ([file($0)], "cannot use the path") }
 
-    func testNoFilesIsRefused() {
-        assertRefused([], says: "holds no files")
-    }
-
-    func testAPathThatCouldLeaveTheSpotsFolderIsRefused() {
-        for path in ["../a.sh", "/tmp/a.sh", "home.spot/../../a.sh", ".zshrc", "home.spot/.ssh/a", "", "home.spot//a.sh", "a.spot/a\u{0}b", "a.spot/a\nb"] {
-            assertRefused([file(path)], says: "cannot use the path")
+        for (files, says) in cases {
+            assertRefused(files, says: says)
         }
-    }
-
-    func testPathsThatClashAreRefused() {
-        assertRefused([file("a.spot/a.sh"), file("A.SPOT/A.SH")], says: "twice")
-        assertRefused([file("a.spot/a"), file("a.spot/a/b")], says: "twice")
-    }
-
-    func testTextThatHidesItsOrderIsRefused() throws {
-        assertRefused([file("a.spot/a.sh", "safe\u{202E}evil")], says: "hidden characters")
-    }
-
-    func testAFileOverTheSizeLimitIsRefused() throws {
-        assertRefused([SpotPackage.File(path: "a.spot/a.sh", isExecutable: true, contents: Data(count: SpotPackage.sizeLimit + 1))], says: "64 MB")
     }
 
     func testAddWritesEachFileWithItsMark() throws {
@@ -405,33 +381,22 @@ final class SpotPackageTests: XCTestCase {
         XCTAssertFalse(SpotPackage.isFile([]))
     }
 
-    func testTextThatIsThePathOfASpotFileNamesIt() throws {
+    func testTextNamesASpotFileOrFolderOnlyWhenItIsThePathOfOne() throws {
         let file = target.appendingPathComponent("My spot.spot")
         try Data("{}".utf8).write(to: file)
         let path = file.path
-
-        XCTAssertEqual(SpotPackage.file(in: path)?.path, path)
-        XCTAssertEqual(SpotPackage.file(in: "  \(path)\n")?.path, path)
-        XCTAssertEqual(SpotPackage.file(in: "'\(path)'")?.path, path)
-        XCTAssertEqual(SpotPackage.file(in: path.replacingOccurrences(of: " ", with: "\\ "))?.path, path)
-        XCTAssertEqual(SpotPackage.file(in: file.absoluteString)?.path, path)
-    }
-
-    func testOtherTextNamesNoSpotFile() throws {
         let other = target.appendingPathComponent("notes.txt")
         try Data("x".utf8).write(to: other)
-
-        XCTAssertNil(SpotPackage.file(in: ""))
-        XCTAssertNil(SpotPackage.file(in: "weather.spot"))
-        XCTAssertNil(SpotPackage.file(in: other.path))
-        XCTAssertNil(SpotPackage.file(in: target.appendingPathComponent("gone.spot").path))
-    }
-
-    func testTextThatIsThePathOfASpotFolderNamesIt() throws {
         let folder = target.appendingPathComponent("weather.spot")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
+        for text in [path, "  \(path)\n", "'\(path)'", path.replacingOccurrences(of: " ", with: "\\ "), file.absoluteString] {
+            XCTAssertEqual(SpotPackage.file(in: text)?.path, path, text)
+        }
         XCTAssertEqual(SpotPackage.file(in: folder.path)?.path, folder.path)
+        for text in ["", "weather.spot", other.path, target.appendingPathComponent("gone.spot").path] {
+            XCTAssertNil(SpotPackage.file(in: text), text)
+        }
     }
 
     func testTheNoticeWarnsTheSenderAboutSecrets() throws {

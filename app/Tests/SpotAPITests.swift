@@ -170,7 +170,10 @@ final class SpotAPITests: XCTestCase {
         XCTAssertEqual(file.read().keys, [GlobalKey(spot: "notes", act: .float, trigger: .shake)])
     }
 
-    func testTheKeysOfTheAppTakeAKeyAndRefuseAShake() async throws {
+    func testTheKeysOfTheAppTakeAKeyAndRefuseAShakeOrAKeyTheyCannotUse() async throws {
+        _ = try await answer(["setting", "set", "--spot", "openspot", "panel-key", "k"])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.url.path))
+
         let panel = try await answer(["setting", "set", "--spot", "openspot", "panel-key", "option+space"])
         let fix = try await answer(["setting", "set", "--spot", "openspot", "fix-key", "ctrl+option+f"])
         let shake = try await answer(["setting", "set", "--spot", "openspot", "panel-key", "shake"])
@@ -184,12 +187,6 @@ final class SpotAPITests: XCTestCase {
         XCTAssertEqual(shake.errors, "Openspot cannot use `shake`. Hold cmd, ctrl or option with a letter, a digit, a sign, an arrow, space, return or tab.\n")
         XCTAssertEqual(bad.code, 1)
         XCTAssertEqual(file.read().keys, [])
-    }
-
-    func testAKeyItCannotUseLeavesTheFile() async throws {
-        _ = try await answer(["setting", "set", "--spot", "openspot", "panel-key", "k"])
-
-        XCTAssertFalse(FileManager.default.fileExists(atPath: file.url.path))
     }
 
     func testKeySetReadsItsWords() {

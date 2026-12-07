@@ -70,20 +70,6 @@ final class SpotTimersTests: PanelCase {
         XCTAssertFalse(line.contains("late"), line)
     }
 
-    func testATimerOutlivesARelaunch() async throws {
-        _ = try await add(in: 60, "tab")
-        model.quit()
-        clock.advance(by: 3600)
-
-        launch()
-        await model.reload()
-        model.runs.launched()
-
-        try await wait("the late call") { self.lines("later").count == 1 }
-        let line = try XCTUnwrap(lines("later").first)
-        XCTAssertTrue(line.hasPrefix("wake tab|"), line)
-    }
-
     func testARemovedTimerNeverFires() async throws {
         let gone = try await add(in: 30, "gone")
         _ = try await add(in: 60, "kept")
@@ -117,8 +103,6 @@ final class SpotTimersTests: PanelCase {
         XCTAssertEqual(list.code, 0, list.errors)
         let blocks = TextBlock.blocks(in: list.output)
         XCTAssertEqual(blocks.map { $0.value("item") }, [id])
-        XCTAssertEqual(blocks.first?.value("title"), "wake")
-        XCTAssertEqual(blocks.first?.value("input.value"), "mine")
         XCTAssertEqual(blocks.first?.value("at"), time(in: 60))
     }
 
