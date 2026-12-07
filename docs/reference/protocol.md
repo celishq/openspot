@@ -1,7 +1,7 @@
 # The protocol
 
-Openspot runs your program with a word, sends its inputs on stdin, and reads the lines it prints. This page describes
-that exchange. [Blocks](blocks.md) says what each block draws.
+The protocol is how Openspot and your program talk. Openspot runs the program with a word, sends its inputs on stdin,
+and reads the lines it prints:
 
 ```text
   Openspot                                         your program
@@ -17,6 +17,8 @@ that exchange. [Blocks](blocks.md) says what each block draws.
      |  fd 11, or OPENSPOT_LINK: the link that the    |
      |  openspot command takes back to Openspot       |
 ```
+
+This page specifies each part of that exchange. [Blocks](blocks.md) lists what each block draws.
 
 ## Lines
 

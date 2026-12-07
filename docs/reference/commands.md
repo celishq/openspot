@@ -1,10 +1,12 @@
 # The openspot command
 
-This page lists the commands a spot calls. They're Openspot's own actions, and your spot calls one as
-`openspot <noun> <verb>`, as Terminal does. One that needs a [use](spot-toml.md#uses) runs only for a spot that lists
-it. [The openspot commands](../../app/Help/commands.md) lists them all, such as `spot run`, and `openspot help <noun>`
-prints a noun's verbs. Commands only grow; see [Versions](protocol.md#versions). An app is its bundle ID, such as
-`com.apple.Safari`. A list prints as blocks, or as JSON with `--json`.
+Your spot calls Openspot with the `openspot` command, as Terminal does, such as `openspot notify Saved.` This page lists
+the commands a spot calls most. [The openspot commands](../../app/Help/commands.md) lists every one, and
+`openspot help <noun>` prints a noun's verbs.
+
+A command that needs a [use](spot-toml.md#uses) runs only for a spot that lists it. An app is named by its bundle ID,
+such as `com.apple.Safari`. A list prints as blocks, or as JSON with `--json`. Commands only grow; see
+[Versions](protocol.md#versions).
 
 ## How a command ends
 
@@ -33,9 +35,11 @@ see [the list](../../app/Help/commands.md#the-commands-that-fail-in-a-read).
 
 ### A notification
 
-A notification shows even when the panel is closed, but not for a card people can see. By default, up to 20 wait in line
-and the newest shows. Each leaves 5 seconds after it shows. Holding the pointer over it keeps it and restarts its time.
-A click closes it.
+A notification shows your spot's words even when the panel is closed. It doesn't show for a card people can see. By
+default, up to 20 wait in line, and the newest shows. Each leaves 5 seconds after it shows. While the pointer is over
+it, it stays, and its time starts again when the pointer leaves. A click closes it.
+
+To show one, give `openspot notify` its words, or a frame on stdin:
 
 ```sh
 openspot notify Saved.

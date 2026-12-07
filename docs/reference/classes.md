@@ -1,9 +1,11 @@
 # Classes
 
-`class=` lays out and styles a block with the names of Tailwind CSS. Each size and colour comes from the theme people
-choose. The Tailwind column says yes for a class Tailwind has, none for one of Openspot's own, such as `text-primary`,
-or Tailwind's name for it. Openspot skips a class that isn't listed, such as `w-[120px]`, and `openspot check spots`
-names it.
+A class sets how a block looks or where it shows, such as `class=flex-row gap-inner`. This page lists every class that
+Openspot takes. [Lay out a sheet](../show/a-layout.md) puts them to use.
+
+The names are those of Tailwind CSS, and each size and colour comes from the theme people choose. The Tailwind column
+says yes for a class Tailwind has, none for one of Openspot's own, such as `text-primary`, or Tailwind's name for it.
+Openspot skips a class that isn't listed, such as `w-[120px]`, and `openspot check spots` names it.
 
 ## Layout
 

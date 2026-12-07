@@ -1,8 +1,10 @@
 # The .spot file
 
-A `.spot` is one spot that proves, with no network, who made it and each version before it. It's a folder, or that
-folder zipped with its files at the top. It installs into a folder named after the [`id`](spot-toml.md#keys) of its
-`spot.toml`. To check one, run `openspot spot verify`:
+A `.spot` is one spot that proves, with no network, who made it and each version before it. This page specifies its
+layout, its records and the check that Openspot runs on it. [Share your spot](../further/share.md) makes one.
+
+A `.spot` is a folder, or that folder zipped with its files at the top. It installs into a folder named after the
+[`id`](spot-toml.md#keys) of its `spot.toml`. To check one, run `openspot spot verify`:
 
 ```text
 openspot spot verify ~/Downloads/Cups.spot
