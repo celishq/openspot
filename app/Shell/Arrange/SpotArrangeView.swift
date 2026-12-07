@@ -23,9 +23,12 @@ struct SpotArrangeView: View {
                     .frame(width: panel.width, height: SpotTokens.arrangeBar)
                     .offset(x: panel.minX)
             }
-            SpotStoreButton(model: model)
-                .frame(width: size.width, height: SpotTokens.arrangeFoot)
-                .offset(y: size.height - SpotTokens.arrangeFoot)
+            HStack(spacing: SpotTokens.columnGap) {
+                SpotArrangeFoot(model: model)
+                SpotStoreButton(model: model)
+            }
+            .frame(width: size.width, height: SpotTokens.arrangeFoot)
+            .offset(y: size.height - SpotTokens.arrangeFoot)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .coordinateSpace(name: Self.space)

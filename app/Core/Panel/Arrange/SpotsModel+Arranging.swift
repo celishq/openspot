@@ -25,6 +25,7 @@ extension SpotsModel {
                 arranging = mode
                 query = ""
                 shelf.open()
+                forgetArrangements()
                 updateVisible()
             }
             hideAttachments()
@@ -63,6 +64,7 @@ extension SpotsModel {
     public func takeOffPanel(_ id: String, to slot: ShelfSlot? = nil) {
         asOnePress {
             guard let entry = visible.first(where: { $0.id == id }), takesOffPanel(entry) else { return }
+            rememberArrangement()
             let next: KeptConfig
             do {
                 next = try files.config.change(from: kept) { $0.arrangement.set(isOnPanel: false, of: id) }
@@ -93,6 +95,7 @@ extension SpotsModel {
                 pointerMove = nil
                 selected = 0
                 shelf.reset()
+                forgetArrangements()
                 updateVisible()
             }, completion: { [self] in
                 if wasFull, arranging != .full { host.arrange(false) }
@@ -149,6 +152,7 @@ extension SpotsModel {
 
     @discardableResult
     func save(_ edit: (inout SpotChoices) -> Void) -> Bool {
+        rememberArrangement()
         do {
             try write(.spots) { edit(&$0.arrangement) }
             return true

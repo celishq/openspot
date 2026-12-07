@@ -534,4 +534,42 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(moved.target, .slot(PanelCell(row: 0, column: 0), .wide))
         XCTAssertEqual(moved.layout, [SpotPlacement(index: 0, row: 0, column: 2, size: .wide)])
     }
+
+    func testPackMovesEachCardUpIntoTheGapsInReadingOrder() async throws {
+        try await arrangeWithOff([], on: ["a", "b", "c"])
+        let home = ["a", "b", "c"].map { place(of: $0)?.cell }
+        model.moveSpot("b", to: PanelCell(row: model.panel.rows - 1, column: 0))
+        XCTAssertNotEqual(place(of: "b")?.cell, home[1])
+
+        model.packPanel()
+
+        XCTAssertEqual(["a", "c", "b"].map { place(of: $0)?.cell }, home)
+    }
+
+    func testUndoTakesBackEachChangeOfTheLayoutMadeInArrange() async throws {
+        try await arrangeWithOff(["zeta"], on: ["a", "b"])
+        let home = place(of: "b")?.cell
+        XCTAssertFalse(model.canUndoArrange)
+
+        model.moveSpot("b", to: PanelCell(row: model.panel.rows - 1, column: 0))
+        model.takeOffPanel("a")
+        XCTAssertFalse(order.contains("a"))
+
+        model.undoArrange()
+        XCTAssertTrue(order.contains("a"))
+        model.undoArrange()
+        XCTAssertEqual(place(of: "b")?.cell, home)
+        XCTAssertFalse(model.canUndoArrange)
+    }
+
+    func testANewArrangeStartsWithNothingToUndo() async throws {
+        try await arrangeWithOff([], on: ["a", "b"])
+        model.moveSpot("b", to: PanelCell(row: model.panel.rows - 1, column: 0))
+        XCTAssertTrue(model.canUndoArrange)
+
+        model.endArranging(moving: false)
+        model.arrange()
+
+        XCTAssertFalse(model.canUndoArrange)
+    }
 }

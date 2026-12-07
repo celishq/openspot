@@ -9,7 +9,9 @@ struct DesktopPicture: @unchecked Sendable {
 
     @MainActor
     static func read(for screen: NSScreen, in area: CGRect) async -> DesktopPicture? {
-        await read(for: screen, in: area, share: 1) { $0 }
+        await read(for: screen, in: area, share: SpotTokens.coverShare) {
+            $0.softened(sigma: SpotTokens.coverBlur)
+        }
     }
 
     @MainActor

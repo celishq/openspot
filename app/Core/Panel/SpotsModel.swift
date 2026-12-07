@@ -322,6 +322,8 @@ public final class SpotsModel {
     }
     public private(set) var carried: String?
     public internal(set) var resizedShelfCard: String?
+    public internal(set) var canUndoArrange = false
+    @ObservationIgnored var arrangeUndo: [SpotChoices] = []
     @ObservationIgnored public var dragRest: Duration = .milliseconds(100)
     @ObservationIgnored var dragLanding: (cell: PanelCell, delay: Delay)?
     @ObservationIgnored public internal(set) var panelScroll: CGFloat = 0

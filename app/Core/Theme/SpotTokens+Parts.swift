@@ -16,6 +16,8 @@ extension SpotTokens {
     public static let peekBackdropStrength = 0.55
     public static let coverGlimpseShare: CGFloat = 1.0 / 32
     public static let coverGlimpseBlur: CGFloat = 3
+    public static let coverShare: CGFloat = 1.0 / 8
+    public static let coverBlur: CGFloat = 6
     public static let colorShare: CGFloat = 0.7
     public static let colorCornerShare: CGFloat = 0.25
     public static let cardLineReach: CGFloat = 6
