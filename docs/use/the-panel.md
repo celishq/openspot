@@ -5,14 +5,15 @@ Choose which spots sit on the panel, where the panel opens, and where else a spo
 ## Arrange your spots
 
 1. Press `⌘K` on a card and choose Arrange, press the Spots card, or run `openspot panel edit`. The panel moves to the
-   middle of the screen and the screen dims. Your spots that are off the panel sit in columns on both sides, sorted by
-   name.
-2. To show only some spots, type in the field at the top.
+   middle of the screen and the screen dims. Your spots that are off the panel sit on its left, sorted by name, and the
+   spots of the Openspot Store sit on its right.
+2. To show only some spots, type in the field at the top. It filters both sides.
 3. Drag a spot onto a free slot to pin it there. Drag a card off the panel to take it off. Drop a spot on a card to swap
-   the two.
+   the two. Drag a store spot onto the panel or onto your spots, or click it, to see its page and install it.
 4. Click ✓ or press Esc to finish. The panel goes back to its place.
 
 - A spot you pick up takes the size of the slot it lands in.
+- Pack moves each card up into the gaps. Undo takes back your last change.
 - The 4 / 6 / 8 switch sets the number of columns. The panel has 7 rows.
 - Open the Store, at the bottom, opens the Store.
 

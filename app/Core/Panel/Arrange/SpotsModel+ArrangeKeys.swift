@@ -11,6 +11,13 @@ extension SpotsModel {
         }
         let rows: [KeyRow] = [
             .any { [self] key in
+                guard let store = arrangeStore, store.isModal || store.ask != nil else { return nil }
+                if key.name == "escape" || (key.isCommand && key.name == "w") {
+                    if store.ask != nil { store.dismissAsk() } else { store.closeModal() }
+                }
+                return true
+            },
+            .any { [self] key in
                 guard gesture != nil || carry != nil else { return nil }
                 if key.name == "escape" {
                     cancelDrag()

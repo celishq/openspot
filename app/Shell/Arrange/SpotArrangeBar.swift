@@ -14,7 +14,7 @@ struct SpotArrangeBar: View {
         HStack(spacing: SpotTokens.wordsGap) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
-            TextField("Search your spots", text: Binding(get: { model.shelf.query }, set: { model.searchShelf($0) }))
+            TextField("Search spots", text: Binding(get: { model.shelf.query }, set: { model.searchShelf($0) }))
                 .textFieldStyle(.plain)
                 .focused($isFocused)
             SpotShelfCount(model: model)

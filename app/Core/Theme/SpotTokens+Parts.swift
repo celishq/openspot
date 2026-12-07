@@ -35,6 +35,10 @@ extension SpotTokens {
     public static let arrangeMargin: CGFloat = 24
     public static let arrangeBar: CGFloat = 96
     public static let arrangeFoot: CGFloat = 72
+    public static let arrangeRegionPadding: CGFloat = 12
+    public static let arrangeRegionRadius: CGFloat = 28
+    public static let arrangeStoreHead: CGFloat = 44
+    public static var arrangeStoreTile: CGSize { CGSize(width: width(columns: 2), height: height(rows: 1)) }
     public static let arrangeButton: CGFloat = 34
     public static let arrangeButtonPadding: CGFloat = 16
     public static let scrollFadeDistance = 24.0

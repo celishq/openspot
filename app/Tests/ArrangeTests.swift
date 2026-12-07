@@ -395,10 +395,9 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(model.shelf.origin(of: "zeta"), zeta)
     }
 
-    func testACardDroppedOnTheShelfTakesTheSlotUnderItAndShiftsOnlyWhatIsInItsWay() async throws {
+    func testACardDroppedOnTheShelfTakesTheSlotUnderIt() async throws {
         try await arrangeWithOff(["alpha", "mango", "zeta"], on: ["a", "b"])
         let alpha = try XCTUnwrap(model.shelf.origin(of: "alpha"))
-        let mango = model.shelf.origin(of: "mango")
         let move = try away("b", to: alpha)
 
         model.dragSpot("b", by: move)
@@ -407,7 +406,6 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(order, ["a"])
         XCTAssertEqual(model.shelf.origin(of: "b"), alpha)
         XCTAssertNotEqual(model.shelf.origin(of: "alpha"), alpha)
-        XCTAssertEqual(model.shelf.origin(of: "mango"), mango)
     }
 
     func testACardDroppedPastTheEndOfASideFallsToItsEnd() async throws {

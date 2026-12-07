@@ -342,6 +342,7 @@ public final class SpotsModel {
     @ObservationIgnored let flashWatch = Delay()
     @ObservationIgnored private var scanned: [Spot] = []
     @ObservationIgnored public weak var store: Store?
+    public internal(set) var arrangeStore: Store?
     @ObservationIgnored private var load = SpotLoad.empty
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var lastScan = ScanResult(files: [], refused: [])

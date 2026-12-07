@@ -43,20 +43,15 @@ public struct ShelfLayout: Equatable, Sendable {
             Column(x: panel.minX - margin - SpotTokens.width(columns: left), columns: left),
             Column(x: panel.maxX + margin, columns: fit(screen.width - panel.maxX)),
         ]
-        let slot = { (index: Int) in held.indices.contains(index) ? held[index] : nil }
-        var load = [0, 0]
+        let slot = { (index: Int) in held.indices.contains(index) ? held[index].flatMap { $0.side == .left ? $0 : nil } : nil }
         var members: [[Int]] = [[], []]
         var sizes = wanted
         let join = { (index: Int, side: ShelfSide) in
             let fitted = Self.fitted(wanted[index], columns: columns[side.rawValue].columns)
             sizes[index] = fitted
             members[side.rawValue].append(index)
-            load[side.rawValue] += fitted.columns * fitted.rows
         }
-        for index in wanted.indices { if let side = slot(index)?.side { join(index, side) } }
-        for index in wanted.indices where slot(index) == nil {
-            join(index, load[0] * columns[1].columns <= load[1] * columns[0].columns ? .left : .right)
-        }
+        for index in wanted.indices { join(index, .left) }
         let fade = SpotTokens.scrollFadeLength
         band = max(SpotTokens.arrangeBar - fade, 0)...max(min(screen.height - SpotTokens.arrangeFoot + fade, screen.height), SpotTokens.arrangeBar)
         let top = max(panel.minY - band.lowerBound - fade, SpotTokens.rowGap)
@@ -100,11 +95,10 @@ public struct ShelfLayout: Equatable, Sendable {
     }
 
     public func slot(near corner: CGPoint, size: SpotSize) -> ShelfSlot? {
-        let side: ShelfSide = corner.x + SpotTokens.width(columns: size.columns) / 2 < panel.midX ? .left : .right
+        let side = ShelfSide.left
         let column = self[side]
         let fitted = Self.fitted(size, columns: column.columns)
-        let middle = corner.x + SpotTokens.width(columns: fitted.columns) / 2
-        guard middle < panel.minX || middle > panel.maxX else { return nil }
+        guard corner.x + SpotTokens.width(columns: fitted.columns) / 2 < panel.minX else { return nil }
         let panel = PanelLayout(columns: column.columns, rows: Int(height / SpotTokens.cell) + fitted.rows + 1)
         return ShelfSlot(side: side, cell: panel.cell(near: CGPoint(x: corner.x - column.x, y: corner.y - top), for: fitted))
     }

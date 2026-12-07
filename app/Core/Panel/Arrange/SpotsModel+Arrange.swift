@@ -6,7 +6,10 @@ extension SpotsModel {
     }
 
     public func searchShelf(_ text: String) {
-        asOnePress { _ = shelf.search(text) }
+        asOnePress {
+            _ = shelf.search(text)
+            arrangeStore?.search(text)
+        }
     }
 
     func takeOffPanelSpots(placed: Set<String>) {

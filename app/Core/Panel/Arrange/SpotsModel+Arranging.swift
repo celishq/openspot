@@ -20,7 +20,10 @@ extension SpotsModel {
             guard openSheetID == nil else { return }
             leaveMenu()
             missedSearch.drop()
-            if mode == .full { host.arrange(true) }
+            if mode == .full {
+                host.arrange(true)
+                openArrangeStore()
+            }
             change(.move) {
                 arranging = mode
                 query = ""
@@ -96,6 +99,7 @@ extension SpotsModel {
                 selected = 0
                 shelf.reset()
                 forgetArrangements()
+                arrangeStore = nil
                 updateVisible()
             }, completion: { [self] in
                 if wasFull, arranging != .full { host.arrange(false) }
