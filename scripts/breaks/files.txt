@@ -1,2 +1,2 @@
 app/Shell/Picture/SpotPictureStage.swift
-app/Shell/Sheet/SpotScrollEdges.swift
+app/Shell/Kinds/Parts/SpotScrollEdges.swift
