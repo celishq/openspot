@@ -1,3 +1,4 @@
+import Synchronization
 import XCTest
 @testable import OpenspotCore
 
@@ -10,21 +11,19 @@ final class PictureFileTests: XCTestCase {
 
     private func firstChange(of file: URL, writing write: @escaping @Sendable () throws -> Void) async throws -> Double?? {
         let changes = PictureFile(path: file.path).changes
-        let next = Task { () -> Double?? in
-            for await time in changes { return time }
-            return nil
-        }
-        let writes = Task {
-            while !Task.isCancelled {
-                try write()
-                try await Task.sleep(for: .milliseconds(50))
+        let first = Mutex<Double??>(nil)
+        let next = Task {
+            for await time in changes {
+                first.withLock { $0 = time }
+                return
             }
         }
-        let limit = Task { try await Task.sleep(for: .seconds(60)); next.cancel() }
-        let time = await next.value
-        writes.cancel()
-        limit.cancel()
-        return time
+        defer { next.cancel() }
+        try await wait("the first change of the picture") {
+            XCTAssertNoThrow(try write())
+            return first.withLock { $0 } != nil
+        }
+        return first.withLock { $0 }
     }
 
     func testAPictureThatAppearsAfterItsAnswerGivesItsTime() async throws {

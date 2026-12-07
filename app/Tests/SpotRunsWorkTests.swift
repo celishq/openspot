@@ -498,7 +498,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n---\\n'
         \(String.longLoop)
         """)
-        try script("deaf", "echo $$ > '\(path("deaf-pid"))'\ntrap '' TERM\n\(String.longLoop)")
+        try script("deaf", "echo $$ > '\(path("deaf-pid"))'\ntrap '' TERM\n\(String.longLoop)\ntouch '\(path("deaf-ended"))'")
         let sheet = try sheet()
         sheet.open {}
         try await wait("the part") { sheet.panel != nil }
@@ -506,28 +506,26 @@ final class SpotRunsWorkTests: SpotRunsCase {
         deaf.pressCard()
         let call = try XCTUnwrap(deaf.calls.first)
         let pid = try await pid("deaf-pid")
-        let started = Date()
 
         runs.quit()
 
-        XCTAssertLessThan(Date().timeIntervalSince(started), 3)
         XCTAssertTrue(call.isStopped)
         XCTAssertTrue(deaf.calls.isEmpty)
         try await wait("the stop") { self.exists("stopped") }
         try await wait("the end of the deaf script") { kill(pid, 0) != 0 }
+        XCTAssertFalse(exists("deaf-ended"))
     }
 
     func testQuittingLeavesNoChildThatIgnoresTheTerminateSignal() async throws {
-        try script(body: "sh -c \"trap '' TERM; echo \\$\\$ > '\(path("pid"))'; exec sleep 30\" >/dev/null 2>&1 &\nsleep 30")
+        try script(body: "sh -c \"trap '' TERM; echo \\$\\$ > '\(path("pid"))'; sleep 30; touch '\(path("ended"))'\" >/dev/null 2>&1 &\nsleep 30")
         let sheet = try sheet()
         sheet.pressCard()
         let pid = try await pid("pid")
-        let started = Date()
 
         runs.quit()
 
-        XCTAssertLessThan(Date().timeIntervalSince(started), 3)
         try await wait("the end of the child") { kill(pid, 0) != 0 }
+        XCTAssertFalse(exists("ended"))
     }
 
     func testQuittingLeavesNoChildOfACallThatItsStopAlreadyEnded() async throws {

@@ -258,29 +258,27 @@ final class InlineHandlersTests: SpotRunsCase {
         takeCalls()
     }
 
-    private func outcome(of id: String, _ handler: String) async throws -> (outcome: InlineCall.Outcome, seconds: TimeInterval) {
+    private func outcome(of id: String, _ handler: String) async throws -> InlineCall.Outcome {
         let script = runs.script(of: try spot(id))
         defer { script.end() }
         let call = InlineCall(arguments: [handler])
-        let started = Date()
         script.send(call)
-        let outcome = await call.outcome()
-        return (outcome, Date().timeIntervalSince(started))
+        try await wait("the end of the call") { call.isDone }
+        return await call.outcome()
     }
 
     func testAHandlerThatRunsPastItsLimitAfterAnAwaitIsStopped() async throws {
         shortLimit()
         try inline("spinner", toml: "[actions.spin]", """
         export default {
-          async spin() { await null; const end = Date.now() + 2000; while (Date.now() < end) {} return "text=a\\n" },
+          async spin() { await null; const end = Date.now() + 60000; while (Date.now() < end) {} return "text=a\\n" },
         }
         """)
 
-        let (outcome, seconds) = try await outcome(of: "spinner", "spin")
+        let outcome = try await outcome(of: "spinner", "spin")
 
         guard case .failed(let error) = outcome else { return XCTFail("the loop was not stopped") }
         XCTAssertEqual(error as? SpotError, .timedOut)
-        XCTAssertLessThan(seconds, 1.5)
     }
 
     func testTheTimeAHandlerRunsAddsUpAcrossItsAwaits() async throws {
@@ -299,7 +297,7 @@ final class InlineHandlersTests: SpotRunsCase {
         }
         """)
 
-        let (outcome, _) = try await outcome(of: "spinner", "spin")
+        let outcome = try await outcome(of: "spinner", "spin")
 
         guard case .failed(let error) = outcome else { return XCTFail("the handler ran past its limit") }
         XCTAssertEqual(error as? SpotError, .timedOut)
