@@ -8,6 +8,20 @@ extension AppPlaces {
         let own = ["OPENSPOT_CONFIG": home.appendingPathComponent("config", isDirectory: true).path].merging(environment) { _, given in given }
         return AppPlaces(environment: own, home: home, defaults: UserDefaults(suiteName: name) ?? .standard, trash: trash, defaultConfig: nil)
     }
+
+    static func test(in root: URL, store: URL) -> AppPlaces {
+        let trash = root.appendingPathComponent("trash", isDirectory: true)
+        return AppPlaces(
+            environment: [
+                "OPENSPOT_CONFIG": root.appendingPathComponent("config").path, "OPENSPOT_SPOTS": root.appendingPathComponent("spots", isDirectory: true).path,
+                "OPENSPOT_CORE": root.appendingPathComponent("core", isDirectory: true).path, "OPENSPOT_STORE": store.path
+            ],
+            home: root,
+            defaults: UserDefaults(suiteName: "openspot-test-\(UUID().uuidString)") ?? .standard,
+            trash: { url in try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(UUID().uuidString + "-" + url.lastPathComponent)) },
+            defaultConfig: nil
+        )
+    }
 }
 
 extension CommandRequest {

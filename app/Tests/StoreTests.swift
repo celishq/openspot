@@ -14,17 +14,7 @@ final class StoreTests: XCTestCase {
     override func setUp() async throws {
         root = try temporaryFolder()
         try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
-        let trash = trash
-        places = AppPlaces(
-            environment: [
-                "OPENSPOT_CONFIG": root.appendingPathComponent("config").path, "OPENSPOT_SPOTS": spots.path, "OPENSPOT_CORE": core.path,
-                "OPENSPOT_STORE": examples.path
-            ],
-            home: root,
-            defaults: UserDefaults(suiteName: "openspot-store-\(UUID().uuidString)") ?? .standard,
-            trash: { url in try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(UUID().uuidString + "-" + url.lastPathComponent)) },
-            defaultConfig: nil
-        )
+        places = .test(in: root, store: examples)
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("timer.spot/timer.sh"), toml: "title = 'Timer'\ndetail = 'Counts down'")
         try "#!/bin/sh\necho one\n".writeScript(to: examples.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\ndetail = 'Tells the time'")
         try "#!/bin/sh\npbcopy\n".writeScript(to: examples.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = { clipboard = '' }")

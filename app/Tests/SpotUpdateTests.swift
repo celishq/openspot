@@ -8,23 +8,9 @@ final class SpotUpdateTests: XCTestCase {
     override func setUpWithError() throws {
         root = try temporaryFolder()
         try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
-        places = places(builtIn: source)
+        places = .test(in: root, store: source)
         try "#!/bin/sh\necho one\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
         try "#!/bin/sh\npbcopy\n".writeScript(to: source.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = { clipboard = '' }")
-    }
-
-    private func places(builtIn: URL) -> AppPlaces {
-        let trash = trash
-        return AppPlaces(
-            environment: [
-                "OPENSPOT_CONFIG": root.appendingPathComponent("config").path, "OPENSPOT_SPOTS": spots.path, "OPENSPOT_CORE": root.appendingPathComponent("core").path,
-                "OPENSPOT_STORE": builtIn.path
-            ],
-            home: root,
-            defaults: UserDefaults(suiteName: "openspot-update-\(UUID().uuidString)") ?? .standard,
-            trash: { url in try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(UUID().uuidString + "-" + url.lastPathComponent)) },
-            defaultConfig: nil
-        )
     }
 
     private var spots: URL { root.appendingPathComponent("spots", isDirectory: true) }
@@ -77,7 +63,7 @@ final class SpotUpdateTests: XCTestCase {
         let moved = root.appendingPathComponent("Other.app/store", isDirectory: true)
         try FileManager.default.createDirectory(at: moved.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.moveItem(at: source, to: moved)
-        places = places(builtIn: moved)
+        places = .test(in: root, store: moved)
         try moved.release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
 
         let answer = try await call(["store", "update", "clock"])
