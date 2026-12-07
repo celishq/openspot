@@ -15,7 +15,8 @@ final class CatalogSpotTests: BuiltInCase {
         }
     }
 
-    func testAPressOpensEditSpotsInTheApp() async throws {
+    func testReturnOpensEditSpotsInTheApp() async throws {
+        XCTAssertEqual(try catalog.mainAct, .command("edit"))
         _ = try await catalog.perform("edit", timeout: 60)
 
         let opened = await app.opened
