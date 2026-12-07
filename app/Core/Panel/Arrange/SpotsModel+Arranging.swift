@@ -102,6 +102,7 @@ extension SpotsModel {
                 forgetArrangements()
                 arrangeStore = nil
                 if spotPage != nil { spotPage = nil }
+                isAside = false
                 if isSettingsShown {
                     isSettingsShown = false
                     settingsBook.closed()

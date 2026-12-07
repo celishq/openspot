@@ -346,6 +346,7 @@ public final class SpotsModel {
     @ObservationIgnored var storeOpening: Task<Void, Never>?
     public internal(set) var isSettingsShown = false
     public internal(set) var spotPage: SpotPage?
+    @ObservationIgnored public internal(set) var isAside = false
     @ObservationIgnored private var load = SpotLoad.empty
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var lastScan = ScanResult(files: [], refused: [])

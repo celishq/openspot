@@ -4,6 +4,7 @@ import Foundation
 @MainActor
 final class FakeHost: SpotsHost {
     var dismissals = 0
+    var asides: [Bool] = []
     var rowsAtDismissal: [[String]] = []
     var edgeChanges: [(motion: PanelMotion?, edges: FlowEdges, rows: [String])] = []
     var shows = 0
@@ -31,6 +32,10 @@ final class FakeHost: SpotsHost {
 
     nonisolated deinit {}
 
+
+    func stepAside(_ isAside: Bool) {
+        asides.append(isAside)
+    }
 
     func dismiss() {
         dismissals += 1

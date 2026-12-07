@@ -2,6 +2,8 @@
 
 Settings holds every setting of Openspot and of your spots. It opens over Arrange, in the middle of the screen, and it
 doesn't move or resize. Press Esc or click outside it to close it, and you're back in Arrange.
+When a page opens macOS System Settings, for a permission, Arrange steps aside. It comes back on the same page when
+you return to Openspot, or when the permission is turned on.
 
 To open Settings, press `⌘,` in the panel, or search for Settings and press Return. On a card, `⌘,` opens Settings at
 that spot.

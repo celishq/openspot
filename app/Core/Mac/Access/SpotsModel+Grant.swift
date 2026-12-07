@@ -19,6 +19,7 @@ extension SpotsModel {
         if let ask = runs.accessSheet, runs.floating.contains(ask) { land(ask) }
         readLocks()
         settingsBook.refresh()
+        comeBack()
     }
 
     public func resumeGrant() async {
@@ -126,15 +127,25 @@ extension SpotsModel {
 
     public func frontAppChanged(to id: String?) {
         frontApp = id
+        if id == Self.settingsApp, arranging == .full, !isPanelHidden, !isAside {
+            isAside = true
+            host.stepAside(true)
+        }
         guard grant != nil else { return }
         if id == Self.settingsApp {
-            if !isPanelHidden { host.dismiss() }
+            if !isPanelHidden, !isAside { host.dismiss() }
             if grantWatch == nil { watchGrant() }
         } else if let watch = grantWatch {
             watch.cancel()
             grantWatch = nil
             readGrant()
         }
+    }
+
+    public func comeBack() {
+        guard isAside else { return }
+        isAside = false
+        host.stepAside(false)
     }
 
     func readGrant() {

@@ -158,4 +158,18 @@ final class ArrangeStoreTests: PanelCase {
         model.show(tab: .settings)
         XCTAssertEqual(model.spotPage?.tab, .settings)
     }
+
+    func testArrangeStepsAsideWhileSystemSettingsIsInFrontAndComesBackWithItsPage() async throws {
+        try await arrange()
+        model.openPage(ofSpot: "alpha")
+
+        model.frontAppChanged(to: SpotsModel.settingsApp)
+
+        XCTAssertEqual(host.asides, [true])
+        XCTAssertEqual(host.dismissals, 0)
+        model.comeBack()
+        XCTAssertEqual(host.asides, [true, false])
+        XCTAssertEqual(model.arranging, .full)
+        XCTAssertEqual(model.spotPage?.id, "alpha")
+    }
 }
