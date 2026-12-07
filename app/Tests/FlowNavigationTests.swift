@@ -118,21 +118,6 @@ final class FlowNavigationTests: PanelCase {
         XCTAssertEqual(model.hint, "Esc Back")
     }
 
-    func testAPageStepMovesOnTheSheetMotionAndTheSheetItLeavesGlidesIntoTheBarBehind() async throws {
-        try await openList()
-        host.edgeChanges = []
-
-        try await openPage()
-
-        try await wait("the step to settle") { self.model.flowEdges.from == nil && self.model.flowEdges.titles(on: .behind) == ["List"] }
-        let list = FlowSheet(spot: "list")
-        let places = host.edgeChanges.map { $0.edges.edges.first { $0.sheet == list }?.place }
-        XCTAssertEqual(places.first, .stand(try XCTUnwrap(host.edgeChanges.first?.edges.from)))
-        XCTAssertTrue(places.dropFirst().allSatisfy { $0 == .bar(.behind, 0) })
-        XCTAssertEqual(host.edgeChanges.map(\.motion), [nil, .grow(isOpen: true), nil])
-        XCTAssertEqual(host.edgeChanges.map(\.edges.isMoving), [false, true, false])
-    }
-
     func testAStepSwapsThePageAtThePressAndHoldsACopyOfThePageItLeaves() async throws {
         try await openList()
         host.heldEnds = []
@@ -164,33 +149,6 @@ final class FlowNavigationTests: PanelCase {
         XCTAssertFalse(held.takesFiles)
         XCTAssertEqual(live.list, model.runsByID["list"]?.list)
         XCTAssertNotEqual(live.list, held.list)
-    }
-
-    func testAStepSaysWhichSideItsNewPageComesFromUntilItEnds() async throws {
-        try await openList()
-        host.edgeChanges = []
-        try await openPage()
-        try await wait("the push to settle") { self.model.flowEdges.from == nil && self.model.flowEdges.titles(on: .behind) == ["List"] }
-        let pushed = host.edgeChanges.map(\.edges.coming)
-        host.edgeChanges = []
-
-        XCTAssertTrue(model.handleKey(back))
-
-        try await wait("the back to settle") { self.model.flowEdges.from == nil && self.model.flowEdges.titles(on: .ahead) == ["A"] }
-        XCTAssertEqual(pushed.first, .ahead)
-        XCTAssertEqual(pushed.last, .some(nil))
-        XCTAssertEqual(host.edgeChanges.first?.edges.coming, .behind)
-        XCTAssertEqual(host.edgeChanges.last?.edges.coming, .some(nil))
-    }
-
-    func testAPushedPageMovesOnlyOnceItsFirstRowsAreIn() async throws {
-        try await openList()
-        host.edgeChanges = []
-
-        try await openPage()
-
-        try await wait("the step to settle") { self.model.flowEdges.from == nil && self.model.flowEdges.titles(on: .behind) == ["List"] }
-        XCTAssertEqual(host.edgeChanges.first { $0.motion == .grow(isOpen: true) }?.rows, ["Detail a"])
     }
 
     func testPressesDuringAStepWaitForItThenMakeOneStepToTheNewestPage() async throws {
@@ -255,9 +213,11 @@ final class FlowNavigationTests: PanelCase {
         XCTAssertEqual(start.leaving, .bar(.ahead, 0))
         XCTAssertFalse(start.edges.contains { $0.sheet == FlowSheet(spot: "list") })
         XCTAssertEqual(start.leavingEdge?.sheet, FlowSheet(spot: "list", route: "a"))
+        XCTAssertEqual(start.coming, .behind)
+        XCTAssertEqual(host.edgeChanges.last?.edges.coming, .some(nil))
     }
 
-    func testAPushGrowsTheSheetOutOfANewLineOnTheRight() async throws {
+    func testAPushGrowsThePageOutOfANewLineAheadOnTheSheetMotionOnceItsRowsAreInAndTheSheetItLeavesGlidesBehind() async throws {
         try await openList()
         host.edgeChanges = []
 
@@ -269,6 +229,15 @@ final class FlowNavigationTests: PanelCase {
         XCTAssertFalse(start.sheetStartsOnMark)
         XCTAssertEqual(start.leaving, .bar(.behind, 0))
         XCTAssertNil(host.edgeChanges.first { $0.edges.edges.contains { $0.sheet == FlowSheet(spot: "list", route: "a") } })
+        XCTAssertEqual(start.coming, .ahead)
+        XCTAssertEqual(host.edgeChanges.last?.edges.coming, .some(nil))
+        let list = FlowSheet(spot: "list")
+        let places = host.edgeChanges.map { $0.edges.edges.first { $0.sheet == list }?.place }
+        XCTAssertEqual(places.first, .stand(try XCTUnwrap(start.from)))
+        XCTAssertTrue(places.dropFirst().allSatisfy { $0 == .bar(.behind, 0) })
+        XCTAssertEqual(host.edgeChanges.map(\.motion), [nil, .grow(isOpen: true), nil])
+        XCTAssertEqual(host.edgeChanges.map(\.edges.isMoving), [false, true, false])
+        XCTAssertEqual(host.edgeChanges.first { $0.motion == .grow(isOpen: true) }?.rows, ["Detail a"])
     }
 
     func testEscPopsThePageSoNothingWaitsAheadAndItLeavesNoLine() async throws {

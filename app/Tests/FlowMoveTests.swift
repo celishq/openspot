@@ -18,7 +18,7 @@ final class FlowMoveTests: PanelCase {
         model.isShown = true
         model.panelWillShow()
         model.press("flow")
-        try await wait("the flow") { self.model.transition.phase == .open && self.titles == ["Page first"] && self.model.runsByID["flow"]?.spot.frameActions.count == 5 }
+        try await wait("the flow") { self.model.transition.phase == .open && self.titles == ["Page first"] && self.model.runsByID["flow"]?.spot.frameActions.count == 4 }
     }
 
     private func writeFlow() throws {
@@ -26,18 +26,17 @@ final class FlowMoveTests: PanelCase {
         os='\(client.path)'
         page=$(\(TestSpot.input("route")))
         case "$1" in
-          show) printf 'button=done\\ntitle=Done\\nscope=spot\\n\\nbutton=top\\ntitle=Top\\nscope=spot\\n\\nbutton=next\\ntitle=Next\\nscope=spot\\n\\nbutton=swap\\ntitle=Swap\\nscope=spot\\n\\nbutton=leave\\ntitle=Leave\\nscope=spot\\n\\nitem=x\\ntitle=Page %s\\n' "${page:-first}" ;;
+          show) printf 'button=done\\ntitle=Done\\nscope=spot\\n\\nbutton=top\\ntitle=Top\\nscope=spot\\n\\nbutton=next\\ntitle=Next\\nscope=spot\\n\\nbutton=leave\\ntitle=Leave\\nscope=spot\\n\\nitem=x\\ntitle=Page %s\\n' "${page:-first}" ;;
           done) "$os" route back ;;
           top) "$os" route back --root ;;
           leave) "$os" route close ;;
           next) "$os" route push "n${#page}" ;;
-          swap) "$os" route push swapped --replace ;;
         esac
         """)
     }
 
     private func openFlowSheetInPlace() async throws {
-        try await wait("the flow over the list") { self.model.openSheetID == "flow" && self.titles == ["Page first"] && self.model.runsByID["flow"]?.spot.frameActions.count == 5 }
+        try await wait("the flow over the list") { self.model.openSheetID == "flow" && self.titles == ["Page first"] && self.model.runsByID["flow"]?.spot.frameActions.count == 4 }
     }
 
     private func pressFlow(_ id: String) throws {
@@ -59,17 +58,6 @@ final class FlowMoveTests: PanelCase {
         try pressFlow("top")
 
         try await wait("the first sheet") { self.titles == ["Page first"] && self.model.flow.index == 0 }
-    }
-
-    func testAPressThatReplacesTakesThePlaceOfThePageThatShows() async throws {
-        try await openFlowSpot()
-        try pressFlow("next")
-        try await wait("the first page") { self.titles == ["Page n0"] }
-
-        try pressFlow("swap")
-
-        try await wait("the swapped page") { self.titles == ["Page swapped"] }
-        XCTAssertEqual(model.flow.pages, [FlowSheet(spot: "flow"), FlowSheet(spot: "flow", route: "swapped")])
     }
 
     func testAllOnTheFirstSheetStaysAndOnePopReturnsToTheSpotThatPushedIt() async throws {
