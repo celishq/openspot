@@ -25,7 +25,7 @@ struct SpotArrangeView: View {
                     .frame(width: size.width, height: layout.room)
                     .offset(y: layout.band.lowerBound)
                 if let store = model.arrangeStore {
-                    let shop = Self.room(of: layout[.right], in: layout)
+                    let shop = Self.room(of: layout[.right], in: layout, reaching: size.height)
                     SpotArrangeStore(store: store, drag: drag, width: shop.width - 2 * SpotTokens.arrangeRegionPadding)
                         .frame(width: shop.width, height: shop.height)
                         .offset(x: shop.minX, y: shop.minY)
@@ -36,9 +36,6 @@ struct SpotArrangeView: View {
                     .frame(width: panel.width, height: SpotTokens.arrangeBar)
                     .offset(x: panel.minX)
             }
-            SpotArrangeFoot(model: model)
-                .frame(width: size.width, height: SpotTokens.arrangeFoot)
-                .offset(y: size.height - SpotTokens.arrangeFoot)
             if let store = model.arrangeStore {
                 StoreCarriedCard(drag: drag, cards: store.cards)
             }
@@ -54,9 +51,10 @@ struct SpotArrangeView: View {
         drag.take(target: Self.room(of: layout[.left], in: layout).union(layout.panel))
     }
 
-    private static func room(of column: ShelfLayout.Column, in layout: ShelfLayout) -> CGRect {
+    private static func room(of column: ShelfLayout.Column, in layout: ShelfLayout, reaching bottom: CGFloat? = nil) -> CGRect {
         let pad = SpotTokens.arrangeRegionPadding
         let top = layout.band.lowerBound + SpotTokens.scrollFadeLength - pad
-        return CGRect(x: column.x - pad, y: top, width: column.width + 2 * pad, height: layout.band.upperBound - SpotTokens.scrollFadeLength + pad - top)
+        let end = bottom.map { $0 + SpotTokens.arrangeRegionRadius } ?? layout.band.upperBound - SpotTokens.scrollFadeLength + pad
+        return CGRect(x: column.x - pad, y: top, width: column.width + 2 * pad, height: end - top)
     }
 }

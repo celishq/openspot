@@ -553,7 +553,7 @@ final class ArrangeTests: PanelCase {
         model.takeOffPanel("a")
         XCTAssertFalse(order.contains("a"))
 
-        model.undoArrange()
+        XCTAssertTrue(model.handleKey(ActionKey(name: "z", isCommand: true)))
         XCTAssertTrue(order.contains("a"))
         model.undoArrange()
         XCTAssertEqual(place(of: "b")?.cell, home)

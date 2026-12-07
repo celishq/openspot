@@ -268,8 +268,8 @@ final class AccessGrantTests: PanelCase {
         try await turn(.calendars)
 
         try await wait("the end of the grant") { self.model.grant == nil }
-        XCTAssertTrue(model.isSettingsShown)
-        XCTAssertNil(model.openSheetID)
+        try await wait("Settings over Arrange") { self.model.isSettingsShown }
+        try await wait("the access sheet closed") { self.model.openSheetID == nil }
     }
 
     func testAPressOfAKeysOnlySpotFromAHiddenPanelOpensOnlySettings() async throws {

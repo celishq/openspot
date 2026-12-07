@@ -13,7 +13,7 @@ Choose which spots sit on the panel, where the panel opens, and where else a spo
 4. Click ✓ or press Esc to finish. The panel goes back to its place.
 
 - A spot you pick up takes the size of the slot it lands in.
-- Pack moves each card up into the gaps. Undo takes back your last change.
+- Pack, under the panel, moves each card up into the gaps. `⌘Z` takes back your last change.
 - The 4 / 6 / 8 switch sets the number of columns. The panel has 7 rows.
 - Open the Store, at the bottom, opens the Store.
 

@@ -28,6 +28,7 @@ extension SpotsModel {
             .any { [self] key in openSheet(on: key) ? true : nil },
         ] + moves + [
             KeyRow("escape", command: nil, shift: nil, words: "Done", does: { [self] _ in endArranging() }),
+            KeyRow("z", command: true, shift: false, does: { [self] _ in undoArrange() }),
         ] + steps
         return arranging == .full ? rows : rows + [.any { _ in true }]
     }

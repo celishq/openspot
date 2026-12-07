@@ -32,7 +32,7 @@ extension SpotTokens {
     public static let pictureRimLine: CGFloat = 0.5
     public static let offScreen = CGPoint(x: -9000, y: -9000)
     public static let scrollFadeLength = 56.0
-    public static let arrangeMargin: CGFloat = 24
+    public static let arrangeMargin: CGFloat = cell + arrangeRegionPadding
     public static let arrangeBar: CGFloat = 96
     public static let arrangeFoot: CGFloat = 72
     public static let arrangeRegionPadding: CGFloat = 12
