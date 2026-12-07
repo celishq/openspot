@@ -1,7 +1,7 @@
 <div align="center">
   <img src="app/Shell/Assets.xcassets/AppIcon.appiconset/icon_256x256@2x.png" width="160" alt="Openspot icon">
   <h1>Openspot</h1>
-  <p><strong>A panel for the shallow work on your Mac. Your coding agent writes its tools.</strong></p>
+  <p><strong>The controls, widgets and shortcuts you wish your Mac had, written by your coding agent.</strong></p>
   <p>
     <a href="https://github.com/celishq/openspot/releases/latest">Download</a> ·
     <a href="SPOTS.md">Documentation</a> ·
@@ -18,22 +18,21 @@
 
 ## About
 
-Openspot is a panel that opens over any app. To open it, press `⌃Space`. From its cards you check a build, turn on
-Focus, find what you copied an hour ago, or stop a server you forgot, and then you're back where you were.
+Openspot puts the shallow work of your day on one panel: a check on your pull requests, a switch for your lamps, the
+server you forgot on :3000. To open it, press `⌃Space` in any app.
 
-We built it because each of these jobs took us to another app, and the trip back cost more than the job. Now we do them
-all from the panel.
+Each card is a tool your coding agent wrote for you. On a Mac, such a tool usually becomes an app. And each app asks for
+its own permissions, needs a paid developer account to share, and needs an Xcode build for every change. With Openspot,
+you ask your agent, and when it's done, the card is on your panel. To change it, ask again. To share it, send one signed
+file.
 
-When a card you want doesn't exist, ask your coding agent for it. When the agent is done, the card is on your panel. To
-change it, ask again.
-
-## Install
+## Download
 
 1. Download the [latest release](https://github.com/celishq/openspot/releases/latest). It needs macOS 26 or later.
-2. Open the disk image, and drag Openspot to Applications.
-3. Open Openspot, and press `⌃Space`.
+2. Open the disk image and drag Openspot to Applications.
+3. Open it and press `⌃Space`.
 
-To install it with Homebrew, run:
+Or install it with Homebrew:
 
 ```text
 brew install --cask celishq/tap/openspot
@@ -51,7 +50,7 @@ brew install --cask celishq/tap/openspot
 
 Each spot declares what it uses, and Openspot blocks every call it didn't declare. A sandbox keeps each spot off the
 network and limits where it writes, unless it asks. No sandbox stops everything, so every spot ships as source you can read
-before you add it.
+before you add it. [Trust in Openspot](TRUST.md) has the details.
 
 ## Contributing
 
@@ -77,8 +76,8 @@ Openspot is in beta, and we use it every day.
 The [protocol](docs/reference/protocol.md#versions) is frozen at version 1, so a spot you write today keeps working. A
 minor version only adds. Only a major version may break a spot.
 
-Spots are already signed with Nostr keys. The store will move to Nostr too, and you'll be able to run your own
-relay.
+Spots are already signed with Nostr keys. The store will move to Nostr too, so no one company decides what you can
+share. You'll be able to run your own relays.
 
 ## License
 
