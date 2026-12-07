@@ -43,14 +43,13 @@ final class CommandSocketTests: XCTestCase {
     private var clock: CommandSocket?
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("os-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        folder = try temporaryFolder(named: "os-\(UUID().uuidString.prefix(8))")
         socket = CommandSocket(folder: folder, api: CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.appendingPathComponent("spots").path])))
     }
 
     override func tearDownWithError() throws {
         socket?.close()
         clock?.close()
-        try? FileManager.default.removeItem(at: folder)
     }
 
     private func connect() -> SocketConnection {

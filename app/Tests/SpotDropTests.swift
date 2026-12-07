@@ -8,14 +8,12 @@ final class SpotDropTests: XCTestCase {
     private let clock = FakeClock()
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot drop \(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        folder = try temporaryFolder(named: "openspot drop \(UUID().uuidString)")
         runs = SpotRuns(clock: RunClock(now: { [clock] in clock.time }))
     }
 
     override func tearDown() async throws {
         runs.quit()
-        try? FileManager.default.removeItem(at: folder)
     }
 
     private func path(_ name: String) -> String {

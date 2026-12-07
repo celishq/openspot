@@ -6,13 +6,9 @@ final class SpotPromptTests: XCTestCase {
     private var examples: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-prompt-\(UUID().uuidString)")
+        folder = try temporaryFolder()
         examples = folder.appendingPathComponent("examples")
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("Contents/MacOS"), withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
     }
 
     private func prompt(app: String = "openspot") -> SpotPrompt {

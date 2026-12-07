@@ -10,15 +10,10 @@ final class AccountCallsTests: XCTestCase {
     private let phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        folder = try temporaryFolder()
         runs = SpotRuns()
         app = FakeRunningApp()
         api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), app: app, runs: runs)
-    }
-
-    override func tearDown() async throws {
-        try? FileManager.default.removeItem(at: folder)
     }
 
     private var store: AccountStore {

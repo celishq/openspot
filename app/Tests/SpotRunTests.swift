@@ -8,14 +8,12 @@ final class SpotRunTests: XCTestCase {
     private var runs: [SpotRuns] = []
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-sheet-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        folder = try temporaryFolder()
     }
 
     override func tearDown() async throws {
         runs.forEach { $0.quit() }
         runs = []
-        try? FileManager.default.removeItem(at: folder)
     }
 
     private func make(name: String = "script", searches: Bool = false, _ body: String, mode: SpotMode = .once, triggers: Manifest.Triggers? = nil) throws -> SpotRun {

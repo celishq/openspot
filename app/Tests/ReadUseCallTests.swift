@@ -10,14 +10,9 @@ final class ReadUseCallTests: XCTestCase {
     private let board = FakeClipboard(text: "kept")
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        folder = try temporaryFolder()
         runs = SpotRuns()
         api = CommandAPI(mac: Mac(clipboard: board, reads: reads), places: .test(["OPENSPOT_CONFIG": folder.path]), runs: runs)
-    }
-
-    override func tearDown() async throws {
-        try? FileManager.default.removeItem(at: folder)
     }
 
     private func spot(uses: Set<SpotUse> = [.context]) -> Spot {

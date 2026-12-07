@@ -26,8 +26,7 @@ class RepoSpotsCase: XCTestCase {
     }
 
     func built(_ name: String) async throws -> (folder: URL, program: URL) {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-\(name)-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let folder = try temporaryFolder(named: "openspot-\(name)-\(UUID().uuidString)")
         let program = folder.appendingPathComponent(name)
         _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: ["-o", program.path, source(of: name).appendingPathComponent("\(name).swift").path], base: TestEnvironment.values)
         return (folder, program)
@@ -76,7 +75,7 @@ class RepoSpotsCase: XCTestCase {
     }
 
     func withPrivateHome(_ more: [String: String] = [:], settings: [String: String] = [:], _ body: (URL) async throws -> Void) async throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-home-\(UUID().uuidString)")
+        let folder = try temporaryFolder()
         let tools = folder.appendingPathComponent("tools")
         try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
         for (name, script) in [
@@ -92,7 +91,6 @@ class RepoSpotsCase: XCTestCase {
             let tool = tools.appendingPathComponent(name)
             try "#!/bin/sh\n\(script)\n".writeScript(to: tool)
         }
-        defer { try? FileManager.default.removeItem(at: folder) }
         let home: [String: String] = [
             "HOME": folder.path,
             "TMPDIR": folder.path + "/",

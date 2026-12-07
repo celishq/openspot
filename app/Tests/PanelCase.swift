@@ -46,7 +46,7 @@ class PanelCase: XCTestCase {
     }
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent(folderName)
+        folder = try temporaryFolder(named: folderName)
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
         suite = "openspot-panel-case-\(UUID().uuidString)"
         defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -81,7 +81,6 @@ class PanelCase: XCTestCase {
         model.quit()
         SpotTokens.take(SpotTokens.layout.with(columns: SpotTokens.columns))
         defaults.removePersistentDomain(forName: suite)
-        try? FileManager.default.removeItem(at: folder)
     }
 
     func takeCalls(mac: Mac = Mac()) {

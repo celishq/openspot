@@ -7,15 +7,11 @@ final class CoreSpotsTests: XCTestCase {
     private var core: URL!
 
     override func setUpWithError() throws {
-        root = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-core-\(UUID().uuidString)")
+        root = try temporaryFolder()
         folder = root.appendingPathComponent("spots")
         core = root.appendingPathComponent("core")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: root)
     }
 
     private func write(_ name: String, in place: URL, toml: String = "") throws {

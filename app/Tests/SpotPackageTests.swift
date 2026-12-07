@@ -6,15 +6,11 @@ final class SpotPackageTests: XCTestCase {
     private var target: URL!
 
     override func setUpWithError() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-shared-\(UUID().uuidString)")
+        let root = try temporaryFolder()
         spots = root.appendingPathComponent("spots")
         target = root.appendingPathComponent("target")
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: spots.deletingLastPathComponent())
     }
 
     @discardableResult

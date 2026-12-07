@@ -10,13 +10,9 @@ final class SpotAddTests: XCTestCase {
     }
 
     override func setUpWithError() throws {
-        root = FileManager.default.temporaryDirectory.appendingPathComponent("spot-add-\(UUID().uuidString.prefix(8))")
+        root = try temporaryFolder(named: "spot-add-\(UUID().uuidString.prefix(8))")
         spots = root.appendingPathComponent("spots")
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: root)
     }
 
     private func answer(_ arguments: [String]) async throws -> CommandAnswer {

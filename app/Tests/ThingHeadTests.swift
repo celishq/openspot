@@ -76,8 +76,7 @@ final class ThingHeadTests: XCTestCase {
     }
 
     func testACopiedImageSpansTheHeadWithAThumbnailSharpAtTheHeadsWidth() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: folder) }
+        let folder = try temporaryFolder().appendingPathComponent("images")
         let board = FakeClipboard()
         board.copy(image: try Self.png(width: 1200, height: 600), kind: "png")
         let value = try XCTUnwrap(Clipboard(board: board).value(count: board.count(), images: folder))

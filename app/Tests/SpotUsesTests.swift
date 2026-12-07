@@ -10,7 +10,7 @@ final class SpotUsesTests: SpotRunsCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        config = FileManager.default.temporaryDirectory.appendingPathComponent("ou-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        config = try temporaryFolder(named: "ou-\(UUID().uuidString.prefix(8))")
         client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
         try BuiltClient.copy(to: client)
         let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": config.path]), app: FakeRunningApp(), runs: runs)
@@ -23,7 +23,6 @@ final class SpotUsesTests: SpotRunsCase {
 
     override func tearDown() async throws {
         socket?.close()
-        try? FileManager.default.removeItem(at: config)
         try await super.tearDown()
     }
 

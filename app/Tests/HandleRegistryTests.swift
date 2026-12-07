@@ -6,14 +6,10 @@ final class HandleRegistryTests: XCTestCase {
     private let phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
     private var folder: URL!
 
-    override func setUp() {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    override func setUpWithError() throws {
+        folder = try temporaryFolder().appendingPathComponent("registry", isDirectory: true)
         FakeWeb.answers.withLock { $0 = $0.filter { !$0.key.contains(domain) } }
         FakeWeb.asked.withLock { $0 = $0.filter { $0.url?.host() != domain } }
-    }
-
-    override func tearDown() {
-        try? FileManager.default.removeItem(at: folder)
     }
 
     private var registry: HandleRegistry {

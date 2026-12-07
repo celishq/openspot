@@ -5,12 +5,7 @@ final class ChopFolderTests: XCTestCase {
     private var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("chop-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDown() {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder(named: "chop-\(UUID().uuidString)")
     }
 
     private func write(_ name: String, _ text: String = "x") throws {

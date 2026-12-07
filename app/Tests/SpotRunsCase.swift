@@ -13,8 +13,7 @@ class SpotRunsCase: XCTestCase {
     var menuBar: Set<String> = []
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-runs-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        folder = try temporaryFolder()
         runs = runs(environment: ProcessInfo.processInfo.environment)
     }
 
@@ -24,7 +23,6 @@ class SpotRunsCase: XCTestCase {
 
     override func tearDown() async throws {
         runs.quit()
-        try? FileManager.default.removeItem(at: folder)
     }
 
     func path(_ name: String) -> String {

@@ -17,14 +17,12 @@ final class BigPasteTests: XCTestCase {
     private var runs: SpotRuns!
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-paste-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        folder = try temporaryFolder()
         runs = SpotRuns()
     }
 
     override func tearDown() async throws {
         runs.quit()
-        try? FileManager.default.removeItem(at: folder)
     }
 
     private func run(answer: String) throws -> SpotRun {
