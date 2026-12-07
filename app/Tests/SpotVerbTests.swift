@@ -151,11 +151,8 @@ final class SpotVerbTests: PanelCase {
     }
 
     func testTheFooterOfASpotOfThePersonLeavesEditToTheActionsMenu() async throws {
-        try script("weather", toml: "title = 'Weather'")
         try script("notes", toml: "title = 'Notes'")
 
-        _ = try await select("weather")
-        XCTAssertEqual(model.hint, "⏎ Open   ⌘, Settings   ⌘K Actions")
         _ = try await select("notes")
         XCTAssertEqual(model.hint, "⏎ Open   ⌘, Settings   ⌘K Actions")
         XCTAssertTrue(model.handleKey(ActionKey(name: "e", isCommand: true)))

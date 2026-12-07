@@ -107,25 +107,17 @@ final class ViewBuildsTests: XCTestCase {
         XCTAssertEqual(found, built)
     }
 
-    func testABuiltViewSaysWhetherItsSourceReadsIsShown() async throws {
+    func testABuiltViewSaysWhetherItsSourceReadsIsShownOrTheSelection() async throws {
         let builds = try builds(compiler: writes)
-
         let plain = try await builds.built(of: try source())
-        let reading = try await builds.built(of: try source(view.replacingOccurrences(of: "Text(\"cups\")", with: "Text(spot.isShown ? \"cups\" : \"\")")))
 
-        XCTAssertFalse(plain.reads.contains(.shown))
-        XCTAssertTrue(reading.reads.contains(.shown))
-        XCTAssertNotEqual(plain.library, reading.library)
-    }
+        for (read, text) in [(ViewReads.shown, "Text(spot.isShown ? \"cups\" : \"\")"), (.selection, "Text(spot.selection ?? \"cups\")")] {
+            let reading = try await builds.built(of: try source(view.replacingOccurrences(of: "Text(\"cups\")", with: text)))
 
-    func testABuiltViewSaysWhetherItsSourceReadsTheSelection() async throws {
-        let builds = try builds(compiler: writes)
-
-        let plain = try await builds.built(of: try source())
-        let reading = try await builds.built(of: try source(view.replacingOccurrences(of: "Text(\"cups\")", with: "Text(spot.selection ?? \"cups\")")))
-
-        XCTAssertFalse(plain.reads.contains(.selection))
-        XCTAssertTrue(reading.reads.contains(.selection))
+            XCTAssertFalse(plain.reads.contains(read), text)
+            XCTAssertTrue(reading.reads.contains(read), text)
+            XCTAssertNotEqual(plain.library, reading.library, text)
+        }
     }
 
     func testOnlyTheLatestFaultsAreKept() async throws {
