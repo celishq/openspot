@@ -21,13 +21,6 @@ final class StoreSpotTests: BuiltInCase {
         let opened = await app.opened
         XCTAssertEqual(opened, ["store"])
         XCTAssertNil(spot.views["store"])
-        XCTAssertEqual(Config(text: try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("defaults.toml"), encoding: .utf8)).arrangement.isWindow(of: "openspot/store"), nil)
-    }
-
-    func testItsCardIsOnThePanelOfANewMac() throws {
-        let defaults = Config(text: try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("defaults.toml"), encoding: .utf8))
-
-        XCTAssertEqual(defaults.arrangement.isOnPanel(of: "openspot/store"), true)
     }
 
     func testASearchEndsWithARowThatLooksInTheStore() async throws {

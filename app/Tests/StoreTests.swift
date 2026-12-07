@@ -251,28 +251,24 @@ final class StoreTests: XCTestCase {
         XCTAssertFalse(paste.samples.face.draws(on: .strip))
     }
 
-    func testOpenWithTextSearchesTheFirstSourceThatHasAMatch() async throws {
+    func testAPlainOpenShowsTheStoreThatComesWithOpenspotAnUnknownIDNothingAndTextTheFirstSourceThatHasAMatch() async throws {
+        let plain = await store.show(nil, search: nil)
+
+        XCTAssertTrue(plain)
+        XCTAssertEqual(store.place, .source(.builtIn(examples)))
+        XCTAssertNil(store.page)
+
+        let unknown = await store.show("nope", search: nil)
+
+        XCTAssertFalse(unknown)
+        XCTAssertNil(store.page)
+
         let found = await store.show(nil, search: "paste")
 
         XCTAssertTrue(found)
         XCTAssertEqual(store.query, "paste")
         XCTAssertEqual(store.place, .source(.builtIn(examples)))
         XCTAssertEqual(marks, ["paste"])
-    }
-
-    func testAPlainOpenShowsTheStoreThatComesWithOpenspot() async throws {
-        let found = await store.show(nil, search: nil)
-
-        XCTAssertTrue(found)
-        XCTAssertEqual(store.place, .source(.builtIn(examples)))
-        XCTAssertNil(store.page)
-    }
-
-    func testAnUnknownIDOpensNothing() async throws {
-        let found = await store.show("nope", search: nil)
-
-        XCTAssertFalse(found)
-        XCTAssertNil(store.page)
     }
 
     func testTheTrustLinesOfAPageNameWhatTheSpotUses() async throws {
@@ -299,20 +295,6 @@ final class StoreTests: XCTestCase {
 
         XCTAssertEqual(store.page?.button, .locked)
         XCTAssertEqual(store.page?.from, "")
-    }
-
-    func testInstallFromTheOpenPageCopiesAtOnceWithItsSampleCard() async throws {
-        try sample("frame=\n\ntext=one\nclass=hidden card:flex\nvalue=1\n", to: "paste.spot/samples/1.frame")
-        await store.read()
-        store.choose(.source(.builtIn(examples)))
-        await store.open("paste")
-        XCTAssertEqual(store.page?.samples.size, .wide)
-
-        await store.installPage()
-
-        XCTAssertNil(store.ask)
-        XCTAssertTrue(exists("paste.spot/paste.sh"))
-        XCTAssertEqual(store.page?.button, .installed)
     }
 
     func testAnOpenPageOffersInstallOnceItsSpotIsRemovedElsewhere() async throws {
@@ -379,7 +361,8 @@ final class StoreTests: XCTestCase {
         XCTAssertNil(store.trail.now.value.spot)
     }
 
-    func testInstallFromAModalPageClosesIt() async throws {
+    func testInstallOrKeepBothFromAModalPageClosesIt() async throws {
+        try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'My clock'")
         await store.read()
         store.choose(.source(.builtIn(examples)))
         await store.open("paste", isModal: true)
@@ -389,15 +372,9 @@ final class StoreTests: XCTestCase {
         XCTAssertTrue(exists("paste.spot/paste.sh"))
         XCTAssertNil(store.page)
         XCTAssertFalse(store.isModal)
-    }
 
-    func testKeepBothFromAModalPageClosesIt() async throws {
-        try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'My clock'")
-        await store.read()
-        store.choose(.source(.builtIn(examples)))
         await store.open("clock", isModal: true)
         await store.installPage()
-
         await store.confirm(.keepBoth)
 
         XCTAssertTrue(exists("clock-2.spot/clock.sh"))
@@ -417,16 +394,19 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.trail.now.value.spot, "clock")
     }
 
-    func testInstallFromThePageTellsAndLandsTheSpot() async throws {
+    func testInstallFromThePageCopiesAtOnceWithItsSampleCardTellsAndLandsTheSpot() async throws {
+        try sample("frame=\n\ntext=one\nclass=hidden card:flex\nvalue=1\n", to: "paste.spot/samples/1.frame")
         await store.read()
         store.choose(.source(.builtIn(examples)))
         await store.open("paste")
         XCTAssertFalse(exists("paste.spot"))
+        XCTAssertEqual(store.page?.samples.size, .wide)
 
         await store.installPage()
 
         XCTAssertTrue(exists("paste.spot/paste.sh"))
         XCTAssertNil(store.ask)
+        XCTAssertEqual(store.page?.button, .installed)
         XCTAssertEqual(marks, ["clock", "paste installed"])
         XCTAssertEqual(toasts, ["Installed Paste."])
         XCTAssertEqual(changes, 1)
@@ -525,18 +505,6 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(plain.samples.all, [])
     }
 
-    func testEachSampleOfAPageShowsEachCardSizeItDrawsAndItsSheetWhenItHasOne() async throws {
-        try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\nvalue=21:45\n", to: "clock.spot/samples/1-evening.frame")
-        try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
-        await store.read()
-        store.choose(.source(.builtIn(examples)))
-
-        await store.open("clock")
-        let samples = try XCTUnwrap(store.page?.samples.all)
-
-        XCTAssertEqual(samples.map(\.sizes), [SpotSize.all.map(SampleSize.card), [.sheet]])
-    }
-
     func testAPageShowsItsFirstSampleAtItsOwnSizeAndOffersEachSizeItDrawsThenItsSheet() async throws {
         try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\nvalue=21:45\n", to: "clock.spot/samples/1-evening.frame")
         try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
@@ -549,6 +517,7 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.shown, SampleChoice(sample: "1-evening.frame", size: .card(samples.size)))
         XCTAssertEqual(samples.sizes(of: "1-evening.frame"), SpotSize.all.map(SampleSize.card))
         XCTAssertEqual(samples.sizes(of: "2-meetings.frame"), [.sheet])
+        XCTAssertEqual(samples.all.map(\.sizes), [SpotSize.all.map(SampleSize.card), [.sheet]])
     }
 
     func testASampleThatLacksTheShownFormShowsItsFirstAndTheSamplesStepRoundInALoop() async throws {

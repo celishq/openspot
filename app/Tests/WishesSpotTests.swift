@@ -93,7 +93,7 @@ final class WishesSpotTests: XCTestCase {
         "t" + Data(text.utf8).map { String(format: "%02x", $0) }.joined()
     }
 
-    func testTheListGroupsWishesByTypeWithAPeekOfEachPictureAndYourTypesAtTheEnd() throws {
+    func testTheListGroupsWishesByTypeWithAPeekOfEachPictureAndYourTypesAtTheEndAndNumberKeys() throws {
         let context = try context(files: ["Wishes.md": book])
 
         let blocks = try call(context, "show")
@@ -106,13 +106,6 @@ final class WishesSpotTests: XCTestCase {
         let peek = try XCTUnwrap(blocks.first { $0.value("picture") != nil })
         XCTAssertEqual(peek.value("value"), "https://shop.example/b.jpg")
         XCTAssertEqual(peek.value("class"), "size-32 rounded-inner")
-    }
-
-    func testEachOfTheFirstNineWishesTakesItsNumberKey() throws {
-        let context = try context(files: ["Wishes.md": book])
-
-        let blocks = try call(context, "show")
-
         XCTAssertEqual(blocks.first(where: { $0.value("role") == "list" })?.value("hotkeys"), "true")
     }
 

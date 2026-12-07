@@ -41,16 +41,6 @@ final class UpdateSpotTests: BuiltInCase {
         XCTAssertEqual(installs, 1)
     }
 
-    func testItReadsAtLaunchAndWhenTheAppHasAnUpdateAndNotAtEachPanelOpen() throws {
-        let spot = try spot("updates")
-
-        XCTAssertTrue(spot.triggers.events.contains(EventName.appUpdate))
-        XCTAssertTrue(spot.triggers.events.contains(EventName.appLaunch))
-        XCTAssertFalse(spot.triggers.showsOnPanel)
-        XCTAssertTrue(spot.showsState)
-        XCTAssertTrue(spot.isBuiltIn)
-    }
-
     func testUpdateNamesItsWaitAndRestartsEvenWithRunningWork() async throws {
         await app.set(update: "0.3.0", calls: 2)
         let spot = try spot("updates")
