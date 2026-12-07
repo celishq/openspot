@@ -98,7 +98,7 @@ public struct Spot: Equatable, Sendable {
         (left.header === right.header || left.header.facts == right.header.facts) && left.kind == right.kind && left.pick == right.pick
             && left.keepsRecent == right.keepsRecent && left.openTitle == right.openTitle
             && left.frameActions == right.frameActions && left.rows == right.rows
-            && left.opensToKeys == right.opensToKeys && left.chosenIcon == right.chosenIcon
+            && left.opensToKeys == right.opensToKeys && left.chosenIcon == right.chosenIcon && left.isAdded == right.isAdded
     }
 
     public var icon: Icon? {
