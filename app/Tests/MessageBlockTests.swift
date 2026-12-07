@@ -3,14 +3,15 @@ import XCTest
 
 @MainActor
 final class MessageBlockTests: XCTestCase {
-    func testTogglingAnOffSpotSendsOn() {
-        let state = SpotState(title: "Focus", on: false, control: "focus")
-        XCTAssertEqual(SpotRun.toggling(state).block(id: 1), "call=1\narg=focus\ninput.openspot.value=true\n\n")
-    }
+    func testTogglingASpotSendsTheOtherValue() {
+        let cases: [(state: SpotState, block: String)] = [
+            (SpotState(title: "Focus", on: false, control: "focus"), "call=1\narg=focus\ninput.openspot.value=true\n\n"),
+            (SpotState(title: "Wi-Fi", on: true, control: "wifi"), "call=1\narg=wifi\ninput.openspot.value=false\n\n")
+        ]
 
-    func testTogglingAnOnSpotSendsOff() {
-        let state = SpotState(title: "Wi-Fi", on: true, control: "wifi")
-        XCTAssertEqual(SpotRun.toggling(state).block(id: 1), "call=1\narg=wifi\ninput.openspot.value=false\n\n")
+        for (state, block) in cases {
+            XCTAssertEqual(SpotRun.toggling(state).block(id: 1), block, state.title)
+        }
     }
 
     func testTheCommandOfAManifestSendsItsOwnID() throws {

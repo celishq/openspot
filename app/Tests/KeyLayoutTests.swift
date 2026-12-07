@@ -5,32 +5,29 @@ final class KeyLayoutTests: XCTestCase {
     private let latin = KeyLayout(keys: [0: "a", 1: "s", 3: "f", 15: "r", 34: "i", 43: ","])
     private let cyrillic = KeyLayout(keys: [0: "ф", 1: "ы", 3: "а", 15: "к", 34: "ш", 43: "б"])
 
-    private func titles(_ text: String, in titles: [String]) -> [String] {
-        SearchQuery(text: text, layouts: [latin, cyrillic]).matching(titles.map { SpotItem(title: $0, run: $0) }).map(\.title)
-    }
-
     func testATextTypedInAnotherLayoutFindsItsTitle() {
-        XCTAssertEqual(titles("ыфафкш", in: ["Notes", "Safari"]), ["Safari"])
-    }
+        let cases: [(name: String, text: String, titles: [String], found: [String])] = [
+            ("another layout", "ыфафкш", ["Notes", "Safari"], ["Safari"]),
+            ("latin text, title of the other layout", "f,", ["Notes", "аб"], ["аб"]),
+            ("a capital in another layout", "ЫФА", ["Safari"], ["Safari"])
+        ]
 
-    func testALatinTextFindsATitleOfTheOtherLayout() {
-        XCTAssertEqual(titles("f,", in: ["Notes", "аб"]), ["аб"])
-    }
-
-    func testACapitalTypedInAnotherLayoutFindsItsTitle() {
-        XCTAssertEqual(titles("ЫФА", in: ["Safari"]), ["Safari"])
-    }
-
-    func testATextWithAKeyThatTheLayoutsLackGetsOnlyItsLatinSpelling() {
-        XCTAssertEqual(SearchQuery(text: "ы1", layouts: [latin, cyrillic]).forms, ["y1"])
+        for (name, text, titles, found) in cases {
+            let items = titles.map { SpotItem(title: $0, run: $0) }
+            XCTAssertEqual(SearchQuery(text: text, layouts: [latin, cyrillic]).matching(items).map(\.title), found, name)
+        }
     }
 
     func testTheFormsHoldTheTextOfEachOtherLayout() {
-        XCTAssertEqual(SearchQuery(text: "ыфа", layouts: [latin, cyrillic]).forms, ["saf", "yfa"])
-    }
+        let cases: [(name: String, text: String, layouts: [KeyLayout], forms: [String])] = [
+            ("each other layout", "ыфа", [latin, cyrillic], ["saf", "yfa"]),
+            ("a key the layouts lack gives only its latin spelling", "ы1", [latin, cyrillic], ["y1"]),
+            ("one layout gives no forms", "saf", [latin], [])
+        ]
 
-    func testOneLayoutGivesNoForms() {
-        XCTAssertEqual(SearchQuery(text: "saf", layouts: [latin]).forms, [])
+        for (name, text, layouts, forms) in cases {
+            XCTAssertEqual(SearchQuery(text: text, layouts: layouts).forms, forms, name)
+        }
     }
 
     func testTheCodeOfALetterIsWhereTheLayoutPutsIt() {
