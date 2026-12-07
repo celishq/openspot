@@ -1,30 +1,24 @@
 # Use Openspot
 
-Openspot is a panel of spots that opens when you press `⌃Space`. These pages show you how to use it.
+Openspot is a panel that opens over any app. To open it, press `⌃Space`.
 
-```text
-  Store ──installs──▶ spot ──shows as──▶ card on the panel   (you place it in Arrange)
-                       │                 item in search, menu bar, window, float
-                       ├──opens──▶ sheet ──lists──▶ items
-                       ├──has──▶ actions   (Return runs the first, ⌘K lists all)
-                       ├──takes──▶ attachments   (Tab hands one to it)
-                       ├──keeps──▶ Timeline
-                       └──has──▶ Settings and permissions
-```
-
-[The glossary](GLOSSARY.md) names each of these once.
+Each card on the panel is a spot, such as Clipboard or Links. These pages show you how to use your spots, one task at a
+time. [The glossary](GLOSSARY.md) gives each word on them its one meaning.
 
 ## Every day
 
-- [Use the keys of a spot](docs/use/keys.md)
-- [Hand what you work on to a spot](docs/use/hand-to-a-spot.md)
-- [Find what you copied](docs/use/find-what-you-copied.md)
+- [Use the keys of a spot](docs/use/keys.md) shows the keys that work the same on every card.
+- [Hand what you work on to a spot](docs/use/hand-to-a-spot.md) shows how to pass a file, a link or a copy to a spot.
+- [Find what you copied](docs/use/find-what-you-copied.md) shows how to get back a copy and search the Timeline.
 
 ## Make it yours
 
-- [Arrange the panel](docs/use/the-panel.md)
-- [Get spots in the Store](docs/use/store.md)
-- [Change Settings](docs/use/change-settings.md)
-- [Change the look of Openspot](docs/use/themes.md)
+- [Arrange the panel](docs/use/the-panel.md) shows how to choose which spots sit on the panel, and where.
+- [Get spots in the Store](docs/use/store.md) shows how to find, install and update spots.
+- [Change Settings](docs/use/change-settings.md) shows how to change a shortcut, a setting or a permission.
+- [Change the look of Openspot](docs/use/themes.md) shows how to choose a theme or make your own.
 
-To learn what Openspot shows you about a spot, and what a spot can and can't reach, see [Trust in Openspot](TRUST.md).
+## Trust a spot
+
+[Trust in Openspot](TRUST.md) shows what Openspot tells you about a spot before you add it, and what a spot can and
+can't reach.

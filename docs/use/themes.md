@@ -2,11 +2,14 @@
 
 A theme sets the colours, glass, sizes, type and motion of Openspot.
 
-To use a theme, open Themes in the panel and press Return on one, or click one in Settings › Appearance.
+To use a theme, open Themes in the panel and press Return on one, or click one in Settings › Appearance. Openspot comes
+with built-in themes, such as `Openspot`, `Openspot Liquid` and `Dracula`.
 
 ## Make your own theme
 
-1. Run `openspot theme open`. It opens the file of the theme you use, or, the first time, a copy of `Openspot`.
+A theme is a file that holds only the values you want to change.
+
+1. To open the file of the theme you use, run `openspot theme open`. The first time, it opens a copy of `Openspot`.
 2. Change the values you want. This file gives Openspot the look of Dracula:
 
 ```toml
@@ -28,7 +31,7 @@ backdrop = "tint"
 corner = 20
 ```
 
-3. Apply your theme:
+3. To see your change, reload the theme:
 
 ```sh
 openspot theme reload
@@ -36,7 +39,8 @@ openspot theme reload
 
 ## The keys of a theme
 
-`[dark]` and `[light]` each hold the colours for one appearance of the Mac, and `[look]` holds the choices for both:
+A theme has three sections. `[dark]` and `[light]` each hold the colours for one appearance of the Mac, and `[look]`
+holds the choices for both:
 
 | Key                   | Section             | `Openspot`               | Is                                                       |
 | --------------------- | ------------------- | ------------------------ | -------------------------------------------------------- |
@@ -59,7 +63,8 @@ openspot theme reload
 
 ## Keep more than one theme
 
-Each theme is a folder, `themes/<name>.theme`, in your config folder, with its `theme.toml` inside.
+You can keep as many themes as you like and switch between them. Each one is a folder, `themes/<name>.theme`, in your
+config folder, with its `theme.toml` inside. To list your themes, make a new one, or switch to another, run:
 
 ```sh
 openspot theme list
@@ -76,13 +81,13 @@ openspot theme use "Openspot copy"
 | `openspot theme delete <name>`            | Moves a theme to the Trash.                                            |
 | `openspot theme open [name]`              | Opens the file of the theme in use, or the named one.                  |
 
-Openspot comes with built-in themes, such as `Openspot`, `Openspot Liquid` and `Dracula`, which you can't change. To
-change one, duplicate it.
+You can't change a built-in theme. To change one, duplicate it.
 
 ## Set a value exactly
 
-When Openspot works out a value you don't want, set it exactly, for example to make windows square. Put a colour or a
-strength in `[dark]` or `[light]`, and a size, a time or the backdrop in `[advanced]`:
+Openspot works out every other value of its look from the keys of a theme. When it works out a value you don't want,
+such as the corner of a window, set that value exactly. Put a colour or a strength in `[dark]` or `[light]`, and a size,
+a time or the backdrop in `[advanced]`:
 
 ```toml
 [dark]
