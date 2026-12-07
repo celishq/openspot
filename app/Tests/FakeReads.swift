@@ -13,10 +13,12 @@ final class FakeReads: MacReads, @unchecked Sendable {
     private var scriptsValue: [String] = []
     private var asksValue: [String] = []
     private var browserValue: String?
+    private var canCopyValue = true
 
     func set(front: String? = nil, installed: Set<String> = [], access: [String: AccessStatus] = [:], grant: AccessStatus = .allowed, trust: AccessStatus = .allowed,
-             answers: [String: [String]] = [:], selected: String? = nil, browser: String? = nil) {
+             answers: [String: [String]] = [:], selected: String? = nil, browser: String? = nil, canCopy: Bool = true) {
         lock.withLock {
+            canCopyValue = canCopy
             browserValue = browser
             frontValue = front.map { FrontApp(bundleID: $0, path: "/Applications/\($0.split(separator: ".").last ?? "").app") }
             installedValue = installed
@@ -65,4 +67,5 @@ final class FakeReads: MacReads, @unchecked Sendable {
     }
 
     func selectedText(of bundleID: String) async -> String? { lock.withLock { bundleID == frontValue?.bundleID ? selectedValue : nil } }
+    func canCopy(in bundleID: String) async -> Bool { lock.withLock { canCopyValue } }
 }

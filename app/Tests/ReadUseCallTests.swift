@@ -174,6 +174,18 @@ final class ReadUseCallTests: XCTestCase {
         XCTAssertEqual([board.text(), board.types().sorted().joined()], ["kept", ClipboardContents.textType])
     }
 
+    func testSelectionOfAnAppWhoseCopyIsOffIsNeverCopiedAndTheClipboardIsNotWritten() async throws {
+        reads.set(front: "com.apple.Safari", canCopy: false)
+        board.selection = "picked words"
+        let count = board.count()
+
+        let answer = try await call(["selection", "read", "com.apple.Safari"])
+
+        XCTAssertEqual(answer.output, "")
+        XCTAssertEqual(board.copies, 0)
+        XCTAssertEqual(board.count(), count)
+    }
+
     func testSelectionOfAnAppNotInFrontIsNeverCopied() async throws {
         reads.set(front: "com.apple.Notes")
         board.selection = "picked words"
