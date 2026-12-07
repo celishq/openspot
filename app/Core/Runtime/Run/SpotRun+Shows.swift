@@ -7,7 +7,7 @@ extension SpotRun {
     }
 
     public func show(selecting run: String? = nil, need: ShowNeed = .moment, event: ShowEvent? = nil) {
-        guard !isHeld || route != heldRoute, dryRun == nil else { return }
+        guard held == nil || held?.route != route, dryRun == nil else { return }
         let event = event ?? (need == .change ? .change : showsSheet ? .sheet : .panel)
         let wantsSheetAnswer = event == .sheet && spot.showsInSheet && shownEvent != .sheet
         if let run { selecting = run }
@@ -185,9 +185,7 @@ extension SpotRun {
     }
 
     func hold(_ frame: Frame, for asking: String) async {
-        isHeld = true
-        heldRoute = route
-        heldFor = asking
+        held = (route, asking)
         await takeAnswer(frame, frame: "", to: .show(generation: nil, reports: false, query: ""))
     }
 
@@ -200,8 +198,7 @@ extension SpotRun {
     }
 
     func release() {
-        isHeld = false
-        heldFor = nil
+        held = nil
     }
 
     func showOnce() {

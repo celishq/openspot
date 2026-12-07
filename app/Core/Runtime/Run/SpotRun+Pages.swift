@@ -50,7 +50,7 @@ extension SpotRun {
     func message(of call: Call, values: FieldValues) -> Message {
         var message = call.message
         if let route { message.inputs.append(.init(key: Self.routeInput, value: route)) }
-        if let heldFor { message.inputs.append(.init(key: Self.forInput, value: heldFor)) }
+        if let asking = held?.asking { message.inputs.append(.init(key: Self.forInput, value: asking)) }
         if let subject { message.inputs += subject }
         message.settings = values.settings
         return message
