@@ -13,10 +13,6 @@ final class ClipboardHistorySpotTests: BuiltInCase {
         root.appendingPathComponent("effects")
     }
 
-    private var kept: URL {
-        root.appendingPathComponent("kept")
-    }
-
     private var effects: [String] {
         ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
     }
@@ -29,7 +25,7 @@ final class ClipboardHistorySpotTests: BuiltInCase {
         case "$1 $2" in
           "clipboard copy") printf 'clipboard copy %s|%s\\n' "$3" "$(cat)" >> '\(log.path)'; exit 0 ;;
           "timeline get") printf 'whole of %s' "$3"; exit 0 ;;
-          "setting get") cat '\(kept.path)' 2>/dev/null || echo true; exit 0 ;;
+          "setting get") echo "$*" >> '\(log.path)'; echo false; exit 0 ;;
           "clipboard paste" | "notify "* | "spot open") echo "$*" >> '\(log.path)'; exit 0 ;;
         esac
         exec '\(real.path)' "$@"
@@ -71,14 +67,13 @@ final class ClipboardHistorySpotTests: BuiltInCase {
         XCTAssertEqual(frame.items.first?.section, "Pinned")
     }
 
-    func testAnEmptyHistorySaysToCopyOrThatKeepHistoryIsOff() async throws {
-        let copying = try await history.items(timeout: 60)
-        try "false".write(to: kept, atomically: true, encoding: .utf8)
-        let off = try await history.items(timeout: 60)
+    func testAnEmptyHistorySaysToCopyAndWhereToKeepHistoryWithNoSettingOfAnotherSpotRead() async throws {
+        let empty = try await history.items(timeout: 60)
 
-        XCTAssertEqual(copying.items.map(\.title), ["Copy something, and it shows here."])
-        XCTAssertEqual(off.items.map(\.title), ["Keep history is off."])
-        XCTAssertEqual(off.items.first?.openTitle, "Open Settings")
+        XCTAssertEqual(empty.items.map(\.title), ["Copy something, and it shows here."])
+        XCTAssertEqual(empty.items.first?.subtitle, "Keep history must be on in the Settings of Clipboard.")
+        XCTAssertEqual(empty.items.first?.openTitle, "Open Settings")
+        XCTAssertEqual(effects, [])
     }
 
     func testReturnCopiesTheWholeValueAndCommandReturnPastesIt() async throws {

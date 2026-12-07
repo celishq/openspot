@@ -81,12 +81,10 @@ function weekdayTime(entry) {
 /** The row whose Return opens what is older in the Timeline. */
 const older = ["item=older", "parent=list", "title=Older in Timeline", "detail=By day and by week", "icon=clock.arrow.circlepath", `action=spot open openspot/timeline --query ${JSON.stringify("spot:clipboard ")}`, "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin", "", "button=press", "parent=older", "title=Open"].join("\n")
 
-/** The row of an empty list: why nothing shows, and, when Keep history is off, where to turn it on. */
+/** The row of an empty list: what to do, and where to keep history, which its Return opens. */
 function empty(text) {
   if (text.trim()) return `item=empty\ntitle=Nothing you copied matches “${text.trim()}”.\nicon=magnifyingglass\nhides=press\nhides=paste\nhides=forget\nhides=pin\nhides=unpin`
-  const kept = openspot.call(["setting", "get", "--spot", "clipboard", "history"]).stdout.trim() !== "false"
-  if (kept) return "item=empty\ntitle=Copy something, and it shows here.\nicon=doc.on.clipboard\nhides=press\nhides=paste\nhides=forget\nhides=pin\nhides=unpin"
-  return ["item=empty", "title=Keep history is off.", "detail=Turn it on in the Settings of Clipboard.", "icon=clipboard", "action=app settings --at spot/clipboard", "hides=paste", "hides=forget", "hides=pin", "hides=unpin", "", "button=press", "parent=empty", "title=Open Settings"].join("\n")
+  return ["item=empty", "title=Copy something, and it shows here.", "detail=Keep history must be on in the Settings of Clipboard.", "icon=doc.on.clipboard", "action=app settings --at spot/clipboard", "hides=paste", "hides=forget", "hides=pin", "hides=unpin", "", "button=press", "parent=empty", "title=Open Settings"].join("\n")
 }
 
 /** The frame of the copies that `timeline list` finds for the text, or the newest ones, after the entry of `after` for
