@@ -62,16 +62,8 @@ final class FakeClock {
         shared.withLock { $0.sleeps.count }
     }
 
-    nonisolated var timerCount: Int {
-        shared.withLock { $0.timers.count }
-    }
-
     func isSleeping(for seconds: TimeInterval) -> Bool {
         shared.withLock { shared in shared.sleeps.contains { abs($0.due.timeIntervalSince(shared.time) - seconds) < 0.001 } }
-    }
-
-    nonisolated func hasTimer(for seconds: TimeInterval) -> Bool {
-        shared.withLock { shared in shared.timers.contains { abs($0.due.timeIntervalSince(shared.time) - seconds) < 0.001 } }
     }
 
     func advance(by seconds: TimeInterval) {
