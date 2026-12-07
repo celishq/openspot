@@ -168,11 +168,14 @@ final class BindingEdgesTests: SpotRunsCase {
         let wrong = try await answer(["add", "count=many"])
         let missing = try await answer(["add"])
         let other = try await answer(["tally", "count=many"])
+        let undeclared = try await answer(["add", "count=3", "colour=red"])
 
         XCTAssertEqual(wrong.code, 2)
         XCTAssertEqual(wrong.errors, "add cannot run: count takes a number, and got many.\n")
         XCTAssertEqual(missing.code, 2)
         XCTAssertEqual(missing.errors, "add needs count, which is a number.\n")
+        XCTAssertEqual(undeclared.code, 2)
+        XCTAssertEqual(undeclared.errors, "add has no input colour. Its inputs are: count.\n")
         XCTAssertEqual(other.code, 0, other.errors)
         XCTAssertEqual(other.output, "said=tally input.count=many \n")
     }
@@ -192,5 +195,45 @@ final class BindingEdgesTests: SpotRunsCase {
 
         XCTAssertEqual(answer.code, 0, answer.errors)
         XCTAssertEqual(log("settings"), ["setting.tone=soft", "setting.size=3"])
+    }
+
+    func testASwiftSpotRunsABoundSpotThroughPosixSpawn() async throws {
+        try picker()
+        let source = folder.appendingPathComponent("asker.swift")
+        try """
+        import Darwin
+
+        var input = ""
+        while let line = readLine() { input += line + "\\n" }
+        guard CommandLine.arguments.count > 1, CommandLine.arguments[1] == "go" else { exit(0) }
+        let when = input.split(separator: "\\n").first { $0.hasPrefix("input.when=") }.map { String($0.dropFirst(11)) } ?? ""
+        var pipe: [Int32] = [0, 0]
+        _ = Darwin.pipe(&pipe)
+        var actions: posix_spawn_file_actions_t?
+        posix_spawn_file_actions_init(&actions)
+        posix_spawn_file_actions_adddup2(&actions, pipe[1], 1)
+        posix_spawn_file_actions_addclose(&actions, pipe[0])
+        let words = ["\(client.path)", "run", "picker.pick", "when=\\(when)", "--out", "until"]
+        let argv = words.map { strdup($0) } + [nil]
+        var child: pid_t = 0
+        guard posix_spawn(&child, words[0], &actions, nil, argv, environ) == 0 else { exit(1) }
+        close(pipe[1])
+        var bytes: [UInt8] = []
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        while case let count = read(pipe[0], &buffer, buffer.count), count > 0 { bytes += buffer[..<count] }
+        var status: Int32 = 0
+        waitpid(child, &status, 0)
+        let said = String(decoding: bytes, as: UTF8.self).split(separator: "\\n").first.map(String.init) ?? ""
+        print("out=\\nsaid=\\(said)")
+        """.write(to: source, atomically: true, encoding: .utf8)
+        let program = folder.appendingPathComponent("asker.spot/asker")
+        try FileManager.default.createDirectory(at: program.deletingLastPathComponent(), withIntermediateDirectories: true)
+        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: ["-Onone", source.path, "-o", program.path], limit: 300, base: TestEnvironment.values)
+        try "[actions.go]\ninputs.when = 'text'\noutputs.said = 'text'\n[bindings]\npicker = { spot = 'picker' }\n".naming(main: program.lastPathComponent).write(to: program.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        _ = try scanned()
+
+        let said = try await XCTUnwrap(runs.byID["asker"]).call("go", inputs: [.init(key: "when", value: "now")])
+
+        XCTAssertEqual(said, [.init(key: "said", value: "now-later")])
     }
 }

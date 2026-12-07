@@ -138,6 +138,7 @@ final class NumberReadingTests: XCTestCase {
         func faults(_ text: String) throws -> [String] { BlockKind.faults(in: try XCTUnwrap(TextBlock.blocks(in: text).first)) }
 
         XCTAssertEqual(try faults("number=n\nvalue=1\nvalue=2\nvariant=ring\ncolor=accent\ncolor=#ff9f0a\n"), [])
+        XCTAssertEqual(try faults("number=n\nvalue=1\nvalue=2\nvariant=ring\ncolor=accent\ncolor=pink\n"), ["the part n needs a color as #rrggbb or accent, good, warn or bad: pink"])
         XCTAssertEqual(try faults("text=t\ncolor=good\n"), [])
         XCTAssertEqual(try faults("number=n\nvalue=1\nvariant=ring\n"), ["the number n has variant=ring, which needs a max"])
         XCTAssertEqual(try faults("number=n\nvalue=1\nmax=2\nvariant=bar\n"), [])

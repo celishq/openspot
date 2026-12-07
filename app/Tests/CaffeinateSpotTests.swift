@@ -632,6 +632,18 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertEqual(running(), [])
     }
 
+    func testATimedHoldThatEndsByItselfEndsTheCallAndShowsOff() async throws {
+        touch("short")
+        let sheet = try sheet()
+
+        try await pick("1800", in: sheet)
+
+        try await wait("the end of the call") { !self.awake().isEmpty && sheet.calls.isEmpty }
+        try await wait("the rows without Turn off") { sheet.list.all.first?.run == "1800" }
+        XCTAssertEqual(sheet.shownState.subtitle, "Keep your Mac awake")
+        XCTAssertEqual(running(), [])
+    }
+
     func testAQuitOfOpenspotLeavesNoProcessOfTheSpotAndLetsTheLidGo() async throws {
         _ = try await holdWithTheLid()
 

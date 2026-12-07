@@ -72,10 +72,16 @@ final class AttachmentLifetimeTests: AttachmentCase {
         try await wait("both chips") { self.chips.count == 2 }
         try await wait("the end of the first show") { self.log("done").count == 1 && self.isIdle }
         hide()
-        clock.advance(by: 61)
+        clock.advance(by: 1)
 
         await open()
-        try await wait("the second open") { self.log("done").count == 2 }
+        try await wait("the second open") { self.log("done").count == 2 && self.isIdle }
+        XCTAssertEqual(chips.map(\.value?.payload), [.url("https://example.com/a")])
+        hide()
+        clock.advance(by: 60)
+
+        await open()
+        try await wait("the third open") { self.log("done").count == 3 }
 
         XCTAssertEqual(chips, [])
     }

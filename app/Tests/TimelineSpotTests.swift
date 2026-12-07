@@ -274,6 +274,12 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(today.map(\.title), ["tea", "coffee"])
         XCTAssertEqual(oldest.map(\.title), ["old tea", "tea"])
         XCTAssertEqual(none.map(\.title), ["Nothing in the timeline matches “spot:nothing”."])
+        do {
+            _ = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=sort:best \n", timeout: 60)
+            XCTFail("expected the refusal of sort:best")
+        } catch let error as SpotError {
+            XCTAssertEqual(error.reason, "sort: takes newest or oldest.")
+        }
     }
 
     func testAFilterWordBeingTypedListsTheWordsItCouldBecomeAndReturnTypesOne() async throws {

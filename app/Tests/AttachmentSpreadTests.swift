@@ -284,6 +284,8 @@ final class AttachmentSpreadTests: AttachmentCase {
         XCTAssertLessThan(places[2].scale, places[1].scale)
         XCTAssertLessThan(places[0].x, places[1].x)
         XCTAssertLessThan(places[1].x, places[2].x)
+        XCTAssertEqual(places[3].x, places[2].x)
+        XCTAssertEqual(places[3].scale, places[2].scale)
         XCTAssertEqual(places.map(\.layer), places.map(\.layer).sorted(by: >))
         XCTAssertEqual(places.map(\.opacity), [1, 1, 1, MotionTokens.hiddenOpacity])
     }

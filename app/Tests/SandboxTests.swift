@@ -197,6 +197,12 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertEqual(outside.code, 1)
     }
 
+    func testTheSandboxLeavesAppleEventsToTheSpot() {
+        let words = Sandbox(uses: []).words(data: "/d", temp: "/t", home: "/h")
+
+        XCTAssertFalse(words.contains { $0.contains("appleevent") })
+    }
+
     func testTheHelperProcessOfAnInlineSpotIsSandboxedToo() async throws {
         let bin = outside.appendingPathComponent("bin", isDirectory: true)
         try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)

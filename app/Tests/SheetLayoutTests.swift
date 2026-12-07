@@ -10,12 +10,17 @@ final class SheetLayoutTests: XCTestCase {
         try XCTUnwrap(SheetParts(output: output(text)))
     }
 
-    func testOnlyAMultilineFieldTakesTheFreeHeight() {
-        let line = output("frame=\nclass=gap-inner\n\nfield=a\ntitle=Name\n\nbutton=b\ntitle=Go\n")
-        let multiline = output("frame=\nclass=gap-inner\n\nfield=a\nvariant=multiline\n\nbutton=b\ntitle=Go\n")
+    func testOnlyAMultilineFieldWithNoHeightAndNoPlaceTakesTheFreeHeight() {
+        let cases: [(field: String, grows: Bool?)] = [
+            ("field=a\ntitle=Name\n", nil),
+            ("field=a\nvariant=multiline\n", true),
+            ("field=a\nvariant=multiline\nclass=h-20\n", nil),
+            ("field=a\nvariant=multiline\nclass=absolute inset-0\n", nil)
+        ]
 
-        XCTAssertNil(line.tree.node("a")?.style.grows)
-        XCTAssertEqual(multiline.tree.node("a")?.style.grows, true)
+        for (field, grows) in cases {
+            XCTAssertEqual(output("frame=\nclass=gap-inner\n\n\(field)\nbutton=b\ntitle=Go\n").tree.node("a")?.style.grows, grows, field)
+        }
     }
 
     func testTheCheckTakesTheClassGrowOnABlock() {

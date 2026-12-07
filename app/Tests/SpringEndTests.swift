@@ -44,4 +44,10 @@ final class SpringEndTests: XCTestCase {
         XCTAssertEqual(end.reach(offset: 0.25, speed: 0), 0.25, accuracy: 1e-12)
         XCTAssertFalse(end.isDone(offset: 0, speed: 5, travel: 1))
     }
+
+    func testOnlyASpringThatSettlesHasAnEnd() {
+        for (bounce, ends) in [(0.99, true), (1.0, false), (1.5, false), (4.0, false)] {
+            XCTAssertEqual(SpringEnd(duration: MotionTokens.grow, bounce: bounce).end() != nil, ends, "bounce \(bounce)")
+        }
+    }
 }

@@ -322,7 +322,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testAClosedSheetDoesNotOpenWhenItsAnswerComes() async throws {
-        let sheet = try holding("printf 'item=a\\ntitle=A\\n'", pause: 0.02)
+        let sheet = try holding("printf 'item=a\\ntitle=A\\n'", pause: 30)
         var isOpened = false
 
         sheet.open(waits: true) { isOpened = true }
