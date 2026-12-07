@@ -2250,6 +2250,17 @@ final class SpotsModelTests: XCTestCase {
         model.panelWillShow()
     }
 
+    func testAKeyWorksOutTheVisibleListOnce() async throws {
+        try await showAnswers()
+        try script("sum", toml: "title = 'Sum'\n[on]\nsearch = true", ":")
+        try await model.reloadOnPanel()
+        let before = model.visibleUpdates
+
+        model.search("2")
+
+        XCTAssertEqual(model.visibleUpdates, before + 1)
+    }
+
     func testAKeyBuildsItsSearchOnceForTheCardsAndEachSpotThatAnswers() async throws {
         try await showAnswers()
         try script("sum", toml: "title = 'Sum'\n[on]\nsearch = true", ":")
