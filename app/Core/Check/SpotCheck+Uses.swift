@@ -1,0 +1,49 @@
+import Foundation
+
+extension SpotCheck {
+    static func useFaults(of script: Spot, files: [URL]) -> [Finding] {
+        var seen = Set<String>()
+        var found: [Finding] = []
+        for file in files {
+            guard let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
+            let calls = file.pathExtension == "js" ? scriptCalls(in: text) : shellCalls(in: text)
+            for words in calls {
+                guard let call = SpotUseCall(arguments: words, of: script.id), !script.uses.contains(call.use) else { continue }
+                let name = words.prefix(2).joined(separator: " ")
+                guard seen.insert("\(name) \(call.use.rawValue)").inserted else { continue }
+                let fault = "\(script.name) calls `openspot \(name)`, which needs \(call.use.rawValue) in the uses of its spot.toml. Add it there, or call no such command."
+                found.append(Finding(spot: script.id, file: file.path, fault: fault))
+            }
+        }
+        return found
+    }
+
+    static func scriptFiles(in folder: URL) -> [URL] {
+        let paths = (try? FileManager.default.subpathsOfDirectory(atPath: folder.path)) ?? []
+        return paths.sorted().map(folder.appendingPathComponent).filter { ["js", "sh"].contains($0.pathExtension) }
+    }
+
+    static func shellCalls(in text: String) -> [[String]] {
+        text.split(separator: "\n").flatMap { line -> [[String]] in
+            let code = line.drop { $0 == " " }
+            guard !code.hasPrefix("#") else { return [] }
+            return code.matches(of: /(?:^|[\s(|;&`])openspot((?: +[A-Za-z0-9._:\/@=+-]+)+)/).map { match in
+                match.output.1.split(separator: " ").map(String.init)
+            }
+        }
+    }
+
+    static func scriptCalls(in text: String) -> [[String]] {
+        text.matches(of: /openspot\.call\(\s*\[([^\]]*)\]/).map { match in
+            var words: [String] = []
+            for part in match.output.1.split(separator: ",") {
+                let word = part.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard let quote = word.first, "\"'".contains(quote), word.count > 1, word.last == quote else { break }
+                let inner = word.dropFirst().dropLast()
+                guard !inner.contains("${") else { break }
+                words.append(String(inner))
+            }
+            return words
+        }
+    }
+}

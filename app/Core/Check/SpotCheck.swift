@@ -122,6 +122,10 @@ public struct SpotCheck: Sendable {
                 findings.append(Finding(spot: script.id, file: script.url.path, fault: fault))
             }
         }
+        let shared = Dictionary(grouping: scan.scripts, by: \.folder).filter { $0.value.count == 1 }.keys
+        for script in scan.scripts {
+            findings += Self.useFaults(of: script, files: shared.contains(script.folder) ? Self.scriptFiles(in: script.folder) : [script.url])
+        }
         for script in scan.scripts {
             for (kind, view) in script.views.sorted(by: { $0.key < $1.key }) where BlockKind.words.contains(kind) {
                 let fault = "the view \(URL(fileURLWithPath: view).lastPathComponent) has the name of the kind \(kind), so a \(kind) block never reaches it. Rename the file"
