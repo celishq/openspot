@@ -118,7 +118,7 @@ public struct SpotPackage: Equatable, Sendable {
         var all = files
         for (file, path) in unbuiltViews {
             let name = URL(fileURLWithPath: file.path).lastPathComponent
-            all.append(File(path: path, isExecutable: false, contents: try await views.build(source: file.contents, named: name, kinds: SwiftBuild.kinds)))
+            all.append(File(path: path, isExecutable: false, contents: try await views.universal(source: file.contents, named: name)))
         }
         return try SpotPackage(files: all)
     }

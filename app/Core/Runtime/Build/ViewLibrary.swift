@@ -466,6 +466,17 @@ public struct ViewLibrary: Sendable {
         return built
     }
 
+    func universal(source: Data, named name: String) async throws -> Data {
+        let kept = cache.appendingPathComponent("\(Self.name(of: source)).\(Self.libraryExtension)")
+        if let data = try? Data(contentsOf: kept) { return data }
+        let data = try await build(source: source, named: name, kinds: SwiftBuild.kinds)
+        try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
+        let part = cache.appendingPathComponent("\(kept.lastPathComponent).\(UUID().uuidString).part")
+        try data.write(to: part)
+        _ = try FileManager.default.replaceItemAt(kept, withItemAt: part)
+        return data
+    }
+
     public func build(source: Data, named name: String, kinds: [String]) async throws -> Data {
         let module = "View\(Self.name(of: source).prefix(16))"
         let flags = ["-emit-library", "-parse-as-library", "-O", "-module-name", module, "-Xfrontend", "-import-module", "-Xfrontend", "SwiftUI", "-Xfrontend", "-import-module", "-Xfrontend", "AppKit"]

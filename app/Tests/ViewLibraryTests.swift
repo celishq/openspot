@@ -334,6 +334,20 @@ final class ViewLibraryTests: XCTestCase {
         XCTAssertEqual(compiled.files.last?.isExecutable, false)
     }
 
+    func testASharedSpotCompiledAgainCarriesTheSameBytesWithNoBuild() async throws {
+        let place = folder.appendingPathComponent("tools")
+        let views = try tools()
+        try "#!/bin/sh\nwhile [ $# -gt 0 ]; do [ \"$1\" = -output ] && uuidgen > \"$2\"; shift; done\n".writeScript(to: place.appendingPathComponent("lipo"))
+        let spot = try sharedCups
+
+        let first = try await spot.compiled(views: views)
+        let made = builds
+        let second = try await spot.compiled(views: views)
+
+        XCTAssertEqual(second.files.last?.contents, first.files.last?.contents)
+        XCTAssertEqual(builds, made)
+    }
+
     func testTheReviewSaysThatAViewLibraryIsCodeThatMayNotMatchItsSource() throws {
         var files = try sharedCups.files
         files.append(.init(path: "cups.spot/\(built)", isExecutable: false, contents: Data([0xCF, 0xFA, 0xED, 0xFE, 0x00])))
