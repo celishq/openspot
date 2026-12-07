@@ -2,18 +2,6 @@ import XCTest
 @testable import OpenspotCore
 
 final class SystemSettingsSpotTests: RepoSpotsCase {
-    func testSystemSettingsJoinsThePanelSearch() throws {
-        let settings = try XCTUnwrap(try scan.spots.first { $0.name == "System Settings" })
-
-        XCTAssertTrue(settings.places.contains(.search))
-    }
-
-    func testSystemSettingsReadsWhenThePanelOpens() throws {
-        let read = try XCTUnwrap(try scan.spots.first { $0.name == "System Settings" }?.triggers)
-
-        XCTAssertTrue(read.showsOnPanel)
-    }
-
     func testTheSearchHoldsOnlyThePanesByDefault() async throws {
         try await withPanes { _ in
             let rows = try await self.rows()

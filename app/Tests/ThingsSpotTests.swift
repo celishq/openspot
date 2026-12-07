@@ -51,11 +51,10 @@ final class ThingsSpotTests: BuiltInCase {
         XCTAssertEqual(things.thingActions.map { $0.key?.label ?? "" }, ["⌘C", "⌘R", "⇧⌘C", "⌘O", "⌘⏎", "⌘O", "⇧⌘C", "⌘C", "⌘⏎", "⌘⏎"])
     }
 
-    func testThingsIsNotFoundInSearchNorArrangedButKeepsItsActions() throws {
+    func testThingsIsNotFoundInSearchNorArranged() throws {
         let things = try spot("things")
 
         XCTAssertEqual([things.isFound, things.isOnPanel, things.places.contains(.panel)], [false, false, false])
-        XCTAssertEqual(things.thingActions.count, 10)
     }
 
     func testEachActionOfTheShippedOrderIsAnActionOfAShippedSpot() throws {

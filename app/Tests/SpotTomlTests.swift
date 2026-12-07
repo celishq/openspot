@@ -86,10 +86,7 @@ final class SpotTomlTests: XCTestCase {
     }
 
     func testADraftThatNamesNoMainYetIsNoFault() throws {
-        let spots = try temporaryFolder()
-        let folder = spots.appendingPathComponent("cups.spot", isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try "state = \"draft\"\n".write(to: folder.appendingPathComponent("spot.toml"), atomically: false, encoding: .utf8)
+        let spots = try folder("cups", toml: "state = \"draft\"\n", scripts: [:])
 
         let scan = try SpotsFolder(url: spots).scan()
 

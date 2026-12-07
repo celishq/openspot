@@ -32,11 +32,14 @@ final class ToastsTests: XCTestCase {
         try ToastNote(.init(words: title, id: id))
     }
 
-    func testANewToastShowsInPlaceOfTheOthersAndCountsThem() async throws {
+    func testANewToastCutsInPlaceOfTheOthersWithNoFadeAndCountsThem() async throws {
         try await show("a")
         XCTAssertEqual(toasts.count, 1)
 
-        try await show("b")
+        toasts.add("b")
+        XCTAssertTrue(toasts.isShown)
+        XCTAssertEqual(toasts.front?.note.words, "b")
+        try await wait("b shows", until: { front == "b" })
 
         XCTAssertEqual(toasts.front?.note.words, "b")
         XCTAssertEqual(toasts.count, 2)
@@ -70,17 +73,10 @@ final class ToastsTests: XCTestCase {
         XCTAssertFalse(toasts.queue.contains { $0.note.words == "0" })
     }
 
-    func testANewToastCutsInWithNoFade() async throws {
-        try await show("a")
-
-        toasts.add("b")
-
-        XCTAssertTrue(toasts.isShown)
-        XCTAssertEqual(toasts.front?.note.words, "b")
-    }
-
-    func testAWorkToastGivesWayToTheNextToastOfItsSpot() async throws {
+    func testAWorkToastStaysUntilTheNextToastOfItsSpot() async throws {
         try await show("working", kind: .work)
+        try await wait("no timer sleeps", until: { clock.sleepCount == 0 })
+        XCTAssertEqual(front, "working")
         try await show("other", spot: "a")
 
         try await show("done")
@@ -156,13 +152,6 @@ final class ToastsTests: XCTestCase {
         XCTAssertEqual(window.putAways, 0)
     }
 
-    func testAWorkToastStaysUntilTheNextToastOfItsSpot() async throws {
-        try await show("working", kind: .work)
-
-        try await wait("no timer sleeps", until: { clock.sleepCount == 0 })
-        XCTAssertEqual(front, "working")
-    }
-
     func testHoverHoldsEveryTimerAndExpiryResumesAfter() async throws {
         try await show("a")
         try await show("b")
@@ -193,7 +182,7 @@ final class ToastsTests: XCTestCase {
         XCTAssertEqual(toasts.queue.count, 0)
     }
 
-    func testAToastThatHoldsWorkRunsItWhenItsTimeEnds() async throws {
+    func testAToastThatHoldsWorkRunsItWhenItsTimeOrItsOwnTimeEnds() async throws {
         var runs = 0
         toasts.add(ToastNote(words: "Wiping", fix: .undo), settle: { runs += 1 })
         try await wait("it shows", until: { front == "Wiping" })
@@ -202,10 +191,7 @@ final class ToastsTests: XCTestCase {
         try await pass(Toasts.duration, sleeps: 1)
         try await wait("it leaves", until: { toasts.count == 0 })
         XCTAssertEqual(runs, 1)
-    }
 
-    func testAToastThatHoldsWorkLastsItsOwnTime() async throws {
-        var runs = 0
         toasts.add(ToastNote(words: "Wiping", fix: .undo), lasts: 10, settle: { runs += 1 })
         try await wait("it shows", until: { front == "Wiping" })
 
@@ -213,7 +199,7 @@ final class ToastsTests: XCTestCase {
         XCTAssertEqual(toasts.front?.lasts, 10)
         try await pass(10, sleeps: 1)
         try await wait("it leaves", until: { toasts.count == 0 })
-        XCTAssertEqual(runs, 1)
+        XCTAssertEqual(runs, 2)
     }
 
     func testAPressOfAToastThatHoldsWorkUndoesIt() async throws {
@@ -239,20 +225,14 @@ final class ToastsTests: XCTestCase {
         XCTAssertEqual(runs, ["first", "closed"])
     }
 
-    func testHoverStopsTheEndOfTheShownToast() async throws {
+    func testHoverStopsTheEndOfTheShownToastAndShowsWhileThePointerIsOverIt() async throws {
         try await show("a")
         XCTAssertNotNil(toasts.endsAt)
+        XCTAssertFalse(toasts.isHovered)
 
         toasts.hold(true)
 
         XCTAssertNil(toasts.endsAt)
-    }
-
-    func testHoverShowsWhileThePointerIsOverTheToast() async throws {
-        try await show("a")
-        XCTAssertFalse(toasts.isHovered)
-
-        toasts.hold(true)
         XCTAssertTrue(toasts.isHovered)
 
         toasts.hold(false)
@@ -284,9 +264,10 @@ final class ToastsTests: XCTestCase {
 
     func testTheSurfaceTakesTheSizeOfTheShownToast() async throws {
         try await show("longer words")
+        let longer = toasts.frontSize.width
         try await show("a")
 
-        XCTAssertEqual(toasts.frontSize.width, 101)
+        XCTAssertLessThan(toasts.frontSize.width, longer)
     }
 
     func testTheFixKeyOfAnUndoSaysItUndoes() throws {

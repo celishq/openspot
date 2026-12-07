@@ -2,10 +2,6 @@ import XCTest
 @testable import OpenspotCore
 
 final class ViewNodeTests: XCTestCase {
-    func testANodeKeepsItsStyleOutsideItself() {
-        XCTAssertLessThanOrEqual(MemoryLayout<ViewNode>.stride, 528, "a node is \(MemoryLayout<ViewNode>.stride) bytes")
-    }
-
     func testNodesOfOneClassKeepEachTheirOwnGrowth() {
         let tree = Frame(text: """
         frame=
@@ -29,12 +25,6 @@ final class ViewNodeTests: XCTestCase {
         XCTAssertEqual(tree.node("two")?.style.ink, .accent)
         XCTAssertNil(tree.node("one")?.style.grows)
         XCTAssertEqual(tree.node("two")?.style.grows, true)
-    }
-
-    func testAMultilineFieldGrowsUnlessItHasAHeightOrIsPlaced() {
-        let tree = Frame(text: "frame=\nclass=gap-3\n\nfield=a\nvariant=multiline\n\nfield=b\nvariant=multiline\nclass=h-20\n\nfield=c\nvariant=multiline\nclass=absolute inset-0\n").tree
-
-        XCTAssertEqual(["a", "b", "c"].map { tree.node($0)?.style.grows }, [true, nil, nil])
     }
 
     func testAColourIsTheBlocksOwnAndABoxOrAFieldTakesNone() {

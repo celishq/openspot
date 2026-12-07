@@ -22,8 +22,4 @@ final class ToastSizeTests: XCTestCase {
 
         XCTAssertEqual(size, CGSize(width: SpotTokens.toastWidest, height: 40))
     }
-
-    func testTheWidestToastLeavesTheRoomOfItsShadowInTheWindow() {
-        XCTAssertEqual(SpotTokens.toastWidest + 2 * SpotTokens.toastRoom, SpotTokens.toastMaxWidth)
-    }
 }

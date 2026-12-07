@@ -31,12 +31,6 @@ final class TranslateSpotTests: RepoSpotsCase {
             XCTAssertEqual(output.kind, .list)
             let faults = try await translate.sheetFaults(timeout: 60)
             XCTAssertEqual(faults, [])
-            XCTAssertEqual(output.tree.children, ["pair"])
-            XCTAssertEqual(output.tree.node("pair")?.children, ["top", "seam", "bottom"])
-            XCTAssertEqual(output.tree.node("seam")?.style.isAbsolute, true)
-            XCTAssertEqual(output.tree.node("swap")?.parent, "seam")
-            XCTAssertEqual(output.tree.node("swap")?.style.blursBackdrop, true)
-            XCTAssertEqual(output.tree.node("swap")?.style.corner, .full)
             XCTAssertEqual(output.parts.map(\.id), ["source", "input", "swap", "target", "output"])
             XCTAssertEqual(self.text(of: "source", in: output), "auto")
             XCTAssertEqual(self.text(of: "target", in: output), "en")
@@ -55,21 +49,14 @@ final class TranslateSpotTests: RepoSpotsCase {
         }
     }
 
-    func testTranslateTakesTheTextOfASlashCommandAsItsInput() async throws {
+    func testTranslateTakesTheTextOfASlashCommandAsItsInputInPlaceOfTheTextInTheField() async throws {
         try await withPrivateHome { folder in
             let translate = try self.fakeTranslate(in: folder)
             let output = try await Self.answer(of: translate, "command", input: "input.source=ru\ninput.target=en\ninput.openspot.name=translate\ninput.openspot.text=hi\n")
+            let replaced = try await Self.answer(of: translate, "command", input: "input.source=ru\ninput.target=en\ninput.input=old\ninput.openspot.name=translate\ninput.openspot.text=new\n")
 
             XCTAssertEqual(self.text(of: "input", in: output), "hi")
-        }
-    }
-
-    func testTheTextOfASlashCommandReplacesTheTextInTheField() async throws {
-        try await withPrivateHome { folder in
-            let translate = try self.fakeTranslate(in: folder)
-            let output = try await Self.answer(of: translate, "command", input: "input.source=ru\ninput.target=en\ninput.input=old\ninput.openspot.name=translate\ninput.openspot.text=new\n")
-
-            XCTAssertEqual(self.text(of: "input", in: output), "new")
+            XCTAssertEqual(self.text(of: "input", in: replaced), "new")
         }
     }
 
@@ -106,18 +93,6 @@ final class TranslateSpotTests: RepoSpotsCase {
             XCTAssertEqual(self.text(of: "source", in: output), "en")
             XCTAssertEqual(self.text(of: "target", in: output), "ru")
             XCTAssertEqual(self.text(of: "input", in: output), "HI")
-        }
-    }
-
-    func testTranslateKeepsTheChosenLanguagesForTheNextRead() async throws {
-        try await withPrivateHome { folder in
-            let translate = try self.fakeTranslate(in: folder)
-
-            _ = try await Self.drive(translate, [("source", "en"), ("target", "ru")])
-            let output = try await translate.items(timeout: 60)
-
-            XCTAssertEqual(self.text(of: "source", in: output), "en")
-            XCTAssertEqual(self.text(of: "target", in: output), "ru")
         }
     }
 

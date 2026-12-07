@@ -25,24 +25,17 @@ final class ThingHeadTests: XCTestCase {
         XCTAssertNil(node("picture", of: ThingHead(Thing(text: "words"))))
     }
 
-    func testAPictureSpansTheHeadOverItsTitleAndGrowsTheRoomByItsBand() {
-        let shot = ThingHead(Thing(files: FileKinds(["/a/shot.PNG"])))
+    func testAPictureOrAVideoSpansTheHeadOverItsTitleAndGrowsTheRoomByItsBand() {
         let notes = ThingHead(Thing(files: FileKinds(["/a/notes.md"])))
 
-        XCTAssertEqual(shot.band?.picture, "/a/shot.PNG")
-        XCTAssertNil(node("picture", of: shot))
-        XCTAssertEqual(node("words", of: shot)?.value, "shot.PNG")
-        XCTAssertEqual(shot.room, notes.room + (shot.band?.height ?? 0) + SpotTokens.menuPadding)
+        for file in ["/a/shot.PNG", "/a/talk.mov"] {
+            let head = ThingHead(Thing(files: FileKinds([file])))
+            XCTAssertEqual(head.band?.picture, file)
+            XCTAssertNil(node("picture", of: head), file)
+            XCTAssertEqual(head.room, notes.room + (head.band?.height ?? 0) + SpotTokens.menuPadding, file)
+        }
+        XCTAssertEqual(node("words", of: ThingHead(Thing(files: FileKinds(["/a/shot.PNG"]))))?.value, "shot.PNG")
         XCTAssertNil(notes.band)
-    }
-
-    func testAVideoSpansTheHeadLikeAPicture() {
-        let talk = ThingHead(Thing(files: FileKinds(["/a/talk.mov"])))
-        let notes = ThingHead(Thing(files: FileKinds(["/a/notes.md"])))
-
-        XCTAssertEqual(talk.band?.picture, "/a/talk.mov")
-        XCTAssertNil(node("picture", of: talk))
-        XCTAssertEqual(talk.room, notes.room + (talk.band?.height ?? 0) + SpotTokens.menuPadding)
     }
 
     func testThePictureBandTakesThePicturesRatioUpToItsHighestShare() throws {
@@ -59,14 +52,6 @@ final class ThingHeadTests: XCTestCase {
         XCTAssertEqual(ThingHead(Thing(files: FileKinds(["/a/gone.png"]))).band?.height, SpotTokens.menuHeadBandSize.height)
     }
 
-    func testACopiedImageBandTakesTheRatioOfItsThumbnail() throws {
-        let board = FakeClipboard()
-        board.copy(image: try Self.png(width: 1200, height: 400), kind: "png")
-        let value = try XCTUnwrap(Clipboard(board: board).value(count: board.count(), images: try temporaryFolder()))
-
-        XCTAssertEqual(ThingHead(value).band?.height, (SpotTokens.menuHeadBandSize.width / 3).rounded())
-    }
-
     func testAClassWithTheDetailsPrefixAppliesInTheDetailsAndOneForStripCardsDoesNot() throws {
         let blocks = TextBlock.blocks(in: "frame=\nclass=flex-col\n\ntext=a\nvalue=A\nclass=attachments:hidden\n\ntext=b\nvalue=B\nclass=strip:hidden\n")
         let details = ThingHead(Thing(.url("https://example.com"), details: blocks))
@@ -75,11 +60,16 @@ final class ThingHeadTests: XCTestCase {
         XCTAssertNotEqual(details.tree.node("b")?.style.resolved(for: ThingHead.variants).isHidden, true)
     }
 
-    func testACopiedImageSpansTheHeadWithAThumbnailSharpAtTheHeadsWidth() throws {
+    func testACopiedImageSpansTheHeadWithABandOfItsThumbnailsRatioAndAThumbnailSharpAtTheHeadsWidth() throws {
         let folder = try temporaryFolder().appendingPathComponent("images")
         let board = FakeClipboard()
         board.copy(image: try Self.png(width: 1200, height: 600), kind: "png")
         let value = try XCTUnwrap(Clipboard(board: board).value(count: board.count(), images: folder))
+        let wide = FakeClipboard()
+        wide.copy(image: try Self.png(width: 1200, height: 400), kind: "png")
+        let band = try XCTUnwrap(Clipboard(board: wide).value(count: wide.count(), images: try temporaryFolder()))
+
+        XCTAssertEqual(ThingHead(band).band?.height, (SpotTokens.menuHeadBandSize.width / 3).rounded())
 
         let path = try XCTUnwrap(ThingHead(value).band?.picture)
         let data = try Data(contentsOf: URL(fileURLWithPath: path))

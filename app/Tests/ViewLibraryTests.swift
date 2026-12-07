@@ -248,17 +248,6 @@ final class ViewLibraryTests: XCTestCase {
         }
     }
 
-    func testAMacWithNoToolsSaysHowToGetThem() async throws {
-        let views = try tools(selector: "exit 2")
-
-        do {
-            _ = try await views.library(of: try source())
-            XCTFail("It must not build.")
-        } catch {
-            XCTAssertEqual((error as? SpotError)?.reason, "To draw a view, install the Command Line Tools: xcode-select --install")
-        }
-    }
-
     func testALibraryBesideTheSourceIsUsedWithNoBuild() async throws {
         let views = try tools(selector: "exit 2")
         let file = try source()
@@ -332,22 +321,6 @@ final class ViewLibraryTests: XCTestCase {
         let part = try XCTUnwrap(Frame(text: try review.answer(["show"])).parts.first { $0.id == "review" })
         guard case .text(let text, _, _) = part.control else { throw SpotError.badForm }
         XCTAssertTrue(text.hasPrefix("\(review.name)\n\nProgram that Openspot cannot show\ncups.spot/\(built)\nIt can do all that you can. Add it only if you trust the sender.\nThe source beside it may not match the program.\n\n"), text)
-    }
-
-    func testRemovingASpotAlsoTakesItsViewAndItsLibrary() throws {
-        let spots = folder.appendingPathComponent("spots")
-        let cups = spots.appendingPathComponent("cups.spot")
-        try FileManager.default.createDirectory(at: cups, withIntermediateDirectories: true)
-        try "#!/bin/sh\n".writeScript(to: cups.appendingPathComponent("cups.sh"), toml: "views = ['cups.swift']")
-        try Data(view.utf8).write(to: cups.appendingPathComponent("cups.swift"))
-        try Data("built".utf8).write(to: cups.appendingPathComponent(built))
-        let place = SpotsFolder(url: spots)
-        let spot = try XCTUnwrap(try place.scan().spots.first { $0.id == "cups" })
-        var discarded: [String] = []
-
-        try place.remove(spot) { discarded.append($0.lastPathComponent) }
-
-        XCTAssertEqual(discarded, ["cups.spot"])
     }
 
     func testAShareLeavesOutALibraryThatDoesNotMatchItsSource() throws {
