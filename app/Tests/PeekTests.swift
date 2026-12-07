@@ -19,15 +19,15 @@ final class PeekTests: PanelCase {
 
         let sheet = try XCTUnwrap(model.openSheet?.sheetRect)
         let rect = CGRect(x: sheet.maxX + SpotTokens.peekGap, y: sheet.minY, width: SpotTokens.peekWidth, height: min(SpotTokens.peekHeight, sheet.height))
-        XCTAssertEqual(model.peek?.look, .text("two\nlines"))
-        XCTAssertEqual(model.peekRect, rect)
+        XCTAssertEqual(model.peekPane.peek?.look, .text("two\nlines"))
+        XCTAssertEqual(model.peekPane.rect, rect)
         XCTAssertEqual(host.reaches, [rect])
         XCTAssertTrue(model.hint.contains("⌘P Close Peek"), model.hint)
-        try await wait("the peek grown out of the sheet") { self.model.isPeekOpen }
+        try await wait("the peek grown out of the sheet") { self.model.peekPane.isOpen }
 
         _ = model.handleSearchKey(ActionKey(name: "down"))
 
-        XCTAssertEqual(model.peek?.look, .link("https://a.com/x", host: "a.com"))
+        XCTAssertEqual(model.peekPane.peek?.look, .link("https://a.com/x", host: "a.com"))
         XCTAssertEqual(host.reaches, [rect])
     }
 
@@ -39,45 +39,62 @@ final class PeekTests: PanelCase {
         let height = min(SpotTokens.peekHeight, sheet.height)
 
         model.scrollPeek(by: 50)
-        let wheeled = model.peekScroll
+        let wheeled = model.peekPane.scroll
         model.scrollPeek(by: -100)
-        let top = model.peekScroll
+        let top = model.peekPane.scroll
         XCTAssertTrue(model.handleKey(ActionKey(name: "pagedown")))
-        let paged = model.peekScroll
+        let paged = model.peekPane.scroll
         model.scrollPeek(by: 5_000)
-        let foot = model.peekScroll
+        let foot = model.peekPane.scroll
         _ = model.handleSearchKey(ActionKey(name: "down"))
 
-        XCTAssertEqual(model.peekRect?.height, height)
+        XCTAssertEqual(model.peekPane.rect?.height, height)
         XCTAssertEqual([wheeled, top, paged, foot], [50, 0, height - SpotTokens.peekTextFrame, 1_000 - height])
-        XCTAssertEqual(model.peekScroll, 0)
+        XCTAssertEqual(model.peekPane.scroll, 0)
+    }
+
+    func testAScrollOfThePeekTellsNoReaderOfItsPlaceAndItsGrowTellsNoReaderOfItsOpening() async throws {
+        try await openHistory("printf 'item=a\\ntitle=Note\\ntext=long\\n'")
+        host.peekHeights = ["long": 1_000]
+        host.heldEnds = []
+        XCTAssertTrue(model.handleKey(peekKey))
+        try await wait("the opening peek") { self.model.peekPane.isOpen }
+        nonisolated(unsafe) var told = false
+        withObservationTracking { _ = (model.peekPane.rect, model.peekPane.source, model.peekPane.isOpen) } onChange: { told = true }
+
+        model.scrollPeek(by: 50)
+        host.heldEnds?.forEach { $0() }
+
+        XCTAssertEqual(model.peekPane.scroll, 50)
+        XCTAssertTrue(model.peekPane.isGrown)
+        XCTAssertFalse(told)
     }
 
     func testCommandPAgainClosesThePeek() async throws {
         try await openHistory("printf 'item=a\\ntitle=Note\\ntext=words\\n'")
         _ = model.handleKey(peekKey)
 
-        try await wait("the grown peek") { self.model.isPeekGrown }
+        try await wait("the grown peek") { self.model.peekPane.isGrown }
         host.heldEnds = []
 
         XCTAssertTrue(model.handleKey(peekKey))
 
-        XCTAssertFalse(model.isPeekOpen)
-        XCTAssertEqual(model.peek?.look, .text("words"))
+        XCTAssertFalse(model.peekPane.isOpen)
+        XCTAssertEqual(model.peekPane.peek?.look, .text("words"))
         XCTAssertEqual(model.openSheetID, "history")
         host.heldEnds?.forEach { $0() }
-        XCTAssertNil(model.peek)
-        XCTAssertNil(model.peekRect)
+        XCTAssertNil(model.peekPane.peek)
+        XCTAssertNil(model.peekPane.rect)
     }
 
     func testAFileRowPeeksAsAPictureOrAFile() async throws {
         try await openHistory("printf 'item=a\\ntitle=Shot\\nfile=/tmp/shot.png\\n\\nitem=b\\ntitle=Doc\\nfile=/tmp/doc.pdf\\n'")
 
         _ = model.handleKey(peekKey)
-        XCTAssertEqual(model.peek?.look, .picture("/tmp/shot.png"))
+        XCTAssertEqual(model.peekPane.peek?.look, .picture("/tmp/shot.png"))
 
         _ = model.handleSearchKey(ActionKey(name: "down"))
-        XCTAssertEqual(model.peek?.look, .file("/tmp/doc.pdf"))
+        XCTAssertEqual(model.peekPane.peek?.look, .file("/tmp/doc.pdf"))
     }
 
     func testTheShownHintSaysClosePeekOnceThePeekOpens() async throws {
@@ -97,7 +114,7 @@ final class PeekTests: PanelCase {
 
         _ = model.handleSearchKey(ActionKey(name: "down"))
 
-        XCTAssertEqual(model.peek?.look, .text("two"))
+        XCTAssertEqual(model.peekPane.peek?.look, .text("two"))
         XCTAssertEqual(model.peekTakes - takes, 1)
     }
 
@@ -108,8 +125,8 @@ final class PeekTests: PanelCase {
         _ = model.handleKey(peekKey)
 
         let sheet = try XCTUnwrap(model.openSheet?.sheetRect)
-        XCTAssertEqual(model.peekRect?.maxX, sheet.minX - SpotTokens.peekGap)
-        XCTAssertEqual(model.peekSource?.minX, sheet.minX)
+        XCTAssertEqual(model.peekPane.rect?.maxX, sheet.minX - SpotTokens.peekGap)
+        XCTAssertEqual(model.peekPane.source?.minX, sheet.minX)
     }
 
     func testEscapeClosesThePeekFirstAndThenTheSheet() async throws {
@@ -118,16 +135,16 @@ final class PeekTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "escape")))
 
-        XCTAssertFalse(model.isPeekOpen)
+        XCTAssertFalse(model.peekPane.isOpen)
         XCTAssertEqual(model.openSheetID, "history")
-        try await wait("the panel back to its own size") { self.model.peekRect == nil && self.host.reaches.last == .some(nil) }
+        try await wait("the panel back to its own size") { self.model.peekPane.rect == nil && self.host.reaches.last == .some(nil) }
     }
 
     func testARowWithNothingToShowHasNoPeekAndCommandPGoesOn() async throws {
         try await openHistory("printf 'item=a\\ntitle=Plain\\n'")
 
         XCTAssertFalse(model.handleKey(peekKey))
-        XCTAssertNil(model.peek)
+        XCTAssertNil(model.peekPane.peek)
         XCTAssertFalse(model.hint.contains("Peek"), model.hint)
     }
 
@@ -137,8 +154,8 @@ final class PeekTests: PanelCase {
 
         model.panelWillHide()
 
-        XCTAssertNil(model.peek)
-        try await wait("the panel back to its own size") { self.model.peekRect == nil && self.host.reaches.last == .some(nil) }
+        XCTAssertNil(model.peekPane.peek)
+        try await wait("the panel back to its own size") { self.model.peekPane.rect == nil && self.host.reaches.last == .some(nil) }
     }
 
     func testClosingTheSheetClosesThePeek() async throws {
@@ -149,7 +166,7 @@ final class PeekTests: PanelCase {
         _ = model.handleKey(ActionKey(name: "escape"))
 
         XCTAssertNil(model.openSheetID)
-        try await wait("the peek gone with the sheet") { self.model.peek == nil }
+        try await wait("the peek gone with the sheet") { self.model.peekPane.peek == nil }
     }
 
     func testTypingInTheFieldKeepsThePeekOnTheNewSelection() async throws {
@@ -158,7 +175,7 @@ final class PeekTests: PanelCase {
 
         model.search("Beta")
 
-        try await wait("the peek of the only row left") { self.model.peek?.look == .text("two") }
+        try await wait("the peek of the only row left") { self.model.peekPane.peek?.look == .text("two") }
     }
 
     func testTheActionsMenuOfAPeekableRowOffersPeek() async throws {
@@ -178,7 +195,7 @@ final class PeekTests: PanelCase {
 
         model.run(.peek, on: note)
 
-        XCTAssertEqual(model.peek?.look, .text("words"))
+        XCTAssertEqual(model.peekPane.peek?.look, .text("words"))
     }
 
     func testThePeekReadsAheadThePicturesOfTheSelectedRowAndTheRowsBesideIt() async throws {
@@ -198,7 +215,7 @@ final class PeekTests: PanelCase {
 
         _ = model.handleKey(peekKey)
 
-        guard case .text(let shown) = model.peek?.look else { return XCTFail("no text") }
+        guard case .text(let shown) = model.peekPane.peek?.look else { return XCTFail("no text") }
         XCTAssertEqual(shown.count, Peek.textLimit)
     }
 
@@ -206,14 +223,14 @@ final class PeekTests: PanelCase {
         try await openHistory("printf 'item=a\\ntitle=Note\\ntext=words\\n'")
         model.followHint()
         _ = model.handleKey(peekKey)
-        try await wait("the grown peek") { self.model.isPeekGrown }
+        try await wait("the grown peek") { self.model.peekPane.isGrown }
         host.heldEnds = []
 
         _ = model.handleKey(peekKey)
         model.takePeek()
 
         XCTAssertEqual(host.heldEnds?.count, 1)
-        XCTAssertNotNil(model.peekRect)
-        XCTAssertEqual(model.peek?.look, .text("words"))
+        XCTAssertNotNil(model.peekPane.rect)
+        XCTAssertEqual(model.peekPane.peek?.look, .text("words"))
     }
 }

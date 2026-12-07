@@ -428,7 +428,7 @@ final class SpotsPanel: NSPanel {
     }
 
     private func takePeekScroll(_ event: NSEvent) -> Bool {
-        guard let model, model.peek != nil, let rect = model.peekRect, let view = contentView else { return false }
+        guard let model, model.peekPane.peek != nil, let rect = model.peekPane.rect, let view = contentView else { return false }
         let point = view.convert(event.locationInWindow, from: nil)
         let top = view.isFlipped ? point.y : view.bounds.height - point.y
         guard rect.contains(CGPoint(x: point.x, y: top)) else { return false }

@@ -154,7 +154,7 @@ extension SpotsModel {
                 if let chip { self?.failAttachment(Failure(failure), of: chip) } else { self?.toast(.failure(failure)) }
             }
         } else if action.kind == .playback {
-            isPeekPaused.toggle()
+            peekPane.isPaused.toggle()
         } else if place.isDetached {
             let declared = (try? target.entry.spot.action(action.callName)).flatMap { $0.lacksInput ? $0.itemForm(title: action.title) : nil }
             if declared != nil, place == .window {

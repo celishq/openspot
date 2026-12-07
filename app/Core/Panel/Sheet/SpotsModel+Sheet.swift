@@ -328,7 +328,7 @@ extension SpotsModel {
     }
 
     func runNumbered(_ key: ActionKey) -> Bool? {
-        guard key.isCommand, !key.isShift, !isPeeking, let number = Int(key.name), let item = openItems?.item(numbered: number) else { return nil }
+        guard key.isCommand, !key.isShift, !peekPane.isPeeking, let number = Int(key.name), let item = openItems?.item(numbered: number) else { return nil }
         runItem(item)
         return true
     }

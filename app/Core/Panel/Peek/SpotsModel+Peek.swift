@@ -10,22 +10,22 @@ extension SpotsModel {
     var peekPageRows: [KeyRow] {
         [("pageup", -1.0), ("pagedown", 1.0)].map { name, step in
             KeyRow(name) { [self] _ in
-                guard isPeeking, let peekRect else { return nil }
-                scrollPeek(by: step * (peekRect.height - SpotTokens.peekTextFrame))
+                guard peekPane.isPeeking, let rect = peekPane.rect else { return nil }
+                scrollPeek(by: step * (rect.height - SpotTokens.peekTextFrame))
                 return true
             }
         }
     }
 
     public func scrollPeek(by distance: CGFloat) {
-        let end = max(0, peekContent - (peekRect?.height ?? peekContent))
-        let next = min(max(peekScroll + distance, 0), end)
-        if next != peekScroll { peekScroll = next }
+        let end = max(0, peekPane.content - (peekPane.rect?.height ?? peekPane.content))
+        let next = min(max(peekPane.scroll + distance, 0), end)
+        if next != peekPane.scroll { peekPane.scroll = next }
     }
 
     var peekEscapeRow: KeyRow {
         KeyRow("escape") { [self] _ in
-            guard isPeeking else { return nil }
+            guard peekPane.isPeeking else { return nil }
             closePeek()
             return true
         }
@@ -33,7 +33,7 @@ extension SpotsModel {
 
     private var peekWords: String? {
         guard peekedItem != nil else { return nil }
-        return isPeeking ? "Close Peek" : "Peek"
+        return peekPane.isPeeking ? "Close Peek" : "Peek"
     }
 
     var peekedItem: SpotItem? {
@@ -43,9 +43,9 @@ extension SpotsModel {
 
     @discardableResult
     func togglePeek() -> Bool {
-        guard isPeeking || peekedItem != nil else { return false }
+        guard peekPane.isPeeking || peekedItem != nil else { return false }
         asOnePress {
-            isPeeking.toggle()
+            peekPane.isPeeking.toggle()
             takePeek()
         }
         return true
@@ -56,66 +56,65 @@ extension SpotsModel {
     }
 
     public var peekPlays: Bool {
-        guard isShown, isPeekGrown, !isPeekPaused, case .video = peek?.look else { return false }
+        guard isShown, peekPane.isGrown, !peekPane.isPaused, case .video = peekPane.peek?.look else { return false }
         return true
     }
 
     func closePeek() {
-        guard isPeeking else { return }
-        isPeeking = false
+        guard peekPane.isPeeking else { return }
+        peekPane.isPeeking = false
         takePeek()
     }
 
     func dropPeekNow() {
-        isPeeking = false
-        if peek != nil { peek = nil }
+        peekPane.isPeeking = false
         dropPeek()
     }
 
     func takePeek() {
         peekTakes += 1
-        if openSheetID == nil, isPeeking { isPeeking = false }
-        if openSheetID != peekOpenedFor, openSheet?.list.opensPeek == true, peekedItem != nil {
-            peekOpenedFor = openSheetID
-            if !isPeeking { isPeeking = true }
+        let pane = peekPane
+        if openSheetID == nil, pane.isPeeking { pane.isPeeking = false }
+        if openSheetID != pane.openedFor, openSheet?.list.opensPeek == true, peekedItem != nil {
+            pane.openedFor = openSheetID
+            if !pane.isPeeking { pane.isPeeking = true }
         }
-        if openSheetID == nil, peekOpenedFor != nil { peekOpenedFor = nil }
-        let next = isPeeking ? peekedItem.flatMap(peek(of:)) : nil
+        if openSheetID == nil, pane.openedFor != nil { pane.openedFor = nil }
+        let next = pane.isPeeking ? peekedItem.flatMap(peek(of:)) : nil
         placePeek(beside: next == nil ? nil : openSheet?.sheetRect)
-        if let next, next != peek {
-            peek = next
-            if isPeekPaused { isPeekPaused = false }
-            peekContent = host.peekHeight(of: next) ?? 0
-            if peekScroll != 0 { peekScroll = 0 }
+        if let next, next != pane.peek {
+            pane.peek = next
+            if pane.isPaused { pane.isPaused = false }
+            pane.content = host.peekHeight(of: next) ?? 0
+            if pane.scroll != 0 { pane.scroll = 0 }
         }
         readAhead(around: next == nil ? nil : peekedItem)
     }
 
     private func readAhead(around item: SpotItem?) {
         guard let item else {
-            peekRead = []
+            peekPane.read = []
             return
         }
         let rows = openSheet?.list.shown ?? []
         let at = rows.firstIndex { $0.run == item.run }
         let around = [item] + [at.map { $0 + 1 }, at.map { $0 - 1 }].compactMap { $0 }.filter(rows.indices.contains).map { rows[$0] }
         let looks = around.compactMap(peek(of:)).filter(\.isRead).map(\.look)
-        guard looks != peekRead else { return }
-        peekRead = looks
+        guard looks != peekPane.read else { return }
+        peekPane.read = looks
         host.readAhead(looks)
     }
 
     private func placePeek(beside sheet: CGRect?) {
+        let pane = peekPane
         guard let sheet, isShown else {
-            guard peekRect != nil else { return }
+            guard pane.rect != nil else { return }
             guard isShown else { return dropPeek() }
-            guard isPeekOpen || isPeekGrowing else { return }
-            isPeekGrowing = false
+            guard pane.phase != .closed else { return }
             change(.grow(isOpen: false), {
-                isPeekOpen = false
-                if isPeekGrown { isPeekGrown = false }
+                pane.phase = .closed
             }, completion: { [weak self] in
-                guard self?.isPeekOpen == false else { return }
+                guard !pane.isOpen else { return }
                 self?.dropPeek()
             })
             return
@@ -123,42 +122,41 @@ extension SpotsModel {
         let width = SpotTokens.peekWidth
         let right = host.hasRoomRight(of: sheet, for: width + SpotTokens.peekGap)
         let rect = CGRect(x: right ? sheet.maxX + SpotTokens.peekGap : sheet.minX - SpotTokens.peekGap - width, y: sheet.minY, width: width, height: min(SpotTokens.peekHeight, sheet.height))
-        guard rect != peekRect || !isPeekOpen && !isPeekGrowing else { return }
-        let isNew = peekRect == nil
-        if rect != peekRect {
+        guard rect != pane.rect || pane.phase == .closed else { return }
+        let isNew = pane.rect == nil
+        if rect != pane.rect {
             host.reach(rect)
             let side = 2 * SpotTokens.cardRadius
             let source = CGRect(x: right ? sheet.maxX - side : sheet.minX, y: rect.minY, width: side, height: rect.height)
-            if source != peekSource { peekSource = source }
-            peekRect = rect
+            if source != pane.source { pane.source = source }
+            pane.rect = rect
         }
         if isNew {
-            isPeekGrowing = true
+            pane.phase = .growing
             host.nextFrame { [weak self] in
-                guard let self, isPeekGrowing else { return }
-                isPeekGrowing = false
-                guard peekRect != nil, isPeeking else { return }
+                guard let self, pane.phase == .growing else { return }
+                guard pane.rect != nil, pane.isPeeking else { return pane.phase = .closed }
                 grow()
             }
-        } else if !isPeekOpen, !isPeekGrowing {
+        } else if pane.phase == .closed {
             grow()
         }
     }
 
     private func grow() {
-        change(.grow(isOpen: true), { isPeekOpen = true }, completion: { [weak self] in
-            guard let self, isPeekOpen, !isPeekGrown else { return }
-            isPeekGrown = true
+        let pane = peekPane
+        change(.grow(isOpen: true), { pane.phase = .open }, completion: {
+            guard pane.phase == .open else { return }
+            pane.phase = .grown
         })
     }
 
     private func dropPeek() {
-        isPeekGrowing = false
-        if peek != nil { peek = nil }
-        if isPeekGrown { isPeekGrown = false }
-        if isPeekOpen { isPeekOpen = false }
-        if peekRect != nil { peekRect = nil }
-        if peekSource != nil { peekSource = nil }
+        let pane = peekPane
+        pane.phase = .closed
+        if pane.peek != nil { pane.peek = nil }
+        if pane.rect != nil { pane.rect = nil }
+        if pane.source != nil { pane.source = nil }
         host.reach(nil)
     }
 }

@@ -151,7 +151,7 @@ extension SpotsModel {
     func extras(on target: Target) -> [CommandAction] {
         if openSheetID != nil, let item = target.item {
             let settings: [CommandAction] = hasSettings(target.entry) ? [.settings] : []
-            let playback: [CommandAction] = if isPeeking, case .video = peek?.look { [.playback(isPlaying: !isPeekPaused)] } else { [] }
+            let playback: [CommandAction] = if peekPane.isPeeking, case .video = peekPane.peek?.look { [.playback(isPlaying: !peekPane.isPaused)] } else { [] }
             return (peek(of: item) == nil ? [] : [.peek]) + playback + PeekAct.actions(of: item.peek) + takes(of: item, from: target.entry.spot.id) + settings
         }
         let hides: [CommandAction] = searchRow(of: selectedEntry) == nil ? [] : [.hide]

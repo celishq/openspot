@@ -79,18 +79,7 @@ public final class SpotsModel {
     public internal(set) var isAttachmentHidden = false
     @ObservationIgnored var isAttachmentOpen = false
     public private(set) var isFieldCovered = false
-    public internal(set) var peek: Peek?
-    public internal(set) var peekRect: CGRect?
-    public internal(set) var peekSource: CGRect?
-    public internal(set) var isPeekOpen = false
-    @ObservationIgnored var isPeekGrowing = false
-    var isPeeking = false
-    @ObservationIgnored var peekOpenedFor: String?
-    public internal(set) var isPeekGrown = false
-    public internal(set) var isPeekPaused = false
-    @ObservationIgnored var peekRead: [Peek.Look] = []
-    public internal(set) var peekScroll: CGFloat = 0
-    @ObservationIgnored var peekContent: CGFloat = 0
+    public let peekPane = PeekPane()
     @ObservationIgnored var attachmentWatch: Task<Void, Never>?
     @ObservationIgnored var spotListBuilds = 0
     @ObservationIgnored var visibleUpdates = 0
