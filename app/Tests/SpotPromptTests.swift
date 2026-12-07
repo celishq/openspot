@@ -6,13 +6,9 @@ final class SpotPromptTests: XCTestCase {
     private var examples: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-prompt-\(UUID().uuidString)")
+        folder = try temporaryFolder()
         examples = folder.appendingPathComponent("examples")
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("Contents/MacOS"), withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
     }
 
     private func prompt(app: String = "openspot") -> SpotPrompt {
@@ -55,7 +51,7 @@ final class SpotPromptTests: XCTestCase {
         }
     }
 
-    func testEachPromptGivesItsPartsInOneOrderWithTheRequestLast() {
+    func testEachPromptGivesItsPartsInOneOrderWithTheRequestLastAndAsksForTheSimplestWay() {
         let texts = [
             prompt().building("Show the weather"),
             prompt().changing(weather, wish: "Show the weather"),
@@ -67,6 +63,7 @@ final class SpotPromptTests: XCTestCase {
             XCTAssertFalse(parts.contains(nil), text)
             XCTAssertEqual(parts.compactMap { $0 }, parts.compactMap { $0 }.sorted(), text)
             XCTAssertTrue(text.hasSuffix("</request>"), text)
+            XCTAssertTrue(text.contains(SpotPrompt.simplest), text)
         }
         XCTAssertTrue(texts[0].hasSuffix("<request>\nShow the weather\n</request>"))
     }
@@ -94,18 +91,6 @@ final class SpotPromptTests: XCTestCase {
         }
     }
 
-    func testEachSpotPromptAsksForTheSimplestWayAndAWhyForAnyOther() {
-        let texts = [
-            prompt().building("Show the weather"),
-            prompt().changing(weather, wish: "Show the weather"),
-            prompt().fixing(weather, faults: ["Weather has an unknown key."])
-        ]
-
-        for text in texts {
-            XCTAssertTrue(text.contains(SpotPrompt.simplest), text)
-        }
-    }
-
     func testAChangeNamesTheSpotItsLogAndItsLastFailure() {
         let text = prompt().changing(weather, wish: "Add a refresh button", failure: "The server did not answer.")
 
@@ -113,10 +98,6 @@ final class SpotPromptTests: XCTestCase {
         XCTAssertTrue(text.contains("spot log weather"))
         XCTAssertTrue(text.contains("The server did not answer."))
         XCTAssertTrue(text.hasSuffix("<request>\nAdd a refresh button\n</request>"))
-    }
-
-    func testAChangeWithNoWishAndNoCountsAsksForAReview() {
-        XCTAssertTrue(prompt().changing(weather).hasSuffix("<request>\n\(SpotPrompt.review)\n</request>"))
     }
 
     func testAFixGivesTheFaultsAndAsksToLoadTheSpotAgain() {

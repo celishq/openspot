@@ -142,12 +142,14 @@ final class SpotRunsInlineTests: SpotRunsCase {
     func testANewerTextDropsTheAnswerOfASlowOlderOne() async throws {
         try answering()
         let sheet = try sheet()
+        var ended: [String] = []
+        runs.onCall = { record in ended.append(record.input ?? "") }
 
         sheet.answer("12")
         sheet.answer("123")
 
         try await wait("the newest answer") { sheet.answers.map(\.run) == ["123"] }
-        try await pause(0.5)
+        try await wait("the end of each text") { ended.count == 2 }
         XCTAssertEqual(sheet.answers.map(\.run), ["123"])
     }
 

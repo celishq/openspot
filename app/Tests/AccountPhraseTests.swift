@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 final class AccountPhraseTests: XCTestCase {
-    private let phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    private let phrase = DemoAccount.alice.phrase
 
     func testAPastedPhraseNumbersItsWordsAndNamesTheAccountItOpens() throws {
         let typed = AccountPhrase(" \(phrase.uppercased())\n")

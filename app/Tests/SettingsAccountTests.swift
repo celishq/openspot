@@ -3,7 +3,7 @@ import XCTest
 
 @MainActor
 final class SettingsAccountTests: PanelCase {
-    private let phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    private let phrase = DemoAccount.alice.phrase
 
     private var book: SettingsBook {
         model.settingsBook

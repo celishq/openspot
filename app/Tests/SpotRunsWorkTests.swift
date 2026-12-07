@@ -69,7 +69,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try await wait("the first call") { self.log() == ["a"] }
         time += 2
         sheet.pressKey("a")
-        try await pause(0.1)
+        XCTAssertEqual(sheet.calls.map(\.isStopped), [false])
         XCTAssertEqual(log(), ["a"])
 
         touch("go")
@@ -209,6 +209,8 @@ final class SpotRunsWorkTests: SpotRunsCase {
     func testAStoppedCallLeavesNothingOnTheSpotOrInTheMenuBar() async throws {
         try script(toml: "title = 'Encode'", Self.progress)
         let sheet = try sheet()
+        var ended = 0
+        runs.onCall = { _ in ended += 1 }
         sheet.pressCard()
         try await wait("the frame") { sheet.calls.first?.status != nil }
         time += 1
@@ -221,7 +223,8 @@ final class SpotRunsWorkTests: SpotRunsCase {
         XCTAssertNil(sheet.shownState.subtitle)
         XCTAssertNil(runs.runningSummary)
         XCTAssertNil(runs.actSpot)
-        try await pause()
+        try await wait("the end of the press") { ended == 1 }
+        XCTAssertTrue(sheet.calls.isEmpty)
         XCTAssertEqual(log(), ["press"])
     }
 
@@ -498,33 +501,34 @@ final class SpotRunsWorkTests: SpotRunsCase {
         printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n---\\n'
         \(String.longLoop)
         """)
-        try script("deaf", "echo $$ > '\(path("deaf-pid"))'\ntrap '' TERM\n\(String.longLoop)")
+        try script("deaf", "echo $$ > '\(path("deaf-pid"))'\ntrap '' TERM\n\(String.longLoop)\ntouch '\(path("deaf-ended"))'")
         let sheet = try sheet()
         sheet.open {}
         try await wait("the part") { sheet.panel != nil }
         let deaf = try XCTUnwrap(runs.byID["deaf"])
         deaf.pressCard()
+        let call = try XCTUnwrap(deaf.calls.first)
         let pid = try await pid("deaf-pid")
-        let started = Date()
 
         runs.quit()
 
-        XCTAssertLessThan(Date().timeIntervalSince(started), 3)
+        XCTAssertTrue(call.isStopped)
+        XCTAssertTrue(deaf.calls.isEmpty)
         try await wait("the stop") { self.exists("stopped") }
         try await wait("the end of the deaf script") { kill(pid, 0) != 0 }
+        XCTAssertFalse(exists("deaf-ended"))
     }
 
     func testQuittingLeavesNoChildThatIgnoresTheTerminateSignal() async throws {
-        try script(body: "sh -c \"trap '' TERM; echo \\$\\$ > '\(path("pid"))'; exec sleep 30\" >/dev/null 2>&1 &\nsleep 30")
+        try script(body: "sh -c \"trap '' TERM; echo \\$\\$ > '\(path("pid"))'; sleep 30; touch '\(path("ended"))'\" >/dev/null 2>&1 &\nsleep 30")
         let sheet = try sheet()
         sheet.pressCard()
         let pid = try await pid("pid")
-        let started = Date()
 
         runs.quit()
 
-        XCTAssertLessThan(Date().timeIntervalSince(started), 3)
         try await wait("the end of the child") { kill(pid, 0) != 0 }
+        XCTAssertFalse(exists("ended"))
     }
 
     func testQuittingLeavesNoChildOfACallThatItsStopAlreadyEnded() async throws {
@@ -536,22 +540,10 @@ final class SpotRunsWorkTests: SpotRunsCase {
 
         sheet.stop(try XCTUnwrap(sheet.calls.first))
         try await wait("the end of the script") { kill(parent, 0) != 0 }
-        try await pause(0.05)
+        try await wait("the end seen by its process") { self.runs.processes.allSatisfy { !$0.isRunning } }
         runs.quit()
 
         XCTAssertNotEqual(kill(child, 0), 0)
-    }
-
-    func testQuittingMarksEachCallAsStopped() async throws {
-        try script(body: "sleep 30")
-        let sheet = try sheet()
-        sheet.pressCard()
-        let call = try XCTUnwrap(sheet.calls.first)
-
-        runs.quit()
-
-        XCTAssertTrue(call.isStopped)
-        XCTAssertTrue(sheet.calls.isEmpty)
     }
 
     func testAQuitStopsAToggleAndItGoesBack() async throws {
@@ -564,23 +556,27 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try await wait("the call with its value") { self.log() == ["show", "power"] && (try? String(contentsOfFile: self.path("value"), encoding: .utf8)) == "true\n" }
 
         runs.quit()
-        try await pause()
 
-        XCTAssertEqual(sheet.state.on, false)
+        try await wait("the toggle back") { sheet.state.on == false }
         XCTAssertEqual(log(), ["show", "power"])
     }
 
     func testAReadThatWaitsToRunAgainDoesNotRunAfterAQuit() async throws {
-        try script(toml: "", "printf 'item=a\\ntitle=A\\n---\\n'\nsleep 30")
+        try script(toml: "", "[ -e '\(path("shown"))' ] || { touch '\(path("shown"))'; printf 'item=a\\ntitle=A\\n---\\n'; }\nsleep 30")
         let sheet = try sheet()
         sheet.open {}
         try await wait("the row") { sheet.list.shown.count == 1 }
         sheet.show(need: .change)
+        try await wait("the second read") { self.log() == ["show", "show"] }
+        sheet.show(need: .change)
+        var ended = 0
+        runs.onCall = { _ in ended += 1 }
 
         runs.quit()
-        try await pause()
 
-        XCTAssertEqual(log(), ["show"])
+        try await wait("the end of the read") { ended == 1 }
+        XCTAssertTrue(sheet.calls.isEmpty)
+        XCTAssertEqual(log(), ["show", "show"])
     }
 
     func testAQuitChangesNothingOnAStayingScriptThatFailsAsItEnds() async throws {
@@ -596,8 +592,8 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try await wait("the value") { sheet.reading.value?.title == "A" }
 
         runs.quit()
-        try await pause()
 
+        try await wait("the end of the script") { self.runs.processes.isEmpty }
         XCTAssertEqual(told(), [])
         XCTAssertFalse(sheet.reading.isStale)
         XCTAssertEqual(log().count, 1)

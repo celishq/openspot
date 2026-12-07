@@ -1,7 +1,7 @@
 import Foundation
 
 struct TestSpot {
-    static let notify = "'\(Bundle(for: FakeHost.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot").path)' notify"
+    static let notify = "'\(BuiltClient.url.path)' notify"
     static let command = "[actions.go]\ntitle = 'Go'"
     static let sheet = "[on]\n\"openspot.sheet.open\" = true"
     static let frame = "printf 'text=a\\nvalue=A\\n'"

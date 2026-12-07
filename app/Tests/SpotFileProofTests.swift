@@ -3,7 +3,7 @@ import XCTest
 
 final class SpotFileProofTests: XCTestCase {
     func testAZippedSpotHoldsItsFilesAtTheTopAndItsProofAndPassesVerify() throws {
-        let key = try AccountKey(words: "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init))
+        let key = try AccountKey(words: DemoAccount.alice.words)
         let account = try AccountChain.begin(with: key)
         let package = try SpotPackage(naming: [
             .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = \"Cups\"\n".utf8)),
@@ -20,7 +20,7 @@ final class SpotFileProofTests: XCTestCase {
     }
 
     func testAFolderWhoseFileChangedAfterItsReleaseFailsVerify() throws {
-        let key = try AccountKey(words: "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init))
+        let key = try AccountKey(words: DemoAccount.alice.words)
         let account = try AccountChain.begin(with: key)
         let folder = try temporaryFolder().appendingPathComponent("cups.spot", isDirectory: true)
         try FileManager.default.createDirectory(at: folder.appendingPathComponent(SpotProof.folder), withIntermediateDirectories: true)

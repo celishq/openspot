@@ -10,12 +10,7 @@ final class SpotRowsTests: XCTestCase {
     }
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-keys-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDown() async throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder()
     }
 
     private func scan() throws -> ScanResult {

@@ -10,7 +10,7 @@ final class AppCallsSocketTests: XCTestCase {
     private var spots: URL { config.appendingPathComponent("spots", isDirectory: true) }
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("oa-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        folder = try temporaryFolder(named: "oa-\(UUID().uuidString.prefix(8))")
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
         let home = try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"], "the test scheme gives a private home")
         outside = URL(fileURLWithPath: home, isDirectory: true).appendingPathComponent("oa-\(UUID().uuidString.prefix(8))", isDirectory: true).standardizedFileURL
@@ -19,7 +19,6 @@ final class AppCallsSocketTests: XCTestCase {
 
     override func tearDownWithError() throws {
         socket?.close()
-        try? FileManager.default.removeItem(at: folder)
         try? FileManager.default.removeItem(at: outside)
     }
 
@@ -127,7 +126,7 @@ final class AppCallsSocketTests: XCTestCase {
     func testTheReadsOfACheckAreKnownAsTheirSpots() async throws {
         let token = folder.appendingPathComponent("token")
         let go = folder.appendingPathComponent("go")
-        let client = Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot")
+        let client = BuiltClient.url
         try spot("reader", toml: "", "'\(client.path)' setting get tone > '\(token.path)'; i=0; while [ ! -f '\(go.path)' ] && [ $i -lt 1000 ]; do sleep 0.01; i=$((i+1)); done; printf 'frame=\\ntitle=Reader\\n'")
         let runs = await SpotRuns()
         listen(runs: runs)

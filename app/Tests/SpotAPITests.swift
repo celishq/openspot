@@ -20,15 +20,11 @@ final class SpotAPITests: XCTestCase {
     }
 
     override func setUpWithError() throws {
-        root = FileManager.default.temporaryDirectory.appendingPathComponent("spot-api-\(UUID().uuidString.prefix(8))")
+        root = try temporaryFolder(named: "spot-api-\(UUID().uuidString.prefix(8))")
         spots = root.appendingPathComponent("spots")
         core = root.appendingPathComponent("core")
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: root)
     }
 
     private func answer(_ arguments: [String], host: Mac = Mac(), app: (any RunningApp)? = nil, reason: String? = nil) async throws -> CommandAnswer {
@@ -174,7 +170,10 @@ final class SpotAPITests: XCTestCase {
         XCTAssertEqual(file.read().keys, [GlobalKey(spot: "notes", act: .float, trigger: .shake)])
     }
 
-    func testTheKeysOfTheAppTakeAKeyAndRefuseAShake() async throws {
+    func testTheKeysOfTheAppTakeAKeyAndRefuseAShakeOrAKeyTheyCannotUse() async throws {
+        _ = try await answer(["setting", "set", "--spot", "openspot", "panel-key", "k"])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.url.path))
+
         let panel = try await answer(["setting", "set", "--spot", "openspot", "panel-key", "option+space"])
         let fix = try await answer(["setting", "set", "--spot", "openspot", "fix-key", "ctrl+option+f"])
         let shake = try await answer(["setting", "set", "--spot", "openspot", "panel-key", "shake"])
@@ -188,12 +187,6 @@ final class SpotAPITests: XCTestCase {
         XCTAssertEqual(shake.errors, "Openspot cannot use `shake`. Hold cmd, ctrl or option with a letter, a digit, a sign, an arrow, space, return or tab.\n")
         XCTAssertEqual(bad.code, 1)
         XCTAssertEqual(file.read().keys, [])
-    }
-
-    func testAKeyItCannotUseLeavesTheFile() async throws {
-        _ = try await answer(["setting", "set", "--spot", "openspot", "panel-key", "k"])
-
-        XCTAssertFalse(FileManager.default.fileExists(atPath: file.url.path))
     }
 
     func testKeySetReadsItsWords() {

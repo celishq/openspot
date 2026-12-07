@@ -3,16 +3,10 @@ import XCTest
 
 @MainActor
 final class PanelClickAreaTests: PanelCase {
-    func testTheClickAreaIsTheBackdropWithoutItsHalo() async throws {
-        await model.reload()
-
-        let backdrop = model.backdrop
-        XCTAssertEqual(model.clickArea, CGRect(x: SpotTokens.halo, y: SpotTokens.halo, width: backdrop.width - 2 * SpotTokens.halo, height: backdrop.height - 2 * SpotTokens.halo))
-    }
-
-    func testTheClickAreaOfAnOpenSheetReachesTheFootOfTheSheet() async throws {
+    func testTheClickAreaIsTheBackdropWithoutItsHaloAndOfAnOpenSheetReachesTheFootOfTheSheet() async throws {
         await model.reload()
         let panel = try XCTUnwrap(model.clickArea)
+        XCTAssertEqual(panel, model.backdrop.insetBy(dx: SpotTokens.halo, dy: SpotTokens.halo))
         try await openList()
 
         XCTAssertEqual(model.clickArea?.maxY, model.backdrop.height - SpotTokens.halo)

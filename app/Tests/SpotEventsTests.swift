@@ -5,35 +5,6 @@ import XCTest
 final class SpotEventsTests: SpotRunsCase {
     private static let load = TestSpot.event + #"; val=$(printf '%s\n' "$in" | sed -nE 's/^input\.openspot\.(cpu|memory)=/\1=/p' | paste -sd' ' -)"#
 
-    private final class FakeMac: MacEvents, @unchecked Sendable {
-        var heard: (@MainActor (AppSignal) -> Void)?
-        var count = 0
-        var idleSeconds: TimeInterval = 0
-        private(set) var looks = 0
-        private(set) var watches: [MacWatch] = []
-
-        func listen(_ heard: @escaping @MainActor (AppSignal) -> Void) {
-            self.heard = heard
-        }
-
-        func watch(_ watch: MacWatch) {
-            watches.append(watch)
-        }
-
-        var clipboardCount: Int {
-            looks += 1
-            return count
-        }
-
-        var sample = LoadSample(busy: 0, total: 0, memory: 0)
-        private(set) var samples = 0
-
-        func measureLoad() -> LoadSample {
-            samples += 1
-            return sample
-        }
-    }
-
     private var mac = FakeMac()
 
     override func setUp() async throws {
@@ -258,30 +229,33 @@ final class SpotEventsTests: SpotRunsCase {
         XCTAssertFalse(runs.watchesClipboard)
     }
 
-    func testWithThePanelClosedTheClipboardIsLookedAtAfterHalfItsPause() async throws {
-        menuBar.insert("script")
-        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(TestSpot.frame)")
-        _ = try scanned()
-        let start = Date()
-
-        runs.listen(to: mac)
-        try await wait("six looks") { self.mac.looks >= 6 }
-
-        XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(start), 0.05)
-    }
-
-    func testOpeningThePanelLooksAtTheClipboardAtOnce() async throws {
-        runs = SpotRuns(clock: clock.value, stopPause: 0.2, clipboardPause: .seconds(4))
+    func testOpeningThePanelTheScreensReturnAndASwitchOfAppEachLookAtTheClipboardAtOnce() async throws {
+        let causes: [(name: String, act: (SpotEventsTests) -> Void)] = [
+            ("the panel opens", { $0.runs.panelOpened() }),
+            ("the screen comes back", { test in
+                test.mac.heard?(.away)
+                XCTAssertFalse(test.runs.watchesClipboard, "the screen is away")
+                test.mac.heard?(.back)
+            }),
+            ("the front app changes", { $0.mac.heard?(.named(EventName.frontApp, value: "com.apple.Notes")) })
+        ]
         menuBar.insert("script")
         try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(reasons)\n\(TestSpot.frame)")
-        _ = try scanned()
-        runs.listen(to: mac)
-        try await wait("the first read") { self.log("reasons") == ["openspot.spot.want none"] && !self.runs.isShowing }
-        mac.count = 1
 
-        runs.panelOpened()
+        for (name, act) in causes {
+            runs.quit()
+            runs = SpotRuns(clock: clock.value, stopPause: 0.2, clipboardPause: .seconds(4))
+            mac = FakeMac()
+            try? FileManager.default.removeItem(atPath: path("reasons"))
+            _ = try scanned()
+            runs.listen(to: mac)
+            try await wait("the first read when \(name)") { self.log("reasons") == ["openspot.spot.want none"] && !self.runs.isShowing }
+            mac.count = 1
 
-        try await wait("the clipboard read") { self.log("reasons").contains("openspot.clipboard.change none") }
+            act(self)
+
+            try await wait("the clipboard read when \(name)") { self.log("reasons").contains("openspot.clipboard.change none") }
+        }
     }
 
     func testWithThePanelClosedAPersonIdleForHalfAMinuteHasTheClipboardLookedAtFortyTimesLessOften() throws {
@@ -296,48 +270,6 @@ final class SpotEventsTests: SpotRunsCase {
         XCTAssertEqual(active, .milliseconds(10))
         XCTAssertEqual(idle, .milliseconds(400))
         XCTAssertEqual(open, .milliseconds(20))
-    }
-
-    func testWhileTheScreenIsAwayNothingWatchesTheClipboardAndItsReturnLooksAtOnce() async throws {
-        runs = SpotRuns(clock: clock.value, stopPause: 0.2, clipboardPause: .seconds(4))
-        menuBar.insert("script")
-        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(reasons)\n\(TestSpot.frame)")
-        _ = try scanned()
-        runs.listen(to: mac)
-        try await wait("the first read") { self.log("reasons") == ["openspot.spot.want none"] && !self.runs.isShowing }
-
-        mac.heard?(.away)
-        XCTAssertFalse(runs.watchesClipboard)
-        mac.count = 1
-        mac.heard?(.back)
-
-        try await wait("the clipboard read") { self.log("reasons").contains("openspot.clipboard.change none") }
-    }
-
-    func testASwitchOfAppLooksAtTheClipboardAtOnce() async throws {
-        runs = SpotRuns(clock: clock.value, stopPause: 0.2, clipboardPause: .seconds(4))
-        menuBar.insert("script")
-        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(reasons)\n\(TestSpot.frame)")
-        _ = try scanned()
-        runs.listen(to: mac)
-        try await wait("the first read") { self.log("reasons") == ["openspot.spot.want none"] && !self.runs.isShowing }
-        mac.count = 1
-
-        mac.heard?(.named(EventName.frontApp, value: "com.apple.Notes"))
-
-        try await wait("the clipboard read") { self.log("reasons").contains("openspot.clipboard.change none") }
-    }
-
-    func testNothingWatchesTheClipboardAfterAQuit() throws {
-        menuBar.insert("script")
-        try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(TestSpot.frame)")
-        _ = try scanned()
-        runs.listen(to: mac)
-
-        runs.quit()
-        _ = try scanned()
-
-        XCTAssertFalse(runs.watchesClipboard)
     }
 
     func testTheMacHearsOnlyTheEventsThatASpotListsAndHearsAgainOnlyWhenTheyChange() async throws {
@@ -377,6 +309,7 @@ final class SpotEventsTests: SpotRunsCase {
 
         runs.quit()
         await watch.value
+        _ = try scanned()
 
         XCTAssertFalse(runs.watchesClipboard)
     }

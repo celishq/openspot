@@ -5,12 +5,7 @@ final class ReviewSpotTests: XCTestCase {
     private var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-review-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder()
     }
 
     private func spot(_ files: [(path: String, text: String, isExecutable: Bool)]) throws -> SpotPackage {
@@ -145,14 +140,24 @@ final class ReviewSpotTests: XCTestCase {
         XCTAssertEqual(drop.detail, "This file is not a spot.")
     }
 
-    func testAPlainScriptRunsOnlyWhenItIsUsed() throws {
-        let review = try review("title = 'Weather'")
+    func testItSaysWhenTheSpotRuns() throws {
+        let cases: [(toml: String, subtitle: String, starts: String?, holds: String)] = [
+            ("title = 'Weather'", "Runs only when you use it", "Weather\n\nUses nothing\n\nRuns only when you use it\n\n", "Runs only when you use it"),
+            ("title = 'Weather'\n\n[on]\n\"openspot.panel.open\" = true\nevery = 30", "Runs by itself", "Weather\n\nUses nothing\n\nRuns by itself\nWhen the panel opens, every 30 seconds\n", "Runs by itself"),
+            ("title = 'Weather'\nstay = true", "Runs by itself", nil, "Runs by itself\nKeeps running while it is in use\n"),
+            ("title = 'Relay'\nstay = true\n\n[on]\n\"openspot.app.launch\" = true", "Runs by itself", nil, "Runs by itself\nKeeps running while Openspot runs\n")
+        ]
 
-        XCTAssertEqual(review.subtitle, "Runs only when you use it")
-        XCTAssertEqual(review.lines.first?.words, ["No Mac features"])
-        let text = try shown(review)
-        XCTAssertTrue(text.hasPrefix("Weather\n\nUses nothing\n\nRuns only when you use it\n\n"), text)
-        XCTAssertFalse(text.contains("Runs by itself"))
+        for test in cases {
+            let review = try review(test.toml)
+            let text = try shown(review)
+
+            XCTAssertEqual(review.subtitle, test.subtitle, test.toml)
+            if let starts = test.starts { XCTAssertTrue(text.hasPrefix(starts), text) }
+            XCTAssertTrue(text.contains(test.holds), text)
+        }
+        XCTAssertEqual(try review("title = 'Weather'").lines.first?.words, ["No Mac features"])
+        XCTAssertFalse(try shown(review("title = 'Weather'")).contains("Runs by itself"))
     }
 
     func testItNamesEachSwitchOfMacOSThatItsUsesNeed() throws {
@@ -166,14 +171,6 @@ final class ReviewSpotTests: XCTestCase {
         let review = try review("title = 'Copy'\nuses = { clipboard = '' }")
 
         XCTAssertNil(review.lines.first { $0.title == "Permissions" })
-    }
-
-    func testItSaysWhatRunsByItself() throws {
-        let review = try review("title = 'Weather'\n\n[on]\n\"openspot.panel.open\" = true\nevery = 30")
-
-        XCTAssertEqual(review.subtitle, "Runs by itself")
-        let text = try shown(review)
-        XCTAssertTrue(text.hasPrefix("Weather\n\nUses nothing\n\nRuns by itself\nWhen the panel opens, every 30 seconds\n"), text)
     }
 
     func testItNamesEachEventInPlainWords() throws {
@@ -321,8 +318,10 @@ final class ReviewSpotTests: XCTestCase {
         try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("weather.spot/weather.sh"), toml: "title = 'Weather'\nuses = { app = '' }")
 
         let text = try shown(review("title = 'Weather'\nuses = { app = '', network = '', screen = '' }"))
+        let same = try shown(review("title = 'Weather'\nuses = { app = '' }"))
 
         XCTAssertTrue(text.hasPrefix("Weather\nThis version adds: screen, network\n\n"), text)
+        XCTAssertFalse(same.contains("This version adds"), same)
     }
 
     func testAReviewReadsTheUsesOfEachInstalledFileOfTheSpot() throws {
@@ -332,28 +331,6 @@ final class ReviewSpotTests: XCTestCase {
         let review = try ReviewSpot(spot: spot([("home.spot/home.sh", "#!/bin/sh\n", true), ("home.spot/helper.sh", "#!/bin/sh\necho two\n", true), ("home.spot/spot.toml", "uses = { network = '' }", false)]), folder: folder)
 
         XCTAssertFalse(try shown(review).contains("This version adds"))
-    }
-
-    func testAReviewOfANewVersionThatAddsNothingSaysNothing() throws {
-        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("weather.spot/weather.sh"), toml: "title = 'Weather'\nuses = { app = '' }")
-
-        let text = try shown(review("title = 'Weather'\nuses = { app = '' }"))
-
-        XCTAssertFalse(text.contains("This version adds"), text)
-    }
-
-    func testAStayingScriptSaysSo() throws {
-        let review = try review("title = 'Weather'\nstay = true")
-
-        let text = try shown(review)
-        XCTAssertTrue(text.contains("Runs by itself\nKeeps running while it is in use\n"), text)
-    }
-
-    func testAScriptThatAlwaysStaysSaysSo() throws {
-        let review = try review("title = 'Relay'\nstay = true\n\n[on]\n\"openspot.app.launch\" = true")
-
-        let text = try shown(review)
-        XCTAssertTrue(text.contains("Runs by itself\nKeeps running while Openspot runs\n"), text)
     }
 
     func testItNamesEachFileItReplaces() throws {
@@ -437,7 +414,7 @@ final class ReviewSpotTests: XCTestCase {
         return spots
     }
 
-    private let alice = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init)
+    private let alice = DemoAccount.alice.words
     private let bob = "legal winner thank year wave sausage worth useful legal winner thank yellow".split(separator: " ").map(String.init)
 
     private func signed(_ package: SpotPackage, by words: [String], over base: SpotProof? = nil) throws -> SpotPackage {

@@ -48,7 +48,7 @@ final class RemindersTests: XCTestCase {
         XCTAssertEqual(rows[1].value("allday"), "true")
         XCTAssertEqual(rows[0].value("list"), "7D10")
         XCTAssertEqual(rows[0].value("color"), "#FF9500")
-        XCTAssertEqual(store.ranges.last, FakeReminderStore.Range(start: at(0), end: at(0, day: 11), hidden: []))
+        XCTAssertEqual(store.ranges.last, AskedRange(start: at(0), end: at(0, day: 11), hidden: []))
     }
 
     func testTwoDaysAddTomorrowAndAReminderDoneTodayForALaterDayStaysOut() async throws {

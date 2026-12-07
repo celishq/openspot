@@ -7,8 +7,7 @@ final class InstallEventTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
         client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: client)
+        try BuiltClient.copy(to: client)
         takeCalls()
     }
 
@@ -78,7 +77,7 @@ final class InstallEventTests: PanelCase {
         try await wait("the end of its runs") { !self.model.runs.isShowing && self.model.runsByID["guide"]?.calls.isEmpty == true }
     }
 
-    func testAnInstallThatOpensItselfKeepsTheOpenSheet() async throws {
+    func testAnInstallThatOpensItselfKeepsTheOpenSheetAndPutsTheSpotOnTopUnderIt() async throws {
         try await openList()
         try await openPage()
         try spot("fresh", toml: "[on]\n\"openspot.spot.install\" = true\n\"openspot.sheet.open\" = true", """
@@ -89,11 +88,13 @@ final class InstallEventTests: PanelCase {
         """)
         await model.reload()
 
-        model.showInstalled("fresh")
+        let top = model.showInstalled("fresh")
 
+        XCTAssertEqual(top, .placed(off: []))
         try await wait("the end of its runs") { self.heard.contains("fresh openspot.spot.install") && self.model.runsByID["fresh"]?.calls.isEmpty == true }
         XCTAssertEqual(model.openSheetID, "list")
         XCTAssertEqual(titles, ["Detail a"])
+        XCTAssertEqual(model.placements.first { $0.row == 0 && $0.column == 0 }.map { model.visible[$0.index].id }, "fresh")
     }
 
     func testAnInstallWorksTheHintOutOnce() async throws {
@@ -111,19 +112,5 @@ final class InstallEventTests: PanelCase {
         await Task { @MainActor in }.value
 
         XCTAssertEqual(model.hintTakes - takes, 1)
-    }
-
-    func testAnInstallKeepsTheOpenSheetAndPutsTheSpotOnTopUnderIt() async throws {
-        try await openList()
-        try await openPage()
-        try spot("fresh", toml: "", "")
-        await model.reload()
-
-        let top = model.showInstalled("fresh")
-
-        XCTAssertEqual(top, .placed(off: []))
-        XCTAssertEqual(model.openSheetID, "list")
-        XCTAssertEqual(titles, ["Detail a"])
-        XCTAssertEqual(model.placements.first { $0.row == 0 && $0.column == 0 }.map { model.visible[$0.index].id }, "fresh")
     }
 }

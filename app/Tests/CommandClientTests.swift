@@ -2,61 +2,23 @@ import XCTest
 @testable import OpenspotCore
 
 final class CommandClientTests: XCTestCase {
-    private struct SlowApp: RunningApp {
-        let folder: URL
-
-        func configChanged(_ change: ConfigChange, to config: KeptConfig) async {}
-        func spotsChanged() async {}
-        func status() async -> (update: String?, calls: Int, isFirstLaunch: Bool) { (nil, 0, false) }
-        func checkUpdate() async -> Bool { true }
-        func installUpdate() async -> Bool { true }
-        func allows(_ reason: String) async -> Bool { false }
-        func quit() async {}
-        func forget() async {}
-        func apply(_ theme: Theme) async {}
-        func open(_ page: FlowSheet) async -> Bool { true }
-        func push(_ id: String, route: String?, title: String?, replace: Bool) async -> Bool { true }
-        func pop(_ id: String, all: Bool) async -> Bool { true }
-        func openSession(_ id: String) async -> Bool { true }
-        func stepSession(by steps: Int) async -> Bool { true }
-        func review(_ id: String) async -> Bool { true }
-        func act(_ act: CardAct, on id: String) async -> Bool { true }
-        func choose(for id: String) async -> Bool { true }
-        func arrange() async {}
-        func reveal(_ id: String) async -> Bool { true }
-        func playground(at place: PlaygroundPlace?) async -> Bool { true }
-
-        func changeSetting(_ key: String, of spot: String) async -> Bool {
-            FileManager.default.createFile(atPath: folder.appendingPathComponent("started").path, contents: nil)
-            defer { FileManager.default.createFile(atPath: folder.appendingPathComponent("ended").path, contents: nil) }
-            do {
-                try await Task.sleep(for: .seconds(30))
-                FileManager.default.createFile(atPath: folder.appendingPathComponent("far").path, contents: nil)
-            } catch {}
-            return true
-        }
-    }
-
-    private var folder: URL!
+    private var testClient: TestClient!
     private var socket: CommandSocket?
 
-    private var config: URL { folder.appendingPathComponent("config") }
+    private var folder: URL { testClient.folder }
+    private var config: URL { testClient.config }
     private var handed: String { "--config \(config.path) " }
-    private var client: URL { folder.appendingPathComponent("A.app/Contents/Helpers/openspot") }
+    private var client: URL { testClient.program }
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("oc-\(UUID().uuidString.prefix(8))", isDirectory: true)
-        try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
+        testClient = try TestClient()
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("A.app/Contents/MacOS"), withIntermediateDirectories: true)
-        try FileManager.default.createDirectory(at: config, withIntermediateDirectories: true)
-        let built = Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot")
-        try FileManager.default.copyItem(at: built, to: client)
         try "#!/bin/sh\necho \"app: $*\"\n".writeScript(to: folder.appendingPathComponent("A.app/Contents/MacOS/Openspot"))
     }
 
     override func tearDownWithError() throws {
         socket?.close()
-        try? FileManager.default.removeItem(at: folder)
+        testClient.remove()
     }
 
     private func listen() {
@@ -208,8 +170,9 @@ final class CommandClientTests: XCTestCase {
         XCTAssertEqual(printed, "the sheet has no parts\nthe root has an unknown key: text\n2 faults.\n")
     }
 
-    func testWithNoSocketItStartsTheAppWithTheSameArguments() throws {
+    func testWithNoSocketItStartsTheAppWithTheSameArgumentsAndNoWordsAskForHelp() throws {
         XCTAssertEqual(try run(client, ["guide"]).output, "app: \(handed)guide\n")
+        XCTAssertEqual(try run(client, []).output, "app: \(handed)help\n")
     }
 
     func testAConfigGivenToTheCommandIsTheAppItReaches() throws {
@@ -226,22 +189,12 @@ final class CommandClientTests: XCTestCase {
         XCTAssertEqual(ConfigFile(url: other.appendingPathComponent("config.toml")).read().setting("tone", of: "home/tea"), "warm")
     }
 
-    func testWithNoWordsItAsksForHelp() throws {
-        XCTAssertEqual(try run(client, []).output, "app: \(handed)help\n")
-    }
-
     func testTheCommandRunsTheProgramThatTheInfoOfItsBundleNames() throws {
         let contents = folder.appendingPathComponent("A.app/Contents")
         try "<plist><dict><key>CFBundleExecutable</key>\n<string>OpenspotNightly</string></dict></plist>".write(to: contents.appendingPathComponent("Info.plist"), atomically: true, encoding: .utf8)
         try "#!/bin/sh\necho \"nightly: $*\"\n".writeScript(to: contents.appendingPathComponent("MacOS/OpenspotNightly"))
 
         XCTAssertEqual(try run(client, []).output, "nightly: help\n")
-    }
-
-    func testACallThatRunsAloneStartsTheApp() throws {
-        listen()
-
-        XCTAssertEqual(try run(client, ["render", "sheet", "x.png"]).output, "app: \(handed)render sheet x.png\n")
     }
 
     private func start(_ arguments: [String], variables: [String: String] = [:]) throws -> (process: Process, output: Pipe, errors: Pipe) {
@@ -313,18 +266,13 @@ final class CommandClientTests: XCTestCase {
         for live in [["app", "status"], ["spot", "open", "x"], ["setting", "change", "k"], ["update", "check"], ["batch"]] {
             XCTAssertTrue(CommandKind.needsApp(live), live.joined(separator: " "))
         }
-        for files in [["spot", "list"], ["setting", "get", "k"], ["version"], ["setting", "set", "--spot", "openspot", "login", "true"], ["app", "quit"], ["spot", "stats"], ["guide"], ["screen", "shot"], []] {
+        for files in [["spot", "list"], ["setting", "get", "k"], ["version"], ["setting", "set", "--spot", "openspot", "login", "true"], ["app", "quit"], ["spot", "stats"], ["guide"], ["screen", "shot"], [], ["spot", "open", "--help"], ["app", "status", "-h"]] {
             XCTAssertFalse(CommandKind.needsApp(files), files.joined(separator: " "))
         }
     }
 
     func testTheHelpFlagsOfTheClientAreThoseOfTheHelpNoun() {
         XCTAssertEqual(CommandKind.help, Set(HelpCall.noun.flags))
-    }
-
-    func testHelpOfALiveCallNeedsNoApp() {
-        XCTAssertFalse(CommandKind.needsApp(["spot", "open", "--help"]))
-        XCTAssertFalse(CommandKind.needsApp(["app", "status", "-h"]))
     }
 
     func testTheListsOfTheClientAreTheFlagsOfTheVerbTable() {
@@ -344,10 +292,10 @@ final class CommandClientTests: XCTestCase {
         XCTAssertEqual(CommandKind.pure, pure)
     }
 
-    func testAPureCallOpensNoSocketAndRunsInItsOwnProcess() throws {
+    func testAPureCallOrOneThatRunsAloneOpensNoSocketAndStartsTheApp() throws {
         listen()
 
-        for call in [["emoji", "list", "--tone", "dark"], ["symbols", "list"]] {
+        for call in [["emoji", "list", "--tone", "dark"], ["symbols", "list"], ["render", "sheet", "x.png"]] {
             XCTAssertEqual(try run(client, call).output, "app: \(handed)\(call.joined(separator: " "))\n")
         }
     }

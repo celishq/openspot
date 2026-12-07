@@ -122,9 +122,7 @@ final class DoomExampleTests: RepoSpotsCase {
             clock.advance(by: 10)
             let before = log.frames.count
             runs.panelOpened()
-            for _ in 0..<6000 where log.frames.count == before {
-                try await Task.sleep(for: .milliseconds(10))
-            }
+            try await wait("the read at the open of the panel") { log.frames.count > before }
             runs.panelClosed()
             let tree = run.state.face
             pictures.append((tree.node("screen")?.values["picture"]?.last, tree.isWritten ? tree.children : nil))

@@ -56,26 +56,13 @@ final class ReposSpotTests: RepoSpotsCase {
             try self.repo(code.appendingPathComponent(".hidden"), head: "ref: refs/heads/main")
             try code.path.write(to: folder.appendingPathComponent("setting-folder"), atomically: true, encoding: .utf8)
 
-            let items = try await kept(in: folder) { try await repos.items(timeout: 60) }.items
+            let frame = try await kept(in: folder) { try await repos.items(timeout: 60) }
+            let items = frame.items
 
+            XCTAssertTrue(frame.hotkeys)
             XCTAssertEqual(items.map(\.title), ["app", "loose", "site"])
             XCTAssertEqual(items.map(\.subtitle), ["main", "9fceb02", "feature/new"])
             XCTAssertEqual(items.map(\.run), ["app", "loose", "site"].map { code.appendingPathComponent($0).path })
-        }
-    }
-
-    func testEachOfTheFirstNineReposTakesItsNumberKey() async throws {
-        let repos = try repos
-        try await withPrivateHome { folder in
-            let code = folder.appendingPathComponent("code")
-            try self.repo(code.appendingPathComponent("app"), head: "ref: refs/heads/main")
-            try self.repo(code.appendingPathComponent("site"), head: "ref: refs/heads/main")
-            try code.path.write(to: folder.appendingPathComponent("setting-folder"), atomically: true, encoding: .utf8)
-
-            let frame = try await kept(in: folder) { try await repos.items(timeout: 60) }
-
-            XCTAssertTrue(frame.hotkeys)
-            XCTAssertEqual(frame.items.map(\.title), ["app", "site"])
         }
     }
 
@@ -91,11 +78,6 @@ final class ReposSpotTests: RepoSpotsCase {
             XCTAssertEqual(items.map(\.run), ["choose"])
             XCTAssertEqual(items.map(\.subtitle), ["Choose another folder"])
         }
-    }
-
-    func testItNamesItsSettings() throws {
-        XCTAssertEqual(try repos.settings.map(\.id), ["folder", "editor"])
-        XCTAssertEqual(try repos.settings.map(\.title), ["Folder", "Default app"])
     }
 
     func testEnterOpensInTheFirstEditorUntilTheDefaultAppChanges() async throws {

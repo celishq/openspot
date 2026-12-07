@@ -12,6 +12,17 @@ final class TriggerPanelTests: PanelCase {
         """)
     }
 
+    private func going(_ name: String, shows view: String) throws -> URL {
+        let calls = folder.appendingPathComponent("calls")
+        try script(name, toml: "\(TestSpot.sheet)", """
+        case "$1" in
+          go) echo go >> '\(calls.path)' ;;
+          *) printf '\(view)' ;;
+        esac
+        """)
+        return calls
+    }
+
     private func open() async {
         await model.reload()
         model.isShown = true
@@ -87,16 +98,8 @@ final class TriggerPanelTests: PanelCase {
     }
 
     func testAButtonOfAListThatReturnsNothingClosesThePanelOnceItsCallEnds() async throws {
-        let calls = folder.appendingPathComponent("calls")
-        try script("list", toml: "\(TestSpot.sheet)", """
-        case "$1" in
-          go) echo go >> '\(calls.path)' ;;
-          *) printf 'button=go\\ntitle=Go\\nscope=spot\\n\\nitem=a\\ntitle=Apple\\n' ;;
-        esac
-        """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        let calls = try going("list", shows: "button=go\\ntitle=Go\\nscope=spot\\n\\nitem=a\\ntitle=Apple\\n")
+        await open()
         model.press("list")
         try await wait("the open list") { self.model.openSheetID == "list" && self.model.openItems?.shown.count == 1 }
         let go = try XCTUnwrap(model.openEntry?.spot.frameActions.first { $0.id == "go" })
@@ -108,16 +111,8 @@ final class TriggerPanelTests: PanelCase {
     }
 
     func testAButtonOfAFrameThatReturnsNothingClosesThePanelOnceItsCallEnds() async throws {
-        let calls = folder.appendingPathComponent("calls")
-        try script("frame", toml: "\(TestSpot.sheet)", """
-        case "$1" in
-          go) echo go >> '\(calls.path)' ;;
-          *) printf 'frame=\\nclass=gap-inner\\n\\ntext=words\\nvalue=Hello\\n\\nbutton=go\\ntitle=Go\\n' ;;
-        esac
-        """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        let calls = try going("frame", shows: "frame=\\nclass=gap-inner\\n\\ntext=words\\nvalue=Hello\\n\\nbutton=go\\ntitle=Go\\n")
+        await open()
         model.pushFirst("frame", moving: true)
         try await wait("the button") { self.model.openParts?.parts.contains { $0.id == "go" } == true }
 
@@ -128,16 +123,8 @@ final class TriggerPanelTests: PanelCase {
     }
 
     func testAButtonOfAFrameWithConfirmRunsWhenItsToastLeaves() async throws {
-        let calls = folder.appendingPathComponent("calls")
-        try script("frame", toml: "\(TestSpot.sheet)", """
-        case "$1" in
-          go) echo go >> '\(calls.path)' ;;
-          *) printf 'frame=\\nclass=gap-inner\\n\\ntext=words\\nvalue=Hello\\n\\nbutton=go\\ntitle=Go\\nconfirm=Going\\n' ;;
-        esac
-        """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        let calls = try going("frame", shows: "frame=\\nclass=gap-inner\\n\\ntext=words\\nvalue=Hello\\n\\nbutton=go\\ntitle=Go\\nconfirm=Going\\n")
+        await open()
         model.pushFirst("frame", moving: true)
         try await wait("the button") { self.model.openParts?.parts.contains { $0.id == "go" } == true }
 

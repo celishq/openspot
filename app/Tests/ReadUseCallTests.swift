@@ -10,14 +10,9 @@ final class ReadUseCallTests: XCTestCase {
     private let board = FakeClipboard(text: "kept")
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        folder = try temporaryFolder()
         runs = SpotRuns()
         api = CommandAPI(mac: Mac(clipboard: board, reads: reads), places: .test(["OPENSPOT_CONFIG": folder.path]), runs: runs)
-    }
-
-    override func tearDown() async throws {
-        try? FileManager.default.removeItem(at: folder)
     }
 
     private func spot(uses: Set<SpotUse> = [.context]) -> Spot {
@@ -84,16 +79,6 @@ final class ReadUseCallTests: XCTestCase {
         for words in [["browser", "tab"], ["browser", "tabs"], ["selection", "read"]] {
             XCTAssertEqual(CommandLineCall(arguments: words)?.value as? CallFault, .unknown(words), words.joined(separator: " "))
         }
-    }
-
-    func testTabOfABrowserThatIsNotRunningPrintsNothingAndAsksNoScript() async throws {
-        reads.set(front: "com.apple.TextEdit", access: ["com.apple.Safari": .unknown])
-
-        let answer = try await call(["browser", "tab", "com.apple.Safari"])
-
-        XCTAssertEqual([answer.output, answer.errors], ["", ""])
-        XCTAssertEqual(answer.code, 0)
-        XCTAssertEqual(reads.scripts, [])
     }
 
     func testTabOfAnAppThatIsNoBrowserFailsWithALineThatNamesTheBrowsers() async throws {
@@ -196,25 +181,6 @@ final class ReadUseCallTests: XCTestCase {
         XCTAssertEqual(board.copies, 0)
     }
 
-    func testSelectionOfFinderWithNothingSelectedPrintsNothingAndReadsNoText() async throws {
-        reads.set(front: "com.apple.finder", answers: ["com.apple.finder": []], selected: "name.txt")
-
-        let answer = try await call(["selection", "read", "com.apple.finder"])
-
-        XCTAssertEqual([answer.output, answer.errors], ["", ""])
-        XCTAssertEqual(answer.code, 0)
-        XCTAssertFalse(reads.asks.contains { $0.hasPrefix("accessibility") }, reads.asks.joined(separator: ", "))
-    }
-
-    func testSelectionPrintsNothingForAnAppWithNoSelectionOrThatIsNotRunning() async throws {
-        reads.set(front: "com.apple.Notes", selected: "words")
-
-        let answer = try await call(["selection", "read", "com.apple.TextEdit"])
-
-        XCTAssertEqual([answer.output, answer.errors], ["", ""])
-        XCTAssertEqual(answer.code, 0)
-    }
-
     func testAppPrintsTheBundleIDNameAndPlaceOfTheFrontApp() async throws {
         reads.set(front: "com.apple.TextEdit")
 
@@ -223,22 +189,29 @@ final class ReadUseCallTests: XCTestCase {
         XCTAssertEqual(answer.output, "app=com.apple.TextEdit\nname=TextEdit\npath=/Applications/TextEdit.app\n")
     }
 
-    func testAppPrintsNothingWhenNoAppIsInFront() async throws {
-        reads.set()
-
-        let answer = try await call(["front", "app"])
-
-        XCTAssertEqual([answer.output, answer.errors], ["", ""])
-        XCTAssertEqual(answer.code, 0)
-    }
-
     func testNothingToReadPrintsNothingAndEndsWell() async throws {
-        reads.set(front: "com.apple.Safari", answers: ["com.apple.finder": []], selected: "  \n")
+        let blank = { self.reads.set(front: "com.apple.Safari", answers: ["com.apple.finder": []], selected: "  \n") }
+        let cases: [(name: String, set: () -> Void, words: [String], asksNoScript: Bool, readsNoText: Bool)] = [
+            ("a tab of a browser that is not running", { self.reads.set(front: "com.apple.TextEdit", access: ["com.apple.Safari": .unknown]) }, ["browser", "tab", "com.apple.Safari"], true, false),
+            ("the selection of Finder with nothing selected", { self.reads.set(front: "com.apple.finder", answers: ["com.apple.finder": []], selected: "name.txt") }, ["selection", "read", "com.apple.finder"], false, true),
+            ("the selection of an app that is not running", { self.reads.set(front: "com.apple.Notes", selected: "words") }, ["selection", "read", "com.apple.TextEdit"], false, false),
+            ("the front app when no app is in front", { self.reads.set() }, ["front", "app"], false, false),
+            ("a tab with no page", blank, ["browser", "tab", "com.apple.Safari"], false, false),
+            ("Finder with no file", blank, ["selection", "read", "com.apple.finder"], false, false),
+            ("a blank selection", blank, ["selection", "read", "com.apple.Safari"], false, false)
+        ]
 
-        for source in [["browser", "tab", "com.apple.Safari"], ["selection", "read", "com.apple.finder"], ["selection", "read", "com.apple.Safari"]] {
-            let answer = try await call(source)
-            XCTAssertEqual([answer.output, answer.errors], ["", ""], source.joined(separator: " "))
-            XCTAssertEqual(answer.code, 0, source.joined(separator: " "))
+        for test in cases {
+            test.set()
+            let scripts = reads.scripts.count
+            let asks = reads.asks.count
+
+            let answer = try await call(test.words)
+
+            XCTAssertEqual([answer.output, answer.errors], ["", ""], test.name)
+            XCTAssertEqual(answer.code, 0, test.name)
+            if test.asksNoScript { XCTAssertEqual(reads.scripts.count, scripts, test.name) }
+            if test.readsNoText { XCTAssertFalse(reads.asks.dropFirst(asks).contains { $0.hasPrefix("accessibility") }, test.name) }
         }
     }
 

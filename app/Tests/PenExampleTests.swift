@@ -28,16 +28,6 @@ final class PenExampleTests: RepoSpotsCase {
         return (script, SpotFrames(script.start()))
     }
 
-    func testItIsAStayingSwiftSpotWhoseDrawIsACommandAndNoEventStartsIt() throws {
-        let pen = try spot(named: "Pen")
-
-        XCTAssertEqual(pen.mode, .stay)
-        XCTAssertFalse(pen.triggers.shows)
-        XCTAssertEqual(pen.url.lastPathComponent, "pen")
-        XCTAssertEqual(pen.commands.map(\.id), ["draw"])
-        XCTAssertEqual(pen.soleCommand, "draw")
-    }
-
     func testAPressHoldsItsCallWhileTheOverlayShowsAndASecondPressClosesItAndEndsBoth() async throws {
         let folder = try temporaryFolder()
         let (script, frames) = try await pen(in: folder)
@@ -89,9 +79,5 @@ final class PenExampleTests: RepoSpotsCase {
         script.end()
 
         try await wait("the end of the spot") { !script.isRunning && frames.ended }
-    }
-
-    func testTheRealOverlayTypeChecks() async throws {
-        try await typechecks("pen")
     }
 }

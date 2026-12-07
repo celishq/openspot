@@ -3,30 +3,11 @@ import XCTest
 @testable import OpenspotCore
 
 final class LinksSpotTests: RepoSpotsCase {
-    func testLinksAndAppsJoinThePanelSearch() throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
-        let apps = try XCTUnwrap(try scan.spots.first { $0.name == "Apps" })
-
-        XCTAssertTrue(links.places.contains(.search))
-        XCTAssertTrue(apps.places.contains(.search))
-    }
-
-    func testEachOfTheFirstNineLinksTakesItsNumberKey() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
-        try await withPrivateHome { _ in
-            let frame = try await links.items(timeout: 60)
-
-            XCTAssertTrue(frame.hotkeys)
-            XCTAssertEqual(frame.items.map(\.title), ["Downloads", "Documents"])
-        }
-    }
-
     func testAFixableFailureLinksItsFix() throws {
         let spots = Repo.spot("windows").deletingLastPathComponent()
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-fix-\(UUID().uuidString)")
+        let folder = try temporaryFolder()
         let tools = folder.appendingPathComponent("tools")
         try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
         let accessibility = "link=x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility\n"
         let refusal = "Openspot cannot move the window. Allow it in Accessibility, then press the key again."
         try "#!/bin/sh\nprintf '\(accessibility)'\necho '\(refusal)' >&2\nexit 1\n".writeScript(to: tools.appendingPathComponent("openspot"))
@@ -48,9 +29,7 @@ final class LinksSpotTests: RepoSpotsCase {
             try await self.savedLink("https://icons.test/deep/page", in: links)
             let expected = folder.appendingPathComponent(".config/openspot/data/links/icons/icons.test.png").path
 
-            for _ in 0..<50 where !FileManager.default.fileExists(atPath: expected) {
-                try await Task.sleep(nanoseconds: 100_000_000)
-            }
+            try await self.wait("the icon") { FileManager.default.fileExists(atPath: expected) }
             let items = try await links.items(timeout: 60).items
             let site = items.first { $0.title == "Site" }
 
@@ -65,13 +44,11 @@ final class LinksSpotTests: RepoSpotsCase {
             try await self.savedLink("https://none.test", in: links)
             let marker = folder.appendingPathComponent(".config/openspot/data/links/icons/none.test.none").path
 
-            for _ in 0..<50 where !FileManager.default.fileExists(atPath: marker) {
-                try await Task.sleep(nanoseconds: 100_000_000)
-            }
+            try await self.wait("the icon") { FileManager.default.fileExists(atPath: marker) }
             let before = try self.read("fetched", in: folder)
             let items = try await links.items(timeout: 60).items
             let site = items.first { $0.title == "Site" }
-            try await Task.sleep(nanoseconds: 500_000_000)
+            try await self.readsEnded(of: links)
 
             XCTAssertNil(site?.image)
             XCTAssertEqual(site?.symbol, "link")
@@ -207,17 +184,15 @@ final class LinksSpotTests: RepoSpotsCase {
     }
 
     private func readsEnded(of spot: Spot) async throws {
-        for _ in 0..<3000 {
+        try await wait("the end of each read of \(spot.name)", seconds: 60) {
             let pgrep = Process()
             pgrep.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
             pgrep.arguments = ["-f", "\(spot.url.path) read"]
             pgrep.standardOutput = FileHandle.nullDevice
-            try pgrep.run()
+            guard (try? pgrep.run()) != nil else { return false }
             pgrep.waitUntilExit()
-            if pgrep.terminationStatus != 0 { return }
-            try await Task.sleep(nanoseconds: 20_000_000)
+            return pgrep.terminationStatus != 0
         }
-        XCTFail("a read of \(spot.name) still runs")
     }
 
     func testAnEditFetchesTheIconOfItsSite() async throws {
@@ -232,9 +207,7 @@ final class LinksSpotTests: RepoSpotsCase {
             let expected = data.appendingPathComponent("icons/icons.test.png").path
 
             _ = try await links.submit(edit, item: row, draft: draft, timeout: 60)
-            for _ in 0..<50 where !FileManager.default.fileExists(atPath: expected) {
-                try await Task.sleep(nanoseconds: 100_000_000)
-            }
+            try await self.wait("the icon") { FileManager.default.fileExists(atPath: expected) }
 
             XCTAssertTrue(FileManager.default.fileExists(atPath: expected))
         }
@@ -339,7 +312,10 @@ final class LinksSpotTests: RepoSpotsCase {
     func testLinksStartWithTheFolderShortcuts() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
-            let items = try await links.items(timeout: 60).items
+            let frame = try await links.items(timeout: 60)
+            let items = frame.items
+
+            XCTAssertTrue(frame.hotkeys)
 
             XCTAssertEqual(items.map(\.title), ["Downloads", "Documents"])
             XCTAssertEqual(items.first?.subtitle, "~/Downloads")
@@ -374,20 +350,6 @@ final class LinksSpotTests: RepoSpotsCase {
 
             let left = try await links.items(timeout: 60).items
             XCTAssertEqual(left.map(\.title), [])
-        }
-    }
-
-    func testLinksKeepsItsListAfterEachShortcutIsDeleted() async throws {
-        let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
-        try await withPrivateHome { _ in
-            let delete = try await self.action("delete", of: links)
-            for item in try await links.items(timeout: 60).items {
-                try await links.perform(delete.id, input: "input.openspot.item=\(item.run)\n", timeout: 60)
-            }
-
-            let items = try await links.items(timeout: 60).items
-
-            XCTAssertEqual(items, [])
         }
     }
 

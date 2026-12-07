@@ -43,21 +43,15 @@ final class ReservedSettingTests: XCTestCase {
         XCTAssertNil(SpotUseCall(arguments: ["setting", "set", "folder", "/tmp"], of: "a"))
     }
 
-    func testAFieldOfAHeaderCannotTakeAReservedKey() throws {
-        let url = try temporaryFolder().appendingPathComponent("reserved.sh")
-        try "#!/bin/sh\n".writeScript(to: url, toml: "title = 'Notes'\n\n[settings]\nmenubar = { type = 'text' }")
+    func testASettingCannotTakeAKeyThatOpenspotKeepsForThePerson() throws {
+        let folder = try temporaryFolder()
+        for (key, type) in [("menubar", "text"), ("search", "bool")] {
+            let url = folder.appendingPathComponent("\(key).sh")
+            try "#!/bin/sh\n".writeScript(to: url, toml: "title = 'Notes'\n\n[settings]\n\(key) = { type = '\(type)' }")
 
-        XCTAssertThrowsError(try SpotFile(file: url, id: "notes")) { error in
-            XCTAssertEqual((error as? SpotError)?.reason, "Notes has [settings] menubar, a key that Openspot keeps for the person. Give the setting another name.")
-        }
-    }
-
-    func testASettingCannotTakeAKeyOfTheSpotsChoicesSuchAsSearch() throws {
-        let url = try temporaryFolder().appendingPathComponent("reserved.sh")
-        try "#!/bin/sh\n".writeScript(to: url, toml: "title = 'Notes'\n\n[settings]\nsearch = { type = 'bool' }")
-
-        XCTAssertThrowsError(try SpotFile(file: url, id: "notes")) { error in
-            XCTAssertEqual((error as? SpotError)?.reason, "Notes has [settings] search, a key that Openspot keeps for the person. Give the setting another name.")
+            XCTAssertThrowsError(try SpotFile(file: url, id: "notes"), key) { error in
+                XCTAssertEqual((error as? SpotError)?.reason, "Notes has [settings] \(key), a key that Openspot keeps for the person. Give the setting another name.")
+            }
         }
     }
 }

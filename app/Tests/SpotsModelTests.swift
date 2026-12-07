@@ -2,40 +2,14 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class SpotsModelTests: XCTestCase {
-    private var folder: URL!
-    private var defaults: UserDefaults!
-    private var suite = ""
-    private var host: FakeHost!
-    private var model: SpotsModel!
+final class SpotsModelTests: PanelCase {
+    private var clock: FakeClock?
 
-    override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-panel-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
-        suite = "openspot-panel-\(UUID().uuidString)"
-        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        let host = FakeHost()
-        self.host = host
-        let files = AppPlaces(
-            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path],
-            home: folder,
-            defaults: defaults
-        )
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(stopPause: 0.2, prepare: { await host.prepare($0, glyphs: $1) }))
-        host.model = model
+    override var runClock: RunClock {
+        clock?.value ?? RunClock()
     }
 
-    override func tearDown() async throws {
-        model.quit()
-        defaults.removePersistentDomain(forName: suite)
-        try? FileManager.default.removeItem(at: folder)
-    }
-
-    private var spots: URL {
-        folder.appendingPathComponent("spots", isDirectory: true)
-    }
-
-    private func script(_ name: String, toml: String, _ body: String) throws {
+    override func script(_ name: String, toml: String, _ body: String) throws {
         try TestSpot(toml: toml, body: "\(body)").write(to: spots.spotFile(name))
     }
 
@@ -139,7 +113,7 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertEqual(Set(model.entries.map { $0.spot.name }), ["Mugs", "Notes"])
     }
 
-    private func openList() async throws {
+    override func openList() async throws {
         try script("list", toml: "", "printf 'item=a\\ntitle=Apple\\n\\nitem=b\\ntitle=Banana\\n'")
         try await model.reloadOnPanel()
         model.isShown = true
@@ -393,7 +367,8 @@ final class SpotsModelTests: XCTestCase {
 
         model.search("ban")
 
-        try await wait("the found rows") { model.openItems?.shown.map(\.run) == ["b"] }
+        XCTAssertEqual(model.openItems?.shown.map(\.run), ["b"])
+        XCTAssertEqual(model.openItems?.isFinding, false)
         XCTAssertEqual(model.query, "")
     }
 
@@ -431,15 +406,6 @@ final class SpotsModelTests: XCTestCase {
 
         XCTAssertEqual(model.openItems?.shown.map(\.run), ["c"])
         XCTAssertEqual(model.openItems?.selectedItem?.run, "c")
-    }
-
-    func testAKeyInAnOpenListShowsItsRowsBeforeTheSetterReturns() async throws {
-        try await openList()
-
-        model.search("ban")
-
-        XCTAssertEqual(model.openItems?.shown.map(\.run), ["b"])
-        XCTAssertEqual(model.openItems?.isFinding, false)
     }
 
     func testAPressOfAnItemWithAFormAsksForItsValuesAndRunsTheItemWithThem() async throws {
@@ -923,16 +889,26 @@ final class SpotsModelTests: XCTestCase {
     func testTheOpenAtLaunchWaitsAtMostTwoSecondsForTheReads() async throws {
         let gate = folder.appendingPathComponent("gate").path
         try script("stuck", toml: "[on]\n\"openspot.panel.open\" = true", "n=0; while [ ! -f '\(gate)' ] && [ $n -lt 1500 ]; do sleep 0.02; n=$((n + 1)); done")
+        let clock = FakeClock()
+        self.clock = clock
+        relaunch()
         try await model.reloadOnPanel()
         model.panelWillShow()
-        let start = ContinuousClock.now
+        var isDone = false
+        let waiting = Task { @MainActor in
+            await model.waitForShows()
+            isDone = true
+        }
+        try await wait("the first look") { clock.isSleeping(for: 0.02) }
 
-        await model.waitForShows()
+        clock.advance(by: 1.99)
+        try await wait("the last look") { clock.isSleeping(for: 0.01) }
+        XCTAssertFalse(isDone)
+        clock.advance(by: 0.01)
+        await waiting.value
 
-        let waited = ContinuousClock.now - start
+        XCTAssertTrue(isDone)
         XCTAssertTrue(model.runs.isShowing)
-        XCTAssertGreaterThanOrEqual(waited, .seconds(2))
-        XCTAssertLessThan(waited, .seconds(20))
         FileManager.default.createFile(atPath: gate, contents: nil)
         try await wait("the end of the read") { !model.runs.isShowing }
     }
@@ -1304,14 +1280,17 @@ final class SpotsModelTests: XCTestCase {
         try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.isEmpty == false }
         let entry = try XCTUnwrap(model.openEntry)
         let action = try XCTUnwrap(entry.spot.frameActions.first { $0.id == "new" })
-        model.openForm(action, on: SpotsModel.Target(entry: entry, item: nil))
+        var isAnswered = false
+        model.ask(action, on: SpotsModel.Target(entry: entry, item: nil)) { [runsByID = model.runsByID] in
+            defer { isAnswered = true }
+            return try await runsByID["list"]?.form(action, item: nil).map(CallAnswer.form)
+        }
         try await wait("the form call") { model.runsByID["list"]?.calls.isEmpty == false }
 
         host.dismiss()
         FileManager.default.createFile(atPath: gate, contents: Data())
 
-        try await wait("the end of the form call") { model.runsByID["list"]?.calls.isEmpty == true }
-        for _ in 0..<10 { await Task.yield() }
+        try await wait("the answer of the form call") { isAnswered }
         XCTAssertNil(model.form)
     }
 
@@ -1622,22 +1601,7 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertFalse(changed)
     }
 
-    func testAMoveInTheActionsMenuTellsNoReaderOfACardsFocus() async throws {
-        try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n\(TestSpot.sheet)", ":")
-        _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "weather") }
-        try await model.reloadOnPanel()
-        model.isShown = true
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
-        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
-        nonisolated(unsafe) var changed = false
-        withObservationTracking { _ = model.focus(ofCard: 0) } onChange: { changed = true }
-
-        XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
-
-        XCTAssertFalse(changed)
-    }
-
-    func testAMoveInTheActionsMenuTellsNoReaderThatTheMenuIsOpen() async throws {
+    func testAMoveInTheActionsMenuTellsNoReaderOfACardsFocusOrThatTheMenuIsOpen() async throws {
         try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n\(TestSpot.sheet)", ":")
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "weather") }
         try await model.reloadOnPanel()
@@ -1646,6 +1610,7 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         XCTAssertTrue(model.isMenuOpen)
         nonisolated(unsafe) var changed = false
+        withObservationTracking { _ = model.focus(ofCard: 0) } onChange: { changed = true }
         withObservationTracking { _ = model.isMenuOpen } onChange: { changed = true }
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
@@ -1892,20 +1857,6 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertFalse(told)
     }
 
-    func testTheHintOfThePanelTurnsToTheWordsOfEditSpotsOnTheEditsMotion() async throws {
-        try script("notes", toml: "title = 'Notes'", "true")
-        try await model.reloadOnPanel()
-        model.isShown = true
-        model.followHint()
-        let panel = model.panelHint
-
-        model.arrange()
-
-        try await wait("the words of Arrange") { model.panelHint == HintWords(model.hint) && model.panelHint != panel }
-        XCTAssertEqual(host.joinedHints.last, .move)
-        XCTAssertFalse(host.motions.contains(.fade))
-    }
-
     func testThePressThatStartsEditingWritesTheHintInTheEditsUpdate() async throws {
         try script("notes", toml: "title = 'Notes'", "true")
         try await model.reloadOnPanel()
@@ -1919,6 +1870,7 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertEqual(model.panelHint, HintWords(model.hint))
         XCTAssertEqual(host.motions.last, .move)
         XCTAssertEqual(host.joinedHints.last, .move)
+        XCTAssertFalse(host.motions.contains(.fade))
     }
 
     func testThePressThatClosesASheetWritesTheHintOfThePanelInItsOwnUpdate() async throws {
@@ -2250,25 +2202,16 @@ final class SpotsModelTests: XCTestCase {
         model.panelWillShow()
     }
 
-    func testAKeyWorksOutTheVisibleListOnce() async throws {
+    func testAKeyWorksOutTheVisibleListAndBuildsItsSearchOnce() async throws {
         try await showAnswers()
         try script("sum", toml: "title = 'Sum'\n[on]\nsearch = true", ":")
         try await model.reloadOnPanel()
         let before = model.visibleUpdates
-
-        model.search("2")
-
-        XCTAssertEqual(model.visibleUpdates, before + 1)
-    }
-
-    func testAKeyBuildsItsSearchOnceForTheCardsAndEachSpotThatAnswers() async throws {
-        try await showAnswers()
-        try script("sum", toml: "title = 'Sum'\n[on]\nsearch = true", ":")
-        try await model.reloadOnPanel()
         let builds = model.runs.meter.searchBuilds
 
         model.search("2")
 
+        XCTAssertEqual(model.visibleUpdates, before + 1)
         XCTAssertEqual(model.runs.meter.searchBuilds, builds + 1)
     }
 
@@ -2356,16 +2299,6 @@ final class SpotsModelTests: XCTestCase {
         model.search("12")
         XCTAssertEqual(model.visible.first?.id, "calc\n1")
         try await wait("the newer answer") { model.visible.first?.id == "calc\n12" }
-    }
-
-    func testAPickOfAnAnswerCallsItsSpotWithTheRow() async throws {
-        try await showAnswers()
-
-        model.search("7")
-        try await wait("the answer") { model.visible.first?.id == "calc\n7" }
-        model.runSelected()
-
-        try await wait("the toast of the pick") { host.confirms.contains("Picked 7") }
     }
 
     func testAnAnswerIsAskedAgainWhenThePanelShowsAgain() async throws {

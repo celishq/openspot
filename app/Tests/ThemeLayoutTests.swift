@@ -2,8 +2,6 @@ import XCTest
 @testable import OpenspotCore
 
 final class ThemeLayoutTests: XCTestCase {
-    private let builtInURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Themes/openspot.theme/theme.toml")
-
     override func tearDown() {
         SpotTokens.take(Theme().layout)
     }
@@ -13,11 +11,11 @@ final class ThemeLayoutTests: XCTestCase {
         let copy = folder.appendingPathComponent("themes/openspot.theme/theme.toml")
         try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
         try text.write(to: copy, atomically: true, encoding: .utf8)
-        return ThemeFolder.read(builtIn: builtInURL, copy: copy)
+        return ThemeFolder.read(builtIn: Repo.theme, copy: copy)
     }
 
     func testTheBuiltInThemeKeepsTodaysLayout() {
-        SpotTokens.take(ThemeFolder.read(builtIn: builtInURL).layout)
+        SpotTokens.take(ThemeFolder.read(builtIn: Repo.theme).layout)
 
         XCTAssertEqual(SpotTokens.cell, 64)
         XCTAssertEqual(SpotTokens.panelWidth, 289)

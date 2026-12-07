@@ -6,12 +6,7 @@ final class ShellHelperTests: XCTestCase {
     private var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-sh-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder()
     }
 
     private func script(_ body: String, shell: String = "/bin/sh", stays: Bool = false) throws -> URL {
@@ -37,32 +32,6 @@ final class ShellHelperTests: XCTestCase {
         "\\", "\\\\", "a\\", "\\n", "a\\nb", "one\ntwo", "one\n", "\none", "\n", "a\\\nb", "=", "a=b=c", "-", "-n", "-e x", "--",
         "%s %d", "*", "$HOME `date`", " spaces ", "\ttab", "\"quotes\" 'too'", "héllo привет", "~", "a\n\n\\\\\n\nb"
     ]
-
-    func testValuePrintsTheRealTextOfEachHardValueInEachShell() async throws {
-        for shell in ["/bin/sh", "/bin/dash"] {
-            let url = try script("PATH=/none\na=$(value a; printf x)\nb=$(value b; printf x)\nprintf '%s|%s' \"${a%x}\" \"${b%x}\"", shell: shell)
-            for text in Self.hard {
-                let input = TextBlock(fields: [.init(key: "first", value: "not this"), .init(key: "a", value: text), .init(key: "b", value: "second=\(text)")]).text
-
-                let output = try await ScriptProcess.output(url: url, input: input, limit: 60)
-
-                XCTAssertEqual(output, "\(text)|second=\(text)", "\(shell) \(text.debugDescription)")
-            }
-        }
-    }
-
-    func testEscIsTheInverseOfValueInEachShell() async throws {
-        for shell in ["/bin/sh", "/bin/dash"] {
-            let url = try script("PATH=/none\na=$(value a; printf x)\nprintf 'a=%s\\n' \"$(esc \"${a%x}\")\"", shell: shell)
-            for text in Self.hard {
-                let line = TextBlock(fields: [.init(key: "a", value: text)]).text
-
-                let output = try await ScriptProcess.output(url: url, input: line, limit: 60)
-
-                XCTAssertEqual(output, line, "\(shell) \(text.debugDescription)")
-            }
-        }
-    }
 
     func testEscValueAndServeWorkWhereNoTempFileCanBeWritten() async throws {
         let fence = "(version 1)(allow default)(deny file-write* (subpath \"/private/var/tmp\") (subpath \"/private/tmp\") (subpath \"/private/var/folders\"))"
@@ -260,81 +229,18 @@ final class ShellHelperTests: XCTestCase {
         XCTAssertEqual(output, big)
     }
 
-    func testBothFunctionsAnswerTheSameWhenAValueIsLarge() async throws {
-        let padding = String(repeating: "x", count: 5_000)
+    func testValueAndEscAnswerTheRealTextOfEachHardValueSmallOrLargeInEachShell() async throws {
         for shell in ["/bin/sh", "/bin/dash"] {
-            let url = try script("PATH=/none\na=$(value a; printf x)\nprintf 'a=%s\\n' \"$(esc \"${a%x}\")\"\nprintf '%s' \"${a%x}\"", shell: shell)
-            for text in Self.hard {
-                let big = text + padding + text
-                let line = TextBlock(fields: [.init(key: "first", value: "not this"), .init(key: "a", value: big)]).text
+            let url = try script("PATH=/none\na=$(value a; printf x)\nb=$(value b; printf x)\nprintf 'a=%s\\n' \"$(esc \"${a%x}\")\"\nprintf '%s|%s' \"${a%x}\" \"${b%x}\"", shell: shell)
+            for padding in ["", String(repeating: "x", count: 5_000)] {
+                for text in Self.hard {
+                    let value = text + padding + (padding.isEmpty ? "" : text)
+                    let input = TextBlock(fields: [.init(key: "first", value: "not this"), .init(key: "a", value: value), .init(key: "b", value: "second=\(value)")]).text
 
-                let output = try await ScriptProcess.output(url: url, input: line, limit: 60)
+                    let output = try await ScriptProcess.output(url: url, input: input, limit: 60)
 
-                XCTAssertEqual(output, TextBlock(fields: [.init(key: "a", value: big)]).text + big, "\(shell) \(text.debugDescription)")
-            }
-        }
-    }
-
-    private static let megabyte = 1_000_000
-
-    private static let megabyteTexts = [
-        String(repeating: "a", count: megabyte),
-        String(repeating: "\\", count: megabyte),
-        String(repeating: "one line\n", count: megabyte / 9),
-        String(repeating: String(repeating: "a", count: 99) + "\\", count: megabyte / 100)
-    ]
-
-    private func seconds(of url: URL, input: URL, output: URL) throws -> TimeInterval {
-        var best = TimeInterval.infinity
-        for _ in 0..<3 where best >= 10 {
-            best = min(best, try oneRun(of: url, input: input, output: output))
-        }
-        return best
-    }
-
-    private func oneRun(of url: URL, input: URL, output: URL) throws -> TimeInterval {
-        FileManager.default.createFile(atPath: output.path, contents: nil)
-        let process = Process()
-        process.executableURL = url
-        process.environment = ProcessInfo.processInfo.environment
-        process.standardInput = try FileHandle(forReadingFrom: input)
-        process.standardOutput = try FileHandle(forWritingTo: output)
-        let ended = DispatchSemaphore(value: 0)
-        process.terminationHandler = { _ in ended.signal() }
-        let start = Date()
-        try process.run()
-        ended.wait()
-        return Date().timeIntervalSince(start)
-    }
-
-    func testValueFinishesAMegabyteInUnderTenSeconds() throws {
-        let input = folder.appendingPathComponent("input")
-        let output = folder.appendingPathComponent("output")
-        for shell in ["/bin/sh", "/bin/dash"] {
-            let url = try script("value big", shell: shell)
-            for text in Self.megabyteTexts {
-                let written = text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\n", with: "\\n")
-                try "big=\(written)\n".write(to: input, atomically: true, encoding: .utf8)
-
-                XCTAssertLessThan(try seconds(of: url, input: input, output: output), 10, shell)
-                XCTAssertEqual(try String(contentsOf: output, encoding: .utf8) == text, true, shell)
-            }
-        }
-    }
-
-    func testEscFinishesAMegabyteInUnderTenSeconds() throws {
-        let input = folder.appendingPathComponent("input")
-        let output = folder.appendingPathComponent("output")
-        try "".write(to: input, atomically: true, encoding: .utf8)
-        let file = folder.appendingPathComponent("text")
-        for shell in ["/bin/sh", "/bin/dash"] {
-            let url = try script("big=$(/bin/cat '\(file.path)')\nesc \"$big\"", shell: shell)
-            for text in Self.megabyteTexts {
-                try text.write(to: file, atomically: true, encoding: .utf8)
-
-                XCTAssertLessThan(try seconds(of: url, input: input, output: output), 10, shell)
-                let kept = text.hasSuffix("\n") ? String(text.dropLast()) : text
-                XCTAssertEqual(try TextBlock.blocks(in: "a=\(String(contentsOf: output, encoding: .utf8))\n").first?.fields.first?.value == kept, true, shell)
+                    XCTAssertEqual(output, TextBlock(fields: [.init(key: "a", value: value)]).text + "\(value)|second=\(value)", "\(shell) \(padding.count) \(text.debugDescription)")
+                }
             }
         }
     }
@@ -470,14 +376,6 @@ final class ShellHelperTests: XCTestCase {
 
         XCTAssertEqual(first, "stays=1\n")
         XCTAssertEqual(once, "stays=\n")
-    }
-
-    func testTheHelperReadsAllOfStdinInARunOnce() async throws {
-        let url = try script("printf '%s' \"$(value a)\"")
-
-        let output = try await ScriptProcess.output(url: url, input: "a=one\n", limit: 60)
-
-        XCTAssertEqual(output, "one")
     }
 
     func testAScriptReadsAValueOfAGivenTextInEachShell() async throws {

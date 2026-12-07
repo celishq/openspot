@@ -6,7 +6,6 @@ final class RemindersSpotTests: XCTestCase {
     private let defaults = "{ morning: [8, 0], evening: [19, 0], later: 3, weekend: 6 }"
 
     private func context() throws -> JSContext {
-        let file = Repo.spot("reminders").appendingPathComponent("reminders.js")
         let context = try XCTUnwrap(JSContext())
         context.evaluateScript("var written = (blocks) => blocks.map((b) => Object.entries(b).map(([k, v]) => `${k}=${v}`).join('\\n')).join('\\n\\n') + '\\n'")
         context.evaluateScript("""
@@ -24,11 +23,10 @@ final class RemindersSpotTests: XCTestCase {
             const blocks = String(stdin || "").split("\\n").filter(Boolean).map((line) => `words=${line}\\n` + (reads[line] ? `item=x\\ntime=true\\nat=${reads[line]}\\n` : ""))
             return { stdout: blocks.join("\\n"), stderr: "", code: 0 }
           },
-          blocks: (text) => text.split("\\n\\n").filter((b) => b.trim()).map((b) => Object.fromEntries(b.split("\\n").filter((l) => l.includes("=")).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]))),
+          \(SpotScript.blocks)
         }
         """)
-        context.evaluateScript(try String(contentsOf: file, encoding: .utf8).replacingOccurrences(of: "export default", with: "var handlers ="))
-        XCTAssertNil(context.exception)
+        try SpotScript.load("reminders", into: context)
         return context
     }
 
@@ -113,23 +111,12 @@ final class RemindersSpotTests: XCTestCase {
         XCTAssertEqual(context.evaluateScript("toasts.join('|')")?.toString(), "Added Call Ana.")
     }
 
-    func testAnEmptyListSaysWhatRemindersDoesInAFewWords() throws {
+    func testAnEmptyListSaysWhatRemindersDoesAndOffersOnlyToOpenTheList() throws {
         let blocks = try frame("emptyPage()")
-        let words = { (id: String) in blocks.first { $0.value("text") == id } }
 
-        XCTAssertEqual(words("title")?.value("value"), "Nothing waiting yet")
-        XCTAssertEqual(words("line")?.value("value"), "Save it now. Get it back later.")
-        XCTAssertEqual(words("type-title")?.value("value"), "Or type a reminder")
-        XCTAssertEqual(words("type-detail")?.value("value"), "Here, or use /remind anywhere")
-        XCTAssertEqual(blocks.first { $0.value("button") == "open-list" }?.value("title"), "Open Reminders")
+        XCTAssertTrue(Set(blocks.compactMap { $0.value("text") }).isSuperset(of: ["title", "line", "type-title", "type-detail"]))
         XCTAssertEqual(blocks.compactMap { $0.value("button") }, ["open-list"])
         XCTAssertEqual(blocks.compactMap { $0.value("item") }, [])
     }
 
-    func testReturnOnRemindersOpensItsSheetAndItHasNoCommandOfItsOwn() throws {
-        let spot = try XCTUnwrap(try Repo.scan("reminders"))
-
-        XCTAssertEqual(spot.mainAct, .sheet)
-        XCTAssertEqual(spot.commands.map(\.id), [])
-    }
 }

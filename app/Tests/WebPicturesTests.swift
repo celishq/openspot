@@ -20,11 +20,7 @@ final class WebPicturesTests: XCTestCase {
     private var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-pictures-\(UUID().uuidString)")
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder().appendingPathComponent("pictures")
     }
 
     func testAPictureOnTheWebIsFetchedOnceAndKept() async throws {

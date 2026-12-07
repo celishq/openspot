@@ -5,13 +5,12 @@ import XCTest
 final class FailureEntryTests: PanelCase {
     private var clock = FakeClock()
 
+    override func runs(files: AppPlaces) -> SpotRuns {
+        SpotRuns(clock: clock.value, stopPause: stopPause, log: CallLog(folder: folder.appendingPathComponent("logs")), timeline: folder.appendingPathComponent("config/timeline", isDirectory: true))
+    }
+
     override func setUp() async throws {
         try await super.setUp()
-        let files = model.files
-        model.quit()
-        let runs = SpotRuns(clock: clock.value, stopPause: stopPause, log: CallLog(folder: folder.appendingPathComponent("logs")), timeline: folder.appendingPathComponent("config/timeline", isDirectory: true))
-        model = SpotsModel(host: host, files: files, runs: runs)
-        host.model = model
         takeCalls()
         try script("reader", toml: "title = 'Reader'\nuses = { timeline = '', spots = '' }", "printf 'item=r\\ntitle=R\\n'")
     }
@@ -71,16 +70,6 @@ final class FailureEntryTests: PanelCase {
 
         XCTAssertEqual(model.failure(of: try XCTUnwrap(model.entry("quiet"))), "no token in config")
         try await wait("the failure entry") { self.failures().first?.detail == "no token in config" }
-    }
-
-    func testTheEntrySaysWhatTheCardSays() async throws {
-        try script("mute", toml: "title = 'Mute'", "exit 3")
-        await model.reload()
-
-        try await show("mute")
-        try await wait("the failure entry") { self.failures().count == 1 }
-
-        XCTAssertEqual(failures().first?.detail, model.failure(of: try XCTUnwrap(model.entry("mute"))))
     }
 
     func testTheToastOfAFailureOpensTheFailuresOfItsSpot() async throws {

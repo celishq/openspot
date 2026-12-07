@@ -31,18 +31,6 @@ final class ConfettiSpotTests: RepoSpotsCase {
         return seen
     }
 
-    func testItIsAStayingSwiftSpotWhosePlayIsACommandAndNoEventStartsIt() throws {
-        let spot = try confetti
-
-        XCTAssertEqual(spot.mode, .stay)
-        XCTAssertFalse(spot.triggers.shows)
-        XCTAssertEqual(spot.commands.map(\.id), ["play"])
-        XCTAssertEqual(spot.settings.map(\.id), ["look"])
-        XCTAssertEqual(spot.url.lastPathComponent, "confetti")
-        XCTAssertEqual(spot.soleCommand, "play")
-        XCTAssertTrue(spot.opensToKeys)
-    }
-
     func testTheLookRowAsksForEachLookWithTheKeptOneChosenAndTheSampleShowsTheSameForm() async throws {
         let folder = try temporaryFolder()
         let script = staying(try await program(in: folder), data: folder, tools: folder)

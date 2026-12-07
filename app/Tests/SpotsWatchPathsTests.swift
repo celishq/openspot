@@ -5,12 +5,8 @@ final class SpotsWatchPathsTests: XCTestCase {
     private var folder: URL!
 
     override func setUp() async throws {
-        folder = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("openspot-watch-\(UUID().uuidString)")
+        folder = try temporaryFolder()
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("config/spots"), withIntermediateDirectories: true)
-    }
-
-    override func tearDown() async throws {
-        try? FileManager.default.removeItem(at: folder)
     }
 
     private func real(_ url: URL) -> String {

@@ -10,13 +10,9 @@ final class SpotAddTests: XCTestCase {
     }
 
     override func setUpWithError() throws {
-        root = FileManager.default.temporaryDirectory.appendingPathComponent("spot-add-\(UUID().uuidString.prefix(8))")
+        root = try temporaryFolder(named: "spot-add-\(UUID().uuidString.prefix(8))")
         spots = root.appendingPathComponent("spots")
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: root)
     }
 
     private func answer(_ arguments: [String]) async throws -> CommandAnswer {
@@ -239,17 +235,9 @@ final class SpotAddTests: XCTestCase {
 
         XCTAssertEqual(removed.name, "coffee")
         XCTAssertEqual(removed.discarded, ["coffee.spot"])
+        XCTAssertEqual(try ids(), [])
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: spots.path), [])
         XCTAssertEqual(try SpotLock(url: root.appendingPathComponent("spots.lock")).entries(), [])
-    }
-
-    func testRemoveTakesTheNameOfTheFolderToo() async throws {
-        let repo = try repo()
-        _ = try await answer(["spot", "add", repo.url.path])
-
-        _ = try remove("coffee")
-
-        XCTAssertEqual(try ids(), [])
     }
 
     func testAFolderThatCannotBeCopiedWholeLeavesNothing() async throws {
@@ -404,7 +392,7 @@ final class SpotAddTests: XCTestCase {
     }
 
     func testAnAddOfASignedSpotKeepsItsSpotAccountAndReleaseAndAnUpdateFromAnotherAccountNeedsYes() async throws {
-        let alice = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+        let alice = DemoAccount.alice.phrase
         let file = root.appendingPathComponent("Cups.spot")
         let (cups, proof) = try signed("#!/bin/sh\n", by: alice)
         try cups.zip(to: file)
@@ -429,7 +417,7 @@ final class SpotAddTests: XCTestCase {
     }
 
     private func signedWithChop(swapping isSwapped: Bool = false) throws -> (file: URL, account: String) {
-        let words = SpotPackage.testWords
+        let words = DemoAccount.alice.words
         let chop = ChopFolder(url: root.appendingPathComponent("own-chop", isDirectory: true))
         try FileManager.default.createDirectory(at: chop.url, withIntermediateDirectories: true)
         try Data("symbol = \"star\"\n".utf8).write(to: chop.url.appendingPathComponent("chop.toml"))
@@ -466,7 +454,7 @@ final class SpotAddTests: XCTestCase {
     }
 
     func testAnUpdateThatDoesNotFollowTheInstalledReleaseNeedsYes() async throws {
-        let alice = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+        let alice = DemoAccount.alice.phrase
         let file = root.appendingPathComponent("Cups.spot")
         try signed("#!/bin/sh\n", by: alice).0.zip(to: file)
         let lock = SpotLock(url: root.appendingPathComponent("spots.lock"))

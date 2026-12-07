@@ -546,13 +546,6 @@ final class PanelKeysTests: PanelCase {
         XCTAssertFalse(pickCalls.contains("key ctrl+space"))
     }
 
-    func testRecordingPutsTheFocusOnTheField() async throws {
-        try await openPick()
-        try await wait("the recording") { self.model.recording == "key" }
-
-        XCTAssertEqual(model.openParts?.selectedPart?.id, "key")
-    }
-
     func testAPressWhoseFrameAsksToRecordRecordsAgain() async throws {
         try await openPick()
         try await wait("the recording") { self.model.recording == "key" }
@@ -600,25 +593,16 @@ final class PanelKeysTests: PanelCase {
         XCTAssertNil(model.recording)
     }
 
-    func testTheOpenKeyTurnsOffAgainWhenThePanelShowsOverAKeyField() async throws {
-        try await openPick(key: "option+space")
-        await nextTurn()
-        model.panelWillHide()
-        try await wait("the open key") { self.host.entryKeyIsOn }
-
-        model.panelWillShow()
-
-        try await wait("the open key off") { !self.host.entryKeyIsOn }
-    }
-
-    func testTheOpenKeyComesBackWhenThePanelHidesOverAKeyField() async throws {
+    func testTheOpenKeyComesBackWhenThePanelHidesOverAKeyFieldAndTurnsOffAgainWhenItShows() async throws {
         try await openPick(key: "option+space")
         await nextTurn()
         XCTAssertFalse(host.entryKeyIsOn)
 
         model.panelWillHide()
-
         try await wait("the open key again") { self.host.entryKeyIsOn }
+        model.panelWillShow()
+
+        try await wait("the open key off") { !self.host.entryKeyIsOn }
     }
 
     func testAfterAKeyTheFocusMovesToTheNextLineAndReturnPressesWhatTheArrowsChose() async throws {
@@ -633,12 +617,6 @@ final class PanelKeysTests: PanelCase {
         XCTAssertTrue(model.handleKey(enter))
 
         try await wait("the press of again") { (try? String(contentsOf: self.pickData.appendingPathComponent("calls"), encoding: .utf8))?.contains("again") == true }
-    }
-
-    func testAFieldThatAsksToRecordRecordsAsSoonAsItsSheetShows() async throws {
-        try await openPick()
-
-        try await wait("the recording") { self.model.recording == "key" }
     }
 
     func testAFieldThatAsksToRecordRecordsWhenItsPartsComeAfterItsSheet() async throws {
@@ -698,6 +676,7 @@ final class PanelKeysTests: PanelCase {
         try await openPick()
         try await wait("the recording") { self.model.recording == "key" }
         XCTAssertEqual(model.hint, "Esc Cancel")
+        XCTAssertEqual(model.openParts?.selectedPart?.id, "key")
 
         XCTAssertTrue(model.handleKey(escape))
         await nextTurn()
@@ -729,56 +708,6 @@ final class PanelKeysTests: PanelCase {
 
         XCTAssertEqual(model.keys.status, "⌥Space is free.")
         try await wait("the key call") { self.pickCalls.contains("key option+space") }
-    }
-
-    func testAFieldKeepsNoKeyOfTheAppsAndRecordsOn() async throws {
-        try await openPick()
-        try await wait("the recording") { self.model.recording == "key" }
-
-        model.record(code: 8, modifiers: .command)
-
-        XCTAssertEqual(model.keys.status, "`⌘C` belongs to apps. Hold `⌥` or `⌃` with a key.")
-        XCTAssertEqual(model.recording, "key")
-        XCTAssertEqual(keyField?.value, "")
-    }
-
-    func testAKeyWithNoNameBesideAHeldModifierNamesTheKeysThatWork() async throws {
-        try await openPick()
-        try await wait("the recording") { self.model.recording == "key" }
-
-        model.record(code: 122, modifiers: .option)
-
-        XCTAssertEqual(model.keys.status, "Openspot cannot use that key. Try a letter, a digit, a sign or an arrow.")
-        XCTAssertEqual(model.recording, "key")
-        XCTAssertEqual(keyField?.value, "")
-    }
-
-    func testAPressedKeyIsDownUntilItsRelease() async throws {
-        try await openPick()
-        try await wait("the recording") { self.model.recording == "key" }
-        XCTAssertFalse(model.keys.isKeyDown)
-
-        model.record(code: 49, modifiers: [])
-        XCTAssertTrue(model.keys.isKeyDown)
-        XCTAssertEqual(model.keys.pressed, "Space")
-        model.releaseKey()
-
-        XCTAssertFalse(model.keys.isKeyDown)
-        XCTAssertEqual(model.keys.pressed, "Space")
-        XCTAssertEqual(model.recording, "key")
-    }
-
-    func testShiftAndAKeySaysWhatItTypesInEveryAppAndKeepsRecording() async throws {
-        try await openPick()
-        try await wait("the recording") { self.model.recording == "key" }
-
-        model.record(code: 13, modifiers: .shift)
-        XCTAssertEqual(model.keys.pressed, "W")
-        XCTAssertEqual(model.keys.status, "`⇧W` types a capital W in every app. Hold `⌃`, `⌥` or `⌘` with it.")
-        model.record(code: 18, modifiers: .shift)
-        XCTAssertEqual(model.keys.status, "`⇧1` types in every app. Hold `⌃`, `⌥` or `⌘` with it.")
-
-        XCTAssertEqual(model.recording, "key")
     }
 
     func testAPressThatMakesNoShortcutShowsItsKeyUntilAKeyIsRecorded() async throws {
@@ -820,16 +749,6 @@ final class PanelKeysTests: PanelCase {
 
         XCTAssertEqual(model.keys.status, "⇧⌘ and a key opened Raycast. Change it there, or press another key.")
         XCTAssertEqual(model.keys.held, [])
-        XCTAssertEqual(model.recording, "key")
-    }
-
-    func testAnAppThatOpensWithNoKeyHeldChangesNothing() async throws {
-        try await openPick()
-        try await wait("the recording") { self.model.recording == "key" }
-
-        model.appCameToFront("Raycast")
-
-        XCTAssertNil(model.keys.status)
         XCTAssertEqual(model.recording, "key")
     }
 

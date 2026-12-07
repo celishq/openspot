@@ -2,44 +2,21 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class SpotFaultTests: XCTestCase {
-    private var folder: URL!
-    private var defaults: UserDefaults!
-    private var suite = ""
-    private var host: FakeHost!
-    private var model: SpotsModel!
+final class SpotFaultTests: PanelCase {
+    override var runEnvironment: [String: String] {
+        ProcessInfo.processInfo.environment.merging(["PATH": "\(folder.appendingPathComponent("tools").path):/usr/bin:/bin"]) { _, new in new }
+    }
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-fault-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
+        try await super.setUp()
         let tools = folder.appendingPathComponent("tools")
         try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
         for (name, body) in [("pbcopy", "cat > '\(folder.path)/clipboard'"), ("open", "echo \"$@\" > '\(folder.path)/opened'")] {
             try "#!/bin/sh\n\(body)\n".writeScript(to: tools.appendingPathComponent(name))
         }
-        suite = "openspot-fault-\(UUID().uuidString)"
-        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        host = FakeHost()
-        let files = AppPlaces(
-            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path],
-            home: folder,
-            defaults: defaults
-        )
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(environment: ProcessInfo.processInfo.environment.merging(["PATH": "\(tools.path):/usr/bin:/bin"]) { _, new in new }, stopPause: 0.2))
-        host.model = model
     }
 
-    override func tearDown() async throws {
-        model.quit()
-        defaults.removePersistentDomain(forName: suite)
-        try? FileManager.default.removeItem(at: folder)
-    }
-
-    private var spots: URL {
-        folder.appendingPathComponent("spots", isDirectory: true)
-    }
-
-    private func script(_ name: String, toml: String = "", _ body: String) throws {
+    override func script(_ name: String, toml: String = "", _ body: String) throws {
         try TestSpot(toml: toml, body: "\(body)").write(to: spots.spotFile(name))
     }
 

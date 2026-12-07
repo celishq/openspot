@@ -56,6 +56,9 @@ final class ItemListTests: XCTestCase {
         XCTAssertTrue(slow.isSearching)
         XCTAssertTrue(fast.isWaiting)
         XCTAssertFalse(fast.isSearching)
+        var local = ItemList(items: items("Safari"))
+        local.search("s")
+        XCTAssertFalse(local.isWaiting)
     }
 
     func testEachNewSearchLandsOnceWhenItsRowsShow() {
@@ -122,21 +125,26 @@ final class ItemListTests: XCTestCase {
     }
 
     func testTypingAndDeletingShowsTheRowsOfAFreshSearch() {
-        let rows = [
+        let emoji = [
             SpotItem(title: "Smiling Face", run: "1", picture: .glyph("😊"), keywords: ["happy", "smile"]),
             SpotItem(title: "Simple Mail", subtitle: "Send messages", run: "2"),
             SpotItem(title: "Small Icons", subtitle: "System Settings › Dock", run: "3", keywords: ["size"]),
             SpotItem(title: "Cat Face", run: "4", picture: .glyph("🐱"), keywords: ["pet", "smile"]),
             SpotItem(title: "Screen Mirroring", run: "5")
         ]
-        var list = ItemList(items: rows)
-        let texts = ["s", "sm", "smi", "smil", "smile", "smil", "smi", "sm", "s", "", "s", "sm", "sm ", "sm i", "sm", "c", "ca", "cat f", "ca", ""]
+        let cases: [(rows: [SpotItem], texts: [String])] = [
+            (emoji, ["s", "sm", "smi", "smil", "smile", "smil", "smi", "sm", "s", "", "s", "sm", "sm ", "sm i", "sm", "c", "ca", "cat f", "ca", ""]),
+            (items(["axbxc", "abc", "Abacus", "cab", "a b c", "xabcx", "Notes"]), ["a", "ab", "abc", "abc ", "abc b"])
+        ]
 
-        for text in texts {
-            list.search(text)
-            var fresh = ItemList(items: rows)
-            fresh.search(text)
-            XCTAssertEqual(list.shown.map(\.run), fresh.shown.map(\.run), text)
+        for (rows, texts) in cases {
+            var list = ItemList(items: rows)
+            for text in texts {
+                list.search(text)
+                var fresh = ItemList(items: rows)
+                fresh.search(text)
+                XCTAssertEqual(list.shown.map(\.run), fresh.shown.map(\.run), text)
+            }
         }
     }
 
@@ -232,11 +240,26 @@ final class ItemListTests: XCTestCase {
         XCTAssertEqual(list.shown.map(\.title), ["Safari"])
     }
 
-    func testShowsEachItemBeforeASearch() {
-        let list = ItemList(items: items("Safari", "Notes"))
+    func testTheSelectionStaysOnItsItemOrInRange() {
+        let cases: [(name: String, items: [String], move: Int, fresh: [String]?, title: String?, index: Int)] = [
+            ("each item shows before a search", ["Safari", "Notes"], 0, nil, "Safari", 0),
+            ("an empty list selects nothing", [], 0, nil, nil, 0),
+            ("a move stops at the first item", ["A", "B"], -1, nil, "A", 0),
+            ("a move stops at the last item", ["A", "B"], 5, nil, "B", 1),
+            ("fresh items keep the selected item", ["B", "C"], 1, ["A", "B", "C"], "C", 2),
+            ("a selection at the top stays at the top", ["B", "C"], 0, ["A", "B", "C"], "A", 0),
+            ("fresh items without the selected item stay in range", ["A", "B", "C"], 2, ["A", "B"], "B", 1)
+        ]
 
-        XCTAssertEqual(list.shown.map(\.title), ["Safari", "Notes"])
-        XCTAssertEqual(list.selectedItem?.title, "Safari")
+        for (name, titles, move, fresh, title, index) in cases {
+            var list = ItemList(items: items(titles))
+            list.move(by: move)
+            if let fresh { list.replace(items(fresh)) }
+
+            XCTAssertEqual(list.selectedItem?.title, title, name)
+            if title != nil { XCTAssertEqual(list.selected, index, name) }
+        }
+        XCTAssertEqual(ItemList(items: items("Safari", "Notes")).shown.map(\.title), ["Safari", "Notes"])
     }
 
     func testASearchFiltersAndSelectsTheBestMatch() {
@@ -286,42 +309,6 @@ final class ItemListTests: XCTestCase {
         XCTAssertEqual(list.selectedItem?.title, "C")
     }
 
-    func testMovingStopsAtEachEnd() {
-        var list = ItemList(items: items("A", "B"))
-
-        list.move(by: -1)
-        XCTAssertEqual(list.selected, 0)
-        list.move(by: 5)
-        XCTAssertEqual(list.selected, 1)
-    }
-
-    func testFreshItemsKeepTheSelectedItem() {
-        var list = ItemList(items: items("B", "C"))
-        list.move(by: 1)
-
-        list.replace(items("A", "B", "C"))
-
-        XCTAssertEqual(list.selectedItem?.title, "C")
-        XCTAssertEqual(list.selected, 2)
-    }
-
-    func testASelectionAtTheTopStaysAtTheTop() {
-        var list = ItemList(items: items("B", "C"))
-
-        list.replace(items("A", "B", "C"))
-
-        XCTAssertEqual(list.selectedItem?.title, "A")
-    }
-
-    func testFreshItemsWithoutTheSelectedItemStayInRange() {
-        var list = ItemList(items: items("A", "B", "C"))
-        list.move(by: 2)
-
-        list.replace(items("A", "B"))
-
-        XCTAssertEqual(list.selectedItem?.title, "B")
-    }
-
     func testASearchElsewhereLeavesTheSearchOfTheListAlone() {
         var list = ItemList(items: items("Safari", "Notes"), recent: [])
         list.search("note")
@@ -359,14 +346,6 @@ final class ItemListTests: XCTestCase {
 
         XCTAssertEqual(list.shown.map(\.title), ["Report"])
         XCTAssertTrue(list.isWaiting)
-    }
-
-    func testALocalListNeverWaits() {
-        var list = ItemList(items: items("Safari"))
-
-        list.search("s")
-
-        XCTAssertFalse(list.isWaiting)
     }
 
     private func panel(_ count: Int, perLine: Int) -> ItemList {
@@ -408,46 +387,23 @@ final class ItemListTests: XCTestCase {
         XCTAssertEqual(list.selected, 9)
     }
 
-    func testAKeyDownKeepsThePlaceInTheLine() {
-        var list = panel(10, perLine: 4)
-        list.move(by: 1)
+    func testAKeyUpOrDownKeepsThePlaceInTheLine() {
+        let cases: [(name: String, count: Int, perLine: Int, start: Int, line: Int, selected: Int)] = [
+            ("a key down keeps the place", 10, 4, 1, 1, 5),
+            ("a key down to a short line takes its last item", 10, 4, 7, 1, 9),
+            ("a key stops at the first line", 10, 4, 2, -1, 2),
+            ("a key stops at the last line", 10, 4, 9, 1, 9),
+            ("one item per line moves down as a list", 3, 1, 0, 1, 1),
+            ("one item per line moves up as a list", 3, 1, 1, -1, 0)
+        ]
 
-        list.moveLine(by: 1)
+        for (name, count, perLine, start, line, selected) in cases {
+            var list = panel(count, perLine: perLine)
+            list.move(by: start)
+            list.moveLine(by: line)
 
-        XCTAssertEqual(list.selected, 5)
-    }
-
-    func testAKeyDownToAShortLineTakesItsLastItem() {
-        var list = panel(10, perLine: 4)
-        list.move(by: 7)
-
-        list.moveLine(by: 1)
-
-        XCTAssertEqual(list.selected, 9)
-    }
-
-    func testAKeyStopsAtTheFirstAndTheLastLine() {
-        var list = panel(10, perLine: 4)
-        list.move(by: 2)
-        list.moveLine(by: -1)
-        XCTAssertEqual(list.selected, 2)
-
-        list.move(by: 7)
-        list.moveLine(by: 1)
-        XCTAssertEqual(list.selected, 9)
-    }
-
-    func testOneItemPerLineMovesAsAList() {
-        var list = panel(3, perLine: 1)
-
-        list.moveLine(by: 1)
-        XCTAssertEqual(list.selected, 1)
-        list.moveLine(by: -1)
-        XCTAssertEqual(list.selected, 0)
-    }
-
-    func testAnEmptyListSelectsNothing() {
-        XCTAssertNil(ItemList().selectedItem)
+            XCTAssertEqual(list.selected, selected, name)
+        }
     }
 
     func testARememberedPickComesFirstAndLeadsTheRecentList() {
@@ -506,29 +462,6 @@ final class ItemListTests: XCTestCase {
 
         XCTAssertEqual(list.shown.map(\.title), ["Safari", "Slack", "Notes"])
         XCTAssertEqual(list, landed)
-    }
-
-    func testEachKeystrokeInALargeListAnswersQuickly() {
-        let rows = (0..<5_096).map { SpotItem(title: "rightwards arrow with hook \($0)", subtitle: "Rightwards Arrows", run: "\($0)") }
-        var list = ItemList(items: rows)
-        let started = Date()
-
-        for text in ["w", "wi", "wit", "with", "with h"] { list.search(text) }
-
-        let time = Date().timeIntervalSince(started) / 5
-        XCTAssertLessThan(time, 1)
-    }
-
-    func testAGrowingSearchFindsWhatAFreshSearchFinds() {
-        let titles = ["axbxc", "abc", "Abacus", "cab", "a b c", "xabcx", "Notes"]
-        var typed = ItemList(items: items(titles))
-        for text in ["a", "ab", "abc", "abc ", "abc b"] {
-            typed.search(text)
-            var fresh = ItemList(items: items(titles))
-            fresh.search(text)
-
-            XCTAssertEqual(typed.shown.map(\.title), fresh.shown.map(\.title), text)
-        }
     }
 
     func testAShorterSearchFindsAgainWhatTheLongerOneDropped() {

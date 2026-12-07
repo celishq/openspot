@@ -7,12 +7,7 @@ final class CaptureFileTests: XCTestCase {
     private let zone = TimeZone(identifier: "Europe/Berlin")!
 
     override func setUpWithError() throws {
-        folder = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("capture-\(UUID().uuidString.prefix(8))", isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder(named: "capture-\(UUID().uuidString.prefix(8))")
     }
 
     private func file(_ path: String?, _ kind: CaptureFile.Kind) throws -> URL {

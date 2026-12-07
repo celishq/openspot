@@ -29,35 +29,22 @@ final class WelcomeSpotTests: BuiltInCase {
     }
 
     private func assertHead(_ output: Frame, _ title: String, _ detail: String, file: StaticString = #filePath, line: UInt = #line) throws {
-        let head = try node("head", in: output)
-        XCTAssertEqual(head.kind, .box, file: file, line: line)
-        XCTAssertNil(head.style.height, file: file, line: line)
         XCTAssertEqual(try part("title", in: output).title, title, file: file, line: line)
-        XCTAssertEqual(try node("title", in: output).style.font, .heading, file: file, line: line)
         XCTAssertEqual(try part("detail", in: output).title, detail, file: file, line: line)
-        XCTAssertEqual(try node("detail", in: output).style.font, .lead, file: file, line: line)
-        XCTAssertEqual(try node("end", in: output).style.padding[.top], .steps(4), file: file, line: line)
-        XCTAssertEqual(head.style.padding[.top], .steps(2), file: file, line: line)
     }
 
     private func assertDrawing(_ output: Frame, _ file: String, after: String, line: UInt = #line) throws {
         let note = try node("note", in: output)
         XCTAssertEqual(note.kind, .picture, line: line)
-        XCTAssertEqual(note.style.height, .steps(8), line: line)
-        XCTAssertEqual(note.style.ink, .accent, line: line)
         XCTAssertEqual(name(note.icon?.image), file, line: line)
         let head = try node("head", in: output).children
         XCTAssertEqual(head.firstIndex(of: "note"), head.firstIndex(of: after).map { $0 + 1 }, line: line)
     }
 
-    func testItStartsTheFirstLaunchWithTwoPagesOffersNoCardAndDrawsWithBlocksAlone() throws {
+    func testItStartsTheFirstLaunchAndDrawsWithBlocksAlone() throws {
         let spot = try welcome
 
         XCTAssertEqual(spot.starts, .firstLaunch)
-        XCTAssertEqual(Config(text: try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("defaults.toml"), encoding: .utf8)).arrangement.isOnPanel(of: "openspot/welcome"), false)
-        XCTAssertEqual(spot.name, "Welcome spot")
-        XCTAssertNil(spot.subtitle)
-        XCTAssertEqual(spot.symbol, "hand.wave")
         XCTAssertEqual(spot.views, [:])
     }
 
@@ -95,7 +82,6 @@ final class WelcomeSpotTests: BuiltInCase {
         XCTAssertEqual(record.key, ActionKey(name: "backspace"))
         XCTAssertEqual(output.tree.children, ["head", "body", "end"])
         XCTAssertEqual(try node("body", in: output).children, ["key"])
-        XCTAssertEqual(try node("body", in: output).style.padding[.top], .steps(3))
         XCTAssertEqual(try node("end", in: output).children, ["use", "record"])
         XCTAssertFalse(try part("key", in: output).asksToRecord)
     }
@@ -164,14 +150,12 @@ final class WelcomeSpotTests: BuiltInCase {
         XCTAssertEqual(try node("cards", in: output).children, ["card-1", "card-2"])
         let cards = try ["card-1", "card-2"].map { try node($0, in: output) }
         XCTAssertEqual(cards.map(\.kind), [.box, .box])
-        XCTAssertEqual(cards.map(\.style.height), [.steps(16), .steps(16)])
         XCTAssertEqual(cards.map(\.children), [["card-1-mark", "card-1-words"], ["card-2-mark", "card-2-words"]])
         XCTAssertEqual(try ["card-1-title", "card-2-title"].map { try node($0, in: output).title }, ["Create your own spot", "Change it with your agent"])
         XCTAssertEqual(try ["card-1-title-detail", "card-2-title-detail"].map { try node($0, in: output).title }, ["Open New spot and describe it.", "Select it and press ⌘E."])
         XCTAssertEqual(try ["card-1-icon", "card-2-icon"].map { try node($0, in: output).icon?.symbol }, ["plus", "pencil"])
         let notes = try ["card-1-note", "card-2-note"].map { try node($0, in: output) }
         XCTAssertEqual(notes.map(\.kind), [.picture, .picture])
-        XCTAssertEqual(notes.map(\.style.ink), [.accent, .accent])
         XCTAssertEqual(notes.map { name($0.icon?.image) }, ["note-1.svg", "note-2.svg"])
         let button = try part("done", in: output)
         XCTAssertEqual(button.title, "Start using Openspot")

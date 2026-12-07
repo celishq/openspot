@@ -2,40 +2,13 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class SpotFloatTests: XCTestCase {
-    private var folder: URL!
-    private var defaults: UserDefaults!
-    private var suite = ""
-    private var host: FakeHost!
-    private var model: SpotsModel!
-
+final class SpotFloatTests: PanelCase {
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-float-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
-        suite = "openspot-float-\(UUID().uuidString)"
-        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        host = FakeHost()
-        let files = AppPlaces(
-            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path],
-            home: folder,
-            defaults: defaults
-        )
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(stopPause: 0.2))
-        host.model = model
-        model.runs.api = CommandAPI(mac: Mac(), places: files, app: ModelApp(model: model), runs: model.runs)
+        try await super.setUp()
+        takeCalls()
     }
 
-    override func tearDown() async throws {
-        model.quit()
-        defaults.removePersistentDomain(forName: suite)
-        try? FileManager.default.removeItem(at: folder)
-    }
-
-    private var spots: URL {
-        folder.appendingPathComponent("spots", isDirectory: true)
-    }
-
-    private func script(_ name: String, toml: String, _ body: String) throws {
+    override func script(_ name: String, toml: String, _ body: String) throws {
         try TestSpot(toml: toml.contains("places") ? toml : "places = ['card']\n" + toml, body: "\(body)").write(to: spots.spotFile(name))
     }
 

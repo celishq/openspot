@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 final class AccountMarkerTests: BuiltInCase {
-    private let phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    private let phrase = DemoAccount.alice.phrase
     private let marker = "abandon"
 
     private var store: AccountStore {

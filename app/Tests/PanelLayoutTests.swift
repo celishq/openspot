@@ -60,21 +60,16 @@ final class PanelLayoutTests: XCTestCase {
         XCTAssertEqual(placements.map { [$0.row, $0.column] }, [[0, 0], [0, 4]])
     }
 
-    func testAFreeHoleSmallerThanASpotTakesTheLargestOfItsSizesThatFits() {
-        let others = layout.place([PanelSpot(size: .wide, cell: PanelCell(row: 0, column: 2)), PanelSpot(size: .strip, cell: PanelCell(row: 1, column: 0))])
-        let size = layout.size(of: .square, at: PanelCell(row: 0, column: 0), among: others, choices: SpotSize.all)
-        XCTAssertEqual(size, .wide)
-    }
+    func testASpotKeepsItsSizeWhereItFitsOrOverATakenCellAndAHoleTakesTheLargestSizeThatFits() {
+        let cases: [(name: String, others: [PanelSpot], size: SpotSize)] = [
+            ("a smaller free hole", [PanelSpot(size: .wide, cell: PanelCell(row: 0, column: 2)), PanelSpot(size: .strip, cell: PanelCell(row: 1, column: 0))], .wide),
+            ("room where it fits", [], .square),
+            ("over a taken cell", [PanelSpot(size: .small, cell: PanelCell(row: 0, column: 0))], .square)
+        ]
 
-    func testASpotKeepsItsSizeWhereItFits() {
-        let size = layout.size(of: .square, at: PanelCell(row: 0, column: 0), among: [], choices: SpotSize.all)
-        XCTAssertEqual(size, .square)
-    }
-
-    func testASpotOverATakenCellKeepsItsSize() {
-        let others = layout.place([PanelSpot(size: .small, cell: PanelCell(row: 0, column: 0))])
-        let size = layout.size(of: .square, at: PanelCell(row: 0, column: 0), among: others, choices: SpotSize.all)
-        XCTAssertEqual(size, .square)
+        for (name, others, size) in cases {
+            XCTAssertEqual(layout.size(of: .square, at: PanelCell(row: 0, column: 0), among: layout.place(others), choices: SpotSize.all), size, name)
+        }
     }
 
     func testTheFreeCellsAreEveryCellNoSpotCovers() {

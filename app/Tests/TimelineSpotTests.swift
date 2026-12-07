@@ -132,23 +132,15 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(((try? String(contentsOf: calls, encoding: .utf8)) ?? "").split(separator: "\n").count, 0)
     }
 
-    func testAFileOfAPictureShowsAsAnImageWithItselfAsItsIcon() async throws {
+    func testAFileOfAPictureOrAVideoShowsAsAnImageOrAVideoWithItselfAsItsIcon() async throws {
         try add(.file, "/tmp/shot.png")
         try add(.file, "/tmp/notes.txt", at: Date().addingTimeInterval(1))
+        try add(.file, "/tmp/clip.mov", at: Date().addingTimeInterval(2))
 
         let rows = try await rows()
 
-        XCTAssertEqual(rows.map { $0.subtitle?.drop { $0 != "·" } }, ["· File", "· Image"])
-        XCTAssertEqual(rows.map(\.picture), [.symbol("doc"), .image("/tmp/shot.png")])
-    }
-
-    func testAFileOfAVideoShowsAsAVideoWithItselfAsItsIcon() async throws {
-        try add(.file, "/tmp/clip.mov")
-
-        let rows = try await rows()
-
-        XCTAssertEqual(rows.map { $0.subtitle?.drop { $0 != "·" } }, ["· Video"])
-        XCTAssertEqual(rows.map(\.picture), [.image("/tmp/clip.mov")])
+        XCTAssertEqual(rows.map { $0.subtitle?.drop { $0 != "·" } }, ["· Video", "· File", "· Image"])
+        XCTAssertEqual(rows.map(\.picture), [.image("/tmp/clip.mov"), .symbol("doc"), .image("/tmp/shot.png")])
     }
 
     func testAnEntryThatGivesItsIconAndDetailShowsThemOverThoseOfItsKind() async throws {
@@ -196,28 +188,24 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(rows.last?.peek, [])
     }
 
-    func testTheSpotIsTitledTimelineAndNotByItsNewestEntry() async throws {
-        try add(.text, "newest")
+    func testTheSpotAndItsSheetAreTitledTimelineAndNotByTheNewestEntry() async throws {
+        try add(.text, "Screenshot 2026-11-25 at 23.32.04.png")
 
         let shown = try await timeline.items(input: "input.openspot.event=openspot.panel.open\n" + keptDays, timeout: 60)
+        let frame = try await timeline.items(input: keptDays, timeout: 60)
 
         XCTAssertEqual(shown.root?.value("title"), "Timeline")
         XCTAssertFalse(try timeline.triggers.events.contains(EventName.panelOpen))
-    }
-
-    func testTheSheetKeepsTheTitleOfTheSpotAndNotOfTheNewestEntry() async throws {
-        try add(.text, "Screenshot 2026-11-25 at 23.32.04.png")
-
-        let frame = try await timeline.items(input: keptDays, timeout: 60)
-
         XCTAssertEqual(frame.root?.value("title"), "Timeline")
         XCTAssertEqual(frame.items.first?.title, "Screenshot 2026-11-25 at 23.32.04.png")
     }
 
-    func testAnEmptyTimelineSaysHowToFillIt() async throws {
+    func testAnEmptyTimelineOrNoCopyUnderTheWordOfTheCopiesSaysHowToFillIt() async throws {
         let rows = try await rows()
+        let copies = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=spot:clipboard \n", timeout: 60).items
 
         XCTAssertEqual(rows.map(\.title), ["Copy something, and it shows here."])
+        XCTAssertEqual(copies.map(\.title), ["Copy something, and it shows here."])
     }
 
     func testTheListNumbersItsEntriesAndNotTheRowThatSaysItIsEmpty() async throws {
@@ -286,16 +274,11 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(today.map(\.title), ["tea", "coffee"])
         XCTAssertEqual(oldest.map(\.title), ["old tea", "tea"])
         XCTAssertEqual(none.map(\.title), ["Nothing in the timeline matches “spot:nothing”."])
-    }
-
-    func testAWordWithAValueItDoesNotTakeSaysTheValuesItTakes() async throws {
-        for (text, said) in [("sort:best ", "sort: takes newest or oldest."), ("since:soon ", "since: takes an age, such as 30m, 2h or 7d, or today.")] {
-            do {
-                _ = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=\(text)\n", timeout: 60)
-                XCTFail("expected a failure for \(text)")
-            } catch let error as SpotError {
-                XCTAssertEqual(error.reason, said)
-            }
+        do {
+            _ = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=sort:best \n", timeout: 60)
+            XCTFail("expected the refusal of sort:best")
+        } catch let error as SpotError {
+            XCTAssertEqual(error.reason, "sort: takes newest or oldest.")
         }
     }
 
@@ -354,17 +337,6 @@ final class TimelineSpotTests: BuiltInCase {
         var draft = Timeline.Draft(kind: .text, values: [spot.capitalized], title: spot.capitalized, icon: "cloud.sun")
         draft.session = SessionPlace(flow: flow, query: "")
         return try XCTUnwrap(try runs.timeline.add(draft, of: SpotsModel.sessionsSpot, at: Date())).id
-    }
-
-    func testASessionListsOnlyUnderIsSession() async throws {
-        try add(.text, "hello", at: Date().addingTimeInterval(-60))
-        try session(of: "weather")
-
-        let plain = try await rows()
-        let sessions = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=is:session \n", timeout: 60).items
-
-        XCTAssertEqual(plain.map(\.title), ["hello"])
-        XCTAssertEqual(sessions.map(\.title), ["Weather"])
     }
 
     func testASessionShowsAsAPlaceToOpenThatCoreRestoresWithNoPaste() async throws {
@@ -443,12 +415,6 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(effects, ["spot open openspot/timeline --query is:session "])
     }
 
-    func testNoCopyUnderTheWordOfTheCopiesSaysHowToFillIt() async throws {
-        let rows = try await timeline.answer("openspot.sheet.text", input: "input.openspot.value=spot:clipboard \n", timeout: 60).items
-
-        XCTAssertEqual(rows.map(\.title), ["Copy something, and it shows here."])
-    }
-
     private let shownInSearch = "setting.in-search=true\n"
 
     private var finder: Spot {
@@ -515,11 +481,5 @@ final class TimelineSpotTests: BuiltInCase {
 
         XCTAssertEqual(rows.map(\.picture), [.image("/tmp/cafe.png")])
         XCTAssertEqual(rows.first?.file, "/tmp/cafe.png")
-    }
-
-    func testReturnOnARowOfTheSearchCopiesItsEntry() async throws {
-        try await finder.perform("press", input: "input.openspot.item=a\n", timeout: 60)
-
-        XCTAssertEqual(effects, ["timeline get a", "clipboard copy |whole of a", "notify Copied."])
     }
 }

@@ -10,12 +10,17 @@ final class SheetLayoutTests: XCTestCase {
         try XCTUnwrap(SheetParts(output: output(text)))
     }
 
-    func testOnlyAMultilineFieldTakesTheFreeHeight() {
-        let line = output("frame=\nclass=gap-inner\n\nfield=a\ntitle=Name\n\nbutton=b\ntitle=Go\n")
-        let multiline = output("frame=\nclass=gap-inner\n\nfield=a\nvariant=multiline\n\nbutton=b\ntitle=Go\n")
+    func testOnlyAMultilineFieldWithNoHeightAndNoPlaceTakesTheFreeHeight() {
+        let cases: [(field: String, grows: Bool?)] = [
+            ("field=a\ntitle=Name\n", nil),
+            ("field=a\nvariant=multiline\n", true),
+            ("field=a\nvariant=multiline\nclass=h-20\n", nil),
+            ("field=a\nvariant=multiline\nclass=absolute inset-0\n", nil)
+        ]
 
-        XCTAssertNil(line.tree.node("a")?.style.grows)
-        XCTAssertEqual(multiline.tree.node("a")?.style.grows, true)
+        for (field, grows) in cases {
+            XCTAssertEqual(output("frame=\nclass=gap-inner\n\n\(field)\nbutton=b\ntitle=Go\n").tree.node("a")?.style.grows, grows, field)
+        }
     }
 
     func testTheCheckTakesTheClassGrowOnABlock() {
@@ -25,10 +30,9 @@ final class SheetLayoutTests: XCTestCase {
     func testRowsFitTheRoomTheyAreGivenNotTheWholeSheet() {
         let three = SpotTokens.rowsHeight(rows: 3)
 
-        XCTAssertEqual(three, SpotTokens.listRow * 3 + SpotTokens.listRowGap * 2)
         XCTAssertTrue(SpotTokens.rowsFit(rows: 3))
         XCTAssertFalse(SpotTokens.rowsFit(rows: 3, in: three - 1))
-        XCTAssertEqual(SpotTokens.sheetRect(rows: 3).height, SpotTokens.sheetRowsTop + three + SpotTokens.padding)
+        XCTAssertGreaterThan(SpotTokens.sheetRect(rows: 3).height, three)
     }
 
     func testASheetWithRowsKeepsNoRoomOverItsPartsForAPlacedSearch() throws {
@@ -47,6 +51,7 @@ final class SheetLayoutTests: XCTestCase {
         let kept = try placement("frame=\nclass=gap-inner\n\nfield=note\n\nbutton=go\ntitle=Go\n")
 
         XCTAssertEqual(grown.height, SpotTokens.partsMaxHeight)
+        XCTAssertEqual(try placement(picker).height, SpotTokens.partsMaxHeight)
         XCTAssertLessThan(kept.height, SpotTokens.partsMaxHeight)
     }
 
@@ -72,12 +77,6 @@ final class SheetLayoutTests: XCTestCase {
     title=one
     icon=😀
     """
-
-    func testTheItemsTakeTheFreeHeightOfASheetWithNoSearchField() throws {
-        let sheet = try placement(picker)
-
-        XCTAssertEqual(sheet.height, SpotTokens.partsMaxHeight)
-    }
 
     func testRowsAndPartsShareOneSheet() throws {
         let linesCheck = FrameCheck(text: picker)

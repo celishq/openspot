@@ -27,15 +27,12 @@ final class PanelDiskTests: PanelCase {
     private let reads = Reads()
     private let discards = Reads()
 
-    override func setUp() async throws {
-        try await super.setUp()
-        model.quit()
+    override func places() -> AppPlaces {
         let reads = reads
         let discards = discards
         let trash = folder.appendingPathComponent("trash", isDirectory: true)
-        try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
-        let files = AppPlaces(
-            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path],
+        return AppPlaces(
+            environment: environment,
             home: folder,
             defaults: defaults,
             trash: { url in
@@ -47,8 +44,11 @@ final class PanelDiskTests: PanelCase {
                 return FileKinds.Disk().read(paths)
             }
         )
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(stopPause: 0.2))
-        host.model = model
+    }
+
+    override func setUp() async throws {
+        try await super.setUp()
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("trash", isDirectory: true), withIntermediateDirectories: true)
     }
 
     private func file(_ name: String) -> String {

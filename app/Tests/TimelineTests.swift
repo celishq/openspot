@@ -9,12 +9,12 @@ final class TimelineTests: PanelCase {
         folder.appendingPathComponent("config/timeline", isDirectory: true)
     }
 
+    override var runClock: RunClock {
+        clock.value
+    }
+
     override func setUp() async throws {
         try await super.setUp()
-        let files = model.files
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(clock: clock.value, stopPause: stopPause, timeline: store))
-        host.model = model
         takeCalls()
         try script("notes", toml: "title = 'Notes'\nuses = { timeline = '' }", "printf 'item=a\\ntitle=A\\n'")
         try script("other", toml: "title = 'Other'\nuses = { timeline = '' }", "printf 'item=o\\ntitle=O\\n'")
@@ -353,23 +353,6 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(sort.code, 2)
     }
 
-    func testIsSessionKeepsTheSessions() throws {
-        let timeline = Timeline(folder: store)
-        let now = Date()
-        _ = try timeline.add(Timeline.Draft(kind: .text, values: ["copied"]), of: "clipboard", at: now)
-        _ = try timeline.add(Timeline.Draft(kind: .text, values: ["kept"]), of: "notes", at: now)
-        var visit = Timeline.Draft(kind: .text, values: ["Notes"], title: "Notes")
-        visit.session = SessionPlace(flow: Flow(), query: "tea")
-        _ = try timeline.add(visit, of: SpotsModel.sessionsSpot, at: now)
-
-        let found = try (timeline.list(TimelineSearch(text: "is:session").query(from: Timeline.Query(), at: now), at: now) ?? []).map(\.value)
-
-        XCTAssertEqual(found, ["Notes"])
-        XCTAssertThrowsError(try TimelineSearch(text: "is:entry ").query(from: Timeline.Query(), at: now)) { error in
-            XCTAssertEqual((error as? TimelineSearch.Fault)?.message, "is: takes session.")
-        }
-    }
-
     func testASessionListsOnlyUnderIsSession() throws {
         let timeline = Timeline(folder: store)
         let now = Date()
@@ -383,6 +366,9 @@ final class TimelineTests: PanelCase {
         }
 
         XCTAssertEqual(found, [["copied"], [], [], ["Notes"], ["Notes"], ["Notes"]])
+        XCTAssertThrowsError(try TimelineSearch(text: "is:entry ").query(from: Timeline.Query(), at: now)) { error in
+            XCTAssertEqual((error as? TimelineSearch.Fault)?.message, "is: takes session.")
+        }
     }
 
     func testAWordStillTypedKeepsWhatItCouldBecomeAndNeverFails() throws {
@@ -583,7 +569,8 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(Set(all.compactMap { $0.value("text") }), ["mine", "theirs"])
     }
 
-    func testAnAddRunsTheShowOfAnOpenSheetThatReadsTheTimeline() async throws {
+    func testAnAddOrAForgetRunsTheShowOfAnOpenSheetThatReadsTheTimeline() async throws {
+        let id = try await add(["text=gone"])
         _ = try await listed(["--all"], of: "reader")
         model.isShown = true
         model.panelWillShow()
@@ -595,22 +582,11 @@ final class TimelineTests: PanelCase {
         _ = try await add(["text=fresh"])
 
         try await wait("the show after the add") { self.shows == before + 1 }
-    }
-
-    func testAForgetRunsTheShowOfAnOpenSheetThatReadsTheTimelineAgain() async throws {
-        let id = try await add(["text=gone"])
-        _ = try await listed(["--all"], of: "reader")
-        model.isShown = true
-        model.panelWillShow()
-        model.press("reader")
-        try await wait("the open sheet") { self.model.transition.phase == .open && self.shows >= 1 }
-        try await wait("the end of each call") { self.model.runsByID["reader"]?.calls.isEmpty == true }
-        let before = shows
 
         let answer = try await call(["forget", id], of: "reader")
 
         XCTAssertEqual(answer.code, 0, answer.errors)
-        try await wait("the show after the forget") { self.shows == before + 1 }
+        try await wait("the show after the forget") { self.shows == before + 2 }
     }
 
     func testARemovedSpotNoLongerReadsTheTimeline() async throws {

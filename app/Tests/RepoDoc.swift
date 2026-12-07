@@ -83,8 +83,4 @@ struct RepoDoc {
             (0..<match.numberOfRanges).map { match.range(at: $0).location == NSNotFound ? "" : whole.substring(with: match.range(at: $0)) }
         }
     }
-
-    static func code(_ cell: String) -> [String] {
-        matches("`([^`]+)`", in: cell).map { $0[1] }
-    }
 }

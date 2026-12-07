@@ -95,7 +95,7 @@ final class SpotRunsStayTests: SpotRunsCase {
         sheet.close()
         runs.panelClosed()
         time += 30
-        try await pause()
+        XCTAssertTrue(try XCTUnwrap(sheet.link as? StayMode).records.values.filter { $0.timer != nil }.allSatisfy { ($0.deadline ?? time) > time })
 
         XCTAssertEqual(sheet.calls.map(\.key), ["call:press\nhold"])
         XCTAssertFalse(exists("ended"))
@@ -273,10 +273,8 @@ final class SpotRunsStayTests: SpotRunsCase {
 
         sheet.open {}
         XCTAssertTrue(sheet.isShowing)
-        let limit = ContinuousClock.now + .seconds(60)
-        while sheet.isShowing, ContinuousClock.now < limit { await Task.yield() }
+        try await wait("the answer") { !sheet.isShowing }
 
-        XCTAssertFalse(sheet.isShowing)
         XCTAssertEqual(sheet.list.shown.count, 1)
     }
 
@@ -467,7 +465,6 @@ final class SpotRunsStayTests: SpotRunsCase {
 
         try await wait("the newest answer") { sheet.answers.map(\.run) == ["12345"] }
         try await wait("each older text stopped") { self.reads().filter { $0.hasPrefix("stop=") }.count == 4 }
-        try await pause()
         XCTAssertEqual(shown, [["12345"]])
         XCTAssertEqual(log().count, 1)
     }
@@ -680,7 +677,6 @@ final class SpotRunsStayTests: SpotRunsCase {
         sheet.close()
         runs.panelClosed()
         _ = try scanned()
-        try await pause(0.15)
 
         XCTAssertFalse(exists("ended"))
         XCTAssertEqual(log().count, 1)
@@ -729,7 +725,7 @@ final class SpotRunsStayTests: SpotRunsCase {
     func testAStayingScriptIsWantedByThePanelOnlyWhileItIsOpen() async throws {
         try staying(toml: "stay = true\n[on]\n\"openspot.panel.open\" = true")
         let sheet = try sheet()
-        try await pause(0.1)
+        XCTAssertEqual((sheet.link as? StayMode)?.records.count, 0)
         XCTAssertEqual(log(), [])
 
         runs.panelOpened()
@@ -751,8 +747,9 @@ final class SpotRunsStayTests: SpotRunsCase {
         runs.panelOpened()
         runs.panelClosed()
         runs.woke()
-        try await pause(0.15)
+        sheet.show(need: .change)
 
+        try await wait("the second read") { self.blocks().count == 2 }
         XCTAssertFalse(exists("ended"))
         XCTAssertEqual(log().count, 1)
     }
@@ -762,8 +759,8 @@ final class SpotRunsStayTests: SpotRunsCase {
         _ = try scanned()
 
         runs.woke()
-        try await pause(0.15)
 
+        XCTAssertEqual((runs.byID["script"]?.link as? StayMode)?.records.count, 0)
         XCTAssertEqual(log(), [])
     }
 
@@ -848,8 +845,8 @@ final class SpotRunsStayTests: SpotRunsCase {
         runs.panelClosed()
         _ = try scanned()
         sheet.pick(SpotItem(title: "A", run: "a"))
-        try await pause(0.15)
 
+        XCTAssertEqual((sheet.link as? StayMode)?.records.count, 0)
         XCTAssertEqual(log().count, 3)
         XCTAssertEqual(told().filter { $0 == Self.givenUp }.count, 1)
         XCTAssertEqual(told().count, 3)
@@ -883,7 +880,7 @@ final class SpotRunsStayTests: SpotRunsCase {
         try await wait("the third failure") { told().count == 3 }
 
         _ = try scanned()
-        try await pause(0.1)
+        XCTAssertEqual((runs.byID["script"]?.link as? StayMode)?.records.count, 0)
         XCTAssertEqual(log().count, 3)
 
         menuBar.insert("script")
@@ -907,7 +904,6 @@ final class SpotRunsStayTests: SpotRunsCase {
         var isReady = false
 
         sheet.open { isReady = true }
-        try await pause(0.1)
 
         XCTAssertFalse(isReady)
         XCTAssertFalse(sheet.isOpen)

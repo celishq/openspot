@@ -5,13 +5,9 @@ final class SpotIDTests: XCTestCase {
     private var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-id-\(UUID().uuidString)")
+        folder = try temporaryFolder()
         try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("weather.spot/weather.sh"))
         try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("home.spot/home.sh"), toml: "title = 'Home'")
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
     }
 
     func testEachIDThatAScanGivesFindsItsFileAgain() throws {

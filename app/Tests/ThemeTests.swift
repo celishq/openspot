@@ -2,7 +2,6 @@ import XCTest
 @testable import OpenspotCore
 
 final class ThemeTests: XCTestCase {
-    private let builtInURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Themes/openspot.theme/theme.toml")
     private let dracula = """
     [dark]
     background = "#282A36"
@@ -96,9 +95,9 @@ final class ThemeTests: XCTestCase {
     }
 
     func testOpenspotLiquidIsOpenspotWithClearTintedGlassOverAStrongerBlur() throws {
-        let liquid = builtInURL.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Openspot Liquid.theme/theme.toml")
+        let liquid = Repo.theme.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Openspot Liquid.theme/theme.toml")
         let lines = { (text: String) in text.split(separator: "\n").filter { !$0.hasPrefix("glass") && !$0.hasPrefix("menu-dim") && !$0.hasPrefix("backdrop-blur") && $0 != "[advanced]" } }
-        let frosted = try String(contentsOf: builtInURL, encoding: .utf8)
+        let frosted = try String(contentsOf: Repo.theme, encoding: .utf8)
         let clear = try String(contentsOf: liquid, encoding: .utf8)
 
         XCTAssertEqual(lines(clear), lines(frosted))
@@ -311,10 +310,10 @@ final class ThemeTests: XCTestCase {
     }
 
     func testTheBuiltInThemeSetsEachChoiceAndDrawsTodaysLook() throws {
-        let document = try ConfigDocument(text: String(contentsOf: builtInURL, encoding: .utf8))
+        let document = try ConfigDocument(text: String(contentsOf: Repo.theme, encoding: .utf8))
         let named = Set(document.sections.flatMap { section in section.keys.map { "[\(section.name)] \($0)" } })
 
-        let theme = ThemeFolder.read(builtIn: builtInURL)
+        let theme = ThemeFolder.read(builtIn: Repo.theme)
 
         XCTAssertEqual(theme.faults, [])
         XCTAssertTrue(Set(Theme.keys.map(\.name)).subtracting(["[dark] good", "[dark] warn", "[dark] bad", "[light] good", "[light] warn", "[light] bad"]).isSubset(of: named), named.description)
@@ -327,22 +326,22 @@ final class ThemeTests: XCTestCase {
     }
 
     func testEachShippedThemeReadsWithNoFault() throws {
-        let shipped = builtInURL.deletingLastPathComponent().deletingLastPathComponent()
+        let shipped = Repo.theme.deletingLastPathComponent().deletingLastPathComponent()
         let files = try FileManager.default.contentsOfDirectory(at: shipped, includingPropertiesForKeys: nil).filter { $0.pathExtension == "theme" }.map { $0.appendingPathComponent("theme.toml") }
 
         XCTAssertGreaterThan(files.count, 1)
         for file in files {
-            XCTAssertEqual(ThemeFolder.read(builtIn: builtInURL, copy: file).faults, [], file.path)
+            XCTAssertEqual(ThemeFolder.read(builtIn: Repo.theme, copy: file).faults, [], file.path)
         }
     }
 
     func testEachShippedThemeButRetroDeckBlursWhatIsBehindItsTiles() throws {
-        let shipped = builtInURL.deletingLastPathComponent().deletingLastPathComponent()
+        let shipped = Repo.theme.deletingLastPathComponent().deletingLastPathComponent()
         let folders = try FileManager.default.contentsOfDirectory(at: shipped, includingPropertiesForKeys: nil).filter { $0.pathExtension == "theme" }
 
         XCTAssertGreaterThan(folders.count, 1)
         for folder in folders {
-            let style = ThemeFolder.read(builtIn: builtInURL, copy: folder.appendingPathComponent("theme.toml")).layout.backdrop.style
+            let style = ThemeFolder.read(builtIn: Repo.theme, copy: folder.appendingPathComponent("theme.toml")).layout.backdrop.style
             let blurs = style == .blur || style == .veil
             XCTAssertEqual(blurs, folder.lastPathComponent != "Retro Deck.theme", folder.lastPathComponent)
         }

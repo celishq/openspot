@@ -16,48 +16,33 @@ final class TextBlockTests: XCTestCase {
         XCTAssertLessThan(reads, 3 * blocks.count)
     }
 
-    func testABlankLineEndsABlock() {
-        let blocks = TextBlock.blocks(in: "title=One\n\n\ntitle=Two\n")
-
-        XCTAssertEqual(blocks.map { $0.value("title") }, ["One", "Two"])
+    func testABlankLineOrALineOfWhiteSpaceEndsABlock() {
+        for text in ["title=One\n\n\ntitle=Two\n", "title=One\n \t\u{00A0}\r\ntitle=Two"] {
+            XCTAssertEqual(TextBlock.blocks(in: text).map { $0.value("title") }, ["One", "Two"], text)
+        }
     }
 
-    func testALineOfWhiteSpaceEndsABlock() {
-        let blocks = TextBlock.blocks(in: "title=One\n \t\u{00A0}\r\ntitle=Two")
+    func testALineReadsItsValue() {
+        let cases: [(name: String, text: String, key: String, value: String?)] = [
+            ("a backslash at the end stays", "a=one\\", "a", "one\\"),
+            ("a lone backslash stays", "a=\\", "a", "\\"),
+            ("a backslash that escapes nothing stays", "a=\\t", "a", "\\t"),
+            ("the characters around an escape stay", #"é=ñ\n日本\\語"#, "é", "ñ\n日本\\語"),
+            ("a line splits at its first equals", "run=a=b", "run", "a=b"),
+            ("an empty value counts as no value", "detail=\ntitle=One", "detail", nil),
+            ("the escapes give a new line and a backslash", #"text=one\ntwo\\n\t"#, "text", "one\ntwo\\n\\t"),
+            ("a carriage return ends a line too", "title=One\r\ndetail=Two\r\n", "title", "One")
+        ]
 
-        XCTAssertEqual(blocks.map { $0.value("title") }, ["One", "Two"])
-    }
-
-    func testABackslashThatEscapesNothingStays() {
-        XCTAssertEqual(TextBlock.blocks(in: "a=one\\")[0].value("a"), "one\\")
-        XCTAssertEqual(TextBlock.blocks(in: "a=\\")[0].value("a"), "\\")
-        XCTAssertEqual(TextBlock.blocks(in: "a=\\t")[0].value("a"), "\\t")
-    }
-
-    func testALineKeepsItsCharactersAroundAnEscape() {
-        XCTAssertEqual(TextBlock.blocks(in: #"é=ñ\n日本\\語"#)[0].value("é"), "ñ\n日本\\語")
-    }
-
-    func testALineSplitsAtItsFirstEquals() {
-        XCTAssertEqual(TextBlock.blocks(in: "run=a=b")[0].value("run"), "a=b")
+        for test in cases {
+            XCTAssertEqual(TextBlock.blocks(in: test.text)[0].value(test.key), test.value, test.name)
+        }
     }
 
     func testALineWithNoKeyIsSkipped() {
         let block = TextBlock.blocks(in: "nonsense\n=x\ntitle=Kept")[0]
 
         XCTAssertEqual(block.fields, [.init(key: "title", value: "Kept")])
-    }
-
-    func testAnEmptyValueCountsAsNoValue() {
-        XCTAssertNil(TextBlock.blocks(in: "detail=\ntitle=One")[0].value("detail"))
-    }
-
-    func testTheEscapesGiveANewLineAndABackslash() {
-        XCTAssertEqual(TextBlock.blocks(in: #"text=one\ntwo\\n\t"#)[0].value("text"), "one\ntwo\\n\\t")
-    }
-
-    func testACarriageReturnEndsALineToo() {
-        XCTAssertEqual(TextBlock.blocks(in: "title=One\r\ndetail=Two\r\n")[0].value("title"), "One")
     }
 
     func testTheTextKeepsEveryValueExactly() {

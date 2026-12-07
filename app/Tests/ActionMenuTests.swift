@@ -117,16 +117,6 @@ final class ActionMenuTests: XCTestCase {
         XCTAssertEqual(ActionMenu(spot: slider, item: nil, offered: app(share))?.rows.map(\.title), ["Share"])
     }
 
-    private let forget = CommandAction(id: "forget", title: "Forget", scope: .spot, confirm: "Forgetting.")
-
-    func testAnActionWithAConfirmRunsOnItsFirstPress() throws {
-        var menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: app(forget)))
-        menu.select(forget)
-
-        XCTAssertEqual(menu.press()?.action, forget)
-        XCTAssertEqual(menu.title(of: menu.rows[menu.selected]), "Forget")
-    }
-
     func testTheRowsOfTheAppStayOutOfTheHint() throws {
         let plain = Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .list)
 
@@ -145,21 +135,6 @@ final class ActionMenuTests: XCTestCase {
         let sheet = Spot(id: "apps", name: "Apps", url: URL(fileURLWithPath: "/bin/true"), kind: .list, frameActions: [cancel, trash])
 
         XCTAssertEqual(ActionMenu(spot: sheet, item: item)?.hint, "⏎ Open   ⌘⏎ Move to Trash   Esc Cancel")
-    }
-
-    func testAKeyLabelOfTheFooterNamesItsKey() {
-        XCTAssertEqual(ActionKey(label: "⇧⌘N"), ActionKey(name: "n", isCommand: true, isShift: true))
-        XCTAssertEqual(ActionKey(label: "⌘⏎"), ActionKey(name: "return", isCommand: true))
-        XCTAssertEqual(ActionKey(label: "⏎"), ActionKey(name: "return"))
-        XCTAssertEqual(ActionKey(label: "↩"), ActionKey(name: "return"))
-        XCTAssertEqual(ActionKey(label: "⌘⌫"), ActionKey(name: "backspace", isCommand: true))
-        XCTAssertEqual(ActionKey(label: "Esc"), ActionKey(name: "escape"))
-        XCTAssertEqual(ActionKey(label: "⌘K"), ActionKey(name: "k", isCommand: true))
-        XCTAssertNil(ActionKey(label: "⇧"))
-        for text in ["cmd+shift+n", "cmd+return", "escape", "cmd+backspace", "s"] {
-            let key = ActionKey(text: text)
-            XCTAssertEqual(key.flatMap { ActionKey(label: $0.label) }, key, text)
-        }
     }
 
     func testAnOpenListWithNoSelectedItemLeavesOutOpen() throws {

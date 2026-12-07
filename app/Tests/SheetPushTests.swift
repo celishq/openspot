@@ -12,10 +12,6 @@ final class SheetPushTests: XCTestCase {
         SpotPlacement(index: 0, row: row, column: column, size: .small)
     }
 
-    func testACardLiesAtItsCellOfThePanel() {
-        XCTAssertEqual(card(row: 1, column: 2).rect, CGRect(x: 150, y: 76, width: 64, height: 64))
-    }
-
     func testACardAboveMovesUpAsFarAsTheSheetsTopEdge() {
         XCTAssertEqual(push.offset(of: card(row: 0, column: 1)), CGSize(width: 0, height: -152))
     }

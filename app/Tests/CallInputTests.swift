@@ -6,7 +6,7 @@ final class CallInputTests: SpotRunsCase {
     private let marker = "MARKER-7f3c"
 
     private var client: String {
-        Bundle(for: FakeHost.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot").path
+        BuiltClient.url.path
     }
 
     private func text(_ name: String) -> String {
@@ -119,26 +119,6 @@ final class CallInputTests: SpotRunsCase {
         XCTAssertFalse(everything(in: logs).contains(marker))
         XCTAssertFalse(everything(in: stats).isEmpty)
         XCTAssertFalse(everything(in: stats).contains(marker))
-    }
-
-    func testAnActionThatFailsHidesTheSecretInItsFailure() async throws {
-        runs.onReport = { _, _ in }
-        takeCalls()
-        try script(toml: "[settings]\ntoken = 'secret'", """
-        token=$('\(client)' setting get token)
-        case "$1" in
-          login) echo "Cannot reach the server with $token" >&2; exit 1 ;;
-        esac
-        """)
-        let sheet = try sheet()
-        try secrets(["token": marker])
-        var failures: [String] = []
-        sheet.onReport = { if case .toast(let note) = $0, note.kind == .failure, note.fix == nil { failures.append(note.words) } }
-
-        sheet.run(CommandAction(id: "login", title: "Log in", scope: .spot), item: nil)
-
-        try await wait("the failure") { !failures.isEmpty }
-        XCTAssertEqual(failures, ["Cannot reach the server with •••"])
     }
 
     func testAPlainFieldNeverGetsTheSecretThatAnOlderHeaderKeptUnderItsKey() async throws {

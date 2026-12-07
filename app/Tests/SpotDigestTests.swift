@@ -5,11 +5,7 @@ final class SpotDigestTests: XCTestCase {
     private var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-digest-\(UUID().uuidString)")
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder().appendingPathComponent("digest")
     }
 
     private func spot(_ text: String = "#!/bin/sh\necho Timer\n", extra: [SpotPackage.File] = []) throws -> SpotPackage {

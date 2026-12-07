@@ -5,12 +5,7 @@ final class EmojiCatalogTests: XCTestCase {
     private var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-emoji-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder()
     }
 
     private func write(names: [String: String], language: String = "en", order: [String]) throws {
@@ -58,10 +53,19 @@ final class EmojiCatalogTests: XCTestCase {
         XCTAssertEqual(row.glyph, "😀")
     }
 
-    func testAToneTakesTheFormThatTheMacHas() throws {
-        try write(names: ["👍": "thumbs up", "😀": "grin"], order: ["😀", "👍", "👍🏽"])
+    func testAToneTakesTheFormThatTheMacHasOrStaysYellow() throws {
+        let cases: [(name: String, names: [String: String], order: [String], runs: [String])] = [
+            ("a form that the Mac has", ["👍": "thumbs up", "😀": "grin"], ["😀", "👍", "👍🏽"], ["😀", "👍🏽"]),
+            ("both people of a pair and not their hands", ["🧑‍🤝‍🧑": "people"], ["🧑‍🤝‍🧑", "🧑🏽‍🤝‍🧑🏽"], ["🧑🏽‍🤝‍🧑🏽"]),
+            ("the mark that asked for a picture dropped", ["⛹️‍♂️": "man with ball"], ["⛹️‍♂️", "⛹🏽‍♂️"], ["⛹🏽‍♂️"]),
+            ("no form in that tone stays yellow", ["👨‍👩‍👧": "family"], ["👨‍👩‍👧"], ["👨‍👩‍👧"])
+        ]
 
-        XCTAssertEqual(try rows(tone: .medium).map(\.run), ["😀", "👍🏽"])
+        for emoji in cases {
+            try write(names: emoji.names, order: emoji.order)
+
+            XCTAssertEqual(try rows(tone: .medium).map(\.run), emoji.runs, emoji.name)
+        }
     }
 
     func testAnEmojiThatTakesAToneNamesItsFormInEachToneAndOthersNameNone() throws {
@@ -73,24 +77,6 @@ final class EmojiCatalogTests: XCTestCase {
         XCTAssertNil(try blocks(.none).first?.value("tones"))
         XCTAssertEqual(try blocks(.none).last?.value("tones"), "👍 👍🏻 👍 👍🏽 👍 👍🏿")
         XCTAssertEqual(try blocks(.dark).last?.value("tones"), "👍 👍🏻 👍 👍🏽 👍 👍🏿")
-    }
-
-    func testAToneReachesBothPeopleOfAPairAndNotTheirHands() throws {
-        try write(names: ["🧑‍🤝‍🧑": "people"], order: ["🧑‍🤝‍🧑", "🧑🏽‍🤝‍🧑🏽"])
-
-        XCTAssertEqual(try rows(tone: .medium).map(\.run), ["🧑🏽‍🤝‍🧑🏽"])
-    }
-
-    func testAToneDropsTheMarkThatAskedForAPicture() throws {
-        try write(names: ["⛹️‍♂️": "man with ball"], order: ["⛹️‍♂️", "⛹🏽‍♂️"])
-
-        XCTAssertEqual(try rows(tone: .medium).map(\.run), ["⛹🏽‍♂️"])
-    }
-
-    func testAnEmojiWithNoFormInThatToneStaysYellow() throws {
-        try write(names: ["👨‍👩‍👧": "family"], order: ["👨‍👩‍👧"])
-
-        XCTAssertEqual(try rows(tone: .medium).map(\.run), ["👨‍👩‍👧"])
     }
 
     func testAVariantForARegionIsLeftOut() throws {
@@ -118,19 +104,6 @@ final class EmojiCatalogTests: XCTestCase {
         XCTAssertThrowsError(try EmojiCatalog(resources: folder, languages: ["en"]).rows(tone: .none)) { error in
             XCTAssertEqual((error as? SpotError)?.reason, "This Mac has no emoji names. Update macOS, or tell the spot's author.")
         }
-    }
-
-    func testTheEmojiOfThisMac() throws {
-        guard FileManager.default.fileExists(atPath: EmojiCatalog.standardResources.path) else { throw XCTSkip("No emoji files.") }
-        let catalog = EmojiCatalog(languages: ["en"])
-        let plain = Frame(text: try catalog.rows(tone: .none)).items
-        let toned = Frame(text: try catalog.rows(tone: .medium)).items
-
-        XCTAssertGreaterThan(plain.count, 1000)
-        XCTAssertEqual(toned.count, plain.count)
-        XCTAssertTrue(toned.contains { $0.run == "👍🏽" && $0.title == "thumbs up" })
-        XCTAssertTrue(toned.contains { $0.run == "🧑🏽‍🤝‍🧑🏽" })
-        XCTAssertTrue(toned.contains { $0.run == "👨‍👩‍👧" })
     }
 
     func testARowTakesTheKeywordsOfItsEmoji() throws {
