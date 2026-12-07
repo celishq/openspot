@@ -3,6 +3,7 @@ title = "Now playing"
 icon = "music.note"
 detail = "Control your music"
 places = ["card", "menubar"]
+uses = { full-access = "Plays, pauses and skips in Music." }
 
 [on]
 "openspot.panel.open" = true

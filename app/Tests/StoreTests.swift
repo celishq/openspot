@@ -352,6 +352,24 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(toasts, ["Clock changed after you opened its page, so Openspot added nothing. Read it again."])
     }
 
+    func testThePageOfASpotWithFullAccessWarnsBeforeInstallAndOthersDoNot() async throws {
+        await store.read()
+        store.choose(.source(.builtIn(examples)))
+        await store.open("paste")
+        XCTAssertNil(store.page?.warning)
+
+        try "main = 'clock.sh'\ntitle = 'Clock'\nuses = { full-access = 'Drives Music.' }".write(to: examples.appendingPathComponent("clock.spot/spot.toml"), atomically: true, encoding: .utf8)
+        await store.open("clock")
+
+        XCTAssertEqual(store.page?.warning, Remark(
+            "Clock runs outside the sandbox. It can read and change your files, reach the network and control your other apps, with each permission you gave Openspot. No one signed it, so install it only if you trust where it came from.",
+            symbol: "exclamationmark.shield.fill", tone: .warn
+        ))
+        await store.installPage()
+        XCTAssertEqual(store.page?.button, .installed)
+        XCTAssertNil(store.page?.warning)
+    }
+
     func testAModalPageShowsOverTheListAndLeavesHistoryAndTitleAlone() async throws {
         await store.read()
         store.choose(.source(.builtIn(examples)))
