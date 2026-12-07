@@ -69,7 +69,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try await wait("the first call") { self.log() == ["a"] }
         time += 2
         sheet.pressKey("a")
-        try await pause(0.1)
+        XCTAssertEqual(sheet.calls.map(\.isStopped), [false])
         XCTAssertEqual(log(), ["a"])
 
         touch("go")
@@ -209,6 +209,8 @@ final class SpotRunsWorkTests: SpotRunsCase {
     func testAStoppedCallLeavesNothingOnTheSpotOrInTheMenuBar() async throws {
         try script(toml: "title = 'Encode'", Self.progress)
         let sheet = try sheet()
+        var ended = 0
+        runs.onCall = { _ in ended += 1 }
         sheet.pressCard()
         try await wait("the frame") { sheet.calls.first?.status != nil }
         time += 1
@@ -221,7 +223,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         XCTAssertNil(sheet.shownState.subtitle)
         XCTAssertNil(runs.runningSummary)
         XCTAssertNil(runs.actSpot)
-        try await pause()
+        try await wait("the end of the press") { ended == 1 }
         XCTAssertEqual(log(), ["press"])
     }
 
@@ -537,7 +539,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
 
         sheet.stop(try XCTUnwrap(sheet.calls.first))
         try await wait("the end of the script") { kill(parent, 0) != 0 }
-        try await pause(0.05)
+        try await wait("the end seen by its process") { self.runs.processes.allSatisfy { !$0.isRunning } }
         runs.quit()
 
         XCTAssertNotEqual(kill(child, 0), 0)
@@ -553,9 +555,8 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try await wait("the call with its value") { self.log() == ["show", "power"] && (try? String(contentsOfFile: self.path("value"), encoding: .utf8)) == "true\n" }
 
         runs.quit()
-        try await pause()
 
-        XCTAssertEqual(sheet.state.on, false)
+        try await wait("the toggle back") { sheet.state.on == false }
         XCTAssertEqual(log(), ["show", "power"])
     }
 
@@ -565,10 +566,12 @@ final class SpotRunsWorkTests: SpotRunsCase {
         sheet.open {}
         try await wait("the row") { sheet.list.shown.count == 1 }
         sheet.show(need: .change)
+        var ended = 0
+        runs.onCall = { _ in ended += 1 }
 
         runs.quit()
-        try await pause()
 
+        try await wait("the end of the read") { ended == 1 }
         XCTAssertEqual(log(), ["show"])
     }
 
@@ -585,8 +588,8 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try await wait("the value") { sheet.reading.value?.title == "A" }
 
         runs.quit()
-        try await pause()
 
+        try await wait("the end of the script") { self.runs.processes.isEmpty }
         XCTAssertEqual(told(), [])
         XCTAssertFalse(sheet.reading.isStale)
         XCTAssertEqual(log().count, 1)

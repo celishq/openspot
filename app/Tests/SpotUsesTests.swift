@@ -46,7 +46,7 @@ final class SpotUsesTests: SpotRunsCase {
         let (code, errors) = try await pressed()
         try await wait("the toast") { !self.toasts.isEmpty }
         _ = try await pressed()
-        try await pause()
+        try await wait("the second refusal kept") { self.refusals == 2 }
 
         XCTAssertEqual(code, "1")
         XCTAssertEqual(errors, "Openspot stopped Script, because it read the settings of each spot without `spots` in the `uses` of its spot.toml.\nAdd it there, or run `openspot spot allow script spots`.\n")
@@ -68,6 +68,10 @@ final class SpotUsesTests: SpotRunsCase {
 
     private func caller(toml: String = "", _ words: String) throws {
         try script(toml: "\(toml)\n\(TestSpot.command)", "[ \"$1\" = show ] && exit 0\nOPENSPOT_CONFIG='\(config.path)' '\(client.path)' \(words) > /dev/null 2> '\(path("errors"))'; echo $? >> '\(path("done"))'")
+    }
+
+    private var refusals: Int {
+        runs.usage.days(1, at: time).flatMap(\.uses).count { !$0.declared }
     }
 
     private func pressed() async throws -> (code: String, errors: String) {
@@ -121,10 +125,13 @@ final class SpotUsesTests: SpotRunsCase {
 
         try shell.run()
         try await wait("the end of the call") { !shell.isRunning }
-        try await pause()
+        try caller("setting list")
+        _ = try scanned()
+        _ = try await pressed()
+        try await wait("the refusal of the spot") { self.refusals == 1 }
 
         XCTAssertEqual(shell.terminationStatus, 0, (try? String(contentsOf: errors, encoding: .utf8)) ?? "")
-        XCTAssertEqual(toasts, [])
+        XCTAssertEqual(toasts, ["Openspot stopped Script from using `spots`, which its spot.toml does not name."])
     }
 
     func testOnlyASpotThatDeclaresFullAccessRunsOutsideTheSandbox() throws {

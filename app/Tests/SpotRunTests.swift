@@ -353,9 +353,9 @@ final class SpotRunTests: XCTestCase {
         sheet.show(need: .change)
         sheet.show(need: .change)
         var lowest = 1
-        for _ in 0..<80 {
+        try await wait("the end of the read") {
             lowest = min(lowest, sheet.list.shown.count)
-            try await Task.sleep(for: .milliseconds(10))
+            return sheet.calls.isEmpty
         }
 
         XCTAssertEqual(lowest, 1)
@@ -430,8 +430,8 @@ final class SpotRunTests: XCTestCase {
         let sheet = try make("touch '\(path("started"))'", mode: .stay, triggers: .panel)
 
         sheet.show()
-        try await Task.sleep(for: .milliseconds(150))
 
+        XCTAssertEqual((sheet.link as? StayMode)?.records.count, 0)
         XCTAssertFalse(exists("started"))
     }
 

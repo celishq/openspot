@@ -1,6 +1,1 @@
 app/Tests/InlineWaitsTests.swift	Date.timeIntervalSince
-app/Tests/SpotRunStateTests.swift	Task.yield
-app/Tests/SpotRunStateTests.swift	Task.yield
-app/Tests/SpotsModelTests.swift	ContinuousClock.now
-app/Tests/SpotsModelTests.swift	ContinuousClock.now
-app/Tests/SpotsModelTests.swift	Task.yield
