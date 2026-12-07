@@ -53,7 +53,7 @@ public struct ShelfLayout: Equatable, Sendable {
         }
         for index in wanted.indices { join(index, .left) }
         let fade = SpotTokens.scrollFadeLength
-        band = max(SpotTokens.arrangeBar - fade, 0)...max(min(screen.height - SpotTokens.arrangeFoot + fade, screen.height), SpotTokens.arrangeBar)
+        band = max(SpotTokens.arrangeBar - fade, 0)...max(screen.height + fade, SpotTokens.arrangeBar)
         let top = max(panel.minY - band.lowerBound - fade, SpotTokens.rowGap)
         var rects = Array(repeating: CGRect.zero, count: sizes.count)
         var slots = Array(repeating: ShelfSlot(side: .left, cell: PanelCell(row: 0, column: 0)), count: sizes.count)
@@ -103,7 +103,7 @@ public struct ShelfLayout: Equatable, Sendable {
         return ShelfSlot(side: side, cell: panel.cell(near: CGPoint(x: corner.x - column.x, y: corner.y - top), for: fitted))
     }
 
-    static func fitted(_ size: SpotSize, columns: Int) -> SpotSize {
+    private static func fitted(_ size: SpotSize, columns: Int) -> SpotSize {
         guard size.columns > columns else { return size }
         return SpotSize.all
             .filter { $0.columns <= columns && $0.rows <= size.rows }

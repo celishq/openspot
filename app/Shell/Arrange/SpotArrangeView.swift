@@ -16,7 +16,8 @@ struct SpotArrangeView: View {
         ZStack(alignment: .topLeading) {
             SpotArrangeCover(glimpse: glimpse, desktop: desktop)
             if let layout = model.shelf.layout {
-                let room = Self.room(of: layout[.left], in: layout)
+                let room = Self.room(of: .left, in: layout, size: size)
+                let shop = Self.room(of: .right, in: layout, size: size)
                 if let soft {
                     SpotArrangeFrost(picture: soft, room: room, slots: slots)
                 }
@@ -25,14 +26,22 @@ struct SpotArrangeView: View {
                     .frame(width: room.width, height: room.height)
                     .offset(x: room.minX, y: room.minY)
                     .allowsHitTesting(false)
+                if model.arrangeStore != nil {
+                    SpotRoundShape(radius: SpotTokens.arrangeRegionRadius)
+                        .fill(SpotTheme.window)
+                        .frame(width: shop.width, height: shop.height)
+                        .offset(x: shop.minX, y: shop.minY)
+                        .allowsHitTesting(false)
+                }
                 SpotShelf(model: model, layout: layout, width: size.width)
                     .frame(width: size.width, height: layout.room)
                     .offset(y: layout.band.lowerBound)
                 if let store = model.arrangeStore {
-                    let shop = Self.room(of: layout[.right], in: layout, reaching: size.height)
-                    SpotArrangeStore(model: model, store: store, drag: drag, columns: layout[.right].columns)
-                        .frame(width: shop.width, height: shop.height)
-                        .offset(x: shop.minX, y: shop.minY)
+                    let column = layout[.right]
+                    let pad = SpotTokens.arrangeRegionPadding
+                    SpotArrangeStore(model: model, store: store, drag: drag, width: column.width + 2 * pad)
+                        .frame(height: size.height - shop.minY)
+                        .offset(x: column.x - pad, y: shop.minY)
                 }
             }
             if let panel = model.shelf.layout?.panel {
@@ -60,13 +69,16 @@ struct SpotArrangeView: View {
 
     private func takeTarget() {
         guard let layout = model.shelf.layout else { return }
-        drag.take(target: Self.room(of: layout[.left], in: layout).union(layout.panel))
+        drag.take(target: Self.room(of: .left, in: layout, size: size).union(layout.panel))
     }
 
-    private static func room(of column: ShelfLayout.Column, in layout: ShelfLayout, reaching bottom: CGFloat? = nil) -> CGRect {
+    private static func room(of side: ShelfSide, in layout: ShelfLayout, size: CGSize) -> CGRect {
         let pad = SpotTokens.arrangeRegionPadding
+        let bleed = SpotTokens.arrangeRegionRadius
+        let column = layout[side]
         let top = layout.band.lowerBound + SpotTokens.scrollFadeLength - pad
-        let end = bottom.map { $0 + SpotTokens.arrangeRegionRadius } ?? layout.band.upperBound - SpotTokens.scrollFadeLength + pad
-        return CGRect(x: column.x - pad, y: top, width: column.width + 2 * pad, height: end - top)
+        let x = side == .left ? -bleed : column.x - pad
+        let end = side == .left ? column.x + column.width + pad : size.width + bleed
+        return CGRect(x: x, y: top, width: end - x, height: size.height + bleed - top)
     }
 }

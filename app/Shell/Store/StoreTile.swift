@@ -5,6 +5,7 @@ struct StoreTile: View {
     let store: Store
     let card: StoreCard
     let drag: StoreDrag
+    var model: SpotsModel?
     @State private var isHovered = false
     @State private var previewRect = CGRect.zero
     private nonisolated static let space = "store-tile"
@@ -16,6 +17,10 @@ struct StoreTile: View {
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }) { previewRect = $0 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .frame(height: SpotTokens.storePreviewHeight)
+                .contentShape(Rectangle())
+                .gesture(DragGesture(coordinateSpace: .named(Self.space))
+                    .onChanged { value in if let point = StoreDrag.pointer { drag.move(card, to: point, grab: grab(at: value.startLocation)) } }
+                    .onEnded { _ in drag.drop(store) })
             HStack(spacing: SpotTokens.wordsGap) {
                 SettingsSpotIcon(spot: card.spot, side: SpotTokens.settingsRowTile)
                 VStack(alignment: .leading, spacing: SpotType.lineGap) {
@@ -29,28 +34,39 @@ struct StoreTile: View {
                         .frame(height: 2 * SpotType.detailLine, alignment: .topLeading)
                 }
                 Spacer(minLength: 0)
-                Group {
-                    if card.mark == nil {
-                        Button("Install") { Task { await store.open(card.id, isModal: true) } }
-                    } else {
-                        Label("Installed", systemImage: "checkmark")
-                            .font(SpotType.detail)
-                            .foregroundStyle(.secondary)
-                    }
+                if model == nil || card.mark != nil {
+                    action
                 }
-                .frame(minWidth: SpotTokens.storeActionWidth, alignment: .trailing)
             }
         }
         .padding(SpotTokens.storeTilePadding)
         .background(SpotTheme.ink.opacity(isHovered ? SpotTheme.fill : SpotTheme.hover), in: SpotRoundShape(radius: SpotTokens.pageTileRadius))
         .onHover { isHovered = $0 }
         .contentShape(Rectangle())
-        .onTapGesture { Task { await store.open(card.id) } }
+        .onTapGesture { open() }
         .accessibilityAddTraits(.isButton)
         .coordinateSpace(name: Self.space)
-        .gesture(DragGesture(coordinateSpace: .named(Self.space))
-            .onChanged { value in if let point = StoreDrag.pointer { drag.move(card, to: point, grab: grab(at: value.startLocation)) } }
-            .onEnded { _ in drag.drop(store) })
+    }
+
+    private func open() {
+        if let model {
+            model.openStorePage(card.id)
+        } else {
+            Task { await store.open(card.id) }
+        }
+    }
+
+    private var action: some View {
+        Group {
+            if card.mark == nil {
+                Button("Install") { Task { await store.open(card.id, isModal: true) } }
+            } else {
+                Label("Installed", systemImage: "checkmark")
+                    .font(SpotType.detail)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(minWidth: SpotTokens.storeActionWidth, alignment: .trailing)
     }
 
     private func grab(at start: CGPoint) -> CGPoint {

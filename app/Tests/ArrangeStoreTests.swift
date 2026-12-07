@@ -119,20 +119,6 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertEqual(model.arranging, .full)
     }
 
-    func testTheStoreLaysEachCardAtItsOwnSizeAndASpotWithNoCardAsOneCell() async throws {
-        try await arrange()
-        let store = try XCTUnwrap(model.arrangeStore)
-        try await wait("the store lists its spots", until: { listed.count == 2 })
-
-        store.lay(columns: 4)
-
-        XCTAssertEqual(store.placements.count, store.cards.count)
-        for placement in store.placements {
-            let card = store.cards[placement.index]
-            XCTAssertEqual(placement.size, card.samples.drawsCard ? card.samples.size : .small, card.id)
-        }
-    }
-
     func testAStoreCardOpensItsAboutTabAndASpotYouLackHasNoSettingsTab() async throws {
         try await arrange()
         try await wait("the store lists its spots", until: { listed.count == 2 })

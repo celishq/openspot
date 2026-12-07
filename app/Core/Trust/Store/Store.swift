@@ -9,8 +9,6 @@ public final class Store {
     public private(set) var place = StorePlace.mine
     public private(set) var query = ""
     public private(set) var cards: [StoreCard] = []
-    public private(set) var placements: [SpotPlacement] = []
-    @ObservationIgnored private var columns = 0
     public private(set) var groups: [StoreGroup] = []
     public private(set) var elsewhere: [StorePlace] = []
     public private(set) var page: StorePage? {
@@ -313,24 +311,10 @@ public final class Store {
         }
     }
 
-    public func lay(columns: Int) {
-        guard columns != self.columns else { return }
-        self.columns = columns
-        lay()
-    }
-
-    private func lay() {
-        guard columns > 0 else { return }
-        let spots = cards.map { PanelSpot(size: ShelfLayout.fitted($0.samples.drawsCard ? $0.samples.size : .small, columns: columns), cell: nil) }
-        let next = PanelLayout(columns: columns, rows: spots.reduce(0) { $0 + $1.size.rows }).place(spots)
-        if next != placements { placements = next }
-    }
-
     private func match() {
         let search = SearchQuery(text: query)
         let next = shelves[place]?.matching(search) ?? []
         if next != cards { cards = next }
-        lay()
         let found = next.isEmpty && !search.text.isEmpty ? places(matching: search).filter { $0 != place } : []
         if found != elsewhere { elsewhere = found }
         let grouped = StoreGroup.of(next, at: place)
