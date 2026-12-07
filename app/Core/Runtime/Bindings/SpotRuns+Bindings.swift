@@ -19,7 +19,7 @@ extension SpotRuns {
         if let out = run.out, !action.outputs.contains(where: { $0.name == out }) {
             return .refused("\(name) has no output \(out). Its outputs are: \(action.outputs.map(\.name).joined(separator: ", ")).")
         }
-        let call = caller.call?.request
+        let call = caller.request
         let chain = (call?.chain ?? []) + [spot.id]
         let links = (chain + [binding.spot]).joined(separator: " → ")
         if chain.contains(binding.spot) {
@@ -92,8 +92,9 @@ extension SpotRuns {
     }
 
     func emit(_ event: String, values: [TextBlock.Field], from spot: Spot, by caller: SpotCaller?) {
-        let isByPerson = caller?.isByPerson ?? false
-        let chain = (caller?.chain ?? []) + [spot.id]
+        let request = caller?.request
+        let isByPerson = request?.isByPerson ?? false
+        let chain = (request?.chain ?? []) + [spot.id]
         for run in byID.values {
             for binding in run.spot.bindings where binding.spot == spot.id {
                 let heard = Manifest.BoundEvent(binding: binding.name, event: event)
