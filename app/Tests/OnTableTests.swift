@@ -109,28 +109,24 @@ final class OnTableTests: XCTestCase {
         XCTAssertEqual(reason, "Snooze has [on] picker.picked, which names no binding picker. Add it to [bindings], such as picker = { spot = \"<id>\" }")
     }
 
-    func testAnEventThatAnInstalledBoundSpotDoesNotDeclareFailsTheLoadOfItsListener() throws {
-        let spots = try temporaryFolder()
-        try "#!/bin/sh\n".writeScript(to: spots.appendingPathComponent("picker.spot/picker.sh"), toml: "[events.picked]\nuntil = \"date\"")
-        try "#!/bin/sh\n".writeScript(to: spots.appendingPathComponent("snooze.spot/snooze.sh"), toml: "[bindings]\npicker = { spot = \"picker\" }\n[on]\n\"picker.chosen\" = true")
-        try "#!/bin/sh\n".writeScript(to: spots.appendingPathComponent("later.spot/later.sh"), toml: "[bindings]\npicker = { spot = \"picker\" }\n[on]\n\"picker.picked\" = true")
-
-        let scan = try SpotsFolder(url: spots).scan()
-
-        XCTAssertEqual(Set(scan.spots.map(\.id)), ["picker", "later"])
-        XCTAssertEqual(scan.refused.map(\.reason), ["Snooze has [on] picker.chosen, but picker declares no event chosen. Name one of its [events]: picked"])
-    }
-
-    func testAnEventThatACoreSpotDoesNotDeclareFailsTheLoadOfItsListener() throws {
+    func testAnEventThatAnInstalledOrACoreBoundSpotDoesNotDeclareFailsTheLoadOfItsListener() throws {
+        let installed = try temporaryFolder()
+        try "#!/bin/sh\n".writeScript(to: installed.appendingPathComponent("picker.spot/picker.sh"), toml: "[events.picked]\nuntil = \"date\"")
+        try "#!/bin/sh\n".writeScript(to: installed.appendingPathComponent("snooze.spot/snooze.sh"), toml: "[bindings]\npicker = { spot = \"picker\" }\n[on]\n\"picker.chosen\" = true")
+        try "#!/bin/sh\n".writeScript(to: installed.appendingPathComponent("later.spot/later.sh"), toml: "[bindings]\npicker = { spot = \"picker\" }\n[on]\n\"picker.picked\" = true")
         let spots = try temporaryFolder()
         let core = try temporaryFolder()
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("picker.spot/picker.sh"), toml: "[events.picked]\nuntil = \"date\"")
         try "#!/bin/sh\n".writeScript(to: spots.appendingPathComponent("snooze.spot/snooze.sh"), toml: "[bindings]\npicker = { spot = \"picker\" }\n[on]\n\"picker.chosen\" = true")
+        let reason = "Snooze has [on] picker.chosen, but picker declares no event chosen. Name one of its [events]: picked"
 
-        let scan = try SpotsFolder(url: spots, core: core).scan()
+        let fromInstalled = try SpotsFolder(url: installed).scan()
+        let fromCore = try SpotsFolder(url: spots, core: core).scan()
 
-        XCTAssertEqual(scan.spots.map(\.id), ["picker"])
-        XCTAssertEqual(scan.refused.map(\.reason), ["Snooze has [on] picker.chosen, but picker declares no event chosen. Name one of its [events]: picked"])
+        XCTAssertEqual(Set(fromInstalled.spots.map(\.id)), ["picker", "later"])
+        XCTAssertEqual(fromInstalled.refused.map(\.reason), [reason])
+        XCTAssertEqual(fromCore.spots.map(\.id), ["picker"])
+        XCTAssertEqual(fromCore.refused.map(\.reason), [reason])
     }
 
     func testAnEventIsDeclaredWithTypedValuesAndAWrongTypeFailsTheLoad() throws {

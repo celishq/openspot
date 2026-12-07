@@ -185,10 +185,7 @@ final class MacCallsTests: XCTestCase {
         let home = URL(fileURLWithPath: try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"], "the test scheme gives a private home"), isDirectory: true).standardizedFileURL
         let data = URL(fileURLWithPath: try XCTUnwrap(ScriptProcess.environment(base: ProcessInfo.processInfo.environment, app: "", dataName: "shots")["OPENSPOT_DATA"]), isDirectory: true)
         let outside = home.appendingPathComponent("Documents/mc-\(UUID().uuidString.prefix(8))", isDirectory: true)
-        try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: outside) }
-        try? FileManager.default.removeItem(at: data.appendingPathComponent("away"))
-        try FileManager.default.createSymbolicLink(at: data.appendingPathComponent("away"), withDestinationURL: outside)
+        try FileManager.default.createSymbolicLink(at: folder.appendingPathComponent("away"), withDestinationURL: URL(fileURLWithPath: "/usr", isDirectory: true))
         func answer(_ arguments: [String], _ caller: SpotCaller, in place: URL) async throws -> CommandAnswer {
             let request = CommandRequest(arguments: arguments, folder: place.path, caller: caller)
             let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request, input: { "" }))
@@ -197,8 +194,8 @@ final class MacCallsTests: XCTestCase {
 
         let shot = try await answer(["screen", "shot", "display:1", "a.png"], fenced, in: outside)
         let events = try await answer(["screen", "record", "start", "display:1", "--events", outside.appendingPathComponent("e.json").path], fenced, in: data)
-        let linked = try await answer(["screen", "shot", "display:1", "away/b.png"], fenced, in: data)
-        let climbed = try await answer(["screen", "shot", "display:1", "away/../g.png"], fenced, in: data)
+        let linked = try await answer(["screen", "shot", "display:1", "away/b.png"], fenced, in: folder)
+        let climbed = try await answer(["screen", "shot", "display:1", "away/../g.png"], fenced, in: folder)
         let own = try await answer(["screen", "shot", "display:1", "c.png"], fenced, in: data)
         let temp = try await answer(["screen", "shot", "display:1", "d.png"], fenced, in: FileManager.default.temporaryDirectory)
         let desktop = try await answer(["screen", "shot", "display:1", "e.png"], fenced, in: home.appendingPathComponent("Desktop"))

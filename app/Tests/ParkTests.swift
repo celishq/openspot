@@ -177,23 +177,21 @@ final class ParkTests: PanelCase {
         XCTAssertEqual(model.searchText, "ban")
     }
 
-    func testTheUndoTimeIsAChoiceOfGeneralOfTenSecondsAndAnUnknownOneIsAFault() throws {
-        let row = try XCTUnwrap(AppSetting.rows([.undo: "10 seconds"]).first)
+    func testTheUndoAndRestoreTimesAreChoicesOfGeneralAndAnUnknownOneIsAFault() throws {
+        let cases: [(setting: AppSetting, value: String, choices: [String], key: String)] = [
+            (.undo, "10 seconds", ["5 seconds", "10 seconds", "20 seconds", "30 seconds"], "undo-within"),
+            (.restore, "90 seconds", ["30 seconds", "90 seconds", "5 minutes", "1 hour"], "restore-within")
+        ]
 
-        XCTAssertEqual(row.section, .general)
-        XCTAssertEqual(row.choices, ["5 seconds", "10 seconds", "20 seconds", "30 seconds"])
+        for (setting, value, choices, key) in cases {
+            let row = try XCTUnwrap(AppSetting.rows([setting: value]).first, key)
+            XCTAssertEqual(row.section, .general, key)
+            XCTAssertEqual(row.choices, choices, key)
+            XCTAssertEqual(Config(text: "\(key) = \"forever\"\n").faults, ["config.toml: \(key) is \(choices.map { "\"\($0)\"" }.joined(separator: ", "))."], key)
+        }
         XCTAssertEqual(Config().undoTime, 10)
         XCTAssertEqual(Config(text: "undo-within = \"30 seconds\"\n").undoTime, 30)
-        XCTAssertEqual(Config(text: "undo-within = \"forever\"\n").faults, ["config.toml: undo-within is \"5 seconds\", \"10 seconds\", \"20 seconds\", \"30 seconds\"."])
-    }
-
-    func testTheRestoreTimeIsAChoiceOfGeneralAndAnUnknownOneIsAFault() throws {
-        let row = try XCTUnwrap(AppSetting.rows([.restore: "90 seconds"]).first)
-
-        XCTAssertEqual(row.section, .general)
-        XCTAssertEqual(row.choices, ["30 seconds", "90 seconds", "5 minutes", "1 hour"])
         XCTAssertEqual(Config(text: "restore-within = \"1 hour\"\n").restoreTime, 3600)
-        XCTAssertEqual(Config(text: "restore-within = \"forever\"\n").faults, ["config.toml: restore-within is \"30 seconds\", \"90 seconds\", \"5 minutes\", \"1 hour\"."])
     }
 
     func testADragOntoTheHiddenPanelDoesNotBringBackTheParkedSheet() async throws {

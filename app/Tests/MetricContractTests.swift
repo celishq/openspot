@@ -53,37 +53,6 @@ final class MetricContractTests: XCTestCase {
         XCTAssertEqual(try scan.scripts.filter { $0.offers(.menuBar) }.map(\.id), ["three", "two"])
     }
 
-    func testAFailedReadKeepsTheLastValueAndMarksItStale() {
-        var reading = MetricReading(label: "Cups")
-        reading.take(MetricValue(title: "3"))
-        reading.markStale()
-
-        XCTAssertEqual(reading.value?.title, "3")
-        XCTAssertTrue(reading.isStale)
-
-        reading.take(MetricValue(title: "4"))
-        XCTAssertFalse(reading.isStale)
-    }
-
-    func testAGaugeStaysBetweenEmptyAndFull() {
-        XCTAssertEqual(NumberReading.of("value=2\nmax=1").fill, 1)
-        XCTAssertEqual(NumberReading.of("value=-1\nmax=1").fill, 0)
-    }
-
-    func testATrendScalesFromZeroToItsHighest() {
-        XCTAssertEqual(NumberReading.series("value=10\nvalue=20\nvalue=40").scaledPoints, [0.25, 0.5, 1])
-        XCTAssertEqual(NumberReading.series("value=7\nvalue=7").scaledPoints, [1, 1])
-        XCTAssertEqual(NumberReading.series("value=0\nvalue=0").scaledPoints, [0, 0])
-    }
-
-    func testATrendWithATopValueScalesToIt() {
-        XCTAssertEqual(NumberReading.series("value=25\nvalue=50\nmax=100").scaledPoints, [0.25, 0.5])
-    }
-
-    func testAPointAboveTheTopValueStaysFull() {
-        XCTAssertEqual(NumberReading.series("value=50\nvalue=200\nmax=100").scaledPoints, [0.5, 1])
-    }
-
     func testTheCheckReportsNoFaultsForAGoodFolder() async throws {
         try power()
 

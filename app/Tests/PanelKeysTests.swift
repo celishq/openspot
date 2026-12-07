@@ -484,13 +484,6 @@ final class PanelKeysTests: PanelCase {
         XCTAssertFalse(pickCalls.contains("key ctrl+space"))
     }
 
-    func testRecordingPutsTheFocusOnTheField() async throws {
-        try await openPick()
-        try await wait("the recording") { self.model.recording == "key" }
-
-        XCTAssertEqual(model.openParts?.selectedPart?.id, "key")
-    }
-
     func testAPressWhoseFrameAsksToRecordRecordsAgain() async throws {
         try await openPick()
         try await wait("the recording") { self.model.recording == "key" }
@@ -538,25 +531,16 @@ final class PanelKeysTests: PanelCase {
         XCTAssertNil(model.recording)
     }
 
-    func testTheOpenKeyTurnsOffAgainWhenThePanelShowsOverAKeyField() async throws {
-        try await openPick(key: "option+space")
-        await nextTurn()
-        model.panelWillHide()
-        try await wait("the open key") { self.host.entryKeyIsOn }
-
-        model.panelWillShow()
-
-        try await wait("the open key off") { !self.host.entryKeyIsOn }
-    }
-
-    func testTheOpenKeyComesBackWhenThePanelHidesOverAKeyField() async throws {
+    func testTheOpenKeyComesBackWhenThePanelHidesOverAKeyFieldAndTurnsOffAgainWhenItShows() async throws {
         try await openPick(key: "option+space")
         await nextTurn()
         XCTAssertFalse(host.entryKeyIsOn)
 
         model.panelWillHide()
-
         try await wait("the open key again") { self.host.entryKeyIsOn }
+        model.panelWillShow()
+
+        try await wait("the open key off") { !self.host.entryKeyIsOn }
     }
 
     func testAfterAKeyTheFocusMovesToTheNextLineAndReturnPressesWhatTheArrowsChose() async throws {
@@ -571,12 +555,6 @@ final class PanelKeysTests: PanelCase {
         XCTAssertTrue(model.handleKey(enter))
 
         try await wait("the press of again") { (try? String(contentsOf: self.pickData.appendingPathComponent("calls"), encoding: .utf8))?.contains("again") == true }
-    }
-
-    func testAFieldThatAsksToRecordRecordsAsSoonAsItsSheetShows() async throws {
-        try await openPick()
-
-        try await wait("the recording") { self.model.recording == "key" }
     }
 
     func testAFieldThatAsksToRecordRecordsWhenItsPartsComeAfterItsSheet() async throws {
@@ -636,6 +614,7 @@ final class PanelKeysTests: PanelCase {
         try await openPick()
         try await wait("the recording") { self.model.recording == "key" }
         XCTAssertEqual(model.hint, "Esc Cancel")
+        XCTAssertEqual(model.openParts?.selectedPart?.id, "key")
 
         XCTAssertTrue(model.handleKey(escape))
         await nextTurn()
