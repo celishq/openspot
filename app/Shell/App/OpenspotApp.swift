@@ -56,7 +56,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     private var showListener: NSObjectProtocol?
     private var appearanceWatch: NSKeyValueObservation?
     private var commandSocket: CommandSocket?
-    private let mac = SpotMac()
+    let mac = SpotMac()
     private static let launchSettles: TimeInterval = 10
     private var isLaunched = false
     private var showsAtLaunch = false
@@ -243,7 +243,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     @discardableResult
     func recordFront() -> NSRunningApplication? {
         let front = NSWorkspace.shared.frontmostApplication
-        SpotFrontApp.show(over: front)
+        mac.front.show(over: front)
         return front
     }
 
@@ -276,7 +276,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
 
     func showPanelForDrag() {
         guard !model.isShown || model.isWarming else { return model.followDrag() }
-        SpotFrontApp.show(over: nil)
+        mac.front.show(over: nil)
         panel?.place(over: nil)
         panel?.showForDrag()
     }
@@ -318,7 +318,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
 
     func chooseFiles(for spot: Spot, then take: @escaping ([String]) -> Void) {
         guard fileChooser == nil else { return }
-        let back = model.isShown && !model.isWarming ? SpotFrontApp.previous : NSWorkspace.shared.frontmostApplication
+        let back = model.isShown && !model.isWarming ? mac.front.previous : NSWorkspace.shared.frontmostApplication
         if model.isShown { panel?.hide() }
         NSApp.activate(ignoringOtherApps: true)
         let chooser = SpotFileChooser(spot: spot)

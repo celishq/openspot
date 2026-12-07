@@ -7,10 +7,10 @@ extension OpenspotApp: SpotsHost {
     func dismiss() {
         panel?.hide()
         guard NSApp.isActive else { return }
-        if SpotFrontApp.returnsToOwn, let window = NSApp.orderedWindows.first(where: { $0.isVisible && $0.canBecomeKey && !($0 is SpotsPanel) }) {
+        if mac.front.returnsToOwn, let window = NSApp.orderedWindows.first(where: { $0.isVisible && $0.canBecomeKey && !($0 is SpotsPanel) }) {
             window.makeKeyAndOrderFront(nil)
         } else {
-            SpotFrontApp.previous?.activate()
+            mac.front.previous?.activate()
         }
     }
 
@@ -117,7 +117,7 @@ extension OpenspotApp: SpotsHost {
     }
 
     var frontApp: FrontApp? {
-        SpotFrontApp.outside.flatMap(FrontApp.init)
+        mac.front.outside.flatMap(FrontApp.init)
     }
 
     func takeFocus() {
