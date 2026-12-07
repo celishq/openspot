@@ -6,12 +6,12 @@ final class ParkTests: PanelCase {
     private var clock = FakeClock()
     private let close = ActionKey(name: "w", isCommand: true)
 
+    override var runClock: RunClock {
+        clock.value
+    }
+
     override func setUp() async throws {
         try await super.setUp()
-        let files = model.files
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(opening: SheetOpening(motionLength: motionLength), clock: clock.value, stopPause: stopPause, timeline: files.timeline))
-        host.model = model
         try script("parts", toml: "title = 'Parts'", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'")
         try script("other", toml: "title = 'Other'", "printf 'item=o\\ntitle=Other\\n'")
         await model.reload()

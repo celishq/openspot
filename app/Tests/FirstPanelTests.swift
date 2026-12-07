@@ -1,36 +1,24 @@
 import XCTest
 @testable import OpenspotCore
 
-final class FirstPanelTests: XCTestCase {
-    @MainActor
-    func testANewMacOpensToTheStartingPanelInOrder() async throws {
-        let root = try temporaryFolder()
-        let suite = "openspot-grid-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        let host = FakeHost()
-        let files = AppPlaces(
-            environment: [
-                "OPENSPOT_SPOTS": root.appendingPathComponent("spots").path, "OPENSPOT_CONFIG": root.appendingPathComponent("config").path,
-                "OPENSPOT_CORE": Repo.root.appendingPathComponent("core").path, "OPENSPOT_STORE": Repo.root.appendingPathComponent("store").path
-            ],
-            home: root,
-            defaults: defaults,
-            defaultConfig: Repo.root.appendingPathComponent("app/defaults.toml")
-        )
-        let model = SpotsModel(host: host, files: files, runs: SpotRuns(stopPause: 0.2))
-        host.model = model
-        addTeardownBlock { @MainActor in
-            model.quit()
-            defaults.removePersistentDomain(forName: suite)
-        }
+@MainActor
+final class FirstPanelTests: PanelCase {
+    override var environment: [String: String] {
+        super.environment.merging(["OPENSPOT_CORE": Repo.root.appendingPathComponent("core").path, "OPENSPOT_STORE": Repo.root.appendingPathComponent("store").path]) { _, new in new }
+    }
 
+    override var defaultConfig: URL? {
+        Repo.root.appendingPathComponent("app/defaults.toml")
+    }
+
+    func testANewMacOpensToTheStartingPanelInOrder() async throws {
         await model.beginFirstLaunch()
 
         let shown = model.cards.filter(\.isOnPanel).filter { $0.id != "openspot/updates" }.map { "\($0.id) \($0.size.name)" }
         XCTAssertEqual(shown, [
             "openspot/new strip", "openspot/store wide", "openspot/spots wide", "start strip"
         ])
-        let kept = files.config.read().arrangement
+        let kept = model.files.config.read().arrangement
         let onPanel = model.cards.filter(\.isOnPanel).filter { $0.id != "openspot/updates" }
         XCTAssertEqual(kept.choices.prefix(onPanel.count).map(\.id), onPanel.map(\.id))
         for card in onPanel {

@@ -31,10 +31,6 @@ final class TimelinePeekTests: PanelCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        let files = model.files
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(stopPause: stopPause, timeline: store))
-        host.model = model
         takeCalls()
         try script("notes", toml: "title = 'Notes'\nuses = { timeline = '' }", "printf 'item=a\\ntitle=A\\n'")
         await model.reload()

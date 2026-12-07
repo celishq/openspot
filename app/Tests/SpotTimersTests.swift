@@ -11,17 +11,17 @@ final class SpotTimersTests: PanelCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        try relaunch()
         try writeSpot("later")
         try writeSpot("other")
         await model.reload()
     }
 
-    private func relaunch() throws {
-        let files = model.files
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(clock: clock.value, stopPause: stopPause, timers: timersFile))
-        host.model = model
+    override func runs(files: AppPlaces) -> SpotRuns {
+        SpotRuns(clock: clock.value, stopPause: stopPause, timers: timersFile)
+    }
+
+    override func launch() {
+        super.launch()
         takeCalls()
     }
 
@@ -75,7 +75,7 @@ final class SpotTimersTests: PanelCase {
         model.quit()
         clock.advance(by: 3600)
 
-        try relaunch()
+        launch()
         await model.reload()
         model.runs.launched()
 

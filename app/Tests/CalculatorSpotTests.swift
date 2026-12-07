@@ -114,60 +114,6 @@ final class CalculatorSpotTests: RepoSpotsCase {
     func testTheCalculatorRunsInline() throws {
         XCTAssertEqual(try calculator.mode, .inline)
     }
-
-    @MainActor
-    private func panel(in folder: URL, defaults: UserDefaults, fetch: Fetch? = nil, frameWait: DispatchTimeInterval = .milliseconds(2)) async throws -> SpotsModel {
-        let spots = folder.appendingPathComponent("spots", isDirectory: true)
-        try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
-        let source = try calculator.url.deletingLastPathComponent()
-        try FileManager.default.copyItem(at: source, to: spots.appendingPathComponent(source.lastPathComponent))
-        let host = FakeHost()
-        let files = AppPlaces(environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path], home: folder, defaults: defaults)
-        let model = SpotsModel(host: host, files: files, runs: SpotRuns(environment: TestEnvironment.values, stopPause: 0.2, frameWait: frameWait, cache: SpotCache(folder: folder.appendingPathComponent("cache"))))
-        host.model = model
-        if let fetch { model.runs.fetch = fetch }
-        model.runs.api = CommandAPI(mac: Mac(), places: files, runs: model.runs)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
-        return model
-    }
-
-    @MainActor
-    func testAKeyShowsTheRowOfASumInItsOwnTurn() async throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-calc-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let suite = "openspot-calc-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let model = try await panel(in: folder, defaults: defaults, frameWait: .seconds(10))
-        defer { model.quit() }
-        model.search("2+2")
-        try await wait("the loaded calculator") { model.visible.first?.id == "calculator\n4" }
-        model.search("")
-
-        model.search("12*(3+4)")
-
-        XCTAssertEqual(model.visible.first?.id, "calculator\n84")
-    }
-
-    @MainActor
-    func testACurrencyShowsTheLoadingRowUntilItsRatesComeThenItsAnswer() async throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-calc-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let source = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json"
-        FakeWeb.answers.withLock { $0[source] = .init(status: 200, body: Data(rates.utf8), headers: [:]) }
-        let suite = "openspot-calc-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let model = try await panel(in: folder, defaults: defaults, fetch: Fetch(configuration: FakeWeb.configuration, wait: 30))
-        defer { model.quit() }
-
-        model.search("15 usd in eur")
-
-        try await wait("the answer from the fetched rates") { model.visible.first?.id == "calculator\n13.46" }
-        XCTAssertEqual(FakeWeb.asked.withLock { $0.filter { $0.url?.absoluteString == source }.count }, 1)
-    }
 }
 
 @MainActor

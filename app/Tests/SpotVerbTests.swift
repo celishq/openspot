@@ -2,27 +2,27 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class SpotVerbTests: XCTestCase {
-    private var folder: URL!
-    private var defaults: UserDefaults!
-    private var suite = ""
-    private var host: FakeHost!
-    private var model: SpotsModel!
+final class SpotVerbTests: PanelCase {
+    override var runEnvironment: [String: String] {
+        ProcessInfo.processInfo.environment.merging(["PATH": "\(folder.appendingPathComponent("tools").path):/usr/bin:/bin"]) { _, new in new }
+    }
+
+    override var trash: @Sendable (URL) throws -> Void {
+        let trash = trashFolder
+        return { url in
+            try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(url.lastPathComponent))
+        }
+    }
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-verb-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
-        try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
+        try await super.setUp()
+        try FileManager.default.createDirectory(at: trashFolder, withIntermediateDirectories: true)
         let tools = folder.appendingPathComponent("tools")
         try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
         for (name, body) in [("pbcopy", "cat > '\(folder.path)/clipboard.new' && mv '\(folder.path)/clipboard.new' '\(folder.path)/clipboard'"), ("open", "echo \"$@\" > '\(folder.path)/opened'")] {
             try "#!/bin/sh\n\(body)\n".writeScript(to: tools.appendingPathComponent(name))
         }
-        suite = "openspot-verb-\(UUID().uuidString)"
-        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        host = FakeHost()
         host.app = "/Apps/Openspot.app/Contents/MacOS/Openspot"
-        let trash = trash!
         let editor = [
             "#!/bin/sh",
             "case \"$1\" in",
@@ -38,23 +38,7 @@ final class SpotVerbTests: XCTestCase {
         try icon.writeScript(to: app.appendingPathComponent("icon.sh"), toml: "title = 'Icon'\nicon = 'paintbrush.pointed'\nviews = ['drawer.swift']\nuses = { spots = '' }\n\n[actions.draw]\ninputs.spot = { type = 'text', required = true }\n\n[actions.drop]\ntakes = [\"png\", \"svg\"]\ninputs.file = { type = '[file]', required = true }")
         try "import SwiftUI\n\nstruct SpotView: View {\n    let spot: SpotInput\n\n    var body: some View {\n        Color.clear\n    }\n}\n".write(to: app.appendingPathComponent("drawer.swift"), atomically: true, encoding: .utf8)
         try "#!/bin/sh\necho\n".writeScript(to: core.spotFile("cups"), toml: "title = 'Cups'")
-        let files = AppPlaces(
-            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path, "OPENSPOT_CORE": core.path],
-            home: folder,
-            defaults: defaults,
-            trash: { url in
-                try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(url.lastPathComponent))
-            }
-        )
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(environment: ProcessInfo.processInfo.environment.merging(["PATH": "\(tools.path):/usr/bin:/bin"]) { _, new in new }, stopPause: 0.2))
-        host.model = model
-        model.runs.api = CommandAPI(mac: Mac(), places: files, app: ModelApp(model: model), runs: model.runs)
-    }
-
-    override func tearDown() async throws {
-        model.quit()
-        defaults.removePersistentDomain(forName: suite)
-        try? FileManager.default.removeItem(at: folder)
+        takeCalls()
     }
 
     private let actions = """
@@ -125,19 +109,11 @@ final class SpotVerbTests: XCTestCase {
         """
     }
 
-    private var spots: URL {
-        folder.appendingPathComponent("spots", isDirectory: true)
-    }
-
-    private var core: URL {
-        folder.appendingPathComponent("core", isDirectory: true)
-    }
-
-    private var trash: URL! {
+    private var trashFolder: URL {
         folder.appendingPathComponent("trash", isDirectory: true)
     }
 
-    private func script(_ name: String, toml: String = "", _ body: String = "echo") throws {
+    override func script(_ name: String, toml: String = "", _ body: String = "echo") throws {
         try TestSpot(toml: toml, body: "\(body)").write(to: spots.spotFile(name))
     }
 
@@ -751,7 +727,7 @@ final class SpotVerbTests: XCTestCase {
         try await wait("the delete") { !model.entries.contains { $0.id == "broken" } }
         try endRemoval()
 
-        try await wait("the Trash") { FileManager.default.fileExists(atPath: self.trash.appendingPathComponent("broken.spot").path) }
+        try await wait("the Trash") { FileManager.default.fileExists(atPath: self.trashFolder.appendingPathComponent("broken.spot").path) }
     }
 
     private func call(_ arguments: [String]) async throws -> CommandAnswer {
@@ -794,7 +770,7 @@ final class SpotVerbTests: XCTestCase {
         XCTAssertTrue(model.act(.delete, on: "clock"))
         try endRemoval()
 
-        try await wait("the Trash") { FileManager.default.fileExists(atPath: self.trash.appendingPathComponent("clock.spot/clock.sh").path) }
+        try await wait("the Trash") { FileManager.default.fileExists(atPath: self.trashFolder.appendingPathComponent("clock.spot/clock.sh").path) }
         XCTAssertEqual(try model.files.lock.entries().map(\.paths), [])
         let again = try await call(["store", "get", "clock"])
         XCTAssertEqual(again.code, 0, again.errors)

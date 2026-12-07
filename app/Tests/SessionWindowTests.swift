@@ -8,12 +8,12 @@ final class SessionWindowTests: PanelCase {
     private let earlier = ActionKey(name: "{", isCommand: true, isShift: true)
     private let later = ActionKey(name: "}", isCommand: true, isShift: true)
 
+    override var runClock: RunClock {
+        clock.value
+    }
+
     override func setUp() async throws {
         try await super.setUp()
-        let files = model.files
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(opening: SheetOpening(motionLength: motionLength), clock: clock.value, stopPause: stopPause, timeline: files.timeline))
-        host.model = model
         try script("parts", toml: "title = 'Parts'", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'")
         try script("other", toml: "title = 'Other'", "printf 'item=o\\ntitle=Other\\n'")
         await model.reload()
@@ -273,10 +273,7 @@ final class SessionWindowTests: PanelCase {
 
     func testANewModelOnTheSameTimelineReachesTheSessionsOfTheLastRun() async throws {
         try keep(["parts"])
-        let files = model.files
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(opening: SheetOpening(motionLength: motionLength), clock: clock.value, stopPause: stopPause, timeline: files.timeline))
-        host.model = model
+        relaunch()
         await model.reload()
         model.isShown = true
         model.panelWillShow()

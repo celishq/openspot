@@ -2,43 +2,11 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class SoleCommandTests: XCTestCase {
-    private var folder: URL!
-    private var defaults: UserDefaults!
-    private var suite = ""
-    private var host: FakeHost!
-    private var model: SpotsModel!
-
+final class SoleCommandTests: PanelCase {
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-sole-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
-        suite = "openspot-sole-\(UUID().uuidString)"
-        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        host = FakeHost()
-        let core = folder.appendingPathComponent("core/openspot.spot", isDirectory: true)
-        try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
-        let files = AppPlaces(
-            environment: [
-                "OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path,
-                "OPENSPOT_CORE": core.deletingLastPathComponent().path
-            ],
-            home: folder,
-            defaults: defaults
-        )
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(stopPause: 0.2))
-        host.model = model
-        model.runs.api = CommandAPI(mac: Mac(), places: files, app: ModelApp(model: model), runs: model.runs)
-    }
-
-
-    override func tearDown() async throws {
-        model.quit()
-        defaults.removePersistentDomain(forName: suite)
-        try? FileManager.default.removeItem(at: folder)
-    }
-
-    private var spots: URL {
-        folder.appendingPathComponent("spots", isDirectory: true)
+        try await super.setUp()
+        try FileManager.default.createDirectory(at: core.appendingPathComponent("openspot.spot", isDirectory: true), withIntermediateDirectories: true)
+        takeCalls()
     }
 
     private func script(_ name: String, toml: String) throws {

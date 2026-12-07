@@ -2,20 +2,16 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class AccessGrantTests: XCTestCase {
-    private var folder: URL!
-    private var defaults: UserDefaults!
-    private var suite = ""
-    private var host: FakeHost!
-    private var model: SpotsModel!
-    private var clock: FakeClock!
+final class AccessGrantTests: PanelCase {
+    private var clock = FakeClock()
     private var accesses: FakeAccesses!
 
+    override var runClock: RunClock {
+        clock.value
+    }
+
     override func setUp() async throws {
-        folder = try temporaryFolder()
-        suite = "openspot-grant-\(UUID().uuidString)"
-        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
+        try await super.setUp()
         try "#!/bin/sh\necho ran >> '\(folder.appendingPathComponent("runs").path)'\nopenspot calendar events\nopenspot screen shot\n".writeScript(to: spots.spotFile("standup"), toml: "title = 'Standup'\nuses = { calendar = 'Reads the meeting you are in.', screen = '' }")
         try "#!/bin/sh\nopenspot calendar events\n".writeScript(to: spots.spotFile("agenda"), toml: "title = 'Agenda'\nuses = { calendar = '' }")
         try "#!/bin/sh\necho hi\n".writeScript(to: spots.spotFile("plain"), toml: "title = 'Plain'")
@@ -26,31 +22,12 @@ final class AccessGrantTests: XCTestCase {
 
     override func tearDown() async throws {
         model.endGrant()
-        model.quit()
-        defaults.removePersistentDomain(forName: suite)
-        try? FileManager.default.removeItem(at: folder)
+        try await super.tearDown()
     }
 
     private func start() async throws {
-        host = FakeHost()
-        clock = FakeClock()
-        let files = AppPlaces(
-            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path, "OPENSPOT_CORE": core.path],
-            home: folder,
-            defaults: defaults
-        )
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(clock: clock.value, stopPause: 0.2))
-        host.model = model
-        model.runs.api = CommandAPI(mac: Mac(accesses: accesses), places: files, app: ModelApp(model: model), runs: model.runs)
+        takeCalls(mac: Mac(accesses: accesses))
         await model.reload()
-    }
-
-    private var spots: URL {
-        folder.appendingPathComponent("spots", isDirectory: true)
-    }
-
-    private var core: URL {
-        folder.appendingPathComponent("core", isDirectory: true)
     }
 
     private var isAtStandup: Bool {
@@ -235,7 +212,9 @@ final class AccessGrantTests: XCTestCase {
         try await wait("the screen step") { self.model.grant?.step == .screen }
         XCTAssertEqual(defaults.stringArray(forKey: SpotsModel.grantKey), ["standup", "calendars", "screen"])
 
-        model.quit()
+        clock = FakeClock()
+        host = FakeHost()
+        relaunch()
         try await start()
         await model.resumeGrant()
 

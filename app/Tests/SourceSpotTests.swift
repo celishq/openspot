@@ -7,14 +7,15 @@ final class SourceSpotTests: AttachmentCase {
     private let reads = FakeReads()
     private let board = FakeClipboard()
 
-    override func setUp() async throws {
-        try await super.setUp()
+    override func runs(files: AppPlaces) -> SpotRuns {
         var environment = TestEnvironment.values
         environment["PATH"] = client.deletingLastPathComponent().path + ":" + (environment["PATH"] ?? "/usr/bin:/bin")
-        model.quit()
-        model = SpotsModel(host: host, files: model.files, runs: SpotRuns(environment: environment, stopPause: stopPause, timeline: model.files.timeline))
-        host.model = model
-        model.runs.api = CommandAPI(mac: Mac(clipboard: board, reads: reads), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        return SpotRuns(environment: environment, stopPause: stopPause, timeline: files.timeline)
+    }
+
+    override func setUp() async throws {
+        try await super.setUp()
+        takeCalls(mac: Mac(clipboard: board, reads: reads))
         model.runs.listen(to: board)
         try taker(takes: "'url', 'text', '*'")
     }

@@ -2,25 +2,32 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class SpotsModelDragTests: XCTestCase {
-    private var folder: URL!
-    private var defaults: UserDefaults!
-    private var suite = ""
-    private var host: FakeHost!
-    private var model: SpotsModel!
+final class SpotsModelDragTests: PanelCase {
 
-    override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-drag-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
+    override var defaultConfig: URL? {
+        folder.appendingPathComponent("defaults.toml")
+    }
+
+    override var trash: @Sendable (URL) throws -> Void {
+        let trash = folder.appendingPathComponent("trash", isDirectory: true)
+        return { url in
+            try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
+            try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(url.lastPathComponent))
+        }
+    }
+
+    private var files: AppPlaces {
+        places()
+    }
+
+    override func setUpFolder() throws {
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
         try "[[spots]]\nid = \"coin\"\nsize = \"small\"\n\n[[spots]]\nid = \"timer\"\nsize = \"small\"\n\n[[spots]]\nid = \"d\"\nsize = \"small\"\n"
             .write(to: folder.appendingPathComponent("defaults.toml"), atomically: true, encoding: .utf8)
-        suite = "openspot-drag-\(UUID().uuidString)"
-        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        let host = FakeHost()
-        self.host = host
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(stopPause: 0.2, prepare: { await host.prepare($0, glyphs: $1) }))
-        host.model = model
+    }
+
+    override func setUp() async throws {
+        try await super.setUp()
         for name in ["a", "b", "c", "d"] {
             let file = spots.appendingPathComponent("\(name).spot/\(name).sh")
             try "#!/bin/sh\n".writeScript(to: file)
@@ -29,39 +36,6 @@ final class SpotsModelDragTests: XCTestCase {
         try await model.reloadOnPanel()
         model.dragRest = .zero
         model.arrange()
-    }
-
-    override func tearDown() async throws {
-        model.quit()
-        SpotTokens.take(SpotTokens.layout.with(columns: SpotTokens.columns))
-        defaults.removePersistentDomain(forName: suite)
-        try? FileManager.default.removeItem(at: folder)
-    }
-
-    private var spots: URL {
-        folder.appendingPathComponent("spots", isDirectory: true)
-    }
-
-    private var core: URL {
-        folder.appendingPathComponent("core", isDirectory: true)
-    }
-
-    private var trash: URL {
-        folder.appendingPathComponent("trash", isDirectory: true)
-    }
-
-    private var files: AppPlaces {
-        let trash = trash
-        return AppPlaces(
-            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path, "OPENSPOT_CORE": core.path],
-            home: folder,
-            defaults: defaults,
-            trash: { url in
-                try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
-                try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(url.lastPathComponent))
-            },
-            defaultConfig: folder.appendingPathComponent("defaults.toml")
-        )
     }
 
     private var order: [String] {

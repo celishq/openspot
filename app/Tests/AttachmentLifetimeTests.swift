@@ -5,14 +5,8 @@ import XCTest
 final class AttachmentLifetimeTests: AttachmentCase {
     private let clock = FakeClock()
 
-    override func setUp() async throws {
-        try await super.setUp()
-        let files = model.files
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(clock: clock.value, stopPause: stopPause))
-        host.model = model
-        takeCalls()
-        host.frontApp = FrontApp(bundleID: "com.apple.Safari")
+    override var runClock: RunClock {
+        clock.value
     }
 
     private func sourceOnce(adds words: String) throws {

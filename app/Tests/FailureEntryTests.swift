@@ -5,13 +5,12 @@ import XCTest
 final class FailureEntryTests: PanelCase {
     private var clock = FakeClock()
 
+    override func runs(files: AppPlaces) -> SpotRuns {
+        SpotRuns(clock: clock.value, stopPause: stopPause, log: CallLog(folder: folder.appendingPathComponent("logs")), timeline: folder.appendingPathComponent("config/timeline", isDirectory: true))
+    }
+
     override func setUp() async throws {
         try await super.setUp()
-        let files = model.files
-        model.quit()
-        let runs = SpotRuns(clock: clock.value, stopPause: stopPause, log: CallLog(folder: folder.appendingPathComponent("logs")), timeline: folder.appendingPathComponent("config/timeline", isDirectory: true))
-        model = SpotsModel(host: host, files: files, runs: runs)
-        host.model = model
         takeCalls()
         try script("reader", toml: "title = 'Reader'\nuses = { timeline = '', spots = '' }", "printf 'item=r\\ntitle=R\\n'")
     }

@@ -3,11 +3,12 @@ import XCTest
 
 @MainActor
 class AttachmentCase: PanelCase {
-    var client: URL!
+    var client: URL {
+        folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
+    }
 
     override func setUp() async throws {
         try await super.setUp()
-        client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
         try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: client)
         takeCalls()

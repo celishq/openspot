@@ -6,6 +6,11 @@ final class AttachmentReadTests: AttachmentCase {
     private let tab = ActionKey(name: "tab")
     private let reads = FakeReads()
     private let add = "url=https://example.com/a title=A"
+    private var attachLimit: TimeInterval?
+
+    override func runs(files: AppPlaces) -> SpotRuns {
+        attachLimit.map { SpotRuns(attachLimit: $0, stopPause: stopPause) } ?? super.runs(files: files)
+    }
 
     private var shown: [String] {
         actions
@@ -16,17 +21,8 @@ final class AttachmentReadTests: AttachmentCase {
     }
 
     private func refuseSafari() throws {
-        let core = folder.appendingPathComponent("core", isDirectory: true)
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
-        let files = AppPlaces(
-            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path, "OPENSPOT_CORE": core.path],
-            home: folder,
-            defaults: defaults
-        )
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(stopPause: stopPause))
-        host.model = model
-        model.runs.api = CommandAPI(mac: Mac(reads: reads), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        takeCalls(mac: Mac(reads: reads))
         reads.set(front: "com.apple.Safari", access: ["com.apple.Safari": .denied])
         try taker(takes: "'url'")
         try pickSource(runs: "\(cli) browser tab com.apple.Safari || exit")
@@ -124,9 +120,8 @@ final class AttachmentReadTests: AttachmentCase {
     }
 
     func testAReadWithNoAnswerFailsAtTheLimitAndTheNextTabReadsAgain() async throws {
-        model.quit()
-        model = SpotsModel(host: host, files: model.files, runs: SpotRuns(attachLimit: 0.5, stopPause: stopPause))
-        host.model = model
+        attachLimit = 0.5
+        relaunch()
         takeCalls()
         try taker(takes: "'url'")
         try pickSource(waits: true, runs: "\(cli) attachment add \(add)")
