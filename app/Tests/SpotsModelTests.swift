@@ -2254,11 +2254,11 @@ final class SpotsModelTests: XCTestCase {
         try await showAnswers()
         try script("sum", toml: "title = 'Sum'\n[on]\nsearch = true", ":")
         try await model.reloadOnPanel()
-        let builds = model.runs.searchBuilds
+        let builds = model.runs.meter.searchBuilds
 
         model.search("2")
 
-        XCTAssertEqual(model.runs.searchBuilds, builds + 1)
+        XCTAssertEqual(model.runs.meter.searchBuilds, builds + 1)
     }
 
     func testASpotAnswersThePanelSearchFirstWhileItAnswersTheText() async throws {

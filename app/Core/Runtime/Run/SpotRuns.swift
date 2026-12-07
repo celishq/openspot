@@ -68,11 +68,11 @@ public final class SpotRuns {
     @ObservationIgnored var runWaits: [String: Int] = [:]
     @ObservationIgnored var wanted: Set<String> = []
     @ObservationIgnored private var lastSearch: SearchQuery?
-    @ObservationIgnored private(set) var searchBuilds = 0
+    @ObservationIgnored var meter = RunMeter()
 
     func search(of text: String) -> SearchQuery {
         if let lastSearch, lastSearch.text == text.trimmingCharacters(in: .whitespaces) { return lastSearch }
-        searchBuilds += 1
+        meter.searchBuilds += 1
         let search = SearchQuery(text: text)
         lastSearch = search
         return search
@@ -94,10 +94,6 @@ public final class SpotRuns {
     }
     @ObservationIgnored private let log: CallLog?
     @ObservationIgnored public var onCall: ((CallLog.Record) -> Void)?
-    @ObservationIgnored var frameWaits = 0
-    @ObservationIgnored var inlineSends = 0
-    @ObservationIgnored var frameWaitSends = 0
-    @ObservationIgnored var frameDeadline: DispatchTime?
     @ObservationIgnored var answerWaits: [(DispatchTime) -> Void]?
     @ObservationIgnored let environment: [String: String]
     @ObservationIgnored private(set) var settings: [String: [String: String]] = [:]
