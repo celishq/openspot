@@ -84,18 +84,6 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(config.browsers.last?.bundleID, "company.thebrowser.dia")
     }
 
-    func testABadKeyGivesNoKeyAndAFault() {
-        let config = Config(text: "panel-key = \"k\"\n")
-
-        XCTAssertNil(config.panelKey)
-        XCTAssertEqual(config.faults, ["config.toml: panel-key cannot use k. Hold cmd, ctrl or option with a letter, a digit, a sign, an arrow, space, return or tab."])
-    }
-
-    func testAKeyThatIsNotTextIsAFault() {
-        XCTAssertNil(Config(text: "panel-key = 1\n").panelKey)
-        XCTAssertEqual(Config(text: "panel-key = 1\n").faults.count, 1)
-    }
-
     func testAnUnknownKeyIsAFaultAndTheOthersStillLoad() {
         let config = Config(text: "look = \"dark\"\npanel-key = \"cmd+k\"\n")
 
@@ -113,18 +101,25 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(config.faults, ["config.toml: slow is not a setting."])
     }
 
+    func testAPanelKeyItCannotReadGivesNoKeyAndAFault() {
+        let cases: [(text: String, faults: [String])] = [
+            ("panel-key = \"k\"\n", ["config.toml: panel-key cannot use k. Hold cmd, ctrl or option with a letter, a digit, a sign, an arrow, space, return or tab."]),
+            ("panel-key\n", ["config.toml: line 1: expected a key and a value"])
+        ]
+
+        for config in cases {
+            XCTAssertNil(Config(text: config.text).panelKey, config.text)
+            XCTAssertEqual(Config(text: config.text).faults, config.faults, config.text)
+        }
+        XCTAssertNil(Config(text: "panel-key = 1\n").panelKey)
+        XCTAssertEqual(Config(text: "panel-key = 1\n").faults.count, 1)
+    }
+
     func testABadThemeOrRegistriesIsAFault() {
         XCTAssertEqual(Config(text: "theme = 1\nregistries = 2\n").faults, [
             "config.toml: theme is the name of a theme, such as \"Openspot\".",
             "config.toml: registries is a list of domains, such as [\"openspot.sh\"]."
         ])
-    }
-
-    func testAFileThatCannotBeReadGivesNoKeyAndItsLine() {
-        let config = Config(text: "panel-key\n")
-
-        XCTAssertNil(config.panelKey)
-        XCTAssertEqual(config.faults, ["config.toml: line 1: expected a key and a value"])
     }
 
     func testSettingAKeyChangesOnlyItsLine() throws {
@@ -168,6 +163,25 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(file.read().setting("note", of: "x"), value)
     }
 
+    func testATableItCannotReadSurvivesASave() throws {
+        let cases: [(text: String, faults: [String]?)] = [
+            ("[[keys]]\nspot = \"a\"\nkey = \"hyper+k\"\nwhen = \"held\"\n", nil),
+            ("[[themes]]\nname = \"dark\"\ntones = [\"a\", \"b\"]\n", ["config.toml: themes is not a setting."]),
+            ("[look]\nink = \"#FFFFFF\"\n", ["config.toml: look is not a setting."])
+        ]
+
+        for table in cases {
+            try write(table.text)
+
+            try file.pin("x", on: true)
+
+            let text = try String(contentsOf: file.url, encoding: .utf8)
+            XCTAssertTrue(text.contains(table.text), text)
+            XCTAssertEqual(file.read().arrangement.pinned, ["x"], table.text)
+            if let faults = table.faults { XCTAssertEqual(file.read().faults, faults, table.text) }
+        }
+    }
+
     func testOtherWritesKeepTheSettings() throws {
         try file.set(setting: "folder", of: "repos", to: "~/Code")
 
@@ -202,36 +216,6 @@ final class ConfigFileTests: XCTestCase {
 
         XCTAssertEqual(file.read().arrangement.pinned, ["a\"b\\c"])
         XCTAssertEqual(file.read().faults, [])
-    }
-
-    func testAKeyEntryThatCannotBeReadSurvivesASave() throws {
-        try write("[[keys]]\nspot = \"a\"\nkey = \"hyper+k\"\nwhen = \"held\"\n")
-
-        try file.pin("x", on: true)
-
-        let text = try String(contentsOf: file.url, encoding: .utf8)
-        XCTAssertTrue(text.contains("[[keys]]\nspot = \"a\"\nkey = \"hyper+k\"\nwhen = \"held\"\n"), text)
-        XCTAssertEqual(file.read().arrangement.pinned, ["x"])
-    }
-
-    func testATableWithAnUnknownNameSurvivesASave() throws {
-        try write("[[themes]]\nname = \"dark\"\ntones = [\"a\", \"b\"]\n")
-
-        try file.pin("x", on: true)
-
-        let text = try String(contentsOf: file.url, encoding: .utf8)
-        XCTAssertTrue(text.contains("[[themes]]\nname = \"dark\"\ntones = [\"a\", \"b\"]\n"), text)
-        XCTAssertEqual(file.read().faults, ["config.toml: themes is not a setting."])
-    }
-
-    func testASectionSurvivesASaveAndIsNotASetting() throws {
-        try write("[look]\nink = \"#FFFFFF\"\n")
-
-        try file.pin("x", on: true)
-
-        let text = try String(contentsOf: file.url, encoding: .utf8)
-        XCTAssertTrue(text.contains("[look]\nink = \"#FFFFFF\"\n"), text)
-        XCTAssertEqual(file.read().faults, ["config.toml: look is not a setting."])
     }
 
     func testAKeyWithAQuoteInItsSpotAndCommandSurvivesASave() throws {

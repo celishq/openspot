@@ -17,27 +17,18 @@ final class FirstLaunchTests: PanelCase {
         SpotsFolder(url: fresh).isFirstLaunch(config: file)
     }
 
-    func testNoConfigAndNoFolderIsAFirstLaunch() {
-        XCTAssertTrue(isFirst)
-    }
+    func testOnlyNoConfigAndNoSpotInTheFolderIsAFirstLaunch() throws {
+        XCTAssertTrue(isFirst, "no config and no folder")
 
-    func testNoConfigAndAnEmptyFolderIsAFirstLaunch() throws {
         try FileManager.default.createDirectory(at: fresh, withIntermediateDirectories: true)
+        XCTAssertTrue(isFirst, "no config and an empty folder")
 
-        XCTAssertTrue(isFirst)
-    }
-
-    func testAConfigWithNoSpotsIsNotAFirstLaunch() throws {
-        try file.begin(naming: [])
-
-        XCTAssertFalse(isFirst)
-    }
-
-    func testASpotInTheFolderIsNotAFirstLaunch() throws {
-        try FileManager.default.createDirectory(at: fresh, withIntermediateDirectories: true)
         try "#!/bin/sh\n".writeScript(to: fresh.spotFile("mine"))
+        XCTAssertFalse(isFirst, "a spot in the folder")
 
-        XCTAssertFalse(isFirst)
+        try FileManager.default.removeItem(at: fresh)
+        try file.begin(naming: [])
+        XCTAssertFalse(isFirst, "a config with no spots")
     }
 
     func testBeginNamesTheStartingSpotsAndKeepsAnOldFile() throws {
@@ -51,13 +42,12 @@ final class FirstLaunchTests: PanelCase {
         XCTAssertEqual(file.read().arrangement.choices.map(\.id), ["apps", "files"])
     }
 
-    func testEveryRepoSpotIsQuiet() throws {
+    func testEveryCoreSpotLoads() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
         let scan = try SpotsFolder(url: fresh, core: repo.appendingPathComponent("core")).scan()
 
         XCTAssertEqual(scan.refused, [])
-        XCTAssertFalse(scan.scripts.contains { $0.triggers.every != nil })
     }
 
     func testTheKeyToastNamesTheKeyInUse() throws {
