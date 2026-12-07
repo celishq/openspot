@@ -1,11 +1,14 @@
 # Draw your own view
 
-You'll build Cups this week: a bar for each day's cups of coffee, in your accent colour, with a cup that pulses.
-Classes can't draw bars like these, so a small SwiftUI file draws them.
+A view is a SwiftUI file that draws a block of its own kind.
 
-## Make the folder
+Use a view only for a look that [classes](../reference/classes.md) can't give, such as bars of your own. A view runs
+inside Openspot, so only Swift draws one, and a crash in it quits Openspot.
 
-`cups.spot/spot.toml`:
+## Draw a block in SwiftUI
+
+Cups this week draws a bar for each day's cups of coffee, in your accent colour, with a cup that pulses. Name the file
+in `views` of `spot.toml`:
 
 ```toml
 main = "cups.sh"
@@ -14,7 +17,8 @@ icon = "chart.bar"
 views = ["week.swift"]
 ```
 
-`cups.spot/cups.sh`:
+The file's name becomes a new kind of block, so `week.swift` gives `week=`. Your script prints that block like any
+other, with `parent` and `class`:
 
 ```sh
 #!/bin/sh
@@ -25,7 +29,7 @@ case "$1" in
 esac
 ```
 
-`cups.spot/week.swift`:
+`week.swift` holds one `struct SpotView` with `let spot: SpotInput`, and no code at the top level:
 
 ```swift
 import SwiftUI
@@ -51,23 +55,12 @@ struct SpotView: View {
 
 ![Cups this week: three bars of 3, 1 and 2 cups in the accent colour, and a cup at the end](../images/cups-week.png)
 
-Open the spot, and three bars and a pulsing cup show.
+`spot.all("value")` gives each `value=` line of `week=chart`, so three bars show. The view fills the room its classes
+give it. A view's name has no dot, so a kind that Openspot adds later, such as `chart.line`, never takes it.
 
-## How it works
+## Read the block and the theme
 
-`views` names the file, and its name becomes a new kind of block: `week.swift` gives `week=`. The view takes `parent`
-and `class` like any block, and fills the room its classes give it. A view's name has no dot, so a kind that Openspot
-adds later, such as `chart.line`, never takes it.
-
-The file holds one `struct SpotView` with `let spot: SpotInput`, and no code at the top level. `spot` reads the view's
-block and the theme. For example, `spot.all("value")` gives each `value=` line of `week=chart`.
-
-Openspot builds the file with Apple's Command Line Tools the first time the view shows, and again when it changes. If a
-view fails to build, it draws its block's title and detail, and its fault goes to `openspot check` and your spot's log.
-
-A view runs inside Openspot, so only Swift draws one, and a crash in it quits Openspot.
-
-## What `spot` holds
+`spot` holds the view's block, the theme and the state of its card:
 
 | Member                                                 | Is                                                                     |
 | ------------------------------------------------------ | ---------------------------------------------------------------------- |
@@ -88,11 +81,23 @@ A view runs inside Openspot, so only Swift draws one, and a crash in it quits Op
 | `spot.columnGap`, `spot.rowGap`, `spot.columns`        | The gaps between cards, and how many columns a window holds.           |
 | `SpotMetric(spot, value:, detail:, mark:, onSolid:)`   | A big number with its detail and an SF Symbol, laid out for the card's size. |
 
-On a card, a view only draws. In a sheet, it takes clicks and keys. A view that asks people for an action's outputs,
-such as a picker, ends that call with `spot.send`. The action's next run answers
-[`out=`](../reference/protocol.md#the-answer).
+To have your editor check each member, run `openspot types cups`. It writes `Openspot.swift` beside the views.
 
-## Next
+## Take a click in a sheet
 
-- [Lay out a sheet](../show/a-layout.md)
-- [Classes](../reference/classes.md)
+On a card, a view only draws. In a sheet, it takes clicks and keys. To run an action from a click, call `spot.send`
+with a value, and declare the action of the block's id in `[actions]`.
+
+A view that asks people for an action's outputs, such as a picker, ends that call with `spot.send`. The action's next
+run answers [`out=`](../reference/protocol.md#the-answer).
+
+## Fix a view that fails to build
+
+Openspot builds the file with Apple's Command Line Tools the first time the view shows, and again when it changes. When
+a view fails to build, its block shows its title and detail instead. The fault goes to `openspot check` and your
+spot's log.
+
+## See also
+
+- [Lay out a sheet](../show/a-layout.md) places a view among other blocks.
+- [Classes](../reference/classes.md) lists the looks that need no view.
