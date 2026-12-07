@@ -165,7 +165,7 @@ final class SandboxTests: SpotRunsCase {
 
     private func call(_ arguments: [String], from spot: Spot, in api: CommandAPI) async throws -> CommandAnswer {
         let request = CommandRequest(arguments: arguments, folder: folder.path, caller: runs.callers.issue(for: spot))
-        return await try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request, input: { "" }))()
+        return try await XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request, input: { "" }))()
     }
 
     func testASpotCannotChooseTheFoldersItWritesTo() async throws {

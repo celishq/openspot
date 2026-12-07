@@ -50,6 +50,7 @@ struct SpotSegments<Value: Hashable>: NSViewRepresentable {
         Pick(segments: self)
     }
 
+    @MainActor
     final class Pick: NSObject {
         var segments: SpotSegments
 

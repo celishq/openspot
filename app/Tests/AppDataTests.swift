@@ -89,7 +89,7 @@ final class AppDataTests: XCTestCase {
         ]
         let keychain = try temporaryFolder()
         let account = AccountStore(file: keychain.appendingPathComponent("account"))
-        try account.keyMadeOnce()
+        _ = try account.keyMadeOnce()
         let secrets = SecretStore(file: keychain.appendingPathComponent("secrets.json"))
         try secrets.keep("a-long-secret", key: "token", of: "notes")
         defaults.set(["a"], forKey: "recent.notes")

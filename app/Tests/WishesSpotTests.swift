@@ -77,6 +77,7 @@ final class WishesSpotTests: XCTestCase {
         return context
     }
 
+    @discardableResult
     private func call(_ context: JSContext, _ handler: String, _ input: [String: String] = [:]) throws -> [TextBlock] {
         let json = try XCTUnwrap(String(data: JSONSerialization.data(withJSONObject: input), encoding: .utf8))
         context.evaluateScript("result = undefined; Promise.resolve(handlers['\(handler)'](\(json), env)).then((v) => { result = written(v) }, (e) => { result = 'error=' + e })")

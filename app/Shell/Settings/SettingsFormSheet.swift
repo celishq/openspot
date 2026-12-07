@@ -78,16 +78,16 @@ struct SettingsFormSheet: View {
                 }
             }
         case .choice:
-            Picker(field.label, selection: Binding(get: { value }, set: set)) {
+            Picker(field.label, selection: Binding(get: { value }, set: { set($0) })) {
                 ForEach(field.options, id: \.id) { Text($0.title).tag($0.id) }
             }
         case .switch:
             Toggle(field.label, isOn: Binding(get: { value == "true" }, set: { set($0 ? "true" : "false") }))
         case .secret:
-            SecureField(field.label, text: Binding(get: { value }, set: set))
+            SecureField(field.label, text: Binding(get: { value }, set: { set($0) }))
                 .textFieldStyle(.roundedBorder)
         case .text, .multiline, .slider:
-            TextField(field.label, text: Binding(get: { value }, set: set), prompt: field.placeholder.map { Text($0) }, axis: field.type == .multiline ? .vertical : .horizontal)
+            TextField(field.label, text: Binding(get: { value }, set: { set($0) }), prompt: field.placeholder.map { Text($0) }, axis: field.type == .multiline ? .vertical : .horizontal)
                 .textFieldStyle(.roundedBorder)
         }
     }
