@@ -1,7 +1,3 @@
-app/Tests/AgendaExampleTests.swift	Task.sleep
-app/Tests/BigPasteTests.swift	Task.sleep
-app/Tests/BigPasteTests.swift	Task.sleep
-app/Tests/BigPasteTests.swift	Task.sleep
 app/Tests/CapabilityTests.swift	Task.sleep
 app/Tests/CapabilityTests.swift	Task.sleep
 app/Tests/CapabilityTests.swift	Task.sleep
