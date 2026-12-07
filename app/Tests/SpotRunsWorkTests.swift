@@ -504,12 +504,15 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try await wait("the part") { sheet.panel != nil }
         let deaf = try XCTUnwrap(runs.byID["deaf"])
         deaf.pressCard()
+        let call = try XCTUnwrap(deaf.calls.first)
         let pid = try await pid("deaf-pid")
         let started = Date()
 
         runs.quit()
 
         XCTAssertLessThan(Date().timeIntervalSince(started), 3)
+        XCTAssertTrue(call.isStopped)
+        XCTAssertTrue(deaf.calls.isEmpty)
         try await wait("the stop") { self.exists("stopped") }
         try await wait("the end of the deaf script") { kill(pid, 0) != 0 }
     }
@@ -540,18 +543,6 @@ final class SpotRunsWorkTests: SpotRunsCase {
         runs.quit()
 
         XCTAssertNotEqual(kill(child, 0), 0)
-    }
-
-    func testQuittingMarksEachCallAsStopped() async throws {
-        try script(body: "sleep 30")
-        let sheet = try sheet()
-        sheet.pressCard()
-        let call = try XCTUnwrap(sheet.calls.first)
-
-        runs.quit()
-
-        XCTAssertTrue(call.isStopped)
-        XCTAssertTrue(sheet.calls.isEmpty)
     }
 
     func testAQuitStopsAToggleAndItGoesBack() async throws {

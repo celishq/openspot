@@ -12,15 +12,8 @@ app/Tests/ScriptProcessTests.swift	Date.timeIntervalSince
 app/Tests/ScriptProcessTests.swift	Date.timeIntervalSince
 app/Tests/SheetStreamTests.swift	Date.timeIntervalSince
 app/Tests/ShellHelperTests.swift	Date.timeIntervalSince
-app/Tests/SpotEventsTests.swift	Date.timeIntervalSince
 app/Tests/SpotRunStateTests.swift	Task.yield
 app/Tests/SpotRunStateTests.swift	Task.yield
-app/Tests/SpotRunsReadTests.swift	ContinuousClock.now
-app/Tests/SpotRunsReadTests.swift	ContinuousClock.now
-app/Tests/SpotRunsReadTests.swift	Task.yield
-app/Tests/SpotRunsStayTests.swift	ContinuousClock.now
-app/Tests/SpotRunsStayTests.swift	ContinuousClock.now
-app/Tests/SpotRunsStayTests.swift	Task.yield
 app/Tests/SpotRunsWorkTests.swift	Date.timeIntervalSince
 app/Tests/SpotRunsWorkTests.swift	Date.timeIntervalSince
 app/Tests/SpotsModelTests.swift	ContinuousClock.now

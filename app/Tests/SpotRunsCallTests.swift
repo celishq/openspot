@@ -411,49 +411,42 @@ final class SpotRunsCallTests: SpotRunsCase {
         XCTAssertEqual(sheet.panel?.parts[1].value, "true")
     }
 
-    func testASecondPressOfARunningPartStopsItAndChangesNothing() async throws {
-        try script(toml: "", """
-        case "$1" in
-          show) printf 'frame=\\nclass=gap-inner\\n\\nbutton=go\\ntitle=Go\\n' ;;
-          go) sleep 5; touch '\(path("went-on"))' ;;
-        esac
-        """)
-        let sheet = try sheet()
-        sheet.open {}
-        try await wait("the part") { sheet.panel != nil }
-        let part = try XCTUnwrap(sheet.panel?.parts.first)
+    func testASecondPressOfARunningPartOrActionStopsItAndChangesNothing() async throws {
+        let shows = [
+            "part": "frame=\\nclass=gap-inner\\n\\nbutton=go\\ntitle=Go\\n",
+            "action": "button=go\\ntitle=Go\\nscope=spot\\n\\ntext=a\\nvalue=A\\n"
+        ]
+        for (name, show) in shows {
+            try script(name, log: name, """
+            case "$1" in
+              show) printf '\(show)' ;;
+              go) sleep 5; touch '\(path("went-on-\(name)"))' ;;
+            esac
+            """)
+        }
+        let part = try sheet("part")
+        let action = try sheet("action")
+        let presses: [(name: String, run: SpotRun, shown: () -> Bool, press: () throws -> Void)] = [
+            ("part", part, { part.panel != nil }, { part.press(try XCTUnwrap(part.panel?.parts.first)) }),
+            ("action", action, { action.spot.frameActions.count == 1 }, { action.run(try XCTUnwrap(action.spot.frameActions.first), item: nil) })
+        ]
 
-        sheet.press(part)
-        try await wait("the call") { self.log() == ["show", "go"] }
-        time += 1
-        sheet.press(part)
-        XCTAssertTrue(sheet.calls.isEmpty)
+        for (name, run, shown, press) in presses {
+            run.open {}
+            try await wait("the \(name)") { shown() }
+            try press()
+            try await wait("the call of the \(name)") { self.log(name) == ["show", "go"] }
+            time += 1
+            try press()
+            XCTAssertTrue(run.calls.isEmpty, name)
+            run.close()
+        }
         try await allEnded()
 
-        XCTAssertFalse(exists("went-on"))
-        XCTAssertEqual(log(), ["show", "go"])
-    }
-
-    func testASecondPressOfARunningActionStopsIt() async throws {
-        try script(toml: "", """
-        case "$1" in
-          show) printf 'button=go\\ntitle=Go\\nscope=spot\\n\\ntext=a\\nvalue=A\\n' ;;
-          go) sleep 5; touch '\(path("went-on"))' ;;
-        esac
-        """)
-        let sheet = try sheet()
-        sheet.open {}
-        try await wait("the action") { sheet.spot.frameActions.count == 1 }
-        let action = try XCTUnwrap(sheet.spot.frameActions.first)
-
-        sheet.run(action, item: nil)
-        try await wait("the call") { self.log() == ["show", "go"] }
-        time += 1
-        sheet.run(action, item: nil)
-        try await allEnded()
-
-        XCTAssertFalse(exists("went-on"))
-        XCTAssertEqual(log(), ["show", "go"])
+        for name in shows.keys {
+            XCTAssertFalse(exists("went-on-\(name)"), name)
+            XCTAssertEqual(log(name), ["show", "go"], name)
+        }
     }
 
     func testAStoppedToggleGoesBack() async throws {
