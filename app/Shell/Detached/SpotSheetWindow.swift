@@ -155,9 +155,10 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
             window.toolbarStyle = .unified
             window.toolbar = NSToolbar()
         }
-        window.contentViewController = host
         window.setContentSize(size)
         if window.frame.origin == .zero { window.center() }
+        host.view.frame = window.contentRect(forFrameRect: window.frame)
+        window.contentViewController = host
         return window
     }
 }
