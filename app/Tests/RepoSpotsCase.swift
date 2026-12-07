@@ -264,10 +264,10 @@ class RepoSpotsCase: XCTestCase {
         }
         runs.panelOpened()
         run.open {}
-        for _ in 0..<6000 where run.panel == nil { try await Task.sleep(for: .milliseconds(10)) }
+        try await wait("the parts") { run.panel != nil }
         let first = options()
         FileManager.default.createFile(atPath: release.path, contents: Data())
-        for _ in 0..<6000 where options() < 2 { try await Task.sleep(for: .milliseconds(10)) }
+        try await wait("both languages") { options() >= 2 }
         return (first, options())
     }
 }

@@ -1,8 +1,9 @@
 import XCTest
 @testable import OpenspotCore
 
+@MainActor
 final class ScriptProcessTests: XCTestCase {
-    private static let stopPause: TimeInterval = 0.2
+    private nonisolated static let stopPause: TimeInterval = 0.2
 
     private var folder: URL!
 
@@ -130,16 +131,19 @@ final class ScriptProcessTests: XCTestCase {
     }
 
     func testAStopEndsTheStreamAtOnceWithNoError() async throws {
-        let spot = try writeSpot("slow.sh", "#!/bin/sh\nsleep 30\n")
-        let process = ScriptProcess(url: spot.url)
+        let spot = try writeSpot("deaf.sh", "#!/bin/sh\ntrap '' TERM\n\(writesPid("script"))\n\(String.longLoop)\n")
+        let clock = FakeClock()
+        let process = ScriptProcess(url: spot.url, stopPause: Self.stopPause, stopClock: clock.value)
         let frames = process.start()
-        let started = Date()
+        try await wait("the start of the script") { self.exists("script") && process.isRunning }
 
         process.stop()
         for try await _ in frames { XCTFail("no frame") }
 
-        XCTAssertLessThan(Date().timeIntervalSince(started), 1)
         XCTAssertTrue(process.isStopped)
+        XCTAssertTrue(process.isRunning)
+        clock.advance(by: Self.stopPause)
+        try await wait("the end of the script") { !process.isRunning }
     }
 
     func testAScriptThatCannotStartEndsItsFramesWithTheReason() async throws {
@@ -195,7 +199,7 @@ final class ScriptProcessTests: XCTestCase {
 
         process.stop()
         for try await _ in frames { XCTFail("no frame") }
-        try await Task.sleep(for: .seconds(Self.stopPause * 3))
+        try await wait("the end of the stopped process") { !process.isRunning && !process.needsFinish }
 
         if exists("script") {
             let script = try await pid("script")
@@ -229,15 +233,17 @@ final class ScriptProcessTests: XCTestCase {
 
     func testAScriptThatIgnoresTheTerminateSignalEndsAfterTwoSeconds() async throws {
         let spot = try writeSpot("deaf.sh", "#!/bin/sh\ntrap '' TERM\nprintf 'a=1\\n---\\n'\n\(String.longLoop)\n")
-        let process = ScriptProcess(url: spot.url)
+        let clock = FakeClock()
+        let process = ScriptProcess(url: spot.url, stopClock: clock.value)
         var frames = process.start().makeAsyncIterator()
         _ = try await frames.next()
 
-        let started = Date()
         process.stop()
-        try await wait("the end of the process") { !process.isRunning }
 
-        XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(started), 2)
+        XCTAssertTrue(process.isRunning)
+        XCTAssertTrue(clock.hasTimer(dueIn: 2))
+        clock.advance(by: 2)
+        try await wait("the end of the process") { !process.isRunning }
     }
 
     private func writesPid(_ name: String) -> String {
@@ -249,7 +255,7 @@ final class ScriptProcessTests: XCTestCase {
     }
 
     private func pid(_ name: String) async throws -> Int32 {
-        for _ in 0..<6000 where !exists(name) { try await Task.sleep(for: .milliseconds(10)) }
+        try await wait("the pid in \(name)") { self.exists(name) }
         return try XCTUnwrap(Int32(try String(contentsOfFile: path(name), encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
     }
 
@@ -272,32 +278,35 @@ final class ScriptProcessTests: XCTestCase {
 
     func testAScriptAndAChildThatIgnoreTheTerminateSignalAreGoneOnePauseAfterAStop() async throws {
         let spot = try writeSpot("deaf.sh", "#!/bin/sh\ntrap '' TERM\n\(writesPid("script"))\n\(deafChild())printf 'a=1\\n---\\n'\n\(String.longLoop)\n")
-        let process = ScriptProcess(url: spot.url, stopPause: Self.stopPause)
+        let clock = FakeClock()
+        let process = ScriptProcess(url: spot.url, stopPause: Self.stopPause, stopClock: clock.value)
         var frames = process.start().makeAsyncIterator()
         _ = try await frames.next()
         let script = try await pid("script")
         let child = try await pid("child")
-        let started = Date()
 
         process.stop()
-        try await wait("the end of the script and its child") { !self.runs(script) && !self.runs(child) }
 
-        XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(started), Self.stopPause)
+        XCTAssertTrue(runs(script) && runs(child))
+        XCTAssertTrue(clock.hasTimer(dueIn: Self.stopPause))
+        clock.advance(by: Self.stopPause)
+        try await wait("the end of the script and its child") { !self.runs(script) && !self.runs(child) }
     }
 
     func testAChildThatIgnoresTheTerminateSignalIsGoneAfterItsScriptEndedAtTheStop() async throws {
         let spot = try writeSpot("parent.sh", "#!/bin/sh\n\(deafChild())printf 'a=1\\n---\\n'\nsleep 30\n")
-        let process = ScriptProcess(url: spot.url, stopPause: Self.stopPause)
+        let clock = FakeClock()
+        let process = ScriptProcess(url: spot.url, stopPause: Self.stopPause, stopClock: clock.value)
         var frames = process.start().makeAsyncIterator()
         _ = try await frames.next()
         let child = try await pid("child")
-        let started = Date()
 
         process.stop()
-        try await wait("the end of the child") { !self.runs(child) }
+        try await wait("the end of the script") { !process.isRunning }
 
-        XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(started), Self.stopPause)
-        XCTAssertFalse(process.isRunning)
+        XCTAssertTrue(runs(child))
+        clock.advance(by: Self.stopPause)
+        try await wait("the end of the child") { !self.runs(child) }
     }
 
     func testTheLateKillOfAStoppedScriptIsCancelledWhenItsGroupIsReaped() async throws {
@@ -313,44 +322,56 @@ final class ScriptProcessTests: XCTestCase {
 
     func testAStopLeavesAChildAloneAfterItsCallEndedByItself() async throws {
         let spot = try writeSpot("away.sh", "#!/bin/sh\n\(deafChild())\n")
-        let process = ScriptProcess(url: spot.url, stopPause: Self.stopPause)
+        let clock = FakeClock()
+        let process = ScriptProcess(url: spot.url, stopPause: Self.stopPause, stopClock: clock.value)
         for try await _ in process.start() {}
         let child = try await pid("child")
         defer { kill(child, SIGKILL) }
 
         process.stop()
-        try await Task.sleep(for: .seconds(Self.stopPause + 0.2))
+        clock.advance(by: Self.stopPause)
 
+        XCTAssertFalse(process.needsFinish)
         XCTAssertTrue(runs(child))
     }
 
     func testAnEndClosesTheInputThenStopsThenKillsTheGroupOfAStayingScript() async throws {
         let spot = try writeSpot("stay.sh", "#!/bin/sh\ntrap '' TERM\n\(writesPid("script"))\n\(deafChild())printf 'a=1\\n---\\n'\n\(String.longLoop)\n")
-        let live = ScriptProcess(url: spot.url, mode: .stays, stopPause: Self.stopPause)
+        let clock = FakeClock()
+        let live = ScriptProcess(url: spot.url, mode: .stays, stopPause: Self.stopPause, stopClock: clock.value)
         var frames = live.start().makeAsyncIterator()
         _ = try await frames.next()
         let script = try await pid("script")
         let child = try await pid("child")
-        let started = Date()
 
         live.end()
-        try await wait("the end of the script and its child") { !self.runs(script) && !self.runs(child) }
+        XCTAssertFalse(live.isStopped)
+        clock.advance(by: Self.stopPause)
+        XCTAssertTrue(live.isStopped)
+        XCTAssertTrue(runs(script) && runs(child))
+        XCTAssertTrue(clock.hasTimer(dueIn: Self.stopPause))
+        clock.advance(by: Self.stopPause)
 
-        XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(started), Self.stopPause * 2)
+        try await wait("the end of the script and its child") { !self.runs(script) && !self.runs(child) }
     }
 
     func testAnEndReachesAChildAfterAStayingScriptEndedWithItsInput() async throws {
         let spot = try writeSpot("stay.sh", "#!/bin/sh\n\(deafChild())printf 'a=1\\n---\\n'\ncat >/dev/null\n")
-        let live = ScriptProcess(url: spot.url, mode: .stays, stopPause: Self.stopPause)
+        let clock = FakeClock()
+        let live = ScriptProcess(url: spot.url, mode: .stays, stopPause: Self.stopPause, stopClock: clock.value)
         var frames = live.start().makeAsyncIterator()
         _ = try await frames.next()
         let child = try await pid("child")
-        let started = Date()
 
         live.end()
-        try await wait("the end of the child") { !self.runs(child) }
+        try await wait("the end of the script with its input") { !live.isLive }
+        XCTAssertTrue(runs(child))
+        clock.advance(by: Self.stopPause)
+        XCTAssertTrue(runs(child))
+        XCTAssertTrue(clock.hasTimer(dueIn: Self.stopPause))
+        clock.advance(by: Self.stopPause)
 
-        XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(started), Self.stopPause * 2)
+        try await wait("the end of the child") { !self.runs(child) }
         XCTAssertFalse(live.isRunning)
     }
 

@@ -59,14 +59,13 @@ final class SheetStreamTests: XCTestCase {
 
     func testAFrameArrivesWhileTheScriptRuns() async throws {
         let url = try script("printf 'text=a\\n---\\n'\nsleep 30")
-        let started = Date()
+        let process = ScriptProcess(url: url, limit: 60)
 
-        for try await frame in ScriptProcess(url: url, limit: 60).start() {
+        for try await frame in process.start() {
             XCTAssertEqual(frame, "text=a\n")
+            XCTAssertTrue(process.isRunning)
             break
         }
-
-        XCTAssertLessThan(Date().timeIntervalSince(started), 5)
     }
 
     func testEndingTheStreamStopsTheScript() async throws {
