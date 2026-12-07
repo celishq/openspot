@@ -81,6 +81,7 @@ struct SpotCalls {
     func allow(_ word: String, for id: String) -> CommandAPI.Work {
         CommandAnswer.work { [places, app] in
             guard let use = try SpotUse.set([word], of: id).first else { return "" }
+            guard !places.spots.isCore(id: id) else { throw SpotError.failed(1, SpotsFolder.unallowable(id)) }
             let answer = try await places.lock.allow(use, for: id)
             await app?.spotsChanged()
             return answer

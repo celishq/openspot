@@ -158,7 +158,8 @@ extension SpotsModel {
         guard openSheetID == nil, target.item == nil else { return hides + (target.item.map { takes(of: $0, from: target.entry.spot.id) } ?? []) }
         let spot = target.entry.spot
         let opens: [CommandAction] = spot.keepsHistory ? [.open] : []
-        let history: [CommandAction] = sheets[Self.timelineSpot] != nil && spot.id != Self.timelineSpot ? [.history] : []
+        let bound = boundHistory(of: spot).flatMap { entry($0) }
+        let history: [CommandAction] = bound.map { [.history(titled: $0.spot.name)] } ?? (sheets[Self.timelineSpot] != nil && spot.id != Self.timelineSpot ? [.history] : [])
         let commands = spot.opensToKeys || spot.soleCommand != nil ? [] : spot.commands.map(CommandAction.command)
         return opens + history + commands + hides
     }

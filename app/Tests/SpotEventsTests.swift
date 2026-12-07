@@ -258,7 +258,7 @@ final class SpotEventsTests: SpotRunsCase {
         XCTAssertFalse(runs.watchesClipboard)
     }
 
-    func testWithThePanelClosedTheClipboardIsLookedAtAfterTwiceItsPause() async throws {
+    func testWithThePanelClosedTheClipboardIsLookedAtAfterHalfItsPause() async throws {
         menuBar.insert("script")
         try script(toml: "[on]\n\"openspot.clipboard.change\" = true", "\(TestSpot.frame)")
         _ = try scanned()
@@ -267,7 +267,7 @@ final class SpotEventsTests: SpotRunsCase {
         runs.listen(to: mac)
         try await wait("six looks") { self.mac.looks >= 6 }
 
-        XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(start), 0.2)
+        XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(start), 0.05)
     }
 
     func testOpeningThePanelLooksAtTheClipboardAtOnce() async throws {
@@ -284,7 +284,7 @@ final class SpotEventsTests: SpotRunsCase {
         try await wait("the clipboard read") { self.log("reasons").contains("openspot.clipboard.change none") }
     }
 
-    func testWithThePanelClosedAPersonIdleForHalfAMinuteHasTheClipboardLookedAtTenTimesLessOften() throws {
+    func testWithThePanelClosedAPersonIdleForHalfAMinuteHasTheClipboardLookedAtFortyTimesLessOften() throws {
         runs.listen(to: mac)
         let active = runs.clipboardWait
 
@@ -293,7 +293,7 @@ final class SpotEventsTests: SpotRunsCase {
         runs.panelOpened()
         let open = runs.clipboardWait
 
-        XCTAssertEqual(active, .milliseconds(40))
+        XCTAssertEqual(active, .milliseconds(10))
         XCTAssertEqual(idle, .milliseconds(400))
         XCTAssertEqual(open, .milliseconds(20))
     }

@@ -1,9 +1,22 @@
 # Find what you copied
 
-The Timeline lists what you copied and what your spots kept, newest first.
+Clipboard History lists only what you copied. The Timeline lists what you copied and what your spots kept.
 
-To open it, press `⇧⌘Y` in the panel, type `/timeline`, or search for Timeline and press Return. To see only your
-copies, open Clipboard History, which opens the Timeline with `spot:clipboard` typed.
+## Get back a copy
+
+To open Clipboard History, search for Clipboard History and press Return. To open it from any app, set its key in
+Settings › Clipboard History; it has none at first.
+
+- Your copies show newest first, under a heading for each day, with your pinned copies on top.
+- The copy before your last one is selected, so Return puts it back on the clipboard.
+- The peek of the selected copy opens beside the list. Press `⌘P` to close it.
+- The last item, Older in Timeline, opens your copies in the Timeline, grouped by day and week.
+- Its keys are those of the Timeline below.
+- Show in search, in its Settings, adds the three copies that best match your search to the panel's results.
+
+## Find anything in the Timeline
+
+To open the Timeline, press `⇧⌘Y` in the panel, type `/timeline`, or search for Timeline and press Return.
 
 - Entries from the last six hours show as one item each.
 - Older entries are grouped into an item for each part of today (Night, Morning, Afternoon and Evening), each day of this
@@ -20,7 +33,7 @@ copies, open Clipboard History, which opens the Timeline with `spot:clipboard` t
 | `⌘K` Pin   | Keeps the entry above the rest, under Pinned, as long as you like. Unpin lets Keep for take it again. |
 | `⌘1`–`⌘9`  | Copies the entry with that number. Hold `⌘` to see the numbers.       |
 
-Press Tab on an entry to hand it to a spot that takes it, such as Translate for text. Its `⌘K` menu lists the same spots
+Press Tab on an entry to hand it to a spot that takes it, such as Snippets for text. Its `⌘K` menu lists the same spots
 after Copy, Paste and Forget.
 
 ## Narrow the list
@@ -61,10 +74,11 @@ When a spot fails, the Timeline keeps its stdin, stdout, stderr and exit code.
 
 - The Clipboard spot keeps each copy, even while the panel is closed. It keeps nothing that a password manager copied.
 - It keeps its own copy of a picture, or a file up to 25 MB, so the entry still pastes after you delete the file.
+- The same text copied again, from any app, moves its entry to the top instead of adding another one.
 - Each copy shows the icon of the app you copied it from. A copied picture shows itself, and a copied colour, such as
   `#ff3b30`, shows a square of that colour.
 - macOS doesn't tell apps when the clipboard changes, so Openspot checks for new copies. It checks every half second
-  while the panel shows, every second while you use the Mac, and every 10 seconds after half a minute with no key press
+  while the panel shows, every quarter of a second while you use the Mac, and every 10 seconds after half a minute with no key press
   or click. It checks at once when another app comes to the front, and not at all while the screen sleeps or is locked.
 
 ## Change the Timeline

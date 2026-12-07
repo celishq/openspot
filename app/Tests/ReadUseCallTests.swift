@@ -362,4 +362,12 @@ final class ReadUseCallTests: XCTestCase {
         XCTAssertTrue(shown.errors.contains("cannot run in a show"), shown.errors)
         XCTAssertEqual(reads.scripts, [])
     }
+
+    func testReadingAnotherSpotsTimelineNeedsSpotsAsReadingItsSettingsDoes() {
+        let uses = [["timeline", "list"], ["timeline", "list", "--spot", "clipboard"], ["timeline", "list", "--all"], ["setting", "get", "--spot", "clipboard", "history"]].map { SpotUseCall(arguments: $0, of: "reader")?.use }
+
+        XCTAssertEqual(uses, [.timeline, .spots, .spots, .spots])
+        XCTAssertEqual(SpotUse.spots.needs, [])
+        XCTAssertEqual(SpotUse.spots.mayNeed, [])
+    }
 }

@@ -57,6 +57,9 @@ public struct FrameCheck: Equatable, Sendable {
         if let list = blocks.first(where: BlockKind.items.holds), let hotkeys = list.value(BlockKind.hotkeysKey), hotkeys != "true" {
             faults.append("the list has hotkeys=\(hotkeys), which takes only true")
         }
+        if let list = blocks.first(where: BlockKind.items.holds), let peek = list.value(BlockKind.opensPeekKey), peek != "true" {
+            faults.append("the list has peek=\(peek), which takes only true")
+        }
         self.output = output
         partFaults = faults
     }

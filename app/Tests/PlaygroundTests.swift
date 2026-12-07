@@ -86,7 +86,7 @@ final class PlaygroundTests: XCTestCase {
         let blocks = try playground(guide: try RepoDoc("docs/reference/blocks.md").text).blocks
 
         XCTAssertEqual(blocks.first { $0.title == "text" }?.keys, "value, color, selectable")
-        XCTAssertEqual(blocks.first { $0.title == "box" }?.keys, "role, recents, hotkeys, selectable")
+        XCTAssertEqual(blocks.first { $0.title == "box" }?.keys, "role, recents, hotkeys, peek, selectable")
 
         XCTAssertEqual(blocks.map(\.title), ["box", "item", "text", "number", "picture", "button", "field", "option"])
         for block in blocks {

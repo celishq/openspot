@@ -6,7 +6,8 @@
  * time. While the last word is a filter word being typed, Filters lists what it can become, and Return types one.
  * Sessions list only under `is:session`. Return copies an entry, or opens again a session that Openspot kept, ⌘Return pastes it into the front app, ⌘⌫ forgets it, with a toast that puts it back, and Tab hands it to a spot that takes it. A row
  * holds at most the start of a long text, so a copy pipes the whole value that `timeline get` prints into
- * `clipboard copy`. */
+ * `clipboard copy`. With Show in search on, the panel's search lists the first three rows that the sheet shows for the
+ * words. */
 
 const limit = 60
 const recent = "6h"
@@ -81,19 +82,6 @@ function dayTitle(day, now) {
   return `${weekdays[new Date(year, month - 1, date).getDay()]}, ${months[month - 1]} ${date}`
 }
 
-/** The words of what an entry holds, such as `github.com`, `3 lines` or `Image`. */
-function what(entry) {
-  const value = entry[entry.kind] || ""
-  if (entry.kind === "url") return value.replace(/^[a-zA-Z]+:\/\//, "").replace(/[/?#].*/, "")
-  if (entry.kind === "file") {
-    if (entry.files.length > 1) return `${entry.files.length} files`
-    return { image: "Image", video: "Video" }[entry.type] || "File"
-  }
-  if (entry["text.file"]) return "Long text"
-  const lines = (value.match(/\\n/g) || []).length + 1
-  return lines > 1 ? `${lines} lines` : `${value.length} characters`
-}
-
 /** The name of a spot, from its id, such as Notes from `notes` or `me/notes`. */
 function source(spot) {
   const name = spot.replace(/.*\//, "")
@@ -126,12 +114,9 @@ function shortDate(entry) {
 function row(entry, parent, when) {
   const kind = entry.kind
   const value = entry[kind] || ""
-  let detail = `${when(entry)} · ${entry.detail || what(entry)}`
+  let detail = `${when(entry)} · ${entry.detail || entry.what}`
   if (entry.spot !== "clipboard") detail += ` · ${source(entry.spot)}`
-  const color = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value) ? value.toLowerCase() : ""
-  const picture = (entry.type === "image" || entry.type === "video") && entry.files.length === 1 ? value : ""
-  const icon = color || picture || entry.icon || (kind === "url" ? "link" : kind === "file" ? "doc" : "textformat")
-  const lines = [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${detail}`, `icon=${icon}`]
+  const lines = [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${detail}`, `icon=${entry.look}`]
   if (kind === "url" || kind === "text") lines.push(`${kind}=${value}`)
   if (kind === "text" && entry["text.file"]) lines.push(`text.file=${entry["text.file"]}`, `file=${entry["text.file"]}`)
   if (entry.app) lines.push(`app=${entry.app}`)
@@ -290,6 +275,18 @@ function run(words) {
   return ran.stdout
 }
 
+/** The rows of the panel's search: the first three entries that the sheet lists for the words, each with its Copy. */
+function found(text, settings) {
+  const rows = list(text, 3, "", settings).split("\n\n").map((block) => keysOf(block))
+  const kept = new Set(rows.filter((row) => row.item && row.item !== "empty" && !row.item.startsWith("group-") && !row.item.startsWith("word-")).map((row) => row.item))
+  return rows.filter((row) => kept.has(row.item) || (row.button === "press" && kept.has(row.parent))).map(({ spot, icon, parent, ...row }) => {
+    const found = Object.fromEntries(Object.entries({ ...row, ...(icon.length ? { icon: icon[0] } : {}) }).map(([key, value]) => [key, value.replace(/\\(\\|n)/g, (_, c) => (c === "n" ? "\n" : "\\"))]))
+    if (row.item) found.detail = `Timeline · ${row.detail}`
+    else found.parent = parent
+    return found
+  })
+}
+
 /** Copies the entry of a row: its file as Finder does, or the whole text or link that `timeline get` prints. */
 function copy(input) {
   if (input["openspot.item.data.file"]) return run(["clipboard", "copy", input["openspot.item.data.file"]])
@@ -309,11 +306,11 @@ export default {
   "openspot.sheet.more"(input, env) {
     return list(input["openspot.value"] || "", limit, input["openspot.after"], env.settings)
   },
+  search({ "openspot.query": text }, env) {
+    return String(env.settings["in-search"]) === "true" ? found(text || "", env.settings) : []
+  },
   command() {
     run(["spot", "open", "openspot/timeline"])
-  },
-  copies() {
-    run(["spot", "open", "openspot/timeline", "--query", "spot:clipboard "])
   },
   sessions() {
     run(["spot", "open", "openspot/timeline", "--query", "is:session "])

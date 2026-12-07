@@ -100,8 +100,8 @@ It prints the last calls, each with its stdin, stdout, stderr and exit code. The
 openspot check spots --json ~/.config/openspot/spots
 ```
 
-It loads and runs each spot in the folder once, and prints a fault for each mistake, like an unknown key or a button
-whose action `[actions]` doesn't declare. Fix each one until it prints `[]`.
+It loads and runs each spot in the folder once, and prints a fault for each mistake, like an unknown key, a button
+whose action `[actions]` doesn't declare, or an `openspot` call whose use `uses` doesn't list. Fix each one until it prints `[]`.
 
 ## Hand it over
 

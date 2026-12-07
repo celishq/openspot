@@ -73,7 +73,7 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.spots.standing("cups")?.lock.own, [.screen])
         XCTAssertEqual(book.spots.standing("cups")?.uses.first { $0.id == .screen }?.needs, [.screen])
         XCTAssertEqual(book.spots.standing("cups")?.accesses, [.screen, .camera, .microphone, .input])
-        XCTAssertFalse(book.spots.all.contains { $0.id.hasPrefix("openspot/") })
+        XCTAssertFalse(book.spots.all.contains { $0.id.hasPrefix("openspot/") && $0.spot.settings.isEmpty })
         XCTAssertEqual(try row("openspot/panel-key").kind, .key)
         XCTAssertEqual(try row("openspot/panel-key").value, "ctrl+space")
         XCTAssertEqual(try row("cups/key.fill").title, "Fill")

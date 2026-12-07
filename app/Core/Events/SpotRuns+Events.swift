@@ -105,7 +105,7 @@ extension SpotRuns {
 
     var clipboardWait: Duration {
         guard !isPanelOpen else { return clipboardPause }
-        return (source?.idleSeconds ?? 0) < Self.clipboardActiveSpan ? clipboardPause * 2 : clipboardPause * 20
+        return (source?.idleSeconds ?? 0) < Self.clipboardActiveSpan ? clipboardPause / 2 : clipboardPause * 20
     }
 
     private func leave() {

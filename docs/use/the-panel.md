@@ -57,15 +57,15 @@ A spot's page in Settings can put the spot in the menu bar, in a window or in a 
 - A float shows the spot in a small window at the pointer. A shortcut or a shake opens it, and it stays while you work
   in other apps.
 - A window opens the sheet in a normal window that you can move, resize and close.
-- A spot that adds actions to the menu of a link, text or a file has a Context Menu switch on its page. For example, RSS
-  adds Add RSS feed. Turn the switch off, and those actions leave every such menu while the spot stays on.
+- A spot that adds actions to the menu of a link, text or a file has a Context Menu switch on its page. For example, Links
+  adds Add to Links. Turn the switch off, and those actions leave every such menu while the spot stays on.
 
 ## Order the search
 
 A match in an item's title shows above a match in its subtitle or keywords. Among matches of the same kind, items from a
 spot higher in the search order show first.
 
-Links, Snippets and Shortcuts start at the top, Spots among the rest, and Openspot's own Settings at the bottom. Spots
+Links and Snippets start at the top, Spots among the rest, and Openspot's own Settings at the bottom. Spots
 finds your spots by name. A spot that shows only in search, such as System Settings, shows its items but not itself.
 
 - `openspot search order <id>...` sets the order.

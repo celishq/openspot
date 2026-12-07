@@ -4,6 +4,7 @@ public protocol MacReads: Sendable {
     func front() async -> FrontApp?
     func name(of bundleID: String) -> String?
     func place(of bundleID: String) -> String?
+    func defaultBrowser() -> String?
     func access(to bundleID: String, asks: Bool) async -> AccessStatus
     func run(_ script: String) async -> [String]?
     func accessibility(asks: Bool) -> AccessStatus

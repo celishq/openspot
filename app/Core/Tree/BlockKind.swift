@@ -75,6 +75,8 @@ public struct BlockKind: Sendable, Equatable {
     static let roleKey = "role"
     static let recentsKey = "recents"
     static let hotkeysKey = "hotkeys"
+    static let opensPeekKey = "peek"
+    static let selectedKey = "selected"
     static let variantKey = "variant"
     static let typeKey = "type"
 

@@ -173,8 +173,8 @@ extension SpotsModel {
             } else {
                 sheets[target.entry.id]?.run(action, item: target.item)
             }
-        } else if action == .history {
-            showTimeline(about: target.entry.id)
+        } else if action.kind == .history {
+            showHistory(of: target.entry.spot)
         } else if action == .open {
             presentSheet(of: target.entry.id)
         } else if let typed = try? target.entry.spot.action(action.callName), typed.lacksInput {

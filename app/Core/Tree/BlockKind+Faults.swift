@@ -7,10 +7,10 @@ extension BlockKind {
     static let dataPrefix = "data."
     static let sharedKeys: Set<String> = [ViewNode.parentKey, ViewNode.classKey]
     private static let selectedKeys: Set<String> = [PeekAct.key, "wait", "close"]
-    static let boxKeys: Set<String> = [roleKey, recentsKey, hotkeysKey, selectableKey]
+    static let boxKeys: Set<String> = [roleKey, recentsKey, hotkeysKey, opensPeekKey, selectableKey]
     static let itemKeys: Set<String> = [
         "title", "detail", "icon", "color", "badge", "checked", "keywords", "pin", "hides", "file", "url", "text", "text.file", "app",
-        PeekAct.key, "wait", "close", selectableKey
+        PeekAct.key, "wait", "close", selectableKey, selectedKey
     ]
     static let numberKeys: Set<String> = ["title", "detail", "value", "max", "unit", "display", variantKey, TextBlock.addKey, "keep", "color", selectableKey]
     static let fieldKeys: Set<String> = ["title", "value", typeKey, variantKey, "min", "max", "placeholder", "required", "readonly", PeekAct.key, selectableKey]

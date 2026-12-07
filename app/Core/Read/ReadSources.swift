@@ -18,6 +18,16 @@ struct ReadSources: Sendable {
     let mac: any MacReads
     var copy: (@Sendable () async -> String?)?
 
+    func automated(browsers: [Browser]) -> [String] {
+        let browser = mac.defaultBrowser()
+        return browsers.map(\.bundleID).filter { $0 == browser } + [Self.finder.bundleID]
+    }
+
+    func counted(_ records: [TextBlock], browsers: [Browser]) -> [TextBlock] {
+        let apps = Set(automated(browsers: browsers))
+        return records.filter { $0.value("app").map(apps.contains) == true }
+    }
+
     func access(of app: String? = nil, browsers: [Browser], asks: Bool = false) async -> [TextBlock] {
         let apps = browsers.map(\.bundleID) + [Self.finder.bundleID]
         var records: [TextBlock] = []

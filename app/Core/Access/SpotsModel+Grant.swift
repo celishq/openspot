@@ -162,7 +162,7 @@ extension SpotsModel {
             if step == .automation, let reads = mac.reads {
                 let source = ReadSources(mac: reads)
                 var refused = false
-                for app in browsers.map(\.bundleID) + [ReadSources.finder.bundleID] {
+                for app in source.automated(browsers: browsers) {
                     let found = await source.access(of: app, browsers: browsers, asks: true)
                     refused = refused || found.contains { $0.value("access") == AccessStatus.denied.rawValue }
                 }

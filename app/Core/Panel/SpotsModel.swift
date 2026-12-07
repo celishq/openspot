@@ -85,6 +85,7 @@ public final class SpotsModel {
     public internal(set) var isPeekOpen = false
     @ObservationIgnored var isPeekGrowing = false
     var isPeeking = false
+    @ObservationIgnored var peekOpenedFor: String?
     public internal(set) var isPeekGrown = false
     public internal(set) var isPeekPaused = false
     @ObservationIgnored var peekRead: [Peek.Look] = []

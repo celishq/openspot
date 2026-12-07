@@ -40,6 +40,7 @@ struct TimelineEntry: Codable, Equatable, Sendable {
         if let app { fields.append(.init(key: "app", value: app)) }
         if let icon { fields.append(.init(key: "icon", value: icon)) }
         if let detail { fields.append(.init(key: "detail", value: detail)) }
+        fields += [.init(key: "what", value: what), .init(key: "look", value: look)]
         if let key { fields.append(.init(key: "key", value: key)) }
         fields += marks.map { .init(key: "tag", value: $0) }
         if let session {
@@ -50,6 +51,26 @@ struct TimelineEntry: Codable, Equatable, Sendable {
             if !session.query.isEmpty { fields.append(.init(key: "session.text", value: session.query)) }
         }
         return TextBlock(fields: fields).text
+    }
+
+    var what: String {
+        switch kind {
+        case .url:
+            return value.replacing(/^[a-zA-Z]+:\/\//, with: "").replacing(/[\/?#].*/, with: "")
+        case .file:
+            if files.count > 1 { return "\(files.count) files" }
+            return type == .image ? "Image" : type == .video ? "Video" : "File"
+        case .text:
+            if textFile != nil { return "Long text" }
+            let lines = value.split(separator: "\n", omittingEmptySubsequences: false).count
+            return lines > 1 ? "\(lines) lines" : "\(value.count) characters"
+        }
+    }
+
+    var look: String {
+        if kind == .text, value.wholeMatch(of: /#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})/) != nil { return value.lowercased() }
+        if kind == .file, files.count == 1, type == .image || type == .video { return files[0].path }
+        return icon ?? (kind == .url ? "link" : kind == .file ? "doc" : "textformat")
     }
 
     var type: Thing.ContentType {

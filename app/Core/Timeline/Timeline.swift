@@ -150,10 +150,15 @@ final class Timeline: Sendable {
             var id = Self.newID()
             while kept.entries.contains(where: { $0.id == id }) { id = Self.newID() }
             let at = draft.at ?? now
-            let entry = try make(draft, id: id, spot: spot, at: at)
-            if let key = draft.key, let old = kept.entries.first(where: { $0.spot == spot && $0.key == key && $0.forgotten == nil }) {
-                remove([old.id], from: &kept)
+            var draft = draft
+            let old = draft.key.flatMap { key in kept.entries.first { $0.spot == spot && $0.key == key && $0.forgotten == nil } }
+            if let old, draft.app == nil {
+                draft.app = old.app
+                draft.icon = draft.icon ?? old.icon
             }
+            if let old { draft.tags = Array(Set(draft.tags + (old.tags ?? []))).sorted() }
+            let entry = try make(draft, id: id, spot: spot, at: at)
+            if let old { remove([old.id], from: &kept) }
             kept.entries.append(entry)
             kept.search = nil
             append(entry)

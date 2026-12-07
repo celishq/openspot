@@ -5,6 +5,7 @@
 ```toml
 title = "Shot"
 icon = "camera.viewfinder"
+uses = { screen = "Takes the picture.", clipboard = "Copies it." }
 ```
 
 ```sh

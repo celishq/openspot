@@ -12,10 +12,12 @@ final class FakeReads: MacReads, @unchecked Sendable {
     private var selectedValue: String?
     private var scriptsValue: [String] = []
     private var asksValue: [String] = []
+    private var browserValue: String?
 
     func set(front: String? = nil, installed: Set<String> = [], access: [String: AccessStatus] = [:], grant: AccessStatus = .allowed, trust: AccessStatus = .allowed,
-             answers: [String: [String]] = [:], selected: String? = nil) {
+             answers: [String: [String]] = [:], selected: String? = nil, browser: String? = nil) {
         lock.withLock {
+            browserValue = browser
             frontValue = front.map { FrontApp(bundleID: $0, path: "/Applications/\($0.split(separator: ".").last ?? "").app") }
             installedValue = installed
             accessValue = access
@@ -33,6 +35,8 @@ final class FakeReads: MacReads, @unchecked Sendable {
     func name(of bundleID: String) -> String? {
         lock.withLock { installedValue.contains(bundleID) ? bundleID.split(separator: ".").last?.capitalized : nil }
     }
+
+    func defaultBrowser() -> String? { lock.withLock { browserValue } }
 
     func place(of bundleID: String) -> String? {
         lock.withLock { installedValue.contains(bundleID) || bundleID == "com.apple.finder" ? "/Applications/\(bundleID.split(separator: ".").last?.capitalized ?? bundleID).app" : nil }

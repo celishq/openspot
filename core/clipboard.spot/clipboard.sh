@@ -11,7 +11,7 @@ case "$1" in
     [ "$(sed -n 's/^setting.history=//p')" = false ] && exit 0
     copy=$(openspot clipboard read --blocks) || exit 1
     [ -n "$copy" ] || exit 0
-    key=$(printf '%s' "$copy" | /usr/bin/shasum | cut -c 1-16)
+    key=$(printf '%s' "$copy" | grep -E '^(text|url|file|text\.file)=' | /usr/bin/shasum | cut -c 1-16)
     printf '%s\n' "$copy" | awk -v key="$key" '!done && $0 == "" { print "key=" key; done = 1 } { print } END { if (!done) print "key=" key }' | openspot timeline add >/dev/null
     ;;
 esac

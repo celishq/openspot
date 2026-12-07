@@ -15,3 +15,6 @@ history = { type = "bool", title = "Keep history", default = true }
 [on]
 "openspot.panel.open" = true
 "openspot.clipboard.change" = true
+
+[bindings]
+history = { spot = "clipboard-history" }

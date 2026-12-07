@@ -59,20 +59,24 @@ final class KeptSystem: @unchecked Sendable {
     }
 
     func read(from mac: Mac, browsers: [Browser]) async -> (statuses: [MacAccess: AccessStatus], apps: [TextBlock]) {
-        var apps: [TextBlock] = []
-        if let reads = mac.reads { apps = await ReadSources(mac: reads).access(browsers: browsers) }
-        return (await read(MacAccess.allCases, from: mac, apps: apps), apps)
+        guard let reads = mac.reads else { return (await read(MacAccess.allCases, from: mac, apps: []), []) }
+        let source = ReadSources(mac: reads)
+        let apps = await source.access(browsers: browsers)
+        return (await read(MacAccess.allCases, from: mac, apps: source.counted(apps, browsers: browsers)), apps)
     }
 
     @discardableResult
     func read(_ accesses: [MacAccess], from mac: Mac, browsers: [Browser]) async -> [MacAccess: AccessStatus] {
         var apps: [TextBlock] = []
-        if accesses.contains(.automation), let reads = mac.reads { apps = await ReadSources(mac: reads).access(browsers: browsers) }
+        if accesses.contains(.automation), let reads = mac.reads {
+            let source = ReadSources(mac: reads)
+            apps = source.counted(await source.access(browsers: browsers), browsers: browsers)
+        }
         return await read(accesses, from: mac, apps: apps)
     }
 
     private func read(_ accesses: [MacAccess], from mac: Mac, apps: [TextBlock]) async -> [MacAccess: AccessStatus] {
-        let automation = apps.filter { $0.value("app") != ReadSources.accessibility }.compactMap { $0.value("access").flatMap(AccessStatus.init) }
+        let automation = apps.compactMap { $0.value("access").flatMap(AccessStatus.init) }
         var read: [MacAccess: AccessStatus] = [:]
         for access in accesses {
             read[access] = switch access {

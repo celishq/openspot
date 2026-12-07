@@ -11,7 +11,7 @@ public struct AccessGrant: Equatable, Sendable {
 
     public init(spot: String?, steps: [MacAccess], opens: String? = nil) {
         self.spot = spot
-        self.steps = steps.filter { !$0.needsRestart } + steps.filter(\.needsRestart)
+        self.steps = steps.filter { !$0.opensSettings } + steps.filter { $0.opensSettings && !$0.needsRestart } + steps.filter(\.needsRestart)
         self.opens = opens
     }
 

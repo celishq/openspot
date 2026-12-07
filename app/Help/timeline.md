@@ -12,7 +12,7 @@ openspot timeline list --fold 6h
 | ----------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `openspot timeline add [<key>=<value>...]`            | Adds an entry and prints its id. It needs `timeline` in `[uses]`, and works in a show. |
 | `openspot timeline get <id>`                          | Prints the whole value of an entry: its text, its link, or the path of each file on a line. |
-| `openspot timeline list [flags]`                      | Prints an item for each entry of your spot's timeline, newest first. Each item holds the entry's `kind`. |
+| `openspot timeline list [flags]`                      | Prints an item for each entry of your spot's timeline, newest first. Each item holds the entry's `kind`, `what` it holds, such as `3 lines`, and `look`, the icon to show. |
 | `openspot timeline forget <id>`                       | Takes an entry out of the timeline.                                           |
 | `openspot timeline restore <id>`                      | Brings back an entry forgotten in the last 10 minutes.                        |
 | `openspot timeline tag <id> <tag>`, `untag <id> <tag>` | Adds a tag to an entry, or takes it away.                                    |
@@ -28,7 +28,7 @@ openspot timeline list --fold 6h
 - `--order oldest` lists them by time, oldest first, also with a search. `--order newest` is the default.
 - `--after <id>` lists the ones after that entry, for a next page, and `--limit 5` the first five.
 - `--about <id>` stands for the word `spot:<id>`.
-- `--spot <id>` reads the timeline of another spot, and `--all` every timeline. Both need `context` in `[uses]`.
+- `--spot <id>` reads the timeline of another spot, and `--all` every timeline. Both need `spots` in `[uses]`.
 - A text of more than 16 KB, by default, prints its first 16 KB in `text=`. `timeline get` prints the whole text.
 
 The words of `--search` take the place of flags:

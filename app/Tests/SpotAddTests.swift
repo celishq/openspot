@@ -72,6 +72,18 @@ final class SpotAddTests: XCTestCase {
         XCTAssertEqual(answer.errors, "`openspot spot add` did not add mint, so spots.lock holds no record of it. Add `clipboard` to `uses` in its spot.toml.\n")
     }
 
+    func testAllowOfASpotThatComesWithOpenspotSaysAnUpdateFixesIt() async throws {
+        let core = root.appendingPathComponent("core/mint.spot")
+        try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
+        try "main = 'mint.sh'\n".write(to: core.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
+        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("mint.sh"))
+
+        let answer = try await answer(["spot", "allow", "mint", "clipboard"])
+
+        XCTAssertEqual(answer.code, 1)
+        XCTAssertEqual(answer.errors, "mint comes with Openspot, so its uses change only with an update of Openspot.\n")
+    }
+
     func testAllowNamesAnUnknownUseAndAGrantNeedsTheApp() async throws {
         let unknown = try await answer(["spot", "allow", "tea", "camera"])
         let none = try await answer(["access", "grant", "tea"])

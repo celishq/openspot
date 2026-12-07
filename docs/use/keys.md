@@ -10,7 +10,7 @@ path or a link. No spot uses these keys for anything else.
 | ---------- | ----------------------------------------------------------------------------- |
 | Return     | Runs the spot's one titled action and closes the panel, or opens its sheet.  |
 | `⌘,`       | Opens Settings at the spot: its uses, its keys, each setting and its places. |
-| `⌘Y`       | Opens the Timeline with `spot:<id>` typed, to show what the spot kept. Delete it to see every spot. |
+| `⌘Y`       | Opens the Timeline with `spot:<id>` typed, to show what the spot kept. Delete it to see every spot. On the Clipboard card, it opens Clipboard History. |
 | `⇧⌘Y`      | Opens the Timeline, whatever card is selected. It's the Timeline's own shortcut, set in its Settings. |
 | `⌘P`       | Shows the whole text, picture, file or link of the selected item of a sheet. Page Up and Page Down (`fn` ↑ and `fn` ↓), or the trackpad, scroll long text. |
 | `⌘N`       | Makes a new entry, such as a link, in a spot that keeps them. It's also the first item of the sheet. |
@@ -21,7 +21,7 @@ path or a link. No spot uses these keys for anything else.
 - Pressing a card does the same as pressing Return. So do its shortcut, a click in the menu bar and its slash command.
 - A right click or a force click on a card, or on an item of a sheet, does the same as `⌘K`.
 - A card's ⌘K menu starts with the spot's own actions. Then come Settings, Edit and Change Icon, then Move to Trash.
-- When Return runs a spot's action, as in Dictate, Open in its ⌘K menu shows its sheet.
+- When Return runs a spot's action instead of opening its sheet, Open in its ⌘K menu shows the sheet.
 - A card with a lock can't run yet. Press it, and the panel asks you for what it needs. See
   [Let a spot use what it needs](change-settings.md#let-a-spot-use-what-it-needs).
 

@@ -13,7 +13,7 @@ final class FailureEntryTests: PanelCase {
         model = SpotsModel(host: host, files: files, runs: runs)
         host.model = model
         takeCalls()
-        try script("reader", toml: "title = 'Reader'\nuses = { timeline = '', context = '' }", "printf 'item=r\\ntitle=R\\n'")
+        try script("reader", toml: "title = 'Reader'\nuses = { timeline = '', spots = '' }", "printf 'item=r\\ntitle=R\\n'")
     }
 
     private func listed(_ words: [String]) async throws -> [TextBlock] {

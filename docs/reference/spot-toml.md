@@ -91,7 +91,7 @@ that lists one.
 | Use          | Lets your spot                                                                   |
 | ------------ | -------------------------------------------------------------------------------- |
 | `app`        | Quit or update Openspot, or change its theme, its keys or the menu bar.          |
-| `spots`      | Add, remove, change or run other spots, read their logs, and read or change their settings.        |
+| `spots`      | Add, remove, change or run other spots, read their logs and their timelines, and read or change their settings.        |
 | `screen`     | Take a screenshot or a recording.                                                |
 | `windows`    | Read and move the windows of other apps.                                         |
 | `color`      | Pick a colour on the screen.                                                     |
@@ -126,7 +126,7 @@ A program of the Mac, such as `open <url>`, needs no use. See [The commands of e
 | `calendar`  | each call of `calendar`                                                                                                                                         |
 | `reminders` | each call of `reminders`                                                                                                                                        |
 | `power`     | `power lid-closed`                                                                                                                                              |
-| `timeline`  | each call of `timeline` but `keep`, `pause` and `resume`, which only you can make; `timeline list` of another spot's timeline needs `context` instead. A spot with it runs on the events of its `[on]` also while the panel is closed. |
+| `timeline`  | each call of `timeline` but `keep`, `pause` and `resume`, which only you can make; `timeline list` of another spot's timeline, or of every timeline, needs `spots` instead. A spot with it runs on the events of its `[on]` also while the panel is closed. |
 | `timer`     | each call of `timer`                                                                                                                                            |
 | `attachment` | `attachment add`. A spot with it runs when the panel opens and puts a value in the panel's field. It stays off the panel unless it has a sheet.                                             |
 | `context`   | `front app`, `browser tab`, `browser tabs`, `selection read`, `access list` and `access ask`. A read from `show` never asks macOS for permission, and fails when Openspot doesn't have it yet.                                             |
@@ -258,7 +258,8 @@ An input, an output or a value of an event takes a type alone, such as `url = "u
 ## [bindings]
 
 `name = { spot = "<id>" }` names one spot that your spot calls or hears, such as `picker = { spot = "reminders" }`. Your
-spot runs `<binding>.<action>` and hears `<binding>.<event>` only of a spot it binds. A name holds no space and no dot,
+spot runs `<binding>.<action>` and hears `<binding>.<event>` only of a spot it binds. A spot bound as `history`
+opens on `⌘Y` in place of the Timeline, such as `history = { spot = "clipboard-history" }`. A name holds no space and no dot,
 and is no [reserved word](#reserved-words), or `openspot check spots` fails. See
 [Talk to other spots](../connect/other-spots.md).
 

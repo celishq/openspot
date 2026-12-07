@@ -82,6 +82,12 @@ final class AccessGrantTests: XCTestCase {
         clock.advance(by: 1)
     }
 
+    func testTheWalkAsksWhatMacOSAsksInPlaceThenWhatOpensSystemSettingsThenWhatNeedsARestart() {
+        let grant = AccessGrant(spot: nil, steps: [.screen, .accessibility, .automation, .calendars])
+
+        XCTAssertEqual(grant.steps, [.automation, .calendars, .accessibility, .screen])
+    }
+
     func testAGrantOfASpotOpensTheAskInThePanelAndAsksMacOSNothingYet() async throws {
         let answer = try await call(["access", "grant", "standup"])
 

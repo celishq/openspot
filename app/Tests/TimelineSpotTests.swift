@@ -86,6 +86,7 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(rows.map(\.title), ["fresh", week.title])
         XCTAssertEqual(rows.map(\.section), ["Today", "Earlier"])
         XCTAssertEqual(fold.subtitle, "5 copies")
+        XCTAssertEqual(fold.picture, .symbol("square.stack"))
         XCTAssertEqual(peek.first, "\(week.title) · 5 entries")
         XCTAssertEqual(peek.count, 6)
         XCTAssertEqual(fold.move, .push(spot: nil, route: "span", title: week.title, replace: false, query: "on:\(week.word) "))
@@ -434,12 +435,12 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(effects, ["spot open openspot/timeline"])
     }
 
-    func testTheSheetOpensWithAnEmptyFieldAndItsShortcutsOpenTheCopiesOrTheSessions() async throws {
-        try await timeline.perform("copies", input: "input.name=copies\n", timeout: 60)
+    func testRecentSessionsOpensTheSessionsAndClipboardHistoryIsASpotOfItsOwn() async throws {
         try await timeline.perform("sessions", input: "input.name=sessions\n", timeout: 60)
 
-        XCTAssertEqual(try timeline.actions.filter { $0.id == "copies" || $0.id == "sessions" }.map(\.title), ["Clipboard History", "Recent Sessions"])
-        XCTAssertEqual(effects, ["spot open openspot/timeline --query spot:clipboard ", "spot open openspot/timeline --query is:session "])
+        XCTAssertEqual(try timeline.actions.filter { $0.id == "copies" || $0.id == "sessions" }.map(\.title), ["Recent Sessions"])
+        XCTAssertFalse(try timeline.keywords.contains("clipboard history"))
+        XCTAssertEqual(effects, ["spot open openspot/timeline --query is:session "])
     }
 
     func testNoCopyUnderTheWordOfTheCopiesSaysHowToFillIt() async throws {
@@ -448,9 +449,11 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(rows.map(\.title), ["Copy something, and it shows here."])
     }
 
+    private let shownInSearch = "setting.in-search=true\n"
+
     private var finder: Spot {
         get throws {
-            try spot("timeline-search")
+            try spot("timeline")
         }
     }
 
@@ -475,25 +478,20 @@ final class TimelineSpotTests: BuiltInCase {
     }
 
     func testTheSearchAsksTheTimelineForThreeEntriesWithThePartsOfTheDayOfItsSettings() async throws {
-        try file.change {
-            $0.set(setting: "in-search", of: "openspot/timeline", to: "true")
-            $0.set(setting: "morning", of: "openspot/timeline", to: "8:00")
-        }
         let programs = try countPrograms()
         try add(.text, "cafe latte")
 
-        _ = try await finder.items(query: "cafe", timeout: 60)
+        _ = try await finder.items(query: "cafe", input: "setting.in-search=true\nsetting.morning=8:00\n", timeout: 60)
 
         XCTAssertTrue(programs().contains("openspot timeline list --all --limit 3 --fold 6h --parts 8,12,17 --search cafe"), "\(programs())")
     }
 
     func testTheSearchShowsTheThreeNewestEntriesThatHoldTheWords() async throws {
-        try file.change { $0.set(setting: "in-search", of: "openspot/timeline", to: "true") }
         let now = Date()
         for index in 0..<4 { try add(.text, "cafe \(index)\nsecond line", at: now.addingTimeInterval(Double(index))) }
         try add(.url, "https://tea.com", at: now.addingTimeInterval(10))
 
-        let rows = try await finder.items(query: "cafe", timeout: 60).items
+        let rows = try await finder.items(query: "cafe", input: shownInSearch, timeout: 60).items
 
         XCTAssertEqual(rows.map(\.title), ["cafe 3", "cafe 2", "cafe 1"])
         XCTAssertEqual(rows.first?.subtitle?.hasPrefix("Timeline · "), true)
@@ -503,19 +501,17 @@ final class TimelineSpotTests: BuiltInCase {
     }
 
     func testTheSearchShowsAColourAsASquareOfItself() async throws {
-        try file.change { $0.set(setting: "in-search", of: "openspot/timeline", to: "true") }
         try add(.text, "#666")
 
-        let rows = try await finder.items(query: "#666", timeout: 60).items
+        let rows = try await finder.items(query: "#666", input: shownInSearch, timeout: 60).items
 
         XCTAssertEqual(rows.map(\.color), ["#666666"])
     }
 
     func testTheSearchShowsACopiedImageWithItselfAsItsIcon() async throws {
-        try file.change { $0.set(setting: "in-search", of: "openspot/timeline", to: "true") }
         try add(.file, "/tmp/cafe.png")
 
-        let rows = try await finder.items(query: "cafe", timeout: 60).items
+        let rows = try await finder.items(query: "cafe", input: shownInSearch, timeout: 60).items
 
         XCTAssertEqual(rows.map(\.picture), [.image("/tmp/cafe.png")])
         XCTAssertEqual(rows.first?.file, "/tmp/cafe.png")
