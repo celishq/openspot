@@ -36,7 +36,7 @@ extension SpotsModel {
         guard dragRest > .zero else { return land() }
         let delay = Delay()
         dragLanding = (cell, delay)
-        delay.after(dragRest) { [weak self] in
+        delay.after(dragRest, leeway: .zero) { [weak self] in
             self?.dragLanding = nil
             land()
         }
