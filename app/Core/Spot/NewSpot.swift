@@ -1,6 +1,6 @@
 import Foundation
 
-public enum SpotStarter: String, CaseIterable, Sendable {
+public enum NewSpot: String, CaseIterable, Sendable {
     case button
     case list
     case number

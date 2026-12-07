@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class SpotStarterTests: XCTestCase {
+final class NewSpotWriteTests: XCTestCase {
     private var folder: URL!
 
     override func setUp() async throws {
@@ -14,7 +14,7 @@ final class SpotStarterTests: XCTestCase {
     }
 
     func testEachStarterLoadsAndPassesTheCheck() async throws {
-        for starter in SpotStarter.allCases {
+        for starter in NewSpot.allCases {
             let place = folder.appendingPathComponent(starter.rawValue)
 
             let file = try starter.write(name: "Weather today", in: place)
@@ -29,7 +29,7 @@ final class SpotStarterTests: XCTestCase {
     }
 
     func testEachStarterDescribesItsSpotInSpotTomlAndItsScriptHoldsNoHeader() throws {
-        for starter in SpotStarter.allCases {
+        for starter in NewSpot.allCases {
             let place = folder.appendingPathComponent(starter.rawValue)
 
             let file = try starter.write(name: "Say \"hi\"", in: place)
@@ -45,7 +45,7 @@ final class SpotStarterTests: XCTestCase {
     }
 
     func testAPickOfTheListStarterReadsAKeyOfItsRow() async throws {
-        _ = try SpotStarter.list.write(name: "Weather", in: folder)
+        _ = try NewSpot.list.write(name: "Weather", in: folder)
         let tools = try temporaryFolder()
         let said = tools.appendingPathComponent("said")
         try "#!/bin/sh\nprintf '%s\\n' \"$*\" > '\(said.path)'\n".writeScript(to: tools.appendingPathComponent("openspot"))
@@ -63,7 +63,7 @@ final class SpotStarterTests: XCTestCase {
     }
 
     func testTheButtonStarterIsOneCommandThatReturnRuns() throws {
-        _ = try SpotStarter.button.write(name: "Weather today", in: folder)
+        _ = try NewSpot.button.write(name: "Weather today", in: folder)
 
         let spot = try XCTUnwrap(SpotsFolder(url: folder).scan().spots.first)
 
@@ -73,15 +73,15 @@ final class SpotStarterTests: XCTestCase {
     }
 
     func testANameThatAnotherSpotHasIsRefused() throws {
-        _ = try SpotStarter.button.write(name: "Weather", in: folder)
+        _ = try NewSpot.button.write(name: "Weather", in: folder)
 
-        XCTAssertThrowsError(try SpotStarter.list.write(name: "weather", in: folder)) { error in
+        XCTAssertThrowsError(try NewSpot.list.write(name: "weather", in: folder)) { error in
             XCTAssertEqual((error as? SpotError)?.reason, "A spot called weather already exists. Choose another name.")
         }
     }
 
     func testANameNeedsALetterOrADigit() {
-        XCTAssertThrowsError(try SpotStarter.button.write(name: "!!", in: folder)) { error in
+        XCTAssertThrowsError(try NewSpot.button.write(name: "!!", in: folder)) { error in
             XCTAssertEqual((error as? SpotError)?.reason, "Use letters or digits in the name.")
         }
     }
