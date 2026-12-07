@@ -99,7 +99,12 @@ enum PanelCall: NounCall {
 
     func work(in context: CallContext) -> CommandAPI.Work? {
         switch self {
-        case .edit: return SpotCalls(context).arrange()
+        case .edit:
+            guard let app = context.app else { return CommandAnswer.notRunning("panel edit") }
+            return CommandAnswer.work {
+                await app.arrange()
+                return ""
+            }
         case .list(let form): return Self.listed(form, in: context)
         case .top(let id, let selects): return Self.placed(id, selects: selects, in: context)
         default: break

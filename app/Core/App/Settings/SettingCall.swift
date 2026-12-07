@@ -147,39 +147,4 @@ public enum SettingCall: NounCall {
         default: rule
         }
     }
-
-    func work(in context: CallContext) -> CommandAPI.Work? {
-        let settings = SettingCalls(places: context.places, caller: context.spot, app: context.app, secrets: context.secrets, channel: context.channel?.id, mac: context.mac)
-        let keys = KeyCalls(places: context.places, app: context.app)
-        let apps = AppCalls(mac: context.mac, places: context.places, app: context.app)
-        return switch self {
-        case .get(let spot, let key): settings.get(key, of: spot)
-        case .set(let spot, let key, let value): settings.set(key, of: spot, to: value)
-        case .remove(let spot, let key): settings.remove(key, of: spot)
-        case .list(let spot, let form): settings.list(of: spot, form)
-        case .change(let spot, let key): settings.change(key, of: spot)
-        case .place(let spot, let place, let isOn): settings.place(place, of: spot, isOn)
-        case .key(let spot, let act, let key): keys.set(act, of: spot, to: key)
-        case .appKey(let name, let key): keys.set(app: name, to: key)
-        case .login(let isOn): apps.login(isOn)
-        case .link(let isOn): apps.link(isOn)
-        case .slow(let isOn): apps.slow(isOn)
-        case .theme(let name): ThemeCall.use(name).work(in: context)
-        case .registries(let domains): CommandAnswer.work { [places = context.places, app = context.app] in
-            let config = try places.config.change { $0.set(registries: domains) }
-            await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)
-            return ""
-        }
-        case .restore(let name): CommandAnswer.work { [places = context.places, app = context.app] in
-            let config = try places.config.change { $0.set(restoreWithin: name) }
-            await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)
-            return ""
-        }
-        case .undo(let name): CommandAnswer.work { [places = context.places, app = context.app] in
-            let config = try places.config.change { $0.set(undoWithin: name) }
-            await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)
-            return ""
-        }
-        }
-    }
 }

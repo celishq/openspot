@@ -1,11 +1,8 @@
 import Foundation
 
-struct BatchCalls {
-    let api: CommandAPI
-    let request: CommandRequest
-
-    func run(_ input: @escaping @Sendable () async -> String, output: CommandOutput) -> CommandAPI.Work {
-        { [api, request] in
+extension BatchCall {
+    func work(in context: CallContext) -> CommandAPI.Work? {
+        { [api = context.api, request = context.request, input = context.input, output = context.output] in
             for line in await input().split(separator: "\n") {
                 guard !Task.isCancelled else { return CommandAnswer(code: 130) }
                 let words = line.split { $0 == " " || $0 == "\t" }.map(String.init)

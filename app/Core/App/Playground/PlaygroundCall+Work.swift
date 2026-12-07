@@ -1,10 +1,9 @@
 import Foundation
 
-struct PlaygroundCalls {
-    let app: (any RunningApp)?
-
-    func open(_ words: String?) -> CommandAPI.Work {
-        guard let app else { return CommandAnswer.notRunning(["playground open", words].compactMap { $0 }.joined(separator: " ")) }
+extension PlaygroundCall {
+    func work(in context: CallContext) -> CommandAPI.Work? {
+        guard case .open(let words) = self else { return nil }
+        guard let app = context.app else { return CommandAnswer.notRunning(["playground open", words].compactMap { $0 }.joined(separator: " ")) }
         return CommandAnswer.work {
             let place = words.flatMap(PlaygroundPlace.init(place:))
             guard words == nil || place != nil, await app.playground(at: place) else {

@@ -40,17 +40,4 @@ public enum ClipboardCall: NounCall {
         rule.flags.insert(.readsInput)
         return rule
     }
-
-    func work(in context: CallContext) -> CommandAPI.Work? {
-        let calls = ClipboardCalls(mac: context.mac.clipboard, folder: context.folder)
-        return switch self {
-        case .copy(let given): calls.copy(given, input: context.input)
-        case .paste(nil): calls.paste()
-        case .paste(let given?): context.runs.map { calls.paste(given, runs: $0) } ?? CommandAnswer.notRunning("clipboard paste")
-        case .read(nil, false): calls.read()
-        case .read(let within?, false): context.runs.map { calls.read(within: within, runs: $0) } ?? CommandAnswer.notRunning("clipboard read --within")
-        case .read(nil, true): calls.blocks(images: context.places.clipboard, clock: context.runs?.clock ?? RunClock(), runs: context.runs)
-        case .read(let within?, true): context.runs.map { calls.blocks(images: context.places.clipboard, clock: $0.clock, within: within, runs: $0) } ?? CommandAnswer.notRunning("clipboard read --within")
-        }
-    }
 }
