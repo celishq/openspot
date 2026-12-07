@@ -11,8 +11,9 @@ These rules hold for the core spots in `core/`, the spots of the built-in store 
   what the person gets rather than how it works. A spot you act with starts with a verb, such as `Keep your Mac awake`,
   and a spot you watch names what it shows, such as `Your events and reminders`. Say "your" for what is the person's.
 - A spot may hold comments.
-- A spot asks another app to act only through an `openspot` command. macOS refuses each Apple event from the spot
-  sandbox, so `osascript` can only script locally there. `scripts/check-spots.sh` fails on a new one.
+- A spot asks another app to act through an `openspot` command, or names `full-access` in its uses. macOS refuses each
+  Apple event from the spot sandbox, so `osascript` can only script locally there. `scripts/check-spots.sh` fails on a
+  new one.
 - A spot keeps its state in `OPENSPOT_DATA`. A folder from `mktemp` that the spot removes is not state.
 - A core or store spot does no work all day: it reads on an event, never on a clock. An example may poll, and its readme
   says so.

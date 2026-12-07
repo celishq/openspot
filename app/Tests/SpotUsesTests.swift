@@ -147,6 +147,15 @@ final class SpotUsesTests: SpotRunsCase {
         XCTAssertEqual(toasts, [])
     }
 
+    func testOnlyASpotThatDeclaresFullAccessRunsOutsideTheSandbox() throws {
+        let free = try SpotUse.set(["full-access"], of: "Apps")
+        let spot = Spot(id: "apps", name: "Apps", url: folder.appendingPathComponent("apps.sh"), dataName: "apps", uses: free)
+        let fenced = Spot(id: "music", name: "Music", url: folder.appendingPathComponent("music.sh"), dataName: "music", uses: [.network])
+
+        XCTAssertNil(spot.fence(in: [:]))
+        XCTAssertNotNil(fenced.fence(in: [:]))
+    }
+
     func testADeclaredUseRuns() async throws {
         try caller(toml: "uses = { spots = '' }", "setting list")
         _ = try scanned()
@@ -194,7 +203,7 @@ final class SpotUsesTests: SpotRunsCase {
         try script(toml: "uses = { camera = '' }")
 
         XCTAssertEqual(try SpotsFolder(url: folder).scan().refused.map(\.reason), [
-            "Script has an unknown use in its uses: camera. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser or timeline"
+            "Script has an unknown use in its uses: camera. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline or full-access"
         ])
     }
 

@@ -56,24 +56,6 @@ struct AppCalls {
         }
     }
 
-    func quit(_ other: String) -> CommandAPI.Work {
-        CommandAnswer.work { [mac] in
-            try await Mac.part(mac.quitApp, "apps")(URL(fileURLWithPath: other))
-            return ""
-        }
-    }
-
-    func trash(_ paths: [String]) -> CommandAPI.Work {
-        CommandAnswer.work { [mac] in
-            let files = paths.map { URL(fileURLWithPath: $0) }
-            if let missing = files.first(where: { !FileManager.default.fileExists(atPath: $0.path) }) {
-                throw SpotError.failed(1, "Openspot cannot find \(missing.path), so it moved nothing to the Trash.")
-            }
-            try await Mac.part(mac.trashFiles, "Trash")(files)
-            return ""
-        }
-    }
-
     func forget(account: Account?, caller: Spot?) -> CommandAPI.Work {
         guard let app, let account else { return CommandAnswer.notRunning("app forget") }
         return CommandAnswer.work {

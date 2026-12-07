@@ -125,7 +125,6 @@ class RepoSpotsCase: XCTestCase {
           'notify '*) shift; printf '%s\\n' "$*" >> '\(folder.path)/toasts' ;;
           'select '*) printf '%s\\n' "$2" >> '\(folder.path)/selected' ;;
           'route '*) printf '%s\\n' "$*" >> '\(folder.path)/routes' ;;
-          'app quit'|'app trash') [ -f '\(folder.path)/app-refusal' ] && { cat '\(folder.path)/app-refusal' >&2; exit 1; }; printf '%s\\n' "$*" >> '\(folder.path)/app-calls' ;;
           'spot open') printf '%s\\n' "$3" >> '\(folder.path)/opened-spots' ;;
           'timeline list') cat '\(folder.path)/timeline' 2>/dev/null ;;
           'timeline add') printf '%s\\n' "$3" >> '\(folder.path)/timeline-added'; echo added ;;

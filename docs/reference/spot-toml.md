@@ -106,6 +106,7 @@ that lists one.
 | `context`    | Read the front tab, the files selected in Finder and the selected text.          |
 | `browser`    | Open a page, and close a browser's front tab.                                    |
 | `network`    | Reach the network, such as with `env.fetch`, which reads 32 MB at most by default. |
+| `full-access` | Run outside the sandbox: read and change your files, reach the network and control your other apps, such as with `osascript`. |
 
 A program of the Mac, such as `open <url>`, needs no use. See [The commands of each use](#the-commands-of-each-use),
 [What macOS gives Openspot](../../TRUST.md#what-macos-gives-openspot) for the permission each use needs, and
@@ -115,7 +116,7 @@ A program of the Mac, such as `open <url>`, needs no use. See [The commands of e
 
 | Use         | The calls that need it |
 | ----------- | ---------------------- |
-| `app`       | `app quit`, `app trash`, `app restart`, each call of `theme` but `theme list`, `update check`, `update install`, `setting set` of `menubar`, `window`, `open`, `float`, `key.<action>` or of the spot `openspot`, and each call of `panel` but `panel state` and `panel wait` |
+| `app`       | `app quit`, `app restart`, each call of `theme` but `theme list`, `update check`, `update install`, `setting set` of `menubar`, `window`, `open`, `float`, `key.<action>` or of the spot `openspot`, and each call of `panel` but `panel state` and `panel wait` |
 | `spots`     | `spot add`, `spot remove`, `spot allow`, `spot edit`, `spot prompt`, `spot share`, `spot delete`, `spot new`, `spot run`, `spot log`, `access grant`, `store list`, `store get`, `store update`, `store revert`, `store add`, `store remove`, `store folders`, `setting list`, and `setting get`, `set` or `change` of another spot |
 | `screen`    | `screen sources`, `screen shot` and `screen record`                                                                                                             |
 | `windows`   | `window frame` and `window move`                                                                                                                                |
@@ -131,6 +132,7 @@ A program of the Mac, such as `open <url>`, needs no use. See [The commands of e
 | `context`   | `front app`, `browser tab`, `browser tabs`, `selection read`, `access list` and `access ask`. A read from `show` never asks macOS for permission, and fails when Openspot doesn't have it yet.                                             |
 | `browser`   | `browser open` and `browser close`. Each asks macOS for the Automation permission for the browser, as a read of its tabs does.                                             |
 | `network`   | No call. The spot reaches the network. A fetch reads up to 32 MB.                                    |
+| `full-access` | No call. The spot runs outside the sandbox, with each permission you gave Openspot. The Store warns before you install it. |
 | `account`   | `account new`, `account sign-out`, `account sync` and `app forget`. Only a spot of `core/openspot.spot` can have it; see [The account](../../TRUST.md#the-account). |
 | `agent`     | No call. The spot and the agent it starts run outside the sandbox, so the agent reaches its own account, the network and your files, and can open a terminal. Only a spot of `core/openspot.spot` can have it, such as New spot. |
 

@@ -2,6 +2,7 @@ import Foundation
 
 public enum SpotUse: String, CaseIterable, Codable, Sendable {
     case app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline
+    case fullAccess = "full-access"
     case account, agent
 
     static let appOnly: Set<SpotUse> = [.account, .agent]
@@ -11,7 +12,7 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
     }
 
     static func runsOutsideTheSandbox(_ uses: Set<SpotUse>, isBuiltIn: Bool) -> Bool {
-        isBuiltIn && uses.contains(.agent)
+        uses.contains(.fullAccess) || isBuiltIn && uses.contains(.agent)
     }
 
     static func set(_ words: [String], of name: String) throws -> Set<SpotUse> {
@@ -44,6 +45,7 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         case .browser: "Browser"
         case .timeline: "Timeline"
         case .network: "Network"
+        case .fullAccess: "Full Access"
         case .account: "Account Key"
         case .agent: "Your Agent"
         }
@@ -67,6 +69,7 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         case .browser: "Open a page in a browser, and close the front tab of a browser."
         case .timeline: "Add to its own timeline and read it back, and run on its events also while the panel is closed. Only you can pause the timeline or change how long it keeps."
         case .network: "Reach the network, such as with env.fetch."
+        case .fullAccess: "Run outside the sandbox: read and change your files, reach the network and control your other apps, with each permission you gave Openspot."
         case .account: "Sign what you publish with the account key."
         case .agent: "Run the agent you pick outside the sandbox, with its own account, the network and your files, and open it in a terminal."
         }

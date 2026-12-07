@@ -357,6 +357,9 @@
         "context" : {
           "type" : "string"
         },
+        "full-access" : {
+          "type" : "string"
+        },
         "network" : {
           "type" : "string"
         },

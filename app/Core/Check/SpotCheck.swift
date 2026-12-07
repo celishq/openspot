@@ -142,6 +142,7 @@ public struct SpotCheck: Sendable {
     }
 
     private static func readAppleEventNote(of script: Spot) -> String? {
+        guard !script.uses.contains(.fullAccess) else { return nil }
         let folder = script.url.deletingLastPathComponent()
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         let sends = files.contains { file in
@@ -150,7 +151,7 @@ public struct SpotCheck: Sendable {
             return text.contains("osascript") && (text.contains("tell application") || text.contains("Application("))
         }
         guard sends else { return nil }
-        return "\(script.id): it tells another app to act with osascript, which macOS refuses from the spot sandbox. Use an openspot command, such as browser or clipboard paste."
+        return "\(script.id): it tells another app to act with osascript, which macOS refuses from the spot sandbox. Use an openspot command, such as browser or clipboard paste, or name full-access in its uses."
     }
 
     private static func wayNote(of script: Spot) -> String? {

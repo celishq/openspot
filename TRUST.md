@@ -136,7 +136,10 @@ Each process of a spot runs in a sandbox. The sandbox limits its network to its 
 - A spot writes only to its data folder, the temporary folders, and the folders of its `files`, which its Settings list.
   While that list holds a folder, the spot can also write to the Trash. `files = ["~"]` lets it write anywhere. With
   `screen`, it can also write to the Desktop, Movies and the screenshots folder.
-- The sandbox stops nothing else. A spot can still read your files, start programs and send Apple events.
+- macOS refuses each Apple event that a sandboxed spot sends, so it can't control another app with `osascript`.
+- The sandbox stops nothing else. A spot can still read your files and start programs.
+- A spot that names `full-access` in its `[uses]` runs outside the sandbox. Its page in the Store warns you before you
+  install it, and names who signed it.
 
 ## Signed releases
 

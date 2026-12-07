@@ -22,8 +22,6 @@ public struct Mac: Sendable {
     public var openText: (@MainActor @Sendable (URL) async -> Void)?
     public var openFiles: (@MainActor @Sendable ([URL]) async -> Void)?
     public var revealFiles: (@MainActor @Sendable ([URL]) async -> Void)?
-    public var quitApp: (@MainActor @Sendable (URL) async throws -> Void)?
-    public var trashFiles: (@MainActor @Sendable ([URL]) async throws -> Void)?
     public var locale: @Sendable () -> Locale
 
     public init(
@@ -48,8 +46,6 @@ public struct Mac: Sendable {
         openText: (@MainActor @Sendable (URL) async -> Void)? = nil,
         openFiles: (@MainActor @Sendable ([URL]) async -> Void)? = nil,
         revealFiles: (@MainActor @Sendable ([URL]) async -> Void)? = nil,
-        quitApp: (@MainActor @Sendable (URL) async throws -> Void)? = nil,
-        trashFiles: (@MainActor @Sendable ([URL]) async throws -> Void)? = nil,
         locale: @escaping @Sendable () -> Locale = { .autoupdatingCurrent }
     ) {
         self.locale = locale
@@ -74,8 +70,6 @@ public struct Mac: Sendable {
         self.openText = openText
         self.openFiles = openFiles
         self.revealFiles = revealFiles
-        self.quitApp = quitApp
-        self.trashFiles = trashFiles
     }
 
     static func part<Part>(_ part: Part?, _ name: String) throws -> Part {
