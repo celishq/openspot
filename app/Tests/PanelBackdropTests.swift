@@ -5,19 +5,16 @@ import XCTest
 final class PanelBackdropTests: PanelCase {
     private let edges = 2 * SpotTokens.halo + SpotTokens.hintBlock
 
-    func testTheBackdropOfAnEmptyPanelHoldsTheFieldAndTheHint() async throws {
+    func testTheBackdropOfThePanelHoldsTheFieldAndTheHintAndEndsUnderItsLastCard() async throws {
         await model.reload()
-
-        XCTAssertEqual(model.backdrop, CGRect(x: 0, y: 0, width: SpotTokens.windowWidth, height: edges + SpotTokens.cell))
-    }
-
-    func testTheBackdropOfThePanelEndsUnderItsLastCard() async throws {
+        let empty = model.backdrop
         try script("list", toml: "title = 'List'", "printf 'item=a\\ntitle=A\\n'")
         await model.reload()
 
         let cards = SpotPlacement.height(of: model.placements)
         XCTAssertGreaterThan(cards, 0)
-        XCTAssertEqual(model.backdrop, CGRect(x: 0, y: 0, width: SpotTokens.windowWidth, height: edges + SpotTokens.cell + SpotTokens.rowGap + cards))
+        XCTAssertEqual(empty, CGRect(x: 0, y: 0, width: SpotTokens.windowWidth, height: edges + SpotTokens.cell))
+        XCTAssertEqual(model.backdrop, CGRect(x: 0, y: 0, width: SpotTokens.windowWidth, height: empty.height + SpotTokens.rowGap + cards))
     }
 
     func testTheBackdropOfAnOpenSheetHasTheHeightOfTheSheetAndGoesBackToThePanelWhenItCloses() async throws {

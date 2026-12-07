@@ -56,12 +56,14 @@ final class PanelSearchTests: PanelCase {
         try await wait("the next want") { wants() == 2 }
     }
 
-    func testASpotPlacedOnlyInTheSearchIsNotFoundByItsNameButItsRowsAre() async throws {
+    func testASpotPlacedOnlyInTheSearchHasNoCardIsNotFoundByItsNameButItsRowsAre() async throws {
         try script("panes", toml: "title = 'System Settings'\nplaces = ['search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=sound\\ntitle=Sound Settings\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
 
+        XCTAssertEqual(model.entries.first { $0.id == "panes" }?.isOnPanel, false)
+        XCTAssertFalse(model.panelSpots().contains { $0.id == "panes" })
         model.query = "settings"
 
         try await wait("the row") { self.shown.contains("panes\nsound") }
@@ -173,9 +175,10 @@ final class PanelSearchTests: PanelCase {
         XCTAssertEqual(unknown.errors, "No spot `nope` joins the search. Run `openspot search list` to see each one.\n")
     }
 
-    func testASpotSwitchedOutOfTheSearchShowsNoRow() async throws {
+    func testASpotSwitchedOutOfTheSearchOrByItsSearchSettingShowsNoRow() async throws {
         try script("apps", toml: "title = 'Apps'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
         await model.reload()
+        takeCalls()
         model.isShown = true
         model.panelWillShow()
         model.query = "openspot"
@@ -185,6 +188,12 @@ final class PanelSearchTests: PanelCase {
 
         try await wait("no row") { !self.shown.contains { $0.hasPrefix("apps\n") } }
         XCTAssertEqual(model.searchSources.first { $0.id == "apps" }?.isOn, false)
+        model.changeSearch(.turn("apps", isOn: true))
+        try await wait("the row again") { self.shown.contains { $0.hasPrefix("apps\n") } }
+        let work = try XCTUnwrap(model.runs.api?.work(for: .test(["setting", "set", "--spot", "apps", "search", "false"]), input: { "" }))
+        let answer = await work()
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        try await wait("no row by the setting") { !self.shown.contains { $0.hasPrefix("apps\n") } }
     }
 
     func testASpotWithItsItemsOutOfTheSearchIsFoundByItsNameButShowsNoItem() async throws {
@@ -203,22 +212,6 @@ final class PanelSearchTests: PanelCase {
         try await wait("no item") { !self.shown.contains("apps\napp") }
         model.query = "apps"
         try await wait("the spot by its name") { self.shown.contains("apps") }
-    }
-
-    func testTheSearchRowOfASpotsSettingsTakesItsRowsOutOfAnOpenSearch() async throws {
-        try script("apps", toml: "title = 'Apps'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
-        await model.reload()
-        takeCalls()
-        model.isShown = true
-        model.panelWillShow()
-        model.query = "openspot"
-        try await wait("the row") { self.shown.contains { $0.hasPrefix("apps\n") } }
-
-        let work = try XCTUnwrap(model.runs.api?.work(for: .test(["setting", "set", "--spot", "apps", "search", "false"]), input: { "" }))
-        let answer = await work()
-
-        XCTAssertEqual(answer.code, 0, answer.errors)
-        try await wait("no row") { !self.shown.contains { $0.hasPrefix("apps\n") } }
     }
 
     func testASpotSwitchedOutOfTheSearchGivesNoAnswer() async throws {
@@ -321,18 +314,6 @@ final class PanelSearchTests: PanelCase {
         let menu = model.actionMenu(on: SpotsModel.Target(entry: entry, item: SpotItem(title: "Openspot", run: "app")))
 
         XCTAssertFalse(menu?.rows.contains { $0.title == CommandAction.hide.title } ?? false)
-    }
-
-    func testASpotPlacedOnlyInTheSearchHasNoCardAndItsRowsAreFound() async throws {
-        try script("panes", toml: "title = 'Panes'\nplaces = ['search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=wifi\\ntitle=Wi-Fi\\n'")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
-
-        XCTAssertEqual(model.entries.first { $0.id == "panes" }?.isOnPanel, false)
-        XCTAssertFalse(model.panelSpots().contains { $0.id == "panes" })
-        model.query = "wi-fi"
-        try await wait("the row") { self.shown.contains { $0.hasPrefix("panes\n") } }
     }
 
     func testASpotThatOnlyAnswersTheSearchHasNoCardAndStillAnswers() async throws {
