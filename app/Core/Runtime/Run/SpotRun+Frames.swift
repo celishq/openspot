@@ -13,14 +13,14 @@ extension SpotRun {
             while left > 0 {
                 try? await sleep(.seconds(left), .seconds(left / 10))
                 guard !Task.isCancelled, let self, actCalls.contains(where: { $0 === call }) else { return }
-                left = Self.actPause - runs.now().timeIntervalSince(call.started)
+                left = Self.actPause - runs.clock.now().timeIntervalSince(call.started)
             }
             self?.showActs()
         }
     }
 
     func showActs() {
-        let time = runs.now()
+        let time = runs.clock.now()
         let shown = actCalls.filter { time.timeIntervalSince($0.started) >= Self.actPause || says($0) }
         guard !shown.elementsEqual(acts, by: ===) else { return }
         acts = shown
@@ -112,7 +112,7 @@ extension SpotRun {
         spot = spot.taking(lines)
         switch ask {
         case .show(let generation, _, let query, _):
-            if answers { answered = runs.now() }
+            if answers { answered = runs.clock.now() }
             if let form = ItemForm(output: lines) { return onReport(.form(form)) }
             if spot.showsState { takeState(lines) } else { takeHeader(lines) }
             takeValue(lines)
@@ -163,7 +163,7 @@ extension SpotRun {
     private static let shownFrameLimit = 256 * 1024
 
     private func takeRepeat(_ lines: Frame, answers: Bool) {
-        if answers { answered = runs.now() }
+        if answers { answered = runs.clock.now() }
         takeValue(lines)
         let kept = selecting
         selecting = nil

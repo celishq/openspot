@@ -23,7 +23,7 @@ enum CacheCall: NounCall {
         guard let spot = context.caller, let runs = context.runs else {
             return { CommandAnswer(errors: "`openspot cache` runs only in a run of a spot.\n", code: 2) }
         }
-        let env = SpotEnv(spot: spot, cache: runs.cache, runs: runs)
+        let env = SpotEnv(spot: spot, cache: runs.cache, runs: runs, clock: runs.clock)
         switch self {
         case .get(let name):
             guard SpotCache.isName(name) else { return Self.badName(name) }

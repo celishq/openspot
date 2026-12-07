@@ -182,7 +182,7 @@ extension SpotRun {
         self.answered = nil
         if closes { holdsPictures = true }
         let first = FirstFrame { answered((try? $0.get()) ?? .stopped) }
-        if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.now(), closes: closes)))) {
+        if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now(), closes: closes)))) {
             first.end(.stopped)
             showHeld()
         }
@@ -204,7 +204,7 @@ extension SpotRun {
         let event = ShowEvent.event(EventName.attachmentPick, value: front)
         let message = event.message()
         stopPick()
-        send(Call(message: message, key: Self.key(of: message), limit: runs.attachLimit, event: event, purpose: .act(Act(showsAfter: false, ended: ended, started: runs.now(), tells: false))))
+        send(Call(message: message, key: Self.key(of: message), limit: runs.attachLimit, event: event, purpose: .act(Act(showsAfter: false, ended: ended, started: runs.clock.now(), tells: false))))
     }
 
     func stopPick() {
@@ -235,7 +235,7 @@ extension SpotRun {
             ?? Message(call)
         return try await withCheckedThrowingContinuation { waiting in
             let first = FirstFrame { waiting.resume(with: $0) }
-            if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.now())))) { first.end(.stopped) }
+            if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now())))) { first.end(.stopped) }
         }
     }
 
@@ -283,7 +283,7 @@ extension SpotRun {
 
     private func pressAgain(_ call: ScriptCall) {
         guard script.keepsState else { return stopPressed(call) }
-        guard runs.now().timeIntervalSince(call.started) >= Self.pressPause else { return }
+        guard runs.clock.now().timeIntervalSince(call.started) >= Self.pressPause else { return }
         let heard = call.heard
         call.halt()
         after(.seconds(runs.stopPause), key: "stop:\(call.key)") { [weak self] in
@@ -293,7 +293,7 @@ extension SpotRun {
     }
 
     private func stopPressed(_ call: ScriptCall) {
-        if runs.now().timeIntervalSince(call.started) >= Self.pressPause { stop(call) }
+        if runs.clock.now().timeIntervalSince(call.started) >= Self.pressPause { stop(call) }
     }
 
     private static let valueInput = "openspot.value"
@@ -357,7 +357,7 @@ extension SpotRun {
     private func act(_ message: Message, key: String, as act: Act = Act()) {
         answered = nil
         var act = act
-        act.started = runs.now()
+        act.started = runs.clock.now()
         send(Call(message: message, key: key, purpose: .act(act)))
     }
 }

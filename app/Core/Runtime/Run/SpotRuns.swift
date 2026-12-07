@@ -30,7 +30,6 @@ public final class SpotRuns {
     public nonisolated let usage: StatsLog
     public nonisolated let callers: SpotCallers
     @ObservationIgnored let clock: RunClock
-    @ObservationIgnored let now: () -> Date
     @ObservationIgnored public var fetch = Fetch()
     public nonisolated let cache: SpotCache
     @ObservationIgnored let stopPause: TimeInterval
@@ -147,7 +146,6 @@ public final class SpotRuns {
         self.attachLimit = attachLimit
         self.opening = opening
         self.clock = clock
-        now = clock.now
         clockWatch = DueWatch(clock: clock)
         timelineWatch = DueWatch(clock: clock)
         timerWatch = DueWatch(clock: clock, leeway: .seconds(1))
@@ -450,11 +448,11 @@ public final class SpotRuns {
     }
 
     func used(_ call: SpotUseCall, by caller: Spot) {
-        usage.used(call, by: caller, at: now())
+        usage.used(call, by: caller, at: clock.now())
     }
 
     func refused(_ refusal: UseRefusal) {
-        guard usage.refused(refusal, at: now()) else { return }
+        guard usage.refused(refusal, at: clock.now()) else { return }
         onReport(refusal.spot, .toast(ToastNote(words: refusal.toast)))
     }
 
