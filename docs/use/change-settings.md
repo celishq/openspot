@@ -21,7 +21,7 @@ The sidebar lists your account, then the pages of Openspot, then a page for each
 ## Change a value
 
 - To change a shortcut, click it and press the new one. To keep the old one, press Esc. To remove it, press `⌫`.
-- A shortcut can be a key combination such as `ctrl+option+k`, a shake, or a tap of one modifier key, such as `option`.
+- A shortcut can be a key combination such as `⌃⌥K`, a shake, or a tap of one modifier key, such as `⌥`.
 - A switch takes effect at once.
 - A text field keeps its value when you press Return. An empty field removes the value.
 
@@ -30,10 +30,10 @@ The sidebar lists your account, then the pages of Openspot, then a page for each
 To find a row in any page, type in the search field at the top of the sidebar, then click a result to open its page.
 
 - The panel's search finds each row too. To open Settings at a row, press Return on it.
-- `openspot app settings --at <where>` opens Settings at a place, such as `access/screen`, `spot/notes` or `keys`.
-- `openspot setting list` prints each row. `openspot setting set` changes the same values: a spot's `menubar`, `window`,
-  `open`, `float` and `key.<action>`, and `attachment`, which
-  [Show beside the search field](hand-to-a-spot.md#show-beside-the-search-field) sets.
+- In Terminal, `openspot app settings --at <where>` opens Settings at a place, and `openspot setting list` prints each
+  row; see [the openspot commands](../../app/Help/commands.md).
+- `openspot setting set` changes the same values: a spot's `menubar`, `window`, `open`, `float` and `key.<action>`, and
+  `attachment`, which [Show beside the search field](hand-to-a-spot.md#show-beside-the-search-field) sets.
 
 ## Let a spot use what it needs
 

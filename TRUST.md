@@ -30,10 +30,9 @@ The review names each file that Openspot can't show as text, such as the program
 It says that such a file can do everything you can. For a built view, it also says that the source beside it may not
 match.
 
-A compiled spot runs the program in its folder. Openspot can't prove that the program comes from its source, so a share
-includes the source too. Its signed release names the program as it is, so a change to the program after signing fails
-the check. A fork builds the program again from its source. A share builds the views first, and its release names them
-too.
+A compiled spot runs the program in its folder, and Openspot can't prove that the program comes from its source.
+[The program](docs/reference/spot-toml.md#the-program) says what a share and a fork hold and build, and
+[The check](docs/reference/spot-file.md#the-check) why a program changed after signing fails.
 
 ### An install from a store
 
@@ -44,8 +43,8 @@ spots, Install on a spot's page, and `openspot store get`.
   the page shows it again and copies nothing.
 - A drop, or Install on a card, opens the page over the list, and only the page's Install copies.
 - If the spot's id clashes with one of yours, Openspot asks whether to replace yours or keep both.
-- `openspot store get` prints the title, the uses, Permissions, Binds, Can also, Runs by itself and each file. If the
-  review names any of these but the files, it copies nothing until you add `--yes`.
+- In Terminal, `openspot store get` prints the same review, and copies a spot it warns of only with `--yes`; see
+  [the openspot commands](app/Help/commands.md).
 - After you install a spot in the app, if it lacks a permission listed under Permissions, it opens its request in the
   panel.
 
@@ -75,10 +74,10 @@ uses when you add the spot, and the spot gets only the uses it names.
 When a spot tries a use it didn't name, the call fails. Openspot tells you once a day, and the spot shows Needs
 permission in Settings until you allow it; see [Let a spot use what it was refused](#let-a-spot-use-what-it-was-refused).
 
-- Only your own processes can reach Openspot's API.
 - A secret setting, such as a token, stays in the Keychain. Only its own spot can read it, and only its row in Settings
   can change it. Openspot removes it when it removes the spot.
-- [The commands of each use](docs/reference/spot-toml.md#the-commands-of-each-use) lists exactly what each use allows.
+- [The commands of each use](docs/reference/spot-toml.md#the-commands-of-each-use) lists exactly what each use allows,
+  and [Who may call](docs/reference/spot-toml.md#who-may-call) which programs can reach Openspot.
 
 ## What macOS gives Openspot
 
@@ -100,9 +99,8 @@ whose calls need it.
 A spot needs a permission when a call of one of its own uses needs it. For example, `paste` needs Accessibility. When a
 call only may need a permission, Openspot asks for it at the first use, and it never stops the spot.
 
-An action can name a use of its own, such as a Paste action that names `paste`. Then only that action needs the
-permission. The spot still opens, and the action shows a lock in its `⌘K` menu until macOS grants the permission. When
-you press the action, it asks for the permission and runs nothing.
+When only one action of a spot needs a permission, such as Paste, the spot still opens. The action shows a lock in its
+`⌘K` menu until macOS grants the permission. When you press the action, it asks for the permission and runs nothing.
 
 ## Needs Attention and Privacy
 
@@ -139,7 +137,7 @@ and records it, as an update with `--yes` does. `openspot spot allow <id> <use>`
 
 - You can allow a use only for a spot that `openspot spot add` added. For a spot you made, add the use to its
   `spot.toml`.
-- Only you can allow a use, in Settings or in Terminal. If a spot you added calls `openspot spot allow`, the call fails.
+- Only you can allow a use, in Settings or in Terminal. A spot can't allow one for itself.
 
 ## The sandbox
 
@@ -166,8 +164,7 @@ anything from the record. The same rules apply to a spot from a store, a folder 
 `openspot spot add` with a git URL. Only the Openspot store that comes with the app, and a folder you add with
 `openspot spot add <folder>`, need no signature.
 
-- A release names the account that signed it, the signer's handle and the signer's chop. Its version is its place in
-  the spot's history, whoever signed it, so a fork of Version 3 is Version 4.
+- A version counts on across signers, so a fork of Version 3 is Version 4.
 - The review and the Store list every account that signed a release of the spot, the owner first. Each shows its chop,
   its name and the versions it signed. The account that the spot was forked from is marked.
 - The account proves who signed. The handle, such as `tony@openspot.sh`, is only the signer's own claim, so two
