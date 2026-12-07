@@ -2,11 +2,10 @@
 
 An action can ask people for details before it runs, such as the text of a new note.
 
-You'll build Notes. When you run Add note, a form asks what to note, and Notes saves the answer to a file.
-
 ## Declare the inputs
 
 An action names what it needs in `inputs`. Each input has a type, and the type decides the row that the form draws.
+Here, a Notes spot has one action, Add note. It asks what to note, which list it goes on, and whether it's urgent.
 
 `notes.spot/spot.toml`:
 
@@ -23,7 +22,7 @@ inputs.list = { type = "choice", options = ["work", "home"] }
 inputs.urgent = "bool"
 ```
 
-Add note asks for three things:
+Each input draws its own row:
 
 - `note` is `text`, so the form draws a field. Its `description`, What to note, shows in the field until you type.
 - `list` is a `choice`, so the form draws a menu of its `options`.
