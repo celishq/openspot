@@ -39,12 +39,6 @@ final class FormDraftTests: XCTestCase {
         XCTAssertEqual(draft.menuTitles["kind"], "B")
     }
 
-    func testAFormReadsTheValueOfASwitchASliderAndAField() throws {
-        let form = try XCTUnwrap(ItemForm(output: Frame(text: "form=\ntitle=Repos\n\nfield=hidden\ntype=bool\ntitle=Hidden\nvalue=true\n\nfield=depth\ntype=number\nvariant=slider\ntitle=Depth\nvalue=3\nmin=1\nmax=4\n\nfield=note\ntitle=Note\nvalue=Hi\n")))
-
-        XCTAssertEqual(FormDraft(form: form).values, ["hidden": "true", "depth": "3", "note": "Hi"])
-    }
-
     func testAFormTakesAChoiceASwitchAndASliderWithTheirValues() throws {
         let form = try XCTUnwrap(ItemForm(output: Frame(text: """
         form=
@@ -166,13 +160,10 @@ final class FormDraftTests: XCTestCase {
         XCTAssertNil(FormDraft(form: form).choices)
     }
 
-    func testAPrefillGoesIntoAnEmptyFirstField() {
-        XCTAssertEqual(FormDraft(form: form, prefill: "typed").values["title"], "typed")
-    }
-
-    func testAPrefillDoesNotReplaceAValue() {
+    func testAPrefillGoesIntoAnEmptyFirstFieldAndDoesNotReplaceAValue() {
         let edit = ItemForm(title: "Edit", fields: [.init(name: "title", label: "Name", value: "kept")])
 
+        XCTAssertEqual(FormDraft(form: form, prefill: "typed").values["title"], "typed")
         XCTAssertEqual(FormDraft(form: edit, prefill: "typed").values["title"], "kept")
     }
 

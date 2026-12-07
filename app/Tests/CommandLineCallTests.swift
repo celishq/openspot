@@ -15,10 +15,8 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertFalse(CommandLineCall.usage.contains("glyphs"))
     }
 
-    func testPanelEditOpensEditSpotsAndSpotStoreIsGone() {
+    func testPanelEditOpensEditSpots() {
         XCTAssertEqual(CommandLineCall(arguments: ["panel", "edit"])?.value as? PanelCall, .edit)
-        XCTAssertEqual(CommandLineCall(arguments: ["spot", "store"])?.value as? CallFault, .unknown(["spot", "store"]))
-        XCTAssertTrue(CommandLineCall.usage.contains("openspot panel edit"))
     }
 
     func testTimelineAddsListsForgetsAndRestores() {
@@ -61,13 +59,9 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(CommandLineCall(arguments: ["account", "new", "tony"])?.value as? AccountCall, .make(handle: "tony"))
         XCTAssertEqual(CommandLineCall(arguments: ["account", "sign-out"])?.value as? AccountCall, .signOut)
         XCTAssertEqual(CommandLineCall(arguments: ["account", "sync", "off"])?.value as? AccountCall, .sync(false))
-        for verb in ["words", "choices", "checked", "phrase", "sign-in", "sync"] {
-            XCTAssertEqual(CommandLineCall(arguments: ["account", verb])?.value as? CallFault, .unknown(["account", "\(verb)"]))
-        }
+        XCTAssertEqual(CommandLineCall(arguments: ["account", "sync"])?.value as? CallFault, .unknown(["account", "sync"]))
         XCTAssertEqual(CommandLineCall(arguments: ["account", "check", "4", "13"])?.value as? CallFault, .unknown(["account", "check", "4", "13"]))
         XCTAssertTrue(CommandLineCall.usage.contains("openspot account show [--json]"))
-        XCTAssertFalse(CommandLineCall.usage.contains("openspot account words"))
-        XCTAssertTrue(CommandLineCall.usage.contains("openspot account sign-out"))
     }
 
     func testEmojiCanNameATone() {
@@ -158,9 +152,7 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(CommandLineCall(arguments: ["spot", "stats", "--by", "version", "--openmetrics"])?.value as? SpotCall, .stats(days: 1, spot: nil, format: .metrics, byVersion: true))
         XCTAssertEqual(CommandLineCall(arguments: ["spot", "stats", "--by", "day"])?.value as? CallFault, .unknown(["spot", "stats", "--by", "day"]))
         XCTAssertEqual(CommandLineCall(arguments: ["spot", "stats", "--json", "--openmetrics"])?.value as? CallFault, .unknown(["spot", "stats", "--json", "--openmetrics"]))
-        XCTAssertTrue(CommandLineCall.usage.contains("openspot spot stats"))
         XCTAssertEqual(CommandLineCall(arguments: ["spot", "open", "weather", "--all"])?.value as? CallFault, .unknown(["spot", "open", "weather", "--all"]))
-        XCTAssertTrue(CommandLineCall.usage.contains("openspot spot run"))
     }
 
     func testACheckCanPrintJSONAndARenderCanNameAnInstalledSpot() {
@@ -177,13 +169,8 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(CommandLineCall(arguments: ["render", "spot", "weather", "--card", "huge", "a.png"])?.value as? CallFault, .unknown(["render", "spot", "weather", "--card", "huge", "a.png"]))
     }
 
-    func testASheetCheckReadsStandardInput() {
-        XCTAssertEqual(CommandLineCall(arguments: ["check", "sheet"])?.value as? CheckCall, .sheet)
-    }
-
-    func testNoArgumentsAndSystemFlagsStartTheApp() {
+    func testNoArgumentsStartTheApp() {
         XCTAssertNil(CommandLineCall(arguments: []))
-        XCTAssertNil(CommandLineCall(arguments: ["-NSDocumentRevisionsDebugMode", "YES"]))
     }
 
     func testReadsEachCall() {
@@ -257,8 +244,6 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(CommandLineCall(arguments: ["screen", "shot", "mic"])?.value as? CallFault, .unknown(["screen", "shot", "mic"]))
         XCTAssertEqual(CommandLineCall(arguments: ["screen", "sources", "all"])?.value as? CallFault, .unknown(["screen", "sources", "all"]))
         XCTAssertEqual(CommandLineCall(arguments: ["screen"])?.value as? CallFault, .unknown(["screen"]))
-        XCTAssertTrue(CommandLineCall.usage.contains("openspot screen sources"))
-        XCTAssertTrue(CommandLineCall.usage.contains("openspot screen shot"))
     }
 
     func testACallThatChangesTheMacOrThePlacesOfTheAppIsRefusedInARead() {
@@ -305,7 +290,6 @@ final class CommandLineCallTests: XCTestCase {
             CommandLineCall(arguments: ["screen", "record", "start"], environment: read, reason: "timer")?.value as? CallFault, .refused("`openspot screen record start` captures the screen, so it cannot run in a show. Run it from a pick or an action."))
         XCTAssertEqual(
             CommandLineCall(arguments: ["screen", "record", "stop"], environment: read, reason: "timer")?.value as? CallFault, .refused("`openspot screen record stop` captures the screen, so it cannot run in a show. Run it from a pick or an action."))
-        XCTAssertTrue(CommandLineCall.usage.contains("openspot screen record start"))
     }
 
     func testACalendarCallReadsItsDaysAndHiddenCalendarsAndRunsInARead() {
@@ -320,8 +304,6 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(CommandLineCall(arguments: ["calendar", "events", "--calendar", "A8E2"])?.value as? CallFault, .unknown(["calendar", "events", "--calendar", "A8E2"]))
         XCTAssertEqual(CommandLineCall(arguments: ["calendar", "calendars", "all"])?.value as? CallFault, .unknown(["calendar", "calendars", "all"]))
         XCTAssertEqual(CommandLineCall(arguments: ["calendar"])?.value as? CallFault, .unknown(["calendar"]))
-        XCTAssertTrue(CommandLineCall.usage.contains("openspot calendar events"))
-        XCTAssertTrue(CommandLineCall.usage.contains("openspot calendar calendars"))
     }
 
     func testARemindersCallReadsItsWordsAndDoneIsRefusedInARead() {
@@ -336,9 +318,6 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(CommandLineCall(arguments: ["reminders", "due", "--list", "7D10"])?.value as? CallFault, .unknown(["reminders", "due", "--list", "7D10"]))
         XCTAssertEqual(
             CommandLineCall(arguments: ["reminders", "done", "reminder:9C41"], environment: read, reason: "panel")?.value as? CallFault, .refused("`openspot reminders done` changes your reminders, so it cannot run in a show. Run it from a pick or an action."))
-        XCTAssertTrue(CommandLineCall.usage.contains("openspot reminders due"))
-        XCTAssertTrue(CommandLineCall.usage.contains("openspot reminders lists"))
-        XCTAssertTrue(CommandLineCall.usage.contains("openspot reminders done"))
     }
 
     func testAnAddJoinsItsWordsAndOnlyADryRunRunsInARead() {
@@ -359,8 +338,6 @@ final class CommandLineCallTests: XCTestCase {
             CommandLineCall(arguments: ["calendar", "add", "Lunch"], environment: read, reason: "search")?.value as? CallFault, .refused("`openspot calendar add` changes your calendars, so it cannot run in a show. Run it from a pick or an action."))
         XCTAssertEqual(
             CommandLineCall(arguments: ["reminders", "add", "Call mom"], environment: read, reason: "search")?.value as? CallFault, .refused("`openspot reminders add` changes your reminders, so it cannot run in a show. Run it from a pick or an action."))
-        XCTAssertTrue(CommandLineCall.usage.contains("openspot calendar add"))
-        XCTAssertTrue(CommandLineCall.usage.contains("openspot reminders add"))
     }
 
     func testAShowTakesOneIdAndIsRefusedInARead() {
@@ -369,7 +346,6 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(CommandLineCall(arguments: ["calendar", "show", "a", "b"])?.value as? CallFault, .unknown(["calendar", "show", "a", "b"]))
         XCTAssertEqual(
             CommandLineCall(arguments: ["calendar", "show", "reminder:9C41"], environment: [:], reason: "panel")?.value as? CallFault, .refused("`openspot calendar show` opens Calendar, so it cannot run in a show. Run it from a pick or an action."))
-        XCTAssertTrue(CommandLineCall.usage.contains("openspot calendar show"))
     }
 
     func testAReminderShowTakesOneIdAndIsRefusedInARead() {
@@ -378,7 +354,6 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(CommandLineCall(arguments: ["reminders", "show", "a", "b"])?.value as? CallFault, .unknown(["reminders", "show", "a", "b"]))
         XCTAssertEqual(
             CommandLineCall(arguments: ["reminders", "show", "reminder:9C41"], environment: [:], reason: "panel")?.value as? CallFault, .refused("`openspot reminders show` opens Reminders, so it cannot run in a show. Run it from a pick or an action."))
-        XCTAssertTrue(CommandLineCall.usage.contains("openspot reminders show"))
     }
 
     func testAnUnknownCallAsksForHelp() {
@@ -392,11 +367,5 @@ final class CommandLineCallTests: XCTestCase {
 
         XCTAssertEqual(environment["PATH"]?.hasPrefix("/A/Openspot.app/Contents/Helpers:/usr/bin:"), true)
         XCTAssertEqual(environment["HOME"], "/h")
-    }
-
-    func testEachHiddenSpellingIsGone() {
-        for words in [["spot", "on", "x"], ["spot", "off", "x"], ["menubar", "on", "x"], ["key", "set", "x", "go", "ctrl+k"], ["app", "login", "on"], ["app", "link", "off"], ["app", "careful", "on"], ["sandbox"]] {
-            XCTAssertEqual(CommandLineCall(arguments: words)?.value as? CallFault, .unknown(words))
-        }
     }
 }

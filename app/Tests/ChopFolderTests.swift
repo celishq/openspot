@@ -46,7 +46,6 @@ final class ChopFolderTests: XCTestCase {
         let foil = ChopFolder(url: folder).read()
         XCTAssertTrue(foil.hasFoilColor)
         XCTAssertEqual(foil.shine, 0.4)
-        XCTAssertEqual(Chop(values: Dictionary(uniqueKeysWithValues: foil.fields.map { ($0.0, [$0.1]) })), foil)
 
         try write("chop.toml", "finish = \"none\"\n")
         XCTAssertFalse(ChopFolder(url: folder).read().hasFoil)
@@ -60,7 +59,6 @@ final class ChopFolderTests: XCTestCase {
         try write("chop.toml", "symbol = \"seal.fill\"\n")
         let named = ChopFolder(url: folder).read()
         XCTAssertEqual(named.symbol, "seal.fill")
-        XCTAssertEqual(Chop(values: Dictionary(uniqueKeysWithValues: named.fields.map { ($0.0, [$0.1]) })), named)
 
         try write("chop.toml", "symbol = \"\"\n")
         let bare = ChopFolder(url: folder).read()
@@ -78,7 +76,6 @@ final class ChopFolderTests: XCTestCase {
         let chop = ChopFolder(url: folder).read()
 
         XCTAssertEqual(chop.mask, folder.appendingPathComponent("finish.png").path)
-        XCTAssertEqual(Chop(values: Dictionary(uniqueKeysWithValues: chop.fields.map { ($0.0, [$0.1]) })), chop)
     }
 
     func testANormalMapWinsOverAHeightMapAndAShape() throws {
@@ -108,7 +105,8 @@ final class ChopFolderTests: XCTestCase {
 
     func testAChopComesBackWholeFromTheFieldsOfItsBlock() throws {
         try write("shape.svg")
-        try write("chop.toml", "relief = \"flat\"\n")
+        try write("finish.png")
+        try write("chop.toml", "relief = \"flat\"\nfinish = \"foil\"\nshine = 0.4\nsymbol = \"seal.fill\"\n")
         let chop = ChopFolder(url: folder).read()
 
         let values = Dictionary(grouping: chop.fields, by: \.0).mapValues { $0.map(\.1) }

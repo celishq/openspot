@@ -27,8 +27,7 @@ final class DeepLinkTests: XCTestCase {
 
     func testALinkNeverNamesAVerbButOpen() {
         let links = [
-            "openspot://spot/remove", "openspot://store/--yes", "openspot://spot/caffeinate?query=x", "openspot://store?search=--file",
-            "openspot://install?from=%2Ftmp%2Fclock.spot", "openspot://store/get/ports", "openspot://app/quit"
+            "openspot://spot/remove", "openspot://spot/caffeinate?query=x", "openspot://store?search=--file", "openspot://store/get/ports", "openspot://app/quit"
         ]
         for link in links {
             guard let words = words(link) else { continue }

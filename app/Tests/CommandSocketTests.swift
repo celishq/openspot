@@ -46,20 +46,17 @@ final class CommandSocketTests: XCTestCase {
         (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown") + "\n"
     }
 
-    func testACallStreamsItsOutputThenItsCode() throws {
+    func testACallStreamsItsOutputOrItsStderrThenItsCode() throws {
         let answer = try ask(["version"])
 
         XCTAssertEqual(answer.reply["id"] as? Int, 7)
         XCTAssertEqual(answer.stdout, version)
         XCTAssertEqual(answer.stderr, "")
         XCTAssertEqual(answer.code, 0)
-    }
 
-    func testAFailedCallKeepsItsStderrAndCode() throws {
-        let answer = try ask(["calc", "2+2"])
-
-        XCTAssertTrue(answer.stderr.hasPrefix("openspot cannot do this: calc 2+2"))
-        XCTAssertEqual(answer.code, 2)
+        let failed = try ask(["calc", "2+2"])
+        XCTAssertTrue(failed.stderr.hasPrefix("openspot cannot do this: calc 2+2"))
+        XCTAssertEqual(failed.code, 2)
     }
 
     func testACallThatRunsAloneGetsAnError() throws {

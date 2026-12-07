@@ -28,16 +28,12 @@ final class FocusRingTests: XCTestCase {
         return FocusRing(part: part, look: frame.tree.look(of: id), surface: .sheet)
     }
 
-    func testTheRingOfARoundedFullButtonIsACapsuleAroundTheButtonWithTheSameGapAllRound() throws {
+    func testTheRingOfARoundedFullButtonWithWordsOrAnIconIsACapsuleWithTheSameGapAllRound() throws {
         let gap = SpotTokens.focusGap
 
-        XCTAssertEqual(try ring(of: "chip"), FocusRing(edge: SurfaceEdge(radius: .infinity), outset: CGSize(width: gap, height: gap), hugsControl: true))
-    }
-
-    func testTheRingOfARoundIconButtonIsACapsuleAroundTheButton() throws {
-        let gap = SpotTokens.focusGap
-
-        XCTAssertEqual(try ring(of: "swap"), FocusRing(edge: SurfaceEdge(radius: .infinity), outset: CGSize(width: gap, height: gap), hugsControl: true))
+        for id in ["chip", "swap"] {
+            XCTAssertEqual(try ring(of: id), FocusRing(edge: SurfaceEdge(radius: .infinity), outset: CGSize(width: gap, height: gap), hugsControl: true), id)
+        }
     }
 
     func testAPlainButtonAndARowKeepTheirRings() throws {
