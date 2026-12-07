@@ -8,8 +8,6 @@ public protocol AppWindows: AnyObject {
     func window(_ entry: SpotsModel.Entry)
     func focusWindow(_ id: String)
     func openStore(file: URL)
-    func showSettings()
-    func hideSettings()
     func alert(_ ask: AccessAlert)
     func toast(_ note: ToastNote, of spot: String)
     func chooseFiles(for spot: Spot, then take: @escaping ([String]) -> Void)
@@ -23,10 +21,6 @@ extension AppWindows {
     }
 
     public func focusWindow(_ id: String) {}
-
-    public func showSettings() {}
-
-    public func hideSettings() {}
 
     public func openStore(file: URL) {}
 

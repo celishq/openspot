@@ -2,6 +2,7 @@ import OpenspotCore
 import SwiftUI
 
 struct SpotArrangeStore: View {
+    let model: SpotsModel
     let store: Store
     let drag: StoreDrag
     let columns: Int
@@ -16,7 +17,7 @@ struct SpotArrangeStore: View {
                 ZStack(alignment: .topLeading) {
                     ForEach(store.placements, id: \.index) { placement in
                         if store.cards.indices.contains(placement.index) {
-                            ArrangeStoreTile(store: store, card: store.cards[placement.index], size: placement.size, drag: drag)
+                            ArrangeStoreTile(model: model, store: store, card: store.cards[placement.index], size: placement.size, drag: drag)
                                 .offset(x: placement.rect.minX, y: placement.rect.minY)
                         }
                     }
@@ -40,6 +41,7 @@ struct SpotArrangeStore: View {
 }
 
 private struct ArrangeStoreTile: View {
+    let model: SpotsModel
     let store: Store
     let card: StoreCard
     let size: SpotSize
@@ -72,7 +74,7 @@ private struct ArrangeStoreTile: View {
     }
 
     private func open() {
-        Task { await store.open(card.id, isModal: true) }
+        model.openStorePage(card.id)
     }
 
     @ViewBuilder

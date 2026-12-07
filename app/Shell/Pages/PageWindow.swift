@@ -9,44 +9,66 @@ struct PageWindow<Sidebar: View, Detail: View>: View {
     var submit: (() -> Void)?
     @ViewBuilder let sidebar: () -> Sidebar
     @ViewBuilder let detail: (PageScroll) -> Detail
+    var hasSidebar = true
     @State private var scroll = PageScroll()
     @FocusState private var isSearching: Bool
 
     var body: some View {
-        NavigationSplitView {
-            sidebar()
-                .navigationSplitViewColumnWidth(min: SpotTokens.settingsSidebarMin, ideal: SpotTokens.settingsSidebarIdeal, max: SpotTokens.settingsSidebarMax)
-                .toolbar(removing: .sidebarToggle)
-        } detail: {
-            detail(scroll)
-                .navigationSplitViewColumnWidth(min: SpotTokens.settingsPageMinWidth, ideal: SpotTokens.settingsWindowSize.width - SpotTokens.settingsSidebarIdeal)
+        HStack(spacing: 0) {
+            if hasSidebar {
+                VStack(alignment: .leading, spacing: 0) {
+                    PageSearchField(query: query, isSearching: $isSearching, submit: submit)
+                        .padding(.horizontal, SpotTokens.pageMargin / 2)
+                        .frame(height: SpotTokens.pageHeader)
+                    sidebar()
+                }
+                .frame(width: SpotTokens.settingsSidebarIdeal)
+                Divider()
+            }
+            VStack(spacing: 0) {
+                HStack(spacing: SpotTokens.pageToolbarTitleGap) {
+                    Button { back?() } label: { Image(systemName: "chevron.left") }
+                        .disabled(back == nil)
+                        .keyboardShortcut("[", modifiers: .command)
+                        .help("Back")
+                    Button { forward?() } label: { Image(systemName: "chevron.right") }
+                        .disabled(forward == nil)
+                        .keyboardShortcut("]", modifiers: .command)
+                        .help("Forward")
+                    PageToolbarTitle(title: title)
+                    Spacer(minLength: 0)
+                }
+                .buttonStyle(.borderless)
+                .padding(.horizontal, SpotTokens.pageMargin)
+                .frame(height: SpotTokens.pageHeader)
+                detail(scroll)
+            }
         }
-        .navigationSplitViewStyle(.balanced)
-        .navigationTitle(title)
-        .searchable(text: query, placement: .sidebar, prompt: "Search")
-        .searchFocused($isSearching)
-        .onSubmit(of: .search) { submit?() }
         .background {
             Button("Find") { isSearching = true }
                 .keyboardShortcut("f", modifiers: .command)
                 .hidden()
         }
-        .toolbar {
-            ToolbarItemGroup(placement: .navigation) {
-                Button { back?() } label: { Image(systemName: "chevron.left") }
-                    .disabled(back == nil)
-                    .keyboardShortcut("[", modifiers: .command)
-                    .help("Back")
-                Button { forward?() } label: { Image(systemName: "chevron.right") }
-                    .disabled(forward == nil)
-                    .keyboardShortcut("]", modifiers: .command)
-                    .help("Forward")
-            }
-            ToolbarItem(placement: .navigation) {
-                PageToolbarTitle(title: title)
-            }
-            .sharedBackgroundVisibility(.hidden)
+    }
+}
+
+private struct PageSearchField: View {
+    let query: Binding<String>
+    let isSearching: FocusState<Bool>.Binding
+    let submit: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: SpotTokens.wordsTileGap) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+            TextField("Search", text: query)
+                .textFieldStyle(.plain)
+                .focused(isSearching)
+                .onSubmit { submit?() }
         }
+        .padding(.horizontal, SpotTokens.wordsTileGap * 2)
+        .frame(height: SpotTokens.pageSearch)
+        .background(.quaternary, in: Capsule())
     }
 }
 
@@ -60,11 +82,12 @@ extension PageWindow {
         back: (() -> Void)?,
         forward: (() -> Void)?,
         submit: (() -> Void)? = nil,
+        hasSidebar: Bool = true,
         @ViewBuilder sidebar: @escaping () -> Sidebar,
         @ViewBuilder content: @escaping () -> Content
     ) where Detail == PageForm<Content> {
-        self.init(title: title, query: query, back: back, forward: forward, submit: submit, sidebar: sidebar) { scroll in
+        self.init(title: title, query: query, back: back, forward: forward, submit: submit, sidebar: sidebar, detail: { scroll in
             PageForm(scroll: scroll, page: page, visit: visit, target: target, content: content)
-        }
+        }, hasSidebar: hasSidebar)
     }
 }

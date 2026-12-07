@@ -5,7 +5,6 @@ import OpenspotCore
 final class DetachedWindows {
     private let model: SpotsModel
     private var floats: [String: SpotFloatPanel] = [:]
-    private var settings: SpotSheetWindow?
     private var windows: [String: SpotSheetWindow] = [:]
 
     init(model: SpotsModel) {
@@ -48,28 +47,8 @@ final class DetachedWindows {
         let answer = { [model] (response: NSApplication.ModalResponse) in
             if response == .alertFirstButtonReturn { model.nextGrantStep() } else { model.endGrant() }
         }
-        guard let window = [NSApp.keyWindow, settings].compactMap({ $0 }).first(where: { $0.isVisible && !($0 is SpotsPanel) }) else { return answer(alert.runModal()) }
+        guard let window = NSApp.keyWindow, window.isVisible, !(window is SpotsPanel) else { return answer(alert.runModal()) }
         alert.beginSheetModal(for: window, completionHandler: answer)
-    }
-
-    func showSettings(above level: NSWindow.Level, on screen: NSScreen?, closed: @escaping () -> Void) {
-        let window = settings ?? SpotSheetWindow.make(settings: model, content: SettingsView(model: model))
-        window.styleMask.remove([.resizable, .miniaturizable])
-        window.isMovable = false
-        window.level = NSWindow.Level(rawValue: level.rawValue + 1)
-        window.closed = { [weak self] in
-            self?.settings = nil
-            closed()
-        }
-        settings = window
-        window.show()
-        if let frame = screen?.visibleFrame {
-            window.setFrameOrigin(CGPoint(x: frame.midX - window.frame.width / 2, y: frame.midY - window.frame.height / 2))
-        }
-    }
-
-    func hideSettings() {
-        settings?.close()
     }
 
     func focus(_ id: String) {
@@ -86,6 +65,6 @@ final class DetachedWindows {
     }
 
     var isPointerOverWindow: Bool {
-        (Array(windows.values) + [settings].compactMap { $0 }).contains { $0.isVisible && $0.frame.contains(NSEvent.mouseLocation) }
+        windows.values.contains { $0.isVisible && $0.frame.contains(NSEvent.mouseLocation) }
     }
 }

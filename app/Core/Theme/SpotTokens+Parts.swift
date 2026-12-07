@@ -279,6 +279,8 @@ extension SpotTokens {
     public static let settingsAccountInset: CGFloat = 10
     public static let settingsFormWidth: CGFloat = 640
     public static let pageMargin: CGFloat = 20
+    public static let pageHeader: CGFloat = 52
+    public static let pageSearch: CGFloat = 28
     public static let pageFormInset: CGFloat = 20
     public static let pageToolbarTitleGap: CGFloat = 12
     public static let settingsBarFade: CGFloat = 14
@@ -409,7 +411,7 @@ extension SpotTokens {
     public static let settingsMenuStagePadding: CGFloat = 24
     public static let storePreviewWidth: CGFloat = 240
     public static let storePreviewHeight: CGFloat = 84
-    public static let storeModalSize = CGSize(width: settingsFormWidth + 2 * pageMargin, height: 560)
+    public static let storeModalSize = settingsWindowSize
     public static let storeStageHeight: CGFloat = 180
     public static let storePreviewIcon: CGFloat = 56
     public static let storeActionWidth: CGFloat = 84

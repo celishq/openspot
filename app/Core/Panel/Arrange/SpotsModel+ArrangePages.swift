@@ -6,7 +6,6 @@ extension SpotsModel {
             arrange()
             guard arranging == .full else { return }
             if !isSettingsShown { isSettingsShown = true }
-            host.showSettings()
         }
     }
 
@@ -14,16 +13,49 @@ extension SpotsModel {
         asOnePress {
             guard isSettingsShown else { return }
             isSettingsShown = false
-            host.hideSettings()
-            settingsBook.closed()
+            if spotPage == nil { settingsBook.closed() }
         }
     }
 
     public func openPage(ofSpot id: String) {
         asOnePress {
-            guard entries.contains(where: { $0.id == id && $0.item == nil }) else { return }
+            guard hasSpot(id) else { return }
+            arrange()
+            guard arranging == .full else { return }
             settingsBook.open(at: .page(.spotOf(id)))
-            showSettingsPage()
+            spotPage = SpotPage(id: id, tab: .settings)
+            if let store = arrangeStore { Task { await store.open(id, isModal: true) } }
+        }
+    }
+
+    public func openStorePage(_ id: String) {
+        asOnePress {
+            arrange()
+            guard arranging == .full, let store = arrangeStore else { return }
+            if hasSpot(id) { settingsBook.open(at: .page(.spotOf(id))) }
+            spotPage = SpotPage(id: id, tab: .about)
+            Task { await store.open(id, isModal: true) }
+        }
+    }
+
+    public func show(tab: SpotPage.Tab) {
+        asOnePress {
+            guard var page = spotPage, page.tab != tab, tab == .about || hasSpot(page.id) else { return }
+            page.tab = tab
+            spotPage = page
+        }
+    }
+
+    public func hasSpot(_ id: String) -> Bool {
+        entries.contains { $0.id == id && $0.item == nil }
+    }
+
+    public func closeSpotPage() {
+        asOnePress {
+            guard spotPage != nil else { return }
+            spotPage = nil
+            if let store = arrangeStore, store.isModal { store.closeModal() }
+            if !isSettingsShown { settingsBook.closed() }
         }
     }
 
@@ -61,16 +93,20 @@ extension SpotsModel {
     }
 
     var hasArrangePage: Bool {
-        isSettingsShown || arrangeStore.map { $0.isModal || $0.ask != nil } == true
+        isSettingsShown || spotPage != nil || arrangeStore.map { $0.isModal || $0.ask != nil } == true
     }
 
     func closeAll() {
-        if let store = arrangeStore, store.isModal || store.ask != nil { closeStorePage() }
+        if arrangeStore?.ask != nil { closeStorePage() }
+        closeSpotPage()
+        if let store = arrangeStore, store.isModal { closeStorePage() }
         closeSettings()
     }
 
     func closeArrangePage() {
-        if let store = arrangeStore, store.isModal || store.ask != nil { return closeStorePage() }
+        if arrangeStore?.ask != nil { return closeStorePage() }
+        if spotPage != nil { return closeSpotPage() }
+        if let store = arrangeStore, store.isModal { return closeStorePage() }
         closeSettings()
     }
 }

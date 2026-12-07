@@ -24,14 +24,6 @@ extension OpenspotApp: AppWindows {
         windows.focus(id)
     }
 
-    func showSettings() {
-        windows.showSettings(above: panel?.level ?? .floating, on: panel?.screen) { [weak model] in model?.closeSettings() }
-    }
-
-    func hideSettings() {
-        windows.hideSettings()
-    }
-
     func openStore(file: URL) {
         Task { _ = await model.showStore(source: file.path) }
     }

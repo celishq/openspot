@@ -87,7 +87,7 @@ final class ArrangeStoreTests: PanelCase {
 
         model.tap("alpha")
 
-        XCTAssertTrue(model.isSettingsShown)
+        XCTAssertEqual(model.spotPage, SpotPage(id: "alpha", tab: .settings))
         XCTAssertEqual(model.arranging, .full)
     }
 
@@ -131,5 +131,31 @@ final class ArrangeStoreTests: PanelCase {
             let card = store.cards[placement.index]
             XCTAssertEqual(placement.size, card.samples.drawsCard ? card.samples.size : .small, card.id)
         }
+    }
+
+    func testAStoreCardOpensItsAboutTabAndASpotYouLackHasNoSettingsTab() async throws {
+        try await arrange()
+        try await wait("the store lists its spots", until: { listed.count == 2 })
+
+        model.openStorePage("clock")
+        model.show(tab: .settings)
+
+        XCTAssertEqual(model.spotPage, SpotPage(id: "clock", tab: .about))
+        try await wait("the page of clock", until: { model.arrangeStore?.page?.id == "clock" })
+        XCTAssertTrue(model.handleKey(ActionKey(name: "escape")))
+        XCTAssertNil(model.spotPage)
+        XCTAssertEqual(model.arrangeStore?.isModal, false)
+    }
+
+    func testTheTabsOfYourSpotsPageSwitchBetweenSettingsAndAbout() async throws {
+        try script("alpha", toml: "title = 'Alpha'", "")
+        try await arrange()
+
+        model.openPage(ofSpot: "alpha")
+        model.show(tab: .about)
+
+        XCTAssertEqual(model.spotPage, SpotPage(id: "alpha", tab: .about))
+        model.show(tab: .settings)
+        XCTAssertEqual(model.spotPage?.tab, .settings)
     }
 }

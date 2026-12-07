@@ -101,9 +101,9 @@ extension SpotsModel {
                 shelf.reset()
                 forgetArrangements()
                 arrangeStore = nil
+                if spotPage != nil { spotPage = nil }
                 if isSettingsShown {
                     isSettingsShown = false
-                    host.hideSettings()
                     settingsBook.closed()
                 }
                 updateVisible()

@@ -5,7 +5,10 @@ extension SpotsModel {
         guard arrangeStore == nil else { return }
         let next = Store(
             places: files, changed: { [weak self] in await self?.spotsChanged() },
-            installed: { [weak self] id in if case .placed(let off) = self?.showInstalled(id) { off } else { [] } },
+            installed: { [weak self] id in
+                if self?.spotPage?.id == id { self?.spotPage = nil }
+                if case .placed(let off) = self?.showInstalled(id) { return off } else { return [] }
+            },
             toast: { [weak self] in self?.toast($0) }
         )
         arrangeStore = next

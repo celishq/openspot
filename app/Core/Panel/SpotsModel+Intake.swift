@@ -157,7 +157,7 @@ extension SpotsModel {
     }
 
     public var holdsFocus: Bool {
-        isReviewing || isFirstLaunch || incomingDrop.isSettling || isAsking || isSettingsShown
+        isReviewing || isFirstLaunch || incomingDrop.isSettling || isAsking || isSettingsShown || spotPage != nil
     }
 
     public func holdFocusForDrop(_ holds: Bool) {

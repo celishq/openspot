@@ -30,7 +30,7 @@ struct SpotArrangeView: View {
                     .offset(y: layout.band.lowerBound)
                 if let store = model.arrangeStore {
                     let shop = Self.room(of: layout[.right], in: layout, reaching: size.height)
-                    SpotArrangeStore(store: store, drag: drag, columns: layout[.right].columns)
+                    SpotArrangeStore(model: model, store: store, drag: drag, columns: layout[.right].columns)
                         .frame(width: shop.width, height: shop.height)
                         .offset(x: shop.minX, y: shop.minY)
                 }

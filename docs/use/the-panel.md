@@ -9,7 +9,7 @@ Choose which spots sit on the panel, where the panel opens, and where else a spo
    spots of the Openspot Store sit on its right.
 2. To show only some spots, type in the field at the top. It filters both sides.
 3. Drag a spot onto a free slot to pin it there. Drag a card off the panel to take it off. Drop a spot on a card to swap
-   the two. Drag a store spot onto the panel or onto your spots, or click it, to see its page and install it.
+   the two. Drag a store spot onto the panel or onto your spots, or click it, to see its About page and install it.
 4. Click ✓ or press Esc to finish. The panel goes back to its place.
 
 - A spot you pick up takes the size of the slot it lands in.

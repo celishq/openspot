@@ -4,6 +4,7 @@ import SwiftUI
 
 struct SettingsView: PageView {
     let model: SpotsModel
+    var hasSidebar = true
     @Environment(\.colorScheme) var colorScheme
     @State var isFolded = true
     @State var isAboutShown = false
@@ -32,7 +33,8 @@ struct SettingsView: PageView {
             query: Binding(get: { book.query }, set: { book.search($0) }),
             back: book.trail.back.isEmpty ? nil : { book.goBack() },
             forward: book.trail.forward.isEmpty ? nil : { book.goForward() },
-            submit: { book.openFirst() }
+            submit: { book.openFirst() },
+            hasSidebar: hasSidebar
         ) {
             sidebar
         } content: {
@@ -46,12 +48,12 @@ struct SettingsView: PageView {
         }
         .onChange(of: book.recording == nil) { _, isIdle in HotKey.pause(!isIdle) }
         .onDisappear { HotKey.pause(false) }
-        .sheet(isPresented: $isAboutShown) { about }
-        .sheet(isPresented: $isThemeAsked) { themeForm }
-        .sheet(isPresented: Binding(get: { model.settingsForm != nil }, set: { if !$0 { model.cancelSettingsForm() } })) {
+        .pageSheet(isPresented: $isAboutShown) { about }
+        .pageSheet(isPresented: $isThemeAsked) { themeForm }
+        .pageSheet(isPresented: Binding(get: { model.settingsForm != nil }, set: { if !$0 { model.cancelSettingsForm() } })) {
             if let session = model.settingsForm { SettingsFormSheet(model: model, session: session) }
         }
-        .sheet(isPresented: Binding(get: { step != nil }, set: { if !$0 { step = nil } })) { SettingsAccountSheet(book: book, step: $step) }
+        .pageSheet(isPresented: Binding(get: { step != nil }, set: { if !$0 { step = nil } })) { SettingsAccountSheet(book: book, step: $step) }
     }
 
     private var shown: String {

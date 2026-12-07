@@ -5,6 +5,7 @@ struct StoreView: PageView {
     let store: Store
     let model: SpotsModel?
     var drawsModal = false
+    var cancel: (() -> Void)?
     @State var areFilesFolded = true
     @State var allSigners: String?
     @State private var shownAsk: StoreAsk?
@@ -56,7 +57,7 @@ struct StoreView: PageView {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             HStack {
                 Spacer(minLength: 0)
-                Button("Cancel") { store.closeModal() }
+                Button("Cancel") { if let cancel { cancel() } else { store.closeModal() } }
                     .keyboardShortcut(.cancelAction)
                     .controlSize(.large)
             }
