@@ -5,7 +5,7 @@ import SwiftUI
 
 @main
 @MainActor
-final class OpenspotApp: NSObject, NSApplicationDelegate {
+final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
     static func main() {
         #if OPENSPOT_TOOLS
         let launch = LaunchSettings(arguments: Array(CommandLine.arguments.dropFirst()), valued: LaunchSettings.valued.merging(SpotMotionProbe.valued) { $1 }, switches: LaunchSettings.switches.merging(SpotMotionProbe.switches) { $1 })
