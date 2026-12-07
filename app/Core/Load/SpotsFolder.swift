@@ -87,6 +87,10 @@ public struct SpotsFolder: Sendable {
         "`\(id)` comes with Openspot, so it cannot be removed. Take it off the panel with its − in Arrange."
     }
 
+    static func unallowable(_ id: String) -> String {
+        "\(id) comes with Openspot, so its uses change only with an update of Openspot."
+    }
+
     static func uneditable(_ id: String) -> String {
         "`\(id)` comes with Openspot, so it cannot be edited. Run `openspot spot new <name>` to make a spot of your own."
     }

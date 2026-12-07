@@ -43,6 +43,10 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
         self.last = times
     }
 
+    public var fix: String? {
+        readiness == .review && !spot.isAdded ? nil : readiness.fix
+    }
+
     var byUse: [UseNeeds] {
         uses.filter { !$0.needs.isEmpty || !$0.maybe.isEmpty }
     }
@@ -65,7 +69,7 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
 
     public var banner: (title: String, line: String)? {
         switch readiness {
-        case .review: ("\(title) needs permission", "It tried \(lock.refused.map(\.rawValue).joined(separator: ", ")), which it didn’t declare.")
+        case .review: ("\(title) needs permission", "It tried \(lock.refused.map(\.rawValue).joined(separator: ", ")), which it didn’t declare." + (spot.isAdded ? "" : " It comes with Openspot, so an update of Openspot fixes it."))
         case .access: ("\(title) needs permission", "It would like to \(MacAccess.wish(lock.own)).")
         case .ready, .unread: nil
         }

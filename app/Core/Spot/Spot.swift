@@ -25,6 +25,7 @@ public struct Spot: Equatable, Sendable {
     public private(set) var kind: SpotKind
     public private(set) var pick: AfterPress
     public private(set) var keepsRecent = true
+    public internal(set) var isAdded = false
     public private(set) var openTitle: String?
     public private(set) var frameActions: [CommandAction]
     public private(set) var rows: SpotRows?

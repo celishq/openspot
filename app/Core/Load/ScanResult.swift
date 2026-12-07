@@ -58,6 +58,7 @@ public struct ScanResult: Equatable, Sendable {
                 guard !spot.isBuiltIn, spot.host == nil, let entry = entries.first(where: { $0.holds(spot.id) }) else { return spot }
                 var spot = spot
                 spot.uses.formUnion(entry.uses)
+                spot.isAdded = true
                 return spot
             })
         }
