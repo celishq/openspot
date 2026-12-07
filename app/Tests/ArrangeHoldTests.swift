@@ -28,22 +28,18 @@ final class ArrangeHoldTests: PanelCase {
         for id in off { model.takeOffPanel(id) }
     }
 
-    func testAHeldCommandCountsTheSpotsOffThePanelInTheHint() async throws {
-        try await spots(["a"], off: ["b", "c"])
+    func testAHeldCommandArrangesAndItsHintCountsTheSpotsOffThePanel() async throws {
+        try await spots(["a"], off: [])
+        holdOverThePanel()
+        XCTAssertTrue(model.isArranging)
+        XCTAssertEqual(model.hint, "")
+        model.hold([])
 
+        try await spots([], off: ["b", "c"])
         holdOverThePanel()
 
         XCTAssertTrue(model.isArranging)
         XCTAssertEqual(model.hint, "2 spots are off the panel.")
-    }
-
-    func testAHeldCommandOffersNoKeyInTheHint() async throws {
-        try await spots(["a"], off: [])
-
-        holdOverThePanel()
-
-        XCTAssertTrue(model.isArranging)
-        XCTAssertEqual(model.hint, "")
     }
 
     func testArrangeFromAHeldCommandStaysAfterItsRelease() async throws {
@@ -57,31 +53,22 @@ final class ArrangeHoldTests: PanelCase {
         XCTAssertTrue(model.hint.hasPrefix("1 spot is off the panel. Drag it in to pin it."))
     }
 
-    func testAHeldCommandOverTheSearchFieldArranges() async throws {
+    func testAHeldCommandOverTheSearchFieldArrangesOnlyWithNoTextAndNoKey() async throws {
         try await spots(["a"], off: [])
-
         holdOverTheField()
-
         XCTAssertEqual(model.arranging, .quick)
-    }
+        model.hold([])
 
-    func testAHeldCommandOverTheSearchFieldWithTextDoesNotArrange() async throws {
-        try await spots(["a"], off: [])
         model.search("a")
-
         holdOverTheField()
-
-        XCTAssertFalse(model.isArranging)
-    }
-
-    func testACommandSpoiledByAKeyDoesNotArrangeOverTheSearchField() async throws {
-        try await spots(["a"], off: [])
+        XCTAssertFalse(model.isArranging, "with text")
+        model.hold([])
+        model.search("")
 
         model.hold([.command])
         _ = model.handleKey(ActionKey(name: "k", isCommand: true))
         model.point(at: .field)
-
-        XCTAssertFalse(model.isArranging)
+        XCTAssertFalse(model.isArranging, "after a key")
     }
 
     private func call(_ arguments: [String]) async throws -> CommandAnswer {

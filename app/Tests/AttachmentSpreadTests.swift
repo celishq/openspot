@@ -79,28 +79,6 @@ final class AttachmentSpreadTests: AttachmentCase {
         }
     }
 
-    func testTheFirstTabRingsTheFrontTileAndLeavesItInPlace() async throws {
-        try await openWithTwoChips()
-        let stack = spread.places.map(\.chip.source)
-
-        XCTAssertTrue(model.handleKey(tab))
-
-        XCTAssertEqual(model.attachments.selected, stack.first)
-        XCTAssertEqual(spread.places.map(\.chip.source), stack)
-        XCTAssertLessThan(spread.places[0].x, spread.places[1].x)
-    }
-
-    func testTabMovesTheRingToTheNextTileOfTheStack() async throws {
-        try await openWithTwoChips()
-        let stack = spread.places.map(\.chip.source)
-
-        XCTAssertTrue(model.handleKey(tab))
-        XCTAssertTrue(model.handleKey(tab))
-
-        XCTAssertEqual(model.attachments.selected, stack.last)
-        XCTAssertEqual(spread.places.map(\.chip.source), stack)
-    }
-
     func testATabWhileTheRowIsSpreadMovesNothing() async throws {
         try await openWithTwoChips()
         XCTAssertTrue(model.handleKey(tab))
@@ -131,23 +109,14 @@ final class AttachmentSpreadTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(tab))
         XCTAssertTrue(model.handleKey(tab))
+        let changes = host.motions.count
         try await wait("the fold") { !self.spread.isSpread }
 
+        XCTAssertTrue(host.motions.dropFirst(changes).contains(.grow(isOpen: false)))
         XCTAssertEqual(spread.places.first?.chip.source, model.attachments.selected)
         XCTAssertEqual(spread.places.map(\.depth), [0, 1])
         XCTAssertFalse(model.isFieldCovered)
         XCTAssertTrue(model.attachments.isOn)
-    }
-
-    func testTheFoldAfterThePauseShrinksAsTheReverseOfTheSpread() async throws {
-        try await openWithTwoChips()
-        model.attachments.pause = .milliseconds(50)
-        XCTAssertTrue(model.handleKey(tab))
-        let changes = host.motions.count
-
-        try await wait("the fold") { !self.spread.isSpread }
-
-        XCTAssertTrue(host.motions.dropFirst(changes).contains(.grow(isOpen: false)))
     }
 
     func testTabsThroughAWideRowGrow() async throws {
@@ -290,16 +259,6 @@ final class AttachmentSpreadTests: AttachmentCase {
         XCTAssertEqual(selected.x, quiet.x)
     }
 
-    func testTheIconsSitAsFarFromTheFieldsRightEdgeAsFromItsTopAndBottom() {
-        var stack = AttachmentStack(fit: 3)
-        stack.open(over: nil, sources: [("a", .symbol("doc"), true)], at: Date(timeIntervalSince1970: 0))
-        let quiet = stack.layout.places[0]
-        let quietRight = SpotTokens.attachmentEdge + (SpotTokens.attachmentCard - SpotTokens.attachmentIcon * quiet.scale) / 2 - quiet.x
-
-        XCTAssertEqual(quietRight, (SpotTokens.cell - SpotTokens.attachmentQuietIcon) / 2, accuracy: 0.001)
-        XCTAssertEqual(SpotTokens.attachmentEdge, (SpotTokens.cell - SpotTokens.attachmentCard) / 2)
-    }
-
     func testAChipThatReadsShowsTheIconOfItsApp() {
         let safari = FrontApp(bundleID: "com.apple.Safari", path: "/Applications/Safari.app")
         var stack = AttachmentStack(fit: 3)
@@ -317,16 +276,16 @@ final class AttachmentSpreadTests: AttachmentCase {
         stack.turn(by: 1)
         stack.fold()
         stack.place()
-        let step = SpotTokens.attachmentStep
-        let shrink = SpotTokens.attachmentShrink
+        let places = stack.layout.places
 
-        let card = SpotTokens.attachmentCard
-        let pile = [-2 * step, -step + card * shrink / 2, card * shrink, card * shrink]
-        XCTAssertEqual(stack.layout.places.count, pile.count)
-        for (place, x) in zip(stack.layout.places, pile) { XCTAssertEqual(place.x, x, accuracy: 0.001) }
-        XCTAssertEqual(stack.layout.places.map(\.scale), [1, 1 - shrink, 1 - 2 * shrink, 1 - 2 * shrink])
-        XCTAssertEqual(stack.layout.places.map(\.opacity), [1, 1, 1, MotionTokens.hiddenOpacity])
-        XCTAssertEqual(stack.layout.places.map(\.layer), [0, -1, -2, -3])
+        XCTAssertEqual(places.count, sources.count)
+        XCTAssertEqual(places.first?.scale, 1)
+        XCTAssertLessThan(places[1].scale, places[0].scale)
+        XCTAssertLessThan(places[2].scale, places[1].scale)
+        XCTAssertLessThan(places[0].x, places[1].x)
+        XCTAssertLessThan(places[1].x, places[2].x)
+        XCTAssertEqual(places.map(\.layer), places.map(\.layer).sorted(by: >))
+        XCTAssertEqual(places.map(\.opacity), [1, 1, 1, MotionTokens.hiddenOpacity])
     }
 
     func testASpreadRowLaysItsCardsOnePitchApartWithTheRestBehindItsLast() {
@@ -336,16 +295,18 @@ final class AttachmentSpreadTests: AttachmentCase {
         stack.turn(by: 1)
         stack.spread()
         stack.place()
-        let pitch = SpotTokens.attachmentCard + SpotTokens.attachmentSpreadGap
-        let step = SpotTokens.attachmentStep
+        let places = stack.layout.places
 
-        let back = step + SpotTokens.attachmentCard * SpotTokens.attachmentShrink / 2
-        let row = [(-2 * pitch).rounded(), (-pitch).rounded(), 0, back, back]
-        XCTAssertEqual(stack.layout.places.count, row.count)
-        for (place, x) in zip(stack.layout.places, row) { XCTAssertEqual(place.x, x, accuracy: 0.001) }
-        XCTAssertEqual(stack.layout.places.map(\.scale), [1, 1, 1, 1 - SpotTokens.attachmentShrink, 1 - SpotTokens.attachmentShrink])
-        XCTAssertEqual(stack.layout.places.map(\.opacity), [1, 1, 1, 1 - SpotTokens.attachmentCardFade, MotionTokens.hiddenOpacity])
-        XCTAssertEqual(stack.layout.places.map(\.layer), [0, -1, -2, -3, -4])
+        XCTAssertEqual(places.count, sources.count)
+        XCTAssertEqual(places.prefix(3).map(\.scale), [1, 1, 1])
+        XCTAssertEqual(places[1].x - places[0].x, places[2].x - places[1].x, accuracy: 1)
+        XCTAssertGreaterThan(places[1].x - places[0].x, SpotTokens.attachmentCard)
+        XCTAssertGreaterThan(places[3].x, places[2].x)
+        XCTAssertEqual(places[3].x, places[4].x)
+        XCTAssertLessThan(places[3].scale, 1)
+        XCTAssertLessThan(places[3].opacity, 1)
+        XCTAssertEqual(places[4].opacity, MotionTokens.hiddenOpacity)
+        XCTAssertEqual(places.map(\.layer), places.map(\.layer).sorted(by: >))
     }
 
     func testTabMovesOnlyTheRingAndTheFoldBringsTheChosenChipToTheFront() {

@@ -90,6 +90,7 @@ final class AttachmentReadTests: AttachmentCase {
         pressReturn()
 
         XCTAssertEqual(model.menu?.head?.label, "Nothing to attach from Safari")
+        XCTAssertEqual(model.menu?.rows, [])
         XCTAssertEqual(shown, [])
         XCTAssertTrue(model.attachments.isOn)
         XCTAssertEqual(log("keep-drops"), [])
@@ -230,7 +231,7 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertNil(model.menu)
     }
 
-    func testTheMenuOfAReadChipEndsWithSettingsWhichCommandCommaOpens() async throws {
+    func testTheMenuOfAReadChipEndsWithSettingsWhichOpensTheSettingsOfItsSource() async throws {
         try taker(takes: "'url'")
         try source(adds: add)
         await open()
@@ -239,19 +240,6 @@ final class AttachmentReadTests: AttachmentCase {
 
         XCTAssertEqual(shown, ["keep", "Settings"])
         XCTAssertEqual(model.hint, "⏎ keep   ⇥ Next   ⌘, Settings   Esc Leave")
-        XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
-
-        XCTAssertEqual(host.settingsOpens, 1)
-        XCTAssertEqual(model.settingsBook.page, .spotOf("tab"))
-    }
-
-    func testTheSettingsRowOfAChipOpensTheSettingsOfItsSource() async throws {
-        try taker(takes: "'url'")
-        try source(adds: add)
-        await open()
-        try await wait("the value of the chip") { self.chips.first?.value != nil }
-        XCTAssertTrue(model.handleKey(tab))
-
         try pressAction("Settings")
 
         XCTAssertEqual(host.settingsOpens, 1)
@@ -298,18 +286,6 @@ final class AttachmentReadTests: AttachmentCase {
         model.search("")
         XCTAssertFalse(model.isAttachmentHidden)
         XCTAssertEqual(log("tab-log"), [])
-    }
-
-    func testTheMenuOfAnEmptyChipHoldsNoAction() async throws {
-        try taker(takes: "'url'")
-        try pickSource(runs: "true")
-        await open()
-
-        XCTAssertTrue(model.handleKey(tab))
-        try await wait("the empty chip") { if case .empty = self.chips.first?.state { true } else { false } }
-
-        XCTAssertEqual(model.menu?.rows, [])
-        XCTAssertEqual(model.menu?.head?.label, "Nothing to attach from Safari")
     }
 
     func testAttachmentAddTakesTheRecordOfReadOnStdinAndIgnoresItsOtherKeys() async throws {

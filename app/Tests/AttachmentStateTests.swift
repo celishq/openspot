@@ -58,7 +58,7 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertFalse(model.hint.contains("⇥ Attach"))
     }
 
-    func testTypingHidesTheAttachmentsUntilOneIsChosen() async throws {
+    func testTypingHidesTheAttachmentsUntilOneIsChosenInNoChangeOfItsOwn() async throws {
         try await openWithTab()
         XCTAssertFalse(model.isAttachmentHidden)
 
@@ -66,8 +66,14 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertTrue(model.isAttachmentHidden)
         model.search("")
         XCTAssertFalse(model.isAttachmentHidden)
+        let writes = host.hiddenWrites.count
 
+        model.search("k")
+        XCTAssertTrue(model.isAttachmentHidden)
         XCTAssertTrue(model.handleKey(tab))
+        XCTAssertFalse(model.isAttachmentHidden)
+        XCTAssertEqual(host.hiddenWrites.count, writes)
+
         model.search("k")
         XCTAssertFalse(model.isAttachmentHidden)
     }
@@ -88,29 +94,12 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertEqual(host.hiddenWrites.count, writes)
     }
 
-    func testAWriteOfTheQueryMakesNoChangeOfItsOwn() async throws {
+    func testAWriteOfTheQueryOrATypedLetterThatHidesTheStackIsOnePlainUpdate() async throws {
         try await openWithTab()
-        let changes = host.motions.count
-
+        let written = host.motions.count
         model.query = "k"
-
-        XCTAssertEqual(host.motions.count, changes)
-    }
-
-    func testTheStackHidesOnTypingAndShowsOnTabInNoChangeOfItsOwn() async throws {
-        try await openWithTab()
-        let writes = host.hiddenWrites.count
-
-        model.search("k")
-        XCTAssertTrue(model.isAttachmentHidden)
-        XCTAssertTrue(model.handleKey(tab))
-
-        XCTAssertFalse(model.isAttachmentHidden)
-        XCTAssertEqual(host.hiddenWrites.count, writes)
-    }
-
-    func testATypedLetterThatHidesTheStackIsOnePlainUpdate() async throws {
-        try await openWithTab()
+        XCTAssertEqual(host.motions.count, written)
+        model.query = ""
         let changes = host.motions.count
         let joined = host.joinedHints.count
 
@@ -179,8 +168,11 @@ final class AttachmentStateTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(tab))
         XCTAssertEqual(model.attachments.selected, order[0])
+        XCTAssertEqual(model.attachments.layout.places.map(\.chip.source), order)
+        XCTAssertLessThan(model.attachments.layout.places[0].x, model.attachments.layout.places[1].x)
         XCTAssertTrue(model.handleKey(tab))
         XCTAssertEqual(model.attachments.selected, order[1])
+        XCTAssertEqual(model.attachments.layout.places.map(\.chip.source), order)
         XCTAssertTrue(model.handleKey(tab))
         XCTAssertEqual(model.attachments.selected, order[0])
         XCTAssertTrue(model.handleKey(backTab))
@@ -199,42 +191,22 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertEqual(host.dismissals, 0)
     }
 
-    func testTypingFiltersTheRowsAndKeepsTheDetails() async throws {
-        try await openWithTab(takers: ["keep", "save"])
-        XCTAssertTrue(model.handleKey(tab))
-
-        model.searchMenu("sav")
-
-        XCTAssertEqual(model.menu?.head?.label, "A")
-        XCTAssertEqual(shown, ["save"])
-        XCTAssertEqual(model.menu?.selected, 0)
-    }
-
-    func testTypingInTheAttachmentBuildsTheIndexOfChipRowsOnce() async throws {
+    func testTypingFiltersTheRowsOnceAndKeepsTheActionsAndTheDetails() async throws {
+        try script("echo", toml: "title = 'Echo'\n\n[on]\nsearch = true", "printf 'item=x\\ntitle=Echo\\n'")
         try await openWithTab(takers: ["keep", "save"])
         XCTAssertTrue(model.handleKey(tab))
         let builds = model.spotListBuilds
-
-        for text in ["s", "sa", "sav"] {
-            model.searchMenu(text)
-        }
-
-        XCTAssertEqual(model.spotListBuilds, builds)
-        XCTAssertEqual(shown, ["save"])
-    }
-
-    func testTypingInTheAttachmentFitsTheActionsAndKeepsTheDetails() async throws {
-        try await openWithTab(takers: ["keep", "save"])
-        XCTAssertTrue(model.handleKey(tab))
         let fits = model.commands.fits
 
         for text in ["s", "sa", "sav"] {
             model.searchMenu(text)
         }
 
+        XCTAssertEqual(model.spotListBuilds, builds)
         XCTAssertEqual(model.commands.fits, fits)
-        XCTAssertEqual(shown, ["save"])
         XCTAssertEqual(model.menu?.head?.label, "A")
+        XCTAssertEqual(shown, ["save"])
+        XCTAssertEqual(model.menu?.selected, 0)
     }
 
     func testReturnHandsTheValueToTheActionOfTheSelectedRow() async throws {
@@ -328,24 +300,6 @@ final class AttachmentStateTests: AttachmentCase {
         XCTAssertNil(model.pointedCard)
     }
 
-    func testASearchOfTheMenuKeepsTheActionsOfTheValue() async throws {
-        try script("echo", toml: "title = 'Echo'\n\n[on]\nsearch = true", "printf 'item=x\\ntitle=Echo\\n'")
-        try await openWithTab(takers: ["keep", "save"])
-        XCTAssertTrue(model.handleKey(tab))
-
-        model.searchMenu("sav")
-
-        XCTAssertEqual(shown, ["save"])
-        XCTAssertEqual(model.menu?.selected, 0)
-    }
-
-    func testCommandReturnOnAChipRowOpensNoSettings() async throws {
-        try await openWithTab()
-        XCTAssertTrue(model.handleKey(tab))
-
-        XCTAssertTrue(model.attachments.isOn)
-    }
-
     func testAReopenShowsThePanelAndNoRowsOfTheLastAttachment() async throws {
         try await openWithTab()
         let panel = shown
@@ -376,14 +330,6 @@ final class AttachmentStateTests: AttachmentCase {
 
         XCTAssertEqual(model.menu?.selected, 1)
         XCTAssertEqual(model.attachments.selectedChip?.spot, "tab")
-    }
-
-    func testEditSpotsShowsTheCardsWhileAChipIsSelected() async throws {
-        try await openWithTab()
-        XCTAssertTrue(model.handleKey(tab))
-
-        model.arrange()
-
     }
 
     func testTheActionsMenuOfAChipTargetsItsValue() async throws {

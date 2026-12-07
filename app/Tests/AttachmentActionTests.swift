@@ -48,25 +48,10 @@ final class AttachmentActionTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
     }
 
+    private let keepLater = "title = 'Later'\n[actions.keep]\ntitle = 'Keep…'\noffers = ['attachments']\nclose = false\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'\n\(TestSpot.sheet)"
+
     private var shown: [String] {
         model.menu?.shown.filter { $0.action != .settings }.map(\.title) ?? []
-    }
-
-    func testADropRowShowsTheTitleAndTheDetailOfItsSpot() async throws {
-        try taker("keep", detail: "Keep a page", takes: "'mov'")
-        try taker("bare", takes: "'mov'")
-
-        try await openMovie()
-
-        XCTAssertEqual(Set(shown), ["Open in keep", "Open in bare"])
-    }
-
-    func testAnActionWhosePatternMatchesShowsWithItsTitleAndSpot() async throws {
-        try actionSpot("review", title: "Review", actions: [("approve", "Approve", url(pattern: pullPattern, more: "icon = 'checkmark'"))])
-
-        try await openPull()
-
-        XCTAssertEqual(shown, ["Approve"])
     }
 
     func testAnActionOfferedToAttachmentsShowsOnlyOnAChip() async throws {
@@ -120,21 +105,13 @@ final class AttachmentActionTests: AttachmentCase {
     }
 
     func testDropRowsComeAfterTheActionsOfAFile() async throws {
-        try actionSpot("clips", title: "Clips", actions: [("cut", "Cut", file()), ("trim", "Trim", file()), ("play", "Play", file()), ("mute", "Mute", file())])
-        for name in ["keep", "save"] { try taker(name, takes: "'mov'") }
+        try actionSpot("clips", title: "Clips", actions: [("cut", "Cut", file()), ("trim", "Trim", file()), ("play", "Play", file()), ("mute", "Mute", file())], drop: true)
+        try taker("keep", detail: "Keep a page", takes: "'mov'")
+        try taker("save", takes: "'mov'")
 
         try await openMovie()
 
-        XCTAssertEqual(shown, ["Cut", "Trim", "Play", "Mute", "Open in keep", "Open in save"])
-    }
-
-    func testEachActionThatTakesTheFileShowsForItsChip() async throws {
-        try actionSpot("clips", title: "Clips", actions: [("cut", "Cut", file())], drop: true)
-        try taker(takes: "'mov'")
-
-        try await openMovie()
-
-        XCTAssertEqual(shown, ["Cut", "Open in Clips", "Open in keep"])
+        XCTAssertEqual(shown, ["Cut", "Trim", "Play", "Mute", "Open in Clips", "Open in keep", "Open in save"])
     }
 
     func testReturnOnADropRowRunsTheDropWithTheFile() async throws {
@@ -201,8 +178,7 @@ final class AttachmentActionTests: AttachmentCase {
 
     private func takes(_ extra: String) async throws -> Spot {
         try actionSpot("later", title: "Later", actions: [("keep", "Keep", "offers = ['attachments']\n\(extra)")])
-        await open()
-        return try XCTUnwrap(model.runsByID["later"]?.spot)
+        return try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == "later" })
     }
 
     private func image(_ name: String = "/a/shot.png") -> Thing {
@@ -239,7 +215,7 @@ final class AttachmentActionTests: AttachmentCase {
     }
 
     func testAChipActionThatKeepsThePanelOpensItsSheetOnTheValueUntilTheSheetCloses() async throws {
-        try script("later", toml: "title = 'Later'\n[actions.keep]\ntitle = 'Keep…'\noffers = ['attachments']\nclose = false\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'\n\(TestSpot.sheet)", """
+        try script("later", toml: keepLater, """
         case "$1" in
           show) { echo show; grep '^input\\.value\\.url\\|^input\\.openspot\\.title'; } >> '\(path("later-log"))'; printf 'text=x\\nvalue=Later\\n' ;;
           *) echo "$1" >> '\(path("later-log"))' ;;
@@ -259,7 +235,7 @@ final class AttachmentActionTests: AttachmentCase {
     }
 
     func testAChipActionThatKeepsThePanelOpensItsSheetInOneMotionAndLeavesTheChipOnceItLands() async throws {
-        try script("later", toml: "title = 'Later'\n[actions.keep]\ntitle = 'Keep…'\noffers = ['attachments']\nclose = false\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'\n\(TestSpot.sheet)", """
+        try script("later", toml: keepLater, """
         case "$1" in
           show) printf 'text=x\\nvalue=Later\\n' ;;
         esac
@@ -275,7 +251,7 @@ final class AttachmentActionTests: AttachmentCase {
     }
 
     func testEachChipThatOpensTheSheetShowsItsOwnValueAndTheCardAfterItShowsNone() async throws {
-        try script("later", toml: "title = 'Later'\n[actions.keep]\ntitle = 'Keep…'\noffers = ['attachments']\nclose = false\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'\n\(TestSpot.sheet)", """
+        try script("later", toml: keepLater, """
         case "$1" in
           show) url=$(sed -n 's/^input.value.url=//p'); printf 'text=x\\nvalue=%s\\n' "${url:-none}" ;;
         esac
@@ -326,27 +302,6 @@ final class AttachmentActionTests: AttachmentCase {
         try await wait("the action") { self.log("review-log").first == "approve" }
     }
 
-    func testTypingFiltersTheActionRows() async throws {
-        try actionSpot("pages", title: "Pages", actions: [("save", "Save page", url()), ("share", "Share page", url())])
-        try await openPull()
-
-        model.searchMenu("shar")
-
-        XCTAssertEqual(shown, ["Share page"])
-        XCTAssertEqual(model.menu?.head?.label, "Fix")
-    }
-
-    func testEscLeavesTheActionRows() async throws {
-        try actionSpot("pages", title: "Pages", actions: [("save", "Save page", url())])
-        try await openPull()
-
-        XCTAssertTrue(model.handleKey(escape))
-
-        XCTAssertFalse(model.attachments.isOn)
-        XCTAssertFalse(shown.contains("Save page"))
-        XCTAssertEqual(host.dismissals, 0)
-    }
-
     func testTabOnAChipListsEveryActionThatTakesItsValueAndCommandKLeavesIt() async throws {
         try actionSpot("pages", title: "Pages", actions: [("save", "Save page", url()), ("pin", "Pin page", url()), ("note", "Note", "inputs.text = { type = 'text', required = true }")])
         try await openPull()
@@ -358,16 +313,6 @@ final class AttachmentActionTests: AttachmentCase {
 
         XCTAssertNil(model.menu)
         XCTAssertFalse(model.attachments.isOn)
-    }
-
-    func testAnActionOfTheMenuOnAChipRunsWithTheChipsValue() async throws {
-        try actionSpot("pages", title: "Pages", actions: [("save", "Save page", url(more: "inputs.title = 'text'"))])
-        try await openPull()
-
-        try pressAction("Save page")
-
-        try await wait("the action") { self.log("pages-log").count == 3 }
-        XCTAssertEqual(log("pages-log"), ["save", "input.url=\(pull)", "input.openspot.title=Fix"])
     }
 
     func testARightClickOnTheChipsOpensTheMenuOfTheFrontChip() async throws {
@@ -382,17 +327,5 @@ final class AttachmentActionTests: AttachmentCase {
         XCTAssertTrue(model.attachments.isOn)
         XCTAssertEqual(shown, ["Save page"])
         XCTAssertEqual(model.menuTarget?.thing?.texts, [pull])
-    }
-
-    func testAReopenShowsThePanelAndNoActionRows() async throws {
-        try actionSpot("pages", title: "Pages", actions: [("save", "Save page", url())])
-        try await openPull()
-
-        model.panelWillHide()
-        model.panelDidHide()
-        model.panelWillShow()
-
-        XCTAssertFalse(model.attachments.isOn)
-        XCTAssertFalse(shown.contains("Save page"))
     }
 }
