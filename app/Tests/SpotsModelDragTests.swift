@@ -563,7 +563,8 @@ final class SpotsModelDragTests: PanelCase {
     }
 
     func testTheFreeCellsAreKeptForTheSlotsToDraw() {
-        XCTAssertEqual(model.freeCells.count, 4 * SpotTokens.rows - 7)
+        XCTAssertFalse(model.freeCells.isEmpty)
+        XCTAssertEqual(model.freeCells, model.panel.freeCells(around: model.placements))
     }
 
     func testAPanelThatHidesEndsTheResize() {

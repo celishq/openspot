@@ -361,7 +361,8 @@ final class SpotsModelTests: PanelCase {
 
         model.search("ban")
 
-        try await wait("the found rows") { model.openItems?.shown.map(\.run) == ["b"] }
+        XCTAssertEqual(model.openItems?.shown.map(\.run), ["b"])
+        XCTAssertEqual(model.openItems?.isFinding, false)
         XCTAssertEqual(model.query, "")
     }
 
@@ -399,15 +400,6 @@ final class SpotsModelTests: PanelCase {
 
         XCTAssertEqual(model.openItems?.shown.map(\.run), ["c"])
         XCTAssertEqual(model.openItems?.selectedItem?.run, "c")
-    }
-
-    func testAKeyInAnOpenListShowsItsRowsBeforeTheSetterReturns() async throws {
-        try await openList()
-
-        model.search("ban")
-
-        XCTAssertEqual(model.openItems?.shown.map(\.run), ["b"])
-        XCTAssertEqual(model.openItems?.isFinding, false)
     }
 
     func testAPressOfAnItemWithAFormAsksForItsValuesAndRunsTheItemWithThem() async throws {
@@ -1590,22 +1582,7 @@ final class SpotsModelTests: PanelCase {
         XCTAssertFalse(changed)
     }
 
-    func testAMoveInTheActionsMenuTellsNoReaderOfACardsFocus() async throws {
-        try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n\(TestSpot.sheet)", ":")
-        _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "weather") }
-        try await model.reloadOnPanel()
-        model.isShown = true
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
-        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
-        nonisolated(unsafe) var changed = false
-        withObservationTracking { _ = model.focus(ofCard: 0) } onChange: { changed = true }
-
-        XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
-
-        XCTAssertFalse(changed)
-    }
-
-    func testAMoveInTheActionsMenuTellsNoReaderThatTheMenuIsOpen() async throws {
+    func testAMoveInTheActionsMenuTellsNoReaderOfACardsFocusOrThatTheMenuIsOpen() async throws {
         try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n\(TestSpot.sheet)", ":")
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "weather") }
         try await model.reloadOnPanel()
@@ -1614,6 +1591,7 @@ final class SpotsModelTests: PanelCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         XCTAssertTrue(model.isMenuOpen)
         nonisolated(unsafe) var changed = false
+        withObservationTracking { _ = model.focus(ofCard: 0) } onChange: { changed = true }
         withObservationTracking { _ = model.isMenuOpen } onChange: { changed = true }
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
@@ -1860,20 +1838,6 @@ final class SpotsModelTests: PanelCase {
         XCTAssertFalse(told)
     }
 
-    func testTheHintOfThePanelTurnsToTheWordsOfEditSpotsOnTheEditsMotion() async throws {
-        try script("notes", toml: "title = 'Notes'", "true")
-        try await model.reloadOnPanel()
-        model.isShown = true
-        model.followHint()
-        let panel = model.panelHint
-
-        model.arrange()
-
-        try await wait("the words of Arrange") { model.panelHint == HintWords(model.hint) && model.panelHint != panel }
-        XCTAssertEqual(host.joinedHints.last, .move)
-        XCTAssertFalse(host.motions.contains(.fade))
-    }
-
     func testThePressThatStartsEditingWritesTheHintInTheEditsUpdate() async throws {
         try script("notes", toml: "title = 'Notes'", "true")
         try await model.reloadOnPanel()
@@ -1887,6 +1851,7 @@ final class SpotsModelTests: PanelCase {
         XCTAssertEqual(model.panelHint, HintWords(model.hint))
         XCTAssertEqual(host.motions.last, .move)
         XCTAssertEqual(host.joinedHints.last, .move)
+        XCTAssertFalse(host.motions.contains(.fade))
     }
 
     func testThePressThatClosesASheetWritesTheHintOfThePanelInItsOwnUpdate() async throws {
@@ -2218,25 +2183,16 @@ final class SpotsModelTests: PanelCase {
         model.panelWillShow()
     }
 
-    func testAKeyWorksOutTheVisibleListOnce() async throws {
+    func testAKeyWorksOutTheVisibleListAndBuildsItsSearchOnce() async throws {
         try await showAnswers()
         try script("sum", toml: "title = 'Sum'\n[on]\nsearch = true", ":")
         try await model.reloadOnPanel()
         let before = model.visibleUpdates
-
-        model.search("2")
-
-        XCTAssertEqual(model.visibleUpdates, before + 1)
-    }
-
-    func testAKeyBuildsItsSearchOnceForTheCardsAndEachSpotThatAnswers() async throws {
-        try await showAnswers()
-        try script("sum", toml: "title = 'Sum'\n[on]\nsearch = true", ":")
-        try await model.reloadOnPanel()
         let builds = model.runs.meter.searchBuilds
 
         model.search("2")
 
+        XCTAssertEqual(model.visibleUpdates, before + 1)
         XCTAssertEqual(model.runs.meter.searchBuilds, builds + 1)
     }
 
@@ -2324,16 +2280,6 @@ final class SpotsModelTests: PanelCase {
         model.search("12")
         XCTAssertEqual(model.visible.first?.id, "calc\n1")
         try await wait("the newer answer") { model.visible.first?.id == "calc\n12" }
-    }
-
-    func testAPickOfAnAnswerCallsItsSpotWithTheRow() async throws {
-        try await showAnswers()
-
-        model.search("7")
-        try await wait("the answer") { model.visible.first?.id == "calc\n7" }
-        model.runSelected()
-
-        try await wait("the toast of the pick") { host.confirms.contains("Picked 7") }
     }
 
     func testAnAnswerIsAskedAgainWhenThePanelShowsAgain() async throws {

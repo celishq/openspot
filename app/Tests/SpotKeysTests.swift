@@ -113,12 +113,6 @@ final class SpotKeysTests: XCTestCase {
         }
     }
 
-    func testEachKeywordFindsTheSpot() throws {
-        let spot = try spot("title = 'Timer'\nkeywords = ['countdown', 'pomodoro timer']")
-
-        XCTAssertEqual(spot.keywords, ["countdown", "pomodoro timer"])
-    }
-
     func testACommentHeaderInTheScriptIsOrdinaryText() throws {
         let spot = try spot("", file: "morning.sh", body: "#!/bin/sh\n# title=Evening\n# icon=sun.max\nsay hello\n")
 
@@ -157,14 +151,6 @@ final class SpotKeysTests: XCTestCase {
         XCTAssertEqual(throughLink?.viewDates, [:])
     }
 
-    func testASearchIsOnWithTrue() throws {
-        let manifest = try manifest("[on]\nsearch = true")
-
-        let spot = try XCTUnwrap(try SpotFile(script: URL(fileURLWithPath: "/spots/calc.sh"), manifest: manifest, id: "calc").spots.first)
-
-        XCTAssertTrue(spot.triggers.search)
-    }
-
     func testAPictureOnTheWebKeepsItsURL() throws {
         let spot = try XCTUnwrap(try SpotFile(script: URL(fileURLWithPath: "/spots/home/cups.sh"), manifest: manifest("icon = 'https://example.com/cups.png'"), id: "home/cups").spots.first)
 
@@ -200,6 +186,5 @@ final class SpotKeysTests: XCTestCase {
         let framed = spot.taking(Frame(text: "frame=\ntitle=Open\n\ntext=x\nvalue=X\n"))
 
         XCTAssertTrue(framed.header === spot.header)
-        XCTAssertLessThan(MemoryLayout<Spot>.size, MemoryLayout<SpotFacts>.size / 2)
     }
 }

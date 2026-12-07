@@ -273,10 +273,8 @@ final class SpotRunsStayTests: SpotRunsCase {
 
         sheet.open {}
         XCTAssertTrue(sheet.isShowing)
-        let limit = ContinuousClock.now + .seconds(60)
-        while sheet.isShowing, ContinuousClock.now < limit { await Task.yield() }
+        try await wait("the answer") { !sheet.isShowing }
 
-        XCTAssertFalse(sheet.isShowing)
         XCTAssertEqual(sheet.list.shown.count, 1)
     }
 

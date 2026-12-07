@@ -33,10 +33,8 @@ final class SpotRunsReadTests: SpotRunsCase {
         let sheet = try sheet()
 
         runs.panelOpened()
-        let limit = ContinuousClock.now + .seconds(60)
-        while runs.isShowing, ContinuousClock.now < limit { await Task.yield() }
+        try await wait("the end of the read") { !self.runs.isShowing }
 
-        XCTAssertFalse(runs.isShowing)
         XCTAssertEqual(sheet.state.title, "Read")
     }
 
@@ -233,12 +231,15 @@ final class SpotRunsReadTests: SpotRunsCase {
         XCTAssertEqual(log(), ["show"])
     }
 
-    func testAPanelOpenAndASheetOpenWithinFiveSecondsRunOnce() async throws {
-        try script(toml: "places = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=a\\ntitle=A\\n'")
+    func testAPanelOpenAndASheetOpenAtOnceOrWithinFiveSecondsRunOnce() async throws {
+        try script(toml: "places = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "sleep 0.2\nprintf 'item=a\\ntitle=A\\n'")
         let sheet = try sheet()
 
         runs.panelOpened()
+        sheet.open {}
         try await wait("the row") { sheet.list.shown.count == 1 && !self.runs.isShowing }
+        XCTAssertEqual(log(), ["show"])
+        sheet.close()
         sheet.open {}
         time += 4
         sheet.close()
@@ -280,17 +281,6 @@ final class SpotRunsReadTests: SpotRunsCase {
 
         try await wait("the second read") { self.log("reasons").count == 2 }
         XCTAssertEqual(log("reasons").first, "openspot.panel.open")
-    }
-
-    func testAPanelOpenAndASheetOpenAtOnceRunOnce() async throws {
-        try script(toml: "[on]\n\"openspot.panel.open\" = true", "sleep 0.2\nprintf 'frame=\\ndetail=Off\\n\\nitem=a\\ntitle=A\\n'")
-        let sheet = try sheet()
-
-        runs.panelOpened()
-        sheet.open {}
-
-        try await wait("the row") { sheet.list.shown.count == 1 }
-        XCTAssertEqual(log(), ["show"])
     }
 
     func testAnAnswerOlderThanFiveSecondsIsReadAgain() async throws {

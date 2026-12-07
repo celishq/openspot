@@ -235,17 +235,9 @@ final class SpotAddTests: XCTestCase {
 
         XCTAssertEqual(removed.name, "coffee")
         XCTAssertEqual(removed.discarded, ["coffee.spot"])
+        XCTAssertEqual(try ids(), [])
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: spots.path), [])
         XCTAssertEqual(try SpotLock(url: root.appendingPathComponent("spots.lock")).entries(), [])
-    }
-
-    func testRemoveTakesTheNameOfTheFolderToo() async throws {
-        let repo = try repo()
-        _ = try await answer(["spot", "add", repo.url.path])
-
-        _ = try remove("coffee")
-
-        XCTAssertEqual(try ids(), [])
     }
 
     func testAFolderThatCannotBeCopiedWholeLeavesNothing() async throws {

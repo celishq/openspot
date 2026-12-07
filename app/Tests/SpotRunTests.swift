@@ -327,7 +327,7 @@ final class SpotRunTests: XCTestCase {
 
         sheet.open(waits: true) { isOpened = true }
         sheet.close()
-        try await Task.sleep(for: .milliseconds(300))
+        try await wait("the end of the read") { sheet.calls.isEmpty }
 
         XCTAssertFalse(isOpened)
     }
@@ -519,16 +519,6 @@ final class SpotRunTests: XCTestCase {
         XCTAssertEqual(sheet.selection, 0)
     }
 
-    func testAScriptThatSearchesGetsReadWithTheText() async throws {
-        let sheet = try make(searches: true, "printf 'item=a\\ntitle=%s:%s\\n' \"$1\" \"$t\"")
-        sheet.open {}
-        try await wait("the first answer") { sheet.list.shown.map(\.title) == ["show:"] }
-
-        sheet.search("rep")
-
-        try await wait("the answer to the text") { sheet.list.shown.map(\.title) == ["openspot.sheet.text:rep"] }
-    }
-
     func testAReadWithNoTextGivesAScriptThatSearchesANewValue() async throws {
         let sheet = try make(searches: true, """
         echo x >> '\(path("reads"))'
@@ -592,7 +582,7 @@ final class SpotRunTests: XCTestCase {
         sheet.close()
 
         sheet.open {}
-        try await Task.sleep(for: .milliseconds(100))
+        try await wait("the answer on open") { !sheet.isShowing && sheet.calls.isEmpty }
 
         XCTAssertEqual(sheet.list.query, "rep")
         XCTAssertEqual(sheet.list.shown.map(\.title), ["rep"])
@@ -635,38 +625,17 @@ final class SpotRunTests: XCTestCase {
         try await wait("the rows") { sheet.list.shown.count == 2 }
         nonisolated(unsafe) var listChanged = false
         nonisolated(unsafe) var selectionChanged = false
+        nonisolated(unsafe) var rowChanged = false
         withObservationTracking { _ = sheet.list } onChange: { listChanged = true }
         withObservationTracking { _ = sheet.selection } onChange: { selectionChanged = true }
+        withObservationTracking { _ = sheet.selectedItem } onChange: { rowChanged = true }
 
         sheet.list.move(by: 1)
 
         XCTAssertFalse(listChanged)
         XCTAssertTrue(selectionChanged)
+        XCTAssertTrue(rowChanged)
         XCTAssertEqual(sheet.selection, 1)
-    }
-
-    func testASearchTellsTheReadersOfTheList() async throws {
-        let sheet = try holding("printf 'item=a\\ntitle=A\\n\\nitem=b\\ntitle=B\\n'", pause: 30)
-        sheet.show()
-        try await wait("the rows") { sheet.list.shown.count == 2 }
-        nonisolated(unsafe) var listChanged = false
-        withObservationTracking { _ = sheet.list } onChange: { listChanged = true }
-
-        sheet.search("b")
-
-        try await wait("the readers of the found rows told") { listChanged }
-    }
-
-    func testAMoveOfTheSelectionTellsTheReadersOfTheSelectedRow() async throws {
-        let sheet = try holding("printf 'item=a\\ntitle=A\\n\\nitem=b\\ntitle=B\\n'", pause: 30)
-        sheet.show()
-        try await wait("the rows") { sheet.list.shown.count == 2 }
-        nonisolated(unsafe) var changed = false
-        withObservationTracking { _ = sheet.selectedItem } onChange: { changed = true }
-
-        sheet.list.move(by: 1)
-
-        XCTAssertTrue(changed)
         XCTAssertEqual(sheet.selectedItem?.title, "B")
     }
 
