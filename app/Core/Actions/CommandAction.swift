@@ -22,7 +22,11 @@ public struct CommandAction: Equatable, Sendable {
         case settings
     }
 
-    public static let history = CommandAction(kind: .history, title: "Timeline", key: ActionKey(text: "cmd+y"), scope: .spot, after: .stay)
+    public static let history = history(titled: "Timeline")
+
+    public static func history(titled title: String) -> CommandAction {
+        CommandAction(kind: .history, title: title, key: ActionKey(text: "cmd+y"), scope: .spot, after: .stay)
+    }
 
     public static let newKey = ActionKey(name: "n", isCommand: true)
 

@@ -4,6 +4,17 @@ extension SpotsModel {
     public static let sessionsSpot = "openspot"
     public static let timelineSpot = "openspot/timeline"
 
+    static let historyBinding = "history"
+
+    func boundHistory(of spot: Spot) -> String? {
+        spot.bindings.first { $0.name == Self.historyBinding }?.spot
+    }
+
+    func showHistory(of spot: Spot) {
+        guard let bound = boundHistory(of: spot), entry(bound) != nil else { return showTimeline(about: spot.id) }
+        present(FlowSheet(spot: bound))
+    }
+
     func showTimeline(about id: String, tag: String? = nil) {
         present(FlowSheet(spot: Self.timelineSpot, query: "spot:\(id) " + (tag.map { "tag:\($0) " } ?? "")))
     }

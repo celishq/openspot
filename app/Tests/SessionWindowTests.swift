@@ -120,6 +120,18 @@ final class SessionWindowTests: PanelCase {
         XCTAssertEqual(visits.map { $0.session?.flow.current?.spot }, ["other"])
     }
 
+    func testCommandYOnACardThatBindsAHistoryOpensThatSpotWithItsTitleInTheMenu() async throws {
+        try script("copies", toml: "title = 'Copies'\n\n\(TestSpot.sheet)", "printf 'item=c\\ntitle=C\\n'")
+        try script("clips", toml: "title = 'Clips'\n\n[bindings]\nhistory = { spot = 'copies' }", "printf 'item=k\\ntitle=K\\n'")
+        await model.reload()
+        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "clips" })
+
+        XCTAssertEqual(model.extras(on: try XCTUnwrap(model.target)).first { $0.kind == .history }?.title, "Copies")
+        XCTAssertTrue(model.handleKey(ActionKey(name: "y", isCommand: true)))
+
+        try await wait("the history of clips") { self.model.flow.current?.spot == "copies" && self.model.searchText.isEmpty }
+    }
+
     func testCommandYOnACardOpensTheTimelineWithTheWordOfThatSpotTyped() async throws {
         let core = folder.appendingPathComponent("core", isDirectory: true)
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)

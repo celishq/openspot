@@ -10,7 +10,7 @@ path or a link. No spot uses these keys for anything else.
 | ---------- | ----------------------------------------------------------------------------- |
 | Return     | Runs the spot's one titled action and closes the panel, or opens its sheet.  |
 | `⌘,`       | Opens Settings at the spot: its uses, its keys, each setting and its places. |
-| `⌘Y`       | Opens the Timeline with `spot:<id>` typed, to show what the spot kept. Delete it to see every spot. |
+| `⌘Y`       | Opens the Timeline with `spot:<id>` typed, to show what the spot kept. Delete it to see every spot. On the Clipboard card, it opens Clipboard History. |
 | `⇧⌘Y`      | Opens the Timeline, whatever card is selected. It's the Timeline's own shortcut, set in its Settings. |
 | `⌘P`       | Shows the whole text, picture, file or link of the selected item of a sheet. Page Up and Page Down (`fn` ↑ and `fn` ↓), or the trackpad, scroll long text. |
 | `⌘N`       | Makes a new entry, such as a link, in a spot that keeps them. It's also the first item of the sheet. |
