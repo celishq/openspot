@@ -37,7 +37,7 @@ final class InlineMode: ScriptMode {
         guard let run else { return false }
         let request = call.request
         let message = run.message(of: request, values: run.fieldValues)
-        let inline = InlineCall(arguments: [message.handler], input: message.text, reason: request.event?.name, limit: runs.limit(of: message.handler, given: request.limit), opened: call)
+        let inline = InlineCall(arguments: [message.handler], input: message.text, reason: request.event?.name, limit: runs.limit(of: message.handler, given: request.limit), opened: call, request: SpotCaller.Request(call))
         call.made.halt = { inline.stop() }
         asking.open(call, in: run)
         runs.script(of: run.spot).send(inline)

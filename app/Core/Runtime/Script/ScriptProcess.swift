@@ -15,7 +15,7 @@ public final class ScriptProcess: @unchecked Sendable {
     private static let errorsPause: TimeInterval = 0.5
     private static let forcePause: TimeInterval = 0.1
 
-    private var url: URL
+    private let url: URL
     private let name: String?
     private let arguments: [String]
     private let mode: Mode
@@ -347,8 +347,9 @@ public final class ScriptProcess: @unchecked Sendable {
                 handle.readabilityHandler = nil
                 return DispatchQueue.global().async { [self] in end(errorsRead: errorsRead, lastErrors: lastErrors) }
             }
-            for frame in reader.read(data) { yield(frame) }
-            if reader.isOverLimit { stop(because: SpotError.tooLarge) }
+            let (frames, isOverLimit) = lock.withLock { (reader.read(data), reader.isOverLimit) }
+            for frame in frames { yield(frame) }
+            if isOverLimit { stop(because: SpotError.tooLarge) }
         }
     }
 
@@ -359,13 +360,13 @@ public final class ScriptProcess: @unchecked Sendable {
         guard !isStopped else { return lock.withLock { ended = true } }
         if hasExited, exitCode != 0 {
             let line = lastErrors.text
-            let last = reader.finish()
+            let last = lock.withLock { reader.finish() }
             lock.withLock { unended = last }
             let fix = last.flatMap { FrameRoot(text: $0).link }.flatMap(URL.init(string:)) ?? given
             finish(throwing: SpotError.failed(exitCode, line, fix: fix))
             return
         }
-        if let frame = reader.finish() { yield(frame) }
+        if let frame = lock.withLock({ reader.finish() }) { yield(frame) }
         finish(throwing: nil)
     }
 
@@ -440,7 +441,6 @@ public final class ScriptProcess: @unchecked Sendable {
         var none = sigset_t()
         sigemptyset(&none)
         posix_spawnattr_setsigmask(&attributes, &none)
-        let url = lock.withLock { self.url }
         let words = (wrapper.isEmpty ? [name ?? url.path] + arguments : wrapper + Self.named(url.path, as: name) + arguments).map { strdup($0) } + [nil]
         let pairs = environment.map { strdup("\($0.key)=\($0.value)") } + [nil]
         defer { (words + pairs).forEach { free($0) } }

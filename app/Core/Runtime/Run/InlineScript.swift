@@ -265,7 +265,7 @@ final class InlineScript: @unchecked Sendable {
         let token = nextToken
         nextToken += 1
         let caller = callers?.issue(for: spot, reason: call.reason)
-        caller?.call = call.opened
+        caller?.attach(call.opened, as: call.request)
         waiting[token] = Waiting(call: call, caller: caller)
         let done: @convention(block) (JSValue, JSValue) -> Void = { [weak self] isDone, text in
             let text = text.toString() ?? ""

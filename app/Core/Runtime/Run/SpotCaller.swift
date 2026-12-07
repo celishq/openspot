@@ -1,6 +1,19 @@
 import Foundation
 
 public final class SpotCaller: @unchecked Sendable, Equatable {
+    struct Request: Sendable {
+        let isByPerson: Bool
+        let install: InstallGrant?
+        let chain: [String]
+
+        @MainActor init?(_ call: OpenCall?) {
+            guard let request = call?.request else { return nil }
+            isByPerson = request.isByPerson
+            install = request.install
+            chain = request.chain
+        }
+    }
+
     public let spot: Spot
     let link = UUID().uuidString
     let keepsFix: Bool
@@ -11,6 +24,7 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
     private var groupValue: (id: pid_t, start: UInt64)?
     private var endedValue = false
     private var callValue: OpenCall?
+    private var requestValue: Request?
     private weak var processValue: ScriptProcess?
 
     init(spot: Spot, reason: String? = nil, keepsFix: Bool = false) {
@@ -28,30 +42,33 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
         set { lock.withLock { reasonValue = newValue } }
     }
 
+    @MainActor
     var call: OpenCall? {
-        get { lock.withLock { callValue } }
-        set { lock.withLock { callValue = newValue } }
+        lock.withLock { callValue }
     }
 
-    @MainActor
+    func attach(_ call: OpenCall?, as request: Request?) {
+        lock.withLock {
+            callValue = call
+            requestValue = request
+        }
+    }
+
     var install: InstallGrant? {
-        call?.request.install
+        lock.withLock { requestValue?.install }
     }
 
-    @MainActor
     var mayOpen: Bool {
-        guard let request = call?.request else { return false }
+        guard let request = lock.withLock({ requestValue }) else { return false }
         return request.isByPerson || request.install == .open
     }
 
-    @MainActor
     var isByPerson: Bool {
-        call?.request.isByPerson ?? false
+        lock.withLock { requestValue?.isByPerson } ?? false
     }
 
-    @MainActor
     var chain: [String] {
-        call?.request.chain ?? []
+        lock.withLock { requestValue?.chain } ?? []
     }
 
     @MainActor
@@ -108,6 +125,7 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
         let channel = lock.withLock {
             endedValue = true
             callValue = nil
+            requestValue = nil
             defer { channelValue = nil }
             return channelValue
         }

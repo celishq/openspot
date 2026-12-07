@@ -217,7 +217,7 @@ final class StayMode: ScriptMode {
         records[id] = record
         call.made.halt = { [weak script] in script?.send(text: Message.stopEvent(id: id)) }
         if case .ask = request.purpose { askReason = request.event?.name } else if let event = request.event { askReason = event.name }
-        caller?.call = call
+        caller?.attach(call, as: SpotCaller.Request(call))
         noteReason()
         script.send(run.map { $0.message(of: request, values: $0.fieldValues) } ?? request.message, id: id)
         guard let limit else { return }
