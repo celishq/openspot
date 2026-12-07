@@ -18,8 +18,6 @@
 
 ## About
 
-Openspot is a new way to work with your Mac.
-
 Much of a day at a computer is shallow work. You check a build, turn on Focus, find what you copied an hour ago, or
 stop a server you forgot. Each one sends you to another app and away from the work that matters. Openspot is the layer
 for all of it. To open it, press `⌃Space` in any app.
