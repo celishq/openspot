@@ -1,7 +1,7 @@
 <div align="center">
   <img src="app/Shell/Assets.xcassets/AppIcon.appiconset/icon_256x256@2x.png" width="160" alt="Openspot icon">
   <h1>Openspot</h1>
-  <p><strong>A new way to work with your Mac: one layer for all your shallow work, built by your coding agent.</strong></p>
+  <p><strong>A panel for the shallow work on your Mac. Your coding agent writes its tools.</strong></p>
   <p>
     <a href="https://github.com/celishq/openspot/releases/latest">Download</a> ·
     <a href="SPOTS.md">Documentation</a> ·
@@ -18,12 +18,14 @@
 
 ## About
 
-Much of a day at a computer is shallow work. You check a build, turn on Focus, find what you copied an hour ago, or
-stop a server you forgot. Each one sends you to another app and away from the work that matters. Openspot is the layer
-for all of it. To open it, press `⌃Space` in any app.
+Openspot is a panel that opens over any app. To open it, press `⌃Space`. From its cards you check a build, turn on
+Focus, find what you copied an hour ago, or stop a server you forgot, and then you're back where you were.
 
-When the panel lacks a tool you need, ask your coding agent for it. When the agent is done, the tool is a card on your
-panel. To change it, ask again.
+We built it because each of these jobs took us to another app, and the trip back cost more than the job. Now we do them
+all from the panel.
+
+When a card you want doesn't exist, ask your coding agent for it. When the agent is done, the card is on your panel. To
+change it, ask again.
 
 ## Install
 
@@ -75,8 +77,8 @@ Openspot is in beta, and we use it every day.
 The [protocol](docs/reference/protocol.md#versions) is frozen at version 1, so a spot you write today keeps working. A
 minor version only adds. Only a major version may break a spot.
 
-Spots are already signed with Nostr keys. The store will move to Nostr too, so no one company decides what you can
-share. You'll be able to run your own relays.
+Spots are already signed with Nostr keys. The store will move to Nostr too, and you'll be able to run your own
+relay.
 
 ## License
 
