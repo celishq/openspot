@@ -42,6 +42,7 @@ and the program prints what to show.
 - [Use the Mac: clipboard, screen, timers](docs/connect/the-mac.md): the Mac's features through the `openspot` command.
 - [Talk to other spots](docs/connect/other-spots.md): call their actions, and hear their events.
 - [Attach what people work on](docs/connect/attachments.md): a link, words or files handed to your spot.
+- [Put what people work on in the field](docs/connect/a-source.md): a source spot that gives the front tab, a file or a copy.
 - [Fetch from the web](docs/connect/the-web.md): read a page or an API.
 
 ## Go further

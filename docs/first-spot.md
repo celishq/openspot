@@ -78,7 +78,7 @@ When you press an item, Openspot runs `ports.sh press` and sends the item's id o
 input.openspot.item=4120
 ```
 
-`show` and `press` are two of the [words Openspot calls](reference/spot-toml.md#words-openspot-calls). Each other page of the guide adds one more word,
+`show` and `press` are two of the [words Openspot calls](reference/protocol.md#the-words). Each other page of the guide adds one more word,
 or one more thing your spot can print.
 
 ## Try it from the terminal

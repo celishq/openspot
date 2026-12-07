@@ -60,7 +60,7 @@ Only your spot gets the value; see [Who may call](../reference/spot-toml.md#who-
 ## Ask for a value yourself
 
 Use this when a text field can't take the value, such as a folder that people pick. `openspot setting change <name>`
-runs your script with the word [`openspot.setting.change`](../reference/spot-toml.md#words-openspot-calls) and the
+runs your script with the word [`openspot.setting.change`](../reference/protocol.md#when-each-word-comes) and the
 setting's name as `input.openspot.name`.
 
 Ask there, with `openspot folder pick` or a [form](../act/forms.md), and keep the answer:
@@ -82,7 +82,7 @@ runs once with that word after an install. People install a spot themselves, so 
 openspot.spot.install) openspot spot open "$OPENSPOT_ID" && openspot route push setup ;;
 ```
 
-Without such a run, Openspot only selects your card. [After an install](../reference/spot-toml.md#after-an-install) says
+Without such a run, Openspot only selects your card. [After an install](../reference/protocol.md#after-an-install) says
 which installs send the word.
 
 ## Write only to some folders

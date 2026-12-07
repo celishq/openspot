@@ -42,7 +42,7 @@ esac
 When you press 2026-11-23, it's on your clipboard, and a notification says Copied 2026-11-23.
 
 `clipboard copy` works only in an act, such as `press`. In a read, such as `show`, it fails.
-[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) gives the mode of each word.
+[Words Openspot calls](../reference/protocol.md#the-words) gives the mode of each word.
 
 ## Tell people
 
@@ -71,8 +71,8 @@ openspot help screen
 ## Ask for a permission of macOS
 
 Some commands also need a permission that macOS gives Openspot, such as Accessibility for `clipboard paste`. People
-allow it in Settings. [What macOS gives Openspot](../../TRUST.md#what-macos-gives-openspot) lists the permissions of
-each command.
+allow it in Settings. [The permissions each call needs](../reference/spot-toml.md#the-permissions-each-call-needs)
+lists them all.
 
 ## Know what your spot can't reach
 

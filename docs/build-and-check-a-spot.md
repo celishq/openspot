@@ -2,7 +2,7 @@
 
 You, or a coding agent, can build a whole spot from the terminal, one `openspot` command for each step.
 
-[The `openspot` commands](../app/Help/commands.md#commands) lists every command and flag.
+[The `openspot` command](reference/commands.md) lists every command and flag.
 
 ## Choose how to build it
 
@@ -125,5 +125,5 @@ it fetches.
 ## See also
 
 - [Your first spot](first-spot.md) builds a whole spot by hand.
-- [The `openspot` commands](../app/Help/commands.md#commands) lists every command and flag.
+- [The `openspot` command](reference/commands.md) lists every command and flag.
 - [Share your spot](further/share.md) sends it to a friend as one file.

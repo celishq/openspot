@@ -45,7 +45,7 @@ line:
 input.openspot.value=battery
 ```
 
-[When an event reaches your spot](../reference/spot-toml.md#when-an-event-reaches-your-spot) says when each event
+[When an event reaches your spot](../reference/protocol.md#when-an-event-reaches-your-spot) says when each event
 comes, and [What each word gets](../reference/protocol.md#what-each-word-gets) lists its values.
 
 ## Catch up when the panel opens
@@ -90,7 +90,7 @@ an install ─▶ openspot.spot.install ─────────▶ your reac
 openspot.power.change, every, schedule ──────▶ your reaction        notify only
 ```
 
-[What a reaction may do](../reference/spot-toml.md#what-a-reaction-may-do) lists what else it may do.
+[What a reaction may do](../reference/protocol.md#what-a-reaction-may-do) lists what else it may do.
 
 ## See also
 

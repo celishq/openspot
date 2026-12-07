@@ -3,7 +3,7 @@
 The protocol is how Openspot and your program talk. Openspot runs the program with a word, sends its inputs on stdin,
 and reads the lines it prints. [Blocks](blocks.md) lists what each block draws.
 
-Here is one run of [Ports](../first-spot.md), when people open the panel:
+One run of [Ports](../first-spot.md), when people open the panel, looks like this:
 
 ```text
 argv    ports.sh show
@@ -19,13 +19,13 @@ exit    0
 link    fd 11, or the token in OPENSPOT_LINK, for each openspot command the program starts
 ```
 
-Each part has its own section below:
+The protocol has these parts:
 
 | Part                                         | Holds                                          |
 | -------------------------------------------- | ---------------------------------------------- |
 | [Lines](#lines)                              | How a block and a frame are written.           |
 | [The answer](#the-answer)                    | The four kinds of answer.                      |
-| [What each word gets](#what-each-word-gets)  | The inputs and settings on stdin.              |
+| [The words](#the-words)                      | When each word comes, its mode and its inputs. |
 | [How a run ends](#how-a-run-ends)            | Failures and time limits.                      |
 | [The link](#the-link)                        | How a command finds your spot, and the variables. |
 | [Stay framing](#stay-framing)                | The lines of a spot that stays.                |
@@ -93,14 +93,59 @@ A failure, with the message people see.
 
 `link=<url>` names a page that helps fix it.
 
-## What each word gets
+## The words
+
+Openspot runs your program with a word, such as `ports.sh press`. Each word runs in one of two modes:
+
+- A **read** prints a frame and changes nothing. A [command that changes the Mac](../../app/Help/commands.md#the-commands-that-fail-in-a-read)
+  fails in it.
+- An **act** may change the Mac, and the Timeline keeps it.
+
+An event that runs `show` is a read, and an event with a handler of its own is an act.
+
+### When each word comes
+
+| Word                        | Mode | When it comes |
+| --------------------------- | ---- | ------------- |
+| `show`                      | read | When Openspot needs what the spot shows, and on each event that runs it. |
+| `openspot.panel.open`       | read | Runs `show` at each open of the panel, and once at start. |
+| `openspot.sheet.open`       | read | Runs `show` at each open of your sheet. |
+| `openspot.spot.want`        | read | Runs `show` when a card or the search first shows your spot in an open. |
+| `search`                    | read | As people type in the panel's search. |
+| `every`                     | read | Each `every` seconds while your spot shows. |
+| `openspot.sheet.text`       | read | At each change of your sheet's search text. |
+| `openspot.sheet.more`       | read | When people scroll near the end of your sheet's list. |
+| `openspot.cache.<name>`     | read | When a read finds the cache missing or old. |
+| `openspot.attachment.pick`  | read | When Tab first picks your source's attachment in an open. |
+| `<action>`, dry-run         | read | Before an action with `dry-run = true` runs for real. |
+| `press`                     | act  | At a press of a selected block with no `action=`. |
+| `drag`                      | act  | When people drag out items that have a `file`. |
+| `command`                   | act  | At `/<word>` in the panel's search. |
+| `schedule`                  | act  | At each cron line. |
+| `<action>`                  | act  | When people, a button, a field, an item, a view, a timer or another spot run it. |
+| `openspot.setting.change`   | act  | At `openspot setting change <name>`, for a setting not `secret` and with no `options`. |
+| `openspot.clipboard.change` | act  | When the clipboard changes. |
+| `openspot.app.front`        | act  | When another app comes to the front. |
+| `openspot.app.update`       | act  | When Openspot has downloaded an update. |
+| `openspot.app.launch`       | act  | Once when Openspot starts. |
+| `openspot.access.change`    | act  | When a macOS permission turns on or off, once Openspot has read it before. |
+| `openspot.spot.install`     | act  | Once after an install; see [After an install](#after-an-install). |
+| `openspot.screen.wake`      | act  | When the screen wakes. |
+| `openspot.system.load`      | act  | Every 5 seconds by default. |
+| `openspot.power.change`     | act  | When the power source or the battery's percent changes. |
+| `openspot.disk.mount`       | act  | When a disk mounts. |
+| `openspot.device.connect`   | act  | When a USB device connects. |
+| `openspot.calendar.change`  | act  | When a calendar entry from yesterday through your days changes. |
+| `openspot.reminders.change` | act  | When a reminder due through your days, or done since yesterday, changes. |
+| `<binding>.<event>`         | act  | When a spot you bind sends the event. |
+
+### What each word gets
 
 Openspot sends a word's inputs on stdin, then your settings as `setting.<name>=` lines.
 
 - An input you declare comes as `input.<name>=`.
 - Each input Openspot adds comes under `input.openspot.`, such as `input.openspot.query=`; see
   [Reserved words](spot-toml.md#reserved-words).
-- [Words Openspot calls](spot-toml.md#words-openspot-calls) says when each word comes and its mode.
 
 Each word gets these inputs. The table drops `openspot.` from each input Openspot adds, so `query` comes as
 `input.openspot.query=`.
@@ -144,6 +189,33 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 - `openspot.value` is the bundle ID of the front app, on `openspot.panel.open`.
 - `openspot.query`, on `openspot.sheet.open`, is the text the opener typed in the sheet's field, such as with
   `openspot spot open <id> --query <text>`.
+
+### When an event reaches your spot
+
+An event of the Mac reaches your spot only while it shows. These always come:
+
+- `openspot.app.launch`, `openspot.app.update` and `openspot.spot.install`;
+- an event of a spot you bind;
+- every event, for a spot with the use `timeline`.
+
+### What a reaction may do
+
+A reaction may call the actions of a spot it binds, run the commands its uses allow, and write its own data.
+
+It opens a sheet or a form only when an act of a person started its chain, such as an install or a press in another
+spot. A reaction to the Mac, a timer or a schedule runs the [`notify` command](commands.md#a-notification) instead. See
+[What a reaction may do](../react/mac-events.md#what-a-reaction-may-do).
+
+### After an install
+
+`openspot.spot.install` comes once when people install your spot from the Store, a `.spot` file or an `openspot://`
+link. It comes after Openspot puts the spot on top of the panel and selects its card.
+
+`openspot spot add`, New spot and the spots of a first launch don't send it.
+
+A sheet or a window opens only when the handler runs `openspot spot open`, with any id. A sheet or a form already open
+in the panel stays, and the panel then doesn't open on your spot. See
+[Set up after an install](../remember/settings.md#set-up-after-an-install).
 
 ## How a run ends
 
@@ -294,7 +366,7 @@ Protocol 1.0 freezes only what the reference specifies:
 - the [lines of a frame](#lines);
 - the [nine kinds of block and their keys](blocks.md);
 - the [types](spot-toml.md#types) and `spot.toml`;
-- the [words Openspot calls](spot-toml.md#words-openspot-calls);
+- the [words Openspot calls](#the-words);
 - the [rules of each version](#the-rules-of-each-version);
 - the [stay framing](#stay-framing).
 

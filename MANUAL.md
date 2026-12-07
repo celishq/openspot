@@ -21,3 +21,4 @@ Each card on the panel is a spot, such as Clipboard or Links.
 
 - [Trust in Openspot](TRUST.md): what Openspot tells you about a spot before you add it, and what a spot can and can't
   reach.
+- [Manage your account](docs/use/account.md): make the account that signs what you share, and keep its words safe.

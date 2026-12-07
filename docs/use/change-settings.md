@@ -9,7 +9,7 @@ The sidebar lists your account, then the pages of Openspot, then a page for each
 
 | Page            | Holds                                                                                          |
 | --------------- | ---------------------------------------------------------------------------------------------- |
-| Account         | The account that signs what you share; see [The account](../../TRUST.md#the-account).         |
+| Account         | The account that signs what you share; see [Manage your account](account.md).         |
 | Needs Attention | Each spot that can't run yet, with Allow…. It shows only when something waits.                 |
 | General         | Open at login, Use openspot in Terminal, Keep your place, Time to undo, and Developer, folded: slow motion and handle registries. |
 | Keyboard        | Every shortcut of Openspot and your spots, on a map. A shortcut that two of them use shows in red. |
@@ -31,7 +31,7 @@ To find a row in any page, type in the search field at the top of the sidebar, t
 
 - The panel's search finds each row too. To open Settings at a row, press Return on it.
 - In Terminal, `openspot app settings --at <where>` opens Settings at a place, and `openspot setting list` prints each
-  row; see [the openspot commands](../../app/Help/commands.md).
+  row; see [the openspot command](../reference/commands.md#app-settings).
 - `openspot setting set` changes the same values: a spot's `menubar`, `window`, `open`, `float` and `key.<action>`, and
   `attachment`, which [Show beside the search field](hand-to-a-spot.md#show-beside-the-search-field) sets.
 

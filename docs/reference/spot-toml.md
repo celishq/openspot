@@ -1,9 +1,9 @@
 # spot.toml
 
-`spot.toml` describes your spot: its program, its name, what it may use, and what it offers. This page lists every key
-it takes. [Your first spot](../first-spot.md) writes one.
+`spot.toml` describes your spot: its program, its name, what it may use, and what it offers.
+[Your first spot](../first-spot.md) writes one.
 
-Here is a spot that uses most parts of the file:
+A spot that uses most parts of the file looks like this:
 
 ```toml
 main = "water.sh"
@@ -25,7 +25,7 @@ outputs.total = "number"
 every = 60
 ```
 
-Each part has its own section below:
+The file has these parts:
 
 | Part                              | Holds                                     |
 | --------------------------------- | ----------------------------------------- |
@@ -234,15 +234,14 @@ macOS permission that the use needs.
 | `power`       | Keep the Mac awake with its lid closed.                        |
 | `timer`       | Add, list and remove its timers.                               |
 | `timeline`    | Keep and read its [timeline](../remember/timeline.md).         |
-| `attachment`  | Put an attachment in the panel's field; see [Attach what people work on](../connect/attachments.md). |
+| `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). |
 | `context`     | Read the front tab, the files selected in Finder, and the selected text. |
 | `browser`     | Open a page, and close a browser's front tab.                  |
 | `network`     | Reach the network.                                             |
 | `full-access` | Run outside the sandbox.                                       |
 
-A program of the Mac, such as `open <url>`, needs no use. [What macOS gives Openspot](../../TRUST.md#what-macos-gives-openspot)
-lists the permission each use needs, and [The sandbox](../../TRUST.md#the-sandbox) says what `network` and `files`
-open.
+A program of the Mac, such as `open <url>`, needs no use. [The permissions each call needs](#the-permissions-each-call-needs)
+lists what macOS asks for, and [The sandbox](../../TRUST.md#the-sandbox) says what `network` and `files` open.
 
 ### The commands of each use
 
@@ -281,7 +280,29 @@ Some uses also change when your spot runs or what it reaches:
 - `full-access` runs the spot outside the sandbox, with each permission people gave Openspot. The Store warns people
   before they install such a spot.
 
-`account` is a use of the app's own spots only; see [The account](../../TRUST.md#the-account).
+### The permissions each call needs
+
+| Permission        | The calls that need it                                   | The calls that may need it              |
+| ----------------- | -------------------------------------------------------- | --------------------------------------- |
+| Accessibility     | `clipboard paste`, `window frame` and `window move`      | `selection read`, for the selected text |
+| Automation        | `browser tab` and `browser tabs`                         | `selection read`, for Finder, and `calendar show` |
+| Screen Recording  | `screen shot` and `screen record start`                  |                                         |
+| Calendars         | `calendar events`, `calendar calendars` and `calendar add` |                                       |
+| Reminders         | `reminders due`, `reminders lists`, `reminders add` and `reminders done` |                         |
+| Camera            |                                                          | `screen record start` with the camera   |
+| Microphone        |                                                          | `screen record start` with the microphone |
+| Input Monitoring  |                                                          | `screen record start` that records keys and clicks |
+| Keep-awake helper | `power lid-closed`                                       |                                         |
+
+A spot needs a permission when a call of one of its own uses needs it. For example, `paste` needs Accessibility. When a
+call only may need a permission, Openspot asks for it at the first use, and it never stops the spot.
+
+### account
+
+No call prints or takes the 12 words. Only Openspot's own spots can make, sign out or sync the account, or forget
+everything: `account new`, `account sign-out`, `account sync` and `app forget` answer only a spot of
+`core/openspot.spot` that names `account` in its uses. Openspot removes `account` from the uses of any other spot, and
+`openspot check spots` reports it. The calls of such a spot stay out of the call log and the playground.
 
 ### A call with no use
 
@@ -506,8 +527,8 @@ every = 60
 "openspot.power.change" = true
 ```
 
-Each key runs the word of the same name in [Words Openspot calls](#words-openspot-calls), or `show` where that table
-says so.
+Each key runs the word of the same name, or `show` where [When each word comes](protocol.md#when-each-word-comes) says
+so.
 
 | Key                            | Runs                                                       |
 | ------------------------------ | ---------------------------------------------------------- |
@@ -522,82 +543,37 @@ Some events take a value in place of `true`:
 
 - A regex, such as `"openspot.power.change" = "^battery$"`, runs only when the event's value matches.
 - `"openspot.attachment.pick"` takes a regex of the front app's bundle ID, or `"browsers"`; see
-  [Give a value](../connect/attachments.md#give-a-value).
+  [Give a value](../connect/a-source.md#give-a-value).
 - `"openspot.cache.<name>"` takes an age, such as `"1d"`; see [Keep a copy that goes old](../remember/cache.md).
 - `"openspot.calendar.change"` and `"openspot.reminders.change"` take `{ days = 30 }`, how many days ahead your spot
   reads, where day 1 is today. `true` means 14 days. Openspot watches the most days that any spot names.
 
 ## Words Openspot calls
 
-Openspot runs your program with a word, such as `ports.sh press`. Each word runs in one of two modes:
+Openspot sends these events. [The words](protocol.md#the-words) says when each word comes, its mode and its inputs.
 
-- A **read** prints a frame and changes nothing. A [command that changes the Mac](../../app/Help/commands.md#the-commands-that-fail-in-a-read)
-  fails in it.
-- An **act** may change the Mac, and the Timeline keeps it.
-
-An event that runs `show` is a read, and an event with a handler of its own is an act.
-[What each word gets](protocol.md#what-each-word-gets) lists the inputs of each word.
-
-| Word                        | Mode | When it comes |
-| --------------------------- | ---- | ------------- |
-| `show`                      | read | When Openspot needs what the spot shows, and on each event that runs it. |
-| `openspot.panel.open`       | read | Runs `show` at each open of the panel, and once at start. |
-| `openspot.sheet.open`       | read | Runs `show` at each open of your sheet. |
-| `openspot.spot.want`        | read | Runs `show` when a card or the search first shows your spot in an open. |
-| `search`                    | read | As people type in the panel's search. |
-| `every`                     | read | Each `every` seconds while your spot shows. |
-| `openspot.sheet.text`       | read | At each change of your sheet's search text. |
-| `openspot.sheet.more`       | read | When people scroll near the end of your sheet's list. |
-| `openspot.cache.<name>`     | read | When a read finds the cache missing or old. |
-| `openspot.attachment.pick`  | read | When Tab first picks your source's attachment in an open. |
-| `<action>`, dry-run         | read | Before an action with `dry-run = true` runs for real. |
-| `press`                     | act  | At a press of a selected block with no `action=`. |
-| `drag`                      | act  | When people drag out items that have a `file`. |
-| `command`                   | act  | At `/<word>` in the panel's search. |
-| `schedule`                  | act  | At each cron line. |
-| `<action>`                  | act  | When people, a button, a field, an item, a view, a timer or another spot run it. |
-| `openspot.setting.change`   | act  | At `openspot setting change <name>`, for a setting not `secret` and with no `options`. |
-| `openspot.clipboard.change` | act  | When the clipboard changes. |
-| `openspot.app.front`        | act  | When another app comes to the front. |
-| `openspot.app.update`       | act  | When Openspot has downloaded an update. |
-| `openspot.app.launch`       | act  | Once when Openspot starts. |
-| `openspot.access.change`    | act  | When a macOS permission turns on or off, once Openspot has read it before. |
-| `openspot.spot.install`     | act  | Once after an install; see [After an install](#after-an-install). |
-| `openspot.screen.wake`      | act  | When the screen wakes. |
-| `openspot.system.load`      | act  | Every 5 seconds by default. |
-| `openspot.power.change`     | act  | When the power source or the battery's percent changes. |
-| `openspot.disk.mount`       | act  | When a disk mounts. |
-| `openspot.device.connect`   | act  | When a USB device connects. |
-| `openspot.calendar.change`  | act  | When a calendar entry from yesterday through your days changes. |
-| `openspot.reminders.change` | act  | When a reminder due through your days, or done since yesterday, changes. |
-| `<binding>.<event>`         | act  | When a spot you bind sends the event. |
-
-### When an event reaches your spot
-
-An event of the Mac reaches your spot only while it shows. These always come:
-
-- `openspot.app.launch`, `openspot.app.update` and `openspot.spot.install`;
-- an event of a spot you bind;
-- every event, for a spot with the use `timeline`.
-
-### What a reaction may do
-
-A reaction may call the actions of a spot it binds, run the commands its uses allow, and write its own data.
-
-It opens a sheet or a form only when an act of a person started its chain, such as an install or a press in another
-spot. A reaction to the Mac, a timer or a schedule runs the [`notify` command](commands.md#a-notification) instead. See
-[What a reaction may do](../react/mac-events.md#what-a-reaction-may-do).
-
-### After an install
-
-`openspot.spot.install` comes once when people install your spot from the Store, a `.spot` file or an `openspot://`
-link. It comes after Openspot puts the spot on top of the panel and selects its card.
-
-`openspot spot add`, New spot and the spots of a first launch don't send it.
-
-A sheet or a window opens only when the handler runs `openspot spot open`, with any id. A sheet or a form already open
-in the panel stays, and the panel then doesn't open on your spot. See
-[Set up after an install](../remember/settings.md#set-up-after-an-install).
+| Word                        |
+| --------------------------- |
+| `openspot.panel.open`       |
+| `openspot.sheet.open`       |
+| `openspot.spot.want`        |
+| `openspot.sheet.text`       |
+| `openspot.sheet.more`       |
+| `openspot.attachment.pick`  |
+| `openspot.setting.change`   |
+| `openspot.clipboard.change` |
+| `openspot.app.front`        |
+| `openspot.app.update`       |
+| `openspot.app.launch`       |
+| `openspot.access.change`    |
+| `openspot.spot.install`     |
+| `openspot.screen.wake`      |
+| `openspot.system.load`      |
+| `openspot.power.change`     |
+| `openspot.disk.mount`       |
+| `openspot.device.connect`   |
+| `openspot.calendar.change`  |
+| `openspot.reminders.change` |
 
 ## Reserved words
 

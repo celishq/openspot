@@ -54,7 +54,7 @@ Monday to Friday, and a notification says Stand-up in 5 minutes. The run gets th
 [What each word gets](../reference/protocol.md#what-each-word-gets).
 
 A time missed while your Mac slept runs once when it wakes. Unlike `every`, a scheduled run may change the Mac.
-[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) gives the mode of each word.
+[Words Openspot calls](../reference/protocol.md#the-words) gives the mode of each word.
 
 When you put a spot in your spots folder yourself, Openspot asks you to allow its schedule; see
 [A spot that had no review](../../TRUST.md#a-spot-that-had-no-review).
