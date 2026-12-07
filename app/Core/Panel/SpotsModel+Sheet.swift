@@ -261,7 +261,6 @@ extension SpotsModel {
             }
             if isInstall, transition.phase == .closed { hideFieldDrop() }
             if transition.phase == .closed { endHostedSheets() }
-            if transition.phase == .open { takePeek() }
             landed(transition.phase == .open)
         }
     }
