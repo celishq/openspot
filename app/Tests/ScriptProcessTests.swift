@@ -363,13 +363,15 @@ final class ScriptProcessTests: XCTestCase {
     }
 
     func testACallEndsWhenItsOutputCloses() async throws {
-        let spot = try writeSpot("away.sh", "#!/bin/sh\nsleep 30 >/dev/null 2>&1 &\nprintf 'a=1\\n'\nexit 0\n")
-        let started = Date()
+        let pid = folder.appendingPathComponent("away.pid")
+        let spot = try writeSpot("away.sh", "#!/bin/sh\nsleep 600 >/dev/null 2>&1 &\necho $! > '\(pid.path)'\nprintf 'a=1\\n'\nexit 0\n")
 
         let output = try await ScriptProcess.output(url: spot.url, limit: 60)
 
+        let child = try XCTUnwrap(pid_t(String(contentsOf: pid, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
         XCTAssertEqual(output, "a=1\n")
-        XCTAssertLessThan(Date().timeIntervalSince(started), 2)
+        XCTAssertEqual(kill(child, 0), 0, "the call ended while the child that left its output still runs")
+        kill(child, SIGKILL)
     }
 
     func testAFailureNamesItsCodeAndTheLastLineOfItsStderr() async throws {

@@ -85,12 +85,12 @@ final class StatsLogTests: SpotRunsCase {
 
     func testASpotRunThatASpotStartsCountsItsFailureByItsExitCode() async throws {
         try script("quiet", "exit 124")
-        try script("flood", "head -c 34000000 /dev/zero | tr '\\0' 'a'")
+        try script("flood", toml: "[actions.go]", "head -c 34000000 /dev/zero | tr '\\0' 'a'")
         let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path]), app: FakeRunningApp(), runs: runs)
         let caller = runs.callers.issue(for: spot("a", "Alpha", uses: [.spots]).builtIn())
 
-        for id in ["quiet", "flood"] {
-            _ = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run", id], folder: folder.path, caller: caller), input: { "" }))()
+        for arguments in [["quiet"], ["flood", "go"]] {
+            _ = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run"] + arguments, folder: folder.path, caller: caller), input: { "" }))()
         }
 
         XCTAssertEqual(runs.usage.counts["quiet"]?.failures.kinds, ["timeout": 1])
