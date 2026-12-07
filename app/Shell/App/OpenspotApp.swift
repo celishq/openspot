@@ -249,18 +249,9 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
 
     func present() {
         guard model.isWarming, let parts = model.openSheetID.flatMap({ model.sheets[$0]?.panel }) else { return reveal() }
-        let nodes = parts.tree.nodes.values
         Task { @MainActor [weak self] in
-            for view in nodes.compactMap(\.source) { await SpotViews.shared.load(view) }
-            for node in nodes {
-                guard let path = node.icon?.image else { continue }
-                let key = SpotPictureStore.Key(path: path, changed: parts.pictureTimes[path])
-                if let ink = node.style.ink {
-                    _ = await SpotPictureStore.shared.shape(key, colour: NodeLook.colour(of: ink).hex(in: SpotTheme.isDark(NSApp.effectiveAppearance) ? .dark : .light))
-                } else {
-                    _ = await SpotPictureStore.shared.image(key)
-                }
-            }
+            await SpotViews.shared.loadViews(of: parts)
+            await SpotPictureStore.shared.loadIcons(of: parts)
             self?.nextFrame { self?.reveal() }
         }
     }

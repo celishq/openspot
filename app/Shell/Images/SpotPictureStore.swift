@@ -89,6 +89,18 @@ final class SpotPictureStore {
         return image
     }
 
+    func loadIcons(of parts: SheetParts) async {
+        for node in parts.tree.nodes.values {
+            guard let path = node.icon?.image else { continue }
+            let key = Key(path: path, changed: parts.pictureTimes[path])
+            if let ink = node.style.ink {
+                _ = await shape(key, colour: NodeLook.colour(of: ink).hex(in: SpotTheme.isDark(NSApp.effectiveAppearance) ? .dark : .light))
+            } else {
+                _ = await image(key)
+            }
+        }
+    }
+
     func cachedShape(_ key: Key, colour: String) -> Shape? {
         shapes.object(forKey: Self.shapeName(of: key, colour: colour))
     }
