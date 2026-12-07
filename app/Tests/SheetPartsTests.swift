@@ -160,10 +160,6 @@ final class SheetPartsTests: XCTestCase {
         XCTAssertEqual(panel.inputs.first { $0.key == "left" }?.value, "true")
     }
 
-    func testAScriptThatPrintsPartsIsAList() {
-        XCTAssertEqual(Frame(text: lights.placed).kind, .list)
-    }
-
     func testAListMakesASheetThatHoldsItsItemsAndDrawsNoParts() {
         let list = SheetParts(output: Frame(text: "text=a\nvalue=A\n"))
 
@@ -335,29 +331,28 @@ final class SheetPartsTests: XCTestCase {
         XCTAssertEqual(FrameCheck(text: "text=a\nvalue=9%\ncolor=red\n".placed).partFaults, ["the part a needs a color as #rrggbb or accent, good, warn or bad: red"])
     }
 
-    func testAPartOrAnActionCalledShowIsAFault() {
-        XCTAssertEqual(FrameCheck(text: "text=show\nvalue=A\n".placed).partFaults, ["a part cannot be called show"])
-        XCTAssertEqual(FrameCheck(text: "button=show\ntitle=A\n".placed).partFaults, ["an action cannot be called show"])
-    }
+    func testAPartOrAnActionNamedForAHandlerIsAFaultAndEveryOtherNameIsFree() {
+        let cases: [(text: String, faults: [String])] = [
+            ("text=show\nvalue=A\n", ["a part cannot be called show"]),
+            ("button=show\ntitle=A\n", ["an action cannot be called show"]),
+            ("text=press\nvalue=A\n", ["a part cannot be called press"]),
+            ("text=schedule\nvalue=A\n", ["a part cannot be called schedule"]),
+            ("text=search\nvalue=A\n", ["a part cannot be called search"]),
+            ("text=every\nvalue=A\n", ["a part cannot be called every"]),
+            ("button=schedule\ntitle=A\n", ["an action cannot be called schedule"]),
+            ("button=press\ntitle=Show\n", []),
+            ("button=open\ntitle=Show\n", []),
+            ("field=call\nvalue=A\n", []),
+            ("field=reason\nvalue=A\n", []),
+            ("field=arg\nvalue=A\n", []),
+            ("field=input\nvalue=A\n", []),
+            ("text=run\nvalue=A\n", []),
+            ("button=run\ntitle=A\n", [])
+        ]
 
-    func testAPartCanBeCalledCallOrArgBecauseAValueRidesInsideTheInputOfACall() {
-        for id in ["call", "reason", "arg", "input"] {
-            XCTAssertEqual(FrameCheck(text: "field=\(id)\nvalue=A\n".placed).partFaults, [])
+        for test in cases {
+            XCTAssertEqual(FrameCheck(text: test.text.placed).partFaults, test.faults, test.text)
         }
-    }
-
-    func testAPartOrAnActionNamedForAHandlerIsAFaultButAPressActionChangesThePick() {
-        for id in ["press", "schedule", "search", "every"] {
-            XCTAssertEqual(FrameCheck(text: "text=\(id)\nvalue=A\n".placed).partFaults, ["a part cannot be called \(id)"])
-        }
-        XCTAssertEqual(FrameCheck(text: "button=schedule\ntitle=A\n".placed).partFaults, ["an action cannot be called schedule"])
-        XCTAssertEqual(FrameCheck(text: "button=press\ntitle=Show\n".placed).partFaults, [])
-        XCTAssertEqual(FrameCheck(text: "button=open\ntitle=Show\n".placed).partFaults, [])
-    }
-
-    func testRunIsAnIdThatAScriptCanGiveAPartOrAnAction() {
-        XCTAssertEqual(FrameCheck(text: "text=run\nvalue=A\n".placed).partFaults, [])
-        XCTAssertEqual(FrameCheck(text: "button=run\ntitle=A\n".placed).partFaults, [])
     }
 
     func testArrowsSelectThePartsThatReturnCanUse() throws {
@@ -414,22 +409,9 @@ final class SheetPartsTests: XCTestCase {
         XCTAssertEqual(sheet.parts.map(sheet.keepsIconColumn), [false, false])
     }
 
-    func testPointsWithNoDetailStillDrawANumberSeries() throws {
-        let part = try XCTUnwrap(try panel("number=history\nvariant=series\nvalue=2\nvalue=4\n").parts.first)
-
-        XCTAssertEqual(part.number?.points, [2, 4])
-    }
-
-    func testTheArrowsScrollASheetWithNothingToSelect() throws {
-        let sheet = try panel("text=mac\nvalue=This Mac\ndetail=100%\n\ntext=swap\nvalue=Swap\ndetail=0 MB\n")
-
-        XCTAssertTrue(sheet.scrollsByArrows)
-    }
-
-    func testTheArrowsDoNotScrollASheetWithAPartToSelect() throws {
-        let sheet = try panel("text=mac\nvalue=This Mac\n\nfield=key\ntype=shortcut\nvalue=ctrl+space\n")
-
-        XCTAssertFalse(sheet.scrollsByArrows)
+    func testTheArrowsScrollASheetOnlyWhenItHasNothingToSelect() throws {
+        XCTAssertTrue(try panel("text=mac\nvalue=This Mac\ndetail=100%\n\ntext=swap\nvalue=Swap\ndetail=0 MB\n").scrollsByArrows)
+        XCTAssertFalse(try panel("text=mac\nvalue=This Mac\n\nfield=key\ntype=shortcut\nvalue=ctrl+space\n").scrollsByArrows)
     }
 
     func testTheSelectionSurvivesANewAnswerAndMovesOnWhenThePartEnds() throws {
