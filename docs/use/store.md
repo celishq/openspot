@@ -38,14 +38,23 @@ until you click Install there. While you drag, My spots says Drop to install.
   or from a GitHub link to one `.spot` folder. The page opens the spot in Openspot, or offers the download on a Mac
   without it.
 
-## Add a store
+## Import spots from a folder or a link
 
-Add Store… takes a link to a public GitHub repository, such as `github.com/celishq/openspot/tree/main/examples`.
+The Store shows only the spots of Openspot. To get spots from anywhere else, use the Import spot:
 
-- The store holds every `.spot` folder in the repository, at any depth, or only those under the folder the link names.
-- When the Store opens, Openspot checks for a new commit, at most once an hour. It keeps the last copy, so the store
-  works offline.
-- A spot with a view that its store didn't build needs the Command Line Tools. On a Mac without them, its page says so.
+1. Search for Import and press Return.
+2. Type a folder, or a link to a public GitHub repository, such as `github.com/celishq/openspot/tree/main/examples`.
+   You can drag a folder into the field.
+3. Press Find Spots (`⌘⏎`). Import lists every `.spot` folder in it, at any depth, or only those under the folder the
+   link names.
+4. Press Return on a spot to open its page over Arrange, where Install is the review. Or press Install All
+   (`⇧⌘⏎`) to install each one at once.
+
+- Openspot installs only a spot that someone signed. A spot Install All couldn't install stays in the list.
+- Openspot keeps the folder or the link, so it updates the spots you installed from it. It checks a link for a new
+  commit at most once an hour, and keeps the last copy, so it works offline.
+- A spot with a view that its author didn't build needs the Command Line Tools. On a Mac without them, its page says
+  so.
 
 ## Open the Store from a link
 

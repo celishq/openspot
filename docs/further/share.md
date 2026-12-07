@@ -38,7 +38,7 @@ with the file to drag into a message and your account's stamp. The first time, i
 - Your files go as they are, so check them for secrets first.
 
 To offer your spot in a store instead, publish it into a folder of spots or a public GitHub repository, such as
-`github.com/you/spots`. Your friend adds it with Add Store….
+`github.com/you/spots`. Your friend adds it with the Import spot.
 
 ```text
 openspot spot publish ports ~/Developer/spots

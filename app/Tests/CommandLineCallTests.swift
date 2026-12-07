@@ -84,8 +84,6 @@ final class CommandLineCallTests: XCTestCase {
             (["render", "panel", "--hold", "a.png"], .panel("a.png", scene: PanelScene(arranging: .quick))),
             (["render", "panel", "--arrange", "--hold", "a.png"], nil),
             (["render", "store", "a.png"], .store("a.png")),
-            (["render", "store", "--add", "github", "--link", "a/b", "a.png"], .store("a.png", scene: StoreScene(add: "github", link: "a/b"))),
-            (["render", "store", "--add", "relay", "a.png"], nil),
             (["render", "store", "--spot", "clock", "--sample", "2-late", "--sheet", "a.png"], .store("a.png", scene: StoreScene(spot: "clock", sample: "2-late", isSheet: true))),
             (["render", "store", "--sheet", "a.png"], nil),
             (["render", "store", "--spot", "clock", "--modal", "a.png"], .store("a.png", scene: StoreScene(spot: "clock", isModal: true))),

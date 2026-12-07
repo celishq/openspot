@@ -133,7 +133,15 @@ public enum StoreSource: Hashable, Sendable {
     }
 
     public func spots() -> [SpotFile] {
-        (try? SpotsFolder(url: folder).scan())?.files ?? []
+        guard case .folder = self else { return (try? SpotsFolder(url: folder).scan())?.files ?? [] }
+        let root = folder.resolvingSymlinksInPath().path
+        var parents: [URL] = []
+        for spot in GitHubStore.spotFolders(in: folder) {
+            let inside = spot.deletingLastPathComponent().resolvingSymlinksInPath().path.dropFirst(root.count)
+            let parent = inside.isEmpty ? folder : folder.appendingPathComponent(String(inside.drop { $0 == "/" }), isDirectory: true)
+            if !parents.contains(parent) { parents.append(parent) }
+        }
+        return parents.flatMap { (try? SpotsFolder(url: $0).scan())?.files ?? [] }
     }
 
     public func link(of spot: URL) -> URL? {

@@ -27,7 +27,7 @@ enum StoreCall: NounCall {
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.revert(fit.rest[0], isConfirmed: fit.has("--yes"))
         },
-        CommandVerb("add", "<folder or link>", "Adds a folder that holds spot folders as a store, so the Store lists its spots. A link to a public GitHub repository, such as celishq/openspot/tree/main/examples, adds each spot folder of the repository, or of its folder that the link names.", rule: CallRule(use: .spots, used: "added a store", inShow: .changes("changes your stores"))) { $0.one.map(Self.add) },
+        CommandVerb("add", "<folder or link>", "Adds a folder that holds spot folders, at any depth, as a source of spots, as the Import spot does, so that store get installs them and store update keeps them up to date. A link to a public GitHub repository, such as celishq/openspot/tree/main/examples, adds each spot folder of the repository, or of its folder that the link names.", rule: CallRule(use: .spots, used: "added a store", inShow: .changes("changes your stores"))) { $0.one.map(Self.add) },
         CommandVerb("remove", "<folder or link>", "Removes a store that store add added, and deletes the copy that Openspot keeps of a GitHub store. The spots you got from it stay.", rule: CallRule(use: .spots, used: "removed a store", inShow: .changes("changes your stores"))) { $0.one.map(Self.remove) },
         CommandVerb("folders", "[--json]", "Prints the built-in store Openspot, then each store that store add added, with its name and whether its folder is found. --json prints them as JSON.", rule: CallRule(use: .spots, used: "read the stores")) { words in
             words.form.map(Self.folders)

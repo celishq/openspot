@@ -28,12 +28,7 @@ enum SpotStorePicture {
                     guard store.shown?.size == .sheet else { fail("This sample of \(spot) has no sheet.") }
                 }
             }
-            if let add = scene.add {
-                let kind = StoreAddKind.allCases.first { "\($0)" == add }
-                draw(StoreAddSheet(store: store, isShown: .constant(true), kind: kind, link: scene.link ?? ""), to: path, isLight: scene.isLight)
-            } else {
-                draw(StoreView(store: store, model: model, drawsModal: scene.isModal), to: path, isLight: scene.isLight)
-            }
+            draw(StoreView(store: store, model: model, drawsModal: scene.isModal), to: path, isLight: scene.isLight)
         }
         NSApplication.shared.run()
         exit(0)

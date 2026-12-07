@@ -5,7 +5,6 @@ import SwiftUI
 struct StoreSidebar: View {
     let store: Store
     let drag: StoreDrag
-    @State private var isAdding = false
 
     var body: some View {
         List(selection: Binding(get: { store.place }, set: { if let place = $0 { store.choose(place) } })) {
@@ -32,7 +31,6 @@ struct StoreSidebar: View {
         }
         .listStyle(.sidebar)
         .tint(SpotTheme.settingsSelection)
-        .safeAreaInset(edge: .bottom) { addSource }
     }
 
     private func leavePage(at place: StorePlace) {
@@ -68,18 +66,5 @@ struct StoreSidebar: View {
                     .foregroundStyle(.secondary)
             }
         }
-    }
-
-    private var addSource: some View {
-        Button {
-            isAdding = true
-        } label: {
-            Label("Add Store…", systemImage: "plus")
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.borderless)
-        .padding(SpotTokens.settingsAccountInset)
-        .sheet(isPresented: $isAdding) { StoreAddSheet(store: store, isShown: $isAdding) }
     }
 }
