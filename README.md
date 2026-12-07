@@ -24,9 +24,8 @@ Much of a day at a computer is shallow work. You check a build, turn on Focus, f
 stop a server you forgot. Each one sends you to another app and away from the work that matters. Openspot is the layer
 for all of it. To open it, press `⌃Space` in any app.
 
-Each card on the panel is a spot, a script that prints a few lines of text. Openspot draws those lines as native cards,
-lists and buttons. So your coding agent writes the tool you ask for, and it stays a script, not an app: when you save a
-change, you see it on the panel.
+When the panel lacks a tool you need, ask your coding agent for it. When the agent is done, the tool is a card on your
+panel. To change it, ask again.
 
 ## Install
 
