@@ -24,21 +24,16 @@ struct SettingsView: PageView {
         model.settingsBook
     }
 
+    @State var scroll = PageScroll()
+    @FocusState var isSearching: Bool
+
     var body: some View {
-        PageWindow(
-            title: book.title,
-            page: shown,
-            visit: book.trail.now.visit,
-            target: book.target,
-            query: Binding(get: { book.query }, set: { book.search($0) }),
-            back: book.trail.back.isEmpty ? nil : { book.goBack() },
-            forward: book.trail.forward.isEmpty ? nil : { book.goForward() },
-            submit: { book.openFirst() },
-            hasSidebar: hasSidebar
-        ) {
-            sidebar
-        } content: {
-            content
+        Group {
+            if hasSidebar {
+                tabbed
+            } else {
+                window
+            }
         }
         .overlay(alignment: .bottom) { SettingsNoteView(book: book) }
         .task {
@@ -56,44 +51,80 @@ struct SettingsView: PageView {
         .pageSheet(isPresented: Binding(get: { step != nil }, set: { if !$0 { step = nil } })) { SettingsAccountSheet(book: book, step: $step) }
     }
 
-    private var shown: String {
-        book.isSearching ? "search/\(book.query)" : book.page.place
+    private var tabbed: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: SpotTokens.settingsTabGap) {
+                ForEach(book.tabs, id: \.self) { tab in
+                    SettingsTabButton(tab: tab, isChosen: book.query.isEmpty && book.page.tab == tab, count: tab == .section(.attention) ? book.spots.waiting.count : 0) {
+                        book.go(tab: tab)
+                    }
+                }
+                Spacer(minLength: SpotTokens.settingsTabGap)
+                PageSearchField(query: Binding(get: { book.query }, set: { book.search($0) }), isSearching: $isSearching, submit: { book.openFirst() })
+                    .frame(width: SpotTokens.settingsTabSearch)
+            }
+            .padding(.horizontal, SpotTokens.pageMargin)
+            .frame(height: SpotTokens.settingsTabBar)
+            Divider()
+            HStack(spacing: 0) {
+                if book.query.isEmpty, book.page.tab == .spots {
+                    spotList
+                        .frame(width: SpotTokens.settingsSidebarIdeal)
+                    Divider()
+                }
+                PageForm(scroll: scroll, page: shown, visit: book.trail.now.visit, target: book.target) { content }
+            }
+        }
+        .background {
+            Group {
+                Button("Find") { isSearching = true }
+                    .keyboardShortcut("f", modifiers: .command)
+                Button("Back") { book.goBack() }
+                    .keyboardShortcut("[", modifiers: .command)
+                    .disabled(book.trail.back.isEmpty)
+                Button("Forward") { book.goForward() }
+                    .keyboardShortcut("]", modifiers: .command)
+                    .disabled(book.trail.forward.isEmpty)
+            }
+            .hidden()
+        }
     }
 
-    private var sidebar: some View {
+    private var spotList: some View {
         List(selection: chosen) {
-            accountRow
-                .tag(SettingsPage.account)
-            ForEach(SettingsPage.Section.allCases.filter { $0 != .attention || !book.spots.waiting.isEmpty }) { section in
-                let count = section == .attention ? book.spots.waiting.count : 0
-                PageSidebarRow(title: section.title) {
-                    SettingsTile(symbol: section.symbol, color: SpotTheme.settings(section), side: SpotTokens.settingsSectionTile)
+            ForEach(book.shownSpots) { standing in
+                PageSidebarRow(title: standing.title) {
+                    SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsSectionTile)
                 } trailing: {
-                    if count > 0 {
-                        Text("\(count)")
-                            .font(SpotType.settingsBadge)
-                            .foregroundStyle(SpotTheme.settingsBadgeInk)
-                            .frame(minWidth: SpotTokens.settingsBadge, minHeight: SpotTokens.settingsBadge)
-                            .background(SpotTheme.settingsBadge, in: Circle())
-                    }
+                    SettingsSpotMark(readiness: standing.readiness)
                 }
-                .tag(SettingsPage.top(section))
-            }
-            if !book.shownSpots.isEmpty {
-                Section("Spots") {
-                    ForEach(book.shownSpots) { standing in
-                        PageSidebarRow(title: standing.title) {
-                            SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsSectionTile)
-                        } trailing: {
-                            SettingsSpotMark(readiness: standing.readiness)
-                        }
-                        .tag(SettingsPage.spotOf(standing.id))
-                    }
-                }
+                .tag(SettingsPage.spotOf(standing.id))
             }
         }
         .listStyle(.sidebar)
         .tint(SpotTheme.settingsSelection)
+    }
+
+    private var window: some View {
+        PageWindow(
+            title: book.title,
+            page: shown,
+            visit: book.trail.now.visit,
+            target: book.target,
+            query: Binding(get: { book.query }, set: { book.search($0) }),
+            back: book.trail.back.isEmpty ? nil : { book.goBack() },
+            forward: book.trail.forward.isEmpty ? nil : { book.goForward() },
+            submit: { book.openFirst() },
+            hasSidebar: hasSidebar
+        ) {
+            EmptyView()
+        } content: {
+            content
+        }
+    }
+
+    private var shown: String {
+        book.isSearching ? "search/\(book.query)" : book.page.place
     }
 
     private var accountRow: some View {

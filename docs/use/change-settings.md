@@ -11,7 +11,7 @@ that spot.
 In Arrange, click one of your spots to open its page at the Settings tab, or a store card to open it at About. About shows
 what the spot does, its samples and who signed it, with Install for a spot you don't have yet.
 
-The sidebar lists your account, then the pages of Openspot, then a page for each spot:
+The tabs across the top hold your account, the pages of Openspot, and Spots, which lists your spots beside the settings of the one you pick. Search is at the end of the tabs, and `⌘F` goes to it:
 
 | Page            | Holds                                                                                          |
 | --------------- | ---------------------------------------------------------------------------------------------- |

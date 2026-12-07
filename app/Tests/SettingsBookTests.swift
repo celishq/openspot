@@ -776,4 +776,24 @@ final class SettingsBookTests: PanelCase {
         XCTAssertTrue(book.looks.allSatisfy(\.isBuiltIn))
         XCTAssertEqual(Shortcut.caps("cmd+shift+space"), ["⇧", "⌘", "Space"])
     }
+
+    func testTheSpotsTabOpensTheLastSpotYouSawOrElseTheFirstAndEachPageNamesItsTab() async throws {
+        try script("apple", toml: "title = 'Apple'", "")
+        try script("berry", toml: "title = 'Berry'", "")
+        await read()
+        try await wait("the spots show") { book.shownSpots.count >= 2 }
+        let first = try XCTUnwrap(book.shownSpots.first?.id)
+
+        book.go(tab: .spots)
+        XCTAssertEqual(book.page, .spotOf(first))
+        XCTAssertEqual(book.page.tab, .spots)
+
+        book.go(.spotOf("berry"))
+        book.go(tab: .section(.keyboard))
+        XCTAssertEqual(book.page.tab, .section(.keyboard))
+        book.go(tab: .spots)
+        XCTAssertEqual(book.page, .spotOf("berry"))
+        XCTAssertEqual(SettingsPage.accessOf(.screen).tab, .section(.access))
+        XCTAssertEqual(SettingsPage.account.tab, .account)
+    }
 }
