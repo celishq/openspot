@@ -115,6 +115,16 @@ final class AccessListTests: XCTestCase {
         XCTAssertFalse(reads.asks.contains { $0.hasSuffix("true") }, reads.asks.joined(separator: ", "))
     }
 
+    func testAutomationIsAllowedOnceTheDefaultBrowserAndFinderAllowItAndTheListStillShowsEachBrowser() async throws {
+        reads.set(installed: ["com.apple.Safari", "com.google.Chrome"], access: ["com.apple.Safari": .denied], browser: "com.google.Chrome")
+
+        let answer = try await call(["access", "list"], api: api())
+        let apps = TextBlock.blocks(in: answer.output).compactMap { $0.value("app") }
+
+        XCTAssertEqual(apps, ["com.apple.Safari", "com.google.Chrome", "com.apple.finder", "accessibility"])
+        XCTAssertEqual(records(answer.output)["automation"]?["access"], "allowed")
+    }
+
     func testAutomationIsDeniedWhenAnyAppItReadsIsDenied() async throws {
         reads.set(access: ["com.apple.finder": .denied])
 

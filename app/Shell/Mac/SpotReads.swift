@@ -9,11 +9,16 @@ struct SpotReads: MacReads {
     private static let accessQueue = DispatchQueue(label: "openspot.reads.access", attributes: .concurrent)
     private static let accessLimit: TimeInterval = 2
     private static let timeout: Float = 1
+    private static let page = URL(string: "https://example.com")!
 
     let frontApp: @MainActor @Sendable () -> FrontApp?
 
     func front() async -> FrontApp? {
         await MainActor.run { frontApp() }
+    }
+
+    func defaultBrowser() -> String? {
+        NSWorkspace.shared.urlForApplication(toOpen: Self.page).flatMap { Bundle(url: $0)?.bundleIdentifier }
     }
 
     func name(of bundleID: String) -> String? {
