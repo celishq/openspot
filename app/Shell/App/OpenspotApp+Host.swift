@@ -7,10 +7,10 @@ extension OpenspotApp: SpotsHost {
     func dismiss() {
         panel?.hide()
         guard NSApp.isActive else { return }
-        if SpotFrontApp.returnsToOwn, let window = NSApp.orderedWindows.first(where: { $0.isVisible && $0.canBecomeKey && !($0 is SpotsPanel) }) {
+        if mac.front.returnsToOwn, let window = NSApp.orderedWindows.first(where: { $0.isVisible && $0.canBecomeKey && !($0 is SpotsPanel) }) {
             window.makeKeyAndOrderFront(nil)
         } else {
-            SpotFrontApp.previous?.activate()
+            mac.front.previous?.activate()
         }
     }
 
@@ -117,7 +117,7 @@ extension OpenspotApp: SpotsHost {
     }
 
     var frontApp: FrontApp? {
-        SpotFrontApp.outside.flatMap(FrontApp.init)
+        mac.front.outside.flatMap(FrontApp.init)
     }
 
     func takeFocus() {
@@ -161,11 +161,7 @@ extension OpenspotApp: SpotsHost {
     }
 
     func change(_ motion: PanelMotion?, _ body: () -> Void, completion: @escaping @MainActor () -> Void) {
-        var transaction = Transaction(animation: motion.map(SpotMotion.animation))
-        transaction.disablesAnimations = motion == nil
-        transaction.addAnimationCompletion(criteria: .logicallyComplete) { MainActor.assumeIsolated { completion() } }
-        lastChange = transaction
-        withTransaction(transaction, body)
+        apply(motion, body, completion: completion, removal: nil)
     }
 
     func snap(_ body: () -> Void) {
@@ -180,10 +176,16 @@ extension OpenspotApp: SpotsHost {
     }
 
     func change(_ motion: PanelMotion?, _ body: () -> Void, completion: @escaping @MainActor () -> Void, removal: @escaping @MainActor () -> Void) {
+        apply(motion, body, completion: completion, removal: removal)
+    }
+
+    private func apply(_ motion: PanelMotion?, _ body: () -> Void, completion: @escaping @MainActor () -> Void, removal: (@MainActor () -> Void)?) {
         var transaction = Transaction(animation: motion.map(SpotMotion.animation))
         transaction.disablesAnimations = motion == nil
         transaction.addAnimationCompletion(criteria: .logicallyComplete) { MainActor.assumeIsolated { completion() } }
-        transaction.addAnimationCompletion(criteria: .removed) { MainActor.assumeIsolated { removal() } }
+        if let removal {
+            transaction.addAnimationCompletion(criteria: .removed) { MainActor.assumeIsolated { removal() } }
+        }
         lastChange = transaction
         withTransaction(transaction, body)
     }

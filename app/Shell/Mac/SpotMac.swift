@@ -12,12 +12,13 @@ final class SpotMac: MacEvents {
     private var isLocked = false
     private let system = SpotSystemEvents()
     private let calendars = SpotCalendarEvents()
+    let front = SpotFrontApp()
 
     nonisolated var mac: Mac {
         Mac(
             calendar: SpotCalendarApp(),
             reminders: SpotRemindersApp(),
-            clipboard: SpotClipboard(),
+            clipboard: SpotClipboard(front: front),
             windows: SpotWindows(),
             screen: SpotScreen(),
             translation: SpotTranslation(),
