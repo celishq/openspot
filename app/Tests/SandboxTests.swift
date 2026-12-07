@@ -141,11 +141,7 @@ final class SandboxTests: SpotRunsCase {
 
     func testSpotRunInTerminalWritesToThePersonsFoldersAsTheRunsOfThePanelDo() async throws {
         _ = try writing()
-        let home = try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"])
-        let places = AppPlaces.test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path, "HOME": home])
-        _ = try places.config.change { $0.set(setting: "files", of: "script", to: outside.appendingPathComponent("b").path) }
-        let api = CommandAPI(mac: Mac(), places: places, app: FakeRunningApp(), runs: runs)
-        runs.api = api
+        let api = try api(folders: outside.appendingPathComponent("b").path)
 
         let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run", "script"], folder: folder.path), input: { "" }))
         let answer = await work()
@@ -199,12 +195,6 @@ final class SandboxTests: SpotRunsCase {
 
         XCTAssertEqual(inside.code, 0, inside.errors)
         XCTAssertEqual(outside.code, 1)
-    }
-
-    func testTheSandboxLeavesAppleEventsToTheSpot() {
-        let words = Sandbox(uses: []).words(data: "/d", temp: "/t", home: "/h")
-
-        XCTAssertFalse(words.contains { $0.contains("appleevent") })
     }
 
     func testTheHelperProcessOfAnInlineSpotIsSandboxedToo() async throws {

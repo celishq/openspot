@@ -156,23 +156,14 @@ final class PlacesTests: PanelCase {
         XCTAssertFalse(log("note").contains("press"))
     }
 
-    func testAClickOnAMenuBarItemOpensTheSheetUnderIt() async throws {
+    func testAClickOnAMenuBarItemHangsTheSheetUnderItAndASecondClickClosesIt() async throws {
         try script("cups", toml: "title = 'Cups'\n[actions.pour]\ntitle = 'Pour'\n\(TestSpot.sheet)", "\(TestSpot.frame)")
         _ = try model.files.config.change { $0.arrangement.set(isInMenuBar: true, of: "cups") }
         await model.reload()
-
         model.openFromMenuBar("cups")
-
         XCTAssertEqual(host.hangs, ["cups"])
         XCTAssertEqual(host.floats, [])
         XCTAssertNil(model.recording)
-    }
-
-    func testASecondClickOnAMenuBarItemClosesWhatItHung() async throws {
-        try script("cups", toml: "title = 'Cups'\n[actions.pour]\ntitle = 'Pour'\n\(TestSpot.sheet)", "\(TestSpot.frame)")
-        _ = try model.files.config.change { $0.arrangement.set(isInMenuBar: true, of: "cups") }
-        await model.reload()
-        model.openFromMenuBar("cups")
         try await wait("the hung sheet") { self.model.runs.floating.contains("cups") }
 
         model.openFromMenuBar("cups")
