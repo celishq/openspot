@@ -42,7 +42,7 @@ final class TimelinePeekTests: PanelCase {
 
     private func call(_ words: [String], input: String = "") async throws -> CommandAnswer {
         let api = try XCTUnwrap(model.runs.api)
-        let caller = SpotCaller(spot: try XCTUnwrap(model.sheets["notes"]?.spot))
+        let caller = SpotCaller(spot: try XCTUnwrap(model.runsByID["notes"]?.spot))
         let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["timeline"] + words, folder: folder.path, caller: caller), input: { input }))
         return await work()
     }

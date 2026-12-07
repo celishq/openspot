@@ -15,7 +15,7 @@ protocol ScriptMode: AnyObject {
     func leave()
     func holdLimit()
     func releaseLimit()
-    func scanned(_ stamp: [Int]?)
+    func scanned(_ stamp: FileStamp?)
     static var keepsState: Bool { get }
     static var answersInApp: Bool { get }
     static func frames(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables: [String: String], call: OpenCall?, in runs: SpotRuns) -> Frames
@@ -35,7 +35,7 @@ extension ScriptMode {
 
     func releaseLimit() {}
 
-    func scanned(_ stamp: [Int]?) {}
+    func scanned(_ stamp: FileStamp?) {}
 
     static var keepsState: Bool {
         false
@@ -55,7 +55,7 @@ extension ScriptMode {
 
     static func collect(of spot: Spot, _ handler: String, input: String?, limit: TimeInterval?, variables: [String: String], in runs: SpotRuns) async throws -> String {
         let (stream, halt, _) = frames(of: spot, Message(handler, given: input), limit: limit, reason: nil, variables: variables, call: nil, in: runs)
-        defer { if runs.sheets[spot.id] == nil { runs.dropScript(of: spot.id) } }
+        defer { if runs.byID[spot.id] == nil { runs.dropScript(of: spot.id) } }
         if handler == ScriptEntry.show.name {
             defer { halt() }
             for try await frame in stream { return frame }

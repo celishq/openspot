@@ -70,7 +70,7 @@ final class TriggerPanelTests: PanelCase {
         model.panelWillShow()
         model.press("snooze")
         try await wait("the rows") { self.titles == ["A", "B"] }
-        model.sheets["snooze"]?.list.select(run: "b")
+        model.runsByID["snooze"]?.list.select(run: "b")
         model.runSelectedItem()
         try await pressEnded(2)
         XCTAssertEqual(host.dismissals, 1)
@@ -144,7 +144,7 @@ final class TriggerPanelTests: PanelCase {
         model.pressPart(try XCTUnwrap(model.openParts?.parts.first { $0.id == "go" }))
 
         XCTAssertEqual(model.openParts?.parts.first { $0.id == "go" }?.label, "Go")
-        XCTAssertEqual(model.sheets["frame"]?.calls.contains { $0.handler == "go" }, false)
+        XCTAssertEqual(model.runsByID["frame"]?.calls.contains { $0.handler == "go" }, false)
         XCTAssertEqual(host.dismissals, 0)
         let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .undo })
         XCTAssertEqual(toast.note.words, "Going")
@@ -159,7 +159,7 @@ final class TriggerPanelTests: PanelCase {
         let file = folder.appendingPathComponent("calls")
         try await wait("the end of the press") {
             let calls = ((try? String(contentsOf: file, encoding: .utf8)) ?? "").split(separator: "\n")
-            return calls.filter { $0 == "press" }.count == count && self.model.sheets["snooze"]?.calls.isEmpty == true
+            return calls.filter { $0 == "press" }.count == count && self.model.runsByID["snooze"]?.calls.isEmpty == true
         }
     }
 }

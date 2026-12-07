@@ -21,7 +21,7 @@ extension SpotsModel {
         if let soleHint { return soleHint }
         let keys = target.flatMap { target in
             actionMenu(on: target)?.hint(
-                stopping: { sheets[target.entry.id]?.act(of: $0, item: target.item) != nil },
+                stopping: { runsByID[target.entry.id]?.act(of: $0, item: target.item) != nil },
                 second: [peekRow.hint, settingsRow.hint].compactMap { $0 }
             )
         } ?? escape

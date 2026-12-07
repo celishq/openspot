@@ -34,11 +34,11 @@ final class SpotUsesTests: SpotRunsCase {
 
     private func press() async throws {
         let count = log("done").count
-        let sheet = try XCTUnwrap(runs.sheets["script"])
-        sheet.pressCard()
+        let run = try XCTUnwrap(runs.byID["script"])
+        run.pressCard()
         try await wait("the call") { self.log("done").count == count + 1 }
         try await allEnded()
-        try await wait("the end of the call in the sheet") { sheet.calls.isEmpty }
+        try await wait("the end of the call in the sheet") { run.calls.isEmpty }
     }
 
     func testAnUndeclaredUseIsRefusedWithItsFixAndShowsOneToastADay() async throws {
@@ -178,7 +178,7 @@ final class SpotUsesTests: SpotRunsCase {
     func testAChildThatOutlivesItsSpotsProcessIsStillTheSpot() async throws {
         try script(toml: TestSpot.command, "( \(untilRelease); OPENSPOT_CONFIG='\(config.path)' '\(client.path)' setting list > /dev/null; echo done >> '\(path("done"))' ) > /dev/null 2>&1 &")
         _ = try scanned()
-        try XCTUnwrap(runs.sheets["script"]).pressCard()
+        try XCTUnwrap(runs.byID["script"]).pressCard()
         try await wait("the start of the call") { self.log().count == 1 }
         try await allEnded()
 

@@ -28,7 +28,7 @@ final class BindingsTests: SpotRunsCase {
 
     private func press() async throws {
         _ = try scanned()
-        let asker = try XCTUnwrap(runs.sheets["asker"])
+        let asker = try XCTUnwrap(runs.byID["asker"])
         asker.pressCard()
         try await wait("the end of the run") { self.log("done").count == 1 && asker.calls.isEmpty }
     }
@@ -127,7 +127,7 @@ final class BindingsTests: SpotRunsCase {
 
         try await wait("the end of the show") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
-        try await wait("the value in the show") { self.runs.sheets["asker"]?.rows.all.first?.title == "late" }
+        try await wait("the value in the show") { self.runs.byID["asker"]?.rows.all.first?.title == "late" }
     }
 
     func testAProcessWithNoChannelAndNoLinkCannotRunOrEmit() async throws {
@@ -143,7 +143,7 @@ final class BindingsTests: SpotRunsCase {
         """)
         _ = try scanned()
 
-        try XCTUnwrap(runs.sheets["asker"]).pressCard()
+        try XCTUnwrap(runs.byID["asker"]).pressCard()
 
         try await wait("both calls") { self.log("done").count == 2 }
         XCTAssertEqual(log("done"), ["2", "2"])

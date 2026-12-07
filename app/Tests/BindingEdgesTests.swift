@@ -36,7 +36,7 @@ final class BindingEdgesTests: SpotRunsCase {
         """)
         _ = try scanned()
 
-        try XCTUnwrap(runs.sheets["bell"]).trigger(Message("ring"), key: "timer")
+        try XCTUnwrap(runs.byID["bell"]).trigger(Message("ring"), key: "timer")
 
         try await wait("the end of the run") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["2"])
@@ -55,7 +55,7 @@ final class BindingEdgesTests: SpotRunsCase {
         """)
         _ = try scanned()
 
-        try XCTUnwrap(runs.sheets["asker"]).pressCard()
+        try XCTUnwrap(runs.byID["asker"]).pressCard()
 
         try await wait("the end of the run") { self.log("done").count == 1 }
         XCTAssertEqual(log("inner"), ["2"])
@@ -71,7 +71,7 @@ final class BindingEdgesTests: SpotRunsCase {
         }
         _ = try scanned()
 
-        try XCTUnwrap(runs.sheets["s1"]).pressCard()
+        try XCTUnwrap(runs.byID["s1"]).pressCard()
 
         try await wait("the end of the chain") { self.log("codes").count == 5 }
         XCTAssertEqual(log("codes"), ["s5 2", "s4 0", "s3 0", "s2 0", "s1 0"])
@@ -128,7 +128,7 @@ final class BindingEdgesTests: SpotRunsCase {
         """)
         _ = try scanned()
 
-        try XCTUnwrap(runs.sheets["asker"]).pressCard()
+        try XCTUnwrap(runs.byID["asker"]).pressCard()
         try await wait("the slow run") { self.exists("waiting") }
         clock.advance(by: 3)
         FileManager.default.createFile(atPath: path("gate"), contents: nil)
@@ -154,12 +154,12 @@ final class BindingEdgesTests: SpotRunsCase {
         let url = folder.spotFile("inliner", extension: "js")
         try "export default {\n  async search(input, env) { const got = await env.picker.slow(); return `text=a\\nvalue=${got.v}\\n` },\n}\n".writeInline(to: url, toml: "[on]\nsearch = true\n[bindings]\npicker = { spot = 'picker' }")
         _ = try scanned()
-        let sheets = try ["stayer", "inliner"].map { try XCTUnwrap(runs.sheets[$0]) }
+        let spotRuns = try ["stayer", "inliner"].map { try XCTUnwrap(runs.byID[$0]) }
         runs.panelOpened()
 
-        sheets.forEach { $0.answer("x") }
+        spotRuns.forEach { $0.answer("x") }
 
-        try await wait("the answers after the runs") { sheets.allSatisfy { $0.answers.map(\.title) == ["late"] } }
+        try await wait("the answers after the runs") { spotRuns.allSatisfy { $0.answers.map(\.title) == ["late"] } }
         XCTAssertEqual(log("errors"), [])
     }
 
@@ -258,7 +258,7 @@ final class BindingEdgesTests: SpotRunsCase {
         try "[actions.go]\ninputs.when = 'text'\noutputs.said = 'text'\n[bindings]\npicker = { spot = 'picker' }\n".naming(main: program.lastPathComponent).write(to: program.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
         _ = try scanned()
 
-        let said = try await XCTUnwrap(runs.sheets["asker"]).call("go", inputs: [.init(key: "when", value: "now")])
+        let said = try await XCTUnwrap(runs.byID["asker"]).call("go", inputs: [.init(key: "when", value: "now")])
 
         XCTAssertEqual(said, [.init(key: "said", value: "now-later")])
     }

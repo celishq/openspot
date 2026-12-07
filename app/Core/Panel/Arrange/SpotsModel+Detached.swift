@@ -11,8 +11,8 @@ extension SpotsModel {
             land(id)
             return
         }
-        if let sheet = sheets[id], sheet.awaitsAnswer, !runs.floating.contains(id) {
-            sheet.afterAnswer { [weak self] in self?.float(id, isHung: isHung) }
+        if let run = runsByID[id], run.awaitsAnswer, !runs.floating.contains(id) {
+            run.afterAnswer { [weak self] in self?.float(id, isHung: isHung) }
             return
         }
         runs.float(id)
@@ -25,8 +25,8 @@ extension SpotsModel {
 
     public func openWindow(_ id: String) {
         guard let entry = card(id: id) else { return }
-        if let sheet = sheets[id], sheet.awaitsAnswer, !runs.floating.contains(id) {
-            sheet.afterAnswer { [weak self] in self?.openWindow(id) }
+        if let run = runsByID[id], run.awaitsAnswer, !runs.floating.contains(id) {
+            run.afterAnswer { [weak self] in self?.openWindow(id) }
             return
         }
         if !runs.floating.contains(id) { runs.float(id) }
@@ -34,7 +34,7 @@ extension SpotsModel {
     }
 
     func readWindows() {
-        for id in runs.floating where place(ofSheet: id) == .window { sheets[id]?.show(need: .change) }
+        for id in runs.floating where place(ofSheet: id) == .window { runsByID[id]?.show(need: .change) }
     }
 
     public func land(_ id: String) {
@@ -47,39 +47,39 @@ extension SpotsModel {
     }
 
     public func handleFloatKey(_ key: ActionKey, in id: String) -> Bool {
-        guard runs.floating.contains(id), let sheet = sheets[id] else { return false }
-        for row in floatRows(of: sheet, id) where row.takes(key) {
+        guard runs.floating.contains(id), let run = runsByID[id] else { return false }
+        for row in floatRows(of: run, id) where row.takes(key) {
             if let handled = row.act(key) { return handled }
         }
         return false
     }
 
-    private func floatRows(of sheet: SpotRun, _ id: String) -> [KeyRow] {
-        let selected = sheet.selectedItem
-        let item = sheet.targetItem
+    private func floatRows(of spotRun: SpotRun, _ id: String) -> [KeyRow] {
+        let selected = spotRun.selectedItem
+        let item = spotRun.targetItem
         let entry = card(id: id)
         let move = { (step: Int) -> @MainActor (ActionKey) -> Void in
             { key in
                 if key.isCommand {
-                    sheet.list.moveLine(by: step, toEdge: true)
+                    spotRun.list.moveLine(by: step, toEdge: true)
                 } else {
-                    sheet.list.move(by: step)
+                    spotRun.list.move(by: step)
                 }
             }
         }
         return [
             KeyRow("return") { _ in
-                guard sheet.dryRun != nil else { return nil }
-                sheet.runDryRun()
+                guard spotRun.dryRun != nil else { return nil }
+                spotRun.runDryRun()
                 return true
             },
             .any { key in
-                guard let part = sheet.panel?.parts.first(where: { $0.key == key }) else { return nil }
-                sheet.press(part)
+                guard let part = spotRun.panel?.parts.first(where: { $0.key == key }) else { return nil }
+                spotRun.press(part)
                 return true
             },
             .any { [self] key in
-                guard let entry, let action = sheet.spot.frameActions(for: item).first(where: { $0.key == key }) else { return nil }
+                guard let entry, let action = spotRun.spot.frameActions(for: item).first(where: { $0.key == key }) else { return nil }
                 run(action, on: Target(entry: entry, item: item), in: detachedPlace(of: id))
                 return true
             },
@@ -103,7 +103,7 @@ extension SpotsModel {
         asOnePress {
             guard let entry = card(id: id) else { return }
             switch entry.kind {
-            case .toggle: sheets[id]?.pressCard()
+            case .toggle: runsByID[id]?.pressCard()
             case .launch, .list, .slider: break
             }
         }

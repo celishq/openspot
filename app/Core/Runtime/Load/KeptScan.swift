@@ -3,7 +3,7 @@ import Synchronization
 
 public final class KeptScan: Sendable {
     private struct Kept: Sendable {
-        let states: [String: [Int]]
+        let states: [String: FileStamp]
         let entries: [SpotLoad.Entry]
     }
 
@@ -18,7 +18,7 @@ public final class KeptScan: Sendable {
 
     public func load(_ folder: SpotsFolder) -> SpotLoad {
         if folder.wrapsLooseFiles { try? SpotsFolder.wrap(folder.url) }
-        var stamp: [String: [Int]] = [:]
+        var stamp: [String: FileStamp] = [:]
         var entries: [SpotLoad.Entry] = []
         var loose: [ScanResult.Refusal] = []
         var visited: Set<String> = []
@@ -43,13 +43,13 @@ public final class KeptScan: Sendable {
         return SpotLoad(entries: entries, loose: loose, failure: failure, stamp: stamp)
     }
 
-    private func read(_ folders: [URL], origin: SpotLoad.Origin, into stamp: inout [String: [Int]], visiting visited: inout Set<String>) -> [SpotLoad.Entry] {
+    private func read(_ folders: [URL], origin: SpotLoad.Origin, into stamp: inout [String: FileStamp], visiting visited: inout Set<String>) -> [SpotLoad.Entry] {
         folders.flatMap { folder in
             var states = [folder.path: Self.state(of: folder.path)]
             let files = ((try? Self.sorted(in: folder)) ?? []).filter { file in
                 let state = Self.state(of: file.path)
                 states[file.path] = state
-                return state.first != Int(S_IFDIR)
+                return !state.isFolder
             }
             stamp.merge(states) { _, new in new }
             let key = "\(origin) \(folder.path)"
@@ -97,9 +97,9 @@ public final class KeptScan: Sendable {
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) && isFolder.boolValue
     }
 
-    private static func state(of path: String) -> [Int] {
+    private static func state(of path: String) -> FileStamp {
         ScanWork.meter?.stat()
-        return FileStamp.readEntry(at: path)
+        return FileStamp(entryAt: path)
     }
 
     private static func sorted(in folder: URL) throws -> [URL] {

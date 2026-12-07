@@ -24,8 +24,8 @@ final class SpotRunStateTests: XCTestCase {
     }
 
     private func sheet(kind: SpotKind = .list, triggers: Manifest.Triggers = .sheet, mode: SpotMode = .once, commands: [Manifest.Action] = []) -> (SpotRun, FakeMode) {
-        let sheet = runs.sheet(for: Spot(id: "script", name: "Script", url: URL(fileURLWithPath: "/script.spot/script.sh"), kind: kind, triggers: triggers, mode: mode, commands: commands))
-        return (sheet, links["script"]!)
+        let run = runs.run(for: Spot(id: "script", name: "Script", url: URL(fileURLWithPath: "/script.spot/script.sh"), kind: kind, triggers: triggers, mode: mode, commands: commands))
+        return (run, links["script"]!)
     }
 
     private func sleeps(_ count: Int = 1) async throws {
@@ -195,7 +195,7 @@ final class SpotRunStateTests: XCTestCase {
         var spot = Spot(id: "script", name: "Script", url: URL(fileURLWithPath: "/script.spot/script.sh"), triggers: triggers)
         spot.places = [.panel, .menuBar]
         runs.take(ScanResult(files: [SpotFile(id: "script", spots: [spot])], refused: []), menuBar: ["script"])
-        return (runs.sheets["script"]!, links["script"]!)
+        return (runs.byID["script"]!, links["script"]!)
     }
 
     private func readInMenuBar() async -> (SpotRun, FakeMode, Int) {

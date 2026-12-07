@@ -2,12 +2,12 @@ import Foundation
 
 extension SpotsModel {
     public func chooseSetting(_ key: String, of id: String) {
-        guard let entry = entry(id), let sheet = sheets[id] else { return }
+        guard let entry = entry(id), let run = runsByID[id] else { return }
         asOnePress {
             let action = CommandAction(id: key, title: "Change \(key)", scope: .spot, after: .stay)
             Task {
                 do {
-                    guard case .form(let form) = try await sheet.change(setting: key) else { return }
+                    guard case .form(let form) = try await run.change(setting: key) else { return }
                     settingsForm = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: nil, openedSheet: false)
                 } catch {
                     toast(.failure("\(action.title) failed. \(Self.reason(error))"))
@@ -47,7 +47,7 @@ extension SpotsModel {
         guard let form else { return }
         Task {
             do {
-                let answer = try await sheets[form.entry.id]?.submit(form.action, item: nil, draft: form.draft)
+                let answer = try await runsByID[form.entry.id]?.submit(form.action, item: nil, draft: form.draft)
                 guard settingsForm?.id == form.id else { return }
                 if case .form(let next)? = answer {
                     settingsForm?.draft = FormDraft(form: next, after: form.draft)

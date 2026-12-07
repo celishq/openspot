@@ -137,7 +137,7 @@ public final class SpotsModel {
     @ObservationIgnored var lockRead: Task<Void, Never>?
     public internal(set) var flow = Flow() {
         didSet {
-            for gone in Set(oldValue.pages).subtracting(flow.pages) { sheets[gone.spot]?.forget(route: gone.route) }
+            for gone in Set(oldValue.pages).subtracting(flow.pages) { runsByID[gone.spot]?.forget(route: gone.route) }
             noteFlow(from: oldValue)
         }
     }
@@ -366,7 +366,7 @@ public final class SpotsModel {
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var lastScan = ScanResult(files: [], refused: [])
     @ObservationIgnored private var allowed: [SpotLock.Entry] = []
-    @ObservationIgnored private var loaded: (stamp: [String: [Int]], hosted: [Spot], allowed: [SpotLock.Entry])?
+    @ObservationIgnored private var loaded: (stamp: [String: FileStamp], hosted: [Spot], allowed: [SpotLock.Entry])?
     @ObservationIgnored private(set) var kept = KeptConfig() {
         didSet {
             if kept.config.settings != oldValue.config.settings { runs.take(settings: kept.config.settings) }
@@ -374,7 +374,7 @@ public final class SpotsModel {
         }
     }
     @ObservationIgnored private(set) var panelBuilds = 0
-    @ObservationIgnored private var fileStamps: [String: [Int]] = [:]
+    @ObservationIgnored private var fileStamps: [String: FileStamp] = [:]
 
     @ObservationIgnored public unowned let host: SpotsHost
     @ObservationIgnored public let files: AppPlaces
@@ -428,8 +428,8 @@ public final class SpotsModel {
         files.spots
     }
 
-    public var sheets: [String: SpotRun] {
-        runs.sheets
+    public var runsByID: [String: SpotRun] {
+        runs.byID
     }
 
     public var actCount: Int {
@@ -513,7 +513,7 @@ public final class SpotsModel {
         scan.addSettings(in: files.config, read: config, defaults: defaultArrangement)
         let carded = Set(faults.map(\.id))
         let problems = scan.refused.filter { !carded.contains($0.file) }.map { "\($0.file) was not loaded: \($0.reason)" }
-        var stamps: [String: [Int]] = [:]
+        var stamps: [String: FileStamp] = [:]
         for script in scan.scripts where script.host == nil { stamps[script.id] = load.stamp(of: script) }
         let unreviewed = scan.spots.filter { spot in
             !spot.triggers.schedule.isEmpty && spot.host == nil && !spot.isBuiltIn && !folder.isCore(spot) && !allowed.contains { $0.holds(spot.id) }
@@ -521,7 +521,7 @@ public final class SpotsModel {
         runs.take(scan, menuBar: scan.offering(.menuBar, config.arrangement.menuBar), stamps: stamps, unreviewed: Set(unreviewed.map(\.id)))
         lastScan = scan
         loaded = (load.stamp, hosted, allowed)
-        let others = ids.map { ids in { (stamps: [String: [Int]]) in stamps.filter { !ids.contains($0.key) } } }
+        let others = ids.map { ids in { (stamps: [String: FileStamp]) in stamps.filter { !ids.contains($0.key) } } }
         let isOnlyNamed = others.map { $0(stamps) == $0(fileStamps) } ?? false
         fileStamps = stamps
         holdAssignedKeys(config)
@@ -544,7 +544,7 @@ public final class SpotsModel {
         await reload()
         guard isShown else { return }
         for entry in entries where entry.spot.triggers.showsOnPanel && fileStamps[entry.id] != stamps[entry.id] {
-            sheets[entry.id]?.show(need: .change)
+            runsByID[entry.id]?.show(need: .change)
         }
     }
 
@@ -583,7 +583,7 @@ public final class SpotsModel {
             }
         }
         if case .value(let spot, let caller) = change {
-            if caller != spot, let sheet = sheets[spot], sheet.isWanted { sheet.show(need: .change) }
+            if caller != spot, let run = runsByID[spot], run.isWanted { run.show(need: .change) }
         }
         runs.showOfferedItems()
     }
@@ -608,7 +608,7 @@ public final class SpotsModel {
         let named: (Spot) -> Bool = { ids.contains($0.id) || ids.contains(SpotsFolder.coreID(of: $0)) }
         var next = entries.filter { !named($0.spot) }
         for (index, spot) in ordered().enumerated() where named(spot) {
-            next.insert(Entry(spot: spot, run: runs.sheets[spot.id], choice: arrangement, defaults: defaultArrangement, isCore: folder.isCore(spot), isOwn: folder.isOwn(spot)), at: min(index, next.count))
+            next.insert(Entry(spot: spot, run: runs.byID[spot.id], choice: arrangement, defaults: defaultArrangement, isCore: folder.isCore(spot), isOwn: folder.isOwn(spot)), at: min(index, next.count))
         }
         if next != entries { entries = next }
         takeSearchSources()
@@ -624,7 +624,7 @@ public final class SpotsModel {
     public func rebuildEntries() {
         panelBuilds += 1
         let folder = folder
-        let next = ordered().map { Entry(spot: $0, run: runs.sheets[$0.id], choice: arrangement, defaults: defaultArrangement, isCore: folder.isCore($0), isOwn: folder.isOwn($0)) }
+        let next = ordered().map { Entry(spot: $0, run: runs.byID[$0.id], choice: arrangement, defaults: defaultArrangement, isCore: folder.isCore($0), isOwn: folder.isOwn($0)) }
         let field = next.first { $0.spot.growsFromField }?.id
         if field != fieldSheet { fieldSheet = field }
         if next != entries { entries = next }
@@ -632,7 +632,7 @@ public final class SpotsModel {
     }
 
     public func pictured(_ id: String) -> Entry? {
-        entries.first { $0.id == id } ?? scanned.first { $0.id == id }.map { Entry(spot: $0, run: runs.sheets[$0.id]) }
+        entries.first { $0.id == id } ?? scanned.first { $0.id == id }.map { Entry(spot: $0, run: runs.byID[$0.id]) }
     }
 
     private func ordered() -> [Spot] {
@@ -729,7 +729,7 @@ public final class SpotsModel {
         case .landed:
             host.land(id)
         case .closed:
-            if let shown = openSheetID, runs.sheets[shown]?.isOpen != true {
+            if let shown = openSheetID, runs.byID[shown]?.isOpen != true {
                 showSheet(nil, moving: false)
                 endFlow()
             }
@@ -738,7 +738,7 @@ public final class SpotsModel {
         case .refused(let item):
             shakes[Self.shakeKey(of: item, in: id), default: 0] += 1
         case .done:
-            if isShown { host.dismiss() } else { sheets[id]?.showHeld() }
+            if isShown { host.dismiss() } else { runsByID[id]?.showHeld() }
         case .form(let form):
             showPageForm(form, of: id)
         case .dryRun:
@@ -751,8 +751,8 @@ public final class SpotsModel {
     }
 
     public func chooseFiles(for id: String) -> Bool {
-        guard let sheet = sheets[id], sheet.spot.takesDrops else { return false }
-        host.chooseFiles(for: sheet.spot) { sheet.drop(Thing(files: FileKinds.Disk().read($0))) }
+        guard let run = runsByID[id], run.spot.takesDrops else { return false }
+        host.chooseFiles(for: run.spot) { run.drop(Thing(files: FileKinds.Disk().read($0))) }
         return true
     }
 

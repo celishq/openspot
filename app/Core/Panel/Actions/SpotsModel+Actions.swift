@@ -102,9 +102,9 @@ extension SpotsModel {
         press(part, of: openSheet)
     }
 
-    private func press(_ part: SpotPart, of sheet: SpotRun?) {
-        if sheet?.press(part) == false { return }
-        if part.after == .close, isShown, sheet?.spot.takesHandlers != true { host.dismiss() }
+    private func press(_ part: SpotPart, of run: SpotRun?) {
+        if run?.press(part) == false { return }
+        if part.after == .close, isShown, run?.spot.takesHandlers != true { host.dismiss() }
     }
 
     @discardableResult
@@ -145,7 +145,7 @@ extension SpotsModel {
         } else if action == .hide {
             hideSelectedRow()
         } else if case .take(let spot, let name) = action.kind, let files = target.files {
-            if sheets[spot]?.drop(files, as: name) == true { settleGive(on: spot) }
+            if runsByID[spot]?.drop(files, as: name) == true { settleGive(on: spot) }
         } else if case .take(let spot, let name) = action.kind {
             let chip = target.chip.map { _ in target.entry.id }
             guard let value = target.thing,
@@ -161,9 +161,9 @@ extension SpotsModel {
                 toast(.failure("\(action.title) asks with a form, which a window does not show yet."))
             } else if let declared {
                 showInPanel(declared, of: action, on: target)
-            } else if target.entry.spot.takesHandlers, let sheet = sheets[target.entry.id] {
+            } else if target.entry.spot.takesHandlers, let run = runsByID[target.entry.id] {
                 Task { [weak self] in
-                    guard case .form(let form) = await sheet.answer(to: action, item: target.item), let self else { return }
+                    guard case .form(let form) = await run.answer(to: action, item: target.item), let self else { return }
                     if place == .window {
                         toast(.failure("\(action.title) asks with a form, which a window does not show yet."))
                     } else {
@@ -171,7 +171,7 @@ extension SpotsModel {
                     }
                 }
             } else {
-                sheets[target.entry.id]?.run(action, item: target.item)
+                runsByID[target.entry.id]?.run(action, item: target.item)
             }
         } else if action.kind == .history {
             showHistory(of: target.entry.spot)
@@ -181,7 +181,7 @@ extension SpotsModel {
             show(.form(typed.itemForm(title: action.title)), of: action, on: target, prefill: "")
         } else if case .command(let command) = action.kind {
             hidePanel(after: action.after)
-            sheets[target.entry.id]?.pressKey(command)
+            runsByID[target.entry.id]?.pressKey(command)
         } else if action.after == .stay {
             perform(action, on: target)
         } else if target.entry.spot.takesHandlers {
@@ -203,13 +203,13 @@ extension SpotsModel {
     }
 
     func perform(_ action: CommandAction, on target: Target, closes: Bool = false) {
-        guard target.entry.spot.takesHandlers, let sheet = sheets[target.entry.id] else {
-            sheets[target.entry.id]?.run(action, item: target.item)
+        guard target.entry.spot.takesHandlers, let run = runsByID[target.entry.id] else {
+            runsByID[target.entry.id]?.run(action, item: target.item)
             return
         }
         let wait = waitLine.start(action.wait, or: "Loading", on: target.item?.run)
         Task { [weak self] in
-            let answer = await sheet.answer(to: action, item: target.item, closes: closes)
+            let answer = await run.answer(to: action, item: target.item, closes: closes)
             self?.waitLine.end(wait)
             guard case .form(let form) = answer, let self, isShown else { return }
             show(.form(form), of: action, on: target, prefill: "")
@@ -251,7 +251,7 @@ extension SpotsModel {
     }
 
     public func changeSetting(_ key: String, of id: String) -> Bool {
-        guard let entry = entry(id), let sheet = sheets[id] else { return false }
+        guard let entry = entry(id), let run = runsByID[id] else { return false }
         if let field = entry.spot.settings.first(where: { $0.id == key && $0.isSecret }) {
             pushFirst(id, moving: true)
             let form = ItemForm(title: field.title, fields: [ItemForm.Field(name: key, label: field.title, type: .secret)])
@@ -268,7 +268,7 @@ extension SpotsModel {
             return true
         }
         let action = CommandAction(id: key, title: "Change \(key)", scope: .spot, after: .stay)
-        ask(action, on: Target(entry: entry, item: nil), whileShown: true) { try await sheet.change(setting: key) }
+        ask(action, on: Target(entry: entry, item: nil), whileShown: true) { try await run.change(setting: key) }
         return true
     }
 
@@ -302,7 +302,7 @@ extension SpotsModel {
     }
 
     func showPageForm(_ form: ItemForm, of id: String) {
-        let route = sheets[id]?.route
+        let route = runsByID[id]?.route
         guard openSheetID == id || flow.current?.spot == id, let entry = entry(id), self.form == nil || self.form?.route != route else { return }
         let press = CommandAction(id: ScriptEntry.press.name, title: form.title)
         self.form = FormSession(draft: FormDraft(form: form), entry: entry, action: press, item: nil, openedSheet: route == nil, route: route)
@@ -372,7 +372,7 @@ extension SpotsModel {
         Task {
             defer { formSaving = nil }
             do {
-                switch try await sheets[form.entry.id]?.submit(form.action, item: form.item, draft: draft) {
+                switch try await runsByID[form.entry.id]?.submit(form.action, item: form.item, draft: draft) {
                 case .done? where self.form?.id == form.id:
                     self.form = nil
                     hidePanel(after: form.action.after)

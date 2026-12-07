@@ -15,9 +15,9 @@ enum SpotPanelPicture {
             model.panelWillShow()
             try? await Task.sleep(for: .milliseconds(300))
             await model.waitForShows()
-            for sheet in model.sheets.values {
-                guard let sample = SpotSample.read(in: sheet.spot.folder, kinds: sheet.spot.kinds, count: 1).first else { continue }
-                await sheet.show(sample)
+            for run in model.runsByID.values {
+                guard let sample = SpotSample.read(in: run.spot.folder, kinds: run.spot.kinds, count: 1).first else { continue }
+                await run.show(sample)
             }
             try? await Task.sleep(for: .milliseconds(300))
             await model.waitForShows()

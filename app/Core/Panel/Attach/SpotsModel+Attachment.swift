@@ -86,7 +86,7 @@ extension SpotsModel {
         guard let chip = attachments.chips.first(where: { $0.source == id }), chip.isLoading else { return }
         switch end {
         case .failed(SpotError.timedOut): failAttachment(Failure(chip.appName.map { "\($0) didn't answer" } ?? "No answer"), of: id)
-        case .failed(let error): failAttachment(Failure(sheets[id]?.failure ?? "", error: error), of: id)
+        case .failed(let error): failAttachment(Failure(runsByID[id]?.failure ?? "", error: error), of: id)
         case .ended: mark(id, .empty(chip.appName.map { "Nothing to attach from \($0)" } ?? "Nothing to attach"))
         case .stopped: break
         }
@@ -193,7 +193,7 @@ extension SpotsModel {
 
     private func hand(_ value: Thing, to id: String, by offer: ThingAction) {
         if offer.after == .stay {
-            sheets[id]?.take(subject: offer.message(for: value).inputs + (value.app.map { [.init(key: ThingAction.appInput, value: $0)] } ?? []))
+            runsByID[id]?.take(subject: offer.message(for: value).inputs + (value.app.map { [.init(key: ThingAction.appInput, value: $0)] } ?? []))
             guard isShown else {
                 leaveAttachment()
                 return presentSheet(of: id) { showWindow() }
@@ -202,7 +202,7 @@ extension SpotsModel {
         }
         leaveAttachment()
         if isShown { host.dismiss() }
-        sheets[id]?.run(offer, with: value)
+        runsByID[id]?.run(offer, with: value)
     }
 
     func takeTab(back: Bool) -> Bool? {

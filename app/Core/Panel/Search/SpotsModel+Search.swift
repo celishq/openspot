@@ -57,7 +57,7 @@ extension SpotsModel {
             search: panelSearch,
             limit: Self.searchLimit - answers.count,
             answers: Array(answers),
-            isWhole: !answering.contains { sheets[$0.id]?.isAnswering == true }
+            isWhole: !answering.contains { runsByID[$0.id]?.isAnswering == true }
         )
         takeFound(ask)
     }
@@ -69,7 +69,7 @@ extension SpotsModel {
     private func answers(of answering: [Entry]) -> [Entry] {
         var ids = Set<String>()
         return answering
-            .flatMap { entry in (sheets[entry.id]?.answers ?? []).map { Entry(spot: entry.spot, item: $0, role: .answer) } }
+            .flatMap { entry in (runsByID[entry.id]?.answers ?? []).map { Entry(spot: entry.spot, item: $0, role: .answer) } }
             .filter { ids.insert($0.id).inserted }
     }
 

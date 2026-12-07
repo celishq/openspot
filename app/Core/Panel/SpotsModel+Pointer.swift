@@ -28,7 +28,7 @@ extension SpotsModel {
                 openSheet?.list.select(run: item.run)
             case .floatItem(let id, let item):
                 guard runs.floating.contains(id) else { return }
-                sheets[id]?.list.select(run: item.run)
+                runsByID[id]?.list.select(run: item.run)
             }
         }
     }

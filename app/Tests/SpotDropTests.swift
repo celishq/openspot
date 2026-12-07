@@ -47,7 +47,7 @@ final class SpotDropTests: XCTestCase {
         let scan = try SpotsFolder(url: folder).scan()
         XCTAssertEqual(scan.refused, [])
         runs.take(scan)
-        return try XCTUnwrap(runs.sheets["script"])
+        return try XCTUnwrap(runs.byID["script"])
     }
 
     private func allEnded() async throws {
@@ -151,7 +151,7 @@ final class SpotDropTests: XCTestCase {
     }
 
     private func cardsThatTakeTheDrag() -> Set<String> {
-        Set(runs.sheets.keys.filter { runs.takesDrag($0) })
+        Set(runs.byID.keys.filter { runs.takesDrag($0) })
     }
 
     func testForTheWholeDragEachCardThatTakesEachFileShowsItAndNoOtherDoes() throws {
@@ -196,13 +196,13 @@ final class SpotDropTests: XCTestCase {
 
     func testADragRunsNoScript() async throws {
         try addScript("movies", toml: "[actions.drop]\ntakes = [\"mov\"]\ninputs.file = { type = '[file]', required = true }")
-        let frames = FrameLog(try XCTUnwrap(runs.sheets["movies"]))
+        let frames = FrameLog(try XCTUnwrap(runs.byID["movies"]))
         runs.dragged = FileKinds.Disk().read([file("a.mov")])
 
         XCTAssertTrue(runs.takesDrag("movies"))
 
         try await pause()
-        XCTAssertEqual(runs.sheets["movies"]?.calls.count, 0)
+        XCTAssertEqual(runs.byID["movies"]?.calls.count, 0)
         XCTAssertTrue(frames.frames.isEmpty)
     }
 

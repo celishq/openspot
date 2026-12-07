@@ -38,12 +38,12 @@ final class EditSheetTests: PanelCase {
         let weather = try XCTUnwrap(model.cards.first { $0.id == "weather" })
         XCTAssertTrue(model.openEdit(of: weather))
         let id = OwnedSheet.edit.id(of: "weather")
-        try await wait("the edit sheet") { self.model.openSheetID == id && self.model.sheets[id]?.panel?.parts.contains { $0.id == "done" } == true }
-        let sheet = try XCTUnwrap(model.sheets[id])
-        let done = try XCTUnwrap(sheet.panel?.parts.first { $0.id == "done" })
+        try await wait("the edit sheet") { self.model.openSheetID == id && self.model.runsByID[id]?.panel?.parts.contains { $0.id == "done" } == true }
+        let run = try XCTUnwrap(model.runsByID[id])
+        let done = try XCTUnwrap(run.panel?.parts.first { $0.id == "done" })
 
         model.pressPart(done)
-        try await wait("the call of done") { sheet.calls.contains { $0.handler == "done" } }
+        try await wait("the call of done") { run.calls.contains { $0.handler == "done" } }
         XCTAssertEqual(host.dismissals, 0)
         FileManager.default.createFile(atPath: release.path, contents: Data())
 

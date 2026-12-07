@@ -42,7 +42,7 @@ extension SpotsModel {
         guard !kept.startsClean(at: runs.clock.now(), within: restoreTime) else { return startClean() }
         guard kept.isParked else { return }
         guard flow.current.map(restores) ?? true else { return startClean() }
-        if let id = openSheetID, let run = sheets[id], !run.isOpen { run.open {} }
+        if let id = openSheetID, let run = runsByID[id], !run.isOpen { run.open {} }
         if !flow.pages.isEmpty { startSession() }
         if !searchText.isEmpty { textSelections += 1 }
     }
@@ -83,7 +83,7 @@ extension SpotsModel {
     }
 
     private func restores(_ page: FlowSheet) -> Bool {
-        sheets[page.spot] != nil && place(ofSheet: page.spot) == .panel && !runs.floating.contains(page.spot)
+        runsByID[page.spot] != nil && place(ofSheet: page.spot) == .panel && !runs.floating.contains(page.spot)
     }
 
     func startSession() {
@@ -102,7 +102,7 @@ extension SpotsModel {
         let page = place.flow.current
         guard page != nil || !place.query.isEmpty else { return }
         let title = page.map { title(of: $0) } ?? place.query
-        let icon = page.flatMap { sheets[$0.spot]?.spot.picture } ?? "magnifyingglass"
+        let icon = page.flatMap { runsByID[$0.spot]?.spot.picture } ?? "magnifyingglass"
         let key = page.map { "session:\($0.spot)/\($0.route ?? "")" } ?? "session:text/\(place.query)"
         var draft = Timeline.Draft(kind: .text, values: [title], title: title, icon: icon, key: key)
         draft.session = place

@@ -74,7 +74,7 @@ extension SpotsModel {
         sharedSpot = shared
         await reload()
         growingSheet = SharedSpot.id
-        sheets[SharedSpot.id]?.show(need: .change)
+        runsByID[SharedSpot.id]?.show(need: .change)
     }
 
     private func setUpSharing(_ entry: Entry) async {

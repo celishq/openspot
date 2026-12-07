@@ -70,8 +70,8 @@ final class SpotLoadTests: PanelCase {
     }
 
     func testTheVersionOfASpotIsShortAndFollowsItsStamp() {
-        XCTAssertEqual(SpotLoad.version(of: [1, 2, 3]).count, 8)
-        XCTAssertEqual(SpotLoad.version(of: [1, 2, 3]), SpotLoad.version(of: [1, 2, 3]))
-        XCTAssertNotEqual(SpotLoad.version(of: [1, 2, 3]), SpotLoad.version(of: [1, 2, 4]))
+        XCTAssertEqual(FileStamp([1, 2, 3]).version.count, 8)
+        XCTAssertEqual(FileStamp([1, 2, 3]).version, FileStamp([1, 2, 3]).version)
+        XCTAssertNotEqual(FileStamp([1, 2, 3]).version, FileStamp([1, 2, 4]).version)
     }
 }

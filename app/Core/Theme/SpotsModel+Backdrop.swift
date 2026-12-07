@@ -25,7 +25,7 @@ extension SpotsModel {
     }
 
     func holdBackdropSheet() {
-        let sheet = transition.id.flatMap { sheets[$0] }
-        if sheet !== backdropSheet { backdropSheet = sheet }
+        let run = transition.id.flatMap { runsByID[$0] }
+        if run !== backdropSheet { backdropSheet = run }
     }
 }

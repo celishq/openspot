@@ -159,7 +159,7 @@ extension SpotsModel {
         let spot = target.entry.spot
         let opens: [CommandAction] = spot.keepsHistory ? [.open] : []
         let bound = boundHistory(of: spot).flatMap { entry($0) }
-        let history: [CommandAction] = bound.map { [.history(titled: $0.spot.name)] } ?? (sheets[Self.timelineSpot] != nil && spot.id != Self.timelineSpot ? [.history] : [])
+        let history: [CommandAction] = bound.map { [.history(titled: $0.spot.name)] } ?? (runsByID[Self.timelineSpot] != nil && spot.id != Self.timelineSpot ? [.history] : [])
         let commands = spot.opensToKeys || spot.soleCommand != nil ? [] : spot.commands.map(CommandAction.command)
         return opens + history + commands + hides
     }
@@ -193,7 +193,7 @@ extension SpotsModel {
         let word = OfferedAction.originWords.first { $0.value == origin }?.key ?? ""
         var shown: [OfferedAction] = []
         let deadline = DispatchTime.now() + runs.frameWait
-        for spot in sheets.values.lazy.map(\.spot).filter({ !$0.offeredActions.isEmpty }).sorted(by: { $0.id < $1.id }) {
+        for spot in runsByID.values.lazy.map(\.spot).filter({ !$0.offeredActions.isEmpty }).sorted(by: { $0.id < $1.id }) {
             var hidden: [String] = []
             for offer in spot.offeredActions {
                 let id = offer.action.id
@@ -248,7 +248,7 @@ extension SpotsModel {
             closeMenu()
             if isShown { host.dismiss() }
         }
-        sheets[owner]?.run(action, item: SpotItem(title: target.entry.state.title, run: target.entry.id)) { [weak self] in
+        runsByID[owner]?.run(action, item: SpotItem(title: target.entry.state.title, run: target.entry.id)) { [weak self] in
             guard let self, flow.current == nil || transition.id != nil else { return }
             closeMenu()
         }

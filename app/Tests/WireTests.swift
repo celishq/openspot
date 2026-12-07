@@ -20,17 +20,17 @@ final class WireTests: SpotRunsCase {
         return text.components(separatedBy: "\n--\n").dropLast()
     }
 
-    private func sent(_ handler: String, by sheet: SpotRun, _ act: () async throws -> Void) async throws -> String {
+    private func sent(_ handler: String, by run: SpotRun, _ act: () async throws -> Void) async throws -> String {
         let count = calls.count
         try await act()
         let found = { self.calls.dropFirst(count).first { $0.hasPrefix("args=\(handler)\n") || $0 == "args=\(handler)" } }
-        try await wait("the call of \(handler)") { found() != nil && sheet.calls.isEmpty }
+        try await wait("the call of \(handler)") { found() != nil && run.calls.isEmpty }
         return try XCTUnwrap(found())
     }
 
-    private func opened(_ sheet: SpotRun) async throws {
-        sheet.open {}
-        try await wait("the sheet") { sheet.panel != nil && sheet.list.all.count == 1 && sheet.calls.isEmpty }
+    private func opened(_ run: SpotRun) async throws {
+        run.open {}
+        try await wait("the sheet") { run.panel != nil && run.list.all.count == 1 && run.calls.isEmpty }
     }
 
     func testTheShowsOfASheetAndItsPartsSendTheirHandlerAndInputs() async throws {

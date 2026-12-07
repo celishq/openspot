@@ -35,7 +35,7 @@ extension SpotsModel {
         SpotTokens.take(next)
         panelScroll = 0
         cardScroll = 0
-        for run in runs.sheets.values { run.layOut() }
+        for run in runs.byID.values { run.layOut() }
         return true
     }
 }

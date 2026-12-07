@@ -24,7 +24,7 @@ final class SpotRunTests: XCTestCase {
         try "#!/bin/sh\n\(typed)\(body)\n".writeScript(to: url, toml: mode.stays ? "stay = true" : "")
         let made = SpotRuns()
         runs.append(made)
-        return made.sheet(for: Spot(id: name, name: name, url: url, kind: .list, triggers: triggers ?? (mode.stays ? Manifest.Triggers() : Manifest.Triggers(events: [searches ? EventName.sheetText : EventName.sheetOpen])), mode: mode))
+        return made.run(for: Spot(id: name, name: name, url: url, kind: .list, triggers: triggers ?? (mode.stays ? Manifest.Triggers() : Manifest.Triggers(events: [searches ? EventName.sheetText : EventName.sheetOpen])), mode: mode))
     }
 
     private func path(_ name: String) -> String {
@@ -40,7 +40,7 @@ final class SpotRunTests: XCTestCase {
         try "#!/bin/sh\n\(body)\n".writeScript(to: url)
         let made = SpotRuns(opening: SheetOpening(answerPause: pause))
         runs.append(made)
-        return made.sheet(for: Spot(id: "held", name: "held", url: url, kind: .list, triggers: .sheet))
+        return made.run(for: Spot(id: "held", name: "held", url: url, kind: .list, triggers: .sheet))
     }
 
     func testASheetThatWaitsOpensWithItsFirstAnswer() async throws {
@@ -167,17 +167,17 @@ final class SpotRunTests: XCTestCase {
         try "#!/bin/sh\nprintf 'item=a\\ntitle=A\\n'\n".writeScript(to: url)
         let made = SpotRuns()
         runs.append(made)
-        let sheet = made.sheet(for: Spot(id: "script", name: "script", url: url, kind: .list, subtitle: "A detail longer than its header", triggers: .sheet))
-        sheet.open {}
-        try await wait("the row") { sheet.list.all.count == 1 && !sheet.isShowing }
+        let run = made.run(for: Spot(id: "script", name: "script", url: url, kind: .list, subtitle: "A detail longer than its header", triggers: .sheet))
+        run.open {}
+        try await wait("the row") { run.list.all.count == 1 && !run.isShowing }
 
-        XCTAssertEqual(sheet.shownState.subtitle, "A detail longer than its header")
-        XCTAssertTrue(sheet.showsField)
-        XCTAssertTrue(sheet.takesKeys)
-        XCTAssertEqual(sheet.panel?.holdsParts, false)
-        XCTAssertNil(sheet.partsRect)
-        XCTAssertEqual(sheet.top, SheetTop(header: 9, hasField: true))
-        XCTAssertEqual(sheet.sheetRect.height, SpotTokens.sheetRect(rows: 1).height + 9)
+        XCTAssertEqual(run.shownState.subtitle, "A detail longer than its header")
+        XCTAssertTrue(run.showsField)
+        XCTAssertTrue(run.takesKeys)
+        XCTAssertEqual(run.panel?.holdsParts, false)
+        XCTAssertNil(run.partsRect)
+        XCTAssertEqual(run.top, SheetTop(header: 9, hasField: true))
+        XCTAssertEqual(run.sheetRect.height, SpotTokens.sheetRect(rows: 1).height + 9)
     }
 
     func testANewPanelTakesTheTopOfTheRunWhenTheRunsTopStaysTheSame() async throws {
@@ -193,15 +193,15 @@ final class SpotRunTests: XCTestCase {
         """.writeScript(to: url)
         let made = SpotRuns()
         runs.append(made)
-        let sheet = made.sheet(for: Spot(id: "script", name: "script", url: url, kind: .list, subtitle: "A detail longer than its header", triggers: .sheet))
-        sheet.open {}
-        try await wait("the parts and rows") { sheet.panel?.showsRows == true && !sheet.isShowing }
-        XCTAssertEqual(sheet.top, SheetTop(header: 9, hasField: false))
+        let run = made.run(for: Spot(id: "script", name: "script", url: url, kind: .list, subtitle: "A detail longer than its header", triggers: .sheet))
+        run.open {}
+        try await wait("the parts and rows") { run.panel?.showsRows == true && !run.isShowing }
+        XCTAssertEqual(run.top, SheetTop(header: 9, hasField: false))
 
-        sheet.panel = SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\nfield=find\nvariant=search\n\nnumber=a\nvalue=2\n\nbox=list\nrole=list\n\nitem=b\nparent=list\ntitle=B\n"))
+        run.panel = SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\nfield=find\nvariant=search\n\nnumber=a\nvalue=2\n\nbox=list\nrole=list\n\nitem=b\nparent=list\ntitle=B\n"))
 
-        XCTAssertEqual(sheet.top, SheetTop(header: 9, hasField: false))
-        XCTAssertEqual(sheet.panel?.top, sheet.top)
+        XCTAssertEqual(run.top, SheetTop(header: 9, hasField: false))
+        XCTAssertEqual(run.panel?.top, run.top)
     }
 
     func testANewValueOfAPartTellsNoReaderOfTheRectOrWhetherTheSheetTakesKeys() async throws {
@@ -731,11 +731,11 @@ final class SpotRunTests: XCTestCase {
         try "#!/bin/sh\nprintf 'frame=\\nclass=gap-inner\\n\\nbox=list\\nrole=list\\nclass=grid grid-cols-3\\n\\nfield=find\\nvariant=search\\n\\nitem=a\\nparent=list\\ntitle=A\\n'\n".writeScript(to: url)
         let made = SpotRuns()
         runs.append(made)
-        let sheet = made.sheet(for: Spot(id: "script", name: "script", url: url, kind: .list, subtitle: "A detail longer than its header", triggers: .sheet))
-        sheet.open {}
-        try await wait("the row") { sheet.list.all.count == 1 && !sheet.isShowing }
+        let run = made.run(for: Spot(id: "script", name: "script", url: url, kind: .list, subtitle: "A detail longer than its header", triggers: .sheet))
+        run.open {}
+        try await wait("the row") { run.list.all.count == 1 && !run.isShowing }
 
-        XCTAssertEqual(sheet.shownState.subtitle, "A detail longer than its header")
-        XCTAssertEqual(sheet.top.header, 9)
+        XCTAssertEqual(run.shownState.subtitle, "A detail longer than its header")
+        XCTAssertEqual(run.top.header, 9)
     }
 }

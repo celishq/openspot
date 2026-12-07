@@ -14,7 +14,7 @@ extension SpotsModel {
     }
 
     public func failure(of item: String?, in spot: String) -> String? {
-        guard let run = sheets[spot], run.failedItem == item else { return nil }
+        guard let run = runsByID[spot], run.failedItem == item else { return nil }
         return run.failure
     }
 
@@ -30,7 +30,7 @@ extension SpotsModel {
     }
 
     public var fieldTop: SheetTop {
-        transition.id.flatMap { sheets[$0]?.top } ?? .plain
+        transition.id.flatMap { runsByID[$0]?.top } ?? .plain
     }
 
     public var openTop: SheetTop {
@@ -42,12 +42,12 @@ extension SpotsModel {
     }
 
     public func shownParts(of id: String?) -> SheetParts? {
-        guard let id, form?.entry.id != id, let panel = sheets[id]?.panel, panel.holdsParts else { return nil }
+        guard let id, form?.entry.id != id, let panel = runsByID[id]?.panel, panel.holdsParts else { return nil }
         return panel
     }
 
     public var openSheet: SpotRun? {
-        openSheetID.flatMap { sheets[$0] }
+        openSheetID.flatMap { runsByID[$0] }
     }
 
     public var openEntry: Entry? {
@@ -58,7 +58,7 @@ extension SpotsModel {
         guard let id else { return nil }
         if let held = leavingSheet(id) { return held.entry }
         if let entry = entry(id) { return entry }
-        guard OwnedSheet.owner(of: id) != nil, let run = sheets[id] else { return nil }
+        guard OwnedSheet.owner(of: id) != nil, let run = runsByID[id] else { return nil }
         return Entry(spot: run.spot, run: run)
     }
 
@@ -115,7 +115,7 @@ extension SpotsModel {
     }
 
     public func pushFirst(_ id: String, moving: Bool, title: String? = nil, source: String? = nil, query: String? = nil, isDryRun: Bool = false, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
-        if !isDryRun, let spot = sheets[id]?.spot, spot.opensToKeys {
+        if !isDryRun, let spot = runsByID[id]?.spot, spot.opensToKeys {
             openSettings(at: .spotOf(id))
             return landed(true)
         }
@@ -126,7 +126,7 @@ extension SpotsModel {
         if openSheetID == nil { endFlow() }
         let page = FlowSheet(spot: id, title: title, source: source, query: query)
         flow.push(page.kept)
-        sheets[id]?.show(page)
+        runsByID[id]?.show(page)
         waitPush(moving: moving && openSheetID != nil && openSheetID != id && flow.index > 0)
         present(id, moving: moving, landed: landed)
     }
@@ -138,14 +138,14 @@ extension SpotsModel {
 
     func present(_ id: String, moving: Bool, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
         if let shown = openSheetID, shown != id { stopRecording() }
-        sheets[id]?.open(waits: moving) { [weak self] in self?.showSheet(id, moving: moving, landed: landed) }
+        runsByID[id]?.open(waits: moving) { [weak self] in self?.showSheet(id, moving: moving, landed: landed) }
     }
 
     public func closeSheet(moving: Bool) {
         asOnePress {
             if openSheetID != nil, openSheetID == runs.accessSheet { endGrant() }
             let closing = moving ? openSheetID.flatMap { id in
-                sheets[id].map { ClosingSheet(id: id, page: SheetPage(run: $0, rect: $0.sheetRect, query: searchText), entry: sheetEntry(id)) }
+                runsByID[id].map { ClosingSheet(id: id, page: SheetPage(run: $0, rect: $0.sheetRect, query: searchText), entry: sheetEntry(id)) }
             } : nil
             if closing != closingSheet { closingSheet = closing }
             pendingAsk = nil
@@ -177,7 +177,7 @@ extension SpotsModel {
         if !shakes.isEmpty { shakes = [:] }
         noteMiss()
         finishPick()
-        for entry in entries where entry.spot.answersSearch { sheets[entry.id]?.answer("") }
+        for entry in entries where entry.spot.answersSearch { runsByID[entry.id]?.answer("") }
         runs.panelClosed(keepsAnswers: park.isParked)
         if isFirstLaunch, !isWarming { isFirstLaunch = false }
         endHostedSheets(atHide: true)
@@ -241,7 +241,7 @@ extension SpotsModel {
 
     func hasPlace(_ id: String?) -> Bool {
         guard let id else { return false }
-        return id == fieldSheet || sheets[id] != nil || SpotSheetCard.of(id, in: self) != nil
+        return id == fieldSheet || runsByID[id] != nil || SpotSheetCard.of(id, in: self) != nil
     }
 
     private func animate(isOpen: Bool, landed: @escaping @MainActor (Bool) -> Void = { _ in }, _ body: () -> Void) {
@@ -352,7 +352,7 @@ extension SpotsModel {
     }
 
     public func moreRows(in id: String) {
-        sheets[id]?.more()
+        runsByID[id]?.more()
     }
 
     public func runItem(_ item: SpotItem) {
@@ -368,9 +368,9 @@ extension SpotsModel {
     }
 
     private func remember(_ item: SpotItem, of entry: Entry) {
-        guard entry.spot.keepsRecent, let sheet = sheets[entry.id] else { return }
-        sheet.list.remember(item)
-        files.remember(sheet.list.recent, of: entry.id)
+        guard entry.spot.keepsRecent, let run = runsByID[entry.id] else { return }
+        run.list.remember(item)
+        files.remember(run.list.recent, of: entry.id)
     }
 
     public func pick(_ item: SpotItem, of entry: Entry, action: CommandAction? = nil, in place: SheetPlace = .panel) {
@@ -394,7 +394,7 @@ extension SpotsModel {
             if place.isDetached {
                 if action == nil, item.records { return press(entry.id) }
                 remember(item, of: entry)
-                sheets[entry.id]?.list.select(run: item.run)
+                runsByID[entry.id]?.list.select(run: item.run)
             } else {
                 if action == nil, item.records {
                     toggleRecording(id: item.run)
@@ -412,10 +412,10 @@ extension SpotsModel {
             let closes = !place.isDetached && entry.spot.takesHandlers && entry.spot.pick == .close && item.after == .close
             if let action {
                 perform(action, on: Target(entry: entry, item: item))
-            } else if entry.spot.takesHandlers, let sheet = sheets[entry.id] {
+            } else if entry.spot.takesHandlers, let run = runsByID[entry.id] {
                 if closes { closingPick = (item, entry) }
                 let wait = waitLine.start(item.wait, or: "Loading", on: item.run)
-                sheet.pick(item, closes: closes) { [weak self] answer in
+                run.pick(item, closes: closes) { [weak self] answer in
                     guard let self else { return }
                     waitLine.end(wait)
                     switch answer {
@@ -431,7 +431,7 @@ extension SpotsModel {
                     }
                 }
             } else {
-                sheets[entry.id]?.pick(item, closes: closes)
+                runsByID[entry.id]?.pick(item, closes: closes)
             }
         }
     }

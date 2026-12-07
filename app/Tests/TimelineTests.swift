@@ -27,7 +27,7 @@ final class TimelineTests: PanelCase {
 
     private func call(_ words: [String], of id: String = "notes", input: String = "") async throws -> CommandAnswer {
         let api = try XCTUnwrap(model.runs.api)
-        let caller = SpotCaller(spot: try XCTUnwrap(model.sheets[id]?.spot))
+        let caller = SpotCaller(spot: try XCTUnwrap(model.runsByID[id]?.spot))
         let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["timeline"] + words, folder: folder.path, caller: caller), input: { input }))
         return await work()
     }
@@ -589,7 +589,7 @@ final class TimelineTests: PanelCase {
         model.panelWillShow()
         model.press("reader")
         try await wait("the open sheet") { self.model.transition.phase == .open && self.shows >= 1 }
-        try await wait("the end of each call") { self.model.sheets["reader"]?.calls.isEmpty == true }
+        try await wait("the end of each call") { self.model.runsByID["reader"]?.calls.isEmpty == true }
         let before = shows
 
         _ = try await add(["text=fresh"])
@@ -604,7 +604,7 @@ final class TimelineTests: PanelCase {
         model.panelWillShow()
         model.press("reader")
         try await wait("the open sheet") { self.model.transition.phase == .open && self.shows >= 1 }
-        try await wait("the end of each call") { self.model.sheets["reader"]?.calls.isEmpty == true }
+        try await wait("the end of each call") { self.model.runsByID["reader"]?.calls.isEmpty == true }
         let before = shows
 
         let answer = try await call(["forget", id], of: "reader")

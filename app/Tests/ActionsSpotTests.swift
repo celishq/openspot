@@ -50,7 +50,7 @@ final class ActionsSpotTests: BuiltInCase {
         runs.api = CommandAPI(mac: Mac(), places: .test(TestEnvironment.values), app: app, runs: runs)
         runs.take(try SpotsFolder(url: root.appendingPathComponent("none"), core: repoSpots).scan())
         defer { runs.quit() }
-        let acts = try XCTUnwrap(runs.sheets["openspot/actions"])
+        let acts = try XCTUnwrap(runs.byID["openspot/actions"])
         let weather = [TextBlock.Field(key: "openspot.item", value: "weather")]
 
         let before = await ask("weather")

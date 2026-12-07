@@ -5,10 +5,10 @@ extension SpotRuns {
         let spot = caller.spot
         let binding = run.binding
         let name = run.action
-        guard let sheet = sheets[binding.spot] else {
+        guard let spotRun = byID[binding.spot] else {
             return .failed("\(spot.name) binds \(binding.name) to the spot \(binding.spot), which is not installed. Install \(binding.spot), or remove \(binding.name) from the [bindings] of its spot.toml.")
         }
-        let bound = sheet.spot
+        let bound = spotRun.spot
         let action: Manifest.Action
         do {
             action = try bound.action(name)
@@ -30,12 +30,12 @@ extension SpotRuns {
         }
         caller.holdLimit()
         runWaits[spot.id, default: 0] += 1
-        if runWaits[spot.id] == 1 { sheets[spot.id]?.link.holdLimit() }
+        if runWaits[spot.id] == 1 { byID[spot.id]?.link.holdLimit() }
         defer {
             caller.releaseLimit()
             let left = (runWaits[spot.id] ?? 1) - 1
             runWaits[spot.id] = left > 0 ? left : nil
-            if left <= 0 { sheets[spot.id]?.link.releaseLimit() }
+            if left <= 0 { byID[spot.id]?.link.releaseLimit() }
         }
         let inputs: [TextBlock.Field]
         do {
@@ -45,7 +45,7 @@ extension SpotRuns {
         }
         let frame: Frame?
         do {
-            frame = try await sheet.answer(to: Message(name, inputs: inputs), key: "run:\(UUID().uuidString)", chain: chain, isPressed: call?.isByPerson ?? false)
+            frame = try await spotRun.answer(to: Message(name, inputs: inputs), key: "run:\(UUID().uuidString)", chain: chain, isPressed: call?.isByPerson ?? false)
         } catch {
             return .failed(Self.reason(error))
         }
@@ -57,21 +57,21 @@ extension SpotRuns {
                 return .refused("\(run.name) answers with a view, which needs the person, and \(spot.name) runs \(handler) with no press. Send a notification or open a float instead.")
             }
             guard let app else { return .failed("\(run.name) answers with a view, and no app shows it.") }
-            return await push(frame, of: sheet, for: action, from: spot, app: app)
+            return await push(frame, of: spotRun, for: action, from: spot, app: app)
         }
         return action.outputs.isEmpty ? .values([]) : .unanswered("\(run.name) answered with no values.")
     }
 
-    private func push(_ frame: Frame, of sheet: SpotRun, for action: Manifest.Action, from spot: Spot, app: any RunningApp) async -> RunEnd {
-        let id = sheet.spot.id
-        await sheet.hold(frame, for: spot.id)
+    private func push(_ frame: Frame, of run: SpotRun, for action: Manifest.Action, from spot: Spot, app: any RunningApp) async -> RunEnd {
+        let id = run.spot.id
+        await run.hold(frame, for: spot.id)
         let end = await withCheckedContinuation { waiting in
             pushed.wait(for: id, action: action, waiting)
             Task { [weak self] in
-                if await !app.ask(id, from: spot.id, title: frame.root?.value(RootKey.title)) { self?.pushed.end(id, .failed("Openspot cannot show \(sheet.spot.name).")) }
+                if await !app.ask(id, from: spot.id, title: frame.root?.value(RootKey.title)) { self?.pushed.end(id, .failed("Openspot cannot show \(run.spot.name).")) }
             }
         }
-        sheet.release()
+        run.release()
         if end != .cancelled { _ = await app.leave(id) }
         return end
     }
@@ -87,17 +87,17 @@ extension SpotRuns {
     }
 
     func settlePushed(of id: String) {
-        guard pushed.isWaiting(for: id), let sheet = sheets[id], !sheet.showsSheet, sheet.calls.allSatisfy(\.isStopped) else { return }
+        guard pushed.isWaiting(for: id), let run = byID[id], !run.showsSheet, run.calls.allSatisfy(\.isStopped) else { return }
         pushed.end(id, .cancelled)
     }
 
     func emit(_ event: String, values: [TextBlock.Field], from spot: Spot, by caller: SpotCaller?) {
         let isByPerson = caller?.isByPerson ?? false
         let chain = (caller?.chain ?? []) + [spot.id]
-        for sheet in sheets.values {
-            for binding in sheet.spot.bindings where binding.spot == spot.id {
+        for run in byID.values {
+            for binding in run.spot.bindings where binding.spot == spot.id {
                 let heard = Manifest.BoundEvent(binding: binding.name, event: event)
-                if sheet.spot.triggers.bindings.contains(heard) { sheet.trigger(Message(heard.key, inputs: values), key: "\(Manifest.Triggers.table).\(heard.key)", isPressed: isByPerson, chain: chain) }
+                if run.spot.triggers.bindings.contains(heard) { run.trigger(Message(heard.key, inputs: values), key: "\(Manifest.Triggers.table).\(heard.key)", isPressed: isByPerson, chain: chain) }
             }
         }
     }

@@ -264,7 +264,7 @@ final class PanelSearchTests: PanelCase {
 
         try await wait("no hidden row") { !self.shown.contains("apps\napp") && !self.shown.contains("openers") }
         XCTAssertTrue(shown.contains("apps\nother"))
-        XCTAssertEqual(model.sheets["apps"]?.list.all.map(\.run), ["app", "other"])
+        XCTAssertEqual(model.runsByID["apps"]?.list.all.map(\.run), ["app", "other"])
         XCTAssertEqual(model.files.config.read().search.hidden, [row, name])
 
         model.changeSearch(.unhide(spot: row.spot, run: row.run))

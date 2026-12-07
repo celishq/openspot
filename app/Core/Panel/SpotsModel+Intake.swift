@@ -4,7 +4,7 @@ import Observation
 extension SpotsModel {
     public func acceptsDrop(_ paths: [String], on id: String, in place: SheetPlace = .panel) -> Bool {
         let isOpenToDrops = place == .panel ? openSheetID == nil : runs.floating.contains(id)
-        guard isOpenToDrops, !paths.isEmpty, runs.dragged.paths == paths, let spot = sheets[id]?.spot else { return false }
+        guard isOpenToDrops, !paths.isEmpty, runs.dragged.paths == paths, let spot = runsByID[id]?.spot else { return false }
         return spot.takes(Thing(files: runs.dragged))
     }
 
@@ -86,7 +86,7 @@ extension SpotsModel {
             }
             return true
         }
-        guard sheets[id]?.drop(value) == true else { return false }
+        guard runsByID[id]?.drop(value) == true else { return false }
         guard place == .panel else { return true }
         endDrag()
         settleGive(on: id)
@@ -106,9 +106,9 @@ extension SpotsModel {
 
     public func dragOut(_ items: [SpotItem], of id: String) {
         asOnePress {
-            guard let sheet = sheets[id] else { return }
-            sheet.dragged(items)
-            let files = Set(sheet.list.shown.filter { $0.file != nil }.map(\.run))
+            guard let run = runsByID[id] else { return }
+            run.dragged(items)
+            let files = Set(run.list.shown.filter { $0.file != nil }.map(\.run))
             if runs.floating.contains(id), !files.isEmpty, files.isSubset(of: items.map(\.run)) { land(id) }
         }
     }
@@ -194,7 +194,7 @@ extension SpotsModel {
         Task {
             await kept?.forgetWords()
             await reload()
-            if kept != nil { sheets[ShareSetup.id]?.show(need: .change) }
+            if kept != nil { runsByID[ShareSetup.id]?.show(need: .change) }
         }
     }
 }

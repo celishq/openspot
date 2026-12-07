@@ -57,7 +57,7 @@ extension SpotsModel {
     }
 
     private func found(_ id: String) -> Spot? {
-        sheets[id]?.spot ?? entry(id)?.spot
+        runsByID[id]?.spot ?? entry(id)?.spot
     }
 
     private func start(_ next: AccessGrant, from source: String? = nil, isNew: Bool = true) -> Bool {
@@ -72,10 +72,10 @@ extension SpotsModel {
         if let ask {
             switch grantPlace {
             case .alert: host.alert(AccessAlert(next))
-            case .floating: sheets[ask]?.showOnce()
-            case .panel where openSheetID == ask: sheets[ask]?.showOnce()
+            case .floating: runsByID[ask]?.showOnce()
+            case .panel where openSheetID == ask: runsByID[ask]?.showOnce()
             case .panel:
-                if isNew { sheets[ask]?.forgetAnswer() }
+                if isNew { runsByID[ask]?.forgetAnswer() }
                 present(FlowSheet(spot: ask, source: source))
             }
         }
@@ -93,7 +93,7 @@ extension SpotsModel {
         if openSheetID == runs.accessSheet { closeSheet(moving: false) }
         guard let entry = entry(press) else { return }
         guard entry.kind.opensSheet else { return }
-        sheets[press]?.forgetAnswer()
+        runsByID[press]?.forgetAnswer()
         self.press(press)
     }
 
@@ -110,7 +110,7 @@ extension SpotsModel {
 
     private func showStep(_ next: AccessGrant) {
         if grantPlace == .alert { return host.alert(AccessAlert(next)) }
-        if let ask = runs.accessSheet { sheets[ask]?.showOnce() }
+        if let ask = runs.accessSheet { runsByID[ask]?.showOnce() }
         if isPanelHidden, frontApp != Self.settingsApp { showWindow() }
     }
 
