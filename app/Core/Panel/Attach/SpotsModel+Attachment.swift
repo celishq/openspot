@@ -20,7 +20,7 @@ extension SpotsModel {
     }
 
     func takeAttachment(_ value: Thing, of id: String, until: Date? = nil) {
-        guard showMotion == nil else {
+        guard !showMotion.isPending else {
             heldArrivals.removeAll { $0.id == id }
             return heldArrivals.append((value, id, until))
         }
@@ -29,15 +29,8 @@ extension SpotsModel {
     }
 
     func watchAttachmentEnd() {
-        attachmentEnd?.cancel()
-        attachmentEnd = nil
-        guard !isPanelHidden, let end = attachments.end else { return }
-        let clock = runs.clock
-        attachmentEnd = Task { [weak self] in
-            try? await clock.sleep(until: end, leeway: .seconds(1))
-            guard !Task.isCancelled else { return }
-            self?.endAttachments()
-        }
+        guard !isPanelHidden, let end = attachments.end else { return attachmentEnd.cancel() }
+        attachmentEnd.after(.seconds(end.timeIntervalSince(runs.clock.now())), leeway: .seconds(1)) { [weak self] in self?.endAttachments() }
     }
 
     private func endAttachments() {
@@ -48,18 +41,11 @@ extension SpotsModel {
     }
 
     func startShowMotion() {
-        showMotion?.cancel()
-        let length = showLength ?? MotionTokens.fadeIn
-        showMotion = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(length), tolerance: .seconds(length / 10))
-            guard !Task.isCancelled else { return }
-            self?.endShowMotion()
-        }
+        showMotion.after(.seconds(showLength ?? MotionTokens.fadeIn)) { [weak self] in self?.endShowMotion() }
     }
 
     func endShowMotion() {
-        showMotion?.cancel()
-        showMotion = nil
+        showMotion.cancel()
         let held = heldArrivals
         heldArrivals = []
         guard !held.isEmpty else { return }
@@ -264,18 +250,11 @@ extension SpotsModel {
     }
 
     func spreadAttachment() {
-        attachmentWatch?.cancel()
-        let pause = attachments.pause
-        attachmentWatch = Task { [weak self] in
-            try? await Task.sleep(for: pause, tolerance: pause / 10)
-            guard !Task.isCancelled else { return }
-            self?.foldAttachment()
-        }
+        attachmentWatch.after(attachments.pause) { [weak self] in self?.foldAttachment() }
     }
 
     func endSpread() {
-        attachmentWatch?.cancel()
-        attachmentWatch = nil
+        attachmentWatch.cancel()
     }
 
     private func placeAttachment(_ stack: AttachmentStack, _ motion: PanelMotion?) {

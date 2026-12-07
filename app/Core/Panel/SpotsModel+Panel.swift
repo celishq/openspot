@@ -38,11 +38,7 @@ extension SpotsModel {
         guard let run = runsByID[key.spot] else { return }
         run.pressKey(command)
         flashSymbol = run.spot.symbol(of: command)
-        flashWatch?.cancel()
-        flashWatch = Task { [weak self, flashPause] in
-            try? await Task.sleep(for: flashPause)
-            if !Task.isCancelled { self?.flashSymbol = nil }
-        }
+        flashWatch.after(flashPause) { [weak self] in self?.flashSymbol = nil }
     }
 
     private func open(byKey entry: Entry) {

@@ -31,16 +31,13 @@ extension SpotsModel {
     }
 
     func afterRest(at cell: PanelCell, _ land: @escaping @MainActor () -> Void) {
-        guard cell != dragTarget else { return }
+        guard cell != dragLanding?.cell else { return }
         stopDragWait()
         guard dragRest > .zero else { return land() }
-        dragTarget = cell
-        let rest = dragRest
-        dragWait = Task { [weak self] in
-            try? await Task.sleep(for: rest)
-            guard !Task.isCancelled, let self, self.dragTarget == cell else { return }
-            self.dragWait = nil
-            self.dragTarget = nil
+        let delay = Delay()
+        dragLanding = (cell, delay)
+        delay.after(dragRest) { [weak self] in
+            self?.dragLanding = nil
             land()
         }
     }
@@ -117,7 +114,6 @@ extension SpotsModel {
     }
 
     private func land(at target: PanelCell) {
-        dragTarget = nil
         guard let next = drag?.moved(to: target) else { return }
         change(.move) {
             gesture = .move(next)
@@ -141,8 +137,7 @@ extension SpotsModel {
     }
 
     func stopDragWait() {
-        dragWait?.cancel()
-        dragWait = nil
-        dragTarget = nil
+        dragLanding?.delay.cancel()
+        dragLanding = nil
     }
 }

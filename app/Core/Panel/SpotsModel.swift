@@ -81,7 +81,7 @@ public final class SpotsModel {
     public private(set) var isFieldCovered = false
     public let peekPane = PeekPane()
     public let incomingDrop = IncomingDrop()
-    @ObservationIgnored var attachmentWatch: Task<Void, Never>?
+    @ObservationIgnored let attachmentWatch = Delay()
     @ObservationIgnored var spotListBuilds = 0
     @ObservationIgnored var visibleUpdates = 0
     @ObservationIgnored var missedSearch = MissedSearch()
@@ -176,10 +176,10 @@ public final class SpotsModel {
             if isShown, !oldValue { startShowMotion() }
         }
     }
-    @ObservationIgnored var showMotion: Task<Void, Never>?
+    @ObservationIgnored let showMotion = Delay()
     @ObservationIgnored var showLength: TimeInterval?
     @ObservationIgnored var heldArrivals: [(value: Thing, id: String, until: Date?)] = []
-    @ObservationIgnored var attachmentEnd: Task<Void, Never>?
+    @ObservationIgnored let attachmentEnd: Delay
     public var isWarming = false
     public var isAsking = false
 
@@ -325,11 +325,10 @@ public final class SpotsModel {
     public private(set) var carried: String?
     public internal(set) var resizedShelfCard: String?
     @ObservationIgnored public var dragRest: Duration = .milliseconds(100)
-    @ObservationIgnored var dragTarget: PanelCell?
+    @ObservationIgnored var dragLanding: (cell: PanelCell, delay: Delay)?
     @ObservationIgnored public internal(set) var panelScroll: CGFloat = 0
     var menuScroll: CGFloat = 0
     public internal(set) var cardScroll: CGFloat = 0
-    @ObservationIgnored var dragWait: Task<Void, Never>?
     @ObservationIgnored var pointerMove: CGSize?
     @ObservationIgnored var resizeGrip = CGPoint(x: SpotTokens.resizeHandle, y: SpotTokens.resizeHandle)
     @ObservationIgnored public private(set) var defaultArrangement = SpotChoices()
@@ -340,7 +339,7 @@ public final class SpotsModel {
     public internal(set) var hiddenSources: [SearchSource] = []
     public internal(set) var flashSymbol: String?
     @ObservationIgnored public var flashPause: Duration = .milliseconds(1500)
-    @ObservationIgnored var flashWatch: Task<Void, Never>?
+    @ObservationIgnored let flashWatch = Delay()
     @ObservationIgnored private var scanned: [Spot] = []
     @ObservationIgnored public weak var store: Store?
     @ObservationIgnored private var load = SpotLoad.empty
@@ -382,6 +381,7 @@ public final class SpotsModel {
         panelSeen = files.readPanelSeen()
         toasts = Toasts(clock: runs.clock)
         waitLine = WaitLine(clock: runs.clock)
+        attachmentEnd = Delay(clock: runs.clock)
         self.runs.secrets = files.secrets
         self.runs.onReport = { [weak self] id, report in self?.take(report, of: id) }
         self.runs.onScheduleAsk = { [weak self] id in self?.askSchedule(of: id) }
