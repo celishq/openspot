@@ -21,6 +21,16 @@ final class SheetAnswerHeaderTests: SpotRunsCase {
         XCTAssertEqual(sheet.sheetState.subtitle, "A note")
     }
 
+    func testTheIconOfASheetsAnswerIsTheIconOfItsHeaderAndNotOfItsCard() async throws {
+        try script(toml: "title = 'Later'\nicon = 'moon.zzz'\n\(TestSpot.sheet)", "printf 'frame=\\ntitle=Swift\\nicon=globe\\n\\nitem=a\\ntitle=A\\n'")
+        let sheet = try sheet()
+
+        sheet.show(event: .sheet)
+
+        try await wait("the icon of the answer") { sheet.sheetState.icon == .symbol("globe") }
+        XCTAssertNil(sheet.shownState.icon)
+    }
+
     func testASheetWhoseAnswerNamesNoTitleKeepsTheTitleOfItsSpot() async throws {
         try script(toml: "title = 'Later'\ndetail = 'Bring it back'\n\(TestSpot.sheet)", "printf 'item=a\\ntitle=A\\n'")
         let sheet = try sheet()

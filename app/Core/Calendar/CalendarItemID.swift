@@ -6,10 +6,11 @@ enum CalendarItemID: Equatable {
 
     private static let eventPrefix = "event:"
     private static let reminderPrefix = "reminder:"
+    static let reminderLink = "x-apple-reminderkit://REMCDReminder/"
 
     init?(_ text: String) {
-        if text.hasPrefix(Self.reminderPrefix) {
-            self = .reminder(String(text.dropFirst(Self.reminderPrefix.count)))
+        for prefix in [Self.reminderPrefix, Self.reminderLink] where text.hasPrefix(prefix) {
+            self = .reminder(String(text.dropFirst(prefix.count)))
             return
         }
         guard text.hasPrefix(Self.eventPrefix), let slash = text.lastIndex(of: "/"), let seconds = Double(text[text.index(after: slash)...]) else {

@@ -85,7 +85,7 @@ class RepoSpotsCase: XCTestCase {
             ("open", "echo \"$1\" > '\(folder.path)/opened'"),
             ("curl", Self.fakeCurl(log: folder.appendingPathComponent("fetched").path)),
             ("gh", Self.fakeGh(answer: folder.appendingPathComponent("gh-answer").path)),
-            ("osascript", "cp '\(folder.path)/clipboard' '\(folder.path)/pasted'"),
+            ("osascript", Self.sandboxedOsascript),
             ("openspot", Self.fakeOpenspot(in: folder)),
             ("say", "exit 0")
         ] {
@@ -103,6 +103,15 @@ class RepoSpotsCase: XCTestCase {
             try await TestSettings.with(settings) { try await body(folder) }
         }
     }
+
+    static let sandboxedOsascript = """
+        for word in "$@"; do
+          case "$word" in
+            *'tell application'*|*'Application('*) echo '0:0: execution error: A privilege violation occurred. (-10004)' >&2; exit 1 ;;
+          esac
+        done
+        exec /usr/bin/osascript "$@"
+        """
 
     static func fakeOpenspot(in folder: URL) -> String {
         """

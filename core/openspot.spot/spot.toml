@@ -112,7 +112,7 @@ main = "new.sh"
 title = "New spot"
 icon = "plus"
 detail = "Make your own spot"
-uses = { clipboard = "Copies the prompt.", spots = "Makes and changes your spots.", agent = "Runs the agent you pick." }
+uses = { clipboard = "Copies the prompt.", spots = "Makes and changes your spots.", full-access = "Runs the agent you pick, with its own account, the network and your files." }
 edits = "spots"
 
 [scripts.new.on]

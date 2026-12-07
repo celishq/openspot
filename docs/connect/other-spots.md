@@ -1,10 +1,10 @@
 # Talk to other spots
 
 Spots talk in two ways. An action is a call that waits for its answer. An event is news that waits for nothing.
-Here Focus calls an action of Snooze, then sends an event that Streak hears:
+Here Focus calls an action of Reminders, then sends an event that Streak hears:
 
 ```text
-  Openspot                            Focus                    Snooze                    Streak
+  Openspot                            Focus                    Reminders                 Streak
       | <------ run picker.pick ------- |                         |                         |
       |                                 | (waits)                 |                         |
       | ------------------------- pick -------------------------> |                         |
@@ -24,7 +24,7 @@ A spot calls or hears only a spot it binds in `[bindings]`. People approve each 
 
 ## Call an action
 
-Focus asks Snooze, a spot of the Openspot store, when to start the next session. Snooze draws the time picker.
+Focus asks Reminders, a spot of the Openspot store, when to start the next session. Reminders draws the time picker.
 
 `focus.spot/spot.toml`:
 
@@ -37,7 +37,7 @@ icon = "timer"
 timer = "Reminds you when your next session starts."
 
 [bindings]
-picker = { spot = "snooze" }
+picker = { spot = "reminders" }
 
 [actions.later]
 [actions.start]
@@ -65,10 +65,10 @@ case "$1" in
 esac
 ```
 
-Choose Next session later in the `⌘K` menu, and pick Tomorrow in Snooze's tiles. Tomorrow, a notification says Time
+Choose Next session later in the `⌘K` menu, and pick Tomorrow in the tiles of Reminders. Tomorrow, a notification says Time
 to focus.
 
-`[bindings]` names another spot by its [`id`](../reference/spot-toml.md#keys), such as `snooze`, or `openspot/timeline`
+`[bindings]` names another spot by its [`id`](../reference/spot-toml.md#keys), such as `reminders`, or `openspot/timeline`
 for a spot of the app. The name, here `picker`, can't be one of the
 [reserved words](../reference/spot-toml.md#reserved-words).
 
@@ -77,7 +77,7 @@ the command prints the whole `out=` block.
 
 Exit 4 means people closed what it showed, which isn't a failure.
 [How a command ends](../reference/commands.md#how-a-command-ends) lists each code. To see a spot's actions with their
-inputs and outputs, run `openspot spot actions snooze`.
+inputs and outputs, run `openspot spot actions reminders`.
 
 When `pick` answers with a view, it shows over your sheet. Until the run ends, each call of that view has your spot's id
 in `input.openspot.for`. The view ends the call with `spot.send`, and the next run of `pick` answers `out=`.

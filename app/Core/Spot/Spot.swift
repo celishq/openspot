@@ -142,7 +142,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     func fence(in settings: [String: [String: String]]) -> Sandbox? {
-        SpotUse.runsOutsideTheSandbox(self.uses, isBuiltIn: self.isBuiltIn) ? nil : Sandbox(uses: self.uses, folders: writes(in: settings))
+        SpotUse.runsOutsideTheSandbox(self.uses) ? nil : Sandbox(uses: self.uses, folders: writes(in: settings))
     }
 
     func writes(in settings: [String: [String: String]]) -> [String]? {

@@ -6,15 +6,13 @@ places = ["card", "menubar"]
 
 [uses]
 calendar = "Reads your events."
-reminders = "Reads and ticks your reminders."
+reminders = "Reads your reminders."
 
 [on]
 "openspot.panel.open" = true
 "openspot.sheet.text" = true
 "openspot.calendar.change" = { days = 3 }
 "openspot.reminders.change" = { days = 3 }
-command = ["remind"]
-search = true
 
 [settings]
 calendars = { type = "text", icon = "calendar" }
@@ -22,11 +20,3 @@ calendars = { type = "text", icon = "calendar" }
 [actions.calendars]
 
 [actions.join]
-
-[actions.move]
-
-[actions.snooze]
-
-[actions.tick]
-
-[actions.untick]

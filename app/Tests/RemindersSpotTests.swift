@@ -1,0 +1,135 @@
+import JavaScriptCore
+import XCTest
+@testable import OpenspotCore
+
+final class RemindersSpotTests: XCTestCase {
+    private let defaults = "{ morning: [8, 0], evening: [19, 0], later: 3, weekend: 6 }"
+
+    private func context() throws -> JSContext {
+        let file = Repo.spot("reminders").appendingPathComponent("reminders.js")
+        let context = try XCTUnwrap(JSContext())
+        context.evaluateScript("var written = (blocks) => blocks.map((b) => Object.entries(b).map(([k, v]) => `${k}=${v}`).join('\\n')).join('\\n\\n') + '\\n'")
+        context.evaluateScript("""
+        var asked = []
+        var reads = {
+          "in an hour": "2026-11-18T15:20:00", "later": "2026-11-18T17:20:00", "evening": "2026-11-18T19:00:00",
+          "tomorrow": "2026-11-19T08:00:00", "weekend": "2026-11-21T08:00:00", "next week": "2026-11-23T08:00:00",
+          "in a month": "2026-12-18T08:00:00", "2h": "2026-11-18T16:20:00", "tomorrow 9am": "2026-11-19T09:00:00",
+          "monday": "2026-11-16T08:00:00",
+        }
+        var openspot = {
+          call: (words, stdin) => {
+            asked.push(words.join(" "))
+            if (words[0] !== "date") return { stdout: "", stderr: "", code: 0 }
+            const blocks = String(stdin || "").split("\\n").filter(Boolean).map((line) => `words=${line}\\n` + (reads[line] ? `item=x\\ntime=true\\nat=${reads[line]}\\n` : ""))
+            return { stdout: blocks.join("\\n"), stderr: "", code: 0 }
+          },
+          blocks: (text) => text.split("\\n\\n").filter((b) => b.trim()).map((b) => Object.fromEntries(b.split("\\n").filter((l) => l.includes("=")).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]))),
+        }
+        """)
+        context.evaluateScript(try String(contentsOf: file, encoding: .utf8).replacingOccurrences(of: "export default", with: "var handlers ="))
+        XCTAssertNil(context.exception)
+        return context
+    }
+
+    private func frame(_ call: String) throws -> [TextBlock] {
+        let context = try context()
+        let text = try XCTUnwrap(context.evaluateScript("written(\(call))")?.toString())
+        XCTAssertNil(context.exception)
+        return TextBlock.blocks(in: text)
+    }
+
+    private let now = "new Date(2026, 10, 18, 14, 20)"
+
+    func testEachTileIsTheMomentOfItsWordsAsDateReadReadsThemWithTheChoices() throws {
+        let context = try context()
+        let text = try XCTUnwrap(context.evaluateScript("written(pickSheet(\(now), { morning: [7, 30], evening: [18, 0], later: 2, weekend: 0 }, 'A tab'))")?.toString())
+        let tiles = TextBlock.blocks(in: text).filter { $0.value("parent") == "tiles" }
+        let asked = try XCTUnwrap(context.evaluateScript("asked.join('|')")?.toString())
+
+        XCTAssertEqual(tiles.map { $0.value("title") ?? "" }, ["Later Today", "This Evening", "Tomorrow", "Weekend", "Next Week", "Someday"])
+        XCTAssertEqual(tiles.map { $0.value("detail") ?? "" }, ["17:20", "19:00", "Thu 8:00", "Sat 8:00", "Mon 8:00", "No date"])
+        XCTAssertEqual(asked, "date read --morning 7:30 --evening 18:00 --later 2 --weekend sunday")
+        XCTAssertEqual(TextBlock.blocks(in: text).first?.value("title"), "A tab")
+    }
+
+    func testLaterAndThisEveningShowOnlyWhileTheirMomentIsToday() throws {
+        let tiles = try frame("pickSheet(new Date(2026, 10, 18, 22, 30), \(defaults), '')").filter { $0.value("parent") == "tiles" }
+
+        XCTAssertFalse(tiles.contains { ["Later Today", "This Evening"].contains($0.value("title") ?? "") })
+    }
+
+    func testATypedTimeIsTheOneTile() throws {
+        let tiles = try frame("pickSheet(\(now), \(defaults), '', '2h')").filter { $0.value("parent") == "tiles" }
+
+        XCTAssertEqual(tiles.map { $0.value("item") ?? "" }.count, 1)
+        XCTAssertEqual(tiles.first?.value("detail"), "16:20")
+    }
+
+    func testTypedWordsThatNameNoTimeKeepOnlyTheTilesTheyName() throws {
+        let tiles = try frame("pickSheet(\(now), \(defaults), '', 'tom')").filter { $0.value("parent") == "tiles" }
+
+        XCTAssertEqual(tiles.compactMap { $0.value("title") }, ["Tomorrow"])
+    }
+
+    func testAPressForAnotherSpotGivesItsMomentAsUntil() throws {
+        let context = try context()
+        context.evaluateScript("""
+        var out = {}
+        handlers.press({ "openspot.item": "someday", "openspot.for": "asker" }, { settings: {} }).then((v) => { out.someday = v.until })
+        handlers.press({ "openspot.item": "2026-11-20T08:00:00+01:00", "openspot.for": "asker" }, { settings: {} }).then((v) => { out.part = v.until })
+        """)
+
+        XCTAssertNil(context.exception)
+        XCTAssertEqual(context.evaluateScript("JSON.stringify(out)")?.toString(), #"{"someday":"someday","part":"2026-11-20T08:00:00+01:00"}"#)
+    }
+
+    func testRemindPreviewsTheReminderOfTheWordsAroundItAndItsCommandAddsIt() throws {
+        let spot = try XCTUnwrap(try Repo.scan("reminders"))
+        XCTAssertEqual(spot.triggers.commands, ["remind"])
+        let context = try context()
+        context.evaluateScript("""
+        var toasts = []
+        var none = []
+        openspot.call = (words) => {
+          asked.push(words.join(" "))
+          return { stdout: "item=reminder:new\\ntitle=Call Ana\\ndetail=Tomorrow 09:00 · Family\\n", stderr: "", code: 0 }
+        }
+        handlers.search({ "openspot.query": "Call /reminders" }).then((rows) => { none.push(rows.length) })
+        handlers.search({ "openspot.query": "Call Ana" }).then((rows) => { none.push(rows.length) })
+        var preview = ""
+        handlers.search({ "openspot.query": "Call Ana tomorrow /remind 9am" }).then((rows) => { preview = written(rows) })
+        handlers.command({ "openspot.text": "Call Ana tomorrow 9am" }, { notify: async (text) => { toasts.push(text) } })
+        """)
+
+        XCTAssertNil(context.exception)
+        let row = try XCTUnwrap(TextBlock.blocks(in: context.evaluateScript("preview")?.toString() ?? "").first)
+        XCTAssertEqual(row.value("item"), "add-reminder")
+        XCTAssertEqual(row.value("title"), "Call Ana")
+        XCTAssertEqual(row.value("detail"), "Tomorrow 09:00 · Family")
+        XCTAssertEqual(row.value("data.words"), "Call Ana tomorrow 9am")
+        XCTAssertEqual(context.evaluateScript("none.join(',')")?.toString(), "0,0")
+        XCTAssertEqual(context.evaluateScript("asked.join('|')")?.toString(), "reminders add --dry-run Call Ana tomorrow 9am|reminders add Call Ana tomorrow 9am")
+        XCTAssertEqual(context.evaluateScript("toasts.join('|')")?.toString(), "Added Call Ana.")
+    }
+
+    func testAnEmptyListSaysWhatRemindersDoesInAFewWords() throws {
+        let blocks = try frame("emptyPage()")
+        let words = { (id: String) in blocks.first { $0.value("text") == id } }
+
+        XCTAssertEqual(words("title")?.value("value"), "Nothing waiting yet")
+        XCTAssertEqual(words("line")?.value("value"), "Save it now. Get it back later.")
+        XCTAssertEqual(words("type-title")?.value("value"), "Or type a reminder")
+        XCTAssertEqual(words("type-detail")?.value("value"), "Here, or use /remind anywhere")
+        XCTAssertEqual(blocks.first { $0.value("button") == "open-list" }?.value("title"), "Open Reminders")
+        XCTAssertEqual(blocks.compactMap { $0.value("button") }, ["open-list"])
+        XCTAssertEqual(blocks.compactMap { $0.value("item") }, [])
+    }
+
+    func testReturnOnRemindersOpensItsSheetAndItHasNoCommandOfItsOwn() throws {
+        let spot = try XCTUnwrap(try Repo.scan("reminders"))
+
+        XCTAssertEqual(spot.mainAct, .sheet)
+        XCTAssertEqual(spot.commands.map(\.id), [])
+    }
+}

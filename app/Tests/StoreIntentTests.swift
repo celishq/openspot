@@ -12,7 +12,7 @@ final class StoreIntentTests: XCTestCase {
         ("battery of my airpods", "system"),
         ("battery charge", "system"),
         ("clean up old caches", "junk"),
-        ("remind me about this link later", "snooze"),
+        ("remind me about this link later", "reminders"),
         ("move a window to half of the screen", "grid"),
         ("annotate my screen", "pen"),
         ("speech to text", "dictate"),

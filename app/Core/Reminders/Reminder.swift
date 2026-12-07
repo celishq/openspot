@@ -7,14 +7,22 @@ public struct Reminder: Equatable, Sendable {
     public let isAllDay: Bool
     public let list: CalendarList
     public let doneAt: Date?
+    public let url: URL?
+    public let notes: String
 
-    public init(id: String, title: String, due: Date?, isAllDay: Bool, list: CalendarList, doneAt: Date?) {
+    public init(id: String, title: String, due: Date?, isAllDay: Bool, list: CalendarList, doneAt: Date?, url: URL? = nil, notes: String = "") {
         self.id = id
         self.title = title
         self.due = due
         self.isAllDay = isAllDay
         self.list = list
         self.doneAt = doneAt
+        self.url = url
+        self.notes = notes
+    }
+
+    var link: String {
+        CalendarItemID.reminderLink + id
     }
 
     func isLate(_ clock: CalendarClock) -> Bool {
@@ -34,7 +42,10 @@ public struct Reminder: Equatable, Sendable {
             .init(key: "allday", value: isAllDay ? "true" : ""),
             .init(key: "list", value: list.id),
             .init(key: "color", value: list.color ?? ""),
-            .init(key: "done", value: doneAt == nil ? "false" : "true")
+            .init(key: "done", value: doneAt == nil ? "false" : "true"),
+            .init(key: "url", value: id == "new" ? "" : link),
+            .init(key: "page", value: url?.absoluteString ?? ""),
+            .init(key: "notes", value: notes)
         ]
         fields.removeAll { $0.value.isEmpty }
         return TextBlock(fields: fields)

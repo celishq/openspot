@@ -333,9 +333,6 @@
         "account" : {
           "type" : "string"
         },
-        "agent" : {
-          "type" : "string"
-        },
         "app" : {
           "type" : "string"
         },
@@ -355,6 +352,9 @@
           "type" : "string"
         },
         "context" : {
+          "type" : "string"
+        },
+        "full-access" : {
           "type" : "string"
         },
         "network" : {

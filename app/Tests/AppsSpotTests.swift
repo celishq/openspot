@@ -34,6 +34,13 @@ final class AppsSpotTests: RepoSpotsCase {
         XCTAssertEqual(try apps().file, "/System/Applications/Apps.app")
     }
 
+    func testTheSpotRunsOutsideTheSandboxSoMacOSTakesItsAppleEvents() throws {
+        let apps = try apps()
+
+        XCTAssertTrue(apps.uses.contains(.fullAccess))
+        XCTAssertNil(apps.fence(in: [:]))
+    }
+
     func testARunningAppShowsADotAndOffersQuitAndASystemAppCannotBeDeleted() async throws {
         let apps = try apps()
         try await withPrivateHome { folder in
@@ -69,6 +76,28 @@ final class AppsSpotTests: RepoSpotsCase {
 
             let said = try String(contentsOf: folder.appendingPathComponent("osascript-args"), encoding: .utf8)
             XCTAssertEqual(said, "-e\ntell application id \"dev.zed.Zed\" to quit\n")
+        }
+    }
+
+    func testAFailedQuitNamesItsCause() async throws {
+        let apps = try apps()
+        try await withPrivateHome { folder in
+            let app = try Self.fakeApp(in: folder, running: true)
+            let causes: [(String, String, String?)] = [
+                ("Zed got an error: Not authorized to send Apple events to Zed. (-1743)", "Openspot cannot quit Zed. Allow Openspot to control it in Privacy & Security, then try again.", "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"),
+                ("User canceled. (-128)", "Zed stayed open, since it cancelled the quit.", nil),
+                ("Zed got an error: A privilege violation occurred. (-10004)", "Zed did not quit: Zed got an error: A privilege violation occurred.", nil)
+            ]
+            for (said, message, link) in causes {
+                try "#!/bin/sh\necho '0:30: execution error: \(said)' >&2\nexit 1\n".writeScript(to: folder.appendingPathComponent("tools/osascript"))
+                do {
+                    try await apps.handle("quit", [app.path], timeout: 60)
+                    XCTFail("A failed quit did not fail")
+                } catch SpotError.failed(_, let failure, let help) {
+                    XCTAssertEqual(failure, message)
+                    XCTAssertEqual(help?.absoluteString, link)
+                }
+            }
         }
     }
 

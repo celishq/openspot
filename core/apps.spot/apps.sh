@@ -62,13 +62,14 @@ chosen() {
   if printf '%s\n' "$names" | grep -Fxq "$1"; then [ "$turned" = true ]; else [ "$turned" = false ]; fi
 }
 
-# Asks an app to quit, as its own Quit does, so that it can save its work.
+# Asks an app to quit, as its own Quit does, so that it can save its work. It prints the error of osascript when it fails.
 quit_app() {
   id=$(bundle_id "$1")
   if [ -n "$id" ]; then
-    osascript -e "tell application id \"$id\" to quit" >/dev/null 2>&1 && return 0
+    osascript -e "tell application id \"$id\" to quit" 2>&1 >/dev/null
+  else
+    osascript -e "tell application \"$1\" to quit" 2>&1 >/dev/null
   fi
-  osascript -e "tell application \"$1\" to quit" >/dev/null 2>&1
 }
 
 apps() {
@@ -139,9 +140,16 @@ case "$1" in
     ;;
   quit)
     item=$(value openspot.item)
-    if ! quit_app "$item"; then
-      echo "Openspot cannot quit $(basename "$item" .app). Allow Openspot to control it in Privacy & Security, then try again." >&2
-      echo "link=x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"
+    name=$(basename "$item" .app)
+    if ! said=$(quit_app "$item"); then
+      case "$said" in
+        *"(-1743)"*)
+          echo "Openspot cannot quit $name. Allow Openspot to control it in Privacy & Security, then try again." >&2
+          echo "link=x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"
+          ;;
+        *"(-128)"*) echo "$name stayed open, since it cancelled the quit." >&2 ;;
+        *) echo "$name did not quit: $(printf '%s' "$said" | sed -e 's/^.*execution error: //' -e 's/ *(-[0-9]*)$//')" >&2 ;;
+      esac
       exit 1
     fi
     ;;
@@ -175,7 +183,7 @@ EOF
       exit 1
     fi
     if [ "$1" = "$app" ] && running | grep -Fxq "$app"; then
-      quit_app "$app"
+      quit_app "$app" >/dev/null
       i=0
       while running | grep -Fxq "$app" && [ "$i" -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
       if running | grep -Fxq "$app"; then

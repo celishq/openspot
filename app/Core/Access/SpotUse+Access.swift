@@ -40,7 +40,7 @@ extension SpotUse {
         case .timeline: "clock.arrow.circlepath"
         case .network: "network"
         case .account: "key.fill"
-        case .agent: "terminal.fill"
+        case .fullAccess: "exclamationmark.shield.fill"
         }
     }
 }

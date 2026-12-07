@@ -76,7 +76,7 @@ struct SpotFieldView: View {
                     .modifier(SpotAttachmentCover(model: model))
                     .offset(x: fieldTextLeft, y: top)
                     .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
-                SpotSlashMark(model: model)
+                SpotSlashMark(model: model, lines: lines)
                     .frame(width: textWidth, height: SpotTokens.cell, alignment: .leading)
                     .modifier(SpotPileFade(model: model, isOn: !isInSheet, width: textWidth, pileLeft: Self.attachmentLeft - fieldTextLeft))
                     .modifier(SpotAttachmentCover(model: model))
@@ -145,6 +145,10 @@ struct SpotFieldView: View {
     static var sheetRadius: CGFloat { SurfaceEdge.sheet.inner().radius }
     static var fieldTextWidth: CGFloat { SpotTokens.panelWidth - 4 * SpotTokens.padding - SpotTokens.listIconSize - SpotTokens.fieldTextGap }
 
+    private var lines: Int {
+        isInSheet ? 1 : SpotTokens.fieldLineLimit
+    }
+
     private var textWidth: CGFloat {
         isInSheet ? Self.fieldTextWidth : Self.rect.maxX - SpotTokens.padding - fieldTextLeft
     }
@@ -164,7 +168,7 @@ struct SpotFieldView: View {
     }
 
     private var searchText: some View {
-            SpotSearchText(model: model, sheetWord: isOpen ? sheetWord : nil, lines: isInSheet ? 1 : SpotTokens.fieldLineLimit)
+            SpotSearchText(model: model, sheetWord: isOpen ? sheetWord : nil, lines: lines)
                 .textFieldStyle(.plain)
                 .focused($isFocused)
                 .onKeyPress(keys: [.return, Self.enter]) { press in
