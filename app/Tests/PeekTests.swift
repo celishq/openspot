@@ -118,6 +118,22 @@ final class PeekTests: PanelCase {
         XCTAssertEqual(model.peekTakes - takes, 1)
     }
 
+    func testAPressThatClosesThePeekWritesItsHintInATransactionOfThePress() async throws {
+        try await openHistory("printf 'item=a\\ntitle=Alpha\\ntext=one\\n\\nitem=b\\ntitle=Beta\\n'")
+        model.followHint()
+        _ = model.handleKey(peekKey)
+        try await wait("the grown peek") { self.model.peekPane.isGrown }
+        let joined = host.joinedHints.count
+        let motions = host.motions.count
+
+        _ = model.handleSearchKey(ActionKey(name: "down"))
+
+        XCTAssertFalse(model.peekPane.isOpen)
+        XCTAssertFalse(model.sheetHint.groups.contains { $0.words == "Close Peek" })
+        XCTAssertEqual(host.joinedHints.count - joined, 1)
+        XCTAssertEqual(host.motions.count - motions, 1)
+    }
+
     func testWithNoRoomOnTheRightThePeekGrowsOnTheLeft() async throws {
         try await openHistory("printf 'item=a\\ntitle=Note\\ntext=words\\n'")
         host.roomRight = false
