@@ -3,6 +3,12 @@ import XCTest
 
 @MainActor
 final class SpotsModelTests: PanelCase {
+    private var clock: FakeClock?
+
+    override var runClock: RunClock {
+        clock?.value ?? RunClock()
+    }
+
     override func script(_ name: String, toml: String, _ body: String) throws {
         try TestSpot(toml: toml, body: "\(body)").write(to: spots.spotFile(name))
     }
@@ -883,16 +889,26 @@ final class SpotsModelTests: PanelCase {
     func testTheOpenAtLaunchWaitsAtMostTwoSecondsForTheReads() async throws {
         let gate = folder.appendingPathComponent("gate").path
         try script("stuck", toml: "[on]\n\"openspot.panel.open\" = true", "n=0; while [ ! -f '\(gate)' ] && [ $n -lt 1500 ]; do sleep 0.02; n=$((n + 1)); done")
+        let clock = FakeClock()
+        self.clock = clock
+        relaunch()
         try await model.reloadOnPanel()
         model.panelWillShow()
-        let start = ContinuousClock.now
+        var isDone = false
+        let waiting = Task { @MainActor in
+            await model.waitForShows()
+            isDone = true
+        }
+        try await wait("the first look") { clock.isSleeping(for: 0.02) }
 
-        await model.waitForShows()
+        clock.advance(by: 1.99)
+        try await wait("the last look") { clock.isSleeping(for: 0.01) }
+        XCTAssertFalse(isDone)
+        clock.advance(by: 0.01)
+        await waiting.value
 
-        let waited = ContinuousClock.now - start
+        XCTAssertTrue(isDone)
         XCTAssertTrue(model.runs.isShowing)
-        XCTAssertGreaterThanOrEqual(waited, .seconds(2))
-        XCTAssertLessThan(waited, .seconds(20))
         FileManager.default.createFile(atPath: gate, contents: nil)
         try await wait("the end of the read") { !model.runs.isShowing }
     }
@@ -1264,14 +1280,17 @@ final class SpotsModelTests: PanelCase {
         try await wait("the open list") { model.openSheetID == "list" && model.openEntry?.spot.frameActions.isEmpty == false }
         let entry = try XCTUnwrap(model.openEntry)
         let action = try XCTUnwrap(entry.spot.frameActions.first { $0.id == "new" })
-        model.openForm(action, on: SpotsModel.Target(entry: entry, item: nil))
+        var isAnswered = false
+        model.ask(action, on: SpotsModel.Target(entry: entry, item: nil)) { [runsByID = model.runsByID] in
+            defer { isAnswered = true }
+            return try await runsByID["list"]?.form(action, item: nil).map(CallAnswer.form)
+        }
         try await wait("the form call") { model.runsByID["list"]?.calls.isEmpty == false }
 
         host.dismiss()
         FileManager.default.createFile(atPath: gate, contents: Data())
 
-        try await wait("the end of the form call") { model.runsByID["list"]?.calls.isEmpty == true }
-        for _ in 0..<10 { await Task.yield() }
+        try await wait("the answer of the form call") { isAnswered }
         XCTAssertNil(model.form)
     }
 

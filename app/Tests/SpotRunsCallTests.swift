@@ -131,8 +131,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         runs.panelOpened()
         runs.opening.moving = "script"
         sheet.open {}
-        try await allEnded()
-        try await pause(0.2)
+        try await wait("the held frame") { self.runs.opening.waitingFrames == 1 }
 
         XCTAssertEqual(sheet.list.shown.count, 0)
         runs.opening.moving = nil
@@ -178,6 +177,8 @@ final class SpotRunsCallTests: SpotRunsCase {
         runs = SpotRuns(opening: SheetOpening(motionLength: 30), stopPause: 0.2)
         try script(toml: "", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'")
         let sheet = try sheet()
+        var ended = 0
+        runs.onCall = { _ in ended += 1 }
         runs.panelOpened()
         runs.opening.moving = "script"
         sheet.open {}
@@ -185,8 +186,7 @@ final class SpotRunsCallTests: SpotRunsCase {
 
         runs.panelClosed()
         runs.opening.moving = nil
-        try await allEnded()
-        try await pause(0.2)
+        try await wait("the end of the read") { ended == 1 }
 
         XCTAssertNil(sheet.panel)
         XCTAssertFalse(sheet.isWaiting)
@@ -268,14 +268,15 @@ final class SpotRunsCallTests: SpotRunsCase {
         printf 'item=a\\ntitle=A\\n'
         """)
         let sheet = try sheet()
+        var ended = 0
+        runs.onCall = { _ in ended += 1 }
         sheet.open {}
         try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.isEmpty }
         sheet.show(need: .change)
         XCTAssertFalse(sheet.calls.isEmpty)
 
         sheet.close()
-        try await wait("the end of the read") { sheet.calls.isEmpty }
-        try await pause(0.1)
+        try await wait("the end of the stopped read") { ended == 2 }
 
         XCTAssertEqual(sheet.list.shown.count, 1)
         XCTAssertFalse(sheet.list.hasFailed)

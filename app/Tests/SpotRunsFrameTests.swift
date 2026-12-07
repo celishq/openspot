@@ -17,8 +17,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
         sheet.press(try XCTUnwrap(sheet.panel?.parts.first))
 
         try await wait("the new picture") { sheet.panel?.parts.map(\.id) == ["only"] }
-        try await allEnded()
-        try await pause(0.1)
+        try await wait("the end of each call") { sheet.calls.isEmpty }
         XCTAssertEqual(log(), ["show", "go"])
     }
 

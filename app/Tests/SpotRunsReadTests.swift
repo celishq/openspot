@@ -12,8 +12,8 @@ final class SpotRunsReadTests: SpotRunsCase {
         try await wait("the answer") { !self.runs.isShowing }
         runs.panelClosed()
         runs.panelOpened()
-        try await pause(0.1)
 
+        XCTAssertFalse(runs.isShowing)
         XCTAssertEqual(sheet.state.title, "Read")
         XCTAssertEqual(try String(contentsOfFile: path("runs"), encoding: .utf8), "run\n")
     }
@@ -172,7 +172,6 @@ final class SpotRunsReadTests: SpotRunsCase {
         _ = try sheet()
 
         runs.panelOpened()
-        try await pause(0.1)
 
         XCTAssertFalse(runs.isShowing)
         XCTAssertFalse(exists("runs"))
@@ -244,8 +243,8 @@ final class SpotRunsReadTests: SpotRunsCase {
         time += 4
         sheet.close()
         sheet.open {}
-        try await pause(0.15)
 
+        XCTAssertTrue(sheet.calls.isEmpty)
         XCTAssertEqual(log(), ["show"])
     }
 
@@ -365,7 +364,6 @@ final class SpotRunsReadTests: SpotRunsCase {
         try script("fast", toml: "[on]\nevery = 1", "printf 'frame=\\ntitle=1\\n'")
         _ = try scanned()
         try await wait("the first read") { self.log().count == 1 && !self.runs.isShowing }
-        try await pause(0.1)
 
         time += 1
         runs.raise(.clock)
@@ -383,15 +381,15 @@ final class SpotRunsReadTests: SpotRunsCase {
         time += 10
         runs.woke()
 
+        XCTAssertEqual(runs.byID["idle"]?.calls.isEmpty, true)
         try await wait("the wake read") { self.log("reasons") == ["every", "every"] }
-        try await pause(0.1)
         XCTAssertEqual(log("idle"), [])
     }
 
     func testANumberInReadReadsAnOpenSheetOnItsTimerWithAYoungAnswer() async throws {
         try script(toml: "[on]\nevery = 1", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'")
         let sheet = try sheet()
-        try await pause(0.1)
+        XCTAssertTrue(sheet.calls.isEmpty)
         XCTAssertEqual(log(), [])
 
         runs.panelOpened()
@@ -402,9 +400,11 @@ final class SpotRunsReadTests: SpotRunsCase {
         time += 1
         try await wait("the read from the timer") { self.log() == ["show", "every"] }
 
+        try await wait("the end of the timer read") { sheet.calls.isEmpty }
         sheet.close()
+        XCTAssertFalse(runs.clockWatch.isWaiting)
         time += 1
-        try await pause(0.1)
+        XCTAssertTrue(sheet.calls.isEmpty)
         XCTAssertEqual(log(), ["show", "every"])
     }
 
@@ -413,9 +413,9 @@ final class SpotRunsReadTests: SpotRunsCase {
         let sheet = try sheet()
 
         sheet.open {}
-        try await wait("the part") { sheet.panel != nil }
-        try await pause(0.1)
+        try await wait("the part") { sheet.panel != nil && sheet.calls.isEmpty }
 
+        XCTAssertFalse(runs.clockWatch.isWaiting)
         XCTAssertEqual(log(), ["show"])
         sheet.close()
     }
@@ -430,7 +430,7 @@ final class SpotRunsReadTests: SpotRunsCase {
 
         time += 4
         runs.raise(.clock)
-        try await pause(0.1)
+        XCTAssertEqual(runs.byID["fast"]?.calls.isEmpty, true)
         XCTAssertEqual(log("fast").count, 1)
 
         time += 1
@@ -553,7 +553,7 @@ final class SpotRunsReadTests: SpotRunsCase {
 
         try await wait("the read after the call") { self.log() == ["show", "power", "show"] }
         XCTAssertEqual(try String(contentsOfFile: path("value"), encoding: .utf8), "true\n")
-        try await pause(0.1)
+        try await wait("the end of each call") { sheet.calls.isEmpty }
         XCTAssertEqual(self.log().count, 3)
     }
 
@@ -581,7 +581,7 @@ final class SpotRunsReadTests: SpotRunsCase {
 
         sheet.pressCard()
         try await wait("the call with its value") { self.log() == ["show", "power"] && (try? String(contentsOfFile: self.path("value"), encoding: .utf8)) == "true\n" }
-        try await pause(0.15)
+        try await wait("the end of the call") { sheet.calls.isEmpty }
 
         XCTAssertEqual(log(), ["show", "power"])
         XCTAssertEqual(sheet.state.on, true)
@@ -592,8 +592,7 @@ final class SpotRunsReadTests: SpotRunsCase {
         let sheet = try sheet()
 
         sheet.pressCard()
-        try await wait("the call") { self.log() == ["press"] }
-        try await pause(0.1)
+        try await wait("the call") { self.log() == ["press"] && sheet.calls.isEmpty }
 
         XCTAssertEqual(log(), ["press"])
     }

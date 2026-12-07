@@ -78,11 +78,11 @@ final class SpotRunsWantTests: SpotRunsCase {
         try script("ontimer", toml: "[on]\nevery = 600", log: "ontimer", "\(TestSpot.frame)")
         try script("onpanel", toml: "[on]\n\"openspot.panel.open\" = true", log: "onpanel", "printf 'text=m\\nvalue=P\\n'")
         _ = try scanned()
-        try await pause(0.1)
+        XCTAssertFalse(runs.isShowing)
         XCTAssertEqual(log("onsheet") + log("ontimer") + log("onpanel"), [])
 
         runs.woke()
-        try await pause(0.1)
+        XCTAssertFalse(runs.isShowing)
         XCTAssertEqual(log("onsheet") + log("ontimer") + log("onpanel"), [])
 
         runs.panelOpened()
@@ -105,7 +105,7 @@ final class SpotRunsWantTests: SpotRunsCase {
         XCTAssertTrue(sheet.isOpen)
         time += 5
         runs.raise(.clock)
-        try await pause(0.15)
+        XCTAssertTrue(sheet.calls.isEmpty)
         XCTAssertEqual(log(), ["show", "every"])
 
         time += 5
@@ -182,6 +182,7 @@ final class SpotRunsWantTests: SpotRunsCase {
 
     func testTheClockLooksAtTheTimeOnlyWhenAReadIsDue() async throws {
         nonisolated(unsafe) var looks = 0
+        let clock = FakeClock()
         runs = SpotRuns(clock: RunClock(now: { [clock] in
             looks += 1
             return clock.time
@@ -192,7 +193,7 @@ final class SpotRunsWantTests: SpotRunsCase {
         try await wait("the first read") { self.log().count == 1 && self.runs.byID["script"]?.calls.isEmpty == true }
         let before = looks
 
-        try await pause(0.5)
+        try await wait("the sleep until the next read") { clock.sleepCount == 1 && clock.isSleeping(for: 5) }
 
         XCTAssertLessThanOrEqual(looks - before, 1)
         XCTAssertEqual(log().count, 1)

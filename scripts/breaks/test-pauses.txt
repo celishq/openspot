@@ -11,6 +11,3 @@ app/Tests/ScriptProcessTests.swift	Task.sleep
 app/Tests/ScriptProcessTests.swift	Task.sleep
 app/Tests/SlowApp.swift	Task.sleep
 app/Tests/SpotCheckTests.swift	Task.sleep
-app/Tests/SpotRunTests.swift	Task.sleep
-app/Tests/SpotRunTests.swift	Task.sleep
-app/Tests/SpotRunsCase.swift	Task.sleep

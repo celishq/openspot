@@ -7,10 +7,5 @@ app/Tests/ScriptProcessTests.swift	Date.timeIntervalSince
 app/Tests/ScriptProcessTests.swift	Date.timeIntervalSince
 app/Tests/ScriptProcessTests.swift	Date.timeIntervalSince
 app/Tests/SheetStreamTests.swift	Date.timeIntervalSince
-app/Tests/SpotRunStateTests.swift	Task.yield
-app/Tests/SpotRunStateTests.swift	Task.yield
 app/Tests/SpotRunsWorkTests.swift	Date.timeIntervalSince
 app/Tests/SpotRunsWorkTests.swift	Date.timeIntervalSince
-app/Tests/SpotsModelTests.swift	ContinuousClock.now
-app/Tests/SpotsModelTests.swift	ContinuousClock.now
-app/Tests/SpotsModelTests.swift	Task.yield
