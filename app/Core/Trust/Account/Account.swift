@@ -139,7 +139,7 @@ struct Account: Sendable {
         if let chain { _ = try? self.chains?.newest(chain) }
         let key = try AccountKey(words: words, index: (chain?.keys.count ?? 1) - 1)
         let name = try handleText(handle) ?? found?.handle ?? signed
-        try store.keep(AccountRecord(key: key, isBackedUp: true, handle: name, history: chain?.events ?? []))
+        try store.keep(AccountRecord(key: key, isBackedUp: true, isClaimed: name == nil || name == found?.handle, handle: name, history: chain?.events ?? []))
         return key
     }
 

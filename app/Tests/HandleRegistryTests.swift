@@ -211,6 +211,17 @@ final class HandleRegistryTests: XCTestCase {
         XCTAssertEqual(try store.record()?.handle, "old@\(domain)")
     }
 
+    func testASignInWithATypedHandleThatTheRegistryLacksKeepsItUnclaimedThenAQuietClaimReservesIt() async throws {
+        answer("account=\(try chain(through: 0).id)", 404)
+
+        _ = try await account.signIn(AccountPhrase(phrase), handle: "tony")
+
+        XCTAssertEqual(try store.record()?.isClaimed, false)
+        claims(200)
+        try await account.claim(quietly: true)
+        XCTAssertEqual(try store.record()?.isClaimed, true)
+    }
+
     func testReservePostsAProfileOfTheNameAndSaysWhenItIsTaken() async throws {
         claims(200)
         try await account.make(handle: "tony")

@@ -54,6 +54,11 @@ struct SpotReads: MacReads {
         return await Self.off { Self.selectedText(of: pid) }
     }
 
+    func canCopy(in bundleID: String) async -> Bool {
+        guard let pid = await MainActor.run(body: { NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first?.processIdentifier }) else { return false }
+        return await Self.off { Self.canCopy(in: pid) }
+    }
+
     private static func off<Value: Sendable>(_ work: @escaping @Sendable () -> Value) async -> Value {
         await withCheckedContinuation { done in
             queue.async { done.resume(returning: autoreleasepool(invoking: work)) }
@@ -89,5 +94,40 @@ struct SpotReads: MacReads {
         var text: CFTypeRef?
         guard AXUIElementCopyAttributeValue(focused as! AXUIElement, kAXSelectedTextAttribute as CFString, &text) == .success else { return nil }
         return text as? String
+    }
+
+    private static func canCopy(in pid: pid_t) -> Bool {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, timeout)
+        guard let bar = element(app, kAXMenuBarAttribute) else { return true }
+        let items = children(of: bar).lazy.flatMap(children).flatMap(children)
+        guard let copy = items.first(where: { character(of: $0) == "C" && modifiers(of: $0) == 0 }) else { return true }
+        var enabled: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(copy, kAXEnabledAttribute as CFString, &enabled) == .success else { return true }
+        return (enabled as? Bool) ?? true
+    }
+
+    private static func element(_ parent: AXUIElement, _ attribute: String) -> AXUIElement? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(parent, attribute as CFString, &value) == .success, let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+        return (value as! AXUIElement)
+    }
+
+    private static func children(of element: AXUIElement) -> [AXUIElement] {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &value) == .success else { return [] }
+        return (value as? [AXUIElement]) ?? []
+    }
+
+    private static func character(of item: AXUIElement) -> String? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(item, kAXMenuItemCmdCharAttribute as CFString, &value) == .success else { return nil }
+        return (value as? String)?.uppercased()
+    }
+
+    private static func modifiers(of item: AXUIElement) -> Int? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(item, kAXMenuItemCmdModifiersAttribute as CFString, &value) == .success else { return nil }
+        return (value as? NSNumber)?.intValue
     }
 }

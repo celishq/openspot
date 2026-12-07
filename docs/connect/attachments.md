@@ -3,7 +3,7 @@
 People open the panel over the app they work in. A source spot puts what they work on, such as the front tab, in the
 field as an attachment. Tab lists each spot and action that takes it, and Return hands it to one.
 
-You'll build Page Title, which copies the title of the front tab that Browser Tab attaches.
+You'll build Page Title, which copies the title of the front tab that Active App attaches.
 
 ## Take a value
 

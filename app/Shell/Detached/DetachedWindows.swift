@@ -55,7 +55,7 @@ final class DetachedWindows {
         let answer = { [model] (response: NSApplication.ModalResponse) in
             if response == .alertFirstButtonReturn { model.nextGrantStep() } else { model.endGrant() }
         }
-        guard let window = settings, window.isVisible else { return answer(alert.runModal()) }
+        guard let window = [NSApp.keyWindow, settings].compactMap({ $0 }).first(where: { $0.isVisible && !($0 is SpotsPanel) }) else { return answer(alert.runModal()) }
         alert.beginSheetModal(for: window, completionHandler: answer)
     }
 

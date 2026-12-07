@@ -97,7 +97,7 @@ struct ReadSources: Sendable {
     }
 
     private func copied(from bundleID: String) async -> String? {
-        guard let copy, await mac.front()?.bundleID == bundleID else { return nil }
+        guard let copy, await mac.front()?.bundleID == bundleID, await mac.canCopy(in: bundleID) else { return nil }
         return await copy()
     }
 

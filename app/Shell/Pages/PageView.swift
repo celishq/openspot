@@ -135,8 +135,15 @@ extension PageView {
                     .foregroundStyle(.primary)
                 Spacer(minLength: SpotTokens.settingsValueGap)
                 if items.count > SpotTokens.foldedRows {
-                    Button(isFolded.wrappedValue ? "Show All" : "Show Less") {
+                    Button {
                         withAnimation(SpotMotion.fade(isShown: isFolded.wrappedValue)) { isFolded.wrappedValue.toggle() }
+                    } label: {
+                        ZStack(alignment: .trailing) {
+                            Text("Show All").spotShown(isFolded.wrappedValue)
+                            Text("Show Less").spotShown(!isFolded.wrappedValue)
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(isFolded.wrappedValue ? "Show All" : "Show Less")
                     }
                     .buttonStyle(.link)
                     .foregroundStyle(Color.accentColor)

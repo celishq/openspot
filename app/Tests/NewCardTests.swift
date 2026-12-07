@@ -52,6 +52,7 @@ final class NewCardTests: PanelCase {
 
     func testAHideAfterThePanelShowedClearsTheMark() async throws {
         try await install("fresh", toml: "[actions.go]\ntitle = 'Go'")
+        host.show()
         try await wait("the panel") { self.model.isShown }
         XCTAssertEqual(model.mode, .panel)
         XCTAssertEqual(model.newCards, ["fresh"])
@@ -77,6 +78,7 @@ final class NewCardTests: PanelCase {
 
     func testAHideAfterAUseMovesTheStamp() async throws {
         try await install("fresh")
+        host.show()
         try await wait("the panel") { self.model.isShown && self.model.mode == .panel }
         let seen = defaults.object(forKey: "grid.seen") as? Date
         model.setLevel("fresh", to: 0.5)

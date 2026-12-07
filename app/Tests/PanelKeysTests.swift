@@ -145,28 +145,90 @@ final class PanelKeysTests: PanelCase {
         try await wait("the sheet of the selected card") { self.model.openSheetID == "alpha" }
     }
 
-    func testOnThePanelCommandAndAnArrowJumpAsFarAsTheArrowsGoThatWay() async throws {
-        let names = (1...12).map { "card\($0)" }
+    private func showGrid() async throws {
+        let names = (1...16).map { "card\($0)" }
         for name in names { try script(name, toml: "", "true") }
-        _ = try model.files.config.change { $0.arrangement.arrange(names) }
+        _ = try model.files.config.change { config in
+            config.arrangement.arrange(names)
+            for name in names { config.arrangement.set(size: .small, of: name) }
+        }
         await model.reload()
         model.isShown = true
         model.panelWillShow()
-        XCTAssertGreaterThan(model.visible.count, 8)
-        for start in [0, model.visible.count - 1] {
-            for name in ["right", "down", "left", "up"] {
-                model.selected = start
-                var far: Int
-                repeat {
-                    far = model.selected
-                    _ = model.handleSearchKey(ActionKey(name: name))
-                } while model.selected != far
-                model.selected = start
+        XCTAssertGreaterThan(Set(model.placements.map(\.row)).count, 2)
+        XCTAssertGreaterThan(Set(model.placements.map(\.column)).count, 2)
+    }
 
-                XCTAssertTrue(model.handleSearchKey(ActionKey(name: name, isCommand: true)))
-                XCTAssertEqual(model.selected, far, "\(name) from \(start)")
-            }
+    private func card(row: Int, column: Int) throws -> Int {
+        try XCTUnwrap(model.placements.first { $0.row == row && $0.column == column }?.index)
+    }
+
+    private var corners: (top: Int, bottom: Int, left: Int, right: Int) {
+        let rows = model.placements.map(\.row), columns = model.placements.map(\.column)
+        return (rows.min()!, rows.max()!, columns.min()!, columns.max()!)
+    }
+
+    func testOnThePanelCommandAndAnArrowJumpAsFarAsTheArrowsGoThatWay() async throws {
+        try await showGrid()
+        let edge = corners
+        let start = try card(row: edge.top, column: edge.left)
+        let jumps = [
+            ("right", try card(row: edge.top, column: edge.right)),
+            ("down", try card(row: edge.bottom, column: edge.left)),
+        ]
+        for (name, far) in jumps {
+            model.selected = start
+            XCTAssertTrue(model.handleSearchKey(ActionKey(name: name, isCommand: true)))
+            XCTAssertEqual(model.selected, far, name)
+            XCTAssertTrue(model.handleSearchKey(ActionKey(name: name, isCommand: true)))
+            XCTAssertEqual(model.selected, far, "\(name) again stays at the edge")
         }
+        let end = try card(row: edge.bottom, column: edge.right)
+        for (name, far) in [("left", try card(row: edge.bottom, column: edge.left)), ("up", try card(row: edge.top, column: edge.right))] {
+            model.selected = end
+            XCTAssertTrue(model.handleSearchKey(ActionKey(name: name, isCommand: true)))
+            XCTAssertEqual(model.selected, far, name)
+        }
+    }
+
+    func testOnThePanelAnArrowAtAnEdgeWrapsToTheFarEdgeOfTheSameColumnOrRow() async throws {
+        try await showGrid()
+        let edge = corners
+        let column = edge.left + 1, row = edge.top + 1
+        let wraps = [
+            (try card(row: edge.bottom, column: column), "down", try card(row: edge.top, column: column)),
+            (try card(row: edge.top, column: column), "up", try card(row: edge.bottom, column: column)),
+            (try card(row: row, column: edge.right), "right", try card(row: row, column: edge.left)),
+            (try card(row: row, column: edge.left), "left", try card(row: row, column: edge.right)),
+        ]
+        for (start, name, far) in wraps {
+            model.selected = start
+            XCTAssertTrue(model.handleSearchKey(ActionKey(name: name)))
+            XCTAssertEqual(model.selected, far, name)
+        }
+    }
+
+    func testThePanelOpensOnItsTopLeftCardWhateverTheOrderOfTheConfig() async throws {
+        try script("large", toml: "", "true")
+        try script("alpha", toml: "", "true")
+        try script("beta", toml: "", "true")
+        _ = try model.files.config.change {
+            $0.arrangement.arrange(["large", "alpha", "beta"])
+            $0.arrangement.set(size: .large, of: "large")
+            $0.arrangement.set(cell: PanelCell(row: 2, column: 0), of: "large", columns: model.panel.columns)
+            $0.arrangement.set(cell: PanelCell(row: 0, column: 0), of: "alpha", columns: model.panel.columns)
+            $0.arrangement.set(cell: PanelCell(row: 0, column: 1), of: "beta", columns: model.panel.columns)
+        }
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        let alpha = try XCTUnwrap(model.visible.firstIndex { $0.id == "alpha" })
+        XCTAssertNotEqual(alpha, 0)
+        XCTAssertEqual(model.selected, alpha)
+
+        model.query = "be"
+        model.query = ""
+        XCTAssertEqual(model.selected, alpha)
     }
 
     func testReturnAndTheArrowsStayWithAFieldThatIsNotTheSearchField() async throws {
