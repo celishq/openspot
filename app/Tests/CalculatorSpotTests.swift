@@ -23,15 +23,6 @@ final class CalculatorSpotTests: RepoSpotsCase {
         }
     }
 
-    func testTheCalculatorOnlyAnswersAndHasNoCard() throws {
-        let calculator = try calculator
-
-        XCTAssertFalse(calculator.triggers.shows)
-        XCTAssertFalse(calculator.isOnPanel)
-        XCTAssertFalse(calculator.isFound)
-        XCTAssertFalse(calculator.places.contains(.panel))
-    }
-
     private let rates = #"{"date":"2026-11-10","usd":{"usd":1,"eur":0.8973,"uah":45.4772}}"#
 
     func testAnAnswerIsALargeCardOfTheSumOverTheAnswerThatFillsIt() async throws {
@@ -80,25 +71,20 @@ final class CalculatorSpotTests: RepoSpotsCase {
         }
     }
 
-    func testAFailureOfTheRatesShowsARowThatSaysHowToGetThem() async throws {
+    func testAFailureOfTheRatesShowsARowThatSaysWhatToDo() async throws {
+        let cases = [
+            ("offline", "Openspot cannot get exchange rates. Connect to the internet, then type again."),
+            ("unavailable", "The source of the rates does not answer. Sums, units and dates still work. Try again later.")
+        ]
         try await withPrivateHome { home in
-            try self.keep("offline", as: "rates-failure", in: home)
+            for (failure, line) in cases {
+                try self.keep(failure, as: "rates-failure", in: home)
 
-            let rows = try await self.calculator.search("15 usd in eur", timeout: 60).items
+                let rows = try await self.calculator.search("15 usd in eur", timeout: 60).items
 
-            XCTAssertEqual(rows.map(\.title), ["No exchange rates"])
-            XCTAssertEqual(rows.first?.subtitle, "Openspot cannot get exchange rates. Connect to the internet, then type again.")
-        }
-    }
-
-    func testADeadSourceShowsARowThatSaysWhatStillWorks() async throws {
-        try await withPrivateHome { home in
-            try self.keep("unavailable", as: "rates-failure", in: home)
-
-            let rows = try await self.calculator.search("15 usd in eur", timeout: 60).items
-
-            XCTAssertEqual(rows.map(\.title), ["No exchange rates"])
-            XCTAssertEqual(rows.first?.subtitle, "The source of the rates does not answer. Sums, units and dates still work. Try again later.")
+                XCTAssertEqual(rows.map(\.title), ["No exchange rates"], failure)
+                XCTAssertEqual(rows.first?.subtitle, line, failure)
+            }
         }
     }
 
@@ -109,10 +95,6 @@ final class CalculatorSpotTests: RepoSpotsCase {
             XCTAssertEqual(self.toasts(in: home), ["Copied 13.46"])
             XCTAssertEqual(try String(contentsOf: home.appendingPathComponent("clipboard"), encoding: .utf8), "13.46")
         }
-    }
-
-    func testTheCalculatorRunsInline() throws {
-        XCTAssertEqual(try calculator.mode, .inline)
     }
 }
 

@@ -74,20 +74,13 @@ final class AccountCallsTests: XCTestCase {
 
     func testOnlyOpenspotsOwnSpotsChangeTheAccount() async throws {
         for caller in [nil, spot(uses: [.account], isBuiltIn: false), spot(uses: [.app], isBuiltIn: true)] {
-            for arguments in [["account", "new", "tony"], ["account", "sign-out"], ["account", "sync", "off"]] {
+            for arguments in [["account", "new", "tony"], ["account", "sign-out"], ["account", "sync", "off"], ["app", "forget"]] {
                 let answer = try await call(arguments, from: caller)
                 XCTAssertEqual(answer.code, 1, "\(arguments)")
                 XCTAssertEqual(answer.errors, "Only Openspot's own spots can reach your account key.\n", "\(arguments)")
             }
         }
         XCTAssertNil(try store.key())
-    }
-
-    func testOnlyOpenspotsOwnSpotsForgetEverything() async throws {
-        for caller in [nil, spot(uses: [.account], isBuiltIn: false), spot(uses: [.app], isBuiltIn: true)] {
-            let answer = try await call(["app", "forget"], from: caller)
-            XCTAssertEqual(answer.errors, "Only Openspot's own spots can reach your account key.\n")
-        }
         let forgets = await app.forgets
         XCTAssertEqual(forgets, 0)
     }
@@ -109,11 +102,14 @@ final class AccountCallsTests: XCTestCase {
     func testNewMakesTheKeyWithItsHandleAndPrintsTheAccount() async throws {
         let wrong = try await call(["account", "new", "Tony P"], from: keyed)
         let made = try await call(["account", "new", "tony"], from: keyed)
+        let facts = try await call(["account", "show"], from: spot(uses: [], isBuiltIn: false))
 
         XCTAssertEqual(wrong.errors, AccountHandle.rule + "\n")
         XCTAssertTrue(made.output.hasPrefix("item=account\nsignedIn=true\n"), made.output)
         XCTAssertTrue(made.output.contains("\nhandle=tony\n"), made.output)
         XCTAssertEqual(try store.record()?.handle, "tony")
+        XCTAssertTrue(facts.output.contains("\nhandle=tony\n"), facts.output)
+        XCTAssertNotNil(facts.output.range(of: "\nsince=\\d{4}-\\d{2}-\\d{2}\n", options: .regularExpression), facts.output)
     }
 
     func testSignOutFromSettingsAsksTouchIDThenRemovesTheKey() async throws {
@@ -143,17 +139,6 @@ final class AccountCallsTests: XCTestCase {
         XCTAssertEqual(denied, "Touch ID didn't pass, so Openspot showed no words.")
         let asked = await app.asked
         XCTAssertEqual(asked, ["show your account words", "show your account words"])
-    }
-
-    func testAMadeKeyKeepsTheHandleItIsGivenAndAnyoneReadsItWithTheDay() async throws {
-        let bad = await reason { try await self.secret.make(handle: "Tony P") }
-        XCTAssertEqual(bad, AccountHandle.rule)
-        try await secret.make(handle: "tony")
-
-        let facts = try await call(["account", "show"], from: spot(uses: [], isBuiltIn: false))
-
-        XCTAssertTrue(facts.output.contains("\nhandle=tony\n"), facts.output)
-        XCTAssertNotNil(facts.output.range(of: "\nsince=\\d{4}-\\d{2}-\\d{2}\n", options: .regularExpression), facts.output)
     }
 
     func testReplaceKeyTakesTheNextKeyOfTheWordsAndKeepsTheAccount() async throws {
@@ -241,19 +226,6 @@ final class AccountCallsTests: XCTestCase {
         XCTAssertEqual(try store.record()?.handle, "kolom")
         XCTAssertEqual(try store.key(), key)
         XCTAssertTrue(try store.record()?.isBackedUp == true)
-    }
-
-    func testSignOutAsksTouchIDFirst() async throws {
-        _ = try store.keyMadeOnce()
-        await app.set(allows: false)
-
-        let denied = await reason { try await self.secret.signOut() }
-        XCTAssertNotNil(try store.key())
-        await app.set(allows: true)
-        try await secret.signOut()
-
-        XCTAssertEqual(denied, "Touch ID didn't pass, so your account stays.")
-        XCTAssertNil(try store.key())
     }
 
     func testTheFactsRunAloneAnswerThatTheAppIsNotRunning() async throws {

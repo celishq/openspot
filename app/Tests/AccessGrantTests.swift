@@ -118,14 +118,6 @@ final class AccessGrantTests: PanelCase {
         XCTAssertEqual(answer.output, "item=grant\nspot=standup\ntitle=Standup\nask=Standup would like to access your calendars and record your screen\nstep=screen\nallow=Quit & Reopen\n\nitem=calendars\ntitle=Calendars\nicon=calendar\ncolor=#ff3b30\nstate=done\nplace=\(MacAccess.calendars.place)\nwhy=Reads the meeting you are in.\n\nitem=screen\ntitle=Screen Recording\nicon=record.circle\ncolor=#a64ff0\nstate=now\nplace=Privacy & Security › Screen & System Audio Recording\nhow=Turn on Openspot in System Settings › Privacy & Security › Screen & System Audio Recording.\nwhy=\(MacAccess.screen.purpose)\n")
     }
 
-    func testTheStepSaysWhyInTheSpotsOwnWords() async throws {
-        _ = try await call(["access", "grant", "standup"])
-
-        let answer = try await call(["access", "grant"])
-
-        XCTAssertTrue(answer.output.contains("\nwhy=Reads the meeting you are in.\n"), answer.output)
-    }
-
     func testAChangeOfAnAccessReachesAHiddenSpotOnlyWhenItKeepsTheTimeline() async throws {
         let heard = folder.appendingPathComponent("heard")
         try "#!/bin/sh\n\(TestSpot.event)\necho \"ear $ev $val\" >> '\(heard.path)'\n".writeScript(to: spots.spotFile("ear"), toml: "title = 'Ear'\n\n[on]\n\"openspot.access.change\" = true")
@@ -230,22 +222,15 @@ final class AccessGrantTests: PanelCase {
 
     func testACardWhoseSpotNeedsAccessIsMarkedAndItsPressOpensTheAskInsteadOfARun() async throws {
         try await wait("the marks") { self.waiting == ["standup", "agenda"] }
-
-        model.press("standup")
-
-        try await wait("the ask") { self.model.openSheetID == self.ask && self.model.grant?.spot == "standup" }
-        XCTAssertEqual(host.settingsOpens, 0)
-        XCTAssertFalse(ran)
-    }
-
-    func testThePressOfAMarkedCardReadsNoAccessOfMacOS() async throws {
-        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
         let reads = accesses.reads.count
 
         model.press("standup")
 
         XCTAssertEqual(model.grant?.spot, "standup")
         XCTAssertEqual(accesses.reads.count, reads)
+        try await wait("the ask") { self.model.openSheetID == self.ask && self.model.grant?.spot == "standup" }
+        XCTAssertEqual(host.settingsOpens, 0)
+        XCTAssertFalse(ran)
     }
 
     func testThePressOfAMarkedCardOpensTheAskAndItsSettingsActionOpensSettingsAtTheSpot() async throws {

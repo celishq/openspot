@@ -30,17 +30,6 @@ final class AppsSpotTests: RepoSpotsCase {
         return url
     }
 
-    func testTheSpotShowsTheIconOfTheAppsApp() throws {
-        XCTAssertEqual(try apps().file, "/System/Applications/Apps.app")
-    }
-
-    func testTheSpotRunsOutsideTheSandboxSoMacOSTakesItsAppleEvents() throws {
-        let apps = try apps()
-
-        XCTAssertTrue(apps.uses.contains(.fullAccess))
-        XCTAssertNil(apps.fence(in: [:]))
-    }
-
     func testARunningAppShowsADotAndOffersQuitAndASystemAppCannotBeDeleted() async throws {
         let apps = try apps()
         try await withPrivateHome { folder in

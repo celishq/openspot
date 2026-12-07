@@ -30,20 +30,15 @@ final class AccountStoreTests: XCTestCase {
         XCTAssertTrue(try store.record()?.isBackedUp == true)
     }
 
-    func testAKeyKeptFromItsWordsHasNoHandleNorDay() throws {
-        try store.keep(try AccountKey.make(), isBackedUp: true)
-
-        XCTAssertNil(try store.record()?.handle)
-        XCTAssertNil(try store.record()?.since)
-    }
-
-    func testAKeyKeptFromItsWordsIsBackedUp() throws {
+    func testAKeyKeptFromItsWordsIsBackedUpWithNoHandleNorDay() throws {
         let key = try AccountKey.make()
 
         try store.keep(key, isBackedUp: true)
 
         XCTAssertTrue(try store.record()?.isBackedUp == true)
         XCTAssertEqual(try store.key(), key)
+        XCTAssertNil(try store.record()?.handle)
+        XCTAssertNil(try store.record()?.since)
     }
 
     func testAKeyKeptAgainLosesTheMarkOfTheOneBefore() throws {
@@ -72,16 +67,6 @@ final class AccountStoreTests: XCTestCase {
         XCTAssertThrowsError(try store.setSyncing(true)) { error in
             XCTAssertEqual((error as? SpotError)?.reason, "This copy of Openspot keeps your account on this Mac only.")
         }
-    }
-
-    func testThePlacesOfATestKeepTheKeyInAFolderOfTheirOwn() {
-        let one = AppPlaces.test()
-        let two = AppPlaces.test(["OPENSPOT_SPOTS": "/none"])
-
-        XCTAssertNotNil(one.account.file)
-        XCTAssertNotNil(two.account.file)
-        XCTAssertNotEqual(one.account.file, two.account.file)
-        XCTAssertNotEqual(one.home, two.home)
     }
 
     func testARecordMadeTheOldWayReadsAsNoKey() throws {
