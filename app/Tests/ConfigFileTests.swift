@@ -107,6 +107,23 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(config.faults, ["config.toml: look is not a setting."])
     }
 
+    func testEachAppSettingOfTheFileIsReadAndASettingOfTheMacIsNot() {
+        let text = "panel-key = \"cmd+k\"\nfix-key = \"cmd+j\"\ntheme = \"Dusk\"\nrestore-within = \"1 hour\"\nundo-within = \"5 seconds\"\nregistries = [\"openspot.sh\"]\nslow = true\n"
+        let config = Config(text: text)
+
+        XCTAssertEqual([config.panelKey, config.fixKey], [Shortcut(text: "cmd+k"), Shortcut(text: "cmd+j")])
+        XCTAssertEqual([config.theme, config.restoreWithin, config.undoWithin], ["Dusk", "1 hour", "5 seconds"])
+        XCTAssertEqual(config.registries, ["openspot.sh"])
+        XCTAssertEqual(config.faults, ["config.toml: slow is not a setting."])
+    }
+
+    func testABadThemeOrRegistriesIsAFault() {
+        XCTAssertEqual(Config(text: "theme = 1\nregistries = 2\n").faults, [
+            "config.toml: theme is the name of a theme, such as \"Openspot\".",
+            "config.toml: registries is a list of domains, such as [\"openspot.sh\"]."
+        ])
+    }
+
     func testAFileThatCannotBeReadGivesNoKeyAndItsLine() {
         let config = Config(text: "panel-key\n")
 

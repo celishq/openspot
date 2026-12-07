@@ -268,8 +268,8 @@ final class ParkTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(close))
         XCTAssertNil(model.openSheetID)
-        XCTAssertEqual(model.sheets["stays"]?.isParked, false)
-        XCTAssertNil(model.sheets["stays"]?.answered)
+        XCTAssertEqual(model.runsByID["stays"]?.isParked, false)
+        XCTAssertNil(model.runsByID["stays"]?.answered)
         reopen()
 
         XCTAssertNil(model.openSheetID)
@@ -279,13 +279,13 @@ final class ParkTests: PanelCase {
     func testAParkThatRunsPastTheRestoreTimeDropsTheKeptAnswer() async throws {
         try await openParts()
         clickOutside()
-        XCTAssertNotNil(model.sheets["parts"]?.panel)
+        XCTAssertNotNil(model.runsByID["parts"]?.panel)
 
         clock.advance(by: Park.restoreTime + 1)
         reopen()
 
         XCTAssertNil(model.openSheetID)
-        XCTAssertEqual(model.sheets["parts"]?.isParked, false)
+        XCTAssertEqual(model.runsByID["parts"]?.isParked, false)
     }
 
     func testAParkedSheetThatFloatsFromTheMenuBarIsNotOpenedInThePanelAgain() async throws {

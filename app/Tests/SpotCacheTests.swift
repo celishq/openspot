@@ -35,7 +35,7 @@ final class SpotCacheTests: SpotRunsCase {
     }
 
     func testAKeptValueAnswersInTheTurnOfTheKeyWithItsAge() async throws {
-        try cache.keep("kept", as: "rates", of: "script", at: Date().addingTimeInterval(-90))
+        try cache.keep("kept", as: "rates", of: "script", at: time.addingTimeInterval(-90))
         let sheet = try inline(toml: "[on]\nsearch = true", """
         export default {
           search({ "openspot.query": text }, env) {
@@ -65,7 +65,7 @@ final class SpotCacheTests: SpotRunsCase {
     }
 
     func testAValueOlderThanItsAgeRunsTheFillerAndAYoungerOneDoesNot() async throws {
-        try cache.keep("old", as: "rates", of: "script", at: Date().addingTimeInterval(-2 * 86_400))
+        try cache.keep("old", as: "rates", of: "script", at: time.addingTimeInterval(-2 * 86_400))
         let sheet = try filling()
 
         sheet.answer("1")
@@ -109,9 +109,19 @@ final class SpotCacheTests: SpotRunsCase {
         sheet.open {}
         try await wait("the first sheet") { sheet.list.all.first?.title == "none" }
 
-        try SpotEnv(spot: sheet.spot, cache: cache, runs: runs).keep("new", as: "word")
+        try SpotEnv(spot: sheet.spot, cache: cache, runs: runs, clock: clock.value).keep("new", as: "word")
 
         try await wait("the sheet after the set") { sheet.list.all.first?.title == "new" }
+    }
+
+    func testTheAgeOfAKeptValueAndItsFillComeFromTheClockOfTheRuns() throws {
+        let spot = try filling("1m").spot
+        let env = SpotEnv(spot: spot, cache: cache, clock: clock.value)
+        try env.keep("kept", as: "rates")
+
+        clock.advance(by: 30)
+
+        XCTAssertEqual(env.read("rates"), SpotEnv.Kept(value: "kept", age: 30))
     }
 
     func testACacheKeeps16MegabytesAtMostForEachSpot() throws {

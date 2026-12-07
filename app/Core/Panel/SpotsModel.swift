@@ -79,19 +79,9 @@ public final class SpotsModel {
     public internal(set) var isAttachmentHidden = false
     @ObservationIgnored var isAttachmentOpen = false
     public private(set) var isFieldCovered = false
-    public internal(set) var peek: Peek?
-    public internal(set) var peekRect: CGRect?
-    public internal(set) var peekSource: CGRect?
-    public internal(set) var isPeekOpen = false
-    @ObservationIgnored var isPeekGrowing = false
-    var isPeeking = false
-    @ObservationIgnored var peekOpenedFor: String?
-    public internal(set) var isPeekGrown = false
-    public internal(set) var isPeekPaused = false
-    @ObservationIgnored var peekRead: [Peek.Look] = []
-    public internal(set) var peekScroll: CGFloat = 0
-    @ObservationIgnored var peekContent: CGFloat = 0
-    @ObservationIgnored var attachmentWatch: Task<Void, Never>?
+    public let peekPane = PeekPane()
+    public let incomingDrop = IncomingDrop()
+    @ObservationIgnored let attachmentWatch = Delay()
     @ObservationIgnored var spotListBuilds = 0
     @ObservationIgnored var visibleUpdates = 0
     @ObservationIgnored var missedSearch = MissedSearch()
@@ -137,16 +127,14 @@ public final class SpotsModel {
     @ObservationIgnored var lockRead: Task<Void, Never>?
     public internal(set) var flow = Flow() {
         didSet {
-            for gone in Set(oldValue.pages).subtracting(flow.pages) { sheets[gone.spot]?.forget(route: gone.route) }
+            for gone in Set(oldValue.pages).subtracting(flow.pages) { runsByID[gone.spot]?.forget(route: gone.route) }
             noteFlow(from: oldValue)
         }
     }
     @ObservationIgnored var park = Park()
     @ObservationIgnored var session: Session?
     @ObservationIgnored var window = SessionWindow()
-    @ObservationIgnored var isReadingSessions = false
-    @ObservationIgnored var waitsBack = false
-    @ObservationIgnored var restoreTime = Park.restoreTime
+    @ObservationIgnored var sessionRead = SessionRead.idle
     public internal(set) var textSelections = 0
     public internal(set) var flowEdges = FlowEdges()
     public internal(set) var closingSheet: ClosingSheet?
@@ -176,14 +164,6 @@ public final class SpotsModel {
     public let runs: SpotRuns
     public let toasts: Toasts
     public let waitLine: WaitLine
-    @ObservationIgnored public var dragWatch: Task<Void, Never>?
-    public var dragPaths: [String] = []
-    @ObservationIgnored var dragRead: Task<Void, Never>?
-    @ObservationIgnored var readPaths: [String] = []
-    public var draggedSpot: SpotDrop?
-    public var isPointerOverDrop = false
-    public var fieldDrop: SpotDrop?
-    public var showsFieldDrop = false
     public var reviewed: ReviewSpot?
     @ObservationIgnored var shareSetup: ShareSetup?
     @ObservationIgnored public internal(set) var sharedSpot: SharedSpot?
@@ -194,13 +174,11 @@ public final class SpotsModel {
             if isShown, !oldValue { startShowMotion() }
         }
     }
-    @ObservationIgnored var showMotion: Task<Void, Never>?
+    @ObservationIgnored let showMotion = Delay()
     @ObservationIgnored var showLength: TimeInterval?
     @ObservationIgnored var heldArrivals: [(value: Thing, id: String, until: Date?)] = []
-    @ObservationIgnored var attachmentEnd: Task<Void, Never>?
+    @ObservationIgnored let attachmentEnd: Delay
     public var isWarming = false
-    public var isOpenForDrag = false
-    public var isSettlingDrop = false
     public var isAsking = false
 
     public var entryKey = Shortcut.standard
@@ -281,6 +259,7 @@ public final class SpotsModel {
     @ObservationIgnored var hintIsForArranging = false
     @ObservationIgnored var followsHint = false
     @ObservationIgnored public internal(set) var hintTakes = 0
+    @ObservationIgnored var peekTakes = 0
     @ObservationIgnored var hintIsStale = false
     @ObservationIgnored var pressDepth = 0
     @ObservationIgnored var pressChange: PressChange?
@@ -344,11 +323,10 @@ public final class SpotsModel {
     public private(set) var carried: String?
     public internal(set) var resizedShelfCard: String?
     @ObservationIgnored public var dragRest: Duration = .milliseconds(100)
-    @ObservationIgnored var dragTarget: PanelCell?
+    @ObservationIgnored var dragLanding: (cell: PanelCell, delay: Delay)?
     @ObservationIgnored public internal(set) var panelScroll: CGFloat = 0
     var menuScroll: CGFloat = 0
     public internal(set) var cardScroll: CGFloat = 0
-    @ObservationIgnored var dragWait: Task<Void, Never>?
     @ObservationIgnored var pointerMove: CGSize?
     @ObservationIgnored var resizeGrip = CGPoint(x: SpotTokens.resizeHandle, y: SpotTokens.resizeHandle)
     @ObservationIgnored public private(set) var defaultArrangement = SpotChoices()
@@ -359,14 +337,14 @@ public final class SpotsModel {
     public internal(set) var hiddenSources: [SearchSource] = []
     public internal(set) var flashSymbol: String?
     @ObservationIgnored public var flashPause: Duration = .milliseconds(1500)
-    @ObservationIgnored var flashWatch: Task<Void, Never>?
+    @ObservationIgnored let flashWatch = Delay()
     @ObservationIgnored private var scanned: [Spot] = []
     @ObservationIgnored public weak var store: Store?
     @ObservationIgnored private var load = SpotLoad.empty
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var lastScan = ScanResult(files: [], refused: [])
     @ObservationIgnored private var allowed: [SpotLock.Entry] = []
-    @ObservationIgnored private var loaded: (stamp: [String: [Int]], hosted: [Spot], allowed: [SpotLock.Entry])?
+    @ObservationIgnored private var loaded: (stamp: [String: FileStamp], hosted: [Spot], allowed: [SpotLock.Entry])?
     @ObservationIgnored private(set) var kept = KeptConfig() {
         didSet {
             if kept.config.settings != oldValue.config.settings { runs.take(settings: kept.config.settings) }
@@ -374,7 +352,7 @@ public final class SpotsModel {
         }
     }
     @ObservationIgnored private(set) var panelBuilds = 0
-    @ObservationIgnored private var fileStamps: [String: [Int]] = [:]
+    @ObservationIgnored private var fileStamps: [String: FileStamp] = [:]
 
     @ObservationIgnored public unowned let host: SpotsHost
     @ObservationIgnored public let files: AppPlaces
@@ -401,6 +379,7 @@ public final class SpotsModel {
         panelSeen = files.readPanelSeen()
         toasts = Toasts(clock: runs.clock)
         waitLine = WaitLine(clock: runs.clock)
+        attachmentEnd = Delay(clock: runs.clock)
         self.runs.secrets = files.secrets
         self.runs.onReport = { [weak self] id, report in self?.take(report, of: id) }
         self.runs.onScheduleAsk = { [weak self] id in self?.askSchedule(of: id) }
@@ -428,8 +407,8 @@ public final class SpotsModel {
         files.spots
     }
 
-    public var sheets: [String: SpotRun] {
-        runs.sheets
+    public var runsByID: [String: SpotRun] {
+        runs.byID
     }
 
     public var actCount: Int {
@@ -513,7 +492,7 @@ public final class SpotsModel {
         scan.addSettings(in: files.config, read: config, defaults: defaultArrangement)
         let carded = Set(faults.map(\.id))
         let problems = scan.refused.filter { !carded.contains($0.file) }.map { "\($0.file) was not loaded: \($0.reason)" }
-        var stamps: [String: [Int]] = [:]
+        var stamps: [String: FileStamp] = [:]
         for script in scan.scripts where script.host == nil { stamps[script.id] = load.stamp(of: script) }
         let unreviewed = scan.spots.filter { spot in
             !spot.triggers.schedule.isEmpty && spot.host == nil && !spot.isBuiltIn && !folder.isCore(spot) && !allowed.contains { $0.holds(spot.id) }
@@ -521,12 +500,11 @@ public final class SpotsModel {
         runs.take(scan, menuBar: scan.offering(.menuBar, config.arrangement.menuBar), stamps: stamps, unreviewed: Set(unreviewed.map(\.id)))
         lastScan = scan
         loaded = (load.stamp, hosted, allowed)
-        let others = ids.map { ids in { (stamps: [String: [Int]]) in stamps.filter { !ids.contains($0.key) } } }
+        let others = ids.map { ids in { (stamps: [String: FileStamp]) in stamps.filter { !ids.contains($0.key) } } }
         let isOnlyNamed = others.map { $0(stamps) == $0(fileStamps) } ?? false
         fileStamps = stamps
         holdAssignedKeys(config)
         if panel != config.panel { panel = config.panel }
-        restoreTime = config.restoreTime
         if let store, Set(scan.spots.map(\.url)) != Set(scanned.map(\.url)) { Task { await store.read() } }
         scanned = scan.spots
         if panelSeen == nil { seePanel() }
@@ -544,7 +522,7 @@ public final class SpotsModel {
         await reload()
         guard isShown else { return }
         for entry in entries where entry.spot.triggers.showsOnPanel && fileStamps[entry.id] != stamps[entry.id] {
-            sheets[entry.id]?.show(need: .change)
+            runsByID[entry.id]?.show(need: .change)
         }
     }
 
@@ -583,7 +561,7 @@ public final class SpotsModel {
             }
         }
         if case .value(let spot, let caller) = change {
-            if caller != spot, let sheet = sheets[spot], sheet.isWanted { sheet.show(need: .change) }
+            if caller != spot, let run = runsByID[spot], run.isWanted { run.show(need: .change) }
         }
         runs.showOfferedItems()
     }
@@ -608,7 +586,7 @@ public final class SpotsModel {
         let named: (Spot) -> Bool = { ids.contains($0.id) || ids.contains(SpotsFolder.coreID(of: $0)) }
         var next = entries.filter { !named($0.spot) }
         for (index, spot) in ordered().enumerated() where named(spot) {
-            next.insert(Entry(spot: spot, run: runs.sheets[spot.id], choice: arrangement, defaults: defaultArrangement, isCore: folder.isCore(spot), isOwn: folder.isOwn(spot)), at: min(index, next.count))
+            next.insert(Entry(spot: spot, run: runs.byID[spot.id], choice: arrangement, defaults: defaultArrangement, isCore: folder.isCore(spot), isOwn: folder.isOwn(spot)), at: min(index, next.count))
         }
         if next != entries { entries = next }
         takeSearchSources()
@@ -624,7 +602,7 @@ public final class SpotsModel {
     public func rebuildEntries() {
         panelBuilds += 1
         let folder = folder
-        let next = ordered().map { Entry(spot: $0, run: runs.sheets[$0.id], choice: arrangement, defaults: defaultArrangement, isCore: folder.isCore($0), isOwn: folder.isOwn($0)) }
+        let next = ordered().map { Entry(spot: $0, run: runs.byID[$0.id], choice: arrangement, defaults: defaultArrangement, isCore: folder.isCore($0), isOwn: folder.isOwn($0)) }
         let field = next.first { $0.spot.growsFromField }?.id
         if field != fieldSheet { fieldSheet = field }
         if next != entries { entries = next }
@@ -632,7 +610,7 @@ public final class SpotsModel {
     }
 
     public func pictured(_ id: String) -> Entry? {
-        entries.first { $0.id == id } ?? scanned.first { $0.id == id }.map { Entry(spot: $0, run: runs.sheets[$0.id]) }
+        entries.first { $0.id == id } ?? scanned.first { $0.id == id }.map { Entry(spot: $0, run: runs.byID[$0.id]) }
     }
 
     private func ordered() -> [Spot] {
@@ -640,8 +618,9 @@ public final class SpotsModel {
         return arrangement.ordered(defaultArrangement.ordered(sorted)).filter { !$0.isDraft && !trashing.contains($0.url) }
     }
 
-    public func panelWillShow() {
+    public func panelWillShow(forDrag: Bool = false) {
         asOnePress {
+            incomingDrop.openedPanel = forDrag
             isPanelHidden = false
             readLocks()
             readGrant()
@@ -729,7 +708,7 @@ public final class SpotsModel {
         case .landed:
             host.land(id)
         case .closed:
-            if let shown = openSheetID, runs.sheets[shown]?.isOpen != true {
+            if let shown = openSheetID, runs.byID[shown]?.isOpen != true {
                 showSheet(nil, moving: false)
                 endFlow()
             }
@@ -738,7 +717,7 @@ public final class SpotsModel {
         case .refused(let item):
             shakes[Self.shakeKey(of: item, in: id), default: 0] += 1
         case .done:
-            if isShown { host.dismiss() } else { sheets[id]?.showHeld() }
+            if isShown { host.dismiss() } else { runsByID[id]?.showHeld() }
         case .form(let form):
             showPageForm(form, of: id)
         case .dryRun:
@@ -751,8 +730,8 @@ public final class SpotsModel {
     }
 
     public func chooseFiles(for id: String) -> Bool {
-        guard let sheet = sheets[id], sheet.spot.takesDrops else { return false }
-        host.chooseFiles(for: sheet.spot) { sheet.drop(Thing(files: FileKinds.Disk().read($0))) }
+        guard let run = runsByID[id], run.spot.takesDrops else { return false }
+        host.chooseFiles(for: run.spot) { run.drop(Thing(files: FileKinds.Disk().read($0))) }
         return true
     }
 

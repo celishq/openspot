@@ -17,7 +17,7 @@ struct SpotPanelDrop: DropDelegate {
 
     func validateDrop(info: DropInfo) -> Bool {
         model.followDrag()
-        return !model.dragPaths.isEmpty
+        return !model.incomingDrop.paths.isEmpty
     }
 
     func dropEntered(info: DropInfo) {
@@ -27,7 +27,7 @@ struct SpotPanelDrop: DropDelegate {
     func dropUpdated(info: DropInfo) -> DropProposal? {
         let taker = model.card(at: info.location).flatMap { model.takesDrag($0) ? $0 : nil }
         if target != taker { target = taker }
-        return DropProposal(operation: taker != nil || model.dropsSpot(model.dragPaths) ? .copy : .forbidden)
+        return DropProposal(operation: taker != nil || model.dropsSpot(model.incomingDrop.paths) ? .copy : .forbidden)
     }
 
     func dropExited(info: DropInfo) {

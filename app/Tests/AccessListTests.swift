@@ -217,7 +217,7 @@ final class AccessListTests: XCTestCase {
         try #"[{"source":"/x/plain","paths":["plain.spot"],"uses":[],"canDo":[]}]"#.write(to: root.appendingPathComponent("spots.lock"), atomically: true, encoding: .utf8)
 
         let refused = try await call(["clipboard", "copy"], api: api, from: plain, runs: runs)
-        try await wait("the refusal kept") { runs.usage.days(1, at: runs.now()).first?.uses.isEmpty == false }
+        try await wait("the refusal kept") { runs.usage.days(1, at: runs.clock.now()).first?.uses.isEmpty == false }
         let listed = records(try await call(["spot", "list"], api: api).output)
         _ = try await call(["spot", "allow", "plain", "clipboard"], api: api)
         let allowed = records(try await call(["spot", "list"], api: api).output)

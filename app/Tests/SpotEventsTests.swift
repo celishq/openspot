@@ -108,7 +108,7 @@ final class SpotEventsTests: SpotRunsCase {
     func testASpotThatOffersRowsWithNoReadingEventReadsAsTheSpotsLoadAndNotAtAPanelOpen() async throws {
         try script("offer", toml: "places = ['card', 'search']", log: "offer", "\(reasons)\nprintf 'item=a\\ntitle=A\\n'")
         _ = try scanned()
-        try await wait("the rows of the first load") { self.runs.sheets["offer"]?.list.all.map(\.title) == ["A"] }
+        try await wait("the rows of the first load") { self.runs.byID["offer"]?.list.all.map(\.title) == ["A"] }
         try script("offer", toml: "places = ['card', 'search']", log: "offer", "\(reasons)\nprintf 'item=b\\ntitle=B\\n'")
 
         runs.panelOpened()
@@ -117,7 +117,7 @@ final class SpotEventsTests: SpotRunsCase {
         let afterPanel = log("offer")
         _ = try scanned()
 
-        try await wait("the rows of the second load") { self.runs.sheets["offer"]?.list.all.map(\.title) == ["B"] }
+        try await wait("the rows of the second load") { self.runs.byID["offer"]?.list.all.map(\.title) == ["B"] }
         XCTAssertEqual(afterPanel, ["show"])
     }
 

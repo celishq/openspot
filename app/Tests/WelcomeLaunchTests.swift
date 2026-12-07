@@ -49,7 +49,7 @@ final class WelcomeLaunchTests: XCTestCase {
     }
 
     private var hasEnded: Bool {
-        model.sheets[Self.welcome]?.calls.isEmpty == true
+        model.runsByID[Self.welcome]?.calls.isEmpty == true
     }
 
     private var focus: String? {

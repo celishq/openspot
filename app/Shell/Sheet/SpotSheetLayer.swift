@@ -71,7 +71,7 @@ struct SpotSheetLayer: View {
             room: room,
             fit: edges.sheetStart?.rect(around: from) ?? sheetRect,
             leaving: leaving(edges, around: room),
-            field: showsField ? AnyView(SpotFieldLook(query: model.searchText, word: entry.searchWord, top: model.sheets[entry.id]?.top ?? .plain)) : nil,
+            field: showsField ? AnyView(SpotFieldLook(query: model.searchText, word: entry.searchWord, top: model.runsByID[entry.id]?.top ?? .plain)) : nil,
             glass: edges.sheetStart == nil || edges.sheetStartsOnMark ? 1 : MotionTokens.hiddenOpacity
         )
     }

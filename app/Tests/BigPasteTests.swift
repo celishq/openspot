@@ -27,7 +27,7 @@ final class BigPasteTests: XCTestCase {
         try? FileManager.default.removeItem(at: folder)
     }
 
-    private func sheet(answer: String) throws -> SpotRun {
+    private func run(answer: String) throws -> SpotRun {
         let url = folder.spotFile("script")
         try """
         #!/bin/sh
@@ -37,36 +37,36 @@ final class BigPasteTests: XCTestCase {
         esac
         """.writeScript(to: url, toml: "")
         runs.take(try SpotsFolder(url: folder).scan())
-        return try XCTUnwrap(runs.sheets["script"])
+        return try XCTUnwrap(runs.byID["script"])
     }
 
-    private func answerTime(of sheet: SpotRun, for text: String) async throws -> TimeInterval {
-        sheet.open {}
-        for _ in 0..<6000 where sheet.panel == nil || !sheet.calls.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
-        let input = try XCTUnwrap(sheet.panel?.parts.first { $0.id == "input" })
+    private func answerTime(of run: SpotRun, for text: String) async throws -> TimeInterval {
+        run.open {}
+        for _ in 0..<6000 where run.panel == nil || !run.calls.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        let input = try XCTUnwrap(run.panel?.parts.first { $0.id == "input" })
         let started = Date()
-        sheet.set(input, to: text)
-        while sheet.panel?.parts.first(where: { $0.id == "output" })?.value != text {
+        run.set(input, to: text)
+        while run.panel?.parts.first(where: { $0.id == "output" })?.value != text {
             try await Task.sleep(for: .milliseconds(1))
             if Date().timeIntervalSince(started) > 60 { break }
         }
         let time = Date().timeIntervalSince(started)
-        sheet.close()
+        run.close()
         runs.panelClosed()
-        while !sheet.calls.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        while !run.calls.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
         return time
     }
 
-    private func bestTime(of sheet: SpotRun, for text: String, under limit: TimeInterval) async throws -> TimeInterval {
+    private func bestTime(of run: SpotRun, for text: String, under limit: TimeInterval) async throws -> TimeInterval {
         var best = TimeInterval.infinity
         for _ in 0..<Self.runCount where best >= limit {
-            best = min(best, try await answerTime(of: sheet, for: text))
+            best = min(best, try await answerTime(of: run, for: text))
         }
         return best
     }
 
     func testAPasteOfOneMegabyteAnswersInUnderTenSeconds() async throws {
-        let sheet = try sheet(answer: "printf 'frame=\\nclass=gap-inner\\n\\nfield=output\\nvalue='; sed -n 's/^input\\.input=//p'")
+        let sheet = try run(answer: "printf 'frame=\\nclass=gap-inner\\n\\nfield=output\\nvalue='; sed -n 's/^input\\.input=//p'")
         for (name, text) in Self.texts {
             let best = try await bestTime(of: sheet, for: text, under: 10)
             print("TIMING \(name) paste to answer: \(Int(best * 1000)) ms")
@@ -75,7 +75,7 @@ final class BigPasteTests: XCTestCase {
     }
 
     func testAPasteOfOneMegabyteThroughTheShellHelperAnswers() async throws {
-        let sheet = try sheet(answer: #". "$OPENSPOT_SH"; input=$(value input.input; printf x); printf 'frame=\nclass=gap-inner\n\nfield=output\nvalue=%s\n' "$(esc "${input%x}")""#)
+        let sheet = try run(answer: #". "$OPENSPOT_SH"; input=$(value input.input; printf x); printf 'frame=\nclass=gap-inner\n\nfield=output\nvalue=%s\n' "$(esc "${input%x}")""#)
         for (name, text) in Self.texts {
             let best = try await bestTime(of: sheet, for: text, under: 30)
             print("TIMING \(name) paste to answer through the helper: \(Int(best * 1000)) ms")

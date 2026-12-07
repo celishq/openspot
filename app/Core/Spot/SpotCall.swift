@@ -1,7 +1,7 @@
 import Foundation
 
 public enum SpotCall: NounCall {
-    case new(name: String, starter: SpotStarter)
+    case new(name: String, starter: NewSpot)
     case run(id: String, arguments: [String], isDryRun: Bool = false)
     case log(String)
     case build(String)
@@ -28,7 +28,7 @@ public enum SpotCall: NounCall {
 
     static let noun = CommandNoun("spot", group: .build, verbs: [
         CommandVerb("new", "<name> [--from kind]", "Writes a working spot to change. A kind is button, list, number or form.", rule: CallRule(use: .spots, used: "wrote a new spot")) { words in
-            guard let fit = words.fit, fit.rest.count == 1, let starter = fit.value("--from").map({ SpotStarter(rawValue: $0) }) ?? .button else { return nil }
+            guard let fit = words.fit, fit.rest.count == 1, let starter = fit.value("--from").map({ NewSpot(rawValue: $0) }) ?? .button else { return nil }
             return Self.new(name: fit.rest[0], starter: starter)
         },
         CommandVerb("run", "<id> [call] [--dry-run] [value]...", "Makes one call of a spot as the app does, and prints all that it prints. For a spot with [actions] or [on], the call names a handler and each word after it is an input, <name>=<value>, checked as a call checks it, and the spot's bindings work as in a run. --dry-run runs an action with dry-run = true as a read, which prints what it would do and changes nothing.", rule: CallRule(use: .spots, used: "ran a spot", flags: .startsScripts)) { words in
@@ -110,31 +110,5 @@ public enum SpotCall: NounCall {
     private static func push(_ words: CommandForm.Words) -> SpotCall? {
         guard let id = words.rest.first, words.rest.count <= 2 else { return nil }
         return .push(id, route: words.rest.dropFirst().first, title: words.value("--title"), replace: words.has("--replace"))
-    }
-
-    func work(in context: CallContext) -> CommandAPI.Work? {
-        let spots = SpotCalls(context)
-        return switch self {
-        case .new(let name, let starter): spots.new(name, from: starter)
-        case .run(let id, let arguments, let isDryRun): spots.run(id, arguments, isDryRun: isDryRun, input: context.request.isPiped ? context.input : nil, output: context.output)
-        case .log(let id): spots.log(id)
-        case .build(let id): spots.build(id)
-        case .actions(let id): spots.actions(id)
-        case .stats(let days, let spot, let format, let byVersion): spots.stats(days: days, spot: spot, format: format, byVersion: byVersion)
-        case .show(let id): spots.show(id)
-        case .list(let core, let form): spots.list(core: core, form: form)
-        case .add(let source?, let isConfirmed, let clash): spots.add(source, isConfirmed: isConfirmed, clash: clash)
-        case .add(nil, let isConfirmed, _): spots.restore(isConfirmed: isConfirmed)
-        case .remove(let id): spots.remove(id)
-        case .allow(let id, let use): spots.allow(use, for: id)
-        case .open(let id, let query): spots.open(id, query: query)
-        case .push(let id, let route, let title, let replace): spots.push(id, route: route, title: title, replace: replace)
-        case .pop(let id, let all): spots.pop(id, all: all)
-        case .choose(let id): spots.choose(for: id)
-        case .act(let act, let id): spots.act(act, id)
-        case .review(let id): spots.review(id)
-        case .verify(let path): spots.verify(path)
-        case .publish(let id, let store): spots.publish(id, to: store)
-        }
     }
 }

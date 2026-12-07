@@ -141,8 +141,8 @@ final class SpotRunsWorkTests: SpotRunsCase {
         defer { live.quit() }
         try script(body: "sleep 30")
         live.take(try SpotsFolder(url: folder).scan())
-        let sheet = try XCTUnwrap(live.sheets["script"])
-        sheet.pressCard()
+        let run = try XCTUnwrap(live.byID["script"])
+        run.pressCard()
         let changes = expectation(description: "the second has passed")
 
         XCTAssertNil(withObservationTracking { live.runningSummary } onChange: { changes.fulfill() })
@@ -229,8 +229,8 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try script("a", "sleep 30")
         try script("z", "printf 'frame=\\nprogress=0.25\\n---\\n'\nsleep 30")
         _ = try scanned()
-        let a = try XCTUnwrap(runs.sheets["a"])
-        let z = try XCTUnwrap(runs.sheets["z"])
+        let a = try XCTUnwrap(runs.byID["a"])
+        let z = try XCTUnwrap(runs.byID["z"])
 
         z.pressCard()
         try await wait("the frame") { z.calls.first?.status != nil }
@@ -502,7 +502,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         let sheet = try sheet()
         sheet.open {}
         try await wait("the part") { sheet.panel != nil }
-        let deaf = try XCTUnwrap(runs.sheets["deaf"])
+        let deaf = try XCTUnwrap(runs.byID["deaf"])
         deaf.pressCard()
         let pid = try await pid("deaf-pid")
         let started = Date()

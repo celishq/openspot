@@ -54,7 +54,7 @@ final class MetricSpotsTests: SpotRunsCase {
     }
 
     private func part(_ id: String) -> String? {
-        runs.sheets["system"]?.state.face.parts.first { $0.id == id }?.number?.text
+        runs.byID["system"]?.state.face.parts.first { $0.id == id }?.number?.text
     }
 
     func testSystemReadsAnEventOfTheMacAndNoClock() throws {
@@ -75,7 +75,7 @@ final class MetricSpotsTests: SpotRunsCase {
         try await wait("the sleep of the load") { self.fake.isSleeping(for: 5) }
         fake.advance(by: 5)
 
-        try await wait("the item") { self.runs.sheets["system"]?.reading.value?.title == "CPU 30%  Mem 55%  Bat 84%" && !self.runs.isShowing }
+        try await wait("the item") { self.runs.byID["system"]?.reading.value?.title == "CPU 30%  Mem 55%  Bat 84%" && !self.runs.isShowing }
     }
 
     func testTheBatteryReadsAgainWhenThePowerSourceChanges() async throws {
@@ -173,7 +173,7 @@ final class MetricSpotsTests: SpotRunsCase {
         _ = try scanned()
         runs.take(panel: ["system"])
         runs.panelOpened()
-        let number = { (id: String) in self.runs.sheets["system"]?.state.face.parts.first { $0.id == id }?.number?.text }
+        let number = { (id: String) in self.runs.byID["system"]?.state.face.parts.first { $0.id == id }?.number?.text }
 
         try await wait("the numbers") { number("battery") == "84%" && number("devices") == "–" && !self.runs.isShowing }
     }
@@ -184,7 +184,7 @@ final class MetricSpotsTests: SpotRunsCase {
         let scan = try scanned()
         runs.take(panel: ["system"])
         runs.panelOpened()
-        let titles = { Dictionary((self.runs.sheets["system"]?.state.face.parts ?? []).map { ($0.id, $0.number?.text ?? "") }) { first, _ in first } }
+        let titles = { Dictionary((self.runs.byID["system"]?.state.face.parts ?? []).map { ($0.id, $0.number?.text ?? "") }) { first, _ in first } }
         let triggers = try XCTUnwrap(scan.spots.first { $0.id == "system" }?.triggers)
         XCTAssertTrue(triggers.shows)
         XCTAssertNil(triggers.every)

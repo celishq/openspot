@@ -234,7 +234,7 @@ final class SpotVerbTests: XCTestCase {
         try String(contentsOf: actions, encoding: .utf8).writeInline(to: app.appendingPathComponent("actions.js"), toml: actionsToml + "\n[bindings]\nicon = { spot = 'openspot/icon' }")
         try model.files.config.pin("cups", on: true)
         let target = try await select("cups")
-        let draw = try XCTUnwrap(model.runs.sheets["openspot/actions"]?.spot.offeredActions.first { $0.action.id == "icon.draw" }?.action)
+        let draw = try XCTUnwrap(model.runs.byID["openspot/actions"]?.spot.offeredActions.first { $0.action.id == "icon.draw" }?.action)
 
         model.run(draw, offeredBy: "openspot/actions", on: target)
 

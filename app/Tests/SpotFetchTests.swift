@@ -30,10 +30,10 @@ final class SpotFetchTests: SpotRunsCase {
         FakeWeb.answers.withLock { $0[url] = .init(status: status, body: Data(body.utf8), headers: headers) }
     }
 
-    private func titled(_ sheet: SpotRun, _ text: String) async throws -> String? {
-        sheet.answer(text)
-        try await wait("the answer to \(text)") { sheet.answers.map(\.run) == [text] }
-        return sheet.answers.first?.title
+    private func titled(_ run: SpotRun, _ text: String) async throws -> String? {
+        run.answer(text)
+        try await wait("the answer to \(text)") { run.answers.map(\.run) == [text] }
+        return run.answers.first?.title
     }
 
     func testAFetchGivesTheStatusTheHeadersAndTheBody() async throws {

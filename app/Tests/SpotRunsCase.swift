@@ -59,7 +59,7 @@ class SpotRunsCase: XCTestCase {
         let load = KeptScan.shared.load(SpotsFolder(url: folder))
         let scan = try load.result(hosted: [])
         XCTAssertEqual(scan.refused, [])
-        var stamps: [String: [Int]] = [:]
+        var stamps: [String: FileStamp] = [:]
         for script in scan.scripts { stamps[script.id] = load.stamp(of: script) }
         runs.take(scan, menuBar: menuBar, stamps: stamps)
         return scan
@@ -67,7 +67,7 @@ class SpotRunsCase: XCTestCase {
 
     func sheet(_ id: String = "script") throws -> SpotRun {
         _ = try scanned()
-        return try XCTUnwrap(runs.sheets[id])
+        return try XCTUnwrap(runs.byID[id])
     }
 
     func allEnded() async throws {
@@ -117,10 +117,10 @@ class SpotRunsCase: XCTestCase {
     }
 
     func toldSheet() throws -> (sheet: SpotRun, told: () -> [String]) {
-        let sheet = runs.sheet(for: try XCTUnwrap(SpotsFolder(url: folder).scan().scripts.first))
+        let run = runs.run(for: try XCTUnwrap(SpotsFolder(url: folder).scan().scripts.first))
         var failures: [String] = []
-        sheet.onReport = { if case .toast(let note) = $0, note.kind == .failure, note.fix == nil || note.fix == .failures(sheet.spot.id) { failures.append(note.words) } }
-        return (sheet, { failures })
+        run.onReport = { if case .toast(let note) = $0, note.kind == .failure, note.fix == nil || note.fix == .failures(run.spot.id) { failures.append(note.words) } }
+        return (run, { failures })
     }
 }
 

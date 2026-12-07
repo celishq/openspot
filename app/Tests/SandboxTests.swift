@@ -46,11 +46,11 @@ final class SandboxTests: SpotRunsCase {
         return try sheet()
     }
 
-    private func result(of sheet: SpotRun) async throws -> String {
+    private func result(of run: SpotRun) async throws -> String {
         runs.panelOpened()
-        sheet.open {}
-        try await wait("the read") { sheet.reading.value?.title.isEmpty == false }
-        return sheet.reading.value?.title ?? ""
+        run.open {}
+        try await wait("the read") { run.reading.value?.title.isEmpty == false }
+        return run.reading.value?.title ?? ""
     }
 
     func testASpotWithNoUsesWritesOnlyToItsDataAndTheTempFolderAndReachesNoNetwork() async throws {

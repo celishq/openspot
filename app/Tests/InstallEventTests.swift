@@ -32,7 +32,7 @@ final class InstallEventTests: PanelCase {
         model.showInstalled("setup")
 
         try await wait("the setup page of the installed spot") { self.model.openSheetID == "setup" && self.model.flow.current?.route == "setup" }
-        try await wait("the end of its runs") { !self.model.runs.isShowing && self.model.sheets["setup"]?.calls.isEmpty == true }
+        try await wait("the end of its runs") { !self.model.runs.isShowing && self.model.runsByID["setup"]?.calls.isEmpty == true }
         XCTAssertEqual(heard.filter { $0 == "setup openspot.spot.install" }.count, 1)
     }
 
@@ -45,7 +45,7 @@ final class InstallEventTests: PanelCase {
         try await wait("the panel") { self.model.isShown }
         XCTAssertNil(model.openSheetID)
         XCTAssertEqual(model.selectedEntry?.id, "launch")
-        try await wait("the end of its runs") { !self.model.runs.isShowing && self.model.sheets["launch"]?.calls.isEmpty == true }
+        try await wait("the end of its runs") { !self.model.runs.isShowing && self.model.runsByID["launch"]?.calls.isEmpty == true }
         XCTAssertFalse(heard.contains { $0.hasSuffix("openspot.spot.install") }, "\(heard)")
     }
 
@@ -55,7 +55,7 @@ final class InstallEventTests: PanelCase {
 
         model.showInstalled("quiet")
 
-        try await wait("the end of its runs") { self.heard.contains("quiet openspot.spot.install") && !self.model.runs.isShowing && self.model.sheets["quiet"]?.calls.isEmpty == true }
+        try await wait("the end of its runs") { self.heard.contains("quiet openspot.spot.install") && !self.model.runs.isShowing && self.model.runsByID["quiet"]?.calls.isEmpty == true }
         XCTAssertTrue(model.isShown)
         XCTAssertNil(model.openSheetID)
         XCTAssertEqual(model.selectedEntry?.id, "quiet")
@@ -73,7 +73,7 @@ final class InstallEventTests: PanelCase {
         model.showInstalled("guide")
 
         try await wait("the other spot's sheet") { self.model.openSheetID == "other" }
-        try await wait("the end of its runs") { !self.model.runs.isShowing && self.model.sheets["guide"]?.calls.isEmpty == true }
+        try await wait("the end of its runs") { !self.model.runs.isShowing && self.model.runsByID["guide"]?.calls.isEmpty == true }
     }
 
     func testAnInstallThatOpensItselfKeepsTheOpenSheet() async throws {
@@ -89,7 +89,7 @@ final class InstallEventTests: PanelCase {
 
         model.showInstalled("fresh")
 
-        try await wait("the end of its runs") { self.heard.contains("fresh openspot.spot.install") && self.model.sheets["fresh"]?.calls.isEmpty == true }
+        try await wait("the end of its runs") { self.heard.contains("fresh openspot.spot.install") && self.model.runsByID["fresh"]?.calls.isEmpty == true }
         XCTAssertEqual(model.openSheetID, "list")
         XCTAssertEqual(titles, ["Detail a"])
     }

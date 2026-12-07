@@ -18,7 +18,7 @@ final class FailureEntryTests: PanelCase {
 
     private func listed(_ words: [String]) async throws -> [TextBlock] {
         let api = try XCTUnwrap(model.runs.api)
-        let caller = SpotCaller(spot: try XCTUnwrap(model.sheets["reader"]?.spot))
+        let caller = SpotCaller(spot: try XCTUnwrap(model.runsByID["reader"]?.spot))
         let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["timeline", "list", "--all"] + words, folder: folder.path, caller: caller), input: { "" }))
         let answer = await work()
         XCTAssertEqual(answer.code, 0, answer.errors)
@@ -101,7 +101,7 @@ final class FailureEntryTests: PanelCase {
         try await wait("the failure entry") { self.failures().count == 1 }
 
         let log = CallLog(folder: folder.appendingPathComponent("logs"))
-        model.sheets["broken"]?.show(need: .change)
+        model.runsByID["broken"]?.show(need: .change)
         try await wait("the second run") { log.text(of: "broken").components(separatedBy: CallLog.recordMark).count == 3 }
 
         XCTAssertEqual(failures().count, 1)

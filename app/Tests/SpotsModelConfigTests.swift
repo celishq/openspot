@@ -35,7 +35,7 @@ final class SpotsModelConfigTests: PanelCase {
         let answer = await api.work(for: request, input: { "" })?()
 
         XCTAssertEqual(answer?.code, 0, answer?.errors ?? "")
-        XCTAssertEqual(model.runs.sheets["a"]?.spot.uses, [.clipboard])
+        XCTAssertEqual(model.runs.byID["a"]?.spot.uses, [.clipboard])
     }
 
     func testASectionThatAChangeDoesNotNameIsNotLost() async throws {

@@ -236,14 +236,14 @@ final class FakeHost: SpotsHost {
         let query = model?.query
         let placements = model?.placements
         let menuFoot = model?.menuContentHeight
-        let showsDrop = model?.showsFieldDrop
+        let showsDrop = model?.incomingDrop.showsField
         changeDepth += 1
         body()
         changeDepth -= 1
         if let hidden, hidden != model?.isAttachmentHidden { hiddenWrites.append((motion, changeDepth, query)) }
         if let model, placements != model.placements { placementWrites.append((motion, changeDepth)) }
         if let model, menuFoot != model.menuContentHeight { menuFootWrites.append((motion, changeDepth)) }
-        if let model, showsDrop != model.showsFieldDrop { fieldDropWrites.append((motion, changeDepth)) }
+        if let model, showsDrop != model.incomingDrop.showsField { fieldDropWrites.append((motion, changeDepth)) }
         if let model, let hint, hint != (model.panelHint, model.sheetHint) { hintWrites.append((motion, changeDepth)) }
         if let model, model.placements.contains(where: { !model.visible.indices.contains($0.index) }) { disagreements += 1 }
         if let edges = model?.flowEdges, edges != edgeChanges.last?.edges { edgeChanges.append((motion, edges, model?.openItems?.shown.map(\.title) ?? [])) }

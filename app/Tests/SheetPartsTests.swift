@@ -83,12 +83,12 @@ final class SheetPartsTests: XCTestCase {
 
     func testASetValueAndReadsOfThePicturesReadNoFile() throws {
         var parts = try XCTUnwrap(SheetParts(output: Frame(text: "picture=cover\nvalue=/tmp/openspot-cover.png\n\nfield=note\nvalue=a\n".placed)))
-        let reads = PictureFile.reads
+        let reads = PictureFile.reads.withLock { $0 }
 
         parts.set("b", of: "note")
         for _ in 0..<10 { _ = parts.pictureTimes["/tmp/openspot-cover.png"] }
 
-        XCTAssertEqual(PictureFile.reads, reads)
+        XCTAssertEqual(PictureFile.reads.withLock { $0 }, reads)
     }
 
     func testAButtonThatOnlyTheCardShowsIsAPartOfTheCardAndNoAction() {

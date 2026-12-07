@@ -130,7 +130,7 @@ final class SourceSpotTests: AttachmentCase {
         reads.set(front: app, answers: ["com.apple.finder": []])
 
         await open()
-        try await wait("the end of the read") { self.model.sheets["selection"]?.isShowing == false && self.log("witness-log").count == 1 }
+        try await wait("the end of the read") { self.model.runsByID["selection"]?.isShowing == false && self.log("witness-log").count == 1 }
 
         XCTAssertEqual(chips, [])
         XCTAssertEqual(host.notes, [])
@@ -174,7 +174,7 @@ final class SourceSpotTests: AttachmentCase {
         board.copy("  \n")
 
         await open()
-        try await wait("the end of the read") { self.model.sheets["clipboard"]?.isShowing == false && self.log("witness-log").count == 1 }
+        try await wait("the end of the read") { self.model.runsByID["clipboard"]?.isShowing == false && self.log("witness-log").count == 1 }
 
         XCTAssertEqual(chips, [])
     }
@@ -213,7 +213,7 @@ final class SourceSpotTests: AttachmentCase {
 
         board.copy("secret")
         try await wait("the seen copy") { self.model.runs.copyWatch.seen?.count == self.board.count() }
-        try await wait("the end of the run") { self.model.sheets["clipboard"]?.calls.isEmpty == true }
+        try await wait("the end of the run") { self.model.runsByID["clipboard"]?.calls.isEmpty == true }
         model.runs.take(settings: [KeptSetting(spot: "clipboard", key: "history", value: "true")])
         board.copy("after")
 

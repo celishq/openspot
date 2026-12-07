@@ -79,7 +79,7 @@ final class AppWordsTests: XCTestCase {
         let runs = SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers)
         runs.take(scan, menuBar: [], stamps: [:])
         defer { runs.quit() }
-        let acts = try XCTUnwrap(runs.sheets["openspot/acts"])
+        let acts = try XCTUnwrap(runs.byID["openspot/acts"])
 
         acts.run(try XCTUnwrap(acts.spot.offeredActions.first).action, item: SpotItem(title: "Weather", run: "weather"))
 

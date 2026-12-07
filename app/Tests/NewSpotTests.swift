@@ -88,14 +88,14 @@ final class NewSpotTests: BuiltInCase {
             let runs = SpotRuns(environment: TestEnvironment.values)
             defer { runs.quit() }
             runs.panelOpened()
-            let sheet = runs.sheet(for: try newSpot())
-            sheet.open {}
-            let places = { self.options(of: "place", in: sheet.panel?.parts ?? []).map(\.title) }
+            let run = runs.run(for: try newSpot())
+            run.open {}
+            let places = { self.options(of: "place", in: run.panel?.parts ?? []).map(\.title) }
 
             try await wait("the kept list") { !places().isEmpty }
             XCTAssertFalse(places().contains("VS Code"))
             try await wait("VS Code among the apps") { places().last == "VS Code" }
-            XCTAssertEqual(sheet.panel?.parts.first { $0.id == "place" }?.title, "App")
+            XCTAssertEqual(run.panel?.parts.first { $0.id == "place" }?.title, "App")
         }
     }
 
@@ -372,9 +372,9 @@ final class NewSpotTests: BuiltInCase {
             let runs = SpotRuns(environment: TestEnvironment.values)
             defer { runs.quit() }
             runs.panelOpened()
-            let sheet = runs.sheet(for: try newSpot())
-            sheet.open {}
-            let parts = { sheet.panel?.parts ?? [] }
+            let run = runs.run(for: try newSpot())
+            run.open {}
+            let parts = { run.panel?.parts ?? [] }
 
             try await wait("the form while it looks") { parts().contains { $0.id == "agent" } }
             XCTAssertEqual(parts().map(\.id), ["describe", "agent", "place", "make-0", "copy"])
@@ -516,27 +516,27 @@ final class NewSpotTests: BuiltInCase {
         let runs = SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers)
         defer { runs.quit() }
         runs.panelOpened()
-        let sheet = runs.sheet(for: try newSpot())
-        sheet.open {}
-        for _ in 0..<6000 where sheet.panel == nil { try await Task.sleep(for: .milliseconds(10)) }
-        let panel = try XCTUnwrap(sheet.panel)
-        sheet.set(try XCTUnwrap(panel.parts.first), to: "Show the weather here")
-        XCTAssertEqual(sheet.panel?.parts.first?.value, "Show the weather here")
+        let run = runs.run(for: try newSpot())
+        run.open {}
+        for _ in 0..<6000 where run.panel == nil { try await Task.sleep(for: .milliseconds(10)) }
+        let panel = try XCTUnwrap(run.panel)
+        run.set(try XCTUnwrap(panel.parts.first), to: "Show the weather here")
+        XCTAssertEqual(run.panel?.parts.first?.value, "Show the weather here")
 
-        sheet.press(try XCTUnwrap(panel.parts.first { $0.id == "copy" }))
+        run.press(try XCTUnwrap(panel.parts.first { $0.id == "copy" }))
 
         for _ in 0..<6000 where (try? saved("clipboard"))?.hasSuffix("</request>") != true {
             try await Task.sleep(for: .milliseconds(10))
         }
         XCTAssertTrue(try saved("clipboard").hasSuffix("<request>\nShow the weather here\n</request>"))
-        let copy = { sheet.panel?.parts.first { $0.id == "copy" } }
+        let copy = { run.panel?.parts.first { $0.id == "copy" } }
         for _ in 0..<6000 where copy()?.title != "✓ Copied" { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(copy()?.title, "✓ Copied")
         XCTAssertEqual(copy()?.press, .line)
-        XCTAssertEqual(sheet.panel?.parts.first?.value, "Show the weather here")
+        XCTAssertEqual(run.panel?.parts.first?.value, "Show the weather here")
         for _ in 0..<6000 where copy()?.title != "Copy prompt" { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(copy()?.title, "Copy prompt")
-        XCTAssertEqual(sheet.panel?.parts.first?.value, "Show the weather here")
+        XCTAssertEqual(run.panel?.parts.first?.value, "Show the weather here")
     }
 
     private func editSheet(of id: String) throws -> Spot {
