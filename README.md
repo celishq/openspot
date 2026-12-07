@@ -21,10 +21,9 @@
 Openspot puts the shallow work of your day on one panel: a check on your pull requests, a switch for your lamps, the
 server you forgot on :3000. To open it, press `⌃Space` in any app.
 
-Each card is a tool your coding agent wrote for you. On a Mac, such a tool usually becomes an app. And each app asks for
-its own permissions, needs a paid developer account to share, and needs an Xcode build for every change. With Openspot,
-you ask your agent, and when it's done, the card is on your panel. To change it, ask again. To share it, send one signed
-file.
+Your coding agent can write a tool for you. On a Mac, that tool usually becomes an app: it asks for its own permissions,
+needs a paid account before you can share it, and an Xcode build each time you change it. With Openspot, you ask your
+agent, and the tool appears on your panel. To change it, ask again. To share it, send one file.
 
 ## Download
 
