@@ -28,7 +28,7 @@ openspot timeline list --fold 6h
 - `--order oldest` lists them by time, oldest first, also with a search. `--order newest` is the default.
 - `--after <id>` lists the ones after that entry, for a next page, and `--limit 5` the first five.
 - `--about <id>` stands for the word `spot:<id>`.
-- `--spot <id>` reads the timeline of another spot, and `--all` every timeline. Both need `context` in `[uses]`.
+- `--spot <id>` reads the timeline of another spot, and `--all` every timeline. Both need `spots` in `[uses]`.
 - A text of more than 16 KB, by default, prints its first 16 KB in `text=`. `timeline get` prints the whole text.
 
 The words of `--search` take the place of flags:

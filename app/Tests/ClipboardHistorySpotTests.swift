@@ -56,6 +56,12 @@ final class ClipboardHistorySpotTests: BuiltInCase {
         XCTAssertTrue(try history.isFound)
     }
 
+    func testItAsksOnlyForAccessibilityToPaste() throws {
+        let spot = try history
+
+        XCTAssertEqual(spot.needs.map(\.access), [.accessibility])
+    }
+
     func testAPinnedCopyListsOnTop() async throws {
         let pinned = try add("keep me", at: Date().addingTimeInterval(-3_600))
         _ = runs.timeline.tag(pinned, "pinned", isOn: true)

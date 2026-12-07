@@ -5,7 +5,7 @@ detail = "Everything you copied"
 keywords = ["clipboard", "history", "copies", "paste"]
 
 [uses]
-context = "Reads what the Clipboard spot kept."
+spots = "Reads what the Clipboard spot kept."
 timeline = "Forgets and pins your copies."
 clipboard = "Copies an entry."
 paste = "Types an entry into your app."

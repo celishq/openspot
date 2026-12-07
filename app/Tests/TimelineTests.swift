@@ -18,7 +18,7 @@ final class TimelineTests: PanelCase {
         takeCalls()
         try script("notes", toml: "title = 'Notes'\nuses = { timeline = '' }", "printf 'item=a\\ntitle=A\\n'")
         try script("other", toml: "title = 'Other'\nuses = { timeline = '' }", "printf 'item=o\\ntitle=O\\n'")
-        try script("reader", toml: "title = 'Reader'\nuses = { timeline = '', context = '' }", """
+        try script("reader", toml: "title = 'Reader'\nuses = { timeline = '', spots = '' }", """
         printf 'show\\n' >> '\(folder.appendingPathComponent("shows").path)'
         printf 'item=r\\ntitle=R\\n'
         """)
