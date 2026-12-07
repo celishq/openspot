@@ -161,11 +161,7 @@ extension OpenspotApp: SpotsHost {
     }
 
     func change(_ motion: PanelMotion?, _ body: () -> Void, completion: @escaping @MainActor () -> Void) {
-        var transaction = Transaction(animation: motion.map(SpotMotion.animation))
-        transaction.disablesAnimations = motion == nil
-        transaction.addAnimationCompletion(criteria: .logicallyComplete) { MainActor.assumeIsolated { completion() } }
-        lastChange = transaction
-        withTransaction(transaction, body)
+        apply(motion, body, completion: completion, removal: nil)
     }
 
     func snap(_ body: () -> Void) {
@@ -180,10 +176,16 @@ extension OpenspotApp: SpotsHost {
     }
 
     func change(_ motion: PanelMotion?, _ body: () -> Void, completion: @escaping @MainActor () -> Void, removal: @escaping @MainActor () -> Void) {
+        apply(motion, body, completion: completion, removal: removal)
+    }
+
+    private func apply(_ motion: PanelMotion?, _ body: () -> Void, completion: @escaping @MainActor () -> Void, removal: (@MainActor () -> Void)?) {
         var transaction = Transaction(animation: motion.map(SpotMotion.animation))
         transaction.disablesAnimations = motion == nil
         transaction.addAnimationCompletion(criteria: .logicallyComplete) { MainActor.assumeIsolated { completion() } }
-        transaction.addAnimationCompletion(criteria: .removed) { MainActor.assumeIsolated { removal() } }
+        if let removal {
+            transaction.addAnimationCompletion(criteria: .removed) { MainActor.assumeIsolated { removal() } }
+        }
         lastChange = transaction
         withTransaction(transaction, body)
     }
