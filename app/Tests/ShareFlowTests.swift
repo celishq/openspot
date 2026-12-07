@@ -71,7 +71,7 @@ final class ShareFlowTests: PanelCase {
         let shown = try XCTUnwrap(part("stamp")?.detail)
 
         try await create(handle: "kolom")
-        try await wait("the Ready to share page") { self.model.openSheetID == SharedSpot.id && self.part("stamp") != nil }
+        try await wait("the Ready to share page") { self.model.openSheetID == SharedSpot.id && self.words("heading") == "Ready to share" }
         defer { dropSharedFile() }
 
         let record = try XCTUnwrap(try store.record())
@@ -116,7 +116,7 @@ final class ShareFlowTests: PanelCase {
         }
 
         model.share(try await hello())
-        try await wait("the Ready to share page") { self.model.openSheetID == SharedSpot.id && self.part("stamp") != nil }
+        try await wait("the Ready to share page") { self.model.openSheetID == SharedSpot.id && self.words("heading") == "Ready to share" }
         defer { dropSharedFile() }
 
         XCTAssertEqual(model.sharedSpot?.author.chop.finish, Chop.Finish.none)
@@ -154,7 +154,7 @@ final class ShareFlowTests: PanelCase {
 
         _ = try store.keyMadeOnce(handle: "kolom")
         model.share(try await hello())
-        try await wait("the Ready to share page") { self.model.openSheetID == SharedSpot.id && self.part("stamp") != nil }
+        try await wait("the Ready to share page") { self.model.openSheetID == SharedSpot.id && self.words("heading") == "Ready to share" }
         defer { dropSharedFile() }
         let shared = try XCTUnwrap(model.sharedSpot)
         for part in ["file", "stamp"] { XCTAssertNoThrow(try shared.answer([part])) }
@@ -356,12 +356,34 @@ final class ShareFlowTests: PanelCase {
         XCTAssertNil(model.shareSetup)
     }
 
+    func testShareOpensThePreparingPageBeforeItAsksToSign() async throws {
+        _ = try store.keyMadeOnce(handle: "kolom")
+
+        model.share(try await hello())
+        try await wait("the Ready to share page") { self.model.openSheetID == SharedSpot.id && self.words("heading") == "Ready to share" }
+        defer { dropSharedFile() }
+
+        XCTAssertEqual(host.sheetsDuringAsks, [SharedSpot.id])
+    }
+
+    func testASecondShareWhileOneRunsSignsOnce() async throws {
+        _ = try store.keyMadeOnce(handle: "kolom")
+        let entry = try await hello()
+
+        model.share(entry)
+        model.share(entry)
+        try await wait("the Ready to share page") { self.model.openSheetID == SharedSpot.id && self.words("heading") == "Ready to share" }
+        defer { dropSharedFile() }
+
+        XCTAssertEqual(host.asked, ["sign your spot"])
+    }
+
     func testShareWithAKeyKeepsThePanelAndOpensTheReadyPage() async throws {
         _ = try store.keyMadeOnce(handle: "kolom")
         try store.markBackedUp()
 
         model.share(try await hello())
-        try await wait("the Ready to share page") { self.model.openSheetID == SharedSpot.id && self.part("stamp") != nil }
+        try await wait("the Ready to share page") { self.model.openSheetID == SharedSpot.id && self.words("heading") == "Ready to share" }
         defer { dropSharedFile() }
 
         XCTAssertEqual(host.dismissals, 0)
