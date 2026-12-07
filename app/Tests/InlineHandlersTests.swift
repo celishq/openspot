@@ -124,40 +124,29 @@ final class InlineHandlersTests: SpotRunsCase {
         XCTAssertEqual(Frame(text: text).outputs, [.init(key: "said", value: "Openspot is not running.")], text)
     }
 
-    func testEnvNotifyPassesItsOptionsBeforeItsWords() async throws {
+    func testEnvNotifyPassesItsOptionsBeforeItsWordsAndSendsAnArrayOfBlocksAsAFrameOnStdin() async throws {
         let tools = folder.appendingPathComponent("tools")
-        try "#!/bin/sh\nprintf '%s|' \"$@\" >&2\nexit 2\n".writeScript(to: tools.appendingPathComponent("openspot"))
-        try inline("toaster", toml: "[actions.go]\noutputs.said = 'text'", """
-        export default {
-          async go(input, env) {
-            try { await env.notify("Uploading", { id: "up", action: "go" }) } catch (error) { return { said: error.message } }
-          },
-        }
-        """)
         let bare = SpotRuns(environment: TestEnvironment.values.merging(["PATH": "\(tools.path):/usr/bin:/bin"]) { _, new in new })
         defer { bare.quit() }
+        let cases: [(name: String, tool: String, call: String, said: String)] = [
+            ("words", "printf '%s|' \"$@\" >&2", #"env.notify("Uploading", { id: "up", action: "go" })"#, "notify|--id|up|--action|go|Uploading|"),
+            ("blocks", "printf '%s|' \"$@\" >&2\ncat >&2", #"env.notify([{ frame: "", class: "flex-row" }, { text: "w", value: "Backup" }], { id: "up" })"#, "notify|--id|up|frame=\nclass=flex-row\n\ntext=w\nvalue=Backup")
+        ]
 
-        let text = try await bare.answer(of: try spot("toaster"), "go", limit: 60)
+        for (name, tool, call, said) in cases {
+            try "#!/bin/sh\n\(tool)\nexit 2\n".writeScript(to: tools.appendingPathComponent("openspot"))
+            try inline("toaster-\(name)", toml: "[actions.go]\noutputs.said = 'text'", """
+            export default {
+              async go(input, env) {
+                try { await \(call) } catch (error) { return { said: error.message } }
+              },
+            }
+            """)
 
-        XCTAssertEqual(Frame(text: text).outputs, [.init(key: "said", value: "notify|--id|up|--action|go|Uploading|")], text)
-    }
+            let text = try await bare.answer(of: try spot("toaster-\(name)"), "go", limit: 60)
 
-    func testEnvNotifySendsAnArrayOfBlocksAsAFrameOnStdin() async throws {
-        let tools = folder.appendingPathComponent("tools")
-        try "#!/bin/sh\nprintf '%s|' \"$@\" >&2\ncat >&2\nexit 2\n".writeScript(to: tools.appendingPathComponent("openspot"))
-        try inline("toaster", toml: "[actions.go]\noutputs.said = 'text'", """
-        export default {
-          async go(input, env) {
-            try { await env.notify([{ frame: "", class: "flex-row" }, { text: "w", value: "Backup" }], { id: "up" }) } catch (error) { return { said: error.message } }
-          },
+            XCTAssertEqual(Frame(text: text).outputs, [.init(key: "said", value: said)], name)
         }
-        """)
-        let bare = SpotRuns(environment: TestEnvironment.values.merging(["PATH": "\(tools.path):/usr/bin:/bin"]) { _, new in new })
-        defer { bare.quit() }
-
-        let text = try await bare.answer(of: try spot("toaster"), "go", limit: 60)
-
-        XCTAssertEqual(Frame(text: text).outputs, [.init(key: "said", value: "notify|--id|up|frame=\nclass=flex-row\n\ntext=w\nvalue=Backup")], text)
     }
 
     func testEnvWordsGroupAndItemGiveTheBlocksOfTheirComposition() async throws {

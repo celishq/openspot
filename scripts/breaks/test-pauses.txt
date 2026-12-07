@@ -6,15 +6,6 @@ app/Tests/CapabilityTests.swift	Task.sleep
 app/Tests/CapabilityTests.swift	Task.sleep
 app/Tests/CapabilityTests.swift	Task.sleep
 app/Tests/DoomExampleTests.swift	Task.sleep
-app/Tests/LinksSpotTests.swift	Task.sleep
-app/Tests/LinksSpotTests.swift	Task.sleep
-app/Tests/LinksSpotTests.swift	Task.sleep
-app/Tests/LinksSpotTests.swift	Task.sleep
-app/Tests/LinksSpotTests.swift	Task.sleep
-app/Tests/NewSpotTests.swift	Task.sleep
-app/Tests/NewSpotTests.swift	Task.sleep
-app/Tests/NewSpotTests.swift	Task.sleep
-app/Tests/NewSpotTests.swift	Task.sleep
 app/Tests/PictureFileTests.swift	Task.sleep
 app/Tests/PictureFileTests.swift	Task.sleep
 app/Tests/RepoSpotsCase.swift	Task.sleep

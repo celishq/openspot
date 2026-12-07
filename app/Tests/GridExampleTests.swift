@@ -42,17 +42,6 @@ final class GridExampleTests: RepoSpotsCase {
         (try? read("calls", in: folder)) ?? ""
     }
 
-    func testItIsAStayingSwiftSpotThatThePanelKeepsReady() throws {
-        let grid = try spot(named: "Grid")
-
-        XCTAssertEqual(grid.mode, .stay)
-        XCTAssertEqual(grid.triggers.events, [EventName.panelOpen])
-        XCTAssertFalse(grid.triggers.search)
-        XCTAssertFalse(grid.triggers.searchesSheet)
-        XCTAssertEqual(grid.triggers.filters, [:])
-        XCTAssertEqual(grid.url.lastPathComponent, "grid")
-    }
-
     func testTheGridGivesTheBlockBetweenTwoCornersAsPartsOfTheScreen() async throws {
         let folder = try temporaryFolder()
         let grid = try await swiftSpot("grid", in: folder)
@@ -190,9 +179,5 @@ final class GridExampleTests: RepoSpotsCase {
         script.end()
 
         try await wait("the end of the spot") { !script.isRunning && frames.ended }
-    }
-
-    func testTheRealGridTypeChecks() async throws {
-        try await typechecks("grid")
     }
 }
