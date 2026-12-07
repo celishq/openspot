@@ -41,7 +41,6 @@ struct SpotArrangeView: View {
                 .offset(y: size.height - SpotTokens.arrangeFoot)
             if let store = model.arrangeStore {
                 StoreCarriedCard(drag: drag, cards: store.cards)
-                ArrangeModal(store: store, model: model, size: size)
             }
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
@@ -59,31 +58,5 @@ struct SpotArrangeView: View {
         let pad = SpotTokens.arrangeRegionPadding
         let top = layout.band.lowerBound + SpotTokens.scrollFadeLength - pad
         return CGRect(x: column.x - pad, y: top, width: column.width + 2 * pad, height: layout.band.upperBound - SpotTokens.scrollFadeLength + pad - top)
-    }
-}
-
-private struct ArrangeModal: View {
-    let store: Store
-    let model: SpotsModel
-    let size: CGSize
-
-    var body: some View {
-        ZStack {
-            if store.isModal, store.page != nil {
-                SpotTheme.arrangeCover
-                    .contentShape(Rectangle())
-                    .onTapGesture { store.closeModal() }
-                StoreView(store: store, model: model, drawsModal: true)
-                    .background(SpotTheme.window, in: SpotRoundShape(radius: SpotTokens.arrangeRegionRadius))
-                    .clipShape(SpotRoundShape(radius: SpotTokens.arrangeRegionRadius))
-                    .transition(.opacity)
-            }
-            if let ask = store.ask {
-                StoreAskView(store: store, ask: ask)
-                    .background(SpotTheme.window, in: SpotRoundShape(radius: SpotTokens.arrangeRegionRadius))
-                    .clipShape(SpotRoundShape(radius: SpotTokens.arrangeRegionRadius))
-            }
-        }
-        .frame(width: size.width, height: size.height)
     }
 }

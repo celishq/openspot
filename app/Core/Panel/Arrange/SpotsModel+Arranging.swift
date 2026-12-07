@@ -9,6 +9,7 @@ extension SpotsModel {
 
     public func arrange() {
         asOnePress {
+            guard arranging != .full else { return }
             if openSheetID != nil { closeSheet(moving: false) }
             showWindow()
             begin(.full)
@@ -100,6 +101,11 @@ extension SpotsModel {
                 shelf.reset()
                 forgetArrangements()
                 arrangeStore = nil
+                if isSettingsShown {
+                    isSettingsShown = false
+                    host.hideSettings()
+                    settingsBook.closed()
+                }
                 updateVisible()
             }, completion: { [self] in
                 if wasFull, arranging != .full { host.arrange(false) }

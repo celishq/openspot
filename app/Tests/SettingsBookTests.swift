@@ -140,19 +140,22 @@ final class SettingsBookTests: PanelCase {
     func testAFocusDuringTheOpensReadAddsNoReadAndALaterFocusReadsThePermissionsAndTheLoginAgain() async throws {
         await model.reload()
         await model.lockRead?.value
+        model.arrange()
+        await model.storeOpening?.value
         let before = accesses.reads.filter { $0 == .screen }.count
+        let logins = login.reads
         model.openSettings()
         book.refresh(.outside)
         try await wait("the open's read ends") { !book.isReading }
         XCTAssertEqual(accesses.reads.filter { $0 == .screen }.count, before + 1)
-        XCTAssertEqual(login.reads, 1)
+        XCTAssertEqual(login.reads, logins + 1)
         accesses.set(.screen, to: .denied)
 
         book.refresh(.outside)
 
         try await wait("the focus's read ends") { !book.isReading }
         XCTAssertEqual(accesses.reads.filter { $0 == .screen }.count, before + 2)
-        XCTAssertEqual(login.reads, 2)
+        XCTAssertEqual(login.reads, logins + 2)
         try await wait("the new status shows") { book.access.access(.screen)?.status == .denied }
     }
 

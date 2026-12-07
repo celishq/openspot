@@ -18,7 +18,6 @@ final class FakeHost: SpotsHost {
     var arranged: [Bool] = []
     var placeResets = 0
     var windows: [String] = []
-    var settingsOpens = 0
     var phases: [SheetTransition.Phase] = []
     var openings: [String?] = []
     var app = "/Apps/Openspot"
@@ -186,10 +185,6 @@ final class FakeHost: SpotsHost {
     func window(_ entry: SpotsModel.Entry) {
         if model?.isShown == true { model?.panelWillHide() }
         windows.append(entry.id)
-    }
-
-    func showSettings() {
-        settingsOpens += 1
     }
 
     func focusWindow(_ id: String) {}

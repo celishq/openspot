@@ -343,6 +343,8 @@ public final class SpotsModel {
     @ObservationIgnored private var scanned: [Spot] = []
     @ObservationIgnored public weak var store: Store?
     public internal(set) var arrangeStore: Store?
+    @ObservationIgnored var storeOpening: Task<Void, Never>?
+    public internal(set) var isSettingsShown = false
     @ObservationIgnored private var load = SpotLoad.empty
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var lastScan = ScanResult(files: [], refused: [])

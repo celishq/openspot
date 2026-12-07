@@ -1,8 +1,9 @@
 # Get spots in the Store
 
-The Store shows the spots you have, where they come from, and new ones to install.
+The Store shows the spots you can install. It's the right side of Arrange, and a spot's page opens over it.
 
-To open it, press the Store card, choose "Look in the Store" at the end of a search, or run `openspot store open`.
+To open it, press the Store card, choose "Look in the Store" at the end of a search, or run `openspot store open`. Each
+opens Arrange.
 
 1. Choose a place in the sidebar. My spots holds each spot you have, under Updates, Yours and Comes with Openspot. Under
    Stores are Openspot, with the spots that ship with the app, then each folder or GitHub link you added.

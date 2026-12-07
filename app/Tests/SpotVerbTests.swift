@@ -412,7 +412,7 @@ final class SpotVerbTests: PanelCase {
         try await model.reloadOnPanel()
 
         XCTAssertTrue(model.openSettings(at: .spotOf("weather")))
-        XCTAssertEqual(host.settingsOpens, 1)
+        XCTAssertTrue(model.isSettingsShown)
         XCTAssertTrue(model.act(.edit, on: "weather"))
         try await wait("the Edit sheet") { model.openSheetID == OwnedSheet.edit.id(of: "weather") }
         XCTAssertTrue(model.act(.delete, on: "weather"))

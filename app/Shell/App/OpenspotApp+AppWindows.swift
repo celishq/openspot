@@ -25,13 +25,15 @@ extension OpenspotApp: AppWindows {
     }
 
     func showSettings() {
-        if model.isShown { panel?.hide() }
-        recordFront()
-        windows.openSettings()
+        windows.showSettings(above: panel?.level ?? .floating, on: panel?.screen) { [weak model] in model?.closeSettings() }
+    }
+
+    func hideSettings() {
+        windows.hideSettings()
     }
 
     func openStore(file: URL) {
-        Task { _ = await StoreWindow.show(model: model, source: file.path) }
+        Task { _ = await model.showStore(source: file.path) }
     }
 
     func alert(_ ask: AccessAlert) {

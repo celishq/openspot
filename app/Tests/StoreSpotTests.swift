@@ -13,7 +13,7 @@ final class StoreSpotTests: BuiltInCase {
         try "#!/bin/sh\n".writeScript(to: root.appendingPathComponent("store/clock.spot/clock.sh"), toml: "title = 'Clock'")
     }
 
-    func testItsCardOpensTheStoreWindowOfTheApp() async throws {
+    func testItsCardOpensTheStoreOfTheApp() async throws {
         let spot = try store
 
         try await spot.perform("open", input: nil, timeout: 60)

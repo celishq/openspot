@@ -30,6 +30,7 @@ enum SpotArrangePicture {
                     .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)
                     .offset(x: origin.x, y: origin.y)
                 SpotCarriedCard(model: model, windowOrigin: origin)
+                SpotArrangePages(model: model, size: screen)
             }
             .frame(width: screen.width, height: screen.height, alignment: .topLeading)
             .clipped()

@@ -27,10 +27,10 @@ final class SpotMemoryProbe {
             try? await Task.sleep(for: Self.settle)
             read("idle")
             await measure("settings") { _ = self.model.openSettings() }
-            await measure("store") { Task { _ = await StoreWindow.show(model: self.model, id: nil, search: nil) } }
+            await measure("store") { Task { _ = await self.model.showStore(nil, search: nil) } }
             await measure("playground") { Task { _ = await PlaygroundWindow.show(model: self.model, at: nil) } }
             await measure("settings again") { _ = self.model.openSettings() }
-            await measure("store again") { Task { _ = await StoreWindow.show(model: self.model, id: nil, search: nil) } }
+            await measure("store again") { Task { _ = await self.model.showStore(nil, search: nil) } }
             await measurePanel()
             FileManager.default.createFile(atPath: output, contents: Data((lines.joined(separator: "\n") + "\n").utf8))
             exit(0)

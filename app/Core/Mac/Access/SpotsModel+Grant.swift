@@ -67,7 +67,7 @@ extension SpotsModel {
         let ask = runs.accessSheet
         var next = next
         next.inWindow = next.inWindow || grant?.inWindow == true
-            || ask.map { !runs.floating.contains($0) && openSheetID != $0 } == true && settingsBook.isOpen && isPanelHidden
+            || ask.map { !runs.floating.contains($0) && openSheetID != $0 } == true && settingsBook.isOpen && (isPanelHidden || isSettingsShown)
         grant = next.step == nil ? nil : next
         keepGrant()
         guard grant != nil else { return true }

@@ -86,6 +86,7 @@ extension SpotsModel {
         asOnePress {
             guard !menuOwnsPointer, let position = visible.firstIndex(where: { $0.id == id }) else { return }
             selected = position
+            if arranging == .full, visible[position].item == nil { return openPage(ofSpot: id) }
             guard !isArranging else { return }
             guard openSheetID == nil else { return runSelectedItem() }
             runShown(visible[position])

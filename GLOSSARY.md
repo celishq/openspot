@@ -17,9 +17,9 @@ Each thing in Openspot has one name. The docs and the app use only these words, 
 | attachment  | What you're working on, shown beside the search field, such as the files selected in Finder. Tab hands it to a spot. |
 | peek        | A quick look at the selected item, card or attachment, which `⌘P` opens.                    |
 | Arrange     | The mode in which you choose which spots sit on the panel, and where.                       |
-| Store       | The window that shows the spots you have and installs new ones.                             |
+| Store       | The right side of Arrange, which shows the spots you can install.                           |
 | Timeline    | What you copied and what your spots kept, newest first.                                     |
-| Settings    | The window with every setting of Openspot and of each spot.                                 |
+| Settings    | The window over Arrange with every setting of Openspot and of each spot.                    |
 | permission  | What a spot is allowed to reach, such as the clipboard, the network or the screen. You give it once, to Openspot. |
 | theme       | The colours, glass, sizes, type and motion of Openspot.                                     |
 | menu bar, window, float | Other places a spot can show: in the menu bar, in a window of its own, or in a small window at the pointer. |

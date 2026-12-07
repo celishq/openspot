@@ -29,7 +29,7 @@ private struct ShelfCardView: View {
     @State private var isPointed = false
 
     var body: some View {
-        SpotCardView(entry: card.entry, size: card.size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false, model: model, onTap: {})
+        SpotCardView(entry: card.entry, size: card.size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false, model: model, onTap: { model.openPage(ofSpot: card.entry.id) })
             .equatable()
             .environment(\.spotDrawsGlass, false)
             .background(SpotRoundShape(SurfaceEdge(card: card.size, mark: .glass)).fill(SpotTheme.window))

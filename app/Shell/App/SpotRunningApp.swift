@@ -124,11 +124,11 @@ struct SpotRunningApp: RunningApp {
     }
 
     func openStore(_ id: String?, search: String?) async -> Bool {
-        await StoreWindow.show(model: model, id: id, search: search)
+        await model.showStore(id, search: search)
     }
 
     func openStore(source text: String) async -> Bool {
-        await StoreWindow.show(model: model, source: text)
+        await model.showStore(source: text)
     }
 
     func reveal(_ id: String) async -> Bool {

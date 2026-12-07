@@ -18,6 +18,9 @@ struct SpotsWindowView: View {
             SpotCarriedCard(model: model, windowOrigin: origin)
                 .environment(\.spotIsShown, model.isShown)
             SpotTipView(model: model, windowOrigin: origin)
+            if model.arranging == .full, let screen = place.screen {
+                SpotArrangePages(model: model, size: screen)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .id(SpotLoadedTheme.shared.layout)

@@ -34,7 +34,7 @@ extension SettingsView {
             }
             bare {
                 HStack {
-                    Button("Show in Store") { Task { _ = await StoreWindow.show(model: model, id: standing.id, search: nil) } }
+                    Button("Show in Store") { model.showInStore(standing.id) }
                     Spacer(minLength: 0)
                     Button("Reset to Defaults") { act { await $0.reset(spot: standing.id) } }
                         .help("Restore the original settings of \(standing.title). Press ⌘Z to undo.")

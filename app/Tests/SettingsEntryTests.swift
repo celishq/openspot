@@ -26,7 +26,7 @@ final class SettingsEntryTests: PanelCase {
         XCTAssertEqual(model.hint, "⏎ Open   ⌘, Settings")
         _ = model.handleKey(ActionKey(name: "return", isCommand: true))
 
-        XCTAssertEqual(host.settingsOpens, 0)
+        XCTAssertFalse(model.isSettingsShown)
     }
 
     func testCommandCommaOnACardOpensSettingsAtItsSpot() async throws {
@@ -35,7 +35,7 @@ final class SettingsEntryTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
-        XCTAssertEqual(host.settingsOpens, 1)
+        XCTAssertTrue(model.isSettingsShown)
         XCTAssertEqual(book.page, .spotOf("draw"))
     }
 
@@ -57,7 +57,7 @@ final class SettingsEntryTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
-        XCTAssertEqual(host.settingsOpens, 1)
+        XCTAssertTrue(model.isSettingsShown)
         XCTAssertEqual(book.page, .spotOf("draw"))
     }
 
@@ -81,7 +81,7 @@ final class SettingsEntryTests: PanelCase {
 
         XCTAssertTrue(model.openSettings(at: .spotOf("draw")))
 
-        XCTAssertEqual(host.settingsOpens, 1)
+        XCTAssertTrue(model.isSettingsShown)
         XCTAssertEqual(book.page, .spotOf("draw"))
         XCTAssertNil(model.openSheetID)
     }
@@ -158,7 +158,7 @@ final class SettingsEntryTests: PanelCase {
         XCTAssertEqual(row.state.subtitle, "Openspot › Weather")
         model.selected = try XCTUnwrap(model.visible.firstIndex { $0.item?.run == "weather/city" })
         model.runSelected()
-        XCTAssertEqual(host.settingsOpens, 1)
+        XCTAssertTrue(model.isSettingsShown)
         try await wait("Settings at the row") { self.book.page == .spotOf("weather") && self.book.target == "weather/city" }
     }
 
@@ -188,7 +188,7 @@ final class SettingsEntryTests: PanelCase {
         XCTAssertEqual(model.visible[found].item?.picture, .file(Bundle.main.bundlePath))
         model.selected = found
         model.runSelected()
-        XCTAssertEqual(host.settingsOpens, 1)
+        XCTAssertTrue(model.isSettingsShown)
         XCTAssertEqual(book.page, .general)
     }
 }

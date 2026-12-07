@@ -9,6 +9,6 @@ extension SpotsModel {
             toast: { [weak self] in self?.toast($0) }
         )
         arrangeStore = next
-        Task { [weak next] in _ = await next?.show(nil, search: nil) }
+        storeOpening = Task { [weak next] in _ = await next?.show(nil, search: nil) }
     }
 }

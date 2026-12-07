@@ -11,10 +11,9 @@ extension SpotsModel {
         }
         let rows: [KeyRow] = [
             .any { [self] key in
-                guard let store = arrangeStore, store.isModal || store.ask != nil else { return nil }
-                if key.name == "escape" || (key.isCommand && key.name == "w") {
-                    if store.ask != nil { store.dismissAsk() } else { store.closeModal() }
-                }
+                guard hasArrangePage else { return nil }
+                guard key.name == "escape" || (key.isCommand && key.name == "w") else { return false }
+                if key.name == "escape" { closeArrangePage() } else { closeAll() }
                 return true
             },
             .any { [self] key in

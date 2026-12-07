@@ -109,7 +109,7 @@ extension SpotsModel {
         }
         return asOnePress {
             settingsBook.open(at: place)
-            host.showSettings()
+            showSettingsPage()
             return true
         }
     }

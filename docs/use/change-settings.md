@@ -1,9 +1,10 @@
 # Change Settings
 
-Settings holds every setting of Openspot and of your spots, in one window.
+Settings holds every setting of Openspot and of your spots, in one window. It opens over Arrange, in the middle of the
+screen, and it doesn't move or resize. When you close it, you're back in Arrange.
 
 To open Settings, press `⌘,` in the panel, or search for Settings and press Return. On a card, `⌘,` opens Settings at
-that spot.
+that spot. In Arrange, click a card to open Settings at that spot.
 
 The sidebar lists your account, then the pages of Openspot, then a page for each spot:
 
