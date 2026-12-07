@@ -4,24 +4,25 @@ import SwiftUI
 struct SpotArrangeStore: View {
     let store: Store
     let drag: StoreDrag
-    let width: CGFloat
+    let columns: Int
 
     var body: some View {
-        let tile = SpotTokens.arrangeStoreTile
-        let count = max(Int((width + SpotTokens.columnGap) / (tile.width + SpotTokens.columnGap)), 1)
         VStack(alignment: .leading, spacing: 0) {
             Text("Openspot Store")
                 .font(SpotType.strong)
                 .padding(.horizontal, SpotTokens.arrangeRegionPadding)
                 .frame(height: SpotTokens.arrangeStoreHead)
             ScrollView(showsIndicators: false) {
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(tile.width), spacing: SpotTokens.columnGap), count: count), alignment: .leading, spacing: SpotTokens.rowGap) {
-                    ForEach(store.cards) { card in
-                        ArrangeStoreTile(store: store, card: card, drag: drag)
+                ZStack(alignment: .topLeading) {
+                    ForEach(store.placements, id: \.index) { placement in
+                        if store.cards.indices.contains(placement.index) {
+                            ArrangeStoreTile(store: store, card: store.cards[placement.index], size: placement.size, drag: drag)
+                                .offset(x: placement.rect.minX, y: placement.rect.minY)
+                        }
                     }
                 }
+                .frame(width: SpotTokens.width(columns: columns), height: (store.placements.map(\.rect.maxY).max() ?? 0) + SpotTokens.arrangeStoreHead, alignment: .topLeading)
                 .padding(.horizontal, SpotTokens.arrangeRegionPadding)
-                .padding(.bottom, SpotTokens.arrangeRegionPadding)
             }
             .overlay {
                 if store.cards.isEmpty, !store.query.isEmpty {
@@ -33,50 +34,58 @@ struct SpotArrangeStore: View {
         .environment(\.spotDrawsGlass, false)
         .background(SpotTheme.window, in: SpotRoundShape(radius: SpotTokens.arrangeRegionRadius))
         .clipShape(SpotRoundShape(radius: SpotTokens.arrangeRegionRadius))
+        .onAppear { store.lay(columns: columns) }
+        .onChange(of: columns) { store.lay(columns: columns) }
     }
 }
 
 private struct ArrangeStoreTile: View {
     let store: Store
     let card: StoreCard
+    let size: SpotSize
     let drag: StoreDrag
     @State private var previewRect = CGRect.zero
+    @State private var isPointed = false
     private nonisolated static let space = "arrange-store-tile"
 
     var body: some View {
-        let tile = SpotTokens.arrangeStoreTile
-        let size = card.samples.size
         let frame = CGSize(width: SpotTokens.width(columns: size.columns), height: SpotTokens.height(rows: size.rows))
-        VStack(spacing: SpotTokens.wordsGap) {
-            preview(scale: min(1, tile.width / frame.width, tile.height / frame.height))
-                .spotShown(drag.carry?.id != card.id)
-                .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }) { previewRect = $0 }
-                .frame(width: tile.width, height: tile.height)
-            HStack(spacing: SpotTokens.wordsGap) {
-                Text(card.spot.name)
-                    .lineLimit(1)
-                if card.mark != nil {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.secondary)
+        preview
+            .spotShown(drag.carry?.id != card.id)
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }) { previewRect = $0 }
+            .frame(width: frame.width, height: frame.height)
+            .overlay(alignment: .topLeading) {
+                if card.mark == nil {
+                    SpotCornerButton(symbol: "arrow.down", label: "Install", corner: .leading, edge: SurfaceEdge(card: size)) { open() }
+                        .spotShown(isPointed)
+                        .animation(SpotMotion.fade(isShown: isPointed), value: isPointed)
                 }
             }
-            .font(SpotType.detail)
-        }
-        .contentShape(Rectangle())
-        .onTapGesture { Task { await store.open(card.id, isModal: true) } }
-        .accessibilityAddTraits(.isButton)
-        .coordinateSpace(name: Self.space)
-        .gesture(DragGesture(coordinateSpace: .named(Self.space))
-            .onChanged { value in if let point = StoreDrag.pointer { drag.move(card, to: point, grab: grab(at: value.startLocation)) } }
-            .onEnded { _ in drag.drop(store) })
+            .contentShape(Rectangle())
+            .onHover { isPointed = $0 }
+            .onTapGesture { open() }
+            .accessibilityAddTraits(.isButton)
+            .coordinateSpace(name: Self.space)
+            .gesture(DragGesture(coordinateSpace: .named(Self.space))
+                .onChanged { value in if let point = StoreDrag.pointer { drag.move(card, to: point, grab: grab(at: value.startLocation)) } }
+                .onEnded { _ in drag.drop(store) })
+    }
+
+    private func open() {
+        Task { await store.open(card.id, isModal: true) }
     }
 
     @ViewBuilder
-    private func preview(scale: CGFloat) -> some View {
+    private var preview: some View {
         if card.samples.drawsCard {
-            StoreCardPreview(spot: card.spot, face: card.samples.face, size: card.samples.size, scale: scale)
+            StoreCardPreview(spot: card.spot, face: card.samples.face, size: card.samples.size, scale: 1)
         } else {
-            SettingsSpotIcon(spot: card.spot, side: SpotTokens.storePreviewIcon)
+            VStack(spacing: SpotTokens.wordsTileGap) {
+                SettingsSpotIcon(spot: card.spot, side: SpotTokens.arrangeStoreIcon)
+                Text(card.spot.name)
+                    .font(SpotType.detail)
+                    .lineLimit(1)
+            }
         }
     }
 

@@ -29,23 +29,29 @@ extension SpotsModel {
 
     @discardableResult
     public func top(_ id: String, selects: Bool = false) -> PanelPlace {
-        asOnePress {
-            guard let entry = card(id: id), arranges(entry) else { return .unknown }
-            let first = PanelCell(row: 0, column: 0)
-            let others = laidPanel().spots.filter { $0.id != id }
-            let size = panel.size(of: entry.size, at: first, among: [], choices: sizes(of: entry))
-            let spots = others.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) } + [PanelSpot(size: size, cell: first)]
-            let laid = panel.place(spots, first: others.count)
-            guard laid.contains(where: { $0.index == others.count }) else { return .tooLarge }
-            let placed = Set(laid.map(\.index))
-            let off = others.indices.filter { !placed.contains($0) }.map { others[$0] }
-            saveLayout(laid, of: others + [entry], selecting: id, also: { choices in
-                choices.set(isOnPanel: true, of: id)
-                for spot in off { choices.set(isOnPanel: false, of: spot.id) }
-            })
-            if selects { _ = showCard(id) }
-            return .placed(off: off.map(\.spot.name))
-        }
+        asOnePress { place(id, at: PanelCell(row: 0, column: 0), selects: selects) }
+    }
+
+    @discardableResult
+    public func addToPanel(_ id: String) -> PanelPlace {
+        asOnePress { place(id, at: freeCells.first ?? PanelCell(row: 0, column: 0), selects: false) }
+    }
+
+    private func place(_ id: String, at first: PanelCell, selects: Bool) -> PanelPlace {
+        guard let entry = card(id: id), arranges(entry) else { return .unknown }
+        let others = laidPanel().spots.filter { $0.id != id }
+        let size = panel.size(of: entry.size, at: first, among: [], choices: sizes(of: entry))
+        let spots = others.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) } + [PanelSpot(size: size, cell: first)]
+        let laid = panel.place(spots, first: others.count)
+        guard laid.contains(where: { $0.index == others.count }) else { return .tooLarge }
+        let placed = Set(laid.map(\.index))
+        let off = others.indices.filter { !placed.contains($0) }.map { others[$0] }
+        saveLayout(laid, of: others + [entry], selecting: id, also: { choices in
+            choices.set(isOnPanel: true, of: id)
+            for spot in off { choices.set(isOnPanel: false, of: spot.id) }
+        })
+        if selects { _ = showCard(id) }
+        return .placed(off: off.map(\.spot.name))
     }
 
     @discardableResult

@@ -570,4 +570,16 @@ final class ArrangeTests: PanelCase {
 
         XCTAssertFalse(model.canUndoArrange)
     }
+
+    func testPlusPutsASpotOfTheShelfInTheFirstFreeCellAndMovesNoOtherCard() async throws {
+        try await arrangeWithOff(["zeta"], on: ["a", "b"])
+        let before = ["a", "b"].map { place(of: $0)?.cell }
+        let free = try XCTUnwrap(model.freeCells.first)
+
+        model.addToPanel("zeta")
+
+        XCTAssertEqual(place(of: "zeta")?.cell, free)
+        XCTAssertEqual(["a", "b"].map { place(of: $0)?.cell }, before)
+        XCTAssertFalse(shelf.contains("zeta"))
+    }
 }

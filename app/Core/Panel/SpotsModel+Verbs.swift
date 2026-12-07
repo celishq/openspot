@@ -5,21 +5,27 @@ extension SpotsModel {
         entry.spot.fault?.file ?? entry.spot.url
     }
 
+    public func canRemove(_ id: String) -> Bool {
+        cards.first { $0.id == id && $0.item == nil }.map { !folder.isCore($0.spot) && !$0.spot.isBuiltIn } ?? false
+    }
+
     public func act(_ act: CardAct, on id: String) -> Bool {
         guard let entry = cards.first(where: { $0.id == id && $0.item == nil }) else { return false }
-        switch act {
-        case .edit where folder.isCore(entry.spot), .prompt where folder.isCore(entry.spot):
-            toast(.failure("\(entry.state.title) comes with Openspot, so it cannot be edited. Make a spot of your own with New spot."))
-        case .edit:
-            if openEdit(of: entry) {
-                if !isShown { showWindow() }
-            } else {
-                if isShown { host.dismiss() }
-                edit(entry)
+        asOnePress {
+            switch act {
+            case .edit where folder.isCore(entry.spot), .prompt where folder.isCore(entry.spot):
+                toast(.failure("\(entry.state.title) comes with Openspot, so it cannot be edited. Make a spot of your own with New spot."))
+            case .edit:
+                if openEdit(of: entry) {
+                    if !isShown { showWindow() }
+                } else {
+                    if isShown { host.dismiss() }
+                    edit(entry)
+                }
+            case .prompt: copyPrompt(changing: entry)
+            case .share: share(entry)
+            case .delete: remove(entry)
             }
-        case .prompt: copyPrompt(changing: entry)
-        case .share: share(entry)
-        case .delete: remove(entry)
         }
         return true
     }

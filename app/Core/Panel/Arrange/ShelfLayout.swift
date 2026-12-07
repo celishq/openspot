@@ -103,7 +103,7 @@ public struct ShelfLayout: Equatable, Sendable {
         return ShelfSlot(side: side, cell: panel.cell(near: CGPoint(x: corner.x - column.x, y: corner.y - top), for: fitted))
     }
 
-    private static func fitted(_ size: SpotSize, columns: Int) -> SpotSize {
+    static func fitted(_ size: SpotSize, columns: Int) -> SpotSize {
         guard size.columns > columns else { return size }
         return SpotSize.all
             .filter { $0.columns <= columns && $0.rows <= size.rows }

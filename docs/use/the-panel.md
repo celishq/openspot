@@ -13,6 +13,7 @@ Choose which spots sit on the panel, where the panel opens, and where else a spo
 4. Click ✓ or press Esc to finish. The panel goes back to its place.
 
 - A spot you pick up takes the size of the slot it lands in.
+- Point at one of your spots to show + at its corner, which adds it to the first free place on the panel. Right-click it for Settings, Show in Finder and Move to Trash. Point at a store card for its Install mark.
 - Pack, under the panel, moves each card up into the gaps. `⌘Z` takes back your last change.
 - The 4 / 6 / 8 switch sets the number of columns. The panel has 7 rows.
 - Open the Store, at the bottom, opens the Store.

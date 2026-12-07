@@ -1,3 +1,4 @@
+import AppKit
 import OpenspotCore
 import SwiftUI
 
@@ -38,7 +39,15 @@ private struct ShelfCardView: View {
                     ShelfHandle(model: model, id: card.entry.id, size: card.size, sizes: card.sizes, isPointed: isPointed)
                 }
             }
+            .overlay(alignment: .topLeading) {
+                SpotCornerButton(symbol: "plus", label: "Add to the panel", corner: .leading, edge: SurfaceEdge(card: card.size)) {
+                    model.addToPanel(card.entry.id)
+                }
+                .spotShown(isPointed)
+                .animation(SpotMotion.fade(isShown: isPointed), value: isPointed)
+            }
             .onHover { isPointed = $0 }
+            .contextMenu { ShelfMenu(model: model, entry: card.entry) }
             .modifier(ShelfCarry(model: model, id: card.entry.id))
             .offset(x: card.rect.minX, y: card.rect.minY)
             .gesture(drag(of: card.entry.id))
@@ -52,6 +61,20 @@ private struct ShelfCardView: View {
                 withTransaction(still) { model.dragShelfSpot(id, by: value.translation) }
             }
             .onEnded { model.dropShelfSpot(by: $0.translation) }
+    }
+}
+
+private struct ShelfMenu: View {
+    let model: SpotsModel
+    let entry: SpotsModel.Entry
+
+    var body: some View {
+        Button("Settings") { model.openPage(ofSpot: entry.id) }
+        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([entry.spot.url]) }
+        if model.canRemove(entry.id) {
+            Divider()
+            Button("Move to Trash", role: .destructive) { _ = model.act(.delete, on: entry.id) }
+        }
     }
 }
 
