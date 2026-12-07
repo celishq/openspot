@@ -1,4 +1,4 @@
 app/Core/Command/CommandLink.swift	isOn
-app/Core/Sheet/PictureFile.swift	changed
+app/Core/Panel/Sheet/PictureFile.swift	changed
 app/Shell/Panel/SpotGlyphBook.swift	open
 app/Shell/Mac/SpotScreen.swift	screenshots
