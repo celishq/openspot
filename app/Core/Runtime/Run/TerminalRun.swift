@@ -70,7 +70,6 @@ public struct TerminalRun {
         usage?.track(process, of: spot.id)
         if let callers, let caller { callers.attach(process, to: caller) }
         return await withTaskCancellationHandler {
-            var code: Int32 = 0
             do {
                 let frames = process.start()
                 if spot.mode.stays { process.send(message(isInShow: isInShow), id: Self.callID) }
@@ -81,18 +80,9 @@ public struct TerminalRun {
                 }
             } catch {
                 if let last = process.failedFrame { frame(last) }
-                code = switch error as? SpotError {
-                case .failed(let status, _, _)?: status
-                case .timedOut?: 124
-                default: 1
-                }
-                if case .timedOut? = error as? SpotError { return End(code: code, errors: process.errors + "\(spot.name) took too long, so Openspot stopped it.\n", failure: .timeout) }
-                if process.errors.isEmpty, let reason = (error as? SpotError)?.reason ?? Optional(error.localizedDescription) {
-                    return End(code: code, errors: reason + "\n", failure: StatsLog.Failure(error))
-                }
-                return End(code: code, errors: process.errors, failure: StatsLog.Failure(error))
+                return end(of: error, errors: process.errors)
             }
-            return End(code: code, errors: process.errors)
+            return End(code: 0, errors: process.errors)
         } onCancel: {
             process.stop()
         }
@@ -112,12 +102,20 @@ public struct TerminalRun {
         case .frame(let text):
             if !text.isEmpty { frame(text) }
             return End(code: 0, errors: "")
-        case .failed(SpotError.timedOut):
-            return End(code: 124, errors: "\(spot.name) took too long, so Openspot stopped it.\n", failure: .timeout)
         case .failed(let error):
-            return End(code: 1, errors: ((error as? SpotError)?.reason ?? error.localizedDescription) + "\n", failure: StatsLog.Failure(error))
+            return end(of: error, errors: "")
         case .dropped:
             return End(code: 1, errors: "\(spot.name) ended before it answered.\n", failure: .exit)
         }
+    }
+
+    private func end(of error: Error, errors: String) -> End {
+        let code: Int32 = switch error as? SpotError {
+        case .failed(let code, _, _)?: code
+        case .timedOut?: 124
+        default: 1
+        }
+        let shows = errors.isEmpty || error as? SpotError == .timedOut
+        return End(code: code, errors: shows ? errors + SpotError.line(of: error, by: spot.name) + "\n" : errors, failure: StatsLog.Failure(error))
     }
 }

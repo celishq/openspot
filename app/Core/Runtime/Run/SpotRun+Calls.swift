@@ -186,7 +186,7 @@ extension SpotRun {
         sent.settings = []
         let record = runs.record(spot, sent.handler, input: values.hiding(sent.text), frames: call.frames.map(values.hiding), errors: values.hiding(errors), end: end, event: request.event, started: call.made.started, begin: call.begin)
         guard let record, case .failed(let error) = end else { return }
-        let text = failureText(of: error)
+        let text = fieldValues.hiding(SpotError.line(of: error, by: spot.name))
         if text != failure { runs.keep(failure: text, record, of: spot) }
     }
 

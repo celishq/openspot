@@ -100,6 +100,6 @@ final class InlineMode: ScriptMode {
 
     private static func errors(of end: ScriptCall.End) -> String {
         guard case .failed(let error) = end else { return "" }
-        return ((error as? SpotError)?.reason ?? error.localizedDescription) + "\n"
+        return SpotRuns.reason(error) + "\n"
     }
 }
