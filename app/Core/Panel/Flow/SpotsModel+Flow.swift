@@ -29,7 +29,7 @@ extension SpotsModel {
 
     @discardableResult
     public func push(_ sheet: FlowSheet, replace: Bool = false) -> Bool {
-        guard let spot = entry(sheet.spot)?.spot else { return false }
+        guard entry(sheet.spot)?.spot != nil else { return false }
         if sheet.route == nil, place(ofSheet: sheet.spot) == .window {
             openWindow(sheet.spot)
             return true

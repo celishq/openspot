@@ -15,7 +15,8 @@
     (`scripts/spot-build.sh`), and a Release build signs each program.
   - `Tests/` — XCTest, through `@testable import OpenspotCore`.
 - The Debug build is `Openspot Nightly.app`, with the program `OpenspotNightly` and the bundle id `openspot.celis.ai.dev`. Release keeps
-  `Openspot`. The `openspot` command runs the program that `CFBundleExecutable` of its bundle names.
+  `Openspot`. The `openspot` command runs the program that `CFBundleExecutable` of its bundle names. [Change the app](CONTRIBUTING.md#change-the-app)
+  says where it is built.
 - `app/Keywords/` holds the CLDR keywords of emoji and symbols, one xz file per language. `scripts/emoji-keywords.py` writes
   it from a pinned CLDR version, and the build copies it into the app.
 - `app/Themes/` holds the built-in themes, each in `<name>.theme/theme.toml`. Openspot, in `openspot.theme`, sets every choice,

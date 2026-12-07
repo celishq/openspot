@@ -95,7 +95,7 @@ final class SpotTablesTests: XCTestCase {
     }
 
     func testFilesNamesTheFoldersASpotWritesToAsARowOfItsSettings() throws {
-        let manifest = try Manifest(text: "title = 'T'\nfiles = ['/a', '/b']", folder: "/none")
+        let manifest = Manifest(text: "title = 'T'\nfiles = ['/a', '/b']", folder: "/none")
         let row = try XCTUnwrap(manifest.settings.first)
 
         XCTAssertEqual(row.id, "files")
@@ -106,7 +106,7 @@ final class SpotTablesTests: XCTestCase {
     }
 
     func testFilesTakesFullPathsTheHomeFolderForATildeAndTheTildeAloneForAnywhere() throws {
-        let manifest = try Manifest(text: "title = 'T'\nfiles = ['~/b', '~']", folder: "/none")
+        let manifest = Manifest(text: "title = 'T'\nfiles = ['~/b', '~']", folder: "/none")
 
         XCTAssertEqual(manifest.settings.first?.defaultValue, NSString(string: "~/b").expandingTildeInPath + "\n~")
         XCTAssertEqual(
