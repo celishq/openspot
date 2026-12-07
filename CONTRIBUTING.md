@@ -21,6 +21,9 @@ open Openspot.xcodeproj
 A Debug build keeps its spots and config in `.temp/openspot`, so it doesn't change yours. To reset them, run
 `make dev-state`.
 
+Each `make` target builds into `.temp/dd` of its checkout, so the Debug app is
+`.temp/dd/Build/Products/Debug/Openspot Nightly.app`, and a removed worktree takes its build with it.
+
 A Debug build is signed ad hoc, so macOS asks again for each permission after every build. To keep your permissions
 across builds, run `make dev-sign` once. It signs the build with your Apple Development certificate. To take all the
 permissions back, run `make dev-revoke`.
