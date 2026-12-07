@@ -119,6 +119,16 @@ File descriptor 11 is the link to Openspot. Each `openspot` command your program
 which spot and which run asks. When a language closes it in the programs it starts, as Swift's `Process` does, the
 command finds your spot by the token in `OPENSPOT_LINK`.
 
+Openspot knows the caller by the link, not by the variables of the process:
+
+- Each process your spot starts inherits the link, so leave fd 11 open. From Swift, start a process with `posix_spawn`,
+  since Foundation's `Process` closes it.
+- An app your spot opens doesn't get the link. The link ends with your spot's process.
+- A process that closed fd 11 is still known by the process group Openspot started it in, but it can't use
+  `openspot run` or `openspot emit`.
+- A call that runs in a process of its own, such as one the running app hands back, has only the rights of your spot's
+  process.
+
 | Variable          | Is                                                                 |
 | ----------------- | ------------------------------------------------------------------ |
 | `OPENSPOT_ID`     | The id of your spot.                                               |
