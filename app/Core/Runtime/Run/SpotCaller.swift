@@ -5,12 +5,14 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
         let isByPerson: Bool
         let install: InstallGrant?
         let chain: [String]
+        let handler: String
 
         @MainActor init?(_ call: OpenCall?) {
             guard let request = call?.request else { return nil }
             isByPerson = request.isByPerson
             install = request.install
             chain = request.chain
+            handler = request.handler
         }
     }
 
@@ -54,6 +56,10 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
         }
     }
 
+    var request: Request? {
+        lock.withLock { requestValue }
+    }
+
     var install: InstallGrant? {
         lock.withLock { requestValue?.install }
     }
@@ -61,14 +67,6 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
     var mayOpen: Bool {
         guard let request = lock.withLock({ requestValue }) else { return false }
         return request.isByPerson || request.install == .open
-    }
-
-    var isByPerson: Bool {
-        lock.withLock { requestValue?.isByPerson } ?? false
-    }
-
-    var chain: [String] {
-        lock.withLock { requestValue?.chain } ?? []
     }
 
     @MainActor

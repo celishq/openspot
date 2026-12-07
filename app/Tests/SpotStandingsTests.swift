@@ -22,4 +22,13 @@ final class SpotStandingsTests: XCTestCase {
         XCTAssertEqual(standings.map(\.fix), ["Allow…", nil])
         XCTAssertEqual(standings.last?.banner?.line, "It tried spots, which it didn’t declare. It comes with Openspot, so an update of Openspot fixes it.")
     }
+
+    func testSpotAddThatOnlyAddsASpotChangesItsStandings() {
+        let spot = Spot(id: "mint", name: "Mint", url: URL(fileURLWithPath: "/s/mint.spot/mint.sh"))
+        let added = ScanResult(files: [SpotFile(id: "spots", spots: [spot])], refused: []).allowing([SpotLock.Entry(source: "/s/mint.spot", commit: nil, paths: ["mint.spot"], hash: nil, uses: [])]).scripts
+        let tried = Date()
+        let standings = { (spots: [Spot]) in SpotStandings(loaded: spots.map { SpotStanding($0, statuses: [:], last: [:], refused: [.spots: tried]) }) }
+
+        XCTAssertNotEqual(standings(added), standings([spot]))
+    }
 }
