@@ -52,7 +52,8 @@ public struct Config: Equatable, Sendable {
         Self.gone.forEach { kept.remove($0) }
         let known = ["spots", "keys", "settings", "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
-        for key in names.sorted() where !(["panel-key", "fix-key", "careful", "theme", "browsers", "columns", "restore-within", "undo-within", "registries", SearchChoices.orderKey, ActionOrder.section] + Self.gone + known).contains(key) {
+        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section]
+        for key in names.sorted() where !(values + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
         arrangement = SpotChoices(choices: document.tables(named: "spots").compactMap { choice(of: $0) })
@@ -62,12 +63,12 @@ public struct Config: Equatable, Sendable {
         search = SearchChoices(document: document, faults: &faults, unread: &kept.tables)
         actionOrder = ActionOrder(document: document, faults: &faults)
         kept.tables += document.tables.filter { !known.contains($0.name) }
-        panelKey = shortcut(document.values["panel-key"], named: "panel-key", or: .standard)
-        fixKey = shortcut(document.values["fix-key"], named: "fix-key", or: .fix)
-        switch document.values["theme"] {
+        panelKey = shortcut(document, .panelKey, or: .standard)
+        fixKey = shortcut(document, .fixKey, or: .fix)
+        switch document.values[AppSetting.theme.rawValue] {
         case .string(let name)?: theme = name
         case nil: break
-        default: faults.append("config.toml: theme is the name of a theme, such as \"Openspot\".")
+        default: fault(.theme, "is the name of a theme, such as \"Openspot\".")
         }
         for table in document.sections where table.name == "browsers" {
             for key in table.keys {
@@ -83,21 +84,21 @@ public struct Config: Equatable, Sendable {
                 }
             }
         }
-        switch document.values["restore-within"] {
+        switch document.values[AppSetting.restore.rawValue] {
         case .string(let name)? where Self.restoreTimes.contains(where: { $0.name == name }): restoreWithin = name
         case nil: break
-        default: faults.append("config.toml: restore-within is \(Self.restoreTimes.map { "\"\($0.name)\"" }.joined(separator: ", ")).")
+        default: fault(.restore, "is \(Self.restoreTimes.map { "\"\($0.name)\"" }.joined(separator: ", ")).")
         }
-        switch document.values["undo-within"] {
+        switch document.values[AppSetting.undo.rawValue] {
         case .string(let name)? where Self.undoTimes.contains(where: { $0.name == name }): undoWithin = name
         case nil: break
-        default: faults.append("config.toml: undo-within is \(Self.undoTimes.map { "\"\($0.name)\"" }.joined(separator: ", ")).")
+        default: fault(.undo, "is \(Self.undoTimes.map { "\"\($0.name)\"" }.joined(separator: ", ")).")
         }
-        switch document.values["registries"] {
+        switch document.values[AppSetting.registries.rawValue] {
         case .strings(let domains)?: registries = domains
         case .string(let domain)?: registries = [domain]
         case nil: break
-        default: faults.append("config.toml: registries is a list of domains, such as [\"openspot.sh\"].")
+        default: fault(.registries, "is a list of domains, such as [\"openspot.sh\"].")
         }
         switch document.values["columns"] {
         case .integer(let count)? where PanelLayout.widths.contains(count): panel = PanelLayout(columns: count)
@@ -135,9 +136,9 @@ public struct Config: Equatable, Sendable {
     }
 
     public mutating func set(_ shortcut: Shortcut?, for name: String) {
-        switch name {
-        case "panel-key": panelKey = shortcut
-        case "fix-key": fixKey = shortcut
+        switch AppSetting(rawValue: name) {
+        case .panelKey?: panelKey = shortcut
+        case .fixKey?: fixKey = shortcut
         default: return
         }
         if let shortcut { kept.set(name, to: .string(shortcut.text)) } else { kept.remove(name) }
@@ -156,7 +157,7 @@ public struct Config: Equatable, Sendable {
 
     public mutating func set(theme: String) {
         self.theme = theme
-        kept.set("theme", to: .string(theme))
+        kept.set(AppSetting.theme.rawValue, to: .string(theme))
     }
 
     public static let restoreTimes: [(name: String, seconds: TimeInterval)] = [("30 seconds", 30), ("90 seconds", Park.restoreTime), ("5 minutes", 300), ("1 hour", 3600)]
@@ -173,17 +174,17 @@ public struct Config: Equatable, Sendable {
 
     public mutating func set(undoWithin name: String) {
         undoWithin = name
-        kept.set("undo-within", to: .string(name))
+        kept.set(AppSetting.undo.rawValue, to: .string(name))
     }
 
     public mutating func set(registries domains: [String]) {
         registries = domains
-        kept.set("registries", to: .strings(domains))
+        kept.set(AppSetting.registries.rawValue, to: .strings(domains))
     }
 
     public mutating func set(restoreWithin name: String) {
         restoreWithin = name
-        kept.set("restore-within", to: .string(name))
+        kept.set(AppSetting.restore.rawValue, to: .string(name))
     }
 
     mutating func change(search work: (inout SearchChoices) -> Void) {
@@ -262,11 +263,15 @@ public struct Config: Equatable, Sendable {
         return StoreSource(url: URL(fileURLWithPath: path))
     }
 
-    private mutating func shortcut(_ value: ConfigDocument.Value?, named name: String, or standard: Shortcut) -> Shortcut? {
-        guard let value else { return standard }
+    private mutating func fault(_ setting: AppSetting, _ rule: String) {
+        faults.append("config.toml: \(setting.rawValue) \(rule)")
+    }
+
+    private mutating func shortcut(_ document: ConfigDocument, _ setting: AppSetting, or standard: Shortcut) -> Shortcut? {
+        guard let value = document.values[setting.rawValue] else { return standard }
         if case .string(let text) = value, let shortcut = Shortcut(text: text) { return shortcut }
         let word = if case .string(let text) = value { text } else { "this value" }
-        faults.append("config.toml: \(name) cannot use \(word). Hold cmd, ctrl or option with a letter, a digit, a sign, an arrow, space, return or tab.")
+        fault(setting, "cannot use \(word). Hold cmd, ctrl or option with a letter, a digit, a sign, an arrow, space, return or tab.")
         return nil
     }
 
