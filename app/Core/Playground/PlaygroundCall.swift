@@ -8,9 +8,4 @@ public enum PlaygroundCall: NounCall {
             words.rest.count <= 1 ? Self.open(words.rest.first) : nil
         }
     ])
-
-    func work(in context: CallContext) -> CommandAPI.Work? {
-        guard case .open(let place) = self else { return nil }
-        return PlaygroundCalls(app: context.app).open(place)
-    }
 }

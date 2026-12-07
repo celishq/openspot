@@ -1,21 +1,46 @@
 import Foundation
 
-struct ClipboardCalls {
-    let mac: (any MacClipboard)?
-    let folder: URL
-
-    func copy(_ given: ClipboardGiven, input: @escaping @Sendable () async -> String) -> CommandAPI.Work {
-        CommandAnswer.work { [mac, self] in
-            let clipboard = try Mac.part(mac, "clipboard")
-            switch await value(of: given, input: input) {
-            case .file(let url): try clipboard.copy(file: url)
-            case .text(let text): try clipboard.copy(text: text)
+extension ClipboardCall {
+    func work(in context: CallContext) -> CommandAPI.Work? {
+        let mac = context.mac.clipboard
+        switch self {
+        case .copy(let given):
+            return CommandAnswer.work { [folder = context.folder, input = context.input] in
+                let clipboard = try Mac.part(mac, "clipboard")
+                switch await Self.value(of: given, in: folder, input: input) {
+                case .file(let url): try clipboard.copy(file: url)
+                case .text(let text): try clipboard.copy(text: text)
+                }
+                return ""
             }
-            return ""
+        case .paste(nil):
+            return CommandAnswer.work {
+                try Mac.part(mac, "clipboard").paste()
+                return ""
+            }
+        case .paste(let given?):
+            guard let runs = context.runs else { return CommandAnswer.notRunning("clipboard paste") }
+            return CommandAnswer.work { [folder = context.folder] in
+                try await Clipboard(board: try Mac.part(mac, "clipboard")).paste(await Self.value(of: given, in: folder, input: { "" }), runs: runs)
+                return ""
+            }
+        case .read(nil, false):
+            return CommandAnswer.work { mac?.text() ?? "" }
+        case .read(let within?, false):
+            guard let runs = context.runs else { return CommandAnswer.notRunning("clipboard read --within") }
+            return CommandAnswer.work {
+                guard await runs.copyWatch.isSeen(within: within) else { return "" }
+                return mac?.text() ?? ""
+            }
+        case .read(nil, true):
+            return blocks(mac, images: context.places.clipboard, clock: context.runs?.clock ?? RunClock(), runs: context.runs)
+        case .read(let within?, true):
+            guard let runs = context.runs else { return CommandAnswer.notRunning("clipboard read --within") }
+            return blocks(mac, images: context.places.clipboard, clock: runs.clock, within: within, runs: runs)
         }
     }
 
-    private func value(of given: ClipboardGiven, input: @Sendable () async -> String) async -> Pasted {
+    private static func value(of given: ClipboardGiven, in folder: URL, input: @Sendable () async -> String) async -> Pasted {
         switch given {
         case .input: .text(await input())
         case .text(let text): .text(text)
@@ -23,19 +48,8 @@ struct ClipboardCalls {
         }
     }
 
-    func read() -> CommandAPI.Work {
-        CommandAnswer.work { [mac] in mac?.text() ?? "" }
-    }
-
-    func read(within limit: TimeInterval, runs: SpotRuns) -> CommandAPI.Work {
-        CommandAnswer.work { [mac] in
-            guard await runs.copyWatch.isSeen(within: limit) else { return "" }
-            return mac?.text() ?? ""
-        }
-    }
-
-    func blocks(images: URL, clock: RunClock, within limit: TimeInterval? = nil, runs: SpotRuns? = nil) -> CommandAPI.Work {
-        CommandAnswer.work { [mac] in
+    private func blocks(_ mac: (any MacClipboard)?, images: URL, clock: RunClock, within limit: TimeInterval? = nil, runs: SpotRuns?) -> CommandAPI.Work {
+        CommandAnswer.work {
             if let limit, let runs, await !runs.copyWatch.isSeen(within: limit) { return "" }
             guard let mac else { return "" }
             let app = await runs?.copyWatch.copyApp()
@@ -63,20 +77,6 @@ struct ClipboardCalls {
                 try data.write(to: file, options: .atomic)
                 return TextBlock(fields: Thing.Kind.file.fields([file.path]) + [.init(key: "title", value: "Copied image")] + source).text
             }
-        }
-    }
-
-    func paste() -> CommandAPI.Work {
-        CommandAnswer.work { [mac] in
-            try Mac.part(mac, "clipboard").paste()
-            return ""
-        }
-    }
-
-    func paste(_ given: ClipboardGiven, runs: SpotRuns) -> CommandAPI.Work {
-        CommandAnswer.work { [mac, self] in
-            try await Clipboard(board: try Mac.part(mac, "clipboard")).paste(await value(of: given, input: { "" }), runs: runs)
-            return ""
         }
     }
 }

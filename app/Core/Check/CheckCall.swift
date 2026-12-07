@@ -10,12 +10,4 @@ enum CheckCall: NounCall {
         },
         CommandVerb("sheet", "", "Reports the faults of a sheet on stdin.") { $0.none ? Self.sheet : nil }
     ])
-
-    func work(in context: CallContext) -> CommandAPI.Work? {
-        let calls = CheckCalls(input: context.input, places: context.places, place: context.folder, callers: context.runs?.callers)
-        return switch self {
-        case .folder(let path, let form): calls.folder(path, form: form)
-        case .sheet: calls.sheet()
-        }
-    }
 }

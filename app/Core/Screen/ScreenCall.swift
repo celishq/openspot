@@ -28,15 +28,4 @@ public enum ScreenCall: NounCall {
         CommandVerb("record stop", "", "Ends the recording and prints each file, the video first.", rule: CallRule(use: .screen, used: recording, inShow: .captures, flags: .events)) { $0.none ? Self.recordStop : nil },
         CommandVerb("record status", "", "Prints state=recording with its files and seconds, or state=idle.", rule: CallRule(use: .screen, used: recording, flags: .events)) { $0.none ? Self.recordStatus : nil }
     ])
-
-    func work(in context: CallContext) -> CommandAPI.Work? {
-        let screen = ScreenCalls(mac: context.mac.screen, folder: context.folder, fence: context.readFence())
-        return switch self {
-        case .sources: screen.sources()
-        case .shot(let capture): screen.shot(capture)
-        case .recordStart(let capture): screen.start(capture)
-        case .recordStop: screen.stop()
-        case .recordStatus: screen.status()
-        }
-    }
 }

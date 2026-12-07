@@ -111,30 +111,4 @@ public enum SpotCall: NounCall {
         guard let id = words.rest.first, words.rest.count <= 2 else { return nil }
         return .push(id, route: words.rest.dropFirst().first, title: words.value("--title"), replace: words.has("--replace"))
     }
-
-    func work(in context: CallContext) -> CommandAPI.Work? {
-        let spots = SpotCalls(context)
-        return switch self {
-        case .new(let name, let starter): spots.new(name, from: starter)
-        case .run(let id, let arguments, let isDryRun): spots.run(id, arguments, isDryRun: isDryRun, input: context.request.isPiped ? context.input : nil, output: context.output)
-        case .log(let id): spots.log(id)
-        case .build(let id): spots.build(id)
-        case .actions(let id): spots.actions(id)
-        case .stats(let days, let spot, let format, let byVersion): spots.stats(days: days, spot: spot, format: format, byVersion: byVersion)
-        case .show(let id): spots.show(id)
-        case .list(let core, let form): spots.list(core: core, form: form)
-        case .add(let source?, let isConfirmed, let clash): spots.add(source, isConfirmed: isConfirmed, clash: clash)
-        case .add(nil, let isConfirmed, _): spots.restore(isConfirmed: isConfirmed)
-        case .remove(let id): spots.remove(id)
-        case .allow(let id, let use): spots.allow(use, for: id)
-        case .open(let id, let query): spots.open(id, query: query)
-        case .push(let id, let route, let title, let replace): spots.push(id, route: route, title: title, replace: replace)
-        case .pop(let id, let all): spots.pop(id, all: all)
-        case .choose(let id): spots.choose(for: id)
-        case .act(let act, let id): spots.act(act, id)
-        case .review(let id): spots.review(id)
-        case .verify(let path): spots.verify(path)
-        case .publish(let id, let store): spots.publish(id, to: store)
-        }
-    }
 }

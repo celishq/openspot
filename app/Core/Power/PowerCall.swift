@@ -10,12 +10,4 @@ enum PowerCall: NounCall {
             words.form.map(Self.readings)
         }
     ])
-
-    func work(in context: CallContext) -> CommandAPI.Work? {
-        let calls = PowerCalls(mac: context.mac.power, output: context.output)
-        return switch self {
-        case .lidClosed: calls.lidClosed()
-        case .readings(let form): calls.readings(form)
-        }
-    }
 }

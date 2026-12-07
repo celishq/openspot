@@ -37,18 +37,4 @@ enum StoreCall: NounCall {
             return Self.open(fit.rest.first, search: fit.value("--search"), file: fit.value("--file"))
         },
     ])
-
-    func work(in context: CallContext) -> CommandAPI.Work? {
-        let calls = StoreCalls(places: context.places, app: context.app)
-        return switch self {
-        case .list(let form): calls.list(form)
-        case .get(let id, let isConfirmed, let clash): calls.get(id, isConfirmed: isConfirmed, clash: clash)
-        case .update(let id, let isConfirmed): calls.update(id, isConfirmed: isConfirmed)
-        case .revert(let id, let isConfirmed): calls.revert(id, isConfirmed: isConfirmed)
-        case .add(let path): calls.add(path)
-        case .remove(let path): calls.remove(path)
-        case .folders(let form): calls.folders(form)
-        case .open(let id, let search, let file): calls.open(id, search: search, file: file)
-        }
-    }
 }

@@ -19,15 +19,4 @@ enum AppCall: NounCall {
         },
         CommandVerb("restart", "", "Ends the running app and starts it again. A guided grant at a step that needs the start, such as Screen Recording, opens again at that step.", rule: CallRule(use: .app, used: "restarted Openspot", inShow: .changes("restarts Openspot"), flags: .needsApp)) { $0.none ? Self.restart : nil }
     ])
-
-    func work(in context: CallContext) -> CommandAPI.Work? {
-        let calls = AppCalls(mac: context.mac, places: context.places, app: context.app)
-        return switch self {
-        case .status(let form): calls.status(form)
-        case .quit: calls.quit()
-        case .forget: calls.forget(account: context.account, caller: context.caller)
-        case .restart: calls.restart()
-        case .settings(let place): calls.settings(at: place)
-        }
-    }
 }
