@@ -1,7 +1,7 @@
 # Your first spot
 
-Ports is a list of the programs that listen on a port, such as a server you forgot on :3000. To stop one, press its
-item. This page builds Ports from two files.
+Your first spot is Ports. It lists the programs that listen on a port, like a server you forgot on :3000, and stops
+the one you press.
 
 ![Ports in the Openspot panel: an item for each port, such as :3000 with node under it](images/first-spot.png)
 
@@ -69,20 +69,16 @@ title=:5432
 detail=postgres
 ```
 
-A block is a few `key=value` lines, and a blank line ends it. Its first line, `item=`, starts an item and gives it an id.
-The next two, `title` and `detail`, are the two lines you see. `show` only reads, so it changes nothing on your Mac.
+Each block is a few `key=value` lines, and a blank line ends it. `item` gives the block its id, and `title` and
+`detail` are the two lines you see.
 
-When you press an item, Openspot runs `ports.sh press`. It sends the item's id on stdin:
+When you press an item, Openspot runs `ports.sh press` and sends the item's id on stdin:
 
 ```ini
 input.openspot.item=4120
 ```
 
-Each input that Openspot adds starts with `input.openspot.`. An input that your spot declares comes as
-`input.<name>`.
-
-Unlike `show`, `press` is an act. It may change your Mac, and the Timeline keeps it. `show` and `press` are two of the
-[words Openspot calls](reference/spot-toml.md#words-openspot-calls). Each other page of the guide adds one more word,
+`show` and `press` are two of the [words Openspot calls](reference/spot-toml.md#words-openspot-calls). Each other page of the guide adds one more word,
 or one more thing your spot can print.
 
 ## Try it from the terminal
