@@ -4,7 +4,6 @@ public struct TerminalRun {
     public struct End: Equatable, Sendable {
         public let code: Int32
         public let errors: String
-        var failure: StatsLog.Failure?
     }
 
     private static let showLimit: TimeInterval = 10
@@ -80,7 +79,8 @@ public struct TerminalRun {
                 }
             } catch {
                 if let last = process.failedFrame { frame(last) }
-                return end(of: error, errors: process.errors)
+                let code: Int32 = if case .failed(let status, _, _)? = error as? SpotError { status } else { 1 }
+                return end(of: error, errors: process.errors, code: code)
             }
             return End(code: 0, errors: process.errors)
         } onCancel: {
@@ -105,17 +105,12 @@ public struct TerminalRun {
         case .failed(let error):
             return end(of: error, errors: "")
         case .dropped:
-            return End(code: 1, errors: "\(spot.name) ended before it answered.\n", failure: .exit)
+            return End(code: 1, errors: "\(spot.name) ended before it answered.\n")
         }
     }
 
-    private func end(of error: Error, errors: String) -> End {
-        let code: Int32 = switch error as? SpotError {
-        case .failed(let code, _, _)?: code
-        case .timedOut?: 124
-        default: 1
-        }
-        let shows = errors.isEmpty || error as? SpotError == .timedOut
-        return End(code: code, errors: shows ? errors + SpotError.line(of: error, by: spot.name) + "\n" : errors, failure: StatsLog.Failure(error))
+    private func end(of error: Error, errors: String, code: Int32 = 1) -> End {
+        if error as? SpotError == .timedOut { return End(code: 124, errors: errors + "\(spot.name) took too long, so Openspot stopped it.\n") }
+        return End(code: code, errors: errors.isEmpty ? SpotRuns.reason(error) + "\n" : errors)
     }
 }

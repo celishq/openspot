@@ -45,12 +45,21 @@ final class TerminalRunTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: ran.path))
     }
 
-    func testARunThatExitsWithTheTimeoutCodeOnItsOwnSaysTheToastLineAndCountsAsAnExit() async throws {
+    func testARunThatFailsWithNoStderrSaysTheReasonOfItsError() async throws {
         let spot = try spot("quiet", "exit 124")
 
         let end = await TerminalRun(spot: spot, handler: nil, input: nil).start { _ in }
 
-        XCTAssertEqual(end, TerminalRun.End(code: 124, errors: "\(spot.name) failed. It stopped with code 124.\n", failure: .exit))
+        XCTAssertEqual(end, TerminalRun.End(code: 124, errors: "It stopped with code 124.\n"))
+    }
+
+    func testAnInlineRunThatFailsSaysTheReasonOfItsErrorAndExitsWithOne() async throws {
+        try "export default { press() { throw new Error(\"\") } }\n".writeInline(to: folder.spotFile("thrown", extension: "js"), toml: "")
+        let spot = try XCTUnwrap(SpotsFolder(url: folder).scan().scripts.first { $0.id == "thrown" })
+
+        let end = await TerminalRun(spot: spot, handler: "press", input: nil).start { _ in }
+
+        XCTAssertEqual(end, TerminalRun.End(code: 1, errors: "It stopped with code 1.\n"))
     }
 
     func testARunReturnsAllOfALongStderr() async throws {
