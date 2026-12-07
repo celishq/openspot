@@ -281,6 +281,7 @@ public final class SpotsModel {
     @ObservationIgnored var hintIsForArranging = false
     @ObservationIgnored var followsHint = false
     @ObservationIgnored public internal(set) var hintTakes = 0
+    @ObservationIgnored var peekTakes = 0
     @ObservationIgnored var hintIsStale = false
     @ObservationIgnored var pressDepth = 0
     @ObservationIgnored var pressChange: PressChange?

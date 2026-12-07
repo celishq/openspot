@@ -43,6 +43,7 @@ extension SpotsModel {
     public func followHint() {
         guard !followsHint else { return }
         followsHint = true
+        takePeek()
         takeHint()
     }
 
@@ -51,7 +52,6 @@ extension SpotsModel {
         place(HintWords(withObservationTracking { hint } onChange: { [weak self] in
             MainActor.assumeIsolated { self?.staleHint() }
         }))
-        takePeek()
     }
 
     private func staleHint() {
@@ -59,6 +59,7 @@ extension SpotsModel {
         guard pressDepth == 0 else { return }
         Task { @MainActor [weak self] in
             guard let self, hintIsStale else { return }
+            takePeek()
             takeHint()
         }
     }

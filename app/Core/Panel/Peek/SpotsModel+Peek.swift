@@ -73,6 +73,7 @@ extension SpotsModel {
     }
 
     func takePeek() {
+        peekTakes += 1
         if openSheetID == nil, isPeeking { isPeeking = false }
         if openSheetID != peekOpenedFor, openSheet?.list.opensPeek == true, peekedItem != nil {
             peekOpenedFor = openSheetID

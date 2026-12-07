@@ -10,8 +10,8 @@ extension SpotsModel {
         pressDepth += 1
         defer {
             pressDepth -= 1
+            if pressDepth == 0, hintIsStale || isPeeking { takePeek() }
             if pressDepth == 0, hintIsStale { takeHint() }
-            if pressDepth == 0, isPeeking { takePeek() }
             if pressDepth == 0 { pressChange = nil }
         }
         return work()
