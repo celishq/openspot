@@ -7,7 +7,7 @@ shows or not. A timer runs one of its actions once, at a time your spot picks.
 
 ## Keep the card up to date
 
-Use `every` when what your spot shows goes stale with time, such as a countdown. Stand-up counts down the minutes to a
+Use `every` when what your spot shows goes stale with time, such as a countdown. Stand-up counts down the minutes to your
 9:30 stand-up, so it asks for a run each minute in `standup.spot/spot.toml`:
 
 ```toml
@@ -63,7 +63,7 @@ A time missed while your Mac slept runs once when it wakes. Unlike `every`, a sc
 [Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) gives the mode of each word.
 
 A spot you put in your spots folder yourself, not by an install, had no review. So at its first due time, Openspot asks
-you to allow its schedule, and the run waits for your answer. Openspot remembers a yes.
+you to allow its schedule, and the run waits for your click. Openspot remembers your yes.
 
 ## Run once, at a time
 

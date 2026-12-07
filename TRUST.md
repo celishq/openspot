@@ -2,14 +2,17 @@
 
 A spot runs with your rights, so Openspot shows you what each spot can do before you add it.
 
-Openspot doesn't stop you with questions in daily use. Instead, it shows you a review when you add or update a spot,
-and blocks each use the spot didn't name. A sandbox limits what the spot can reach, and a signature names who made each
-version.
+Each spot names what it uses, and why. Coffee, for example, quits Openspot when your coffee is done, so it names the
+app use with the reason "Quits Openspot when your coffee is done."
+
+Openspot doesn't stop you with questions in daily use. Instead, it shows you what a spot can do when you add or update
+it, and blocks each use the spot didn't name. A sandbox limits what the spot can reach, and a signature names who made
+each version.
 
 ## The review before an add
 
-Before you add a spot, Openspot shows a review of what its code can do. The review reads the code, not the readme. It
-warns you, but it never blocks the add.
+Before you add a spot, Openspot reads its code and shows you what it can do. It reads the code, not the readme. The
+review warns you, but it never blocks the add.
 
 - **Uses** lists what the spot says it uses, such as the clipboard or the network. A spot that names no use and does
   none of the things below shows No Mac features. A spot that names no use but does some of them shows None declared.

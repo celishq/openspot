@@ -1,6 +1,7 @@
 # Run an action by name
 
-An action is a call that your spot answers by name, such as `drink`, with typed inputs and outputs.
+An action is a call that waits for its answer. It takes typed inputs and gives typed outputs, and exactly one spot
+answers it, by name, such as `drink`.
 
 People run an action from the panel, and a button or an item of your sheet runs it with a press. An agent or another
 spot runs it by name and waits for its outputs. Each way runs the same word of your program.
@@ -34,8 +35,8 @@ case "$1" in
 esac
 ```
 
-To count a glass, type `drink` in the panel and press Return on Drink a glass. Openspot runs `water.sh drink`. People
-find the action by its `title`, and agents also read its `detail`. Its id is the word your program gets, and it has no
+To count a glass, type `drink` in the panel and press Return on Drink a glass. Openspot runs `water.sh drink`, and Water
+keeps one more glass. People find the action by its `title`, and agents also read its `detail`. Its id is the word your program gets, and it has no
 dot. [`[actions.<id>]`](../reference/spot-toml.md#actionsid) lists every key.
 
 An action is an act, so it may change the Mac, and the Timeline keeps each run.
@@ -111,7 +112,7 @@ agent asks for it.
 ## Let people undo it
 
 Use `confirm` for an act that people may press by mistake and that has no dry-run. A press shows a toast of its words
-and waits. A click on the toast undoes the press, and otherwise the action runs:
+and waits. When people click the toast, the press is undone. Otherwise the action runs:
 
 ```toml
 [actions.reset]
@@ -124,7 +125,7 @@ confirm = "Resetting the glasses."
 ## Run it from the card
 
 A spot with no sheet and one titled action runs that action when people press its card. Water with only Drink a glass
-has no sheet, so a press of its card counts a glass. A spot whose only answers are titled actions or `search` gets a sheet only when `[on]`
+has no sheet, so when people press its card, it counts a glass. A spot whose only answers are titled actions or `search` gets a sheet only when `[on]`
 names an event or `every`, or `places` holds `"search"`.
 
 To give each action a shortcut, people press `⌘,` on the card and record one in the spot's Settings.

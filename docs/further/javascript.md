@@ -8,7 +8,7 @@ reads files is better in shell.
 ## Answer each word with a function
 
 A `.js` spot is an object that `export default` gives. Each word is a function of it, and its return value is the
-answer. Tip shows three totals as people type `tip 42`, and copies the one they press. Name the file in `spot.toml`:
+answer. Tip shows three totals as people type `tip 42`, with a 15, 20 and 25% tip, and copies the one they press. Name the file in `spot.toml`:
 
 ```toml
 main = "tip.js"

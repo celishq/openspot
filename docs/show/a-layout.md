@@ -1,14 +1,14 @@
 # Lay out a sheet
 
-A layout places your blocks in rows and columns, for a sheet that a list doesn't fit.
+A list isn't always the right shape. A layout places your blocks in rows and columns instead.
 
 You lay out a sheet with two tools. A `box` holds other blocks, and `class` sets how each block looks and where it
 sits. A list can still sit among them.
 
 ## Put blocks in a row
 
-Use a row when a few blocks belong side by side, such as an icon, a name and a button. Wi-Fi shows your network in one
-row, with a Forget button at the end.
+Use a row when a few blocks belong side by side, such as an icon, a name and a button. Wi-Fi shows a row for your
+network: its icon, the network's name and speed, and a Forget button at the end.
 
 `wi-fi.spot/spot.toml`:
 

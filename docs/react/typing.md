@@ -8,7 +8,7 @@ shows into the search, so nothing runs at each key.
 
 ## Answer each query
 
-Use `search` when the answer depends on the exact text, such as a number to convert. Hex turns `0xff` into 255. Its
+Use `search` when the answer depends on the exact text, such as a number to convert. Hex turns `0xff` into 255 as you type. Its
 `hex.spot/spot.toml` turns on `search`, and a command that the next section uses:
 
 ```toml

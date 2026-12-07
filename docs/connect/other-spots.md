@@ -1,10 +1,8 @@
 # Talk to other spots
 
-Your spot can call an action of another spot, or tell other spots what happened.
-
-An action is a call that waits for its answer, and it may ask people with a form or a view. An event is news that waits
-for nothing. Either way, your spot reaches only the spots it binds in `[bindings]`, and people approve each binding
-when they add your spot. Here Focus calls an action of Reminders, then sends an event that Streak hears:
+Spots talk in two ways. An action is a call that waits for its answer. It may ask people, with a form or a view. An
+event is news that waits for nothing. Either way, your spot reaches only the spots it binds in `[bindings]`, and people
+approve each binding when they add your spot. Here Focus calls an action of Reminders, then sends an event that Streak hears:
 
 ```text
   Openspot                            Focus                    Reminders                 Streak

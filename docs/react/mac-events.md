@@ -38,7 +38,7 @@ fi
 ```
 ![Power's sheet, with On power and a plug icon.](../images/power.png)
 
-Power shows On power. When you pull the cable while it's open, it shows On battery. The new value came on stdin as one
+Power shows On power. When you pull the cable while it's open, it shows On battery at once. The new value came on stdin as one
 line:
 
 ```ini
@@ -84,7 +84,7 @@ need with `openspot calendar events` or `openspot reminders due`, as [its guide]
 A reaction may change the Mac with the commands its `[uses]` names. It may also run an action of a spot it binds, and
 write its own data. Openspot keeps each reaction in the Timeline.
 
-A reaction may open a view, a form or a sheet only when an act of a person started its chain. In a reaction to the Mac,
+A reaction may open a view, a form or a sheet only when something people did, such as a press, started its chain. In a reaction to the Mac,
 a timer or a schedule, a command that would open one fails. To reach people there, use the
 [`notify` command](../connect/the-mac.md#tell-people):
 

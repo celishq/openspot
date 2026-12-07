@@ -33,8 +33,8 @@ export default {
 ![Quote's item in the panel's search, with the line it keeps for a day.](../images/keep-a-copy.png)
 
 `env.cache.get(name)` answers at once, with `{ value, age }` and the age in seconds, or with `null`. The first time
-people type `quote`, the cache is empty, so the item shows Getting a quote. The line replaces it once the filler has
-kept it.
+people type `quote`, the cache is empty, so the item shows Getting a quote. The line replaces it as soon as it
+arrives.
 
 ## Fill it when it gets old
 
@@ -48,7 +48,7 @@ key.
 ## Keep a new value
 
 `env.cache.set(name, value)` keeps the value. When the value changed, Openspot runs your search again and shows your
-open sheet again. So set a cache only in its filler. A set in `search` makes `search` run again and again.
+open sheet again. So set it in a filler, never in `search`, or `search` asks itself again and again.
 
 ## Use a cache from a script
 

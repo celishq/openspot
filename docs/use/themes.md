@@ -86,7 +86,7 @@ You can't change a built-in theme. To change one, duplicate it.
 ## Set a value exactly
 
 Openspot works out every other value of its look from the keys of a theme. When it works out a value you don't want,
-such as the corner of a window, set that value exactly. Put a colour or a strength in `[dark]` or `[light]`, and a size,
+set that value exactly, for example to make windows square. Put a colour or a strength in `[dark]` or `[light]`, and a size,
 a time or the backdrop in `[advanced]`:
 
 ```toml

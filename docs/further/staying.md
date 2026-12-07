@@ -3,7 +3,7 @@
 A spot with `stay = true` starts once and stays running, so it keeps what it holds in memory from one word to the next.
 
 Most spots start fresh for each word, which suits most work. Use `stay` when your spot remembers something between
-words, or when it's slow to start. The shell helper runs a staying script for you. A program in another language reads
+words, or when it's slow to start, so it pays that cost once. The shell helper runs a staying script for you. A program in another language reads
 each word from stdin itself.
 
 ## Keep a value in memory

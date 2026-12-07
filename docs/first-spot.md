@@ -1,7 +1,7 @@
 # Your first spot
 
-Ports is a list of the programs that listen on a port, such as a server you forgot on :3000. To stop one of them, you
-press its item. This page builds Ports from two files.
+Ports is a list of the programs that listen on a port, such as a server you forgot on :3000. To stop one, press its
+item. This page builds Ports from two files.
 
 ![Ports in the Openspot panel: an item for each port, such as :3000 with node under it](images/first-spot.png)
 
@@ -56,8 +56,8 @@ To see the list, press `⌃Space`, then press Ports in the panel.
 
 ## How it works
 
-Openspot asks, and your spot answers. When you open Ports, Openspot runs `ports.sh show`. The script answers with one
-block for each port:
+Openspot asks, and your spot answers. When you open Ports, Openspot runs `ports.sh show`. The script prints one block
+for each port:
 
 ```ini
 item=4120

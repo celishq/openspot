@@ -4,7 +4,7 @@ A setting is a choice people make in your spot's Settings, such as a city, and O
 next.
 
 Your spot gets a setting in one of two ways. When you declare it in `spot.toml`, Openspot draws its row and sends its
-value on each run. When a row isn't enough, such as for a pick of a folder, your script asks and keeps the answer.
+value on each run. When a row isn't enough, such as when people pick a folder, your script asks and keeps the answer.
 
 ## Declare a setting
 
@@ -30,7 +30,7 @@ esac
 ![Team clock's sheet, with the time in Tokyo and Asia/Tokyo under it.](../images/team-clock.png)
 
 Each run gets each setting on stdin after the inputs, such as `setting.zone=Asia/Tokyo`. Until people pick a value, it
-holds its `default`. A setting with neither sends no line. To pick another city, people press `⌘,` on the card and
+holds its `default`, so Team clock shows the time in Tokyo. A setting with neither sends no line. To pick another city, people press `⌘,` on the card and
 choose one under City. [`[settings]`](../reference/spot-toml.md#settings) lists every key.
 
 ## Choose the row of each setting
@@ -76,7 +76,7 @@ field is a choice sends each tick at once, and Done closes it.
 ## Set up after an install
 
 Use this to ask for settings as soon as people install your spot. A spot that lists `openspot.spot.install` in `[on]`
-runs once with that word after an install. An install is an act of people, so this run may open a sheet:
+runs once with that word after an install. People install a spot themselves, so this run may open a sheet:
 
 ```text
 openspot.spot.install) openspot spot open "$OPENSPOT_ID" && openspot route push setup ;;

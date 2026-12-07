@@ -2,12 +2,13 @@
 
 A list shows one item for each thing your spot finds, such as a file. People search the items and press one.
 
-Your spot prints each item as a block. A press of an item runs `press`, and a button adds another action to each item.
-An item can also open a list of its own.
+Your spot prints each item as a block. When people press an item, Openspot runs your spot's `press`. A button adds
+another action to each item, and an item can also open a list of its own.
 
 ## Print the items
 
-Use a list when your spot shows several things of one kind. Downloads shows your ten newest downloads.
+Use a list when your spot shows several things of one kind. Downloads lists your ten newest downloads. To open a file,
+people press its item. To show it in Finder, they press `⌘O`, and to move it to the Trash and keep the list open, `⌘⌫`.
 
 `downloads.spot/spot.toml`:
 

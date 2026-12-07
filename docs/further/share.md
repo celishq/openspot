@@ -1,6 +1,6 @@
 # Share your spot
 
-A shared spot is one signed file that a friend opens to add it.
+You share a spot as one signed file. A friend opens it to add your spot.
 
 You can share a spot in two ways. Share gives you a `.spot` file to send to a friend. Publish writes your spot into a
 store, such as a public GitHub repository, where anyone who adds that store finds it.

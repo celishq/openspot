@@ -32,8 +32,8 @@ esac
 ```
 ![Water's sheet, with Glasses today: 3 and Press to add one.](../images/water-today.png)
 
-`OPENSPOT_DATA` is your spot's own folder, here `~/.config/openspot/data/water`. When people press the item, `press`
-adds one glass. `close=false` keeps the panel open after the press, and Openspot runs `show` again with the new count.
+`OPENSPOT_DATA` is your spot's own folder, here `~/.config/openspot/data/water`. When you open Water, it shows
+Glasses today: 0. When you press the item, `press` adds one glass, and it shows Glasses today: 1. `close=false` keeps the panel open after the press, and Openspot runs `show` again with the new count.
 
 ## Write a file whole
 
@@ -49,7 +49,7 @@ openspot_keep "$OPENSPOT_DATA/glasses" "$(date +%F)=1"
 
 ## Know what lasts
 
-The data folder sits outside your spot's folder, so an update or a removal of the spot leaves the data alone. Never
+The data folder sits outside your spot's folder, so updating or removing the spot leaves the data alone. Never
 keep data in the spot's own folder.
 
 Your spot writes only to its data folder, the temp folders and the folders that

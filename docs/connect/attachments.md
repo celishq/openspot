@@ -1,10 +1,8 @@
 # Attach what people work on
 
-An attachment is what people work on, such as the front tab, shown in the panel's field.
-
-People open the panel over the app they work in. A source spot puts what they work on in the field. Then Tab lists each
-spot and action that takes it, and Return hands it to one. So your spot meets an attachment in one of two ways: an
-action of yours takes it, or your spot is a source that gives it.
+People open the panel over the app they work in. A source spot puts what they work on, such as the front tab, in the
+field as an attachment. Then Tab lists each spot and action that takes it, and Return hands it to one. So your spot meets
+an attachment in one of two ways: an action of yours takes it, or your spot is a source that gives it.
 
 ## Take a value
 

@@ -7,8 +7,8 @@ program prints a few lines of text, and Openspot draws them as native cards, lis
 
 <img src="docs/images/panel.png" alt="The Openspot panel: a search field, then a card for each spot" width="360">
 
-To start, build [your first spot](docs/first-spot.md). Then [build and check it](docs/build-and-check-a-spot.md) from the
-terminal, and pick what you want your spot to do below. The [glossary](GLOSSARY.md) gives each word its one meaning.
+To start, build [your first spot](docs/first-spot.md). It takes one folder and two files. Then
+[build and check it](docs/build-and-check-a-spot.md) from the terminal, and pick what you want your spot to do below. The [glossary](GLOSSARY.md) gives each word its one meaning.
 
 ## Show
 
