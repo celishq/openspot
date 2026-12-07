@@ -5,7 +5,7 @@ import SwiftUI
 
 @main
 @MainActor
-final class OpenspotApp: NSObject, NSApplicationDelegate {
+final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
     static func main() {
         #if OPENSPOT_TOOLS
         let launch = LaunchSettings(arguments: Array(CommandLine.arguments.dropFirst()), valued: LaunchSettings.valued.merging(SpotMotionProbe.valued) { $1 }, switches: LaunchSettings.switches.merging(SpotMotionProbe.switches) { $1 })
@@ -31,7 +31,6 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
 
     private static let dragSourceFocusDelay: TimeInterval = 0.2
     private static let startWait: TimeInterval = 5
-    static var unlocks = UnlockPass()
 
     private(set) var item: OpenspotItem?
     private(set) lazy var model = SpotsModel(host: self)
@@ -44,6 +43,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         fault: { [weak self] in self?.model.toast(.failure($0, fix: .settings(.general))) }, fix: { [weak self] in self?.model.toast(.failure($0, fix: .url($1))) }
     )
     private(set) lazy var windows = DetachedWindows(model: model)
+    private(set) lazy var unlock = AccountUnlock(fault: { [weak self] in self?.model.toast(.failure($0)) })
     private(set) var menuBar: SpotMenuBar?
     private var fileChooser: SpotFileChooser?
     private var submenu: SpotSubmenuWindow?
@@ -56,7 +56,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     private var showListener: NSObjectProtocol?
     private var appearanceWatch: NSKeyValueObservation?
     private var commandSocket: CommandSocket?
-    private let mac = SpotMac()
+    let mac = SpotMac()
     private static let launchSettles: TimeInterval = 10
     private var isLaunched = false
     private var showsAtLaunch = false
@@ -243,24 +243,15 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     @discardableResult
     func recordFront() -> NSRunningApplication? {
         let front = NSWorkspace.shared.frontmostApplication
-        SpotFrontApp.show(over: front)
+        mac.front.show(over: front)
         return front
     }
 
     func present() {
         guard model.isWarming, let parts = model.openSheetID.flatMap({ model.runsByID[$0]?.panel }) else { return reveal() }
-        let nodes = parts.tree.nodes.values
         Task { @MainActor [weak self] in
-            for view in nodes.compactMap(\.source) { await SpotViews.shared.load(view) }
-            for node in nodes {
-                guard let path = node.icon?.image else { continue }
-                let key = SpotPictureStore.Key(path: path, changed: parts.pictureTimes[path])
-                if let ink = node.style.ink {
-                    _ = await SpotPictureStore.shared.shape(key, colour: NodeLook.colour(of: ink).hex(in: SpotTheme.isDark(NSApp.effectiveAppearance) ? .dark : .light))
-                } else {
-                    _ = await SpotPictureStore.shared.image(key)
-                }
-            }
+            await SpotViews.shared.loadViews(of: parts)
+            await SpotPictureStore.shared.loadIcons(of: parts)
             self?.nextFrame { self?.reveal() }
         }
     }
@@ -276,7 +267,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
 
     func showPanelForDrag() {
         guard !model.isShown || model.isWarming else { return model.followDrag() }
-        SpotFrontApp.show(over: nil)
+        mac.front.show(over: nil)
         panel?.place(over: nil)
         panel?.showForDrag()
     }
@@ -318,7 +309,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
 
     func chooseFiles(for spot: Spot, then take: @escaping ([String]) -> Void) {
         guard fileChooser == nil else { return }
-        let back = model.isShown && !model.isWarming ? SpotFrontApp.previous : NSWorkspace.shared.frontmostApplication
+        let back = model.isShown && !model.isWarming ? mac.front.previous : NSWorkspace.shared.frontmostApplication
         if model.isShown { panel?.hide() }
         NSApp.activate(ignoringOtherApps: true)
         let chooser = SpotFileChooser(spot: spot)
