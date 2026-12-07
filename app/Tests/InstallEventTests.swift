@@ -36,15 +36,17 @@ final class InstallEventTests: PanelCase {
         XCTAssertEqual(heard.filter { $0 == "setup openspot.spot.install" }.count, 1)
     }
 
-    func testAnInstalledSpotWithNoSheetThatDoesNotAskForTheEventIsSelectedAndHearsNone() async throws {
+    func testAnInstalledSpotThatDoesNotAskForTheEventLandsFirstWithThePanelHiddenAndHearsNone() async throws {
+        try spot("other", toml: "", "")
         try spot("launch", toml: "", "")
         await model.reload()
 
         model.showInstalled("launch")
 
-        try await wait("the panel") { self.model.isShown }
+        XCTAssertFalse(model.isShown)
+        XCTAssertEqual(host.shows, 0)
         XCTAssertNil(model.openSheetID)
-        XCTAssertEqual(model.selectedEntry?.id, "launch")
+        XCTAssertEqual(model.visible[model.firstCard].id, "launch")
         try await wait("the end of its runs") { !self.model.runs.isShowing && self.model.runsByID["launch"]?.calls.isEmpty == true }
         XCTAssertFalse(heard.contains { $0.hasSuffix("openspot.spot.install") }, "\(heard)")
     }
@@ -56,9 +58,9 @@ final class InstallEventTests: PanelCase {
         model.showInstalled("quiet")
 
         try await wait("the end of its runs") { self.heard.contains("quiet openspot.spot.install") && !self.model.runs.isShowing && self.model.runsByID["quiet"]?.calls.isEmpty == true }
-        XCTAssertTrue(model.isShown)
+        XCTAssertFalse(model.isShown)
+        XCTAssertEqual(host.shows, 0)
         XCTAssertNil(model.openSheetID)
-        XCTAssertEqual(model.selectedEntry?.id, "quiet")
     }
 
     func testAnInstallHandlerCanOpenAnotherSpot() async throws {
