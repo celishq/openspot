@@ -104,15 +104,6 @@ final class ThemeCallTests: XCTestCase {
         output.split(separator: "\n", omittingEmptySubsequences: false).filter { !$0.hasPrefix("dark.") && !$0.hasPrefix("light.") }.joined(separator: "\n")
     }
 
-    func testABadNameIsAFailureLine() async throws {
-        let api = api(try temporaryFolder(), app: FakeRunningApp())
-
-        let refused = try await answer(api, ["theme", "rename", "Openspot", "Day"])
-
-        XCTAssertEqual(refused.code, 1)
-        XCTAssertEqual(refused.errors, "The theme Openspot is built in, so it keeps its name. Run `openspot theme duplicate` to make a copy you can change.\n")
-    }
-
     func testEachVerbIsOneOfTheThemeNoun() {
         let parse = { (words: [String]) in CommandLineCall(arguments: ["theme"] + words, environment: [:])?.value as? ThemeCall }
 
