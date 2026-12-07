@@ -100,8 +100,8 @@ extension SpotCall {
         case .open(let id, let query):
             guard let app else { return CommandAnswer.notRunning("spot open \(id)") }
             return CommandAnswer.work {
-                if let spotCaller, await spotCaller.install == .keep { return "" }
-                if let spotCaller, await !spotCaller.mayOpen { throw Self.unopened(by: spotCaller) }
+                if let spotCaller, spotCaller.install == .keep { return "" }
+                if let spotCaller, !spotCaller.mayOpen { throw Self.unopened(by: spotCaller) }
                 if await runs?.byID[id]?.spot.isDraft == true {
                     throw SpotError.failed(1, "`\(id)` is a draft. Remove `state` from its spot.toml when it works, or run `openspot render spot \(id) <file.png>` to see it.")
                 }
@@ -127,7 +127,7 @@ extension SpotCall {
         case .choose(let id):
             guard let app else { return CommandAnswer.notRunning("spot choose \(id)") }
             return CommandAnswer.work {
-                if let spotCaller, await !spotCaller.mayOpen { throw Self.unopened(by: spotCaller) }
+                if let spotCaller, !spotCaller.mayOpen { throw Self.unopened(by: spotCaller) }
                 guard await app.choose(for: id) else { throw SpotError.failed(1, "Openspot has no spot `\(id)` that takes files. Add drop to its spot.toml.") }
                 return ""
             }
@@ -221,12 +221,7 @@ extension SpotCall {
                 first = false
             }
             if let usage, let caller {
-                let failure: StatsLog.Failure? = switch end.code {
-                case 0: nil
-                case 124: .timeout
-                default: .exit
-                }
-                usage.ran(spot, by: caller.id, CallOutcome(seconds: Date().timeIntervalSince(begin), failure: failure), at: usage.now())
+                usage.ran(spot, by: caller.id, CallOutcome(seconds: Date().timeIntervalSince(begin), failure: end.failure), at: usage.now())
             }
             return CommandAnswer(errors: end.errors, code: end.code)
         }

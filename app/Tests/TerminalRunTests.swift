@@ -45,6 +45,14 @@ final class TerminalRunTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: ran.path))
     }
 
+    func testARunThatExitsWithTheTimeoutCodeOnItsOwnSaysTheToastLineAndCountsAsAnExit() async throws {
+        let spot = try spot("quiet", "exit 124")
+
+        let end = await TerminalRun(spot: spot, handler: nil, input: nil).start { _ in }
+
+        XCTAssertEqual(end, TerminalRun.End(code: 124, errors: "\(spot.name) failed. It stopped with code 124.\n", failure: .exit))
+    }
+
     func testARunReturnsAllOfALongStderr() async throws {
         let spot = try spot("loud", "i=0\nwhile [ $i -lt 5000 ]; do echo \"line $i of a log that runs long\" >&2; i=$((i+1)); done\nexit 1")
 

@@ -81,7 +81,7 @@ extension SpotRuns {
         }
         guard loadWatch == nil else { return }
         let first = source.measureLoad()
-        let seen = now()
+        let seen = clock.now()
         let value = loadSeen.flatMap { seen.timeIntervalSince($0.at) < Self.loadFreshness ? first.value(since: $0.sample) : nil }
         loadSeen = (first, seen)
         loadWatch = Task { [weak self, weak source, sleep = clock.sleep, pause = loadPause] in
@@ -93,7 +93,7 @@ extension SpotRuns {
                 let next = source.measureLoad()
                 let value = next.value(since: last)
                 last = next
-                loadSeen = (next, now())
+                loadSeen = (next, clock.now())
                 raise(.named(EventName.systemLoad, value: value))
             }
         }
@@ -154,7 +154,7 @@ extension SpotRuns {
     }
 
     func copy(before current: Thing, of spot: String, within limit: TimeInterval?) -> Thing? {
-        let time = now()
+        let time = clock.now()
         guard let age = copyWatch.age() else { return nil }
         timelineUsed()
         return Clipboard.copy(before: current, seen: time.addingTimeInterval(-age), in: timeline, of: spot, within: limit, at: time)
@@ -190,7 +190,7 @@ extension SpotRuns {
     }
 
     private func wake() {
-        let time = now()
+        let time = clock.now()
         for run in byID.values where run.isWanted && run.spot.triggers.every != nil {
             run.clockShown = time
             run.show(need: .clock, event: .clock)

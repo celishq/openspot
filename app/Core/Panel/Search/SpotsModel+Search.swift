@@ -154,7 +154,7 @@ extension SpotsModel {
 
     func noteMiss() {
         guard let search = missedSearch.take() else { return }
-        runs.usage.missed(search, at: runs.now())
+        runs.usage.missed(search, at: runs.clock.now())
     }
 
     func takeQuery(_ text: String) {

@@ -19,7 +19,7 @@ extension SpotRun {
             }
             acted()
         }
-        return link.send(OpenCall(call, started: runs.now()))
+        return link.send(OpenCall(call, started: runs.clock.now()))
     }
 
     private func preview(_ call: Call, title: String) {
@@ -42,7 +42,7 @@ extension SpotRun {
         guard let previewed = dryRun else { return }
         dryRun = nil
         answered = nil
-        var call = Call(message: previewed.message, key: previewed.key, purpose: .act(Act(started: runs.now())))
+        var call = Call(message: previewed.message, key: previewed.key, purpose: .act(Act(started: runs.clock.now())))
         call.isPreviewed = true
         send(call)
     }
@@ -69,7 +69,7 @@ extension SpotRun {
 
     func acted() {
         guard OwnedSheet.owner(of: spot.id) == nil else { return }
-        runs.usage.acted(spot, at: runs.now())
+        runs.usage.acted(spot, at: runs.clock.now())
     }
 
     func answer(to message: Message, key: String, chain: [String] = [], isPressed: Bool = true) async throws -> Frame? {
@@ -153,7 +153,7 @@ extension SpotRun {
         let silent = Self.silentFailure(of: call, end, errors: errors)
         let failed = silent.map { ScriptCall.End.failed($0) } ?? end
         if OwnedSheet.owner(of: spot.id) == nil {
-            runs.usage.called(spot, call.outcome(failed), at: runs.now())
+            runs.usage.called(spot, call.outcome(failed), at: runs.clock.now())
         }
         log(call, failed, errors: errors)
         ended(call, end)
@@ -186,7 +186,7 @@ extension SpotRun {
         sent.settings = []
         let record = runs.record(spot, sent.handler, input: values.hiding(sent.text), frames: call.frames.map(values.hiding), errors: values.hiding(errors), end: end, event: request.event, started: call.made.started, begin: call.begin)
         guard let record, case .failed(let error) = end else { return }
-        let text = failureText(of: error)
+        let text = fieldValues.hiding(SpotError.line(of: error, by: spot.name))
         if text != failure { runs.keep(failure: text, record, of: spot) }
     }
 
@@ -247,7 +247,7 @@ extension SpotRun {
             showHeld()
             let item = Self.item(of: call.request.message)
             fail(error, tells: act.tells, item: item)
-            if act.tells, runs.isPanelOpen, let started = act.started, runs.now().timeIntervalSince(started) < MotionTokens.refusalWindow { onReport(.refused(item)) }
+            if act.tells, runs.isPanelOpen, let started = act.started, runs.clock.now().timeIntervalSince(started) < MotionTokens.refusalWindow { onReport(.refused(item)) }
             if act.showsAfter { showOnce() }
         default:
             break

@@ -105,23 +105,23 @@ final class SpotRunsInlineTests: SpotRunsCase {
         try await wait("the loaded scripts") { spotRuns.allSatisfy { $0.answers.map(\.run) == ["1"] } }
         runs.raise(.query("7"))
         XCTAssertTrue(spotRuns.allSatisfy { $0.answers.map(\.run) == ["7"] })
-        let waits = runs.frameWaits
+        let waits = runs.meter.frameWaits
 
         runs.raise(.query("12"))
 
-        XCTAssertEqual(runs.frameWaits - waits, 1)
+        XCTAssertEqual(runs.meter.frameWaits - waits, 1)
         try await wait("the slow answers") { spotRuns.allSatisfy { $0.answers.map(\.run) == ["12"] } }
     }
 
     func testTheWaitForTheAnswersStartsAfterTheTextReachesEachSpot() async throws {
         let spotRuns = try slowAnswering((1...30).map { "s\($0)" })
-        let waits = runs.frameWaits
-        let sent = runs.inlineSends
+        let waits = runs.meter.frameWaits
+        let sent = runs.meter.inlineSends
 
         runs.raise(.query("12"))
 
-        XCTAssertEqual(runs.frameWaits - waits, 1)
-        XCTAssertEqual(runs.frameWaitSends - sent, 30)
+        XCTAssertEqual(runs.meter.frameWaits - waits, 1)
+        XCTAssertEqual(runs.meter.frameWaitSends - sent, 30)
         try await wait("the slow answers") { spotRuns.allSatisfy { $0.answers.map(\.run) == ["12"] } }
     }
 

@@ -195,7 +195,7 @@ final class StayMode: ScriptMode {
         slowAsks = 0
         let event = event ?? startEvent
         let show = SpotRun.Call(message: event.message(), key: SpotRun.showKey, event: event, purpose: .ask(.show(generation: nil, reports: true)))
-        open(OpenCall(show, started: runs.now()), on: script, limit: nil)
+        open(OpenCall(show, started: runs.clock.now()), on: script, limit: nil)
         Task { await follow(script, frames) }
     }
 
@@ -217,7 +217,7 @@ final class StayMode: ScriptMode {
         records[id] = record
         call.made.halt = { [weak script] in script?.send(text: Message.stopEvent(id: id)) }
         if case .ask = request.purpose { askReason = request.event?.name } else if let event = request.event { askReason = event.name }
-        caller?.call = call
+        caller?.attach(call, as: SpotCaller.Request(call))
         noteReason()
         script.send(run.map { $0.message(of: request, values: $0.fieldValues) } ?? request.message, id: id)
         guard let limit else { return }
@@ -229,7 +229,7 @@ final class StayMode: ScriptMode {
     }
 
     private func arm(_ id: Int, _ record: Record, for limit: TimeInterval, on script: ScriptProcess) {
-        record.deadline = runs.now().addingTimeInterval(limit)
+        record.deadline = runs.clock.now().addingTimeInterval(limit)
         record.timer = Task { [weak self, weak script, sleep = runs.clock.sleep] in
             try? await sleep(.seconds(limit), .seconds(limit / 10))
             guard !Task.isCancelled, let script else { return }
@@ -239,7 +239,7 @@ final class StayMode: ScriptMode {
 
     func holdLimit() {
         isHeld = true
-        let now = runs.now()
+        let now = runs.clock.now()
         for record in records.values where !record.isDropped {
             guard let timer = record.timer, let deadline = record.deadline else { continue }
             timer.cancel()
@@ -432,7 +432,7 @@ final class StayMode: ScriptMode {
 
     private func failed(_ error: Error, telling: Bool = true) {
         guard let run else { return }
-        let time = runs.now()
+        let time = runs.clock.now()
         runs.usage.failedRun(run.spot, failure: StatsLog.Failure(error), at: time)
         failures = failures.filter { time.timeIntervalSince($0) < Self.failureWindow } + [time]
         guard failures.count >= Self.failureLimit else { return telling ? run.fail(error) : () }

@@ -5,7 +5,7 @@ extension SpotRuns {
         scheduleWatch.stop()
         guard !hasQuit else { return }
         if !schedule.isRead { schedule.read() }
-        let time = now()
+        let time = clock.now()
         var next: Date?
         var isChanged = false
         var kept = Set<String>()
@@ -42,7 +42,7 @@ extension SpotRuns {
 
     public func allowSchedule(of id: String) {
         if !schedule.isRead { schedule.read() }
-        schedule.allow(id, at: now())
+        schedule.allow(id, at: clock.now())
         schedule.write()
         runSchedule()
     }

@@ -37,13 +37,13 @@ final class InlineMode: ScriptMode {
         guard let run else { return false }
         let request = call.request
         let message = run.message(of: request, values: run.fieldValues)
-        let inline = InlineCall(arguments: [message.handler], input: message.text, reason: request.event?.name, limit: runs.limit(of: message.handler, given: request.limit), opened: call)
+        let inline = InlineCall(arguments: [message.handler], input: message.text, reason: request.event?.name, limit: runs.limit(of: message.handler, given: request.limit), opened: call, request: SpotCaller.Request(call))
         call.made.halt = { inline.stop() }
         asking.open(call, in: run)
         runs.script(of: run.spot).send(inline)
-        runs.inlineSends += 1
+        runs.meter.inlineSends += 1
         let wait = { (deadline: DispatchTime) in
-            self.runs.countWait(until: deadline)
+            self.runs.meter.countWait(until: deadline)
             let outcome = inline.wait(until: deadline) { outcome in
                 Task { @MainActor in self.take(outcome, of: call) }
             }
@@ -100,6 +100,6 @@ final class InlineMode: ScriptMode {
 
     private static func errors(of end: ScriptCall.End) -> String {
         guard case .failed(let error) = end else { return "" }
-        return ((error as? SpotError)?.reason ?? error.localizedDescription) + "\n"
+        return SpotRuns.reason(error) + "\n"
     }
 }

@@ -28,7 +28,7 @@ extension SpotRuns {
     func scheduleTimers() {
         timerWatch.stop()
         guard !hasQuit else { return }
-        let time = now()
+        let time = clock.now()
         let due = timers.takeDue(at: time)
         if !due.isEmpty { timers.write() }
         for timer in due {

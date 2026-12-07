@@ -17,7 +17,7 @@ extension SpotRun {
             if event.isEvent { eventAgain = event }
             return
         }
-        if need == .moment, !wantsSheetAnswer, let answered, runs.now().timeIntervalSince(answered) < Self.answerAge {
+        if need == .moment, !wantsSheetAnswer, let answered, runs.clock.now().timeIntervalSince(answered) < Self.answerAge {
             selectKept()
             return
         }

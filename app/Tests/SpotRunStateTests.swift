@@ -479,7 +479,7 @@ final class SpotRunStateTests: XCTestCase {
         XCTAssertEqual(records.map(\.arguments), [["show"], ["press"]])
         XCTAssertTrue(records.last?.input?.contains("input.openspot.item=a\n") == true, records.last?.input ?? "")
         XCTAssertEqual(records.last?.frames, ["toast=Done\n"])
-        XCTAssertEqual(records.last?.end, .exited(2))
+        XCTAssertEqual(records.last?.ending, "exit 2")
         XCTAssertEqual(runs.usage.counts["script"]?.runs, 2)
         XCTAssertEqual(runs.usage.counts["script"]?.failures.count, 1)
     }

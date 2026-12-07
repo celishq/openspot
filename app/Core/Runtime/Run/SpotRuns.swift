@@ -30,7 +30,6 @@ public final class SpotRuns {
     public nonisolated let usage: StatsLog
     public nonisolated let callers: SpotCallers
     @ObservationIgnored let clock: RunClock
-    @ObservationIgnored let now: () -> Date
     @ObservationIgnored public var fetch = Fetch()
     public nonisolated let cache: SpotCache
     @ObservationIgnored let stopPause: TimeInterval
@@ -69,11 +68,11 @@ public final class SpotRuns {
     @ObservationIgnored var runWaits: [String: Int] = [:]
     @ObservationIgnored var wanted: Set<String> = []
     @ObservationIgnored private var lastSearch: SearchQuery?
-    @ObservationIgnored private(set) var searchBuilds = 0
+    @ObservationIgnored var meter = RunMeter()
 
     func search(of text: String) -> SearchQuery {
         if let lastSearch, lastSearch.text == text.trimmingCharacters(in: .whitespaces) { return lastSearch }
-        searchBuilds += 1
+        meter.searchBuilds += 1
         let search = SearchQuery(text: text)
         lastSearch = search
         return search
@@ -95,10 +94,6 @@ public final class SpotRuns {
     }
     @ObservationIgnored private let log: CallLog?
     @ObservationIgnored public var onCall: ((CallLog.Record) -> Void)?
-    @ObservationIgnored var frameWaits = 0
-    @ObservationIgnored var inlineSends = 0
-    @ObservationIgnored var frameWaitSends = 0
-    @ObservationIgnored var frameDeadline: DispatchTime?
     @ObservationIgnored var answerWaits: [(DispatchTime) -> Void]?
     @ObservationIgnored let environment: [String: String]
     @ObservationIgnored private(set) var settings: [String: [String: String]] = [:]
@@ -147,7 +142,6 @@ public final class SpotRuns {
         self.attachLimit = attachLimit
         self.opening = opening
         self.clock = clock
-        now = clock.now
         clockWatch = DueWatch(clock: clock)
         timelineWatch = DueWatch(clock: clock)
         timerWatch = DueWatch(clock: clock, leeway: .seconds(1))
@@ -386,7 +380,7 @@ public final class SpotRuns {
             input: input,
             frames: frames,
             errors: errors,
-            end: CallLog.End(end),
+            end: end,
             started: started,
             seconds: Date().timeIntervalSince(begin)
         )
@@ -406,7 +400,7 @@ public final class SpotRuns {
 
     func process(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables given: [String: String], call: OpenCall?) -> ScriptMode.Frames {
         let caller = callers.issue(for: spot, reason: reason, keepsFix: true)
-        caller.call = call
+        caller.attach(call, as: SpotCaller.Request(call))
         let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
         process.limitsWhole = limit == nil && message.handler != ScriptEntry.show.name
         track(process, of: spot.id, caller: caller)
@@ -450,11 +444,11 @@ public final class SpotRuns {
     }
 
     func used(_ call: SpotUseCall, by caller: Spot) {
-        usage.used(call, by: caller, at: now())
+        usage.used(call, by: caller, at: clock.now())
     }
 
     func refused(_ refusal: UseRefusal) {
-        guard usage.refused(refusal, at: now()) else { return }
+        guard usage.refused(refusal, at: clock.now()) else { return }
         onReport(refusal.spot, .toast(ToastNote(words: refusal.toast)))
     }
 

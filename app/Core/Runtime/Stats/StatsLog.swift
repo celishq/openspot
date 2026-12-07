@@ -129,7 +129,7 @@ public final class StatsLog: @unchecked Sendable {
         guard let runs else {
             return days(count, at: Date(), in: stats)
         }
-        let now = await MainActor.run { runs.now() }
+        let now = await MainActor.run { runs.clock.now() }
         return runs.usage.days(count, at: now)
     }
 

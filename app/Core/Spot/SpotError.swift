@@ -21,4 +21,14 @@ public enum SpotError: Error, Equatable, Sendable {
         case .fault(let fault): fault
         }
     }
+
+    public static func line(of error: Error, by name: String) -> String {
+        switch error as? SpotError {
+        case .failed(_, let message, _) where !message.isEmpty: message
+        case .timedOut: "\(name) took too long, so Openspot stopped it."
+        case .tooLarge: "\(name) printed more than 32 MB in one frame, so Openspot stopped it."
+        case let error?: "\(name) failed. \(error.reason)"
+        case nil: "\(name) failed. \(error.localizedDescription)"
+        }
+    }
 }

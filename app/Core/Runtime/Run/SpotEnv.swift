@@ -11,10 +11,12 @@ final class SpotEnv: Sendable {
     private let cache: SpotCache
     private let fetching: Fetch
     private let locale: Locale
+    private let clock: RunClock
     nonisolated(unsafe) private weak var runs: SpotRuns?
     private let session = Mutex<URLSession?>(nil)
 
-    init(spot: Spot, cache: SpotCache, fetch: Fetch = Fetch(), locale: Locale = .autoupdatingCurrent, runs: SpotRuns? = nil) {
+    init(spot: Spot, cache: SpotCache, fetch: Fetch = Fetch(), locale: Locale = .autoupdatingCurrent, runs: SpotRuns? = nil, clock: RunClock = RunClock()) {
+        self.clock = clock
         self.spot = spot
         self.cache = cache
         fetching = fetch
@@ -37,14 +39,15 @@ final class SpotEnv: Sendable {
 
     func read(_ name: String) -> Kept? {
         let entry = cache.read(name, of: owner)
-        if let age = spot.triggers.fills[name], entry.map({ Date().timeIntervalSince($0.saved) >= age }) ?? true {
+        let now = clock.now()
+        if let age = spot.triggers.fills[name], entry.map({ now.timeIntervalSince($0.saved) >= age }) ?? true {
             tell { [id = spot.id] in $0.fill(name, of: id) }
         }
-        return entry.map { Kept(value: $0.value, age: Int(Date().timeIntervalSince($0.saved).rounded(.down))) }
+        return entry.map { Kept(value: $0.value, age: Int(now.timeIntervalSince($0.saved).rounded(.down))) }
     }
 
     func keep(_ value: String, as name: String) throws(SpotCache.Failure) {
-        guard try cache.keep(value, as: name, of: owner) else { return }
+        guard try cache.keep(value, as: name, of: owner, at: clock.now()) else { return }
         tell { [id = spot.id] in $0.cacheChanged(id) }
     }
 

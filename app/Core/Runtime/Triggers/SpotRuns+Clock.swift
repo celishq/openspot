@@ -9,7 +9,7 @@ extension SpotRuns {
     }
 
     private func tick() -> Date? {
-        let time = now()
+        let time = clock.now()
         var due: Date?
         for run in byID.values {
             let on = run.spot.triggers

@@ -3,7 +3,7 @@ import Foundation
 extension SpotRuns {
     func keep(failure text: String, _ record: CallLog.Record, of spot: Spot) {
         let draft = Timeline.Draft(kind: .text, values: [record.text(within: Timeline.heldText)], title: "\(spot.name) failed", icon: "exclamationmark.triangle.fill", detail: text, key: "failure \(record.arguments.joined(separator: " "))", peek: Self.fixes(of: spot), tags: [Timeline.failureTag])
-        timeline.add(draft, of: spot.id, at: now()) { [weak self] _ in
+        timeline.add(draft, of: spot.id, at: clock.now()) { [weak self] _ in
             Task { @MainActor in self?.timelineChanged(spot.id, by: nil) }
         }
     }

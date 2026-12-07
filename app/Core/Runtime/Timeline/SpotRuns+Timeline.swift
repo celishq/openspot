@@ -4,17 +4,17 @@ extension SpotRuns {
     static let timelineHold: TimeInterval = 60
 
     func timelineUsed() {
-        timelineUse = now()
+        timelineUse = clock.now()
         guard let rest = timelineRest, (timelineWatch.due ?? .distantFuture) > rest else { return }
         waitTimeline(until: nil)
     }
 
     private var timelineRest: Date? {
-        timelineUse.map { $0.addingTimeInterval(Self.timelineHold) }.flatMap { $0 > now() ? $0 : nil }
+        timelineUse.map { $0.addingTimeInterval(Self.timelineHold) }.flatMap { $0 > clock.now() ? $0 : nil }
     }
 
     private func tendTimeline() {
-        let time = now()
+        let time = clock.now()
         let isIdle = timelineRest == nil
         let timeline = timeline
         Task.detached { [weak self] in

@@ -26,7 +26,7 @@ extension SpotsModel {
     }
 
     func seePanel() {
-        let now = runs.now()
+        let now = runs.clock.now()
         panelSeen = now
         files.keep(panelSeen: now)
         usedCards = []
