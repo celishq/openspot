@@ -1,7 +1,7 @@
 import Foundation
 
 public struct ScreenPlace: Sendable {
-    public struct Screen: Sendable {
+    public struct Screen: Sendable, Equatable {
         public let frame: CGRect
         public let area: CGRect
 

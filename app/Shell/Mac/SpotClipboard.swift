@@ -4,6 +4,12 @@ import OpenspotCore
 import Synchronization
 
 struct SpotClipboard: MacClipboard {
+    let front: SpotFrontApp?
+
+    init(front: SpotFrontApp? = nil) {
+        self.front = front
+    }
+
     static let accessibility = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
     private static let vKey: CGKeyCode = 9
     private static let cKey: CGKeyCode = 8
@@ -45,11 +51,11 @@ struct SpotClipboard: MacClipboard {
     }
 
     func paste() throws {
-        try post("v", code: Self.vKey, to: try Self.target())
+        try post("v", code: Self.vKey, to: try target())
     }
 
     func copySelection() throws {
-        try post("c", code: Self.cKey, to: try Self.target())
+        try post("c", code: Self.cKey, to: try target())
     }
 
     func lend(_ value: Pasted, marked types: Set<String>) throws -> ClipboardLoan {
@@ -75,11 +81,11 @@ struct SpotClipboard: MacClipboard {
         }
     }
 
-    private static func target() throws -> NSRunningApplication {
+    private func target() throws -> NSRunningApplication {
         guard AXIsProcessTrusted() else {
             throw SpotError.failed(1, "Openspot cannot paste. Press `⌘V` to paste, or allow Openspot in Accessibility.", fix: URL(string: Self.accessibility)!)
         }
-        guard let target = SpotFrontApp.outside else {
+        guard let target = front?.outside else {
             throw SpotError.fault("Openspot cannot paste. Open the app to paste into, then try again.")
         }
         return target

@@ -46,6 +46,10 @@ final class SpotViews {
         reads[source]?.contains(.selection) == true
     }
 
+    func loadViews(of parts: SheetParts) async {
+        for view in parts.tree.nodes.values.compactMap(\.source) { await load(view) }
+    }
+
     func load(_ source: String) async {
         if Self.own[source] != nil { return }
         do {
