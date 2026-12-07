@@ -221,12 +221,7 @@ extension SpotCall {
                 first = false
             }
             if let usage, let caller {
-                let failure: StatsLog.Failure? = switch end.code {
-                case 0: nil
-                case 124: .timeout
-                default: .exit
-                }
-                usage.ran(spot, by: caller.id, CallOutcome(seconds: Date().timeIntervalSince(begin), failure: failure), at: usage.now())
+                usage.ran(spot, by: caller.id, CallOutcome(seconds: Date().timeIntervalSince(begin), failure: end.failure), at: usage.now())
             }
             return CommandAnswer(errors: end.errors, code: end.code)
         }

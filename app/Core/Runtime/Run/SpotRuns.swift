@@ -384,7 +384,7 @@ public final class SpotRuns {
             input: input,
             frames: frames,
             errors: errors,
-            end: CallLog.End(end),
+            end: end,
             started: started,
             seconds: Date().timeIntervalSince(begin)
         )

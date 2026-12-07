@@ -4,6 +4,7 @@ public struct TerminalRun {
     public struct End: Equatable, Sendable {
         public let code: Int32
         public let errors: String
+        var failure: StatsLog.Failure?
     }
 
     private static let showLimit: TimeInterval = 10
@@ -85,10 +86,11 @@ public struct TerminalRun {
                 case .timedOut?: 124
                 default: 1
                 }
-                if case .timedOut? = error as? SpotError { return End(code: code, errors: process.errors + "\(spot.name) took too long, so Openspot stopped it.\n") }
+                if case .timedOut? = error as? SpotError { return End(code: code, errors: process.errors + "\(spot.name) took too long, so Openspot stopped it.\n", failure: .timeout) }
                 if process.errors.isEmpty, let reason = (error as? SpotError)?.reason ?? Optional(error.localizedDescription) {
-                    return End(code: code, errors: reason + "\n")
+                    return End(code: code, errors: reason + "\n", failure: StatsLog.Failure(error))
                 }
+                return End(code: code, errors: process.errors, failure: StatsLog.Failure(error))
             }
             return End(code: code, errors: process.errors)
         } onCancel: {
@@ -111,11 +113,11 @@ public struct TerminalRun {
             if !text.isEmpty { frame(text) }
             return End(code: 0, errors: "")
         case .failed(SpotError.timedOut):
-            return End(code: 124, errors: "\(spot.name) took too long, so Openspot stopped it.\n")
+            return End(code: 124, errors: "\(spot.name) took too long, so Openspot stopped it.\n", failure: .timeout)
         case .failed(let error):
-            return End(code: 1, errors: ((error as? SpotError)?.reason ?? error.localizedDescription) + "\n")
+            return End(code: 1, errors: ((error as? SpotError)?.reason ?? error.localizedDescription) + "\n", failure: StatsLog.Failure(error))
         case .dropped:
-            return End(code: 1, errors: "\(spot.name) ended before it answered.\n")
+            return End(code: 1, errors: "\(spot.name) ended before it answered.\n", failure: .exit)
         }
     }
 }

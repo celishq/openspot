@@ -108,7 +108,7 @@ final class ScheduleTests: SpotRunsCase {
         try writeEachMode()
         var answers: [String: String] = [:]
         runs.onCall = { record in
-            guard record.arguments == ["schedule"], record.end == .exited(0) else { return }
+            guard record.arguments == ["schedule"], record.ending == "exit 0" else { return }
             answers[record.spot] = record.frames.joined()
         }
         _ = try load()

@@ -1,23 +1,17 @@
 import Foundation
 
 public final class CallLog: Sendable {
-    public enum End: Equatable, Sendable {
-        case exited(Int32)
-        case stopped
-        case failed(String)
-    }
-
     public struct Record: Sendable {
         public let spot: String
         public let arguments: [String]
         public let input: String?
         public let frames: [String]
         public let errors: String
-        public let end: End
+        public let end: ScriptCall.End
         public let started: Date
         public let seconds: Double
 
-        public init(spot: String, arguments: [String], input: String?, frames: [String], errors: String, end: End, started: Date, seconds: Double) {
+        public init(spot: String, arguments: [String], input: String?, frames: [String], errors: String, end: ScriptCall.End, started: Date, seconds: Double) {
             self.spot = spot
             self.arguments = arguments
             self.input = input
@@ -28,12 +22,16 @@ public final class CallLog: Sendable {
             self.seconds = seconds
         }
 
-        func text(within limit: Int) -> String {
-            let ending = switch end {
-            case .exited(let code): "exit \(code)"
+        public var ending: String {
+            switch end {
+            case .ended: "exit 0"
             case .stopped: frames.isEmpty ? "stopped" : "stopped after its answer"
-            case .failed(let reason): reason
+            case .failed(SpotError.failed(let code, _, _)): "exit \(code)"
+            case .failed(let error): SpotRuns.reason(error)
             }
+        }
+
+        func text(within limit: Int) -> String {
             let head = "\(CallLog.recordMark)\(started.formatted(.iso8601)) · \(arguments.joined(separator: " ")) · \(ending) · \(String(format: "%.2f", seconds)) s\n"
             let share = limit / 4
             let printed = frames[CallLog.firstShown(of: frames, within: share)...].joined(separator: CallLog.frameSeparator)
@@ -115,20 +113,5 @@ public final class CallLog: Sendable {
             return
         }
         try? Self.newest(old + text, within: limit).write(to: file, options: .atomic)
-    }
-}
-
-extension CallLog.End {
-    init(_ end: ScriptCall.End) {
-        switch end {
-        case .ended: self = .exited(0)
-        case .stopped: self = .stopped
-        case .failed(let error):
-            switch error as? SpotError {
-            case .failed(let code, _, _)?: self = .exited(code)
-            case let error?: self = .failed(error.reason)
-            case nil: self = .failed(error.localizedDescription)
-            }
-        }
     }
 }

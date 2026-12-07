@@ -584,7 +584,7 @@ final class SpotRunsStayTests: SpotRunsCase {
         XCTAssertTrue(link.records.isEmpty)
         XCTAssertFalse(sheet.isShowing)
         XCTAssertEqual(told(), [])
-        XCTAssertEqual(logged.map(\.end), [.exited(0), .stopped])
+        XCTAssertEqual(logged.map(\.ending), ["exit 0", "stopped"])
         XCTAssertEqual(logged.last?.frames, [])
     }
 
