@@ -23,7 +23,7 @@ final class SessionWindowTests: PanelCase {
     }
 
     private func waitForSessions() async throws {
-        try await wait("the read of the sessions") { !self.model.isReadingSessions }
+        try await wait("the read of the sessions") { self.model.sessionRead == .idle }
     }
 
     private func visit(_ id: String, for seconds: TimeInterval = 3) async throws {

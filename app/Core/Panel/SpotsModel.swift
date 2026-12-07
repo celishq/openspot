@@ -134,9 +134,7 @@ public final class SpotsModel {
     @ObservationIgnored var park = Park()
     @ObservationIgnored var session: Session?
     @ObservationIgnored var window = SessionWindow()
-    @ObservationIgnored var isReadingSessions = false
-    @ObservationIgnored var waitsBack = false
-    @ObservationIgnored var restoreTime = Park.restoreTime
+    @ObservationIgnored var sessionRead = SessionRead.idle
     public internal(set) var textSelections = 0
     public internal(set) var flowEdges = FlowEdges()
     public internal(set) var closingSheet: ClosingSheet?
@@ -507,7 +505,6 @@ public final class SpotsModel {
         fileStamps = stamps
         holdAssignedKeys(config)
         if panel != config.panel { panel = config.panel }
-        restoreTime = config.restoreTime
         if let store, Set(scan.spots.map(\.url)) != Set(scanned.map(\.url)) { Task { await store.read() } }
         scanned = scan.spots
         if panelSeen == nil { seePanel() }

@@ -6,6 +6,8 @@ extension SpotsModel {
 
     static let historyBinding = "history"
 
+    enum SessionRead: Equatable { case idle, reading(thenBack: Bool) }
+
     func boundHistory(of spot: Spot) -> String? {
         spot.bindings.first { $0.name == Self.historyBinding }?.spot
     }
@@ -25,7 +27,7 @@ extension SpotsModel {
     }
 
     func parkPanel() {
-        waitsBack = false
+        if sessionRead == .reading(thenBack: true) { sessionRead = .reading(thenBack: false) }
         park.hide(at: runs.clock.now())
         commitSession()
     }
@@ -39,7 +41,7 @@ extension SpotsModel {
         if !window.isWalking { readSessions(older: false) }
         let kept = park
         park = Park()
-        guard !kept.startsClean(at: runs.clock.now(), within: restoreTime) else { return startClean() }
+        guard !kept.startsClean(at: runs.clock.now(), within: config.restoreTime) else { return startClean() }
         guard kept.isParked else { return }
         guard flow.current.map(restores) ?? true else { return startClean() }
         if let id = openSheetID, let run = runsByID[id], !run.isOpen { run.open {} }
@@ -146,8 +148,7 @@ extension SpotsModel {
         }
         guard let stop = window.back() else {
             guard !window.isWhole else { return false }
-            waitsBack = true
-            readSessions(older: true)
+            readSessions(older: true, thenBack: true)
             return true
         }
         restore(stop.place)
@@ -164,9 +165,12 @@ extension SpotsModel {
         return true
     }
 
-    func readSessions(older: Bool) {
-        guard !isReadingSessions else { return }
-        isReadingSessions = true
+    func readSessions(older: Bool, thenBack: Bool = false) {
+        guard sessionRead == .idle else {
+            if thenBack { sessionRead = .reading(thenBack: true) }
+            return
+        }
+        sessionRead = .reading(thenBack: thenBack)
         let timeline = runs.timeline
         let owner = Self.sessionsSpot
         let before = older ? window.oldest : nil
@@ -174,17 +178,16 @@ extension SpotsModel {
         Task { [weak self] in
             let read = await Task.detached { timeline.sessions(of: owner, before: before, limit: size) }.value
             guard let self else { return }
-            isReadingSessions = false
+            let goesBack = sessionRead == .reading(thenBack: true)
+            sessionRead = .idle
             let stops = read.compactMap { entry in entry.session.map { SessionWindow.Stop(place: $0, at: entry.at) } }
             if older { window.take(older: stops, before: before, isWhole: read.count < size) } else { window.take(newest: stops, isWhole: read.count < size) }
-            guard waitsBack else { return }
-            waitsBack = false
-            if isShown, window.isWalking { _ = asOnePress { backSession() } }
+            if goesBack, isShown, window.isWalking { _ = asOnePress { backSession() } }
         }
     }
 
     func stopWalking() {
-        waitsBack = false
+        if sessionRead == .reading(thenBack: true) { sessionRead = .reading(thenBack: false) }
         window.stopWalking()
     }
 
