@@ -17,16 +17,22 @@ final class ActionMenuFrameTests: XCTestCase {
     func testTheMenuOfACardOnTheLeftOpensToItsRightAtItsTop() {
         let item = card(column: 1)
 
-        let menu = place(item)
+        let menu = ActionMenuFrame(item: item, height: height, bounds: bounds)
 
-        XCTAssertEqual(menu.minX, item.maxX + SpotTokens.placeGap)
-        XCTAssertEqual(menu.minY, item.minY)
+        XCTAssertEqual(menu.rect.minX, item.maxX + SpotTokens.placeGap)
+        XCTAssertEqual(menu.rect.minY, item.minY)
+        XCTAssertEqual(menu.side, .left)
+        XCTAssertEqual(menu.stillEdge, .top)
     }
 
     func testTheMenuOfACardOnTheRightOpensToItsLeft() {
         let item = card(column: 2)
 
-        XCTAssertEqual(place(item).maxX, item.minX - SpotTokens.placeGap)
+        let menu = ActionMenuFrame(item: item, height: height, bounds: bounds)
+
+        XCTAssertEqual(menu.rect.maxX, item.minX - SpotTokens.placeGap)
+        XCTAssertEqual(menu.side, .right)
+        XCTAssertEqual(menu.stillEdge, .top)
     }
 
     func testTheMenuOfAWideCardOpensUnderItOnItsSide() {
@@ -36,15 +42,19 @@ final class ActionMenuFrameTests: XCTestCase {
         XCTAssertEqual(place(left).minY, left.maxY + SpotTokens.placeGap)
         XCTAssertEqual(place(left).minX, left.minX)
         XCTAssertEqual(place(right).maxX, right.maxX)
+        XCTAssertEqual(ActionMenuFrame(item: right, height: height, bounds: bounds).side, .right)
+        XCTAssertEqual(ActionMenuFrame(item: right, height: height, bounds: bounds).stillEdge, .top)
     }
 
     func testTheMenuOfARowNearTheBottomOpensOverIt() {
         let row = CGRect(x: 103, y: 600, width: 263, height: 40)
 
-        let menu = place(row)
+        let menu = ActionMenuFrame(item: row, height: height, bounds: bounds)
 
-        XCTAssertEqual(menu.maxY, row.minY - SpotTokens.placeGap)
-        XCTAssertEqual(menu.minX, row.minX)
+        XCTAssertEqual(menu.rect.maxY, row.minY - SpotTokens.placeGap)
+        XCTAssertEqual(menu.rect.minX, row.minX)
+        XCTAssertEqual(menu.side, .left)
+        XCTAssertEqual(menu.stillEdge, .bottom)
     }
 
     func testTheMenuStaysInItsBounds() {
@@ -65,23 +75,6 @@ final class ActionMenuFrameTests: XCTestCase {
         XCTAssertEqual(low.rect(height: 80).maxY, low.rect.maxY)
         XCTAssertEqual(high.rect(height: 80).minY, high.rect.minY)
         XCTAssertEqual(high.rect(height: 80).height, 80)
-    }
-
-    func testTheMenuGrowsFromItsSideAndEdgeNearestItsItem() {
-        let row = CGRect(x: 103, y: 600, width: 263, height: 40)
-
-        let left = ActionMenuFrame(item: card(column: 0), height: height, bounds: bounds)
-        XCTAssertEqual(left.side, .left)
-        XCTAssertEqual(left.stillEdge, .top)
-        let right = ActionMenuFrame(item: card(column: 3), height: height, bounds: bounds)
-        XCTAssertEqual(right.side, .right)
-        XCTAssertEqual(right.stillEdge, .top)
-        let wide = ActionMenuFrame(item: card(column: 2, columns: 2), height: height, bounds: bounds)
-        XCTAssertEqual(wide.side, .right)
-        XCTAssertEqual(wide.stillEdge, .top)
-        let low = ActionMenuFrame(item: row, height: height, bounds: bounds)
-        XCTAssertEqual(low.side, .left)
-        XCTAssertEqual(low.stillEdge, .bottom)
     }
 
     func testTheMenuOfACentredItemKeepsToItsLeftEdgeAtAnyScale() {
