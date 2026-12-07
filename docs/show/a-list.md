@@ -1,9 +1,13 @@
-# A list you can press
+# Show a list
 
-You'll build Downloads, a list of your ten newest downloads. Press an item to open the file. Press `⌘O` to show it in
-Finder, or `⌘⌫` to move it to the Trash and keep the list open.
+A list shows one item for each thing your spot finds, such as a file. People search the items and press one.
 
-## The spot
+Your spot prints each item as a block. A press of an item runs `press`, and a button adds another action to each item.
+An item can also open a list of its own.
+
+## Print the items
+
+Use a list when your spot shows several things of one kind. Downloads shows your ten newest downloads.
 
 `downloads.spot/spot.toml`:
 
@@ -44,31 +48,58 @@ esac
 
 ![The Downloads sheet: an item for each new file, such as Invoice-1042.pdf with Dec 4 under it](../images/downloads-list.png)
 
-Open Downloads, and you see an item for each file, with the day you got it under its name. Type to search the items.
+`show` prints one `item` block for each file. Its `title` is the file's name, and its `detail`, the day you got it,
+shows under the name. People type to search the items. [Items](../reference/blocks.md#items) lists every key of an
+item.
 
-## How it works
+A file name can hold a new line, which breaks the block. [Lines](../reference/protocol.md#lines) shows how to print any
+value safely.
 
-`show` prints one `item` block for each item. A key that starts with `data.`, such as `data.path`, is the item's own.
-Openspot sends it back when you press the item, so the script doesn't look up the file again:
+## Know which item was pressed
+
+When people press an item, Openspot runs `press` and sends the item's id on stdin. A key that starts with `data.`, such
+as `data.path`, is the item's own, and it comes back too:
 
 ```ini
 input.openspot.item=Report.pdf
 input.openspot.item.data.path=/Users/you/Downloads/Report.pdf
 ```
 
-Nothing else of the item comes back; its title is only for display. [Items](../reference/blocks.md#items) lists every
-key of an item. A file name can hold a new line, which breaks the block; [Lines](../reference/protocol.md#lines) shows
-how to print any value safely.
+With it, the script doesn't look up the file again. Nothing else of the item comes back, since its title is only for
+display.
 
-A `button` acts on the selected item and shows in its `⌘K` menu with its `title` and `shortcut`. `⌘O` runs `downloads.sh reveal`, the action of the
-button's id, with the same stdin as a press. Return runs `press`, since the item has no `action=`.
+## Add an action to each item
 
-After a press, the panel closes. Move to Trash has `close=false`, so the panel stays open, Openspot runs `show` again,
-and the file is gone.
+Use a button when an item has more than one thing to do, such as Show in Finder. Print it after the items:
+
+```ini
+button=reveal
+title=Show in Finder
+icon=folder
+shortcut=cmd+o
+```
+
+The button acts on the selected item. It shows in the item's `⌘K` menu with its `title` and `shortcut`. When people
+press `⌘O`, Openspot runs `downloads.sh reveal`, the action of the button's id, with the same stdin as a press.
+Return still runs `press`, since the item has no `action=`. [Buttons](../reference/blocks.md#buttons) lists every key
+of a button.
+
+## Keep the panel open
+
+After a press, the panel closes. To keep it open, give the button `close=false`:
+
+```ini
+button=trash
+title=Move to Trash
+close=false
+```
+
+After Move to Trash, the panel stays open. Openspot runs `show` again, and the file is gone from the list.
 
 ## Open another list
 
-To let an item open a list of its own, give it an `action` that pushes the sheet, such as `action=route push apple`.
+Use this when an item holds a list of its own, such as the details of a fruit. Give the item an `action` that pushes a
+sheet, such as `action=route push apple`.
 
 `fruit.spot/spot.toml`:
 
@@ -92,10 +123,13 @@ esac
 
 ![The Fruit sheet: two items, Apple and Pear](../images/fruit-list.png)
 
-Press Apple, and a new list slides in with one item: Color, Red. Press `⌘[` to go back. Openspot runs `show` for each
-sheet, with the sheet as `input.openspot.route`. The first list has an empty route, and any name can be a route.
+When people press Apple, a new list slides in with one item: Color, Red. To go back, they press `⌘[`.
 
-## Next
+Openspot runs `show` for each sheet, with the sheet's route as `input.openspot.route`. The first list has an empty
+route, and any name can be a route.
 
-- [Lay out a sheet](a-layout.md) puts other things around the list.
+## See also
+
+- [Lay out a sheet](a-layout.md) puts other blocks around the list.
 - [Run an action by name](../act/actions.md) runs a button from the panel's search.
+- [Ask for details in a form](../act/forms.md) asks for what an action needs.

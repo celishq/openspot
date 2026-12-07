@@ -1,13 +1,13 @@
 # Your first spot
 
-You'll build Ports, a list of the programs that listen on a port, like a server you forgot on :3000. Press an item to
-stop its program.
+Ports is a list of the programs that listen on a port, such as a server you forgot on :3000. To stop one of them, you
+press its item. This page builds Ports from two files.
 
 ![Ports in the Openspot panel: an item for each port, such as :3000 with node under it](images/first-spot.png)
 
 ## Make the folder
 
-A spot is a folder with two files. Make it in `~/.config/openspot/spots`:
+A spot is a folder in `~/.config/openspot/spots`. Ports needs a folder with two files:
 
 ```text
 ~/.config/openspot/spots/
@@ -16,7 +16,7 @@ A spot is a folder with two files. Make it in `~/.config/openspot/spots`:
     ports.sh
 ```
 
-`spot.toml` names the script to run, and gives your spot its name and icon:
+The first file, `spot.toml`, names the script to run. It also gives your spot its title and icon:
 
 ```toml
 main = "ports.sh"
@@ -28,7 +28,7 @@ The icon is any [SF Symbol](https://developer.apple.com/sf-symbols/) name, or an
 
 ## Write the script
 
-`ports.sh` does the work:
+The second file, `ports.sh`, does the work:
 
 ```sh
 #!/bin/sh
@@ -52,12 +52,12 @@ Make it executable:
 chmod +x ~/.config/openspot/spots/ports.spot/ports.sh
 ```
 
-Press `⌃Space`, then press Ports in the panel to see the list.
+To see the list, press `⌃Space`, then press Ports in the panel.
 
 ## How it works
 
-Openspot asks, and your spot answers. When you open Ports, Openspot runs `ports.sh show`. The script prints one block
-for each port:
+Openspot asks, and your spot answers. When you open Ports, Openspot runs `ports.sh show`. The script answers with one
+block for each port:
 
 ```ini
 item=4120
@@ -69,23 +69,25 @@ title=:5432
 detail=postgres
 ```
 
-A block is a few `key=value` lines, ended by a blank line. `item=` starts an item and gives it an id. `title` and
-`detail` are the two lines you see. `show` only reads: it prints what to show and changes nothing.
+A block is a few `key=value` lines, and a blank line ends it. Its first line, `item=`, starts an item and gives it an id.
+The next two, `title` and `detail`, are the two lines you see. `show` only reads, so it changes nothing on your Mac.
 
-When you press an item, Openspot runs `ports.sh press` and sends the item's id on stdin:
+When you press an item, Openspot runs `ports.sh press`. It sends the item's id on stdin:
 
 ```ini
 input.openspot.item=4120
 ```
 
-An input that Openspot adds starts with `input.openspot.`. An input that your spot declares comes as `input.<name>`.
+Each input that Openspot adds starts with `input.openspot.`. An input that your spot declares comes as
+`input.<name>`.
 
-`press` is an act: it may change your Mac, and the Timeline keeps it. Each other page adds one more
-[word Openspot calls](reference/spot-toml.md#words-openspot-calls), or one more thing your spot can print.
+Unlike `show`, `press` is an act. It may change your Mac, and the Timeline keeps it. `show` and `press` are two of the
+[words Openspot calls](reference/spot-toml.md#words-openspot-calls). Each other page of the guide adds one more word,
+or one more thing your spot can print.
 
 ## Try it from the terminal
 
-Run your spot the way Openspot does, with no panel:
+To run your spot the way Openspot does, with no panel, run:
 
 ```text
 openspot spot run ports show
@@ -93,13 +95,16 @@ openspot spot run ports show
 
 It prints what your script printed.
 
-To see a failure, add `echo 'no lsof' >&2; exit 1` as the script's first line. The card shows a warning sign.
-Click it, or press `⌘Y` on the card, to see the failed run in the Timeline with its stderr and exit code. Press `⌘K` on
-the run to copy a prompt that asks a coding agent to fix it. [Build and check a spot](build-and-check-a-spot.md) shows the other
-commands.
+## See a failure
 
-A spot can also be one JavaScript file that runs inside the app. See [Write it in JavaScript](further/javascript.md).
+When your script fails, its card shows a warning sign. To see one, add `echo 'no lsof' >&2; exit 1` right after
+`#!/bin/sh`.
+
+To see the failed run, click the sign, or press `⌘Y` on the card. The Timeline shows the run with its stderr and exit
+code. To have a coding agent fix it, press `⌘K` on the run to copy a prompt for the agent.
 
 ## Next
 
-[How Openspot works](../SPOTS.md) shows the whole model, and maps what your spot can do next.
+- [Build and check a spot](build-and-check-a-spot.md) shows each command that tries a spot.
+- [How Openspot works](../SPOTS.md) maps what your spot can do next.
+- [Write it in JavaScript](further/javascript.md) makes a spot of one file that runs inside the app.
