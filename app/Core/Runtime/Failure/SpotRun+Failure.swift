@@ -3,7 +3,7 @@ import os
 
 extension SpotRun {
     var isLogged: Bool {
-        !script.answersInApp && runs.records(spot)
+        !scriptMode.answersInApp && runs.records(spot)
     }
 
     static func silentFailure(of call: OpenCall, _ end: ScriptCall.End, errors: String) -> SpotError? {

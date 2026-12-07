@@ -28,7 +28,7 @@ extension SpotRun {
     }
 
     func says(_ call: ScriptCall) -> Bool {
-        script.keepsState && (call.status?.title != nil || call.status?.detail != nil)
+        scriptMode.keepsState && (call.status?.title != nil || call.status?.detail != nil)
     }
 
     func callEnded(_ call: ScriptCall) {

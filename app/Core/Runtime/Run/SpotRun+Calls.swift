@@ -104,7 +104,7 @@ extension SpotRun {
                     showHeld()
                     return
                 }
-                if act.closes, !lines.isPicture, script.keepsState {
+                if act.closes, !lines.isPicture, scriptMode.keepsState {
                     call.marks.insert(.closed)
                     onReport(.done)
                 }

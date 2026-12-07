@@ -21,7 +21,7 @@ extension SpotRun {
             selectKept()
             return
         }
-        let query = list.search == .script && !script.keepsState ? list.query : ""
+        let query = list.search == .script && !scriptMode.keepsState ? list.query : ""
         let typed = query.isEmpty && event != .sheet ? typed ?? "" : query
         let search = typed.isEmpty ? nil : SearchQuery(text: typed)
         var message = event.message(after: showsSheet ? panel?.inputs ?? [] : [], search: search)
@@ -45,7 +45,7 @@ extension SpotRun {
     public func search(_ text: String) {
         if panel?.isSelectionMoved == true { panel?.clearSelection() }
         if list.search == .local { return find(text) }
-        let answersAtOnce = spot.mode == .inline || script.keepsState
+        let answersAtOnce = spot.mode == .inline || scriptMode.keepsState
         guard list.search(text, narrows: !answersAtOnce), list.search == .script else { return }
         if let older = running(Self.searchKey) { stop(older) }
         if answersAtOnce { return ask() }
@@ -108,7 +108,7 @@ extension SpotRun {
             takeAnswers([])
             return
         }
-        guard spot.mode == .inline || script.keepsState else { return after(Self.answerPause, key: Self.answerKey) { [weak self] in self?.sendAnswer(text) } }
+        guard spot.mode == .inline || scriptMode.keepsState else { return after(Self.answerPause, key: Self.answerKey) { [weak self] in self?.sendAnswer(text) } }
         sendAnswer(text)
     }
 

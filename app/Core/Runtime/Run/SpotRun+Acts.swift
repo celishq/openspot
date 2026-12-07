@@ -97,7 +97,7 @@ extension SpotRun {
     }
 
     public func pressKey(_ call: String) {
-        let held = script.keepsState ? calls.count { $0.key == Self.globalKey } : 0
+        let held = scriptMode.keepsState ? calls.count { $0.key == Self.globalKey } : 0
         if waitingKeys.count + held < Self.waitingLimit {
             waitingKeys.append(call)
         } else if held > 0 {
@@ -111,7 +111,7 @@ extension SpotRun {
     }
 
     func startWaitingKey() {
-        while !waitingKeys.isEmpty, script.keepsState || running(Self.globalKey) == nil {
+        while !waitingKeys.isEmpty, scriptMode.keepsState || running(Self.globalKey) == nil {
             act(Message(waitingKeys.removeFirst()), key: Self.globalKey)
         }
     }
@@ -251,7 +251,7 @@ extension SpotRun {
         guard let key = freeKey(call, item: word == nil ? item?.run : nil) else { return .stopped }
         let message = word.map { ScriptEntry.command.message([$0], then: draft.inputs) }
             ?? Message(call, inputs: draft.inputs + (item.map { [TextBlock.Field(key: Self.itemInput, value: $0.run)] } ?? []))
-        guard !script.keepsState else {
+        guard !scriptMode.keepsState else {
             act(message, key: key)
             return .done
         }
@@ -282,7 +282,7 @@ extension SpotRun {
     }
 
     private func pressAgain(_ call: ScriptCall) {
-        guard script.keepsState else { return stopPressed(call) }
+        guard scriptMode.keepsState else { return stopPressed(call) }
         guard runs.clock.now().timeIntervalSince(call.started) >= Self.pressPause else { return }
         let heard = call.heard
         call.halt()

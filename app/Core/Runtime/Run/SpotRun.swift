@@ -309,7 +309,7 @@ public final class SpotRun {
         runs.standIn?(spot) ?? runs.mode(of: spot).init(runs: runs)
     }
 
-    var script: any ScriptMode.Type {
+    var scriptMode: any ScriptMode.Type {
         runs.mode(of: spot)
     }
 
@@ -317,7 +317,7 @@ public final class SpotRun {
         let header = spot.headerState
         if new.triggers.search != spot.triggers.search { answer("") }
         let next = runs.mode(of: new)
-        if next.keepsState != script.keepsState || (next == InlineMode.self) != (script == InlineMode.self) {
+        if next.keepsState != scriptMode.keepsState || (next == InlineMode.self) != (scriptMode == InlineMode.self) {
             let old = link
             link = Self.link(for: new, runs: runs)
             link.run = self
