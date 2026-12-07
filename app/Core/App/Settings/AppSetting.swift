@@ -9,6 +9,10 @@ enum AppSetting: String, CaseIterable {
         self == .panelKey || self == .fixKey
     }
 
+    var isInConfig: Bool {
+        ![.slow, .login, .link].contains(self)
+    }
+
     var isReserved: Bool {
         self != .theme
     }
