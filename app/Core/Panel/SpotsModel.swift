@@ -167,6 +167,7 @@ public final class SpotsModel {
     public var reviewed: ReviewSpot?
     @ObservationIgnored var shareSetup: ShareSetup?
     @ObservationIgnored public internal(set) var sharedSpot: SharedSpot?
+    @ObservationIgnored var sharing: Set<String> = []
     public var isFirstLaunch = false
     public var isShown = false {
         didSet {

@@ -96,7 +96,15 @@ public struct AppPlaces: Sendable {
     }
 
     func readSigner(of spot: Spot) -> String? {
-        SpotProof(installedIn: spot.url.deletingLastPathComponent()).map { readAuthor(account: $0.author.account, handle: $0.author.handle).name }
+        readProof(of: spot).map { readAuthor(account: $0.author.account, handle: $0.author.handle).name }
+    }
+
+    func readProof(of spot: Spot) -> SpotProof? {
+        let folder = spot.url.deletingLastPathComponent()
+        let installed = SpotProof(installedIn: folder)
+        guard let id = installed?.last.spot ?? Manifest(folder: folder).id, let written = SpotPackage.written(at: folder) else { return installed }
+        return ([installed].compactMap(\.self) + proofs.read(spot: id)).filter { SpotDigest(Array($0.last.files)).written == written }
+            .max { $0.last.event.createdAt < $1.last.event.createdAt } ?? installed
     }
 
     public func readAuthor(account: String, handle: String?) -> Author {

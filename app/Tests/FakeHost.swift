@@ -58,6 +58,7 @@ final class FakeHost: SpotsHost {
         focusTakes += 1
     }
     var heldDuringAsks: [Bool] = []
+    var sheetsDuringAsks: [String?] = []
 
     func present() {
         presents += 1
@@ -75,6 +76,7 @@ final class FakeHost: SpotsHost {
 
     func allows(_ reason: String) async -> Bool {
         heldDuringAsks.append(model?.holdsFocus ?? false)
+        sheetsDuringAsks.append(model?.openSheetID)
         asked.append(reason)
         return allowsActs
     }
