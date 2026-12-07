@@ -1589,6 +1589,7 @@
 		F7D5C960349CFD203129C693 /* BoundEventsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CF2ED0B9F224E28503A8714 /* BoundEventsTests.swift */; };
 		F84D595105D97F397F2FEAB6 /* SpotKeysTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FC1B64A0A4ABAD5CE4EF96F /* SpotKeysTests.swift */; };
 		F85AED79995A447FD361F6D6 /* Manifest+Test.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8133748C453DB8F12662FD5C /* Manifest+Test.swift */; };
+		F863E8902E42C0439C862FC9 /* AccountUnlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71B77356DC3C3E02FC5B814 /* AccountUnlock.swift */; };
 		F86F5246BD9A29410BB628E3 /* CommandOutput.swift in Sources */ = {isa = PBXBuildFile; fileRef = F69C9ACADF996EB447D8D1F1 /* CommandOutput.swift */; };
 		F8787DCB93639A3641C79D49 /* PanelLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA988E7542FCE557ADD128B /* PanelLayoutTests.swift */; };
 		F892ADDEB6B2BB2A5295DE7D /* SettingCalls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 946708600A684F9A5DC68137 /* SettingCalls.swift */; };
@@ -2778,6 +2779,7 @@
 		A653BE1A2D3A0AE4AAE39524 /* SearchIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchIndex.swift; sourceTree = "<group>"; };
 		A65969113514763ED91BA3B9 /* SpotsFolderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotsFolderTests.swift; sourceTree = "<group>"; };
 		A6E0B4816FA459ABFDA4CCAF /* SpotBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotBackdrop.swift; sourceTree = "<group>"; };
+		A71B77356DC3C3E02FC5B814 /* AccountUnlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountUnlock.swift; sourceTree = "<group>"; };
 		A73EE865D4CDC1AFAA41DF75 /* SpotHandleArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotHandleArea.swift; sourceTree = "<group>"; };
 		A768D69DF147921F7B9646EF /* ThingHead.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThingHead.swift; sourceTree = "<group>"; };
 		A769BFF266DBAAC33C71AA84 /* FrontCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrontCall.swift; sourceTree = "<group>"; };
@@ -3470,6 +3472,7 @@
 		17BA5345D88889FEAD642BF7 /* Mac */ = {
 			isa = PBXGroup;
 			children = (
+				A71B77356DC3C3E02FC5B814 /* AccountUnlock.swift */,
 				CC2082786873F7C98276F466 /* CalendarAccess+EventKit.swift */,
 				E10547679423CFE53986CF32 /* FrontApp+Running.swift */,
 				7ED86FFBEFC2730C6923054E /* MacSource.swift */,
@@ -7083,6 +7086,7 @@
 				C38B3792C6EB9C996735BFB4 /* AccountReplaceStep.swift in Sources */,
 				BCCA45669C078C6E31B1C4CF /* AccountSignInStep.swift in Sources */,
 				3AADBA6CCB60FD5B8F965A9E /* AccountStep.swift in Sources */,
+				F863E8902E42C0439C862FC9 /* AccountUnlock.swift in Sources */,
 				02B0A522EDE2DAC4C6CCA67D /* AccountWordsStep.swift in Sources */,
 				EAB944BC17CCEE79B8E04851 /* AppCommandLink.swift in Sources */,
 				EFD39EC7B8893C69EDA9ECBE /* AppIconTile.swift in Sources */,

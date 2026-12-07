@@ -31,7 +31,6 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
 
     private static let dragSourceFocusDelay: TimeInterval = 0.2
     private static let startWait: TimeInterval = 5
-    static var unlocks = UnlockPass()
 
     private(set) var item: OpenspotItem?
     private(set) lazy var model = SpotsModel(host: self)
@@ -44,6 +43,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
         fault: { [weak self] in self?.model.toast(.failure($0, fix: .settings(.general))) }, fix: { [weak self] in self?.model.toast(.failure($0, fix: .url($1))) }
     )
     private(set) lazy var windows = DetachedWindows(model: model)
+    private(set) lazy var unlock = AccountUnlock(fault: { [weak self] in self?.model.toast(.failure($0)) })
     private(set) var menuBar: SpotMenuBar?
     private var fileChooser: SpotFileChooser?
     private var submenu: SpotSubmenuWindow?

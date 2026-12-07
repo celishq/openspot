@@ -1,5 +1,4 @@
 import AppKit
-import LocalAuthentication
 import OpenspotCore
 import SwiftUI
 
@@ -129,18 +128,7 @@ extension OpenspotApp: SpotsHost {
     }
 
     func allows(_ reason: String) async -> Bool {
-        if Self.unlocks.covers(reason, at: Date()) { return true }
-        let context = LAContext()
-        var error: NSError?
-        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
-            model.toast(.failure("Openspot cannot guard your account key on this Mac. Set a login password or Touch ID in System Settings, then try again."))
-            return false
-        }
-        let passed = (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) == true
-        await SpotTouchIDPrompt.waitUntilGone()
-        guard passed else { return false }
-        Self.unlocks.pass(reason, at: Date())
-        return true
+        await unlock.allows(reason)
     }
 
     func copy(_ file: URL) {
