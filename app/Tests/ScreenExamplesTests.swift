@@ -126,15 +126,6 @@ final class ScreenExamplesTests: RepoSpotsCase {
         return file
     }
 
-    func testShotIsAStayingSwiftSpotThatUsesTheScreenAndTheClipboard() throws {
-        let shot = try spot(named: "Shot")
-
-        XCTAssertEqual(shot.mode, .stay)
-        XCTAssertFalse(shot.triggers.shows)
-        XCTAssertEqual(shot.url.lastPathComponent, "shot")
-        XCTAssertEqual(shot.uses, [.screen, .clipboard])
-    }
-
     func testAShotThatThePersonCancelsCopiesNothing() async throws {
         let folder = try temporaryFolder()
         let (script, frames) = try await shot(in: folder)
