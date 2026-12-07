@@ -164,6 +164,17 @@ final class PanelDiskTests: PanelCase {
         XCTAssertEqual(host.fieldDropWrites.map(\.depth), [0, 0])
     }
 
+    func testAPanelThatTheKeyOpenedAndADragFollowsHidesWhenTheDragEndsWithNoDrop() async throws {
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        host.draggedPaths = [file("a.txt")]
+
+        model.prepareForDrag()
+
+        try await wait("the panel hidden") { self.host.dismissals == 1 }
+    }
+
     func testASpotFileOverThePanelIsOpenedAwayFromThePress() async throws {
         await model.reload()
         model.isShown = true
