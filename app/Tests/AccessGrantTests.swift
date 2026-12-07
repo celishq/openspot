@@ -535,10 +535,12 @@ final class AccessGrantTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: shot.path))
     }
 
-    func testAnInstallOfASpotThatLacksAnAccessOpensItsAsk() async throws {
+    func testAnInstallOfASpotThatLacksAnAccessAsksInAnAlertAndNotThePanel() async throws {
         model.showInstalled("agenda")
 
-        try await wait("the ask") { self.model.openSheetID == self.ask && self.model.grant?.spot == "agenda" }
+        try await wait("the ask") { self.model.grant?.spot == "agenda" && !self.host.alerts.isEmpty }
+        XCTAssertEqual(host.shows, 0)
+        XCTAssertNotEqual(model.openSheetID, ask)
     }
 
     func testAnInstallOfASpotThatLacksNothingAsksNothing() async throws {

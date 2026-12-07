@@ -7,7 +7,7 @@ public struct AccessGrant: Equatable, Sendable {
     public private(set) var whys: [MacAccess: String] = [:]
     public private(set) var name: String?
     let opens: String?
-    var inSettings = false
+    var inWindow = false
 
     public init(spot: String?, steps: [MacAccess], opens: String? = nil) {
         self.spot = spot
