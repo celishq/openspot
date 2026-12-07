@@ -51,7 +51,7 @@ These keys of `openspot timeline add` say how an entry shows and where it sorts:
 ## Keep a peek with an entry
 
 A [peek](../show/peek.md) on stdin after the value is kept with the entry. The timeline keeps a copy of each picture of
-the peek, and drops each button that has no `action=`. By default, a peek over 8 KB fails, and the entry is kept
+the peek; [Who may call](../reference/spot-toml.md#who-may-call) says which buttons it keeps. By default, a peek over 8 KB fails, and the entry is kept
 without it.
 
 ## List your entries
@@ -66,8 +66,8 @@ openspot timeline list --limit 5
 
 ## Know what lasts
 
-An entry lasts 30 days by default. A file of up to 25 MB on the disk of your home folder is kept as a copy; see
-[Keep and pause](../../app/Help/timeline.md#keep-and-pause). To take an entry out, run `openspot timeline forget <id>`.
+An entry lasts 30 days by default, and [Keep and pause](../../app/Help/timeline.md#keep-and-pause) says which files it
+keeps a copy of. To take an entry out, run `openspot timeline forget <id>`.
 `openspot timeline restore <id>` brings it back within 10 minutes.
 
 ## Keep each event

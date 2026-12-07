@@ -67,8 +67,8 @@ A `box` with `role=peek` holds the peek of the block its `parent` names, and its
 people can select takes a peek this way; see [Selected blocks](../reference/blocks.md#selected-blocks). A `parent` that
 names no such block is a fault of the frame.
 
-A peek takes `text`, `number`, `picture` and `box` blocks, and a `peek:` class applies only there. It's 340 points wide
-and up to 380 tall by default, and the rest is cut off.
+A peek takes `text`, `number`, `picture` and `box` blocks. It's 340 points wide and up to 380 tall by default, and
+the rest is cut off.
 
 ## Add actions to a peek
 
@@ -82,8 +82,7 @@ action=clipboard copy --text "#FF3B30"
 action=clipboard paste
 ```
 
-Each `action=` line runs as [Items](../reference/blocks.md#items) says. `clipboard paste` reaches the app in front
-before the panel, never Openspot. A button with no `action=` runs the action of its id, so Rename runs
+Each `action=` line runs in order, as [Items](../reference/blocks.md#items) says. Rename has no `action=`, so it runs
 `swatches.sh rename` with `input.openspot.item=red`.
 
 ## Open the peek with the sheet

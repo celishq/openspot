@@ -45,9 +45,8 @@ line:
 input.openspot.value=battery
 ```
 
-An event of the Mac reaches your spot only while it shows.
-[Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) lists each event and when it comes.
-[What each word gets](../reference/protocol.md#what-each-word-gets) lists its values.
+[When an event reaches your spot](../reference/spot-toml.md#when-an-event-reaches-your-spot) says when each event
+comes, and [What each word gets](../reference/protocol.md#what-each-word-gets) lists its values.
 
 ## Catch up when the panel opens
 
@@ -81,9 +80,6 @@ need with `openspot calendar events` or `openspot reminders due`, as [its guide]
 
 ## What a reaction may do
 
-A reaction may change the Mac with the commands its `[uses]` names. It may also run an action of a spot it binds, and
-write its own data. Openspot keeps each reaction in the Timeline.
-
 A reaction may open a view, a form or a sheet only when something people did, such as a press, started its chain. In a reaction to the Mac,
 a timer or a schedule, a command that would open one fails. To reach people there, use the
 [`notify` command](../connect/the-mac.md#tell-people):
@@ -93,6 +89,8 @@ a press in Focus ─▶ finish ─▶ emit finished ─▶ Streak's reaction    
 an install ─▶ openspot.spot.install ─────────▶ your reaction        may open a sheet
 openspot.power.change, every, schedule ──────▶ your reaction        notify only
 ```
+
+[What a reaction may do](../reference/spot-toml.md#what-a-reaction-may-do) lists what else it may do.
 
 ## See also
 

@@ -60,9 +60,8 @@ build = "cargo build --release --target aarch64-apple-darwin && cargo build --re
 
 ## Call openspot from a program
 
-Your program reaches Openspot through file descriptor 11, and each `openspot` command it starts takes it. Some process
-tools close it, such as Swift's `Process`. An `openspot` command that such a tool starts then finds your spot by the
-token in `OPENSPOT_LINK`. [The link](../reference/protocol.md#the-link) has each variable a program gets.
+Your program runs `openspot` commands as a script does. Some process tools, such as Swift's `Process`, close the link
+that those commands take. [The link](../reference/protocol.md#the-link) says how to keep it.
 
 ## See also
 

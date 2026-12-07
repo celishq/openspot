@@ -72,8 +72,8 @@ async press(input, env) {
 }
 ```
 
-Each call waits, gives back what the command printed, and throws when it fails. A command needs its use, as in a
-script.
+Each call waits, gives back what the command printed, and throws when it fails. A command needs its
+[use](../reference/spot-toml.md#uses), as in a script.
 
 To answer in the same keystroke, call `openspot.call(words, stdin)` instead. It runs the command at once and gives back
 `{ stdout, stderr, code }`. Use it also for a command that reads stdin, such as `clipboard copy`.
@@ -111,8 +111,8 @@ This writes `openspot.d.ts`. Then put `/** @satisfies {import("./openspot").Hand
 A JavaScript spot is one file. It can't `import`, read files or start a program, except through an `openspot` command.
 It reaches the network only with `env.fetch`.
 
-A call of `show` ends after 10 seconds, and a call of any other word after 60 seconds, time in an `await` included. Of
-that, the code itself runs for 10 seconds at most.
+A call has the time of any run, its `await`s included; see [How a run ends](../reference/protocol.md#how-a-run-ends).
+Of that, the code itself runs for 10 seconds at most.
 
 ## See also
 

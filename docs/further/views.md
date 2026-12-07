@@ -56,7 +56,7 @@ struct SpotView: View {
 ![Cups this week: three bars of 3, 1 and 2 cups in the accent colour, and a cup at the end](../images/cups-week.png)
 
 `spot.all("value")` gives each `value=` line of `week=chart`, so three bars show. The view fills the room its classes
-give it. A view's name has no dot, so a kind that Openspot adds later, such as `chart.line`, never takes it.
+give it. A view's name follows the rules of [Names](../reference/spot-toml.md#names).
 
 ## Read the block and the theme
 
@@ -88,8 +88,8 @@ To have your editor check each member, run `openspot types cups`. It writes `Ope
 On a card, a view only draws. In a sheet, it takes clicks and keys. To run an action from a click, call `spot.send`
 with a value, and declare the action of the block's id in `[actions]`.
 
-A view that asks people for an action's outputs, such as a picker, ends that call with `spot.send`. The action's next
-run answers [`out=`](../reference/protocol.md#the-answer).
+A view that asks people for an action's outputs, such as a picker, ends that call with `spot.send`; see
+[The answer](../reference/protocol.md#the-answer).
 
 ## Fix a view that fails to build
 

@@ -36,18 +36,15 @@ esac
 ```
 
 To count a glass, type `drink` in the panel and press Return on Drink a glass. Openspot runs `water.sh drink`, and Water
-keeps one more glass. People find the action by its `title`, and agents also read its `detail`. Its id is the word your program gets, and it has no
-dot. [`[actions.<id>]`](../reference/spot-toml.md#actionsid) lists every key.
-
-An action is an act, so it may change the Mac, and the Timeline keeps each run.
+keeps one more glass. People find the action by its `title`, and agents also read its `detail`. Its id is the word your program gets.
+[`[actions.<id>]`](../reference/spot-toml.md#actionsid) lists every key.
 
 ## Take inputs and give outputs
 
 Each input comes on stdin as `input.<name>=`. Nobody typed a number here, so `water.sh` gets the `default`,
-`input.glasses=1`. Openspot checks each value against its type before the run, so `glasses=two` fails and your script
-doesn't run. [Types](../reference/spot-toml.md#types) lists every type.
+`input.glasses=1`. [Types](../reference/spot-toml.md#types) lists every type.
 
-Your script gives its outputs in an `out=` block, such as `total=3`. The block is data, and it draws nothing.
+Your script gives its outputs in an [`out=` block](../reference/protocol.md#the-answer), such as `total=3`.
 
 When an input is `required` and has no `default`, Openspot asks people for it in a [form](forms.md). An input of type
 `[file]` takes files; see [How it takes it](../connect/attachments.md#how-it-takes-it).
@@ -61,8 +58,7 @@ button=drink
 title=Drink a glass
 ```
 
-An item runs the action of its `action=`. A button, a field, an item or a view runs only an action that `[actions]`
-declares, and only `press` needs no table. [Buttons](../reference/blocks.md#buttons) lists every key of a
+An item runs the action of its `action=`. [Buttons](../reference/blocks.md#buttons) lists every key of a
 button.
 
 ## Run it by name
@@ -76,8 +72,7 @@ openspot spot run water drink glasses=2
 After the first glass, it prints `out=` and `total=3`. Another spot binds Water and runs
 `openspot run water.drink glasses=2 --out total`; see [Talk to other spots](../connect/other-spots.md).
 
-A call ends with its outputs, a failure, or exit code 4 when people close what it showed; see
-[How a command ends](../reference/commands.md#how-a-command-ends).
+[How a command ends](../reference/commands.md#how-a-command-ends) gives each way a call can end.
 
 ## Show what it would do first
 

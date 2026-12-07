@@ -76,7 +76,8 @@ The items come in this order, five at most:
 2. The actions whose `pattern` matches.
 3. The rest.
 
-People can take your spot's actions out of these menus with its Context Menu switch, or with
+People can take your spot's actions out of these menus with its
+[Context Menu switch](../use/the-panel.md#choose-where-a-spot-shows), or with
 `openspot setting set --spot <id> menu false`.
 
 ## Take any kind
@@ -155,9 +156,10 @@ has an item for it, and a source runs only when some spot has an item for some k
 
 ### Read what people work on
 
-`openspot browser tab`, `browser tabs` and `selection read` need `context` in `[uses]`. They take the app's bundle ID,
-which `openspot.attachment.pick` gets as `input.openspot.value`. Only `openspot front app` says which app is in front,
-so an `openspot.panel.open` source runs it first, then the reader of that app.
+[What people work on](../reference/commands.md#what-people-work-on) lists the commands that read it, such as
+`openspot browser tab`. They take the app's bundle ID, which `openspot.attachment.pick` gets as `input.openspot.value`.
+Only `openspot front app` says which app is in front, so an `openspot.panel.open` source runs it first, then the reader
+of that app.
 
 ### What the field says
 

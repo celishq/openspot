@@ -75,8 +75,8 @@ input.openspot.cpu=12
 input.openspot.memory=40
 ```
 
-Your program prints `call=7` and `---`, then its answer, then `---`, `end=7` and `---`. A block `stop=7` asks it to
-stop that call. [Stay framing](../reference/protocol.md#stay-framing) has each line.
+Your program prints `call=7` and `---`, then its answer, then `---`, `end=7` and `---`.
+[Stay framing](../reference/protocol.md#stay-framing) has each line.
 
 A frame printed outside a call, such as a new list after `end=7`, shows at once while the panel stays open. After a
 press that closes the panel, such a frame waits until the panel has closed, so the panel closes on the list it had. A

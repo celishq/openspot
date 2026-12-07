@@ -77,8 +77,9 @@ input.openspot.text=255
 Hex answers with a notification, 255 is 0xff. The name stays `hex` when people rename the command. A command word starts
 with a letter, and holds only letters, digits, `-` and `_`.
 
-The run's first block decides what follows. `form=` asks with a [form](../act/forms.md#ask-from-an-item), `frame=` opens
-your sheet on it, and `error=` is a failure. When the run prints nothing, the panel closes as the run ends.
+The run's [first block](../reference/protocol.md#the-answer) decides what follows. `form=` asks with a
+[form](../act/forms.md#ask-from-an-item), `frame=` opens your sheet on it, and `error=` is a failure. When the run
+prints nothing, the panel closes as the run ends.
 
 While people type the command, the items of your spot's `search` show above its item. Return on one of them presses it.
 
@@ -91,10 +92,9 @@ your spot:
 places = ["card", "search"]
 ```
 
-Openspot indexes the items of your `show`, so it runs nothing at each key. A match in an item's title shows above a
-match in its subtitle or keywords. Among matches of the same kind, the items of a spot higher in the
-[search order](../use/the-panel.md#order-the-search) show first. [Places](../reference/spot-toml.md#places) lists each
-place.
+Openspot indexes the items of your `show`, so it runs nothing at each key.
+[Order the search](../use/the-panel.md#order-the-search) says which match shows first, and
+[Places](../reference/spot-toml.md#places) lists each place.
 
 ## See also
 

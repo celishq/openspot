@@ -36,9 +36,8 @@ printf 'button=forget\nparent=head\ntitle=Forget\nclass=rounded-full\n'
 The sheet shows the Wi-Fi icon in your accent colour, Home with 82 Mb/s under it, and a Forget chip at the end. When
 people press Forget, Openspot runs `wi-fi.sh forget`, the action that `[actions.forget]` declares.
 
-Each block's first line gives its kind and its id, such as `box=head`. The box holds each block whose `parent` is
-`head`, in the order you print them. A box is a column by default, so `box=words` stacks its two `text` blocks.
-[Boxes](../reference/blocks.md#boxes) lists every key of a box.
+The box `head` holds each block whose `parent` is `head`, in the order you print them. A box is a column by default,
+so `box=words` stacks its two `text` blocks. [Boxes](../reference/blocks.md#boxes) lists every key of a box.
 
 ## Place and size the blocks
 
@@ -93,8 +92,8 @@ title=Office
 detail=54 Mb/s
 ```
 
-When you add these lines after the row of Wi-Fi, a list with one network, Office, shows under it. A frame holds one
-list at most. [Selected blocks](../reference/blocks.md#selected-blocks) says which blocks the arrow keys reach.
+When you add these lines after the row of Wi-Fi, a list with one network, Office, shows under it.
+[Selected blocks](../reference/blocks.md#selected-blocks) says which blocks the arrow keys reach.
 
 A `button` whose `parent` is the list acts on the selected item. As on [a list](a-list.md), it shows only in the item's
 `⌘K` menu, not on the sheet.

@@ -2,9 +2,7 @@
 
 You, or a coding agent, can build a whole spot from the terminal, one `openspot` command for each step.
 
-The steps follow the life of a spot. You choose how to build it, start from a spot that works, and run each call. Then
-you look at what it draws, check it, and hand it over. [The `openspot` commands](../app/Help/commands.md#commands)
-lists every command and flag.
+[The `openspot` commands](../app/Help/commands.md#commands) lists every command and flag.
 
 ## Choose how to build it
 
@@ -28,9 +26,7 @@ Use the guide when you need a key, a block or a page of these docs in the termin
 openspot guide
 ```
 
-The map lists each part with its address and size. `openspot guide <address>` prints one part, and
-`openspot guide <word>` prints the row of a key, a block, a class or a command. To find each part that holds some
-words, add `--find <words>`.
+To print the row of a key, a block, a class or a command, run `openspot guide <word>`.
 
 ## Start from a spot that works
 
@@ -53,8 +49,8 @@ openspot spot run weather show
 openspot spot run weather press openspot.item=kyiv
 ```
 
-Each run prints what your spot printed. Give each input as `<name>=<value>`, and put `openspot.` before an input that
-Openspot adds. To run an action as a [dry-run](reference/spot-toml.md#dry-run), add `--dry-run`. A compiled spot needs
+Each run prints what your spot printed. [What each word gets](reference/protocol.md#what-each-word-gets) lists the
+inputs you can give. To run an action as a [dry-run](reference/spot-toml.md#dry-run), add `--dry-run`. A compiled spot needs
 `openspot spot build` after each edit; see [Build a compiled spot](further/swift.md).
 
 ## Look at it
@@ -102,7 +98,7 @@ code, run:
 openspot spot log weather
 ```
 
-The Timeline keeps each failed call under `spot:weather tag:failure`. To open it, click the warning sign on the card.
+To open the failed calls in the Timeline, click the warning sign on the card.
 
 ## Check it
 

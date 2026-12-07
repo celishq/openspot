@@ -66,8 +66,8 @@ To try it, choose Next session later in the `⌘K` menu, and pick Tomorrow in th
 notification says Time to focus.
 
 `[bindings]` names another spot by its [`id`](../reference/spot-toml.md#keys), such as `reminders`, or
-`openspot/timeline` for a spot of the app. The name, here `picker`, can't be one of the
-[reserved words](../reference/spot-toml.md#reserved-words).
+`openspot/timeline` for a spot of the app. [`[bindings]`](../reference/spot-toml.md#bindings) says which names a binding
+may take.
 
 `openspot run picker.pick` runs `pick` and waits. `--out until` prints only that output, one value a line. Without it,
 the command prints the whole `out=` block.
@@ -81,14 +81,14 @@ openspot spot actions reminders
 ```
 
 When `pick` answers with a view, the view shows over your sheet. Until the run ends, each call of that view has your
-spot's id in `input.openspot.for`. The view ends the call with `spot.send`, and the next run of `pick` answers `out=`.
+spot's id in `input.openspot.for`. [The answer](../reference/protocol.md#the-answer) says how the view ends the call.
 
 In JavaScript, `env.picker.pick()` runs the same action.
 
 ## Tell other spots what happened
 
 Use an event when other spots may want to react, and your spot shouldn't wait for them. `[events.finished]` declares
-Focus's event and the type of each value. `openspot emit` checks each value, and exits with code 2 on a wrong one. In
+Focus's event and the type of each value, which `openspot emit` [checks](../reference/commands.md#how-a-command-ends). In
 JavaScript, `env.emit()` sends an event.
 
 A spot that listens binds Focus, and names the event in `[on]` as `<binding>.<event>`. Streak listens in

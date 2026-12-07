@@ -50,20 +50,14 @@ openspot panel top standup
 
 Use `schedule` when the work must happen at a time, even with the panel closed, such as a reminder. Each entry is a cron
 line of minute, hour, day, month and weekday. So Stand-up's `"25 9 * * 1-5"` runs `standup.sh schedule` at 9:25 from
-Monday to Friday, and a notification says Stand-up in 5 minutes.
-
-The run gets the line that came due, and the seconds since it was due:
-
-```ini
-input.openspot.cron=25 9 * * 1-5
-input.openspot.late=0
-```
+Monday to Friday, and a notification says Stand-up in 5 minutes. The run gets the line that came due; see
+[What each word gets](../reference/protocol.md#what-each-word-gets).
 
 A time missed while your Mac slept runs once when it wakes. Unlike `every`, a scheduled run may change the Mac.
 [Words Openspot calls](../reference/spot-toml.md#words-openspot-calls) gives the mode of each word.
 
-A spot you put in your spots folder yourself, not by an install, had no review. So at its first due time, Openspot asks
-you to allow its schedule, and the run waits for your click. Openspot remembers your yes.
+When you put a spot in your spots folder yourself, Openspot asks you to allow its schedule; see
+[A spot that had no review](../../TRUST.md#a-spot-that-had-no-review).
 
 ## Run once, at a time
 
@@ -75,7 +69,7 @@ The timer runs an [action](../act/actions.md) of your spot at that time, even af
 openspot timer add 2026-11-24T09:25:00+01:00 remind words="Stand-up in 5 minutes"
 ```
 
-To see your spot's timers, run `openspot timer list`. To remove one, run `openspot timer remove <id>`.
+[What your spot keeps](../reference/commands.md#what-your-spot-keeps) lists the commands that list and remove timers.
 
 ## See also
 

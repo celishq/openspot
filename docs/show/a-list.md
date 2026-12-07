@@ -53,8 +53,7 @@ esac
 shows under the name. People type to search the items. [Items](../reference/blocks.md#items) lists every key of an
 item.
 
-A file name can hold a new line, which breaks the block. [Lines](../reference/protocol.md#lines) shows how to print any
-value safely.
+To print a value that may hold a new line, such as a file name, see [Lines](../reference/protocol.md#lines).
 
 ## Know which item was pressed
 
@@ -66,8 +65,8 @@ input.openspot.item=Report.pdf
 input.openspot.item.data.path=/Users/you/Downloads/Report.pdf
 ```
 
-With it, the script doesn't look up the file again. Nothing else of the item comes back, since its title is only for
-display.
+With it, the script doesn't look up the file again. [Selected blocks](../reference/blocks.md#selected-blocks) says
+what a press sends back.
 
 ## Add an action to each item
 

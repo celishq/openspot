@@ -37,8 +37,7 @@ esac
 <!-- card: wide -->
 ![The Disk card: the disk icon, Disk, and 256Gi free under it](../images/show-a-value.png)
 
-The first block, `frame=`, is the frame's head, not an item. It holds what the card shows. The card always shows your
-spot's icon and title. A `detail` in the head replaces the line under the title, and a `title` replaces the title.
+The first block, `frame=`, is the frame's head. Its `detail` is the line under your spot's title on the card.
 [The head](../reference/blocks.md#the-head) lists every key of the head.
 
 ## Keep the value fresh
@@ -70,20 +69,12 @@ variant=ring
 class=card:flex menubar:flex
 ```
 
-The card shows a ring, 58% full. Without `variant`, it shows `58%` as words. If the card shows several blocks, the
-frame's first block leads. [Numbers](../reference/blocks.md#numbers) lists every key of a number.
+The card shows a ring, 58% full. [Numbers](../reference/blocks.md#numbers) lists every key of a number.
 
 ## Show a block at one size
 
-People choose each card's size in Arrange:
-
-- `small` is one cell.
-- `wide` is two cells side by side, the default.
-- `square` is two by two.
-- `strip` is four in a row.
-- `large` is four by two.
-
-Each size is also a prefix. To show a ring only on a square or large card, write:
+People choose each card's size in Arrange, and each [size](../reference/spot-toml.md#size) is also a prefix. To show a
+ring only on a square or large card, write:
 
 ```ini
 class=hidden square:flex large:flex

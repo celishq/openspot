@@ -29,7 +29,7 @@ esac
 ```
 ![Team clock's sheet, with the time in Tokyo and Asia/Tokyo under it.](../images/team-clock.png)
 
-Each run gets each setting on stdin after the inputs, such as `setting.zone=Asia/Tokyo`. Until people pick a value, it
+Each run gets each setting on stdin, such as `setting.zone=Asia/Tokyo`. Until people pick a value, it
 holds its `default`, so Team clock shows the time in Tokyo. A setting with neither sends no line. To pick another city, people press `⌘,` on the card and
 choose one under City. [`[settings]`](../reference/spot-toml.md#settings) lists every key.
 
@@ -55,13 +55,13 @@ in your Keychain. It never sends a secret on stdin, so your spot reads it with a
 openspot setting get token
 ```
 
-Your spot gets the value. Any other spot or a terminal gets `•••`.
+Only your spot gets the value; see [Who may call](../reference/spot-toml.md#who-may-call).
 
 ## Ask for a value yourself
 
 Use this when a text field can't take the value, such as a folder that people pick. `openspot setting change <name>`
-runs your script with the word `openspot.setting.change` and the setting's name as `input.openspot.name`. It works for
-a setting that isn't a `secret` and has no `options`.
+runs your script with the word [`openspot.setting.change`](../reference/spot-toml.md#words-openspot-calls) and the
+setting's name as `input.openspot.name`.
 
 Ask there, with `openspot folder pick` or a [form](../act/forms.md), and keep the answer:
 
@@ -96,8 +96,7 @@ files = ["~/Library/Caches/Homebrew", "~/.npm/_cacache"]
 ```
 
 The spot can then write to these folders and the Trash, and `files = ["~"]` lets it write anywhere. Only people change
-the list, under Folders it writes to in its Settings. Your spot gets each folder as a `setting.files=` line. A spot with
-`files` can't use `stay = true`.
+the list, under Folders it writes to in its Settings. Your spot gets each folder as a `setting.files=` line.
 
 ## See also
 
