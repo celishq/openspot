@@ -127,7 +127,7 @@ final class AppCallsSocketTests: XCTestCase {
     func testTheReadsOfACheckAreKnownAsTheirSpots() async throws {
         let token = folder.appendingPathComponent("token")
         let go = folder.appendingPathComponent("go")
-        let client = Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot")
+        let client = BuiltClient.url
         try spot("reader", toml: "", "'\(client.path)' setting get tone > '\(token.path)'; i=0; while [ ! -f '\(go.path)' ] && [ $i -lt 1000 ]; do sleep 0.01; i=$((i+1)); done; printf 'frame=\\ntitle=Reader\\n'")
         let runs = await SpotRuns()
         listen(runs: runs)

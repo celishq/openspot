@@ -6,7 +6,7 @@ final class CallInputTests: SpotRunsCase {
     private let marker = "MARKER-7f3c"
 
     private var client: String {
-        Bundle(for: FakeHost.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot").path
+        BuiltClient.url.path
     }
 
     private func text(_ name: String) -> String {

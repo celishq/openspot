@@ -20,7 +20,7 @@ final class DrawSpotTests: XCTestCase {
         try FileManager.default.createDirectory(at: boards, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: home.appendingPathComponent(".Trash"), withIntermediateDirectories: true)
         try "#!/bin/sh\necho \"$1\" > '\(home.path)/opened'\n".writeScript(to: home.appendingPathComponent("tools/open"))
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: home.appendingPathComponent("tools/openspot"))
+        try BuiltClient.copy(to: home.appendingPathComponent("tools/openspot"))
     }
 
     override func tearDown() async throws {

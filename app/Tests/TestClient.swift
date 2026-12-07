@@ -6,13 +6,12 @@ struct TestClient: Sendable {
     var config: URL { folder.appendingPathComponent("config") }
     var program: URL { folder.appendingPathComponent("A.app/Contents/Helpers/openspot") }
 
-    init(beside bundle: Bundle) throws {
+    init() throws {
         guard let temp = realpath(FileManager.default.temporaryDirectory.path, nil) else { throw CocoaError(.fileNoSuchFile) }
         defer { free(temp) }
         folder = URL(fileURLWithPath: String(cString: temp), isDirectory: true).appendingPathComponent("tc-\(UUID().uuidString.prefix(8))", isDirectory: true)
-        try FileManager.default.createDirectory(at: program.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: config, withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: bundle.bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: program)
+        try BuiltClient.copy(to: program)
     }
 
     func remove() {

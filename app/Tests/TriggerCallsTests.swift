@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class TriggerCallsTests: SpotRunsCase {
     private var client: String {
-        Bundle(for: FakeHost.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot").path
+        BuiltClient.url.path
     }
 
     private func spot(_ on: String, toml: String = "", view: String = "show|every|search|openspot.power.change") throws -> SpotRun {

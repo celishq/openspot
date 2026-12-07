@@ -23,8 +23,7 @@ final class RemindersPanelTests: AttachmentCase {
         try await super.setUp()
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: Repo.spot("reminders"), to: core.appendingPathComponent("reminders.spot"))
-        try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: tools.appendingPathComponent("openspot"))
+        try BuiltClient.copy(to: tools.appendingPathComponent("openspot"))
         reads.set(front: "com.apple.Safari", installed: ["com.apple.Safari"], answers: ["return {URL of front_tab": ["https://example.com/a", "Example page"], "close front_tab": ["true"]])
         use(FakeReminderStore(lists: [family], defaultList: family))
     }

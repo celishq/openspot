@@ -27,7 +27,7 @@ final class WelcomeLaunchTests: PanelCase {
         let repoSpots = Repo.root.appendingPathComponent("core")
         try FileManager.default.createSymbolicLink(at: core.spotFile(Self.welcome), withDestinationURL: repoSpots.spotFile(Self.welcome))
         try FileManager.default.createSymbolicLink(at: core.appendingPathComponent("openspot.spot/spot.toml"), withDestinationURL: repoSpots.appendingPathComponent("openspot.spot/spot.toml"))
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: tools.appendingPathComponent("openspot"))
+        try BuiltClient.copy(to: tools.appendingPathComponent("openspot"))
         socket = CommandSocket(folder: configFolder, api: CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
     }
 

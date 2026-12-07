@@ -200,7 +200,7 @@ final class SpotVerbTests: PanelCase {
     }
 
     func testAnInlineHandlerOfTheAppRunsIconThroughABinding() async throws {
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: folder.appendingPathComponent("tools/openspot"))
+        try BuiltClient.copy(to: folder.appendingPathComponent("tools/openspot"))
         let app = core.appendingPathComponent("openspot.spot")
         let real = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("core/openspot.spot/icon.sh")
         try String(contentsOf: real, encoding: .utf8).writeScript(

@@ -37,26 +37,23 @@ final class CommandClientTests: XCTestCase {
         }
     }
 
-    private var folder: URL!
+    private var testClient: TestClient!
     private var socket: CommandSocket?
 
-    private var config: URL { folder.appendingPathComponent("config") }
+    private var folder: URL { testClient.folder }
+    private var config: URL { testClient.config }
     private var handed: String { "--config \(config.path) " }
-    private var client: URL { folder.appendingPathComponent("A.app/Contents/Helpers/openspot") }
+    private var client: URL { testClient.program }
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("oc-\(UUID().uuidString.prefix(8))", isDirectory: true)
-        try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
+        testClient = try TestClient()
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("A.app/Contents/MacOS"), withIntermediateDirectories: true)
-        try FileManager.default.createDirectory(at: config, withIntermediateDirectories: true)
-        let built = Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot")
-        try FileManager.default.copyItem(at: built, to: client)
         try "#!/bin/sh\necho \"app: $*\"\n".writeScript(to: folder.appendingPathComponent("A.app/Contents/MacOS/Openspot"))
     }
 
     override func tearDownWithError() throws {
         socket?.close()
-        try? FileManager.default.removeItem(at: folder)
+        testClient.remove()
     }
 
     private func listen() {

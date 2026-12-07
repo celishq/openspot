@@ -99,8 +99,7 @@ class BuiltInCase: XCTestCase {
         for folder in [spots!, core!, tools!, root.appendingPathComponent("home")] {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         }
-        let built = Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot")
-        try FileManager.default.copyItem(at: built, to: tools.appendingPathComponent("openspot"))
+        try BuiltClient.copy(to: tools.appendingPathComponent("openspot"))
         socket = CommandSocket(folder: root, api: CommandAPI(mac: Mac(calendar: FakeCalendar(), reminders: FakeReminders(), clipboard: clipboard, reads: reads, accesses: accesses, login: { [mac] in mac.login }, link: { [mac] in mac.link }, guide: guide, theme: repoSpots.deletingLastPathComponent().appendingPathComponent("app/Themes/openspot.theme/theme.toml"), openText: { [mac] in mac.opened.append($0) }, openFiles: { [mac] in mac.files.append("open " + $0.map(\.path).joined(separator: " ")) }, revealFiles: { [mac] in mac.files.append("reveal " + $0.map(\.path).joined(separator: " ")) }), places: .test(TestEnvironment.values), app: app, runs: runs))
     }
 

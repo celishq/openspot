@@ -75,7 +75,7 @@ final class MacCallsTests: XCTestCase {
     private var config: URL { client.config }
 
     override func setUpWithError() throws {
-        client = try TestClient(beside: Bundle(for: Self.self))
+        client = try TestClient()
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("A.app/Contents/MacOS"), withIntermediateDirectories: true)
         try "#!/bin/sh\necho \"alone: $*\"\n".writeScript(to: folder.appendingPathComponent("A.app/Contents/MacOS/Openspot"))
         socket = CommandSocket(folder: config, api: CommandAPI(mac: host, places: .test(["OPENSPOT_CONFIG": config.path])))

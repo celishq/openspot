@@ -39,7 +39,7 @@ final class PowerCallTests: XCTestCase {
     private let acts = Acts()
 
     override func setUpWithError() throws {
-        client = try TestClient(beside: Bundle(for: Self.self))
+        client = try TestClient()
     }
 
     override func tearDownWithError() throws {
