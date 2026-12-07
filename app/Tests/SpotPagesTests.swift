@@ -3,8 +3,8 @@ import XCTest
 
 @MainActor
 final class SpotPagesTests: SpotRunsCase {
-    private func titles(_ sheet: SpotRun) -> [String] {
-        sheet.list.shown.map(\.title)
+    private func titles(_ run: SpotRun) -> [String] {
+        run.list.shown.map(\.title)
     }
 
     func testEachReadOfAPageNamesItAndTheFirstSheetNamesNone() async throws {

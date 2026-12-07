@@ -194,7 +194,7 @@ final class AttachmentActionTests: AttachmentCase {
 
         try await wait("the action") { self.log("later-log").count == 3 }
         XCTAssertEqual(log("later-log"), ["keep", "input.value.url=\(pull)", "input.openspot.title=Fix"])
-        let spot = try XCTUnwrap(model.sheets["later"]?.spot)
+        let spot = try XCTUnwrap(model.runsByID["later"]?.spot)
         XCTAssertTrue(spot.thingActions.contains { $0.fits(Thing(text: "a")) })
         XCTAssertTrue(spot.thingActions.contains { $0.fits(Thing(files: FileKinds(["/a/b.pdf"]))) })
     }
@@ -202,7 +202,7 @@ final class AttachmentActionTests: AttachmentCase {
     private func takes(_ extra: String) async throws -> Spot {
         try actionSpot("later", title: "Later", actions: [("keep", "Keep", "offers = ['attachments']\n\(extra)")])
         await open()
-        return try XCTUnwrap(model.sheets["later"]?.spot)
+        return try XCTUnwrap(model.runsByID["later"]?.spot)
     }
 
     private func image(_ name: String = "/a/shot.png") -> Thing {
@@ -255,7 +255,7 @@ final class AttachmentActionTests: AttachmentCase {
         XCTAssertTrue(log("later-log").contains("input.openspot.title=Fix"))
         model.closeSheet(moving: false)
         try await wait("the sheet closed") { self.model.openSheetID == nil }
-        XCTAssertNil(model.sheets["later"]?.subject)
+        XCTAssertNil(model.runsByID["later"]?.subject)
     }
 
     func testAChipActionThatKeepsThePanelOpensItsSheetInOneMotionAndLeavesTheChipOnceItLands() async throws {

@@ -49,7 +49,7 @@ final class FlowNavigationTests: PanelCase {
 
         try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertNil(model.flow.current)
-        XCTAssertNil(model.sheets["list"]?.route)
+        XCTAssertNil(model.runsByID["list"]?.route)
     }
 
     func testClosingASheetEndsItsFlowInTheSameUpdateAsItsMotion() async throws {
@@ -97,7 +97,7 @@ final class FlowNavigationTests: PanelCase {
 
         XCTAssertTrue(model.open(FlowSheet(spot: "notes", query: "milk")))
 
-        try await wait("the sheet of the query") { self.model.openSheetID == "notes" && self.model.sheets["notes"]?.list.all.map(\.title) == ["milk"] }
+        try await wait("the sheet of the query") { self.model.openSheetID == "notes" && self.model.runsByID["notes"]?.list.all.map(\.title) == ["milk"] }
         XCTAssertEqual(model.searchText, "milk")
     }
 
@@ -139,11 +139,11 @@ final class FlowNavigationTests: PanelCase {
 
         XCTAssertTrue(model.push(FlowSheet(spot: "list", route: "a")))
 
-        XCTAssertEqual(model.sheets["list"]?.route, "a")
+        XCTAssertEqual(model.runsByID["list"]?.route, "a")
         let held = try XCTUnwrap(model.flowEdges.leavingPage)
         XCTAssertEqual(held.list.shown.map(\.title), ["A"])
         XCTAssertEqual(held.rect, model.flowEdges.from)
-        XCTAssertEqual(model.flowEdges.room(around: try XCTUnwrap(model.sheets["list"]?.sheetRect)), held.rect)
+        XCTAssertEqual(model.flowEdges.room(around: try XCTUnwrap(model.runsByID["list"]?.sheetRect)), held.rect)
     }
 
     func testAHeldPageGivesWhatItDrewAtThePressAndTakesNoActWhileTheLivePageReadsTheModel() async throws {
@@ -162,7 +162,7 @@ final class FlowNavigationTests: PanelCase {
         XCTAssertNil(held.recording)
         XCTAssertNil(held.create())
         XCTAssertFalse(held.takesFiles)
-        XCTAssertEqual(live.list, model.sheets["list"]?.list)
+        XCTAssertEqual(live.list, model.runsByID["list"]?.list)
         XCTAssertNotEqual(live.list, held.list)
     }
 
@@ -203,12 +203,12 @@ final class FlowNavigationTests: PanelCase {
         XCTAssertTrue(model.handleKey(forward))
         XCTAssertTrue(model.handleKey(back))
 
-        XCTAssertEqual(model.sheets["list"]?.route, "a")
+        XCTAssertEqual(model.runsByID["list"]?.route, "a")
         let ends = host.heldEnds ?? []
         host.heldEnds = nil
         host.edgeChanges = []
         ends.forEach { $0() }
-        try await wait("one step to the newest page") { self.model.sheets["list"]?.route == nil && self.model.flowEdges.from == nil }
+        try await wait("one step to the newest page") { self.model.runsByID["list"]?.route == nil && self.model.flowEdges.from == nil }
         XCTAssertEqual(model.flowEdges.titles(on: .ahead), ["A"])
         XCTAssertEqual(host.edgeChanges.filter { $0.motion == .grow(isOpen: true) }.count, 1)
     }
@@ -221,7 +221,7 @@ final class FlowNavigationTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(back))
 
-        try await wait("the back step at the press") { self.model.sheets["list"]?.route == nil }
+        try await wait("the back step at the press") { self.model.runsByID["list"]?.route == nil }
         let removals = host.heldRemovals ?? []
         host.heldRemovals = nil
         removals.forEach { $0() }
@@ -323,7 +323,7 @@ final class FlowNavigationTests: PanelCase {
 
         try await wait("the other spot") { self.model.openSheetID == "other" && self.titles == ["Other"] }
         XCTAssertEqual(model.flow.pages, [FlowSheet(spot: "other")])
-        XCTAssertNil(model.sheets["list"]?.route)
+        XCTAssertNil(model.runsByID["list"]?.route)
     }
 
     func testASheetWithNoCardGrowsFromTheFieldAndShrinksBackIntoIt() async throws {
@@ -357,12 +357,12 @@ final class FlowNavigationTests: PanelCase {
         try await openList()
         try await openPage()
         XCTAssertTrue(model.handleKey(back))
-        try await wait("the page kept") { self.model.sheets["list"]?.pageStates.map(\.route) == ["a"] }
+        try await wait("the page kept") { self.model.runsByID["list"]?.pageStates.map(\.route) == ["a"] }
 
         XCTAssertTrue(model.handleKey(toPanel))
 
         try await wait("the panel") { self.model.openSheetID == nil }
-        XCTAssertEqual(model.sheets["list"]?.pageStates.count, 0)
+        XCTAssertEqual(model.runsByID["list"]?.pageStates.count, 0)
     }
 
     func testAnItemWithARouteOpensItAtOnceWithNoCallAndOneThatReplacesTakesThePlaceOfThePage() async throws {

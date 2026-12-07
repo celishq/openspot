@@ -31,7 +31,7 @@ final class CallLogTests: SpotRunsCase {
         try script("two", "echo two")
         _ = try scanned()
 
-        runs.sheets["one"]?.pressCard()
+        runs.byID["one"]?.pressCard()
         try await wait("the record of one") { self.log.text(of: "one").contains("exit 0") }
 
         XCTAssertEqual(log.text(of: "two"), "")
@@ -44,10 +44,10 @@ final class CallLogTests: SpotRunsCase {
         var vault = try XCTUnwrap(found.scripts.first { $0.id == "vault" })
         vault.uses = [.account]
 
-        runs.sheet(for: vault.builtIn()).pressCard()
+        runs.run(for: vault.builtIn()).pressCard()
         try await wait("the call of the vault") { !self.log().isEmpty }
         try await allEnded()
-        runs.sheets["plain"]?.pressCard()
+        runs.byID["plain"]?.pressCard()
         try await wait("the record of the plain spot") { self.log.text(of: "plain").contains("exit 0") }
 
         XCTAssertEqual(log.text(of: "vault"), "")
@@ -78,7 +78,7 @@ final class CallLogTests: SpotRunsCase {
     func testTheLogKeepsItsNewestCallsWithinItsLimit() async throws {
         let small = CallLog(folder: folder.appendingPathComponent("small"), limit: 2_000)
         for number in 0..<40 {
-            small.write(CallLog.Record(spot: "big", arguments: ["run", "\(number)"], input: nil, frames: [String(repeating: "x", count: 100)], errors: "", end: .exited(0), started: time, seconds: 0.1))
+            small.write(CallLog.Record(spot: "big", arguments: ["run", "\(number)"], input: nil, frames: [String(repeating: "x", count: 100)], errors: "", end: .ended, started: time, seconds: 0.1))
         }
 
         let text = small.text(of: "big")
@@ -95,7 +95,7 @@ final class CallLogTests: SpotRunsCase {
         for number in 0..<100 {
             small.add("frame \(number) " + String(repeating: "x", count: 90), to: &frames)
         }
-        small.write(CallLog.Record(spot: "many", arguments: ["show"], input: nil, frames: frames, errors: "", end: .exited(0), started: time, seconds: 0.1))
+        small.write(CallLog.Record(spot: "many", arguments: ["show"], input: nil, frames: frames, errors: "", end: .ended, started: time, seconds: 0.1))
 
         let text = small.text(of: "many")
 
@@ -107,7 +107,7 @@ final class CallLogTests: SpotRunsCase {
     func testARecordMarksTheCutWhenItDropsAnOlderFrame() {
         let small = CallLog(folder: folder.appendingPathComponent("small"), limit: 2_000)
 
-        small.write(CallLog.Record(spot: "cut", arguments: ["show"], input: nil, frames: [String(repeating: "a", count: 10), String(repeating: "b", count: 500)], errors: "", end: .exited(0), started: time, seconds: 0.1))
+        small.write(CallLog.Record(spot: "cut", arguments: ["show"], input: nil, frames: [String(repeating: "a", count: 10), String(repeating: "b", count: 500)], errors: "", end: .ended, started: time, seconds: 0.1))
 
         XCTAssertTrue(small.text(of: "cut").contains("stdout:\n…" + String(repeating: "b", count: 500)))
     }
@@ -115,7 +115,7 @@ final class CallLogTests: SpotRunsCase {
     func testTheLogKeepsItsNewestCallsWhenItsFileHoldsMore() throws {
         let small = CallLog(folder: folder.appendingPathComponent("small"), limit: 2_000)
         for number in 0..<25 {
-            small.write(CallLog.Record(spot: "big", arguments: ["run", "\(number)"], input: nil, frames: [String(repeating: "x", count: 100)], errors: "", end: .exited(0), started: time, seconds: 0.1))
+            small.write(CallLog.Record(spot: "big", arguments: ["run", "\(number)"], input: nil, frames: [String(repeating: "x", count: 100)], errors: "", end: .ended, started: time, seconds: 0.1))
         }
 
         let text = small.text(of: "big")

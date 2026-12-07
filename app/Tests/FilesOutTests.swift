@@ -65,8 +65,8 @@ final class FilesOutTests: XCTestCase {
         try "#!/bin/sh\n\(body)\n".writeScript(to: spots.spotFile("shelf"), toml: "places = ['card']")
         await model.reload()
         model.press(GlobalKey(spot: "shelf", act: .float, trigger: .shake))
-        try await wait("the rows") { model.sheets["shelf"]?.list.shown.count == 3 }
-        let rows = try XCTUnwrap(model.sheets["shelf"]?.list.shown)
+        try await wait("the rows") { model.runsByID["shelf"]?.list.shown.count == 3 }
+        let rows = try XCTUnwrap(model.runsByID["shelf"]?.list.shown)
 
         model.dragOut([rows[0]], of: "shelf")
 

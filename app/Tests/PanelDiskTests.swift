@@ -94,13 +94,13 @@ final class PanelDiskTests: PanelCase {
         model.panelWillShow()
         let movie = file("a.mov")
         nonisolated(unsafe) var told = false
-        withObservationTracking { _ = (model.draggedSpot, model.dragPaths, model.takesDrag("shelf")) } onChange: { told = true }
+        withObservationTracking { _ = (model.incomingDrop.spot, model.incomingDrop.paths, model.takesDrag("shelf")) } onChange: { told = true }
 
         XCTAssertFalse(model.acceptsDrop([movie], on: "shelf"))
         XCTAssertFalse(model.drop([movie], on: "shelf"))
 
         XCTAssertFalse(told)
-        XCTAssertNil(model.dragRead)
+        XCTAssertNil(model.incomingDrop.read)
         XCTAssertEqual(reads.count, 0)
     }
 
@@ -136,10 +136,10 @@ final class PanelDiskTests: PanelCase {
         let drop = SpotDrop(paths: [file("broken.spot")], folder: folder)
         let changes = host.motions.count
 
-        model.isPointerOverDrop = true
-        model.draggedSpot = drop
-        model.isPointerOverDrop = false
-        model.draggedSpot = nil
+        model.incomingDrop.isPointerOver = true
+        model.incomingDrop.spot = drop
+        model.incomingDrop.isPointerOver = false
+        model.incomingDrop.spot = nil
 
         XCTAssertEqual(host.motions.count, changes)
     }
@@ -155,13 +155,24 @@ final class PanelDiskTests: PanelCase {
         host.isPointerOverDrop = true
 
         model.followDrag()
-        try await wait("the drop") { self.model.showsFieldDrop }
+        try await wait("the drop") { self.model.incomingDrop.showsField }
         host.isPointerOverDrop = false
-        try await wait("the drop gone") { !self.model.showsFieldDrop }
+        try await wait("the drop gone") { !self.model.incomingDrop.showsField }
         host.isMouseDown = false
 
         XCTAssertEqual(host.fieldDropWrites.map(\.motion), [.grow(isOpen: true), .grow(isOpen: false)])
         XCTAssertEqual(host.fieldDropWrites.map(\.depth), [0, 0])
+    }
+
+    func testAPanelThatTheKeyOpenedAndADragFollowsHidesWhenTheDragEndsWithNoDrop() async throws {
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        host.draggedPaths = [file("a.txt")]
+
+        model.prepareForDrag()
+
+        try await wait("the panel hidden") { self.host.dismissals == 1 }
     }
 
     func testASpotFileOverThePanelIsOpenedAwayFromThePress() async throws {
@@ -176,7 +187,7 @@ final class PanelDiskTests: PanelCase {
 
         model.followDrag()
 
-        XCTAssertNil(model.draggedSpot)
+        XCTAssertNil(model.incomingDrop.spot)
         try await wait("the words of the drop") { self.model.spotDrop?.title == "Cannot open broken" }
         host.isMouseDown = false
         XCTAssertEqual(reads.count, 0)
@@ -215,7 +226,7 @@ final class PanelDiskTests: PanelCase {
         model.followDrag()
 
         try await wait("the kinds of the drag") { self.model.runs.dragged != FileKinds() }
-        XCTAssertNil(model.draggedSpot)
+        XCTAssertNil(model.incomingDrop.spot)
         XCTAssertFalse(model.dropsSpot([zip]))
         host.isMouseDown = false
     }

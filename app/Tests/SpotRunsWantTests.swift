@@ -189,7 +189,7 @@ final class SpotRunsWantTests: SpotRunsCase {
         menuBar.insert("script")
         try script(toml: "[on]\nevery = 5", "printf 'text=t\\nvalue=1\\n'")
         _ = try scanned()
-        try await wait("the first read") { self.log().count == 1 && self.runs.sheets["script"]?.calls.isEmpty == true }
+        try await wait("the first read") { self.log().count == 1 && self.runs.byID["script"]?.calls.isEmpty == true }
         let before = looks
 
         try await pause(0.5)
@@ -224,7 +224,7 @@ final class SpotRunsWantTests: SpotRunsCase {
         """)
         _ = try scanned()
         try await wait("the read of the menu bar spot") { self.log("pulls").count == 1 }
-        let stayer = try XCTUnwrap(runs.sheets["stayer"])
+        let stayer = try XCTUnwrap(runs.byID["stayer"])
 
         stayer.pressKey("go")
         try await wait("the call and the first read") { self.blocks().contains("arg=go") && self.reads() == 1 && !self.runs.isShowing }

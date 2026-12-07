@@ -27,11 +27,11 @@ final class BoundEventsTests: SpotRunsCase {
 
     private func press() async throws {
         _ = try scanned()
-        let sheet = try XCTUnwrap(runs.sheets["picker"])
-        sheet.pressCard()
+        let run = try XCTUnwrap(runs.byID["picker"])
+        run.pressCard()
         try await wait("the end of the emit") { self.log("done").count == 1 }
         try await allEnded()
-        try await wait("the end of the call in the sheet") { sheet.calls.isEmpty }
+        try await wait("the end of the call in the sheet") { run.calls.isEmpty }
     }
 
     func testAnEmitCallsTheHandlerOfEachSpotThatBindsTheEmitterAndListensToTheEvent() async throws {
@@ -63,7 +63,7 @@ final class BoundEventsTests: SpotRunsCase {
         let opened = await app.opened
         XCTAssertEqual(opened, ["open snooze"])
 
-        try XCTUnwrap(runs.sheets["picker"]).trigger(Message("go"), key: "timer")
+        try XCTUnwrap(runs.byID["picker"]).trigger(Message("go"), key: "timer")
         try await wait("the reaction of a timer") { self.log("opens").count == 2 }
 
         XCTAssertEqual(log("marked"), ["marked", "marked"])
@@ -87,7 +87,7 @@ final class BoundEventsTests: SpotRunsCase {
 
             XCTAssertEqual(log("done"), ["2"], words)
             XCTAssertEqual(log("errors"), [line], words)
-            try await wait("the end of each call of the listener") { self.runs.sheets["snooze"]?.calls.isEmpty == true }
+            try await wait("the end of each call of the listener") { self.runs.byID["snooze"]?.calls.isEmpty == true }
             XCTAssertEqual(log("heard"), [], words)
         }
     }

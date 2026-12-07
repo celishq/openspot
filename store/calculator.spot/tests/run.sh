@@ -4,7 +4,7 @@
 set -e
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 spot=$(cd "$(dirname "$0")/.." && pwd)
-dates="$spot/../../app/Core/Mac"
+dates="$spot/../../app/Core/Mac/Dates"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 platform=$(xcrun --sdk macosx --show-sdk-platform-path)

@@ -283,14 +283,14 @@ class RepoSpotsCase: XCTestCase {
     static func targetOptions(of spot: Spot, release: URL) async throws -> (first: Int, last: Int) {
         let runs = SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers)
         defer { runs.quit() }
-        let sheet = runs.sheet(for: spot)
+        let run = runs.run(for: spot)
         let options: () -> Int = {
-            guard case .menu(let options, _)? = sheet.panel?.parts.first(where: { $0.id == "target" })?.control else { return 0 }
+            guard case .menu(let options, _)? = run.panel?.parts.first(where: { $0.id == "target" })?.control else { return 0 }
             return options.count
         }
         runs.panelOpened()
-        sheet.open {}
-        for _ in 0..<6000 where sheet.panel == nil { try await Task.sleep(for: .milliseconds(10)) }
+        run.open {}
+        for _ in 0..<6000 where run.panel == nil { try await Task.sleep(for: .milliseconds(10)) }
         let first = options()
         FileManager.default.createFile(atPath: release.path, contents: Data())
         for _ in 0..<6000 where options() < 2 { try await Task.sleep(for: .milliseconds(10)) }

@@ -21,7 +21,7 @@ extension SpotsModel {
         if let soleHint { return soleHint }
         let keys = target.flatMap { target in
             actionMenu(on: target)?.hint(
-                stopping: { sheets[target.entry.id]?.act(of: $0, item: target.item) != nil },
+                stopping: { runsByID[target.entry.id]?.act(of: $0, item: target.item) != nil },
                 second: [peekRow.hint, settingsRow.hint].compactMap { $0 }
             )
         } ?? escape
@@ -43,6 +43,7 @@ extension SpotsModel {
     public func followHint() {
         guard !followsHint else { return }
         followsHint = true
+        takePeek()
         takeHint()
     }
 
@@ -51,7 +52,6 @@ extension SpotsModel {
         place(HintWords(withObservationTracking { hint } onChange: { [weak self] in
             MainActor.assumeIsolated { self?.staleHint() }
         }))
-        takePeek()
     }
 
     private func staleHint() {
@@ -59,6 +59,7 @@ extension SpotsModel {
         guard pressDepth == 0 else { return }
         Task { @MainActor [weak self] in
             guard let self, hintIsStale else { return }
+            takePeek()
             takeHint()
         }
     }
@@ -67,7 +68,7 @@ extension SpotsModel {
         hintTakes += 1
         let onSheet = openSheetID != nil || spotDrop != nil
         guard words != (onSheet ? sheetHint : panelHint) else { return }
-        let motion: PanelMotion? = isArranging || hintIsForArranging || fieldDrop != nil ? .fade : nil
+        let motion: PanelMotion? = isArranging || hintIsForArranging || incomingDrop.field != nil ? .fade : nil
         hintIsForArranging = isArranging
         let write = { [self] in if onSheet { sheetHint = words } else { panelHint = words } }
         switch (pressChange, motion) {

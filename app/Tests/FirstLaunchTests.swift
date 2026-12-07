@@ -162,7 +162,7 @@ final class FirstLaunchTests: XCTestCase {
         var answeredAtPresent = false
         host.atPresent = {
             openAtPresent = model.openSheetID
-            answeredAtPresent = model.sheets["openspot/hello"]?.answered != nil
+            answeredAtPresent = model.runsByID["openspot/hello"]?.answered != nil
         }
 
         await model.beginFirstLaunch()

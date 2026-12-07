@@ -11,11 +11,11 @@ extension SpotsModel {
 
     private func confirmWords(of key: GlobalKey) -> String? {
         guard case .command(let command) = key.act else { return nil }
-        return sheets[key.spot]?.spot.commands.first { $0.id == command }?.confirm
+        return runsByID[key.spot]?.spot.commands.first { $0.id == command }?.confirm
     }
 
     func showDryRun(of id: String) {
-        guard let sheet = sheets[id], !sheet.isFloating else { return }
+        guard let run = runsByID[id], !run.isFloating else { return }
         closeMenu()
         if !isShown { showWindow() }
         if openSheetID != id { pushFirst(id, moving: isShown, isDryRun: true) }
@@ -23,26 +23,22 @@ extension SpotsModel {
 
     var dryRunWords: String? {
         guard let id = openSheetID else { return nil }
-        return sheets[id]?.dryRun?.title
+        return runsByID[id]?.dryRun?.title
     }
 
     func runOpenDryRun() -> Bool {
-        guard let id = openSheetID, let sheet = sheets[id], sheet.dryRun != nil else { return false }
-        sheet.runDryRun()
+        guard let id = openSheetID, let run = runsByID[id], run.dryRun != nil else { return false }
+        run.runDryRun()
         return true
     }
 
     private func run(_ key: GlobalKey) {
         if key.act == .open { return entry(key.spot).map(open(byKey:)) ?? () }
         guard case .command(let command) = key.act else { return float(key.spot) }
-        guard let sheet = sheets[key.spot] else { return }
-        sheet.pressKey(command)
-        flashSymbol = sheet.spot.symbol(of: command)
-        flashWatch?.cancel()
-        flashWatch = Task { [weak self, flashPause] in
-            try? await Task.sleep(for: flashPause)
-            if !Task.isCancelled { self?.flashSymbol = nil }
-        }
+        guard let run = runsByID[key.spot] else { return }
+        run.pressKey(command)
+        flashSymbol = run.spot.symbol(of: command)
+        flashWatch.after(flashPause, leeway: .zero) { [weak self] in self?.flashSymbol = nil }
     }
 
     private func open(byKey entry: Entry) {
@@ -70,7 +66,7 @@ extension SpotsModel {
 
     public func adjustSelected(by delta: Double) {
         guard let entry = selectedEntry, entry.kind == .slider else { return }
-        sheets[entry.id]?.setLevel((entry.state.level ?? 0) + delta)
+        runsByID[entry.id]?.setLevel((entry.state.level ?? 0) + delta)
     }
 
     public var dimsField: Bool {
@@ -93,12 +89,12 @@ extension SpotsModel {
 
     public func setLevel(_ id: String, to value: Double) {
         use(id)
-        sheets[id]?.setLevel(value)
+        runsByID[id]?.setLevel(value)
     }
 
     public func setCardPart(_ id: String, _ part: String, to value: String?) {
         use(id)
-        sheets[id]?.setCardPart(part, to: value)
+        runsByID[id]?.setCardPart(part, to: value)
     }
 
     public func runSelected() {
@@ -118,8 +114,8 @@ extension SpotsModel {
     }
 
     func run(seen entry: Entry) {
-        if entry.role == .answer, let sheet = sheets[entry.spot.id], sheet.isAnswering {
-            sheet.afterAnswers { [weak self] in
+        if entry.role == .answer, let spotRun = runsByID[entry.spot.id], spotRun.isAnswering {
+            spotRun.afterAnswers { [weak self] in
                 guard let self, let next = selectedEntry, next.role == .answer, next.spot.id == entry.spot.id else { return }
                 run(next)
             }
@@ -132,8 +128,8 @@ extension SpotsModel {
         asOnePress {
             guard let entry = entry(id), !openWaiting(entry) else { return }
             use(id)
-            if let sheet = sheets[id], sheet.awaitsAnswer {
-                sheet.afterAnswer { [weak self] in self?.press(id) }
+            if let run = runsByID[id], run.awaitsAnswer {
+                run.afterAnswer { [weak self] in self?.press(id) }
                 return
             }
             guard entry.kind.opensSheet else {
@@ -170,13 +166,13 @@ extension SpotsModel {
             pick(item, of: list)
             return
         }
-        if let sheet = sheets[entry.id], sheet.awaitsAnswer {
-            sheet.afterAnswer { [weak self] in self?.run(entry) }
+        if let run = runsByID[entry.id], run.awaitsAnswer {
+            run.afterAnswer { [weak self] in self?.run(entry) }
             return
         }
         switch entry.spot.mainAct {
         case .toggle:
-            sheets[entry.id]?.pressCard()
+            runsByID[entry.id]?.pressCard()
         case .command where openSheetID == entry.id, .sheet where openSheetID == entry.id:
             closeSheet(moving: true)
         case .command(let command):
@@ -234,7 +230,7 @@ extension SpotsModel {
     }
 
     public func act(of row: ActionMenu.Row) -> ScriptCall? {
-        menuTarget.flatMap { sheets[$0.entry.id]?.act(of: row, item: $0.item) }
+        menuTarget.flatMap { runsByID[$0.entry.id]?.act(of: row, item: $0.item) }
     }
 
     public func openFromMenuBar(_ id: String) {

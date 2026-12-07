@@ -248,7 +248,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
     }
 
     func present() {
-        guard model.isWarming, let parts = model.openSheetID.flatMap({ model.sheets[$0]?.panel }) else { return reveal() }
+        guard model.isWarming, let parts = model.openSheetID.flatMap({ model.runsByID[$0]?.panel }) else { return reveal() }
         Task { @MainActor [weak self] in
             await SpotViews.shared.loadViews(of: parts)
             await SpotPictureStore.shared.loadIcons(of: parts)
@@ -261,7 +261,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.dragSourceFocusDelay) { [weak self] in
             guard self?.model.holdsFocus == true else { return }
             self?.panel?.makeKeyAndOrderFront(nil)
-            self?.model.isSettlingDrop = false
+            self?.model.holdFocusForDrop(false)
         }
     }
 

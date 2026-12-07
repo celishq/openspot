@@ -56,12 +56,12 @@ final class CaffeinateSpotTests: XCTestCase {
         try "true".write(to: folder.appendingPathComponent("setting.lid-closed"), atomically: true, encoding: .utf8)
     }
 
-    private func lidRow(in sheet: SpotRun) -> SpotItem? {
-        row("lid-row", in: sheet)
+    private func lidRow(in run: SpotRun) -> SpotItem? {
+        row("lid-row", in: run)
     }
 
-    private func row(_ run: String, in sheet: SpotRun) -> SpotItem? {
-        sheet.list.all.first { $0.run == run }
+    private func row(_ run: String, in spotRun: SpotRun) -> SpotItem? {
+        spotRun.list.all.first { $0.run == run }
     }
 
     private func setting(_ key: String) -> String? {
@@ -98,10 +98,10 @@ final class CaffeinateSpotTests: XCTestCase {
 
     private func sheet() throws -> SpotRun {
         let spot = try spot()
-        let sheet = runs.sheet(for: spot)
+        let run = runs.run(for: spot)
         runs.panelOpened()
-        sheet.open {}
-        return sheet
+        run.open {}
+        return run
     }
 
     private func caffeinates() -> [(pid: pid_t, flags: String)] {
@@ -123,9 +123,9 @@ final class CaffeinateSpotTests: XCTestCase {
         awake().filter { kill($0, 0) == 0 }
     }
 
-    private func pick(_ run: String, in sheet: SpotRun) async throws {
-        try await wait("the row \(run)") { sheet.list.all.contains { $0.run == run } }
-        sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.run == run }))
+    private func pick(_ run: String, in spotRun: SpotRun) async throws {
+        try await wait("the row \(run)") { spotRun.list.all.contains { $0.run == run } }
+        spotRun.pick(try XCTUnwrap(spotRun.list.all.first { $0.run == run }))
     }
 
     func testItsSwitchesAreSettingsOfTheirDefaultsBeforeAnyIsKept() throws {
@@ -348,17 +348,17 @@ final class CaffeinateSpotTests: XCTestCase {
         try fake("sleep", "exec /bin/sleep 0.05")
     }
 
-    private func processRows(in sheet: SpotRun) async throws -> [SpotItem] {
-        try await wait("the process row") { self.row("process", in: sheet) != nil }
-        guard case .push(_, let route?, _, _, _)? = try XCTUnwrap(row("process", in: sheet)).move else { throw XCTSkip("the process row opens no page") }
-        sheet.show(FlowSheet(spot: sheet.spot.id, route: route))
-        try await wait("the processes") { sheet.list.all.contains { $0.run == "pid.6262" } }
-        return sheet.list.all.filter { $0.section != "Apps" }
+    private func processRows(in run: SpotRun) async throws -> [SpotItem] {
+        try await wait("the process row") { self.row("process", in: run) != nil }
+        guard case .push(_, let route?, _, _, _)? = try XCTUnwrap(row("process", in: run)).move else { throw XCTSkip("the process row opens no page") }
+        run.show(FlowSheet(spot: run.spot.id, route: route))
+        try await wait("the processes") { run.list.all.contains { $0.run == "pid.6262" } }
+        return run.list.all.filter { $0.section != "Apps" }
     }
 
-    private func appRows(in sheet: SpotRun) async throws -> [SpotItem] {
-        _ = try await processRows(in: sheet)
-        return sheet.list.all.filter { $0.section == "Apps" }
+    private func appRows(in run: SpotRun) async throws -> [SpotItem] {
+        _ = try await processRows(in: run)
+        return run.list.all.filter { $0.section == "Apps" }
     }
 
     func testTheProcessPageListsEachAppThatRunsWithItsIconAndRunTime() async throws {
@@ -590,9 +590,9 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertEqual(sheet.list.all.first?.run, "off")
     }
 
-    private func start(in sheet: SpotRun) async throws -> CommandAction {
-        try await wait("the button to start") { sheet.spot.frameActions.contains { $0.id == "start" } }
-        let start = try XCTUnwrap(sheet.spot.frameActions.first { $0.id == "start" })
+    private func start(in run: SpotRun) async throws -> CommandAction {
+        try await wait("the button to start") { run.spot.frameActions.contains { $0.id == "start" } }
+        let start = try XCTUnwrap(run.spot.frameActions.first { $0.id == "start" })
         XCTAssertEqual(start.placeholder, "Minutes, such as 45")
         return start
     }

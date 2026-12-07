@@ -174,7 +174,7 @@ final class AttachmentSpreadTests: AttachmentCase {
 
         XCTAssertFalse(spread.isSpread)
         XCTAssertNil(spread.selection)
-        XCTAssertNil(model.attachmentWatch)
+        XCTAssertFalse(model.attachmentWatch.isPending)
     }
 
     func testEscOnTheSecondChipKeepsItInFrontAndTheNextTabStartsFromIt() async throws {
@@ -199,7 +199,7 @@ final class AttachmentSpreadTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         model.panelWillHide()
-        XCTAssertNil(model.attachmentWatch)
+        XCTAssertFalse(model.attachmentWatch.isPending)
         model.panelDidHide()
         model.panelWillShow()
 

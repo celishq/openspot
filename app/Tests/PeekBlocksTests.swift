@@ -22,7 +22,7 @@ final class PeekBlocksTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(peekKey))
 
-        guard case .blocks(let tree) = model.peek?.look else { return XCTFail("no blocks: \(String(describing: model.peek?.look))") }
+        guard case .blocks(let tree) = model.peekPane.peek?.look else { return XCTFail("no blocks: \(String(describing: model.peekPane.peek?.look))") }
         XCTAssertEqual(tree.node("hex")?.block.value("value"), "#FF0000")
         XCTAssertEqual(tree.node("red")?.kind, .number)
     }

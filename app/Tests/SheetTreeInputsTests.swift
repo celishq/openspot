@@ -59,7 +59,7 @@ final class SheetTreeInputsTests: PanelCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "right")))
         XCTAssertEqual(model.openParts?.selectedPart?.id, "look")
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
-        XCTAssertEqual(model.sheets["tree"]?.menuOpening?.part, "look")
+        XCTAssertEqual(model.runsByID["tree"]?.menuOpening?.part, "look")
         model.setPart(try part("look"), to: "b")
         try await wait("the choice") { self.calls(in: calls).contains("look b") }
 
@@ -215,6 +215,6 @@ final class SheetTreeInputsTests: PanelCase {
         XCTAssertEqual(model.openParts?.variants, [.sheet, .light])
         model.runs.take(appearance: .dark)
         model.float("tree")
-        try await wait("the float") { self.model.sheets["tree"]?.panel?.variants == [.sheet, .dark] }
+        try await wait("the float") { self.model.runsByID["tree"]?.panel?.variants == [.sheet, .dark] }
     }
 }

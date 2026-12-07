@@ -634,7 +634,7 @@ final class SpotMotionProbe: NSObject {
         panel.ignoresMouseEvents = false
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKey()
-        model.isSettlingDrop = true
+        model.holdFocusForDrop(true)
         let height = panel.contentView?.bounds.height ?? 0
         let inset = SpotTokens.cornerMark / 2
         let point = row == "corner" ? CGPoint(x: rect.maxX - inset, y: rect.maxY - inset) : row == "minus" ? CGPoint(x: rect.minX + inset, y: rect.minY + inset) : CGPoint(x: rect.midX, y: rect.midY)

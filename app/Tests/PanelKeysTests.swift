@@ -407,7 +407,7 @@ final class PanelKeysTests: PanelCase {
 
         model.record(code: 49, modifiers: .option)
 
-        try await wait("the sent key") { self.pickCalls == ["record", "key option+space"] && self.model.sheets["choice"]?.calls.isEmpty == true }
+        try await wait("the sent key") { self.pickCalls == ["record", "key option+space"] && self.model.runsByID["choice"]?.calls.isEmpty == true }
         XCTAssertEqual(keyField?.control, .shortcut("option+space"))
         XCTAssertEqual(model.openParts?.selectedPart?.id, "use")
     }
@@ -418,18 +418,18 @@ final class PanelKeysTests: PanelCase {
         let heldKey = pickData.appendingPathComponent("hold-key")
         try Data().write(to: heldRead)
         try Data().write(to: heldKey)
-        model.sheets["choice"]?.show(need: .change)
+        model.runsByID["choice"]?.show(need: .change)
         XCTAssertTrue(model.handleKey(escape))
         try await wait("the recording") { self.model.recording == "key" }
         model.record(code: 49, modifiers: .option)
         try await wait("the sent key") { self.pickCalls == ["record", "key option+space"] }
 
         try FileManager.default.removeItem(at: heldRead)
-        try await wait("the end of the read") { self.model.sheets["choice"]?.calls.map(\.key) == ["part:key"] }
+        try await wait("the end of the read") { self.model.runsByID["choice"]?.calls.map(\.key) == ["part:key"] }
         await nextTurn()
         try FileManager.default.removeItem(at: heldKey)
 
-        try await wait("the end of the key") { self.model.sheets["choice"]?.calls.isEmpty == true }
+        try await wait("the end of the key") { self.model.runsByID["choice"]?.calls.isEmpty == true }
         await nextTurn()
         XCTAssertNil(model.recording)
     }
@@ -534,7 +534,7 @@ final class PanelKeysTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(enter))
 
-        try await wait("the toast") { self.host.confirms.contains("Used") && self.model.sheets["choice"]?.calls.isEmpty == true }
+        try await wait("the toast") { self.host.confirms.contains("Used") && self.model.runsByID["choice"]?.calls.isEmpty == true }
         XCTAssertNil(model.recording)
     }
 
@@ -787,7 +787,7 @@ final class PanelKeysTests: PanelCase {
         try await wait("the recording") { self.model.recording == "key" }
         model.record(code: 49, modifiers: .option)
         XCTAssertNil(model.recording)
-        try await wait("the kept key") { self.pickCalls.contains("key option+space") && self.model.sheets["pick"]?.calls.isEmpty == true }
+        try await wait("the kept key") { self.pickCalls.contains("key option+space") && self.model.runsByID["pick"]?.calls.isEmpty == true }
         XCTAssertEqual(keyField?.value, "option+space")
         await nextTurn()
         XCTAssertNil(model.recording)

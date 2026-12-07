@@ -8,6 +8,6 @@ if grep -rnE --include='*.swift' '^[[:space:]]*(@[[:alnum:]_]+(\([^)]*\))?[[:spa
 fi
 found=$(mktemp)
 trap 'rm -f "$found"' EXIT
-grep -rEo --include='*.swift' 'asyncAfter' app/Core | grep -v '^app/Core/Run/RunClock\.swift:' | tr ':' '\t' >"$found"
+grep -rEo --include='*.swift' 'asyncAfter' app/Core | grep -v '^app/Core/Runtime/Run/RunClock\.swift:' | tr ':' '\t' >"$found"
 compare core-timers "$found" "app/Core arms a timer outside RunClock; take the clock of the runs, so that a test can move it:" || exit 1
 echo "Core check passed."

@@ -21,7 +21,7 @@ final class PeekVideoTests: PanelCase {
 
         _ = model.handleKey(peekKey)
 
-        XCTAssertEqual(model.peek?.look, .video("/tmp/a.mov"))
+        XCTAssertEqual(model.peekPane.peek?.look, .video("/tmp/a.mov"))
         XCTAssertFalse(model.peekPlays)
         try await wait("the grown pane") { self.model.peekPlays }
     }
@@ -48,7 +48,7 @@ final class PeekVideoTests: PanelCase {
 
         _ = model.handleSearchKey(ActionKey(name: "down"))
 
-        XCTAssertEqual(model.peek?.look, .video("/tmp/b.mp4"))
+        XCTAssertEqual(model.peekPane.peek?.look, .video("/tmp/b.mp4"))
         XCTAssertTrue(model.peekPlays)
     }
 

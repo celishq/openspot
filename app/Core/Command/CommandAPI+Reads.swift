@@ -29,6 +29,6 @@ extension CommandAPI {
     }
 
     var settingCalls: SettingCalls {
-        SettingCalls(places: places, caller: nil, app: app, secrets: places.secrets, channel: nil, mac: mac)
+        SettingCalls(places: places, app: app, secrets: places.secrets, mac: mac)
     }
 }

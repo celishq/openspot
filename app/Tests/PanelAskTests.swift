@@ -128,8 +128,8 @@ final class PanelAskTests: PanelCase {
         model.panelWillShow()
         let entry = try XCTUnwrap(model.entry("notes"))
 
-        model.ask(CommandAction(id: "add", title: "Add", scope: .spot), on: SpotsModel.Target(entry: entry, item: nil)) { [sheets = model.sheets] in
-            try await sheets["notes"]?.change(setting: "folder")
+        model.ask(CommandAction(id: "add", title: "Add", scope: .spot), on: SpotsModel.Target(entry: entry, item: nil)) { [runsByID = model.runsByID] in
+            try await runsByID["notes"]?.change(setting: "folder")
         }
         try await wait("the call") { FileManager.default.fileExists(atPath: self.called.path) }
         model.closeSheet(moving: false)

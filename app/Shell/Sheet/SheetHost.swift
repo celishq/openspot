@@ -16,11 +16,11 @@ struct SheetHost: NodeHost, @MainActor Equatable {
     }
 
     private var panel: SheetParts? {
-        isHeld ? content.panel : model.sheets[id]?.panel
+        isHeld ? content.panel : model.runsByID[id]?.panel
     }
 
     func part(of node: ViewNode) -> SpotPart? {
-        isHeld ? node.part : model.sheets[id]?[part: node.id] ?? node.part
+        isHeld ? node.part : model.runsByID[id]?[part: node.id] ?? node.part
     }
 
     func nearsEnd() {
@@ -88,7 +88,7 @@ struct SheetHost: NodeHost, @MainActor Equatable {
     }
 
     var list: ItemList? {
-        isHeld ? content.list : model.sheets[id]?.list ?? ItemList()
+        isHeld ? content.list : model.runsByID[id]?.list ?? ItemList()
     }
 
     var selection: (() -> Int)? {

@@ -50,7 +50,7 @@ final class FailureFixTests: SpotRunsCase {
         try script(toml: "uses = { windows = '' }", "\(openspot("window move 0 0 1 1")) > /dev/null || exit 1")
         _ = try scanned()
 
-        try XCTUnwrap(runs.sheets["script"]).pressCard()
+        try XCTUnwrap(runs.byID["script"]).pressCard()
 
         try await wait("the failure") { !self.told.isEmpty }
         XCTAssertEqual(told.first?.text, "Openspot cannot move the window. Allow it in Accessibility, then press the key again.")
@@ -77,7 +77,7 @@ final class FailureFixTests: SpotRunsCase {
         try script(toml: "uses = { windows = '' }", "\(openspot("window move 0 0 1 1")) > /dev/null\n\(openspot("help")) > /dev/null\necho 'It broke.' >&2\nexit 1")
         _ = try scanned()
 
-        try XCTUnwrap(runs.sheets["script"]).pressCard()
+        try XCTUnwrap(runs.byID["script"]).pressCard()
 
         try await wait("the failure") { !self.told.isEmpty }
         XCTAssertEqual(told.first?.text, "It broke.")

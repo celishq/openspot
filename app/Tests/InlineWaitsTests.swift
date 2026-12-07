@@ -42,7 +42,7 @@ final class InlineWaitsTests: PanelCase {
     }
 
     func testAHandlerThatAwaitsAPushedViewPastItsLimitEndsWellAndItsSpotAnswersMeanwhile() async throws {
-        let asker = try XCTUnwrap(model.sheets["asker"])
+        let asker = try XCTUnwrap(model.runsByID["asker"])
         asker.pressCard()
         try await wait("the pushed view of the action") { self.model.transition.phase == .open && self.titles == ["Morning", "Evening"] }
 
@@ -51,7 +51,7 @@ final class InlineWaitsTests: PanelCase {
         XCTAssertEqual(TextBlock.blocks(in: shown).first?.value("value"), "Asker")
         XCTAssertEqual(log("heard"), [])
         try await wait("a wait past the limit") { Date().timeIntervalSince(started) > 1 }
-        model.sheets["picker"]?.list.select(run: "evening")
+        model.runsByID["picker"]?.list.select(run: "evening")
         model.runSelectedItem()
 
         try await wait("the end of the handler") { self.log("heard") == ["evening"] }

@@ -92,16 +92,16 @@ struct SpotFieldView: View {
             }
             .morph(progress, opacity: crossing)
             .modifier(SpotFaded())
-            .spotShown(!(model.showsFieldDrop || model.isArranging))
-            .allowsHitTesting(!model.showsFieldDrop)
+            .spotShown(!(model.incomingDrop.showsField || model.isArranging))
+            .allowsHitTesting(!model.incomingDrop.showsField)
             .modifier(SpotShownFade(isShown: model.isShown))
-            if let drop = model.fieldDrop {
+            if let drop = model.incomingDrop.field {
                 SpotDropView(drop: drop)
                     .padding(.horizontal, SpotTokens.padding)
                     .frame(width: Self.rect.width, height: Self.rect.height)
                     .offset(x: Self.rect.minX, y: Self.rect.minY)
-                    .spotShown(model.showsFieldDrop)
-                    .allowsHitTesting(model.showsFieldDrop)
+                    .spotShown(model.incomingDrop.showsField)
+                    .allowsHitTesting(model.incomingDrop.showsField)
             }
         }
         .font(SpotType.input)
@@ -202,7 +202,7 @@ struct SpotFieldView: View {
     private var promptWords: some View {
         SpotFieldPrompt(word: sheetWord, progress: progress)
             .morph(progress, opacity: crossing)
-        .modifier(SpotEmptyField(model: model, isHidden: model.showsFieldDrop))
+        .modifier(SpotEmptyField(model: model, isHidden: model.incomingDrop.showsField))
         .modifier(SpotAttachmentCover(model: model))
     }
 

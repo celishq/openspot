@@ -1,3 +1,2 @@
-app/Core/Building/SpotStarter.swift	SpotStarter
 app/Shell/Sheet/SpotFileChooser.swift	SpotFileChooser
 app/Shell/Kinds/Parts/SpotScrollEdges.swift	SpotScrollEdgeTracker

@@ -78,7 +78,6 @@ final class SpotsPanel: NSPanel {
 
     func show() {
         endWarming()
-        model?.isOpenForDrag = false
         open { makeKeyAndOrderFront(nil) }
         pointer.start()
     }
@@ -86,12 +85,12 @@ final class SpotsPanel: NSPanel {
     func showForDrag() {
         endWarming()
         model?.prepareForDrag()
-        open { orderFrontRegardless() }
+        open(forDrag: true) { orderFrontRegardless() }
         pointer.start()
     }
 
-    private func open(ordering order: () -> Void) {
-        model?.panelWillShow()
+    private func open(forDrag: Bool = false, ordering order: () -> Void) {
+        model?.panelWillShow(forDrag: forDrag)
         order()
         if model?.isWarming != true { screenBackdrop?.show(on: screen, below: self) }
     }
