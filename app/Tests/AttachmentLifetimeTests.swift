@@ -27,7 +27,7 @@ final class AttachmentLifetimeTests: AttachmentCase {
     }
 
     private var isIdle: Bool {
-        model.sheets.values.allSatisfy(\.calls.isEmpty)
+        model.runsByID.values.allSatisfy(\.calls.isEmpty)
     }
 
     private func hide() {

@@ -40,7 +40,7 @@ final class RemindersPanelTests: AttachmentCase {
 
     private func answer(_ words: [String]) async throws -> String {
         let api = try XCTUnwrap(model.runs.api)
-        let caller = SpotCaller(spot: try XCTUnwrap(model.sheets["reminders"]?.spot))
+        let caller = SpotCaller(spot: try XCTUnwrap(model.runsByID["reminders"]?.spot))
         let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: folder.path, caller: caller), input: { "" }))
         return await work().output
     }
@@ -63,15 +63,15 @@ final class RemindersPanelTests: AttachmentCase {
     }
 
     private var rows: [SpotItem] {
-        model.sheets["reminders"]?.list.shown ?? []
+        model.runsByID["reminders"]?.list.shown ?? []
     }
 
     private var header: (title: String?, detail: String?) {
-        (model.sheets["reminders"]?.sheetState.title, model.sheets["reminders"]?.sheetState.subtitle)
+        (model.runsByID["reminders"]?.sheetState.title, model.runsByID["reminders"]?.sheetState.subtitle)
     }
 
     private func press(_ run: String) {
-        model.sheets["reminders"]?.list.select(run: run)
+        model.runsByID["reminders"]?.list.select(run: run)
         model.runSelectedItem()
     }
 
@@ -290,7 +290,7 @@ final class RemindersPanelTests: AttachmentCase {
         esac
         """)
         await model.reload()
-        try XCTUnwrap(model.sheets["asker"]).pressCard()
+        try XCTUnwrap(model.runsByID["asker"]).pressCard()
         try await wait("the tiles") { self.model.openSheetID == "reminders" && self.titles.contains("Tomorrow") }
 
         press("tomorrow")

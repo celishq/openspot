@@ -32,7 +32,7 @@ final class TimerActionTests: PanelCase {
 
     private func call(_ words: [String], of id: String = "snooze") async throws -> CommandAnswer {
         let api = try XCTUnwrap(model.runs.api)
-        let caller = SpotCaller(spot: try XCTUnwrap(model.sheets[id]?.spot))
+        let caller = SpotCaller(spot: try XCTUnwrap(model.runsByID[id]?.spot))
         let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: folder.path, caller: caller), input: { "" }))
         return await work()
     }

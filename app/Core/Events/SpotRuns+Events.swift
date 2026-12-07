@@ -22,28 +22,28 @@ extension SpotRuns {
     }
 
     func pickAttachment(_ id: String, over front: String?, ended: @escaping (ScriptCall.End) -> Void) {
-        sheets[id]?.pickAttachment(over: front, ended: ended)
+        byID[id]?.pickAttachment(over: front, ended: ended)
     }
 
     func stopAttach(_ id: String) {
-        sheets[id]?.stopPick()
+        byID[id]?.stopPick()
     }
 
     public func launched() {
         readTimers()
-        for sheet in sheets.values where sheet.spot.showsAtLaunch {
-            sheet.showToEnd(event: .event(EventName.appLaunch, value: nil))
+        for run in byID.values where run.spot.showsAtLaunch {
+            run.showToEnd(event: .event(EventName.appLaunch, value: nil))
         }
     }
 
     func installed(_ id: String, keepsPanel: Bool) {
-        guard let sheet = sheets[id], sheet.spot.triggers.events.contains(EventName.spotInstall) else { return }
-        sheet.trigger(ShowEvent.event(EventName.spotInstall, value: nil).message(), key: EventName.spotInstall, install: keepsPanel ? .keep : .open)
+        guard let run = byID[id], run.spot.triggers.events.contains(EventName.spotInstall) else { return }
+        run.trigger(ShowEvent.event(EventName.spotInstall, value: nil).message(), key: EventName.spotInstall, install: keepsPanel ? .keep : .open)
     }
 
     public func showOfferedItems() {
-        for sheet in sheets.values where sheet.spot.showsOfferedItems {
-            sheet.showToEnd()
+        for run in byID.values where run.spot.showsOfferedItems {
+            run.showToEnd()
         }
     }
 
@@ -62,7 +62,7 @@ extension SpotRuns {
 
     func watchMac() {
         guard let source, !hasQuit else { return }
-        let watch = MacWatch(listedBy: sheets.values.map(\.spot.triggers))
+        let watch = MacWatch(listedBy: byID.values.map(\.spot.triggers))
         guard watch != macWatch else { return }
         macWatch = watch
         source.watch(watch)
@@ -73,7 +73,7 @@ extension SpotRuns {
     }
 
     func watchLoad() {
-        let isWanted = sheets.values.contains { $0.isWanted && $0.spot.triggers.events.contains(EventName.systemLoad) }
+        let isWanted = byID.values.contains { $0.isWanted && $0.spot.triggers.events.contains(EventName.systemLoad) }
         guard let source, isWanted, !hasQuit else {
             loadWatch?.cancel()
             loadWatch = nil
@@ -130,7 +130,7 @@ extension SpotRuns {
     }
 
     func watchClipboard(looksNow: Bool = false) {
-        let isWanted = sheets.values.contains { $0.hearsEvents && $0.spot.triggers.events.contains(EventName.clipboard) }
+        let isWanted = byID.values.contains { $0.hearsEvents && $0.spot.triggers.events.contains(EventName.clipboard) }
         guard let source, isWanted, !hasQuit, !isAway else {
             clipboardWatch?.cancel()
             clipboardWatch = nil
@@ -161,49 +161,49 @@ extension SpotRuns {
     }
 
     func want(_ id: String) {
-        guard let sheet = sheets[id], sheet.spot.triggers.events.contains(EventName.spotWant), wanted.insert(id).inserted else { return }
-        sheet.show(need: .change, event: .event(EventName.spotWant, value: nil))
+        guard let run = byID[id], run.spot.triggers.events.contains(EventName.spotWant), wanted.insert(id).inserted else { return }
+        run.show(need: .change, event: .event(EventName.spotWant, value: nil))
     }
 
     private func openPanel(showsToEnd: Bool = false, over front: String? = nil, feedsAttachment: Bool = false) {
         let wasOpen = isPanelOpen
         isPanelOpen = true
         if !wasOpen { wanted = [] }
-        if !wasOpen { sheets.values.forEach { $0.panelOpened() } }
+        if !wasOpen { byID.values.forEach { $0.panelOpened() } }
         if !wasOpen { lookAtClipboard() }
         updateClock()
         showWindow(toEnd: showsToEnd, over: front, feedsAttachment: feedsAttachment)
     }
 
     private func showWindow(toEnd: Bool = false, over front: String? = nil, feedsAttachment: Bool = false) {
-        for sheet in sheets.values where sheet.spot.runsOnOpen(over: front, feedsAttachment: feedsAttachment) {
-            if sheet.spot.isAttachmentSource {
-                sheet.show(need: .change, event: .panel)
+        for run in byID.values where run.spot.runsOnOpen(over: front, feedsAttachment: feedsAttachment) {
+            if run.spot.isAttachmentSource {
+                run.show(need: .change, event: .panel)
             } else if toEnd {
-                sheet.showToEnd(event: .panel)
+                run.showToEnd(event: .panel)
             } else {
-                sheet.show(need: .moment, event: .panel)
+                run.show(need: .moment, event: .panel)
             }
         }
-        sheets.keys.filter(isOnPanel).forEach(want)
-        sheets.values.forEach { $0.settleScript() }
+        byID.keys.filter(isOnPanel).forEach(want)
+        byID.values.forEach { $0.settleScript() }
     }
 
     private func wake() {
         let time = now()
-        for sheet in sheets.values where sheet.isWanted && sheet.spot.triggers.every != nil {
-            sheet.clockShown = time
-            sheet.show(need: .clock, event: .clock)
+        for run in byID.values where run.isWanted && run.spot.triggers.every != nil {
+            run.clockShown = time
+            run.show(need: .clock, event: .clock)
         }
-        sheets.values.forEach { $0.settleScript() }
+        byID.values.forEach { $0.settleScript() }
         updateClock()
         scheduleTimers()
         runSchedule()
     }
 
     private func show(_ name: String, _ value: String?, showsEachSpot: Bool) {
-        for sheet in sheets.values where (showsEachSpot || sheet.hearsEvents) && sheet.spot.triggers.admits(name, value: value) {
-            sheet.show(need: showsEachSpot ? .change : .clock, event: .event(name, value: value))
+        for run in byID.values where (showsEachSpot || run.hearsEvents) && run.spot.triggers.admits(name, value: value) {
+            run.show(need: showsEachSpot ? .change : .clock, event: .event(name, value: value))
         }
     }
 }

@@ -35,7 +35,7 @@ extension SpotsModel {
             return true
         }
         if let route = sheet.route, !opensSheet(sheet.spot) {
-            sheets[sheet.spot]?.pick(SpotItem(title: sheet.title ?? route, run: route))
+            runsByID[sheet.spot]?.pick(SpotItem(title: sheet.title ?? route, run: route))
             return true
         }
         let moves = isShown
@@ -46,7 +46,7 @@ extension SpotsModel {
             return true
         }
         if openSheetID == nil { endFlow() }
-        let next = FlowSheet(spot: sheet.spot, route: route, title: sheet.title ?? sheets[sheet.spot]?.list.all.first { $0.run == route }?.title, query: sheet.query)
+        let next = FlowSheet(spot: sheet.spot, route: route, title: sheet.title ?? runsByID[sheet.spot]?.list.all.first { $0.run == route }?.title, query: sheet.query)
         if replace, flow.current != nil { flow.replaceCurrent(with: next.kept) } else { flow.push(next.kept) }
         show(next, moving: moves)
         return true
@@ -146,31 +146,31 @@ extension SpotsModel {
 
     func show(_ page: FlowSheet, moving: Bool) {
         let leavesForm = form?.route.map { $0 != page.route } == true
-        let steps = moving && !isStepping && openSheetID == page.spot && sheets[page.spot].map { $0.route != page.route } == true
+        let steps = moving && !isStepping && openSheetID == page.spot && runsByID[page.spot].map { $0.route != page.route } == true
         if leavesForm, !steps { form = nil }
         guard !(moving && isStepping) else { return }
-        guard let sheet = sheets[page.spot] else {
+        guard let run = runsByID[page.spot] else {
             flow.remove(spot: page.spot)
             if let current = flow.current { show(current, moving: moving) } else { closeSheet(moving: moving) }
             return
         }
         guard openSheetID == page.spot else {
-            sheet.show(page)
+            run.show(page)
             waitPush(moving: moving)
             return present(page.spot, moving: moving)
         }
-        guard moving, sheet.route != page.route else {
-            sheet.show(page)
+        guard moving, run.route != page.route else {
+            run.show(page)
             return showEdges()
         }
         pushIn {
             if leavesForm { form = nil }
-            return sheet.show(page) ? nil : sheet
+            return run.show(page) ? nil : run
         }
     }
 
     func endFlow() {
-        for page in flow.pages where page.route != nil { sheets[page.spot]?.show(FlowSheet(spot: page.spot)) }
+        for page in flow.pages where page.route != nil { runsByID[page.spot]?.show(FlowSheet(spot: page.spot)) }
         flow.clear()
         showEdges()
     }

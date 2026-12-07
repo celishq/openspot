@@ -132,7 +132,7 @@ struct SpotsView: View {
     }
 
     private func rect(of id: String?) -> CGRect {
-        model.sheets[id ?? ""]?.sheetRect ?? SpotTokens.sheetRect(rows: 0)
+        model.runsByID[id ?? ""]?.sheetRect ?? SpotTokens.sheetRect(rows: 0)
     }
 
     private var panelPush: CGFloat {
@@ -171,7 +171,7 @@ struct SpotsView: View {
         guard !coversPanel else { return false }
         if model.formRect != nil { return model.formHasChoices }
         guard sheetOpen else { return true }
-        return model.sheets[sheetID ?? ""]?.showsField ?? true
+        return model.runsByID[sheetID ?? ""]?.showsField ?? true
     }
 }
 

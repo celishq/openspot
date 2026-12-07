@@ -31,7 +31,7 @@ final class CallLogTests: SpotRunsCase {
         try script("two", "echo two")
         _ = try scanned()
 
-        runs.sheets["one"]?.pressCard()
+        runs.byID["one"]?.pressCard()
         try await wait("the record of one") { self.log.text(of: "one").contains("exit 0") }
 
         XCTAssertEqual(log.text(of: "two"), "")
@@ -44,10 +44,10 @@ final class CallLogTests: SpotRunsCase {
         var vault = try XCTUnwrap(found.scripts.first { $0.id == "vault" })
         vault.uses = [.account]
 
-        runs.sheet(for: vault.builtIn()).pressCard()
+        runs.run(for: vault.builtIn()).pressCard()
         try await wait("the call of the vault") { !self.log().isEmpty }
         try await allEnded()
-        runs.sheets["plain"]?.pressCard()
+        runs.byID["plain"]?.pressCard()
         try await wait("the record of the plain spot") { self.log.text(of: "plain").contains("exit 0") }
 
         XCTAssertEqual(log.text(of: "vault"), "")

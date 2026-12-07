@@ -21,14 +21,14 @@ extension SpotsModel {
     public func press(_ note: ToastNote, of spot: String) {
         guard !spot.isEmpty else { return }
         if let action = note.action {
-            runs.sheets[spot]?.trigger(Message(action), key: ToastNote.key)
+            runs.byID[spot]?.trigger(Message(action), key: ToastNote.key)
         } else {
             _ = open(spot)
         }
     }
 
     func askSchedule(of id: String) {
-        let name = runs.sheets[id]?.spot.name ?? id
+        let name = runs.byID[id]?.spot.name ?? id
         toast(ToastNote(words: "\(name) runs by itself on a schedule, so Openspot held its first run. Click to allow it.", fix: .schedule(id)), of: id)
     }
 }

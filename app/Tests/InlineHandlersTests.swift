@@ -227,13 +227,13 @@ final class InlineHandlersTests: SpotRunsCase {
         }
         """)
         _ = try scanned()
-        let sheet = try XCTUnwrap(runs.sheets["finder"])
+        let run = try XCTUnwrap(runs.byID["finder"])
 
         runs.raise(.query("2+2"))
-        try await wait("the answer") { sheet.answers.map(\.run) == ["2+2"] }
-        sheet.pick(SpotItem(title: "A", run: "a"))
+        try await wait("the answer") { run.answers.map(\.run) == ["2+2"] }
+        run.pick(SpotItem(title: "A", run: "a"))
 
-        try await wait("the press") { sheet.failure.map { "\($0)" }?.contains("pressed a") == true }
+        try await wait("the press") { run.failure.map { "\($0)" }?.contains("pressed a") == true }
     }
 
     func testAThrowInAHandlerFailsTheCallWithItsMessage() async throws {

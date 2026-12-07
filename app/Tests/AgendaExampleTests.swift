@@ -413,12 +413,12 @@ final class AgendaExampleTests: RepoSpotsCase {
     private static func rows(of spot: Spot, after text: String) async throws -> [String] {
         let runs = SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers)
         defer { runs.quit() }
-        let sheet = runs.sheet(for: spot)
-        sheet.open {}
-        try await wait("the first rows") { !sheet.list.shown.isEmpty && !sheet.isShowing }
-        sheet.search(text)
-        try await wait("the answer to the text") { !sheet.list.isWaiting }
-        return sheet.list.shown.map(\.run)
+        let run = runs.run(for: spot)
+        run.open {}
+        try await wait("the first rows") { !run.list.shown.isEmpty && !run.isShowing }
+        run.search(text)
+        try await wait("the answer to the text") { !run.list.isWaiting }
+        return run.list.shown.map(\.run)
     }
 
     func testEnterOpensAnEventInCalendarAndAReminderInRemindersAndJoinOpensTheCall() async throws {

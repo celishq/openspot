@@ -2,16 +2,16 @@ import Foundation
 
 extension SpotRuns {
     func fill(_ name: String, of id: String) {
-        guard let sheet = sheets[id] else { return }
+        guard let run = byID[id] else { return }
         let handler = Manifest.Triggers.cache + "." + name
         let key = "\(Manifest.Triggers.table).\(handler)"
-        guard sheet.running(key) == nil else { return }
-        sheet.trigger(Message(handler), key: key)
+        guard run.running(key) == nil else { return }
+        run.trigger(Message(handler), key: key)
     }
 
     func cacheChanged(_ id: String) {
-        guard let sheet = sheets[id] else { return }
-        if !sheet.answerQuery.isEmpty { sheet.askAnswer() }
-        if sheet.isOpen { sheet.show(need: .change) }
+        guard let run = byID[id] else { return }
+        if !run.answerQuery.isEmpty { run.askAnswer() }
+        if run.isOpen { run.show(need: .change) }
     }
 }

@@ -128,17 +128,17 @@ final class ItemsTests: PanelCase {
         let tiles = (1...9).map { "item=t\($0)\nparent=tiles\ntitle=T\($0)\ndetail=D\nicon=star\nclass=bg-tile\n" }.joined(separator: "\n")
         try await open("frame=\nclass=gap-inner\n\nbox=tiles\nrole=list\nclass=grid grid-cols-3\n\n\(tiles)")
 
-        let sheet = try XCTUnwrap(model.sheets["items"]).sheetRect
+        let run = try XCTUnwrap(model.runsByID["items"]).sheetRect
         let lines = 3 * SpotTokens.square(perLine: 3) + 2 * SpotTokens.listRowGap
-        XCTAssertLessThan(sheet.height, SpotTokens.sheetMaxHeight)
-        XCTAssertGreaterThanOrEqual(sheet.height, lines)
+        XCTAssertLessThan(run.height, SpotTokens.sheetMaxHeight)
+        XCTAssertGreaterThanOrEqual(run.height, lines)
     }
 
     func testASheetOfItemsHoldsAShortLineForItsSectionTitle() async throws {
         try await open("box=devices\nrole=list\n\ntext=heading\nparent=devices\nvalue=Nearby\n\nbox=nearby\nparent=devices\n\nitem=mouse\nparent=nearby\ntitle=Mouse\n\nitem=keyboard\nparent=nearby\ntitle=Keyboard\n")
 
-        let sheet = try XCTUnwrap(model.sheets["items"])
-        XCTAssertEqual(sheet.sheetRect, SpotTokens.sheetRect(rows: 3, sections: 1, top: sheet.top))
+        let run = try XCTUnwrap(model.runsByID["items"])
+        XCTAssertEqual(run.sheetRect, SpotTokens.sheetRect(rows: 3, sections: 1, top: run.top))
     }
 
     func testAButtonInsideTheListIsAnActOfTheRowsAndNotAPartOfTheSheet() {
@@ -256,9 +256,9 @@ final class ItemsTests: PanelCase {
         let entry = try XCTUnwrap(model.openEntry)
         let actions = entry.spot.frameActions
 
-        let sheet = try XCTUnwrap(model.runs.sheets["items"])
+        let run = try XCTUnwrap(model.runs.byID["items"])
         model.run(try XCTUnwrap(actions.first { $0.id == "star" }), on: SpotsModel.Target(entry: entry, item: try item("a")))
-        try await wait("the end of the star") { self.calls.contains("star a") && sheet.calls.isEmpty }
+        try await wait("the end of the star") { self.calls.contains("star a") && run.calls.isEmpty }
         XCTAssertEqual(host.dismissals, 0)
         model.run(try XCTUnwrap(actions.first { $0.id == "delete" }), on: SpotsModel.Target(entry: entry, item: try item("a")))
 

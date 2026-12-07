@@ -8,7 +8,7 @@ extension SpotsModel {
             let left = flow.current
             stopRecording()
             if wasAsked, flow.behind != nil, popPage() {
-                if let left { sheets[left.spot]?.forget(route: left.route) }
+                if let left { runsByID[left.spot]?.forget(route: left.route) }
             } else if let field {
                 focusAfterRecording(field)
             }

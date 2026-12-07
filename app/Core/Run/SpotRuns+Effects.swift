@@ -8,13 +8,13 @@ extension SpotRuns {
     }
 
     func take(_ effect: SpotEffect, of spot: String, call: OpenCall?) {
-        guard let run = sheets[spot] else { return }
+        guard let run = byID[spot] else { return }
         if let call, run.isOutOfDate(call) { return }
         run.take(effect, of: call)
     }
 
     private func takeFromPerson(_ effect: SpotEffect) -> Bool {
-        let open = openID.flatMap { sheets[$0] }
+        let open = openID.flatMap { byID[$0] }
         switch effect {
         case .toast(let note):
             onReport("", .toast(note))

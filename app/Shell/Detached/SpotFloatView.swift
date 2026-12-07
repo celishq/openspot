@@ -16,7 +16,7 @@ struct SpotFloatView: View {
 
     var body: some View {
         let entry = model.card(id: id)
-        let run = model.sheets[id]
+        let run = model.runsByID[id]
         let size = size(entry, run)
         Group {
             if let entry, let run {

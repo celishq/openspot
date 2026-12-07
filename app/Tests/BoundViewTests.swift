@@ -36,7 +36,7 @@ final class BoundViewTests: PanelCase {
     }
 
     private func runPick() async throws {
-        try XCTUnwrap(model.sheets["asker"]).pressCard()
+        try XCTUnwrap(model.runsByID["asker"]).pressCard()
         try await wait("the pushed view of the action") { self.model.transition.phase == .open && self.titles == ["Morning", "Evening"] }
     }
 
@@ -44,7 +44,7 @@ final class BoundViewTests: PanelCase {
         try await runPick()
 
         XCTAssertEqual(model.openSheetID, "picker")
-        model.sheets["picker"]?.list.select(run: "evening")
+        model.runsByID["picker"]?.list.select(run: "evening")
         model.runSelectedItem()
 
         try await wait("the end of the run") { self.log("done").count == 1 }
@@ -69,7 +69,7 @@ final class BoundViewTests: PanelCase {
         esac
         """)
         await model.reload()
-        try XCTUnwrap(model.sheets["asker"]).pressCard()
+        try XCTUnwrap(model.runsByID["asker"]).pressCard()
         try await wait("the pushed view") { self.model.transition.phase == .open && self.model.openSheet?.panel?.tree.node("time")?.part != nil }
 
         model.setPart(try XCTUnwrap(model.openSheet?.panel?.tree.node("time")?.part), to: "evening")
@@ -123,15 +123,15 @@ final class BoundViewTests: PanelCase {
         esac
         """)
         await model.reload()
-        try XCTUnwrap(model.sheets["dater"]).pressCard()
+        try XCTUnwrap(model.runsByID["dater"]).pressCard()
         try await wait("the pushed view") { self.model.transition.phase == .open && self.titles == ["Morning", "Pick Date"] }
 
         XCTAssertEqual(model.flow.current?.title, "For the tab")
-        model.sheets["days"]?.list.select(run: "pick")
+        model.runsByID["days"]?.list.select(run: "pick")
         model.runSelectedItem()
 
         try await wait("the page of the route") { self.titles == ["Monday"] }
-        model.sheets["days"]?.list.select(run: "monday")
+        model.runsByID["days"]?.list.select(run: "monday")
         model.runSelectedItem()
         try await wait("the end of the run") { self.log("done").count == 1 }
         XCTAssertEqual(log("out"), ["monday"])
@@ -149,7 +149,7 @@ final class BoundViewTests: PanelCase {
         """)
         await model.reload()
         try await runPick()
-        let picker = try XCTUnwrap(model.sheets["picker"])
+        let picker = try XCTUnwrap(model.runsByID["picker"])
         picker.search("mor")
         try await wait("the typed text") { self.log("calls").contains { $0.hasPrefix("openspot.sheet.text") } }
         picker.list.select(run: "morning")
@@ -162,8 +162,8 @@ final class BoundViewTests: PanelCase {
     private func runPickInAWindow() async throws -> SpotRun {
         _ = try model.files.config.change { $0.arrangement.set(isWindow: true, of: "picker") }
         await model.reload()
-        let picker = try XCTUnwrap(model.sheets["picker"])
-        try XCTUnwrap(model.sheets["asker"]).pressCard()
+        let picker = try XCTUnwrap(model.runsByID["picker"])
+        try XCTUnwrap(model.runsByID["asker"]).pressCard()
         try await wait("the view in the window") { self.host.windows == ["picker"] && picker.list.all.map(\.title) == ["Morning", "Evening"] }
         return picker
     }

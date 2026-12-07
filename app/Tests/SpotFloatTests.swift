@@ -55,7 +55,7 @@ final class SpotFloatTests: XCTestCase {
         """)
         await model.reload()
         model.press(try key("list"))
-        try await wait("the floating list") { model.sheets["list"]?.list.shown.count == 2 }
+        try await wait("the floating list") { model.runsByID["list"]?.list.shown.count == 2 }
     }
 
     func testAKeyWithNoCommandFloatsItsSheetAndLeavesThePanel() async throws {
@@ -65,7 +65,7 @@ final class SpotFloatTests: XCTestCase {
         XCTAssertEqual(host.shows, 0)
         XCTAssertNil(model.openSheetID)
         XCTAssertEqual(model.runs.floating, ["list"])
-        XCTAssertEqual(model.sheets["list"]?.list.shown.first?.title, "openspot.sheet.open")
+        XCTAssertEqual(model.runsByID["list"]?.list.shown.first?.title, "openspot.sheet.open")
     }
 
     func testAFloatThatOpensDuringADragFollowsItAndOneWithNoDragDoesNot() async throws {
@@ -112,15 +112,15 @@ final class SpotFloatTests: XCTestCase {
         """)
         await model.reload()
         model.press(try key("water"))
-        try await wait("the floating sheet") { model.sheets["water"]?.list.shown.map(\.title) == ["Three glasses"] }
-        let sheet = try XCTUnwrap(model.sheets["water"])
-        let item = try XCTUnwrap(sheet.list.shown.first)
+        try await wait("the floating sheet") { model.runsByID["water"]?.list.shown.map(\.title) == ["Three glasses"] }
+        let run = try XCTUnwrap(model.runsByID["water"])
+        let item = try XCTUnwrap(run.list.shown.first)
         let entry = try XCTUnwrap(model.entry("water"))
 
-        model.run(try XCTUnwrap(sheet.spot.frameActions(for: item).first { $0.id == "wipe" }), on: SpotsModel.Target(entry: entry, item: item), in: .float)
+        model.run(try XCTUnwrap(run.spot.frameActions(for: item).first { $0.id == "wipe" }), on: SpotsModel.Target(entry: entry, item: item), in: .float)
 
-        try await wait("the dry-run in the float") { sheet.list.shown.map(\.title) == ["Removes 3 glasses"] }
-        XCTAssertEqual(sheet.dryRun?.title, "Wipe")
+        try await wait("the dry-run in the float") { run.list.shown.map(\.title) == ["Removes 3 glasses"] }
+        XCTAssertEqual(run.dryRun?.title, "Wipe")
         XCTAssertEqual(host.confirms, [])
         XCTAssertTrue(model.handleFloatKey(ActionKey(name: "return"), in: "water"))
         try await wait("the action itself") { host.confirms == ["Ran wipe"] }
@@ -134,7 +134,7 @@ final class SpotFloatTests: XCTestCase {
 
         try await wait("the pick") { host.confirms == ["Opened b"] }
         XCTAssertEqual(model.runs.floating, ["list"])
-        XCTAssertEqual(model.sheets["list"]?.list.selectedItem?.run, "b")
+        XCTAssertEqual(model.runsByID["list"]?.list.selectedItem?.run, "b")
 
         XCTAssertTrue(model.handleFloatKey(ActionKey(name: "escape"), in: "list"))
 
@@ -145,21 +145,21 @@ final class SpotFloatTests: XCTestCase {
 
     func testCommandAndAnArrowJumpToTheFirstOrTheLastRowOfAFloat() async throws {
         try await floatList()
-        let last = try XCTUnwrap(model.sheets["list"]?.list.shown.last?.run)
+        let last = try XCTUnwrap(model.runsByID["list"]?.list.shown.last?.run)
 
         XCTAssertTrue(model.handleFloatKey(ActionKey(name: "down", isCommand: true), in: "list"))
-        XCTAssertEqual(model.sheets["list"]?.list.selectedItem?.run, last)
+        XCTAssertEqual(model.runsByID["list"]?.list.selectedItem?.run, last)
         XCTAssertTrue(model.handleFloatKey(ActionKey(name: "up", isCommand: true), in: "list"))
-        XCTAssertEqual(model.sheets["list"]?.list.selectedItem?.run, "a")
+        XCTAssertEqual(model.runsByID["list"]?.list.selectedItem?.run, "a")
     }
 
     func testTheRowUnderThePointerOfAFloatIsTheSelectedRow() async throws {
         try await floatList()
-        let row = try XCTUnwrap(model.sheets["list"]?.list.shown.first { $0.run == "b" })
+        let row = try XCTUnwrap(model.runsByID["list"]?.list.shown.first { $0.run == "b" })
 
         model.point(at: .floatItem("list", row))
 
-        XCTAssertEqual(model.sheets["list"]?.list.selectedItem?.run, "b")
+        XCTAssertEqual(model.runsByID["list"]?.list.selectedItem?.run, "b")
     }
 
     func testTheShortcutOfAnActionRunsOnTheSelectedRowOfAFloat() async throws {
@@ -173,10 +173,10 @@ final class SpotFloatTests: XCTestCase {
 
     func testAnActionThatAsksWithAFormOpensTheSpotInThePanelWithTheForm() async throws {
         try await floatList()
-        let rename = try XCTUnwrap(model.sheets["list"]?.spot.frameActions.first { $0.id == "rename" })
+        let rename = try XCTUnwrap(model.runsByID["list"]?.spot.frameActions.first { $0.id == "rename" })
         let entry = try XCTUnwrap(model.cards.first { $0.id == "list" })
 
-        model.run(rename, on: SpotsModel.Target(entry: entry, item: model.sheets["list"]?.list.selectedItem), in: .float)
+        model.run(rename, on: SpotsModel.Target(entry: entry, item: model.runsByID["list"]?.list.selectedItem), in: .float)
 
         XCTAssertEqual(host.shows, 1)
         try await wait("the form in the panel") { model.openSheetID == "list" && model.form?.action.id == "rename" }
@@ -191,7 +191,7 @@ final class SpotFloatTests: XCTestCase {
         """)
         await model.reload()
         model.press(try key("list"))
-        try await wait("the floating list") { model.sheets["list"]?.list.shown.count == 1 }
+        try await wait("the floating list") { model.runsByID["list"]?.list.shown.count == 1 }
 
         XCTAssertTrue(model.handleFloatKey(ActionKey(name: "return"), in: "list"))
 
@@ -208,7 +208,7 @@ final class SpotFloatTests: XCTestCase {
         """)
         await model.reload()
         model.press(try key("list"))
-        try await wait("the floating list") { model.sheets["list"]?.list.shown.count == 2 }
+        try await wait("the floating list") { model.runsByID["list"]?.list.shown.count == 2 }
 
         XCTAssertTrue(model.handleFloatKey(ActionKey(name: "return"), in: "list"))
 
@@ -220,17 +220,17 @@ final class SpotFloatTests: XCTestCase {
         try script("note", toml: "", "printf 'frame=\\nclass=gap-inner\\n\\nfield=note\\nvalue=hi\\n'")
         await model.reload()
         model.press(try key("note"))
-        try await wait("the parts") { model.sheets["note"]?.panel != nil }
+        try await wait("the parts") { model.runsByID["note"]?.panel != nil }
 
         model.panelWillShow()
         model.runs.panelOpened()
         host.dismiss()
 
-        XCTAssertNotNil(model.sheets["note"]?.panel)
+        XCTAssertNotNil(model.runsByID["note"]?.panel)
 
         model.land("note")
 
-        XCTAssertNil(model.sheets["note"]?.panel)
+        XCTAssertNil(model.runsByID["note"]?.panel)
         XCTAssertEqual(host.landings, ["note"])
     }
 
@@ -238,11 +238,11 @@ final class SpotFloatTests: XCTestCase {
         try script("note", toml: "", "printf 'frame=\\nclass=gap-inner\\n\\ntext=hi\\nvalue=Hi\\n'")
         await model.reload()
         model.press(try key("note"))
-        try await wait("the parts") { model.sheets["note"]?.panel != nil }
+        try await wait("the parts") { model.runsByID["note"]?.panel != nil }
 
         model.land("note")
 
-        XCTAssertNotNil(model.sheets["note"]?.panel)
+        XCTAssertNotNil(model.runsByID["note"]?.panel)
         XCTAssertEqual(host.landings, ["note"])
     }
 
@@ -255,7 +255,7 @@ final class SpotFloatTests: XCTestCase {
         """)
         await model.reload()
         model.press(try key("shelf"))
-        try await wait("the float") { model.sheets["shelf"]?.list.shown.count == 1 }
+        try await wait("the float") { model.runsByID["shelf"]?.list.shown.count == 1 }
 
         let files = ["a.png", "b.txt", "c.spot"].map { folder.appendingPathComponent($0).path }
         try files.forEach { try Data().write(to: URL(fileURLWithPath: $0)) }
@@ -311,7 +311,7 @@ final class SpotFloatTests: XCTestCase {
         model.press(try key("go"))
 
         XCTAssertEqual(host.floats, ["go"])
-        try await wait("the read") { self.model.sheets["go"]?.list.shown.map(\.title) == ["Went"] }
+        try await wait("the read") { self.model.runsByID["go"]?.list.shown.map(\.title) == ["Went"] }
         XCTAssertEqual(host.dismissals, 0)
     }
 
@@ -330,7 +330,7 @@ final class SpotFloatTests: XCTestCase {
         XCTAssertEqual(host.shows, 0)
         XCTAssertNil(model.openSheetID)
         XCTAssertEqual(model.runs.floating, ["store"])
-        try await wait("its rows") { model.sheets["store"]?.list.shown.first?.title == "Apple" }
+        try await wait("its rows") { model.runsByID["store"]?.list.shown.first?.title == "Apple" }
     }
 
     func testOpenOfASpotThatOffersAWindowOpensItsWindowAndHidesThePanel() async throws {
@@ -352,7 +352,7 @@ final class SpotFloatTests: XCTestCase {
         let entry = try XCTUnwrap(model.cards.first { $0.id == "store" })
         let rename = CommandAction(id: "rename", title: "Rename")
 
-        model.run(rename, on: SpotsModel.Target(entry: entry, item: model.sheets["store"]?.list.shown.first), in: .window)
+        model.run(rename, on: SpotsModel.Target(entry: entry, item: model.runsByID["store"]?.list.shown.first), in: .window)
 
         XCTAssertEqual(host.notes, ["Rename asks with a form, which a window does not show yet."])
         XCTAssertEqual(host.shows, 0)
@@ -368,10 +368,10 @@ final class SpotFloatTests: XCTestCase {
         _ = try model.files.config.change { $0.arrangement.set(isWindow: true, of: "store") }
         await model.reload()
         model.press("store")
-        try await wait("the window") { host.windows == ["store"] && model.sheets["store"]?.list.shown.count == 1 }
+        try await wait("the window") { host.windows == ["store"] && model.runsByID["store"]?.list.shown.count == 1 }
         let entry = try XCTUnwrap(model.cards.first { $0.id == "store" })
 
-        model.pick(try XCTUnwrap(model.sheets["store"]?.list.shown.first), of: entry, in: .window)
+        model.pick(try XCTUnwrap(model.runsByID["store"]?.list.shown.first), of: entry, in: .window)
 
         try await wait("the note") { host.notes == ["Custom… asks with a form, which a window does not show yet."] }
         XCTAssertEqual(host.shows, 0)

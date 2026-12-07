@@ -11,25 +11,25 @@ extension SpotRuns {
     private func tick() -> Date? {
         let time = now()
         var due: Date?
-        for sheet in sheets.values {
-            let on = sheet.spot.triggers
+        for run in byID.values {
+            let on = run.spot.triggers
             guard on.shows else { continue }
-            let isWanted = sheet.isWanted
+            let isWanted = run.isWanted
             if on.waitsForEvents {
                 if !isWanted {
-                    sheet.clockShown = nil
-                } else if sheet.clockShown == nil {
-                    sheet.clockShown = time
-                    sheet.show(need: .clock, event: .want)
+                    run.clockShown = nil
+                } else if run.clockShown == nil {
+                    run.clockShown = time
+                    run.show(need: .clock, event: .want)
                 }
                 continue
             }
             guard isWanted, let seconds = on.every.map(TimeInterval.init) else { continue }
-            if let last = sheet.clockShown, time.timeIntervalSince(last) < seconds {
+            if let last = run.clockShown, time.timeIntervalSince(last) < seconds {
                 due = min(due ?? .distantFuture, last.addingTimeInterval(seconds))
             } else {
-                sheet.clockShown = time
-                sheet.show(need: .clock, event: .clock)
+                run.clockShown = time
+                run.show(need: .clock, event: .clock)
                 due = min(due ?? .distantFuture, time.addingTimeInterval(seconds))
             }
         }

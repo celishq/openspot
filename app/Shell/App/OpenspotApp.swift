@@ -248,7 +248,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate {
     }
 
     func present() {
-        guard model.isWarming, let parts = model.openSheetID.flatMap({ model.sheets[$0]?.panel }) else { return reveal() }
+        guard model.isWarming, let parts = model.openSheetID.flatMap({ model.runsByID[$0]?.panel }) else { return reveal() }
         let nodes = parts.tree.nodes.values
         Task { @MainActor [weak self] in
             for view in nodes.compactMap(\.source) { await SpotViews.shared.load(view) }

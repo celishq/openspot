@@ -55,12 +55,12 @@ final class SpotEffectTests: PanelCase {
         model.isShown = true
         model.panelWillShow()
         model.press("flow")
-        try await wait("the flow") { self.model.transition.phase == .open && self.titles.first == "Page first" && self.model.sheets["flow"]?.spot.frameActions.contains { $0.id == "drop" } == true }
+        try await wait("the flow") { self.model.transition.phase == .open && self.titles.first == "Page first" && self.model.runsByID["flow"]?.spot.frameActions.contains { $0.id == "drop" } == true }
     }
 
     private func press(_ id: String, in spot: String = "flow") throws {
-        let sheet = try XCTUnwrap(model.sheets[spot])
-        sheet.run(try XCTUnwrap(sheet.spot.frameActions.first { $0.id == id }), item: nil)
+        let run = try XCTUnwrap(model.runsByID[spot])
+        run.run(try XCTUnwrap(run.spot.frameActions.first { $0.id == id }), item: nil)
     }
 
     private func pressed(_ id: String) async throws -> String? {
@@ -143,7 +143,7 @@ final class SpotEffectTests: PanelCase {
         '\(client.path)' route push x; echo "go $?" >> '\(path("codes"))'
         """)
         await model.reload()
-        let mover = try XCTUnwrap(model.sheets["mover"])
+        let mover = try XCTUnwrap(model.runsByID["mover"])
 
         mover.pressCard()
 
@@ -164,23 +164,23 @@ final class SpotEffectTests: PanelCase {
 
     func testSelectSelectsTheItemAfterTheNextFrame() async throws {
         try await openFlow()
-        let sheet = try XCTUnwrap(model.sheets["flow"])
-        XCTAssertEqual(sheet.list.selectedItem?.run, "a")
+        let run = try XCTUnwrap(model.runsByID["flow"])
+        XCTAssertEqual(run.list.selectedItem?.run, "a")
 
         let code = try await pressed("pick")
 
         XCTAssertEqual(code, "pick 0")
-        try await wait("c selected") { sheet.list.selectedItem?.run == "c" }
+        try await wait("c selected") { run.list.selectedItem?.run == "c" }
     }
 
     func testACommandOfACallThatWasStoppedDoesNothingAndExitsZero() async throws {
         try await openFlow()
-        let sheet = try XCTUnwrap(model.sheets["flow"])
+        let run = try XCTUnwrap(model.runsByID["flow"])
         try press("late")
         try await wait("the call to wait") { self.log("codes").contains("up") }
-        let call = try XCTUnwrap(sheet.calls.first { $0.handler == "late" })
+        let call = try XCTUnwrap(run.calls.first { $0.handler == "late" })
 
-        sheet.stop(call)
+        run.stop(call)
 
         try await wait("the late toast to end") { self.log("codes").contains("late 0") }
         XCTAssertEqual(host.confirms, [])
@@ -289,7 +289,7 @@ final class SpotEffectTests: PanelCase {
         """)
         await model.reload()
 
-        try XCTUnwrap(model.sheets["cups"]).pressKey("backup")
+        try XCTUnwrap(model.runsByID["cups"]).pressKey("backup")
 
         try await wait("the notification") { self.log("codes") == ["backup 0"] }
         guard case .view(let tree)? = host.toasts.first?.note.face else { return XCTFail("the notification draws its frame") }

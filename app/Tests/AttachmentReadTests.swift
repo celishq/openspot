@@ -12,7 +12,7 @@ final class AttachmentReadTests: AttachmentCase {
     }
 
     private var isReading: Bool {
-        model.sheets["tab"]?.calls.isEmpty == false
+        model.runsByID["tab"]?.calls.isEmpty == false
     }
 
     private func refuseSafari() throws {

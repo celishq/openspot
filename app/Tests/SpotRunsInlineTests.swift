@@ -81,7 +81,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
         """
         for name in names { try inline(name, toml: "[on]\nsearch = true", body) }
         _ = try scanned()
-        return names.compactMap { runs.sheets[$0] }
+        return names.compactMap { runs.byID[$0] }
     }
 
     func testAnInlineSpotGetsTheEventAndTheSettingsInItsInput() async throws {
@@ -100,21 +100,21 @@ final class SpotRunsInlineTests: SpotRunsCase {
 
     func testThreeSlowInlineSpotsShareOneWaitForTheirAnswers() async throws {
         runs(frameWait: .milliseconds(200))
-        let sheets = try slowAnswering(["a", "b", "c"])
+        let spotRuns = try slowAnswering(["a", "b", "c"])
         runs.raise(.query("1"))
-        try await wait("the loaded scripts") { sheets.allSatisfy { $0.answers.map(\.run) == ["1"] } }
+        try await wait("the loaded scripts") { spotRuns.allSatisfy { $0.answers.map(\.run) == ["1"] } }
         runs.raise(.query("7"))
-        XCTAssertTrue(sheets.allSatisfy { $0.answers.map(\.run) == ["7"] })
+        XCTAssertTrue(spotRuns.allSatisfy { $0.answers.map(\.run) == ["7"] })
         let waits = runs.frameWaits
 
         runs.raise(.query("12"))
 
         XCTAssertEqual(runs.frameWaits - waits, 1)
-        try await wait("the slow answers") { sheets.allSatisfy { $0.answers.map(\.run) == ["12"] } }
+        try await wait("the slow answers") { spotRuns.allSatisfy { $0.answers.map(\.run) == ["12"] } }
     }
 
     func testTheWaitForTheAnswersStartsAfterTheTextReachesEachSpot() async throws {
-        let sheets = try slowAnswering((1...30).map { "s\($0)" })
+        let spotRuns = try slowAnswering((1...30).map { "s\($0)" })
         let waits = runs.frameWaits
         let sent = runs.inlineSends
 
@@ -122,7 +122,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
 
         XCTAssertEqual(runs.frameWaits - waits, 1)
         XCTAssertEqual(runs.frameWaitSends - sent, 30)
-        try await wait("the slow answers") { sheets.allSatisfy { $0.answers.map(\.run) == ["12"] } }
+        try await wait("the slow answers") { spotRuns.allSatisfy { $0.answers.map(\.run) == ["12"] } }
     }
 
     func testASlowInlineSpotKeepsTheLastRowsUntilItsAnswerLandsInALaterTurn() async throws {
@@ -375,7 +375,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
         try inline(toml: "[on]\nevery = 60", "export default { show() { return 'item=n\\ntitle=3\\n' } }")
         try inline("other", toml: "", "export default { show() { return 'item=n\\ntitle=4\\n' } }")
         let sheet = try sheet()
-        let other = try XCTUnwrap(runs.sheets["other"])
+        let other = try XCTUnwrap(runs.byID["other"])
         let isLoaded = { (id: String) in self.runs.loaded[id]?.script.isRunning == true }
 
         sheet.show(need: .change)

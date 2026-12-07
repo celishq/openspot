@@ -158,7 +158,7 @@ final class SpotsModelTests: XCTestCase {
         try await wait("the drawn cards") {
             SpotSheetCard.of("agenda", in: model)?.look?.id == "agenda" && SpotSheetCard.of("year", in: model)?.look?.id == "year"
         }
-        try await wait("the list") { model.sheets["list"]?.list.shown.count == 1 }
+        try await wait("the list") { model.runsByID["list"]?.list.shown.count == 1 }
         XCTAssertNotNil(SpotSheetCard.of("list", in: model))
         XCTAssertNil(SpotSheetCard.of("list", in: model)?.look)
     }
@@ -169,7 +169,7 @@ final class SpotsModelTests: XCTestCase {
         model.isShown = true
         model.panelWillShow()
         model.press("nap")
-        try await wait("the open sheet with its header") { model.openSheetID == "nap" && model.sheets["nap"]?.sheetState.title == "Type what to remember" }
+        try await wait("the open sheet with its header") { model.openSheetID == "nap" && model.runsByID["nap"]?.sheetState.title == "Type what to remember" }
 
         XCTAssertEqual(SpotSheetCard.of("nap", in: model)?.state.title, "Nap")
         XCTAssertEqual(SpotSheetCard.of("nap", in: model)?.state.subtitle, "Bring it back later")
@@ -302,7 +302,7 @@ final class SpotsModelTests: XCTestCase {
 
         FileManager.default.createFile(atPath: gate, contents: nil)
 
-        try await wait("the read of the warm-up") { self.model.sheets["slow"]?.state.title == "Read" }
+        try await wait("the read of the warm-up") { self.model.runsByID["slow"]?.state.title == "Read" }
     }
 
     func testAnOpenWithNoChangeTellsNoReaderOfTheCards() async throws {
@@ -312,7 +312,7 @@ final class SpotsModelTests: XCTestCase {
         model.panelWillHide()
         nonisolated(unsafe) var changed = false
         withObservationTracking { _ = model.entries } onChange: { changed = true }
-        withObservationTracking { _ = model.sheets["one"]?.spot } onChange: { changed = true }
+        withObservationTracking { _ = model.runsByID["one"]?.spot } onChange: { changed = true }
 
         model.panelWillShow()
 
@@ -368,7 +368,7 @@ final class SpotsModelTests: XCTestCase {
         XCTAssertTrue(model.stepBack())
 
         XCTAssertNil(model.openSheetID)
-        XCTAssertEqual(model.sheets["list"]?.isOpen, false)
+        XCTAssertEqual(model.runsByID["list"]?.isOpen, false)
     }
 
     func testPointingAtARowSelectsItUnlessItsMenuIsOpen() async throws {
@@ -732,12 +732,12 @@ final class SpotsModelTests: XCTestCase {
         model.panelWillShow()
         model.press("faces")
         try await wait("the glyphs") { !host.glyphLists.isEmpty }
-        let sheet = try XCTUnwrap(model.sheets["faces"])
-        try await wait("the end of the first read") { sheet.calls.isEmpty }
+        let run = try XCTUnwrap(model.runsByID["faces"])
+        try await wait("the end of the first read") { run.calls.isEmpty }
 
-        sheet.show(need: .change)
+        run.show(need: .change)
         try await wait("the second read") { (try? String(contentsOfFile: calls, encoding: .utf8))?.count == 4 }
-        try await wait("the end of the second read") { sheet.calls.isEmpty }
+        try await wait("the end of the second read") { run.calls.isEmpty }
 
         XCTAssertEqual(host.glyphLists.count, 2)
         XCTAssertTrue(host.glyphLists[0].withUnsafeBufferPointer { first in host.glyphLists[1].withUnsafeBufferPointer { $0.baseAddress == first.baseAddress } })
@@ -785,7 +785,7 @@ final class SpotsModelTests: XCTestCase {
 
         try await wait("the other sheet") { model.openSheetID == "other" }
         XCTAssertEqual(model.runs.openID, "other")
-        XCTAssertEqual(model.sheets["list"]?.isOpen, false)
+        XCTAssertEqual(model.runsByID["list"]?.isOpen, false)
     }
 
     func testTheCloseButtonMovesTheSheetAndAFadedPickCutsIt() async throws {
@@ -1305,12 +1305,12 @@ final class SpotsModelTests: XCTestCase {
         let entry = try XCTUnwrap(model.openEntry)
         let action = try XCTUnwrap(entry.spot.frameActions.first { $0.id == "new" })
         model.openForm(action, on: SpotsModel.Target(entry: entry, item: nil))
-        try await wait("the form call") { model.sheets["list"]?.calls.isEmpty == false }
+        try await wait("the form call") { model.runsByID["list"]?.calls.isEmpty == false }
 
         host.dismiss()
         FileManager.default.createFile(atPath: gate, contents: Data())
 
-        try await wait("the end of the form call") { model.sheets["list"]?.calls.isEmpty == true }
+        try await wait("the end of the form call") { model.runsByID["list"]?.calls.isEmpty == true }
         for _ in 0..<10 { await Task.yield() }
         XCTAssertNil(model.form)
     }
@@ -1432,7 +1432,7 @@ final class SpotsModelTests: XCTestCase {
         )
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
-        XCTAssertEqual(model.sheets["parts"]?.menuOpening?.part, "look")
+        XCTAssertEqual(model.runsByID["parts"]?.menuOpening?.part, "look")
         for name in ["down", "down", "right"] { XCTAssertTrue(model.handleKey(ActionKey(name: name))) }
         XCTAssertEqual(model.openParts?.selectedPart?.id, "play")
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
@@ -1443,11 +1443,11 @@ final class SpotsModelTests: XCTestCase {
     func testAMenuThatAKeyOpenedIsForgottenWhenTheSheetCloses() async throws {
         _ = try await openParts("frame=\nclass=gap-inner\\n\\nfield=look\\ntype=choice\\nvalue=a\\n\\noption=a\\nparent=look\\ntitle=A\\n\\noption=b\\nparent=look\\ntitle=B\\n")
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
-        XCTAssertEqual(model.sheets["parts"]?.menuOpening?.part, "look")
+        XCTAssertEqual(model.runsByID["parts"]?.menuOpening?.part, "look")
 
         model.closeSheet(moving: false)
 
-        XCTAssertNil(model.sheets["parts"]?.menuOpening)
+        XCTAssertNil(model.runsByID["parts"]?.menuOpening)
     }
 
     func testAKeyPressedWhileTheShortcutRowOnlyHasTheFocusIsNotRecorded() async throws {
@@ -1659,8 +1659,8 @@ final class SpotsModelTests: XCTestCase {
             _ = (model.transition, model.fieldSheet, model.showsFieldDrop, model.isShown, model.isMenuOpen, model.menuContentHeight, model.menuFrame)
             _ = (model.panelHeight, model.formRect, model.formHasChoices, model.entries.first { $0.id == id })
             _ = SpotSheetCard.of(id, in: model)
-            _ = model.sheets[id ?? ""].map { ($0.sheetRect, $0.showsField) }
-            _ = model.transition.replaced.map { model.sheets[$0]?.sheetRect }
+            _ = model.runsByID[id ?? ""].map { ($0.sheetRect, $0.showsField) }
+            _ = model.transition.replaced.map { model.runsByID[$0]?.sheetRect }
             _ = (model.isArranging, model.fieldDrop, model.entries.first { $0.id == id }?.state.title)
         } onChange: {
             told()
@@ -1816,10 +1816,10 @@ final class SpotsModelTests: XCTestCase {
         model.open("notes")
         try await wait("the open motion") { model.transition.phase == .opening }
 
-        let sheet = try XCTUnwrap(model.sheets["notes"]?.sheetRect)
+        let run = try XCTUnwrap(model.runsByID["notes"]?.sheetRect)
         XCTAssertEqual(model.windowFoot.closed, max(model.panelHeight, menuFoot))
-        XCTAssertEqual(model.pushFoot, WindowFoot(closed: model.panelHeight, open: sheet.height + 2 * SpotTokens.halo + SpotTokens.hintBlock))
-        XCTAssertEqual(model.windowFoot.open, sheet.height + 2 * SpotTokens.halo + SpotTokens.hintBlock)
+        XCTAssertEqual(model.pushFoot, WindowFoot(closed: model.panelHeight, open: run.height + 2 * SpotTokens.halo + SpotTokens.hintBlock))
+        XCTAssertEqual(model.windowFoot.open, run.height + 2 * SpotTokens.halo + SpotTokens.hintBlock)
         while let end = host.heldEnds?.first {
             host.heldEnds?.removeFirst()
             end()
@@ -2177,7 +2177,7 @@ final class SpotsModelTests: XCTestCase {
         try await model.reloadOnPanel()
         let before = model.visibleUpdates
 
-        model.sheets["notes"]?.list = ItemList(items: [SpotItem(title: "A", run: "a")])
+        model.runsByID["notes"]?.list = ItemList(items: [SpotItem(title: "A", run: "a")])
 
         XCTAssertEqual(model.visibleUpdates, before)
         XCTAssertEqual(model.visible.map(\.id), ["notes"])
@@ -2187,7 +2187,7 @@ final class SpotsModelTests: XCTestCase {
         try script("notes", toml: "title = 'Notes'", "true")
         await model.reload()
 
-        model.sheets["notes"]?.state = SpotState(title: "Notes", isOnPanel: false)
+        model.runsByID["notes"]?.state = SpotState(title: "Notes", isOnPanel: false)
 
         XCTAssertEqual(model.visible.map(\.id), [])
     }
@@ -2199,7 +2199,7 @@ final class SpotsModelTests: XCTestCase {
         model.search("c")
         XCTAssertEqual(model.visible.map(\.id), ["mood"])
         model.panelWillShow()
-        try await wait("the read title") { model.sheets["mood"]?.state.title == "Stormy" }
+        try await wait("the read title") { model.runsByID["mood"]?.state.title == "Stormy" }
 
         model.search("st")
 
@@ -2211,14 +2211,14 @@ final class SpotsModelTests: XCTestCase {
         try await model.reloadOnPanel()
         model.isShown = true
         model.panelWillShow()
-        let sheet = try XCTUnwrap(model.sheets["mood"])
-        try await wait("the read title") { sheet.state.title == "Stormy" && sheet.answered != nil }
+        let run = try XCTUnwrap(model.runsByID["mood"])
+        try await wait("the read title") { run.state.title == "Stormy" && run.answered != nil }
         model.search("s")
         let builds = model.spotListBuilds
-        let answered = sheet.answered
+        let answered = run.answered
 
-        sheet.show(need: .change)
-        try await wait("the next answer") { sheet.answered != answered && sheet.answered != nil }
+        run.show(need: .change)
+        try await wait("the next answer") { run.answered != answered && run.answered != nil }
         model.search("st")
 
         XCTAssertEqual(model.spotListBuilds, builds)
@@ -2228,14 +2228,14 @@ final class SpotsModelTests: XCTestCase {
     func testAFrameOfAKeySheetThatKeepsItsKeysReadsNoConfig() async throws {
         try script("move", toml: "title = 'Move'\n[actions.left]\ntitle = 'Left side'", ":")
         try await model.reloadOnPanel()
-        let sheet = try XCTUnwrap(model.sheets["move"])
-        sheet.show(need: .change)
-        try await wait("the keys") { sheet.answered != nil }
+        let run = try XCTUnwrap(model.runsByID["move"])
+        run.show(need: .change)
+        try await wait("the keys") { run.answered != nil }
         let holds = host.held.count
-        let answered = sheet.answered
+        let answered = run.answered
 
-        sheet.show(need: .change)
-        try await wait("the next answer") { sheet.answered != answered && sheet.answered != nil }
+        run.show(need: .change)
+        try await wait("the next answer") { run.answered != answered && run.answered != nil }
 
         XCTAssertEqual(host.held.count, holds)
     }
@@ -2319,7 +2319,7 @@ final class SpotsModelTests: XCTestCase {
 
         model.runSelected()
 
-        XCTAssertEqual(model.sheets["calc"]?.calls.contains(where: \.isAct), true)
+        XCTAssertEqual(model.runsByID["calc"]?.calls.contains(where: \.isAct), true)
     }
 
     func testAProgramIsAskedOnceTypingPausesWithTheNewestQuery() async throws {
@@ -2441,7 +2441,7 @@ final class SpotsModelTests: XCTestCase {
 
         try await wait("the close") { host.dismissals == 1 }
         XCTAssertEqual(host.rowsAtDismissal, [["Apple"]])
-        try await wait("the new sheet") { model.sheets["cup"]?.list.all.map(\.title) == ["Turn off", "Apple"] }
+        try await wait("the new sheet") { model.runsByID["cup"]?.list.all.map(\.title) == ["Turn off", "Apple"] }
     }
 
     func testAStayingSpotAnswersTheKeptTextWhenThePanelShowsAgain() async throws {
@@ -2470,12 +2470,12 @@ final class SpotsModelTests: XCTestCase {
         try await model.reloadOnPanel()
         model.isShown = true
         model.panelWillShow()
-        try await wait("the failure of the read") { model.sheets["calc"]?.failure != nil }
+        try await wait("the failure of the read") { model.runsByID["calc"]?.failure != nil }
 
         model.search("2")
 
         try await wait("the answer") { model.visible.first?.id == "calc\n2" }
-        XCTAssertNotNil(model.sheets["calc"]?.failure)
+        XCTAssertNotNil(model.runsByID["calc"]?.failure)
     }
 
     func testAKeyShowsTheSymbolOfItsCommandOrElseOfItsScriptForAMoment() async throws {

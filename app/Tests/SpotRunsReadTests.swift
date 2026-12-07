@@ -187,7 +187,7 @@ final class SpotRunsReadTests: SpotRunsCase {
 
         let scan = try scanned()
 
-        XCTAssertEqual(Set(runs.sheets.keys), ["cups", "tool", "once"])
+        XCTAssertEqual(Set(runs.byID.keys), ["cups", "tool", "once"])
         XCTAssertEqual(Set(scan.spots.map(\.id)), ["cups", "tool", "once"])
         XCTAssertEqual(scan.spots.first { $0.id == "cups" }?.headerState.isOnPanel, false)
     }
@@ -217,7 +217,7 @@ final class SpotRunsReadTests: SpotRunsCase {
         _ = try scanned()
         try await allEnded()
 
-        XCTAssertNil(runs.sheets["script"])
+        XCTAssertNil(runs.byID["script"])
         XCTAssertFalse(exists("went-on"))
     }
 
@@ -511,9 +511,9 @@ final class SpotRunsReadTests: SpotRunsCase {
 
         runs.panelOpened()
 
-        let fast = try XCTUnwrap(runs.sheets["fast"])
+        let fast = try XCTUnwrap(runs.byID["fast"])
         try await wait("the fast answer") { fast.list.shown.count == 1 }
-        XCTAssertEqual(runs.sheets["slow"]?.list.shown.count, 0)
+        XCTAssertEqual(runs.byID["slow"]?.list.shown.count, 0)
     }
 
     func testASpotShowsItsHeaderUntilItsAnswerArrives() async throws {

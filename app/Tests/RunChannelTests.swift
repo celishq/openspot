@@ -35,11 +35,11 @@ final class RunChannelTests: SpotRunsCase {
 
     private func press() async throws {
         _ = try scanned()
-        let sheet = try XCTUnwrap(runs.sheets["script"])
-        sheet.pressCard()
+        let run = try XCTUnwrap(runs.byID["script"])
+        run.pressCard()
         try await wait("the end of the call") { self.log("done").count == 1 }
         try await allEnded()
-        try await wait("the end of the call in the sheet") { sheet.calls.isEmpty }
+        try await wait("the end of the call in the sheet") { run.calls.isEmpty }
     }
 
     func testACallOfASpotReachesTheAppThatRanItWhateverItsConfigVariableNames() async throws {
@@ -87,7 +87,7 @@ final class RunChannelTests: SpotRunsCase {
         defer { socket.close() }
         try script(toml: TestSpot.command, "env > '\(path("env"))'; echo 0 >> '\(path("done"))'; \(untilRelease)")
         _ = try scanned()
-        try XCTUnwrap(runs.sheets["script"]).pressCard()
+        try XCTUnwrap(runs.byID["script"]).pressCard()
         try await wait("the environment of the run") { self.log("done").count == 1 }
         var environment = Dictionary(uniqueKeysWithValues: log("env").compactMap { line -> (String, String)? in
             guard let equals = line.firstIndex(of: "=") else { return nil }
@@ -206,7 +206,7 @@ final class RunChannelTests: SpotRunsCase {
         try script(toml: TestSpot.command, "( \(call("setting set tone late")); echo $? >> '\(path("done"))' ) > /dev/null 2>&1 &")
 
         _ = try scanned()
-        try XCTUnwrap(runs.sheets["script"]).pressCard()
+        try XCTUnwrap(runs.byID["script"]).pressCard()
 
         try await wait("the late call") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["0"])

@@ -164,9 +164,9 @@ final class SoleCommandTests: XCTestCase {
         model.panelWillShow()
         model.press("water")
         try await wait("the sheet") { self.model.openSheetID == "water" && self.model.openItems?.shown.map(\.title) == ["Three glasses"] }
-        let sheet = try XCTUnwrap(model.sheets["water"])
+        let run = try XCTUnwrap(model.runsByID["water"])
 
-        model.run(try XCTUnwrap(sheet.spot.frameActions.first { $0.id == "reset" }), on: SpotsModel.Target(entry: try entry("water"), item: nil))
+        model.run(try XCTUnwrap(run.spot.frameActions.first { $0.id == "reset" }), on: SpotsModel.Target(entry: try entry("water"), item: nil))
 
         try await wait("the dry-run in the sheet") { self.model.openItems?.shown.map(\.title) == ["Removes 3 glasses"] }
         XCTAssertEqual(ran(), ["dry"])
@@ -180,15 +180,15 @@ final class SoleCommandTests: XCTestCase {
         try water(log)
         let ran = { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
         await model.reload()
-        let sheet = try XCTUnwrap(model.sheets["water"])
-        let reset = try XCTUnwrap(sheet.spot.commands.first { $0.id == "reset" }.map(CommandAction.command))
+        let run = try XCTUnwrap(model.runsByID["water"])
+        let reset = try XCTUnwrap(run.spot.commands.first { $0.id == "reset" }.map(CommandAction.command))
 
-        let answer = try await sheet.launch(reset, search: SearchQuery(text: ""))
+        let answer = try await run.launch(reset, search: SearchQuery(text: ""))
 
         XCTAssertEqual(answer, .stopped)
-        try await wait("the dry-run") { ran() == ["dry"] && sheet.list.shown.map(\.title) == ["Removes 3 glasses"] }
-        XCTAssertEqual(sheet.dryRun?.title, "Reset water")
-        sheet.runDryRun()
+        try await wait("the dry-run") { ran() == ["dry"] && run.list.shown.map(\.title) == ["Removes 3 glasses"] }
+        XCTAssertEqual(run.dryRun?.title, "Reset water")
+        run.runDryRun()
         try await wait("the action itself") { ran() == ["dry", "reset"] }
     }
 
@@ -259,7 +259,7 @@ final class SoleCommandTests: XCTestCase {
         try await wait("the rows") { model.openItems?.shown.count == 1 }
         XCTAssertEqual(model.openItems?.shown.map(\.run), ["whisper"])
         XCTAssertEqual(model.openItems?.search, .off)
-        XCTAssertEqual(model.sheets["dictate"]?.top.hasField, false)
+        XCTAssertEqual(model.runsByID["dictate"]?.top.hasField, false)
     }
 
     func testAnOpenKeyOfASpotWithOneCommandRunsTheCommandAtOnce() async throws {
@@ -311,7 +311,7 @@ final class SoleCommandTests: XCTestCase {
         XCTAssertEqual(toast.lasts, 10)
         XCTAssertEqual(host.dismissals, 1)
         XCTAssertEqual(model.hint, "⏎ Wipe   ⌘, Settings   ⌘K Actions")
-        XCTAssertEqual(model.sheets["wipe"]?.calls.isEmpty, true)
+        XCTAssertEqual(model.runsByID["wipe"]?.calls.isEmpty, true)
         model.toasts.dismiss(toast.id)
         try await wait("the command") { host.confirms.contains("Ran wipe") }
     }

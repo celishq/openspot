@@ -9,7 +9,7 @@ extension SpotsModel {
 
     func recordAskedField() {
         takeKeyField()
-        guard isShown, !isWarming, recording == nil, let id = openSheetID, let run = sheets[id],
+        guard isShown, !isWarming, recording == nil, let id = openSheetID, let run = runsByID[id],
               let part = openParts?.parts.first(where: \.asksToRecord) else { return }
         let answer = "\(id)#\(run.partsAnswers)"
         guard askedAnswer != answer else { return }
@@ -126,7 +126,7 @@ extension SpotsModel {
     }
 
     private func give(_ key: String, to item: SpotItem, of entry: Entry) {
-        sheets[entry.id]?.set(item, to: key)
+        runsByID[entry.id]?.set(item, to: key)
         guard item.after == .close else { return }
         closingPick = (item, entry)
         if isShown {

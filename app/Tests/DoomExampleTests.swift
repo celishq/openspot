@@ -114,8 +114,8 @@ final class DoomExampleTests: RepoSpotsCase {
         let runs = SpotRuns(environment: TestEnvironment.values, clock: RunClock(now: { [clock] in clock.time }), stopPause: 0.2)
         defer { runs.quit() }
         runs.take(try SpotsFolder(url: spots).scan())
-        let sheet = try XCTUnwrap(runs.sheets["doom"])
-        let log = FrameLog(sheet)
+        let run = try XCTUnwrap(runs.byID["doom"])
+        let log = FrameLog(run)
         var pictures: [(picture: String?, sheet: [String]?)] = []
         for change in [{}] + changes {
             try change()
@@ -126,7 +126,7 @@ final class DoomExampleTests: RepoSpotsCase {
                 try await Task.sleep(for: .milliseconds(10))
             }
             runs.panelClosed()
-            let tree = sheet.state.face
+            let tree = run.state.face
             pictures.append((tree.node("screen")?.values["picture"]?.last, tree.isWritten ? tree.children : nil))
         }
         return pictures

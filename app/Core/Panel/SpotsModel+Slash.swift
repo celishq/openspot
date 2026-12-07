@@ -19,7 +19,7 @@ extension SpotsModel {
         switch entry.spot.mainAct {
         case .sheet:
             pushFirst(entry.id, moving: true)
-            sheets[entry.id]?.type(text)
+            runsByID[entry.id]?.type(text)
         default:
             run(seen: entry)
         }
@@ -43,8 +43,8 @@ extension SpotsModel {
     }
 
     func call(_ action: CommandAction, of entry: Entry, _ text: String, onCard: Bool = false) {
-        ask(action, on: Target(entry: entry, item: nil)) { [sheets] in
-            try await sheets[entry.id]?.launch(action, search: SearchQuery(text: text), onCard: onCard)
+        ask(action, on: Target(entry: entry, item: nil)) { [runsByID] in
+            try await runsByID[entry.id]?.launch(action, search: SearchQuery(text: text), onCard: onCard)
         }
     }
 

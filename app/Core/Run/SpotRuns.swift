@@ -4,7 +4,7 @@ import Observation
 @MainActor
 @Observable
 public final class SpotRuns {
-    public private(set) var sheets: [String: SpotRun] = [:]
+    public private(set) var byID: [String: SpotRun] = [:]
     public internal(set) var isPanelOpen = false {
         didSet { if isPanelOpen != oldValue { usage.panel(shown: isPanelOpen) } }
     }
@@ -14,7 +14,7 @@ public final class SpotRuns {
     public var dragged = FileKinds() {
         didSet {
             guard dragged != oldValue else { return }
-            let takers = dragged.paths.isEmpty ? [] : Set(sheets.filter { $0.value.spot.takes(Thing(files: dragged)) }.keys)
+            let takers = dragged.paths.isEmpty ? [] : Set(byID.filter { $0.value.spot.takes(Thing(files: dragged)) }.keys)
             if takers != dragTakers { dragTakers = takers }
         }
     }
@@ -169,16 +169,16 @@ public final class SpotRuns {
         self.menuBar = menuBar
         order = scripts.map(\.id)
         let owners = Dictionary(scan.spots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        for (id, sheet) in sheets where !order.contains(id) {
+        for (id, run) in byID where !order.contains(id) {
             if let owner = OwnedSheet.owner(of: id), owner.sheet == .edit, owners[owner.spot] != nil, editor != nil { continue }
-            sheets[id] = nil
-            if sheet.isOpen { onReport(id, .closed) }
+            byID[id] = nil
+            if run.isOpen { onReport(id, .closed) }
             if floating.remove(id) != nil { onReport(id, .landed) }
-            sheet.close()
-            sheet.stopShows()
+            run.close()
+            run.stopShows()
             timeline.drop(reader: id)
         }
-        scripts.forEach { sheet(for: $0).scanned(stamps[$0.id]) }
+        scripts.forEach { run(for: $0).scanned(stamps[$0.id]) }
         showMarks()
         showActs()
         usage.take(views: scripts)
@@ -188,20 +188,20 @@ public final class SpotRuns {
         showOfferedItems()
     }
 
-    public func sheet(for spot: Spot) -> SpotRun {
-        if let sheet = sheets[spot.id] {
-            sheet.update(spot)
-            return sheet
+    public func run(for spot: Spot) -> SpotRun {
+        if let run = byID[spot.id] {
+            run.update(spot)
+            return run
         }
         let id = spot.id
-        let sheet = SpotRun(spot: spot, runs: self, recent: recent(id), prepare: prepare)
-        sheet.onReport = { [weak self] in self?.onReport(id, $0) }
-        sheet.partsArrival = { [weak self] movesLayout, bring in
+        let run = SpotRun(spot: spot, runs: self, recent: recent(id), prepare: prepare)
+        run.onReport = { [weak self] in self?.onReport(id, $0) }
+        run.partsArrival = { [weak self] movesLayout, bring in
             guard let self else { return bring() }
             partsArrival(id, movesLayout, bring)
         }
-        sheets[id] = sheet
-        return sheet
+        byID[id] = run
+        return run
     }
 
     public var editsSpots: Bool {
@@ -209,38 +209,38 @@ public final class SpotRuns {
     }
 
     private var editor: Spot? {
-        sheets.values.lazy.map(\.spot).first { $0.editsSpots && $0.isBuiltIn }
+        byID.values.lazy.map(\.spot).first { $0.editsSpots && $0.isBuiltIn }
     }
 
     @discardableResult
     public func editSheet(of spot: Spot, isOwn: Bool) -> SpotRun? {
-        editor?.editSheet(of: spot, isOwn: isOwn).map(sheet(for:))
+        editor?.editSheet(of: spot, isOwn: isOwn).map(run(for:))
     }
 
-    func willOpen(_ sheet: SpotRun) {
-        let id = sheet.spot.id
-        if let open = openID, open != id { sheets[open]?.close() }
-        for other in sheets.values where other !== sheet { other.dropParked() }
+    func willOpen(_ run: SpotRun) {
+        let id = run.spot.id
+        if let open = openID, open != id { byID[open]?.close() }
+        for other in byID.values where other !== run { other.dropParked() }
         openID = id
     }
 
-    func didClose(_ sheet: SpotRun) {
-        if openID == sheet.spot.id { openID = nil }
-        sheet.take(subject: nil)
-        let id = sheet.spot.id
+    func didClose(_ run: SpotRun) {
+        if openID == run.spot.id { openID = nil }
+        run.take(subject: nil)
+        let id = run.spot.id
         if pushed.isWaiting(for: id) { Task { [weak self] in self?.settlePushed(of: id) } }
     }
 
     public func float(_ id: String) {
-        guard let sheet = sheets[id], floating.insert(id).inserted else { return }
-        sheet.floated()
-        sheet.showPlace()
+        guard let run = byID[id], floating.insert(id).inserted else { return }
+        run.floated()
+        run.showPlace()
     }
 
     public func land(_ id: String) {
         guard floating.remove(id) != nil else { return }
-        sheets[id]?.showPlace()
-        sheets[id]?.leftPlace()
+        byID[id]?.showPlace()
+        byID[id]?.leftPlace()
         updateClock()
         if pushed.isWaiting(for: id) { settlePushed(of: id) }
     }
@@ -248,7 +248,7 @@ public final class SpotRuns {
     public func take(appearance: Style.Variant) {
         guard appearance != self.appearance else { return }
         self.appearance = appearance
-        for sheet in sheets.values { sheet.showPlace() }
+        for run in byID.values { run.showPlace() }
     }
 
     func variants(of id: String) -> Set<Style.Variant> {
@@ -256,26 +256,26 @@ public final class SpotRuns {
     }
 
     public func closeOpen() {
-        openID.flatMap { sheets[$0] }?.close()
-        sheets.values.forEach { $0.dropParked() }
+        openID.flatMap { byID[$0] }?.close()
+        byID.values.forEach { $0.dropParked() }
     }
 
     public var firstLaunchSheet: String? {
-        sheets.values.lazy.map(\.spot).first { $0.starts == .firstLaunch && $0.isBuiltIn }?.id
+        byID.values.lazy.map(\.spot).first { $0.starts == .firstLaunch && $0.isBuiltIn }?.id
     }
 
     public var accessSheet: String? {
-        sheets.values.lazy.map(\.spot).first { $0.starts == .access && $0.isBuiltIn }?.id
+        byID.values.lazy.map(\.spot).first { $0.starts == .access && $0.isBuiltIn }?.id
     }
 
     public var isShowing: Bool {
-        sheets.values.contains(where: \.isShowing)
+        byID.values.contains(where: \.isShowing)
     }
 
     public func panelClosed(keepsAnswers: Bool = false) {
         isPanelOpen = false
-        sheets.values.forEach { $0.leftPlace(keepsAnswer: keepsAnswers) }
-        sheets.values.filter { !$0.spot.isCard }.forEach { $0.stopShows() }
+        byID.values.forEach { $0.leftPlace(keepsAnswer: keepsAnswers) }
+        byID.values.filter { !$0.spot.isCard }.forEach { $0.stopShows() }
         updateClock()
     }
 
@@ -292,7 +292,7 @@ public final class SpotRuns {
         loadWatch = nil
         opening.end()
         let live = processes.filter(\.needsFinish)
-        sheets.values.forEach { $0.prepareToQuit() }
+        byID.values.forEach { $0.prepareToQuit() }
         live.forEach { $0.leave() }
         let deadline = Date().addingTimeInterval(stopPause)
         live.forEach { $0.finish(by: deadline) }
@@ -303,9 +303,9 @@ public final class SpotRuns {
     func showMarks(of id: String? = nil) {
         if let id, !menuBar.contains(id) { return }
         let marks: [(id: String, mark: MenuBarMark)] = order.compactMap { id in
-            guard let sheet = sheets[id], isInMenuBar(sheet.spot) else { return nil }
-            guard sheet.reading.hasBar else { return (id, MenuBarMark(icon: sheet.spot.symbol, name: sheet.spot.name)) }
-            return MenuBarMark(reading: sheet.reading).map { (id, $0) }
+            guard let run = byID[id], isInMenuBar(run.spot) else { return nil }
+            guard run.reading.hasBar else { return (id, MenuBarMark(icon: run.spot.symbol, name: run.spot.name)) }
+            return MenuBarMark(reading: run.reading).map { (id, $0) }
         }
         guard !marks.elementsEqual(menuBarMarks, by: { $0.id == $1.id && $0.mark == $1.mark }) else { return }
         menuBarMarks = marks
@@ -316,10 +316,10 @@ public final class SpotRuns {
     }
 
     func showActs() {
-        let next = order.flatMap { id in (sheets[id]?.acts ?? []).map { (id: id, call: $0) } }.sorted { $0.call.started < $1.call.started }
+        let next = order.flatMap { id in (byID[id]?.acts ?? []).map { (id: id, call: $0) } }.sorted { $0.call.started < $1.call.started }
         guard !next.elementsEqual(acts, by: { $0.id == $1.id && $0.call === $1.call }) else { return }
         acts = next
-        let name = next.first.map { sheets[$0.id]?.spot.name ?? $0.id }
+        let name = next.first.map { byID[$0.id]?.spot.name ?? $0.id }
         let summary = name.map { next.count > 1 ? "\(next.count) running. \($0) is the oldest" : "\($0) is running" }
         if summary != runningSummary { runningSummary = summary }
         if next.first?.id != actSpot { actSpot = next.first?.id }
@@ -347,19 +347,19 @@ public final class SpotRuns {
         guard next != panel else { return }
         panel = next
         guard isPanelOpen else { return }
-        sheets.values.forEach { $0.settleScript() }
+        byID.values.forEach { $0.settleScript() }
         updateClock()
     }
 
     func intake(_ frame: String, of spot: Spot?) async -> Frame {
         let id = spot?.id
-        let shown = id.flatMap { sheets[$0] }.flatMap { $0.shownFrame == frame ? $0.lastAnswer : nil }
+        let shown = id.flatMap { byID[$0] }.flatMap { $0.shownFrame == frame ? $0.lastAnswer : nil }
         let lines = if let shown { shown } else { await Frame.reading(frame, kinds: spot?.kinds ?? BlockKind.all) }
         if shown == nil, let id, !lines.unknownKeys.isEmpty { UnknownKeyLog.shared.tell(lines.unknownKeys, of: id, in: "a block") }
         guard let id, opening.moving == id else { return lines }
-        sheets[id]?.hear(lines)
+        byID[id]?.hear(lines)
         await opening.waitForMotion(of: id)
-        sheets[id]?.hear(nil)
+        byID[id]?.hear(nil)
         return lines
     }
 
@@ -428,7 +428,7 @@ public final class SpotRuns {
         guard let owner = OwnedSheet.owner(of: spot.id), owner.sheet == .edit else { return [:] }
         var variables = ["OPENSPOT_EDIT": owner.spot]
         variables["OPENSPOT_EDIT_FILE"] = spot.editedFile?.path
-        variables["OPENSPOT_EDIT_FAILURE"] = sheets[owner.spot]?.failure
+        variables["OPENSPOT_EDIT_FAILURE"] = byID[owner.spot]?.failure
         return variables
     }
 

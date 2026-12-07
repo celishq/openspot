@@ -16,8 +16,8 @@ final class IconSpotTests: BuiltInCase {
             return
         }
         runs.take(try SpotsFolder(url: root.appendingPathComponent("none"), core: repoSpots).scan())
-        let sheet = try XCTUnwrap(runs.sheets["openspot/icon"])
-        _ = try await sheet.answer(to: Message(arguments[0], inputs: arguments.dropFirst().map { TextBlock.Field(key: "spot", value: $0) }), key: "call:\(arguments[0])")
+        let run = try XCTUnwrap(runs.byID["openspot/icon"])
+        _ = try await run.answer(to: Message(arguments[0], inputs: arguments.dropFirst().map { TextBlock.Field(key: "spot", value: $0) }), key: "call:\(arguments[0])")
     }
 
     override func tearDown() async throws {
