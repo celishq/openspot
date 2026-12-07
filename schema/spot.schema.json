@@ -333,9 +333,6 @@
         "account" : {
           "type" : "string"
         },
-        "agent" : {
-          "type" : "string"
-        },
         "app" : {
           "type" : "string"
         },

@@ -352,9 +352,7 @@ final class SpotTablesTests: XCTestCase {
         XCTAssertEqual(faults, ["Mine has account in its uses, which only a spot of Openspot takes. Remove it"])
     }
 
-    func testTheAgentUseOnASpotThatDoesNotShipInOpenspotIsReportedByACheck() async throws {
-        let faults = try await findings("#!/bin/sh\n", toml: "title = 'Mine'\nuses = { agent = '' }")
-
-        XCTAssertEqual(faults, ["Mine has agent in its uses, which only a spot of Openspot takes. Remove it"])
+    func testAgentIsNoLongerAUseSinceFullAccessTakesItsPlace() {
+        XCTAssertEqual(fault(of: "title = 'T'\nuses = { agent = '' }"), "T has an unknown use in its uses: agent. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline or full-access")
     }
 }
