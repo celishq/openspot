@@ -179,6 +179,7 @@
 		188DA828A7BB2490589D4706 /* SpotReminderStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 212290B63B7D0AE43BF65CD5 /* SpotReminderStore.swift */; };
 		190C5EDD64FC0AD98A99ECF4 /* SpotBackdropTint.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC94094CA0EA510AFD342ECB /* SpotBackdropTint.swift */; };
 		1924BF1BCC7F35086666F3B8 /* SpotFileDrag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6715B969005F6E10EAD1B1CD /* SpotFileDrag.swift */; };
+		196106F85BF86B19C8837D3F /* SpotArrangeFrost.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9C85F68FE60CA224D6C2360 /* SpotArrangeFrost.swift */; };
 		19A0B4148969D93D4166E247 /* TimelineSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 257E3745F0736985944413E5 /* TimelineSearch.swift */; };
 		19BA8C54130C642F435B6283 /* CGImage+Soft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8384AD6CE2851DC1799F4496 /* CGImage+Soft.swift */; };
 		19CBB0A278E579DFD94BC4FB /* StoreState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 676C1F1A4340AB383B6BD8FE /* StoreState.swift */; };
@@ -2863,6 +2864,7 @@
 		A94AFD3B042391B2153BA2B6 /* DeepLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepLink.swift; sourceTree = "<group>"; };
 		A9ACBEB248885B5828AA30A0 /* SpotsModel+ClickArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotsModel+ClickArea.swift"; sourceTree = "<group>"; };
 		A9B47B34543016693A706F8F /* SpotStepMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotStepMenu.swift; sourceTree = "<group>"; };
+		A9C85F68FE60CA224D6C2360 /* SpotArrangeFrost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotArrangeFrost.swift; sourceTree = "<group>"; };
 		A9E492B736E01D26F11D577D /* SearchRanks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchRanks.swift; sourceTree = "<group>"; };
 		AA71FAD85EB60C6E6012CC14 /* PowerHolds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PowerHolds.swift; sourceTree = "<group>"; };
 		AA803D78491506AEC299551E /* AccountKeyStep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountKeyStep.swift; sourceTree = "<group>"; };
@@ -5805,6 +5807,7 @@
 				3BE9761358F80D9850BF2152 /* SpotArrangeBar.swift */,
 				3ECE256F70016F3047FEFB87 /* SpotArrangeCover.swift */,
 				EF1D2D854EC4B33E7BB13227 /* SpotArrangeFoot.swift */,
+				A9C85F68FE60CA224D6C2360 /* SpotArrangeFrost.swift */,
 				5EDFF4D3B64AEDF8AD2E7331 /* SpotArrangePages.swift */,
 				CBBFA3AC690BA8D333C18B32 /* SpotArrangeStore.swift */,
 				E28967D3DD023A8C8DBA1E85 /* SpotArrangeView.swift */,
@@ -7370,6 +7373,7 @@
 				B24887DFAFE8F71D32E2D9D5 /* SpotArrangeBar.swift in Sources */,
 				F5F77CF251914E92AEA1C76C /* SpotArrangeCover.swift in Sources */,
 				097846D605E7972D20A476E6 /* SpotArrangeFoot.swift in Sources */,
+				196106F85BF86B19C8837D3F /* SpotArrangeFrost.swift in Sources */,
 				A91A751A0EFE7EEC53D36439 /* SpotArrangeHeader.swift in Sources */,
 				04EC0F10236B808F0A99F4C4 /* SpotArrangePages.swift in Sources */,
 				03073005D54799C90134F6BD /* SpotArrangePicture.swift in Sources */,

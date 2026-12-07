@@ -110,7 +110,9 @@ final class SpotsPanel: NSPanel {
         desktopRead?.cancel()
         desktopRead = Task { @MainActor [weak self] in
             let sharp = Task { @MainActor in await DesktopPicture.read(for: screen, in: area) }
+            let soft = Task { @MainActor in await DesktopPicture.soft(for: screen, in: area) }
             if let glimpse = await DesktopPicture.glimpse(for: screen, in: area) { self?.show(glimpse, as: \.glimpse) }
+            if let picture = await soft.value { self?.show(picture, as: \.soft) }
             if let picture = await sharp.value { self?.show(picture, as: \.desktop) }
         }
     }
@@ -184,6 +186,7 @@ final class SpotsPanel: NSPanel {
             desktopRead = nil
             place.glimpse = nil
             place.desktop = nil
+            place.soft = nil
         }
         if let frame = change.frame { resize(to: frame) }
         if let origin = change.origin { setFrameOrigin(origin) }

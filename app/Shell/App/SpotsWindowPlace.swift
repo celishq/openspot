@@ -8,6 +8,7 @@ import Observation
     var home = CGSize.zero
     var glimpse: DesktopPicture?
     var desktop: DesktopPicture?
+    var soft: DesktopPicture?
 
     nonisolated deinit {}
 }

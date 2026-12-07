@@ -9,6 +9,7 @@ struct SpotArrangeView: View {
     let windowOrigin: CGPoint
     var glimpse: DesktopPicture?
     var desktop: DesktopPicture?
+    var soft: DesktopPicture?
     @State private var drag = StoreDrag()
 
     var body: some View {
@@ -16,6 +17,9 @@ struct SpotArrangeView: View {
             SpotArrangeCover(glimpse: glimpse, desktop: desktop)
             if let layout = model.shelf.layout {
                 let room = Self.room(of: layout[.left], in: layout)
+                if let soft {
+                    SpotArrangeFrost(picture: soft, room: room, slots: slots)
+                }
                 SpotRoundShape(radius: SpotTokens.arrangeRegionRadius)
                     .fill(SpotTheme.ink.opacity(drag.isOverTarget ? SpotTheme.fill : SpotTheme.track))
                     .frame(width: room.width, height: room.height)
@@ -44,6 +48,14 @@ struct SpotArrangeView: View {
         .coordinateSpace(name: Self.space)
         .onAppear { takeTarget() }
         .onChange(of: model.shelf.layout) { takeTarget() }
+    }
+
+    private var slots: [CGRect] {
+        let origin = SpotTokens.panelOrigin(scrollOffset: model.panelScroll)
+        return model.freeCells.map { cell in
+            SpotPlacement(index: 0, row: cell.row, column: cell.column, size: .small).rect
+                .offsetBy(dx: windowOrigin.x + origin.x, dy: windowOrigin.y + origin.y)
+        }
     }
 
     private func takeTarget() {
