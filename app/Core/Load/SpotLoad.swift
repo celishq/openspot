@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 
 public struct SpotLoad: Sendable {
@@ -39,7 +38,7 @@ public struct SpotLoad: Sendable {
     let entries: [Entry]
     let loose: [ScanResult.Refusal]
     let failure: String?
-    public let stamp: [String: [Int]]
+    public let stamp: [String: FileStamp]
 
     public static let empty = SpotLoad(entries: [], loose: [], failure: nil, stamp: [:])
 
@@ -80,15 +79,10 @@ public struct SpotLoad: Sendable {
         return ScanResult(files: files, refused: []).spots.filter { $0.triggers.every == nil }
     }
 
-    static func version(of stamp: [Int]) -> String {
-        let bytes = stamp.flatMap { withUnsafeBytes(of: Int64($0).littleEndian, Array.init) }
-        return SHA256.hash(data: bytes).prefix(4).map { String(format: "%02x", $0) }.joined()
-    }
-
-    public func stamp(of spot: Spot) -> [Int]? {
+    public func stamp(of spot: Spot) -> FileStamp? {
         guard let own = stamp[spot.url.path] else { return nil }
         let toml = spot.url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName).path
-        return own + (stamp[toml] ?? [])
+        return own + (stamp[toml] ?? FileStamp([]))
     }
 
     public func faultSpots(of scan: ScanResult, prompt: SpotPrompt) -> [Spot] {

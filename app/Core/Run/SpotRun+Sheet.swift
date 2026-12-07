@@ -134,7 +134,7 @@ extension SpotRun {
         link.settle()
     }
 
-    func scanned(_ stamp: [Int]?) {
+    func scanned(_ stamp: FileStamp?) {
         link.scanned(stamp)
     }
 

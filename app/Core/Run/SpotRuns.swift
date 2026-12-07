@@ -79,8 +79,8 @@ public final class SpotRuns {
         return search
     }
     @ObservationIgnored private(set) var processes: [ScriptProcess] = []
-    @ObservationIgnored var loaded: [String: (stamp: [Int]?, script: InlineScript)] = [:]
-    @ObservationIgnored private(set) var stamps: [String: [Int]] = [:]
+    @ObservationIgnored var loaded: [String: (stamp: FileStamp?, script: InlineScript)] = [:]
+    @ObservationIgnored private(set) var stamps: [String: FileStamp] = [:]
     @ObservationIgnored var standIn: ((Spot) -> ScriptMode)?
     @ObservationIgnored public var api: CommandAPI? {
         didSet {
@@ -161,7 +161,7 @@ public final class SpotRuns {
 
     nonisolated deinit {}
 
-    public func take(_ scan: ScanResult, menuBar: Set<String> = [], stamps: [String: [Int]] = [:], unreviewed: Set<String> = []) {
+    public func take(_ scan: ScanResult, menuBar: Set<String> = [], stamps: [String: FileStamp] = [:], unreviewed: Set<String> = []) {
         let scripts = scan.scripts
         self.unreviewed = unreviewed
         self.stamps = stamps
@@ -182,7 +182,7 @@ public final class SpotRuns {
         showMarks()
         showActs()
         usage.take(views: scripts)
-        usage.take(versions: stamps.mapValues(SpotLoad.version(of:)))
+        usage.take(versions: stamps.mapValues(\.version))
         updateClock()
         runSchedule()
         showOfferedItems()

@@ -59,7 +59,7 @@ class SpotRunsCase: XCTestCase {
         let load = KeptScan.shared.load(SpotsFolder(url: folder))
         let scan = try load.result(hosted: [])
         XCTAssertEqual(scan.refused, [])
-        var stamps: [String: [Int]] = [:]
+        var stamps: [String: FileStamp] = [:]
         for script in scan.scripts { stamps[script.id] = load.stamp(of: script) }
         runs.take(scan, menuBar: menuBar, stamps: stamps)
         return scan

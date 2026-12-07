@@ -2,6 +2,11 @@ import Foundation
 
 @MainActor
 final class StayMode: ScriptMode {
+    private enum Retry {
+        case allowed
+        case givenUp(at: FileStamp?)
+    }
+
     @MainActor
     final class Record {
         let call: OpenCall
@@ -55,8 +60,8 @@ final class StayMode: ScriptMode {
     private var drawn: (call: Int?, text: String?)?
     private var count = 0
     private var failures: [Date] = []
-    private var stamp: [Int]?
-    private var givenUp: [Int]??
+    private var stamp: FileStamp?
+    private var retry = Retry.allowed
     private var heldScript = false
     private var slowAsks = 0
     private var endingAsks = 0
@@ -167,10 +172,10 @@ final class StayMode: ScriptMode {
         loseAll(.stopped)
     }
 
-    func scanned(_ stamp: [Int]?) {
+    func scanned(_ stamp: FileStamp?) {
         self.stamp = stamp
-        if let givenUp, stamp != givenUp {
-            self.givenUp = nil
+        if case .givenUp(let at) = retry, stamp != at {
+            retry = .allowed
             failures = []
         }
         settle()
@@ -182,7 +187,7 @@ final class StayMode: ScriptMode {
     }
 
     private func start(event: ShowEvent? = nil) {
-        guard let run, givenUp == nil else { return }
+        guard let run, case .allowed = retry else { return }
         let (script, frames, caller) = runs.stay(run.spot, limit: runs.showLimit)
         self.script = script
         self.caller = caller
@@ -431,7 +436,7 @@ final class StayMode: ScriptMode {
         runs.usage.failedRun(run.spot, failure: StatsLog.Failure(error), at: time)
         failures = failures.filter { time.timeIntervalSince($0) < Self.failureWindow } + [time]
         guard failures.count >= Self.failureLimit else { return telling ? run.fail(error) : () }
-        givenUp = .some(stamp)
+        retry = .givenUp(at: stamp)
         let text = "\(run.spot.name) failed \(Self.failureLimit) times in one minute. Openspot will not start it again until its file changes."
         runs.usage.failed(run.spot, fault: text, at: time)
         run.onReport(.toast(.failure(text)))
