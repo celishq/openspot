@@ -86,6 +86,7 @@ final class TimelineSpotTests: BuiltInCase {
         XCTAssertEqual(rows.map(\.title), ["fresh", week.title])
         XCTAssertEqual(rows.map(\.section), ["Today", "Earlier"])
         XCTAssertEqual(fold.subtitle, "5 copies")
+        XCTAssertEqual(fold.picture, .symbol("square.stack"))
         XCTAssertEqual(peek.first, "\(week.title) · 5 entries")
         XCTAssertEqual(peek.count, 6)
         XCTAssertEqual(fold.move, .push(spot: nil, route: "span", title: week.title, replace: false, query: "on:\(week.word) "))

@@ -126,6 +126,20 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(blocks.first?.values("tag"), ["pinned"])
     }
 
+    func testAListedEntrySaysWhatItHoldsAndTheIconToShow() async throws {
+        _ = try await add(["text=first\nsecond\nthird"])
+        _ = try await add(["text=hello", "icon=/Applications/Safari.app"])
+        _ = try await add(["text=#FF3B30"])
+        _ = try await add(["url=https://github.com/a/b?c=1"])
+        _ = try await add(["file=/tmp/shot.png"])
+        _ = try await add(["file=/tmp/a.txt", "file=/tmp/b.txt"])
+
+        let blocks = try await listed(["--order", "oldest"])
+
+        XCTAssertEqual(blocks.map { $0.value("what") }, ["3 lines", "5 characters", "7 characters", "github.com", "Image", "2 files"])
+        XCTAssertEqual(blocks.map { $0.value("look") }, ["textformat", "/Applications/Safari.app", "#ff3b30", "link", "/tmp/shot.png", "doc"])
+    }
+
     func testAForgottenEntryLeavesTheListAndARestoreBringsItBack() async throws {
         let id = try await add(["text=secret"])
 

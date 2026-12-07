@@ -51,19 +51,6 @@ function dayTitle(day, now) {
   return `${weekdays[new Date(year, month - 1, date).getDay()]}, ${months[month - 1]} ${date}`
 }
 
-/** The words of what an entry holds, such as `github.com`, `3 lines` or `Image`. */
-function what(entry) {
-  const value = entry[entry.kind] || ""
-  if (entry.kind === "url") return value.replace(/^[a-zA-Z]+:\/\//, "").replace(/[/?#].*/, "")
-  if (entry.kind === "file") {
-    if (entry.files.length > 1) return `${entry.files.length} files`
-    return { image: "Image", video: "Video" }[entry.type] || "File"
-  }
-  if (entry["text.file"]) return "Long text"
-  const lines = (value.match(/\\n/g) || []).length + 1
-  return lines > 1 ? `${lines} lines` : `${value.length} characters`
-}
-
 /** The time of an entry, such as `10:12`. */
 function time(entry) {
   return (entry.at || "").slice(11, 16)
@@ -73,10 +60,7 @@ function time(entry) {
 function row(entry, parent, when, selected) {
   const kind = entry.kind
   const value = entry[kind] || ""
-  const color = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value) ? value.toLowerCase() : ""
-  const picture = (entry.type === "image" || entry.type === "video") && entry.files.length === 1 ? value : ""
-  const icon = color || picture || entry.icon || (kind === "url" ? "link" : kind === "file" ? "doc" : "textformat")
-  const lines = [`item=${entry.item}`, `title=${entry.title}`, `detail=${when(entry)} · ${entry.detail || what(entry)}`, `icon=${icon}`]
+  const lines = [`item=${entry.item}`, `title=${entry.title}`, `detail=${when(entry)} · ${entry.detail || entry.what}`, `icon=${entry.look}`]
   if (parent) lines.splice(1, 0, `parent=${parent}`)
   if (kind === "url" || kind === "text") lines.push(`${kind}=${value}`, `keywords=${value.slice(0, 200)}`)
   if (kind === "text" && entry["text.file"]) lines.push(`text.file=${entry["text.file"]}`, `file=${entry["text.file"]}`)

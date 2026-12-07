@@ -82,19 +82,6 @@ function dayTitle(day, now) {
   return `${weekdays[new Date(year, month - 1, date).getDay()]}, ${months[month - 1]} ${date}`
 }
 
-/** The words of what an entry holds, such as `github.com`, `3 lines` or `Image`. */
-function what(entry) {
-  const value = entry[entry.kind] || ""
-  if (entry.kind === "url") return value.replace(/^[a-zA-Z]+:\/\//, "").replace(/[/?#].*/, "")
-  if (entry.kind === "file") {
-    if (entry.files.length > 1) return `${entry.files.length} files`
-    return { image: "Image", video: "Video" }[entry.type] || "File"
-  }
-  if (entry["text.file"]) return "Long text"
-  const lines = (value.match(/\\n/g) || []).length + 1
-  return lines > 1 ? `${lines} lines` : `${value.length} characters`
-}
-
 /** The name of a spot, from its id, such as Notes from `notes` or `me/notes`. */
 function source(spot) {
   const name = spot.replace(/.*\//, "")
@@ -127,12 +114,9 @@ function shortDate(entry) {
 function row(entry, parent, when) {
   const kind = entry.kind
   const value = entry[kind] || ""
-  let detail = `${when(entry)} · ${entry.detail || what(entry)}`
+  let detail = `${when(entry)} · ${entry.detail || entry.what}`
   if (entry.spot !== "clipboard") detail += ` · ${source(entry.spot)}`
-  const color = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value) ? value.toLowerCase() : ""
-  const picture = (entry.type === "image" || entry.type === "video") && entry.files.length === 1 ? value : ""
-  const icon = color || picture || entry.icon || (kind === "url" ? "link" : kind === "file" ? "doc" : "textformat")
-  const lines = [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${detail}`, `icon=${icon}`]
+  const lines = [`item=${entry.item}`, `parent=${parent}`, `title=${entry.title}`, `detail=${detail}`, `icon=${entry.look}`]
   if (kind === "url" || kind === "text") lines.push(`${kind}=${value}`)
   if (kind === "text" && entry["text.file"]) lines.push(`text.file=${entry["text.file"]}`, `file=${entry["text.file"]}`)
   if (entry.app) lines.push(`app=${entry.app}`)
