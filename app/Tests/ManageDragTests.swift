@@ -100,6 +100,7 @@ final class ManageDragTests: PanelCase {
         try await arrange()
         try await wait("Discover lists the store", until: { !model.manage.store.isEmpty })
         let cell = try freeCell
+        model.show(tab: .store)
 
         model.dragItem("clock", to: point(at: cell))
         XCTAssertEqual(model.carry?.entry.id, "clock")

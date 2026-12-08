@@ -166,7 +166,7 @@ public final class ManageBook {
                 installed = nextInstalled
             }
             if nextStore != store {
-                offered = SearchList(nextStore.filter { !$0.isInstalled }, text: { Self.text(of: $0) })
+                offered = SearchList(nextStore, text: { Self.text(of: $0) })
                 store = nextStore
             }
             if nextPinned != pinned { pins = SearchList(nextPinned, text: { Self.text(of: $0) }) }
@@ -239,6 +239,7 @@ public final class ManageBook {
         if shown != opened { opened = shown }
         visit(from: last)
         regroup()
+        unfold(id)
         let chosen = id ?? firstListed
         if chosen != picked { picked = chosen }
         anchor = chosen
@@ -447,17 +448,17 @@ public final class ManageBook {
             listed = [
                 ManageGroup(title: "Needs You", items: installed.filter(\.needsYou), isCounted: true),
                 ManageGroup(title: "Updates", items: installed.filter { $0.hasUpdate && !$0.needsYou }, isCounted: true),
-            ] + grouping.groups(of: installed.filter { !$0.needsYou && !$0.hasUpdate }) + [ManageGroup(title: "Store", items: store.filter { !$0.isInstalled })]
+            ] + grouping.groups(of: installed.filter { !$0.needsYou && !$0.hasUpdate })
         case (.store, true):
             listed = [ManageGroup(title: ManageLocation.store.title, items: found.store)]
         case (.store, false):
-            listed = [ManageGroup(title: "Store", items: store.filter { !$0.isInstalled })]
+            listed = [ManageGroup(title: "Store", items: store)]
         }
         let shown = listed.filter { !$0.items.isEmpty }
         let shownPins = tab != .library ? [] : isSearching ? found.pinned : pinned
-        let next = ((shownPins.isEmpty ? [] : [ManageGroup(id: "pinned", title: "Openspot", items: shownPins)]) + shown).map { group in
+        let next = (shown + (shownPins.isEmpty ? [] : [ManageGroup(id: Self.pinnedGroup, title: "Openspot", items: shownPins)])).map { group in
             var group = group
-            group.isFolded = !group.title.isEmpty && folded.contains(group.id) != (tab == .library && group.id == "Store" && installed.count > SpotTokens.manageScreenful)
+            group.isFolded = !group.title.isEmpty && folded.contains(group.id) != (group.id == Self.pinnedGroup && !isSearching)
             return group
         }
         let updates = installed.filter(\.hasUpdate).count
@@ -468,6 +469,13 @@ public final class ManageBook {
         let flat = next.flatMap(\.items)
         if flat != items { items = flat }
         if shown.isEmpty != isEmpty { isEmpty = shown.isEmpty }
+    }
+
+    private static let pinnedGroup = "pinned"
+
+    private func unfold(_ id: String?) {
+        guard let id, let group = groups.first(where: { $0.isFolded && $0.items.contains { $0.id == id } }) else { return }
+        fold(group.id)
     }
 
     func toggleInspector() {

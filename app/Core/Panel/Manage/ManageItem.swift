@@ -48,8 +48,8 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
     public var offer: ManageOffer? {
         switch kind {
         case .store where !isInstalled: isInstalling ? .installing : .get
-        case .spot: fix.map(ManageOffer.allow) ?? (hasUpdate ? .update : panelAct.map(ManageOffer.panel))
-        case .page, .account, .row, .store: nil
+        case .spot, .store: fix.map(ManageOffer.allow) ?? (hasUpdate ? .update : panelAct.map(ManageOffer.panel))
+        case .page, .account, .row: nil
         }
     }
 
@@ -79,14 +79,14 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
 
     public var mark: ManageMark? {
         switch kind {
-        case .store: isInstalled ? nil : .get
+        case .store: hasUpdate ? .update : isInstalled ? .installed : .get
         case .spot: needsYou ? .needsYou : hasUpdate ? .update : isRunning ? .running : nil
         case .page, .account, .row: nil
         }
     }
 
     public var panelAct: ManagePanelAct? {
-        guard isYours else { return nil }
+        guard isYours || isInstalled else { return nil }
         if isOnPanel { return .remove }
         return isOffPanel ? .add : nil
     }

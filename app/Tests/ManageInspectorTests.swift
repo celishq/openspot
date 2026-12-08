@@ -56,6 +56,7 @@ final class ManageInspectorTests: PanelCase {
     func testAStoreSpotShowsItsPageToGetItWithNoLocation() async throws {
         try await arrange()
 
+        model.show(tab: .store)
         model.pick("clock")
 
         XCTAssertEqual(manage.pickedItem?.facts.map(\.name), ["Author"])
@@ -65,9 +66,11 @@ final class ManageInspectorTests: PanelCase {
 
     func testAStoreSpotYouDontHaveOffersGetAndYourSpotOffersUpdateOnlyWhenOneWaits() async throws {
         try await arrange()
+        model.show(tab: .store)
         model.pick("clock")
         XCTAssertEqual(manage.pickedItem?.offer, .get)
 
+        model.show(tab: .library)
         model.pick("beta")
         var item = try XCTUnwrap(manage.pickedItem)
         XCTAssertEqual(item.offer, .panel(.remove))
@@ -89,8 +92,10 @@ final class ManageInspectorTests: PanelCase {
         XCTAssertFalse(manage.showsTitle)
         manage.see(hero: false)
         XCTAssertTrue(manage.showsTitle)
+        model.show(tab: .store)
         model.pick("clock")
         XCTAssertFalse(manage.showsTitle)
+        model.show(tab: .library)
         model.pick("openspot:general")
         XCTAssertTrue(manage.showsTitle)
     }
@@ -120,9 +125,11 @@ final class ManageInspectorTests: PanelCase {
 
     func testARowShowsAtMostOneMarkWithNeedsYouBeforeAnUpdateBeforeARun() async throws {
         try await arrange()
+        model.show(tab: .store)
         model.pick("clock")
         XCTAssertEqual(manage.pickedItem?.mark, .get)
 
+        model.show(tab: .library)
         model.pick("beta")
         var item = try XCTUnwrap(manage.pickedItem)
         XCTAssertNil(item.mark)
@@ -157,8 +164,10 @@ final class ManageInspectorTests: PanelCase {
         XCTAssertTrue(manage.isAboutOpen)
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
         try await wait("the store page of beta", until: { model.arrangeStore?.page?.id == "beta" })
+        model.show(tab: .store)
         model.pick("clock")
         XCTAssertTrue(manage.isAboutOpen)
+        model.show(tab: .library)
         model.pick("openspot:general")
         XCTAssertFalse(manage.isAboutOpen)
         model.toggleAbout()

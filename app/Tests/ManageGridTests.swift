@@ -48,24 +48,24 @@ final class ManageGridTests: PanelCase {
         XCTAssertLessThan(SpotTokens.manageTileLeast, SpotTokens.manageTile)
     }
 
-    func testGroupByLocationSplitsYourSpotsAboveTheStore() async throws {
+    func testGroupByLocationListsYourSpotsAboveOpenspot() async throws {
         try await arrange()
 
         model.show(grouping: .location)
 
-        XCTAssertEqual(manage.groups.map(\.title), ["Openspot", "Your Spots", "Store"])
+        XCTAssertEqual(manage.groups.map(\.title), ["Your Spots", "Openspot"])
         XCTAssertEqual(manage.items.map(\.id), manage.groups.flatMap { $0.items.map(\.id) })
     }
 
-    func testAllIsGroupedByThePanelFirstUnderOpenspotsOwnRowsAndAboveTheStore() async throws {
+    func testTheLibraryIsGroupedByThePanelAboveOpenspotsOwnRows() async throws {
         try await arrange()
         model.pick("beta")
         model.removePickedFromPanel()
 
         XCTAssertEqual(manage.grouping, .panel)
-        XCTAssertEqual(manage.groups.map(\.title), ["Openspot", "On the Panel", "Off the Panel", "Store"])
-        XCTAssertTrue(manage.groups[2].items.contains { $0.id == "beta" })
-        XCTAssertFalse(manage.groups[1].items.contains { $0.id == "beta" })
+        XCTAssertEqual(manage.groups.map(\.title), ["On the Panel", "Off the Panel", "Openspot"])
+        XCTAssertTrue(manage.groups[1].items.contains { $0.id == "beta" })
+        XCTAssertFalse(manage.groups[0].items.contains { $0.id == "beta" })
     }
 
     func testASpotThatLivesOnlyInTheSearchFieldIsListedInSearchAfterOffThePanelAndCannotGoOnThePanel() async throws {
@@ -74,14 +74,14 @@ final class ManageGridTests: PanelCase {
         model.pick("beta")
         model.removePickedFromPanel()
 
-        XCTAssertEqual(manage.groups.map(\.title), ["Openspot", "On the Panel", "Off the Panel", "In Search", "Store"])
-        XCTAssertEqual(manage.groups[3].items.map(\.id), ["sum"])
-        XCTAssertFalse(manage.groups[2].items.contains { $0.id == "sum" })
+        XCTAssertEqual(manage.groups.map(\.title), ["On the Panel", "Off the Panel", "In Search", "Openspot"])
+        XCTAssertEqual(manage.groups[2].items.map(\.id), ["sum"])
+        XCTAssertFalse(manage.groups[1].items.contains { $0.id == "sum" })
         let sum = try XCTUnwrap(manage.items.first { $0.id == "sum" })
         XCTAssertTrue(sum.isInSearch)
         XCTAssertNil(sum.panelAct)
-        XCTAssertEqual(manage.groups[3].note, "These spots work from the search field. They have no card for the panel.")
-        XCTAssertNil(manage.groups[2].note)
+        XCTAssertEqual(manage.groups[2].note, "These spots work from the search field. They have no card for the panel.")
+        XCTAssertNil(manage.groups[1].note)
         XCTAssertEqual(sum.note, "Works from the search field. It has no card for the panel.")
         XCTAssertNil(manage.items.first { $0.id == "beta" }?.note)
         model.dragItem("sum", to: .zero)
@@ -90,12 +90,13 @@ final class ManageGridTests: PanelCase {
 
     func testBackAndForwardWalkThePagesYouVisited() async throws {
         try await arrange()
+        model.show(tab: .store)
 
         model.openItem("clock")
         XCTAssertTrue(manage.canGoBack)
         model.goBack()
         XCTAssertNil(manage.opened)
-        XCTAssertFalse(manage.canGoBack)
+        XCTAssertEqual(manage.tab, .store)
         model.goForward()
         XCTAssertEqual(manage.opened, "clock")
         XCTAssertFalse(manage.canGoForward)
@@ -117,6 +118,7 @@ final class ManageGridTests: PanelCase {
 
     func testAStoreTileOpensItsAboutPage() async throws {
         try await arrange()
+        model.show(tab: .store)
 
         model.openItem("clock")
 
@@ -147,16 +149,17 @@ final class ManageGridTests: PanelCase {
 
     func testASectionFoldsKeepsItsRowsOutOfTheArrowsAndUnfoldsAgain() async throws {
         try await arrange()
+        model.fold("pinned")
         model.pick("account")
 
         model.fold("pinned")
 
-        XCTAssertEqual(manage.groups.first?.isFolded, true)
+        XCTAssertEqual(manage.groups.last?.isFolded, true)
         XCTAssertEqual(manage.picked, "account")
-        _ = model.movePick(by: 1)
-        XCTAssertFalse(manage.groups.first?.items.contains { $0.id == manage.picked } ?? true)
+        _ = model.movePick(by: -1)
+        XCTAssertFalse(manage.groups.last?.items.contains { $0.id == manage.picked } ?? true)
         model.fold("pinned")
-        XCTAssertEqual(manage.groups.first?.isFolded, false)
+        XCTAssertEqual(manage.groups.last?.isFolded, false)
     }
 
     func testASettingsResultOpensItsPageAndMarksItsRow() async throws {
@@ -169,16 +172,6 @@ final class ManageGridTests: PanelCase {
 
         XCTAssertEqual(model.settingsBook.page, .spotOf("clockwork"))
         XCTAssertEqual(model.settingsBook.target, "clockwork/hands")
-    }
-
-    func testAllListsYourSpotsThenTheStoreSpotsYouDoNotHave() async throws {
-        try await arrange()
-
-        XCTAssertEqual(manage.groups.last?.title, "Store")
-        XCTAssertEqual(manage.groups.last?.items.map(\.id), ["clock", "paste"])
-        model.show(grouping: .location)
-        XCTAssertEqual(manage.groups.dropFirst().first?.items.first?.id, "alpha")
-        XCTAssertEqual(manage.groups.map(\.title), ["Openspot", "Your Spots", "Store"])
     }
 
     func testEscClearsTheSearchAndStaysInArrange() async throws {

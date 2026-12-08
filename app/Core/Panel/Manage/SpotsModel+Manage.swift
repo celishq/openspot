@@ -121,7 +121,7 @@ extension SpotsModel {
         asOnePress {
             arrange()
             guard arranging == .full else { return }
-            manage.open(picking: id, showsAbout: true, in: .store)
+            manage.open(picking: id, showsAbout: true, in: manage.store.contains { $0.id == id } ? .store : .library)
             showPicked()
         }
     }
@@ -296,11 +296,18 @@ extension SpotsModel {
                 item.fix = waiting[entry.id] ?? nil
                 return item
             }
+        let had = Dictionary(yours.map { ($0.id, $0) }) { first, _ in first }
         let offered = (arrangeStore?.offered ?? []).map { card in
             var item = ManageItem(id: card.id, kind: .store(card.spot), title: card.spot.name, line: card.spot.subtitle ?? "")
             item.location = .store
             item.size = card.samples.size
             item.isInstalled = card.mark != nil
+            if let mine = had[card.id] {
+                item.isOnPanel = mine.isOnPanel
+                item.isOffPanel = mine.isOffPanel
+                item.hasUpdate = mine.hasUpdate
+                item.fix = mine.fix
+            }
             item.author = card.author
             item.version = card.version
             item.updated = card.updated

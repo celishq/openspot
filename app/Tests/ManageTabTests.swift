@@ -68,4 +68,17 @@ final class ManageTabTests: PanelCase {
         model.openPage(ofSpot: "alpha")
         XCTAssertEqual(manage.tab, .library)
     }
+
+    func testTheLibraryListsOnlyYourSpotsThenOpenspotsSettingsFoldedAndASettingsPageUnfoldsThem() async throws {
+        try await arrange()
+
+        XCTAssertEqual(manage.groups.map(\.title), ["On the Panel", "Openspot"])
+        XCTAssertEqual(manage.groups.last?.isFolded, true)
+        XCTAssertEqual(manage.groups.last?.items.first?.id, "account")
+        XCTAssertFalse(manage.items.contains { $0.opensAbout })
+        XCTAssertEqual(manage.picked, "alpha")
+        XCTAssertTrue(model.openSettings())
+        XCTAssertEqual(manage.picked, "openspot:general")
+        XCTAssertEqual(manage.groups.last?.isFolded, false)
+    }
 }

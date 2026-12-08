@@ -13,6 +13,10 @@ struct ManageRowMark: View {
                 .padding(.vertical, SpotTokens.manageRowGap)
                 .background(SpotTheme.ink.opacity(SpotTheme.fill), in: Capsule())
                 .accessibilityLabel("Get")
+        case .installed:
+            Text("Installed")
+                .font(SpotType.settingsCap)
+                .foregroundStyle(.secondary)
         case .needsYou:
             Text("!")
                 .font(SpotType.settingsBadge)

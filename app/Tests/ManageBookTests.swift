@@ -96,15 +96,15 @@ final class ManageBookTests: PanelCase {
         XCTAssertNil(model.arranging)
     }
 
-    func testTheAccountAndEachOfOpenspotsSettingsArePinnedAboveEveryGroupAndFilter() async throws {
+    func testTheAccountAndEachOfOpenspotsSettingsFollowEveryGroupAndFilter() async throws {
         try await arrange()
         let pinned = ["account", "openspot:general", "openspot:keyboard", "openspot:look", "openspot:access", "openspot:context-menu"]
 
-        XCTAssertEqual(Array(manage.items.map(\.id).prefix(7)), pinned + ["alpha"])
-        XCTAssertEqual(Array(manage.items.map(\.title).prefix(6)), ["Account", "General", "Keyboard", "Appearance", "Privacy", "Context Menu"])
+        XCTAssertEqual(Array(manage.items.map(\.id).suffix(6)), pinned)
+        XCTAssertEqual(Array(manage.items.map(\.title).suffix(6)), ["Account", "General", "Keyboard", "Appearance", "Privacy", "Context Menu"])
         XCTAssertFalse(manage.installed.contains { $0.id == "account" })
         model.show(grouping: .location)
-        XCTAssertEqual(manage.groups.first?.items.map(\.id), pinned)
+        XCTAssertEqual(manage.groups.last?.items.map(\.id), pinned)
     }
 
     func testEachOfOpenspotsSettingsIsItsOwnRowWithItsOwnPage() async throws {
@@ -127,7 +127,7 @@ final class ManageBookTests: PanelCase {
         XCTAssertTrue(manage.items.contains { $0.id == "openspot:keyboard" })
         XCTAssertFalse(manage.items.contains { $0.id == "openspot:general" || $0.id == "account" })
         model.searchManage("")
-        XCTAssertEqual(manage.items.first?.id, "account")
+        XCTAssertEqual(manage.items.last?.id, "openspot:context-menu")
     }
 
     func testAClickPicksARowAndItsPageAndAPointerNeverDoes() async throws {
