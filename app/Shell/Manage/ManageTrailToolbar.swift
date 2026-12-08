@@ -30,6 +30,12 @@ struct ManageTrailToolbar: ToolbarContent {
             }
             .sharedBackgroundVisibility(.hidden)
             ToolbarSpacer(.flexible)
+            if let act = item.panelAct {
+                ToolbarItem(placement: .automatic) {
+                    ManageIconButton(title: act.title, symbol: act.symbol, isOn: false) { model.switchPickedPanel() }
+                        .toolbarItemLeast()
+                }
+            }
             if item.isYours {
                 ToolbarItem(placement: .automatic) {
                     ManageTabBar(model: model)

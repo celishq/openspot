@@ -49,6 +49,12 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
         }
     }
 
+    public var panelAct: ManagePanelAct? {
+        guard isYours else { return nil }
+        if isOnPanel { return .remove }
+        return isOffPanel ? .add : nil
+    }
+
     public var facts: [ManageFact] {
         [ManageFact(name: "Location", value: location.title)]
     }

@@ -29,6 +29,12 @@ extension SpotsModel {
         }
     }
 
+    public func switchPickedPanel() {
+        asOnePress {
+            _ = switchPicked()
+        }
+    }
+
     public func trashChosen() {
         asOnePress {
             guard manage.choice.trashes else { return }
@@ -126,10 +132,10 @@ extension SpotsModel {
 
     private func switchPicked() -> Bool? {
         guard let item = manage.pickedItem, item.isYours else { return nil }
-        if item.isOnPanel {
-            takeOffPanel(item.id)
-        } else if item.isOffPanel {
-            addToPanel(item.id)
+        switch item.panelAct {
+        case .add: addToPanel(item.id)
+        case .remove: takeOffPanel(item.id)
+        case nil: break
         }
         return true
     }

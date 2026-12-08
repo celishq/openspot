@@ -222,6 +222,22 @@ final class ManageActsTests: PanelCase {
         XCTAssertEqual(offPanel, [])
     }
 
+    func testThePanelButtonOfThePickedSpotSaysWhatItsClickDoesAndDoesIt() async throws {
+        try await arrange()
+        model.pick("beta")
+
+        XCTAssertEqual(manage.pickedItem?.panelAct, .remove)
+        XCTAssertEqual(ManagePanelAct.remove.title, "Remove from Panel")
+        model.switchPickedPanel()
+        XCTAssertEqual(offPanel, ["beta"])
+        XCTAssertEqual(manage.pickedItem?.panelAct, .add)
+        XCTAssertEqual(ManagePanelAct.add.title, "Add to Panel")
+        model.switchPickedPanel()
+        XCTAssertEqual(offPanel, [])
+        model.pick(SpotsModel.item(of: .general))
+        XCTAssertNil(manage.pickedItem?.panelAct)
+    }
+
     func testPointingAtARowTellsOnlyTheReaderOfTheLight() async throws {
         try await arrange()
         nonisolated(unsafe) var isListTold = false
