@@ -16,6 +16,7 @@ struct SpotItemsView: View {
     var tips: SpotsModel?
     var shakes: (String) -> Int = { _ in 0 }
     var onNearEnd: () -> Void = {}
+    var onScrolled: (_ toTop: Bool, _ toEnd: Bool) -> Void = { _, _ in }
     var room = SpotTokens.listRoom
 
     private static var bottomFade: CGFloat { 2 * SpotTokens.padding }
@@ -95,6 +96,7 @@ struct SpotItemsView: View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) { lines }
                 .modifier(ItemsFollow(selection: selected, items: list.shown, proxy: proxy))
+                .modifier(SpotArrowScroll(nudge: { [list] in list.nudge }, searches: 0, row: SpotTokens.listRow + SpotTokens.listRowGap, onEdges: onScrolled))
                 .onChange(of: list.landedSearches) {
                     guard let run = list.scrolling.first?.run else { return }
                     DispatchQueue.main.async { proxy.scrollTo(run, anchor: .top) }
@@ -108,6 +110,7 @@ struct SpotItemsView: View {
                 .safeAreaPadding(.top, SpotTokens.padding)
                 .safeAreaPadding(.bottom, bottomInset)
                 .modifier(ItemsFollow(selection: selected, items: list.shown, proxy: proxy))
+                .modifier(SpotArrowScroll(nudge: { [list] in list.nudge }, searches: 0, row: SpotTokens.listRow + SpotTokens.listRowGap, onEdges: onScrolled))
                 .onChange(of: list.landedSearches) {
                     guard let run = list.shown.first?.run else { return }
                     DispatchQueue.main.async { proxy.scrollTo(run, anchor: .top) }

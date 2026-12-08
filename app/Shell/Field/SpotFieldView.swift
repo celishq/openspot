@@ -179,7 +179,7 @@ struct SpotFieldView: View {
                 .onKeyPress(keys: [.downArrow, .upArrow, .leftArrow, .rightArrow]) { press in
                     if Self.isComposing { return .ignored }
                     let name = press.key == .downArrow ? "down" : press.key == .upArrow ? "up" : press.key == .leftArrow ? "left" : "right"
-                    return model.handleSearchKey(ActionKey(name: name, isCommand: press.modifiers.contains(.command))) ? .handled : .ignored
+                    return model.handleSearchKey(ActionKey(name: name, isCommand: press.modifiers.contains(.command), isRepeat: press.phase == .repeat)) ? .handled : .ignored
                 }
     }
 

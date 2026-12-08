@@ -22,7 +22,7 @@ extension NSEvent {
             guard let typed = charactersIgnoringModifiers else { return nil }
             return ActionKey(typed: typed, code: keyCode, isCommand: isCommand, isShift: isShift, latin: SpotKeyLayouts.latin)
         }
-        return ActionKey(name: name, isCommand: isCommand, isShift: isShift)
+        return ActionKey(name: name, isCommand: isCommand, isShift: isShift, isRepeat: isARepeat)
     }
 
     var keyModifiers: Shortcut.Modifiers {
