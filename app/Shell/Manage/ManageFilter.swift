@@ -8,7 +8,9 @@ struct ManageFilter: View {
         let manage = model.manage
         HStack(spacing: 0) {
             ForEach(manage.places, id: \.self) { place in
-                button(place, isOn: place == manage.place)
+                ManageIconButton(title: place.title, symbol: place.symbol, isOn: place == manage.place, count: place.isAlert ? manage.items(of: place).count : 0) {
+                    model.open(place: place)
+                }
             }
         }
         .padding(SpotTokens.manageRowGap)
@@ -16,32 +18,5 @@ struct ManageFilter: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, SpotTokens.manageRowPadding)
         .padding(.vertical, SpotTokens.manageRowPadding)
-    }
-
-    private func button(_ place: ManagePlace, isOn: Bool) -> some View {
-        let count = place.isAlert ? model.manage.items(of: place).count : 0
-        return Button { model.open(place: place) } label: {
-            Label(place.title, systemImage: place.symbol)
-                .labelStyle(.iconOnly)
-                .symbolVariant(isOn ? .fill : .none)
-                .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                .frame(width: SpotTokens.manageFilterIcon, height: SpotTokens.manageFilterIcon)
-                .overlay(alignment: .topTrailing) {
-                    if count > 0 { badge(count) }
-                }
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .help(place.title)
-        .accessibilityLabel(place.title)
-    }
-
-    private func badge(_ count: Int) -> some View {
-        Text("\(count)")
-            .font(SpotType.manageFilterBadge)
-            .foregroundStyle(SpotTheme.settingsBadgeInk)
-            .padding(.horizontal, SpotTokens.manageRowGap)
-            .frame(minWidth: SpotTokens.manageFilterBadge, minHeight: SpotTokens.manageFilterBadge)
-            .background(SpotTheme.settingsBadge, in: Capsule())
     }
 }

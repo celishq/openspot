@@ -28,7 +28,7 @@ enum SpotArrangePicture {
             }
             if let view = scene.view { model.show(layout: view) }
             if let grouping = scene.grouping { model.show(grouping: grouping) }
-            if scene.showsStore { model.show(tab: .store) }
+            if scene.showsStore { model.show(tab: .about) }
             if let search = scene.search { model.searchManage(search) }
             if scene.hidesPane { model.showPane(false) }
             let seed = URL(fileURLWithPath: path).lastPathComponent

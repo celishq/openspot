@@ -14,9 +14,12 @@ extension SettingsView {
                             .scaleEffect(scale)
                     }
                     .modifier(ManageItemDrag(model: model, id: standing.id))
+                    .padding(.bottom, SpotTokens.settingsHeadingGap)
                 }
             }
-            title(.card, SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsCompactTile), standing.title, standing.detail) {}
+            if inspected == nil {
+                title(.card, SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsCompactTile), standing.title, standing.detail) {}
+            }
             if let banner = standing.banner {
                 self.banner(standing, banner.title, banner.line)
             }

@@ -36,6 +36,19 @@ final class ArrangeStoreTests: PanelCase {
         try await wait("the store lists its spots", until: { Set(listed) == ["clock", "paste"] })
     }
 
+    func testAStorePageSumsUpTheSpotAndNamesItsFacts() async throws {
+        try await arrange()
+        let store = try XCTUnwrap(model.arrangeStore)
+        try await wait("the store lists its spots", until: { listed.count == 2 })
+
+        await store.open("clock")
+
+        let page = try XCTUnwrap(store.page)
+        XCTAssertEqual(page.summary, "Tells the time")
+        XCTAssertEqual(page.facts.map(\.name), ["Author", "Size", "Updated", "Signature"])
+        XCTAssertEqual(page.facts.last?.value, "Unsigned")
+    }
+
     func testTheStoreGoesWhenArrangeEnds() async throws {
         try await arrange()
         try await wait("the store lists its spots", until: { !listed.isEmpty })
@@ -123,9 +136,9 @@ final class ArrangeStoreTests: PanelCase {
         try await arrange()
 
         model.openPage(ofSpot: "alpha")
-        model.show(tab: .store)
+        model.show(tab: .about)
 
-        XCTAssertEqual(model.manage.tab, .store)
+        XCTAssertEqual(model.manage.tab, .about)
         model.show(tab: .settings)
         XCTAssertEqual(model.manage.tab, .settings)
         XCTAssertEqual(model.settingsBook.page, .spotOf("alpha"))

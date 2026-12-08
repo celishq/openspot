@@ -4,39 +4,26 @@ import SwiftUI
 
 extension StoreView {
     @ViewBuilder
-    private func pageIcon(_ page: StorePage) -> some View {
-        if page.isFile {
-            SpotFilePicture(glyph: page.spot.symbol, side: SpotTokens.storeFilePicture)
-        } else {
-            SettingsSpotIcon(spot: page.spot, side: SpotTokens.settingsCompactTile)
-        }
-    }
-
-    @ViewBuilder
     func spotPage(_ page: StorePage) -> some View {
-        title(.card, pageIcon(page), page.spot.name, pageLine(page)) {
-            if page.button != .install {
-                Text(badge(page.button))
-                    .foregroundStyle(.secondary)
-            }
-            button(page)
-        }
         Section {} header: {
-            StorePreview(store: store, model: model, page: page)
-                .padding(.horizontal, -SpotTokens.pageTileBleed)
-                .padding(.bottom, SpotTokens.settingsHeadingGap)
-                .foregroundStyle(.primary)
-                .textCase(nil)
+            VStack(alignment: .leading, spacing: SpotTokens.settingsHeadingGap) {
+                StorePreview(store: store, model: model, page: page)
+                    .padding(.horizontal, -SpotTokens.pageTileBleed)
+                if let summary = page.summary {
+                    Text(summary)
+                        .font(SpotType.settingsLine)
+                        .lineLimit(3)
+                }
+            }
+            .padding(.bottom, SpotTokens.settingsHeadingGap)
+            .foregroundStyle(.primary)
+            .textCase(nil)
         }
         if let warning = page.warning {
             Section {
                 RemarkLine(remark: warning)
                     .fixedSize(horizontal: false, vertical: true)
             }
-        }
-        group("About") {
-            ReadmeView(blocks: page.shown, readme: page.readme.text, name: page.spot.name)
-                .id(page.id)
         }
         if page.trust.contains(where: { !$0.isFiles }) {
             group("What It Can Do") {
@@ -57,6 +44,21 @@ extension StoreView {
                         }
                         Spacer(minLength: 0)
                     }
+                }
+            }
+        }
+        group("Information") {
+            lines(page.facts) { fact in
+                LabeledContent(fact.name) {
+                    Text(fact.value)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            if page.button == .edited {
+                HStack {
+                    Spacer(minLength: 0)
+                    Button("Revert…") { Task { await store.revert(page.id) } }
                 }
             }
         }
@@ -111,58 +113,6 @@ extension StoreView {
                 }
                 .help("Show in Finder")
             }
-        }
-    }
-
-    private func pageLine(_ page: StorePage) -> String {
-        let state = page.button == .edited ? "Edited, updates paused" : page.updated
-        let signer = page.signer.map { "Signed by \($0)" } ?? "Unsigned"
-        return ([page.from, signer] + [state].compactMap { $0 }).filter { !$0.isEmpty }.joined(separator: " · ")
-    }
-
-    @ViewBuilder
-    private func button(_ page: StorePage) -> some View {
-        switch page.button {
-        case .install:
-            Button { Task { await store.installPage() } } label: { action("Install") }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.defaultAction)
-        case .update:
-            Button { Task { await store.update(page.id) } } label: { action("Update") }
-                .buttonStyle(.borderedProminent)
-        case .edited, .installed, .locked:
-            if let model {
-                Button { model.openSpot(page.id) } label: { action("Open") }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-            }
-        }
-        Menu {
-            StoreSpotMenu(store: store, model: page.button == .install ? nil : model, id: page.id, spot: page.spot, isCore: page.button == .locked, opens: page.button == .update, link: page.link)
-            if page.button == .edited {
-                Button("Revert…") { Task { await store.revert(page.id) } }
-            }
-        } label: {
-            Image(systemName: "ellipsis")
-        }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .frame(width: SpotTokens.storeActionHeight, height: SpotTokens.storeActionHeight)
-        .background(SpotTheme.ink.opacity(SpotTheme.hover), in: Capsule())
-        .contentShape(Capsule())
-        .help("More")
-    }
-
-    private func action(_ title: String) -> some View {
-        Text(title)
-            .frame(minWidth: SpotTokens.storePrimaryWidth)
-    }
-
-    private func badge(_ button: StoreButton) -> String {
-        switch button {
-        case .edited: "Edited"
-        case .install, .installed, .update, .locked: "Installed"
         }
     }
 }

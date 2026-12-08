@@ -84,8 +84,8 @@ final class ManageBookTests: PanelCase {
         XCTAssertEqual(manage.picked, "beta")
         XCTAssertEqual(manage.pickedItem?.title, "Beta")
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
-        model.show(tab: .store)
-        XCTAssertEqual(manage.tab, .store)
+        model.show(tab: .about)
+        XCTAssertEqual(manage.tab, .about)
         model.pick("alpha")
         XCTAssertEqual(manage.tab, .settings)
     }

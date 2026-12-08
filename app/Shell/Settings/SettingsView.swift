@@ -69,9 +69,6 @@ struct SettingsView: PageView {
         if book.isSearching {
             results
         } else {
-            if let inspected, inspected.spot == nil {
-                appHead(inspected)
-            }
             switch book.page {
             case .top(.access): accessPage
             case .top(.attention): Group { title(of: .attention); needsYou }

@@ -30,9 +30,6 @@ struct ManageViewToolbar: ToolbarContent {
                 }
                 .help("Group By")
             }
-            Button { model.showPickedMenu() } label: { Label("Actions", systemImage: "ellipsis.circle") }
-                .disabled(manage.pickedItem?.isYours != true)
-                .help("Actions")
         }
     }
 }

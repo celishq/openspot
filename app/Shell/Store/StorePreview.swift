@@ -13,6 +13,8 @@ struct StorePreview: View {
         let shown = store.shown
         let sizes = shown.map { samples.sizes(of: $0.sample).filter { $0 != .sheet || model != nil } } ?? []
         VStack(alignment: .leading, spacing: SpotTokens.rowGap) {
+            stage(shown, samples: samples, sizes: sizes)
+                .help(shown == nil ? "" : "Sample data. Clicks here run nothing and change nothing on your Mac.")
             if let shown, sizes.count > 1 || samples.all.count > 1 {
                 HStack(spacing: SpotTokens.settingsValueGap) {
                     if sizes.count > 1 {
@@ -23,12 +25,6 @@ struct StorePreview: View {
                         sampleSwitch(samples, shown: shown)
                     }
                 }
-            }
-            stage(shown, samples: samples, sizes: sizes)
-            if shown != nil {
-                Text("Sample data. Clicks here run nothing and change nothing on your Mac.")
-                    .font(SpotType.settingsLine)
-                    .foregroundStyle(.secondary)
             }
         }
         .task {

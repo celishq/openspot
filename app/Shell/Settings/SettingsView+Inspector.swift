@@ -30,18 +30,4 @@ extension SettingsView {
             }
         }
     }
-
-    @ViewBuilder
-    func appHead(_ item: ManageItem) -> some View {
-        switch item.kind {
-        case .page(let section):
-            title(.card, SettingsTile(symbol: section.symbol, color: SpotTheme.settings(section), side: SpotTokens.settingsCompactTile), item.title, item.line) {}
-            facts(of: item)
-        case .account:
-            title(.card, ManageAccountIcon(model: model, side: SpotTokens.settingsCompactTile), item.title, item.line) {}
-            facts(of: item)
-        case .spot, .store, .row:
-            EmptyView()
-        }
-    }
 }

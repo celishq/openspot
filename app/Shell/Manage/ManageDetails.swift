@@ -13,8 +13,7 @@ struct ManageDetails: View {
                 settings(item)
             case .spot:
                 VStack(spacing: 0) {
-                    SpotSegments("Page", selection: Binding(get: { manage.tab }, set: { model.show(tab: $0) }), options: ManageTab.allCases.map { ($0.title, $0) })
-                        .frame(height: SpotTokens.pageHeader)
+                    ManageTabBar(model: model)
                     if manage.tab == .settings {
                         settings(item)
                     } else {
