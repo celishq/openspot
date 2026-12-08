@@ -48,7 +48,7 @@ esac
 
 Make it executable:
 
-```text
+```sh norun
 chmod +x ~/.config/openspot/spots/ports.spot/ports.sh
 ```
 
@@ -85,7 +85,7 @@ or one more thing your spot can print.
 
 To run your spot the way Openspot does, with no panel, run:
 
-```text
+```sh
 openspot spot run ports show
 ```
 

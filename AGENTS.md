@@ -76,7 +76,7 @@ Each part of what the key opens has one name, in words and in code.
 
 `GLOSSARY.md` gives each word of the product its one meaning, and every doc and text of the app uses only its words. `SPOTS.md` is the map of a spot's contract: `docs/first-spot.md` builds the first spot, a page in `docs/show`, `docs/act`, `docs/remember`, `docs/react`, `docs/connect` and `docs/further` for each goal, and `docs/reference` the protocol and every key, block, class and command. `MANUAL.md` is the map of the person's pages, one task each in `docs/use`, `app/Help/` the reference of the `openspot` commands, `TRUST.md` what Openspot shows the person about a spot, and `core/AGENTS.md` the words of the app's own spots. No doc describes the app's code.
 
-`make verify` checks facts, not style: a link or a cited heading that doesn't exist (`DocReferenceTests`), an `sh`, `js` or `swift` example that doesn't run (`DocExampleTests`; put one that needs a network or a rare tool in a `text` fence), a picture of a page older than its example (`GuideImageTests`), and an `openspot` command that a doc names but the command doesn't take (`DocCommandTests`).
+`make verify` checks facts, not style: a link or a cited heading that doesn't exist (`DocReferenceTests`), an `sh`, `js` or `swift` example that doesn't run (`DocExampleTests`; mark one that needs a network or a rare tool `norun` after its language, such as `js norun`, and use `text` only for what is no code, such as a tree or a diagram), a picture of a page older than its example (`GuideImageTests`), and an `openspot` command that a doc names but the command doesn't take (`DocCommandTests`).
 
 ## Comments
 

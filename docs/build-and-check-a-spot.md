@@ -21,7 +21,7 @@ When you take a way past the shell script, say why in your answer.
 
 Use the guide when you need a key, a block or a page of these docs in the terminal. To see its map, run:
 
-```text
+```sh
 openspot guide
 ```
 
@@ -31,7 +31,7 @@ To print the row of a key, a block, a class or a command, run `openspot guide <w
 
 Start each new spot from a kind that works. To make one, run:
 
-```text
+```sh
 openspot spot new "Weather" --from list
 ```
 
@@ -43,7 +43,7 @@ something close, like one that comes with Openspot.
 
 Run each word your spot answers, as the panel calls it:
 
-```text
+```sh
 openspot spot run weather show
 openspot spot run weather press openspot.item=kyiv
 ```
@@ -56,7 +56,7 @@ inputs you can give. To run an action as a [dry-run](reference/spot-toml.md#dry-
 
 A run can print the right lines and still look wrong. To draw the card and the sheet, run:
 
-```text
+```sh
 openspot render spot weather --card wide card.png
 openspot render spot weather sheet.png
 ```
@@ -80,7 +80,7 @@ detail=Sunny, 21°
 
 To look at a sample as a sheet, and as a card at each size, run:
 
-```text
+```sh
 openspot render spot weather --sample 1-sunny-morning sample.png
 openspot render spot weather --sample 1-sunny-morning --card wide sample.png
 ```
@@ -93,7 +93,7 @@ To draw the Store page of an added spot, run
 When a call fails, its card shows a warning sign. To see the last calls, each with its stdin, stdout, stderr and exit
 code, run:
 
-```text
+```sh
 openspot spot log weather
 ```
 
@@ -103,7 +103,7 @@ To open the failed calls in the Timeline, click the warning sign on the card.
 
 Check each spot before you hand it over. To load and run each spot of a folder once, run:
 
-```text
+```sh
 openspot check spots --json ~/.config/openspot/spots
 ```
 
@@ -114,7 +114,7 @@ It prints a fault for each mistake, like an unknown key, a button whose action `
 
 When your spot works, open the panel with its card selected:
 
-```text
+```sh
 openspot spot open weather --select
 ```
 

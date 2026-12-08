@@ -5,7 +5,7 @@ builds one.
 
 A spot in JavaScript that uses most of the API looks like this:
 
-```text
+```js norun
 export default {
   search(input) {
     const query = input["openspot.query"]

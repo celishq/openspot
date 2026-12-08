@@ -52,7 +52,7 @@ item. [Inputs](../reference/javascript-api.md#inputs) says how each type arrives
 Use this to copy, notify, fetch or reach anything else that a script reaches with an `openspot` command. A function
 gets `env` as its second argument, and each command is a method of it:
 
-```text
+```js norun
 async press(input, env) {
   await env.notify("Uploading 3 files.", { id: "upload" })
 }

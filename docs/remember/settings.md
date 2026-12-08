@@ -76,7 +76,7 @@ which runs that change; see [setting change](../reference/commands-keep.md#setti
 Use this to ask for settings as soon as people install your spot. A spot that lists `openspot.spot.install` in `[on]`
 runs once with that word after an install. People install a spot themselves, so this run may open a sheet:
 
-```text
+```sh norun
 openspot.spot.install) openspot spot open "$OPENSPOT_ID" && openspot route push setup ;;
 ```
 

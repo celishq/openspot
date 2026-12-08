@@ -10,7 +10,7 @@ The word comes as its first argument, and the inputs come on stdin. Openspot com
 
 Uptime's `spot.toml` names the program in `main`, and the command line that makes it in `build`:
 
-```text
+```toml
 main = "uptime"
 build = "swiftc -O -target arm64-apple-macos15 uptime.swift -o uptime.arm64 && swiftc -O -target x86_64-apple-macos15 uptime.swift -o uptime.x86_64 && lipo -create uptime.arm64 uptime.x86_64 -output uptime"
 title = "Uptime"
@@ -22,7 +22,7 @@ longer build reads better in a Makefile, with `build = "make"`.
 
 `uptime.swift` reads the word from `CommandLine.arguments[1]`:
 
-```text
+```swift norun
 import Foundation
 
 let hours = Int(ProcessInfo.processInfo.systemUptime / 3600)
@@ -54,7 +54,7 @@ edit uptime.swift  ─▶  openspot spot build uptime  ─▶  openspot spot run
 
 Only `spot.toml` and the source change. Cargo builds for each CPU, and `lipo` joins them:
 
-```text
+```toml
 build = "cargo build --release --target aarch64-apple-darwin && cargo build --release --target x86_64-apple-darwin && lipo -create target/aarch64-apple-darwin/release/uptime target/x86_64-apple-darwin/release/uptime -output uptime"
 ```
 

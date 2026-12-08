@@ -22,7 +22,7 @@ the page shows, and [Show it in the Store](../build-and-check-a-spot.md#show-it-
 
 To share a spot, press `⌘K` on its card, then choose Share (`⌘⇧C`). You can also run:
 
-```text
+```sh
 openspot spot share ports
 ```
 
@@ -40,7 +40,7 @@ says what Openspot keeps.
 Use this to offer your spot to everyone who adds your store, not to one friend. A store is a folder of spots or a public
 GitHub repository, such as `github.com/you/spots`. To publish Ports into it, run:
 
-```text
+```sh
 openspot spot publish ports ~/Developer/spots
 ```
 
@@ -61,7 +61,7 @@ the spot, as a messenger may send it, opens the same way; see [The layout](../re
 
 `openspot spot add` takes the file, a folder, a git URL, or a link to one spot:
 
-```text
+```sh
 openspot spot add ~/Downloads/Ports.spot
 openspot spot add https://github.com/owner/spots/tree/main/clock.spot
 ```

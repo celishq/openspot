@@ -70,7 +70,7 @@ A spot with the use `timeline` [gets every event](../reference/protocol.md#when-
 `[on]`, even while the panel is closed. So it can keep each one as it comes. The Clipboard spot keeps each copy this
 way:
 
-```text
+```sh norun
 openspot.clipboard.change) openspot clipboard read --blocks | openspot timeline add >/dev/null ;;
 ```
 

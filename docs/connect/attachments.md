@@ -78,7 +78,7 @@ People can take your spot's actions out of these menus with its
 Use an input of type `attachment` when your action works on a link, words or files alike. An input named `page` comes as
 `input.page.url=`, `input.page.text=`, or `input.page.file=` once for each file. A timer of the action takes the same:
 
-```text
+```sh
 openspot timer add <time> keep page.url=https://example.com
 ```
 

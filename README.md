@@ -33,7 +33,7 @@ agent, and the tool appears on your panel. To change it, ask again. To share it,
 
 Or install it with Homebrew:
 
-```text
+```sh
 brew install --cask celishq/tap/openspot
 ```
 

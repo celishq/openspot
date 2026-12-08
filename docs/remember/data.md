@@ -44,7 +44,7 @@ new file beside the old one, then move it into place, as `press` does. A move is
 
 The [shell helper](../reference/protocol.md#the-shell-helper) does the same in one line:
 
-```text
+```sh norun
 . "$OPENSPOT_SH"
 openspot_keep "$OPENSPOT_DATA/glasses" "$(date +%F)=1"
 ```

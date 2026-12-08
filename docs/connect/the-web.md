@@ -10,7 +10,7 @@ Without `network`, each of them fails to reach the web.
 
 Use `env.fetch` in a JavaScript spot. Joke's `joke.spot/spot.toml` names the use, with a reason people see:
 
-```text
+```toml
 main = "joke.js"
 title = "Joke"
 icon = "face.smiling"
@@ -24,7 +24,7 @@ search = true
 
 `joke.js` fetches the joke when the query is `joke`:
 
-```text
+```js norun
 export default {
   async search(input, env) {
     if (input["openspot.query"] !== "joke") return

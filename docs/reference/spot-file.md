@@ -16,7 +16,7 @@ Cups.spot
 
 To check one, run `openspot spot verify`:
 
-```text
+```sh
 openspot spot verify ~/Downloads/Cups.spot
 ```
 

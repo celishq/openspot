@@ -74,7 +74,7 @@ A form for the inputs of an action, in place of `frame`, such as `form=rename`.
 
 The outputs of an action, as data. It draws nothing.
 
-```text
+```ini
 out=
 path=/tmp/a.png
 tag=red
@@ -304,7 +304,7 @@ shows a spot that prints these lines.
 Each word comes on stdin as one block: `call=` with a number, `arg=` with the word, then its inputs and settings, and a
 blank line.
 
-```text
+```ini
 call=7
 arg=openspot.system.load
 input.openspot.cpu=12
@@ -318,7 +318,7 @@ input.openspot.memory=40
 
 The program answers in frames, each ended by `---`.
 
-```text
+```ini
 call=7
 ---
 frame=

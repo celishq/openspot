@@ -51,7 +51,7 @@ between them, and every 5 seconds the chart gains a bar. When you open the panel
 
 The same script still works without `stay`, so you can run one word of it:
 
-```text
+```sh
 openspot spot run cpu-trend show
 ```
 
