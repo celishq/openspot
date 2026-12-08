@@ -131,4 +131,20 @@ final class ManageBookTests: PanelCase {
         XCTAssertNil(manage.opened)
         XCTAssertEqual(manage.picked, "alpha")
     }
+
+    func testThePickedSpotRingsItsCardAndOneOffThePanelShowsWhereItWouldLand() async throws {
+        try await arrange()
+
+        model.pick("beta")
+
+        let card = try XCTUnwrap(model.placements.first { model.visible[$0.index].id == "beta" })
+        XCTAssertEqual(manage.light.picked, card)
+        XCTAssertEqual(manage.light.landing, [])
+        model.removePickedFromPanel()
+        XCTAssertNil(manage.light.picked)
+        XCTAssertEqual(manage.light.landing.first, model.freeCells.first)
+        model.pick("openspot:general")
+        XCTAssertNil(manage.light.picked)
+        XCTAssertEqual(manage.light.landing, [])
+    }
 }

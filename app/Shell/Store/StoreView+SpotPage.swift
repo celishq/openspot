@@ -7,9 +7,12 @@ extension StoreView {
     func spotPage(_ page: StorePage) -> some View {
         Section {} header: {
             VStack(alignment: .leading, spacing: SpotTokens.settingsHeadingGap) {
-                StorePreview(store: store, model: model, page: page)
-                    .padding(.horizontal, -SpotTokens.pageTileBleed)
-                if let model, let item = model.manage.pickedItem, item.id == page.id, let offer = item.offer {
+                let picked = model?.manage.pickedItem.flatMap { $0.id == page.id ? $0 : nil }
+                if picked?.hasPreview ?? true {
+                    StorePreview(store: store, model: model, page: page)
+                        .padding(.horizontal, -SpotTokens.pageTileBleed)
+                }
+                if let model, let item = picked, let offer = item.offer {
                     Button(offer.title) { model.takeOffer() }
                         .buttonStyle(.borderedProminent)
                 }

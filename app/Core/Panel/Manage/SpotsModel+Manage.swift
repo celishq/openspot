@@ -281,11 +281,19 @@ extension SpotsModel {
         }
         let settings = Self.sections.map { ManageItem(id: Self.item(of: $0), kind: .page($0), title: $0.title, line: $0.summary) }
         let moved = manage.take(installed: yours, store: offered, pinned: [accountItem] + settings)
-        if moved { showPicked() }
+        if moved { showPicked() } else { lightPicked() }
+    }
+
+    func lightPicked() {
+        guard arranging == .full, let item = manage.pickedItem, item.isYours else { return manage.light.pick(nil) }
+        let placed = placements.first { visible.indices.contains($0.index) && visible[$0.index].id == item.id }
+        let size = item.isOffPanel ? card(id: item.id)?.size : nil
+        manage.light.pick(placed, landing: size.flatMap { size in freeCells.first.map { cells(of: item.id, size: size, at: $0) } } ?? [])
     }
 
     func showPicked() {
         defer { takePagePreview() }
+        lightPicked()
         guard arranging == .full else { return }
         guard let item = manage.pickedItem else { return }
         switch item.kind {

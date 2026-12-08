@@ -110,4 +110,13 @@ final class ManageInspectorTests: PanelCase {
         XCTAssertTrue(model.handleKey(key))
         XCTAssertTrue(manage.showsInspector)
     }
+
+    func testOnlyAStoreSpotYouDontHaveShowsAPreviewInItsAbout() async throws {
+        try await arrange()
+
+        model.pick("clock")
+        XCTAssertEqual(manage.pickedItem?.hasPreview, true)
+        model.pick("beta")
+        XCTAssertEqual(manage.pickedItem?.hasPreview, false)
+    }
 }

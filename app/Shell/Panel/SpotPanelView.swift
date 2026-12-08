@@ -70,6 +70,9 @@ struct SpotPanelView: View {
                 .allowsHitTesting(entry.id != openID)
                 .transition(.morphSwap)
             }
+            if model.isArranging {
+                ManagePickLight(light: model.manage.light)
+            }
         }
         .frame(width: frame.width, height: height, alignment: .topLeading)
         .contentShape(Rectangle())

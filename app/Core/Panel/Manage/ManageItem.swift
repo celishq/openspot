@@ -37,6 +37,10 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
         if case .spot = kind { true } else { false }
     }
 
+    public var hasPreview: Bool {
+        if case .store = kind { !isInstalled } else { false }
+    }
+
     public var offer: ManageOffer? {
         switch kind {
         case .store where !isInstalled: .get
