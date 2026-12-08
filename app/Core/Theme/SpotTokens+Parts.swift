@@ -363,7 +363,6 @@ extension SpotTokens {
     public static let settingsTableButton: CGFloat = 22
     public static let settingsUseGap: CGFloat = 6
     public static let settingsLookWallShare: CGFloat = 1.0 / 3
-    public static let settingsStageBlur: CGFloat = 18
     public static let settingsLookChip: CGFloat = 32
     public static let settingsLookChipPadding: CGFloat = 12
     public static let settingsLookSwatch: CGFloat = 16

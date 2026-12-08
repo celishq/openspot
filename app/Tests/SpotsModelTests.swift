@@ -2028,17 +2028,6 @@ final class SpotsModelTests: PanelCase {
         XCTAssertTrue(model.showsBackdrop)
     }
 
-    func testTheLibrarysPaneLaysTheTintOfTheBackdropUnderTheCardsAndNoBlur() async throws {
-        try await followThreeCards()
-        XCTAssertEqual(model.backdropStyle, SpotTokens.backdrop.style)
-
-        model.arrange()
-        XCTAssertEqual(model.backdropStyle, .tint)
-        model.endArranging()
-
-        XCTAssertEqual(model.backdropStyle, SpotTokens.backdrop.style)
-    }
-
     func testLeavingEditSpotsByACutStillFadesTheHintInAChangeOfItsOwn() async throws {
         try await followThreeCards()
         model.arrange()

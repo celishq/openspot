@@ -9,11 +9,6 @@ enum DesktopPicture {
     }
 
     @MainActor
-    static func blurred(for screen: NSScreen) async -> CGImage? {
-        await image(for: screen, share: SpotTokens.settingsLookWallShare) { $0.softened(sigma: SpotTokens.settingsStageBlur) }
-    }
-
-    @MainActor
     private static func image(for screen: NSScreen, share: CGFloat, finish: @escaping @Sendable (CGImage) -> CGImage?) async -> CGImage? {
         guard let url = NSWorkspace.shared.desktopImageURL(for: screen) else { return nil }
         let side = max(screen.frame.width, screen.frame.height) * screen.backingScaleFactor * share

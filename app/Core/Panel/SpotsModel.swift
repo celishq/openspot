@@ -313,7 +313,6 @@ public final class SpotsModel {
     public internal(set) var isPanelOverPane = false
     @ObservationIgnored var isOpeningLibrary = false
     public var showsBackdrop: Bool { arranging != .full }
-    public var backdropStyle: Theme.Backdrop.Style { arranging == .full ? .tint : SpotTokens.backdrop.style }
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
     public internal(set) var freeCells: [PanelCell] = []

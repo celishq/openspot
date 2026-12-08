@@ -4,14 +4,8 @@ import SwiftUI
 
 struct LibraryView: View {
     let model: SpotsModel
-    @State var wallpaper: CGImage?
     @Environment(\.spotDrawsGlass) private var drawsGlass
     @FocusState private var isSearching: Bool
-
-    init(model: SpotsModel, wallpaper: CGImage? = nil) {
-        self.model = model
-        _wallpaper = State(initialValue: wallpaper)
-    }
 
     var body: some View {
         let manage = model.manage
@@ -58,10 +52,6 @@ struct LibraryView: View {
         .environment(\.spotDrawsGlass, false)
         .overlay(alignment: .topLeading) { LibraryLayers(model: model) }
         .id(SpotLoadedTheme.shared.layout)
-        .task {
-            guard wallpaper == nil, let screen = NSScreen.main else { return }
-            wallpaper = await DesktopPicture.blurred(for: screen)
-        }
     }
 
     private var pane: some View {
@@ -79,7 +69,6 @@ struct LibraryView: View {
             .padding(SpotTokens.manageMargin)
             .frame(maxWidth: .infinity)
         }
-        .background { LibraryPaneGround(wallpaper: wallpaper).ignoresSafeArea() }
         .onHover { [model] in model.pointPane($0) }
     }
 
@@ -88,21 +77,5 @@ struct LibraryView: View {
         if manage.isSearching { return "Results" }
         if manage.opened != nil, let item = manage.pickedItem { return item.title }
         return "Library"
-    }
-}
-
-private struct LibraryPaneGround: View {
-    let wallpaper: CGImage?
-
-    var body: some View {
-        ZStack {
-            SpotTheme.arrangeCover
-            if let wallpaper {
-                Color.clear
-                    .overlay { Image(decorative: wallpaper, scale: 1).resizable().scaledToFill() }
-                    .clipped()
-            }
-        }
-        .allowsHitTesting(false)
     }
 }
