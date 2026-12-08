@@ -20,7 +20,7 @@ public final class ManageBook {
     @ObservationIgnored private var anchor: String?
     @ObservationIgnored private var rows: [String: CGRect] = [:]
     @ObservationIgnored private var keptBounds: CGRect?
-    @ObservationIgnored public private(set) var panelOrigin = CGPoint.zero
+    public private(set) var panelOrigin = CGPoint.zero
     @ObservationIgnored public internal(set) var columns = LibraryColumns()
     public private(set) var isPaneShown = true
     public private(set) var opened: String?
@@ -92,7 +92,7 @@ public final class ManageBook {
     }
 
     public func keep(panelOrigin origin: CGPoint) {
-        panelOrigin = origin
+        if origin != panelOrigin { panelOrigin = origin }
     }
 
     public var bounds: CGRect? {

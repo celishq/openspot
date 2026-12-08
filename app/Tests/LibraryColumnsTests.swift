@@ -36,4 +36,31 @@ final class LibraryColumnsTests: PanelCase {
         XCTAssertEqual(model.manage.columns, LibraryColumns(sidebar: 240, list: 410, pane: 380, isPaneShown: false))
         XCTAssertFalse(model.manage.isPaneShown)
     }
+
+    func testAStepOfThePaneDividerTellsOnlyTheReaderOfThePanelOriginAndOnlyWhenItMoves() async throws {
+        try script("a", toml: "title = 'A'", "")
+        await model.reload()
+        model.arrange()
+        let manage = model.manage
+        manage.keep(panelOrigin: CGPoint(x: 900, y: -14))
+        nonisolated(unsafe) var isWindowTold = false
+        nonisolated(unsafe) var isOriginTold = false
+        withObservationTracking {
+            _ = manage.isPaneShown
+            _ = manage.place
+            _ = manage.items
+            _ = model.isPanelInLibrary
+        } onChange: { isWindowTold = true }
+        withObservationTracking { _ = manage.panelOrigin } onChange: { isOriginTold = true }
+
+        model.keepColumns(pane: 420)
+        manage.keep(panelOrigin: CGPoint(x: 900, y: -14))
+
+        XCTAssertFalse(isOriginTold)
+        manage.keep(panelOrigin: CGPoint(x: 897, y: -14))
+
+        XCTAssertTrue(isOriginTold)
+        XCTAssertFalse(isWindowTold)
+        XCTAssertEqual(manage.columns.pane, 420)
+    }
 }
