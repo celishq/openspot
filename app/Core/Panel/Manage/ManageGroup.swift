@@ -2,6 +2,7 @@ import Foundation
 
 public struct ManageGroup: Identifiable, Equatable, Sendable {
     public static let offPanel = "Off the Panel"
+    public static let inSearch = "In Search"
 
     public let id: String
     public let title: String

@@ -68,6 +68,22 @@ final class ManageGridTests: PanelCase {
         XCTAssertFalse(manage.groups[1].items.contains { $0.id == "beta" })
     }
 
+    func testASpotThatLivesOnlyInTheSearchFieldIsListedInSearchAfterOffThePanelAndCannotGoOnThePanel() async throws {
+        try script("sum", toml: "title = 'Sum'\nplaces = []\n[on]\nsearch = true", "")
+        try await arrange()
+        model.pick("beta")
+        model.removePickedFromPanel()
+
+        XCTAssertEqual(manage.groups.map(\.title), ["Openspot", "On the Panel", "Off the Panel", "In Search", "Store"])
+        XCTAssertEqual(manage.groups[3].items.map(\.id), ["sum"])
+        XCTAssertFalse(manage.groups[2].items.contains { $0.id == "sum" })
+        let sum = try XCTUnwrap(manage.items.first { $0.id == "sum" })
+        XCTAssertTrue(sum.isInSearch)
+        XCTAssertNil(sum.panelAct)
+        model.dragItem("sum", to: .zero)
+        XCTAssertNil(model.carry)
+    }
+
     func testBackAndForwardWalkThePagesYouVisited() async throws {
         try await arrange()
 

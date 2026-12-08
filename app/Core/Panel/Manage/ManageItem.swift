@@ -60,6 +60,10 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
         return .searchField(spot.uses.contains(.attachment) ? .attachment : .search)
     }
 
+    public var isInSearch: Bool {
+        if case .searchField = stage { true } else { false }
+    }
+
     public func byline(from page: StorePage?) -> String {
         let page = page?.id == id ? page : nil
         return [author ?? page?.authors.first?.name, version ?? page?.version].compactMap { $0 }.joined(separator: " · ")

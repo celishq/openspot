@@ -20,7 +20,11 @@ public enum ManageGrouping: String, CaseIterable, Sendable {
         case .location:
             ManageLocation.allCases.map { location in ManageGroup(title: location.title, items: items.filter { $0.location == location }) }.filter { !$0.items.isEmpty }
         case .panel:
-            [ManageGroup(title: "On the Panel", items: items.filter(\.isOnPanel)), ManageGroup(title: ManageGroup.offPanel, items: items.filter { !$0.isOnPanel })].filter { !$0.items.isEmpty }
+            [
+                ManageGroup(title: "On the Panel", items: items.filter(\.isOnPanel)),
+                ManageGroup(title: ManageGroup.offPanel, items: items.filter { !$0.isOnPanel && !$0.isInSearch }),
+                ManageGroup(title: ManageGroup.inSearch, items: items.filter(\.isInSearch)),
+            ].filter { !$0.items.isEmpty }
         }
     }
 }
