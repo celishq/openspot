@@ -135,6 +135,13 @@ public final class ManageBook {
         return settle()
     }
 
+    public func searchTurn(of key: ActionKey, isTyping: Bool) -> ManageSearchTurn? {
+        guard !key.isCommand, !isTyping else { return nil }
+        if key.name == "escape" { return query.isEmpty ? .close : .clear }
+        guard key.name.count == 1, let typed = key.name.first, !typed.isWhitespace, !typed.isNewline else { return nil }
+        return .focus
+    }
+
     public func keep(listOffset offset: CGFloat) {
         listOffset = offset
     }

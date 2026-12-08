@@ -35,6 +35,18 @@ extension SpotsModel {
         }
     }
 
+    public func takeSearchKey(_ key: ActionKey, isTyping: Bool) -> ManageSearchTurn? {
+        guard arranging == .full, menu == nil, !hasArrangePage, gesture == nil, carry == nil, let turn = manage.searchTurn(of: key, isTyping: isTyping) else { return nil }
+        asOnePress {
+            switch turn {
+            case .focus: break
+            case .clear: searchManage("")
+            case .close: endArranging()
+            }
+        }
+        return turn
+    }
+
     public func trashChosen() {
         asOnePress {
             guard manage.choice.trashes else { return }

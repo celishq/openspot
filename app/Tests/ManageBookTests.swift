@@ -41,6 +41,24 @@ final class ManageBookTests: PanelCase {
         XCTAssertEqual(manage.listStart, .row("alpha"))
     }
 
+    func testATypedKeyGoesToTheSearchAndEscapeClearsTheSearchThenClosesTheWindow() async throws {
+        try await arrange()
+        let escape = ActionKey(name: "escape")
+
+        XCTAssertEqual(manage.searchTurn(of: ActionKey(name: "a"), isTyping: false), .focus)
+        XCTAssertEqual(manage.searchTurn(of: ActionKey(name: "?"), isTyping: false), .focus)
+        XCTAssertNil(manage.searchTurn(of: ActionKey(name: "a"), isTyping: true))
+        XCTAssertNil(manage.searchTurn(of: ActionKey(name: " "), isTyping: false))
+        XCTAssertNil(manage.searchTurn(of: ActionKey(name: "f", isCommand: true), isTyping: false))
+        XCTAssertNil(manage.searchTurn(of: ActionKey(name: "down"), isTyping: false))
+        XCTAssertNil(manage.searchTurn(of: escape, isTyping: true))
+        model.searchManage("al")
+        XCTAssertEqual(model.takeSearchKey(escape, isTyping: false), .clear)
+        XCTAssertEqual(manage.query, "")
+        XCTAssertEqual(model.takeSearchKey(escape, isTyping: false), .close)
+        XCTAssertNil(model.arranging)
+    }
+
     func testTheAccountAndEachOfOpenspotsSettingsArePinnedAboveEveryGroupAndFilter() async throws {
         try await arrange()
         let pinned = ["account", "openspot:general", "openspot:keyboard", "openspot:look", "openspot:access", "openspot:context-menu"]
