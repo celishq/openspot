@@ -1,7 +1,7 @@
 # Blocks
 
-A block is one part of the frame your spot prints, such as an `item` or a `button`. This page lists each kind of block
-and the keys it takes. [Show a list](../show/a-list.md) and [Lay out a sheet](../show/a-layout.md) put them to use, and
+A block is one part of the frame your spot prints, such as an `item` or a `button`. Each kind takes its own keys.
+[Show a list](../show/a-list.md) and [Lay out a sheet](../show/a-layout.md) put them to use, and
 [the protocol](protocol.md#lines) shows how to write the lines.
 
 ```text
@@ -23,8 +23,6 @@ title=Refresh
 Each block but the head starts with its kind and its id, such as `item=4120`.
 
 ## Each kind owns its keys
-
-Each kind has its own section below:
 
 | Kind                  | Is                                          |
 | --------------------- | ------------------------------------------- |

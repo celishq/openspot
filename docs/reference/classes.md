@@ -1,7 +1,7 @@
 # Classes
 
-A class sets how a block looks or where it shows, such as `class=flex-row gap-inner`. This page lists every class that
-Openspot takes. [Lay out a sheet](../show/a-layout.md) puts them to use.
+A class sets how a block looks or where it shows, such as `class=flex-row gap-inner`.
+[Lay out a sheet](../show/a-layout.md) puts them to use.
 
 Here is a row that uses a class of each family:
 
@@ -25,7 +25,7 @@ class=font-detail tabular-nums card:hidden
 value=2:14 / 3:40
 ```
 
-Each family has its own section below:
+The classes come in five families:
 
 | Family                                               | Sets                                     |
 | ---------------------------------------------------- | ---------------------------------------- |

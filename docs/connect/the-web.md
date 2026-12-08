@@ -29,9 +29,9 @@ export default {
   async search(input, env) {
     if (input["openspot.query"] !== "joke") return
     const answer = await env.fetch("https://official-joke-api.appspot.com/random_joke")
-    if (!answer.ok) return { item: "joke", title: "No joke today" }
+    if (!answer.ok) return [{ item: "joke", title: "No joke today" }]
     const joke = await answer.json()
-    return { item: "joke", title: joke.setup, detail: joke.punchline }
+    return [{ item: "joke", title: joke.setup, detail: joke.punchline }]
   },
 }
 ```
