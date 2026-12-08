@@ -112,7 +112,6 @@ extension SpotsModel {
                 selected = 0
                 forgetArrangements()
                 arrangeStore = nil
-                isAside = false
                 if settingsBook.isOpen { settingsBook.closed() }
                 updateVisible()
             }, completion: { [self] in

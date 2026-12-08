@@ -49,7 +49,7 @@ Each type has its own row:
 or a [form](../act/forms.md), and keep the answer with `openspot setting set zone Europe/London`.
 
 A `text` setting whose name is also one of your `[actions]`, such as Agenda's `calendars`, shows Choose… in place of a
-text field, and Choose… runs that change. Its form opens as a sheet of the Manage window, not in the panel. A form
+text field, and Choose… runs that change. Its form opens as a sheet of the Library window, not in the panel. A form
 whose one field is a choice sends each tick at once, as in the panel, and Done closes it.
 
 ## Set up after an install

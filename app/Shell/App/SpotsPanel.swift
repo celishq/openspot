@@ -136,16 +136,6 @@ final class SpotsPanel: NSPanel {
         takeBackdrop()
     }
 
-    func stepAside(_ isAside: Bool) {
-        guard isAside else {
-            NSApp.activate()
-            orderFrontRegardless()
-            makeKey()
-            return
-        }
-        orderOut(nil)
-    }
-
     func dock(_ isDocked: Bool) {
         self.isDocked = isDocked
         guard isDocked else {
@@ -278,9 +268,6 @@ final class SpotsPanel: NSPanel {
             }
         }
         model.frontAppChanged(to: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
-        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak model] _ in
-            MainActor.assumeIsolated { model?.comeBack() }
-        }
     }
 
     private func watchInputSource(model: SpotsModel) {

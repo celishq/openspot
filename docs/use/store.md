@@ -1,10 +1,9 @@
 # Get spots in the Store
 
-The Store shows the spots you can install. It's under Openspot Store in the sidebar of the Manage window, which opens
-beside the panel in Arrange.
+The Store shows the spots you can install. It's under Openspot Store in the sidebar of the Library window.
 
 To open it, press the Store card, choose "Look in the Store" at the end of a search, or run `openspot store open`. Each
-opens Arrange at Openspot Store.
+opens the Library at Openspot Store.
 
 1. Choose Openspot Store in the sidebar. It holds the spots of Openspot, which ship with the app, then those of each folder or
    GitHub link you added.
@@ -47,7 +46,7 @@ The Store shows only the spots of Openspot. To get spots from anywhere else, use
    You can drag a folder into the field.
 3. Press Find Spots (`⌘⏎`). Import lists every `.spot` folder in it, at any depth, or only those under the folder the
    link names.
-4. Press Return on a spot to open its page in the Manage window, where Install is the review. Or press Install All
+4. Press Return on a spot to open its page in the Library window, where Install is the review. Or press Install All
    (`⇧⌘⏎`) to install each one at once.
 
 - Openspot installs only a spot that someone signed. A spot Install All couldn't install stays in the list.

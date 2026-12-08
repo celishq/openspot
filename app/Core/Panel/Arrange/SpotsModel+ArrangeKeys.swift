@@ -33,9 +33,9 @@ extension SpotsModel {
                 return true
             },
         ] + moves + [
-            KeyRow("escape", command: nil, shift: nil, words: "Done", does: { [self] _ in endArranging() }),
             KeyRow("z", command: true, shift: false, does: { [self] _ in undoArrange() }),
         ] + steps
-        return arranging == .full ? rows : rows + [.any { _ in true }]
+        guard arranging != .full else { return rows }
+        return rows + [KeyRow("escape", command: nil, shift: nil, words: "Done", does: { [self] _ in endArranging() }), .any { _ in true }]
     }
 }

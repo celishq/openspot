@@ -6,5 +6,4 @@ public protocol PanelPresence: AnyObject {
     func show()
     func present()
     func takeFocus()
-    func stepAside(_ isAside: Bool)
 }

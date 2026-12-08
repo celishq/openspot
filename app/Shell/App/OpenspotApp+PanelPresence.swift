@@ -16,10 +16,6 @@ extension OpenspotApp: PanelPresence {
         if !model.isShown || model.isWarming { showWindow() }
     }
 
-    func stepAside(_ isAside: Bool) {
-        panel?.stepAside(isAside)
-    }
-
     func takeFocus() {
         panel?.makeKey()
     }

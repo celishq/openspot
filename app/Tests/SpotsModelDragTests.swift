@@ -203,7 +203,7 @@ final class SpotsModelDragTests: PanelCase {
     func testArrangeOffersItsKeysAndNoHideKey() {
         model.endArranging()
         model.arrange()
-        XCTAssertEqual(model.hint, "All your spots are on the panel.   ⇧ Arrows Move   Esc Done")
+        XCTAssertEqual(model.hint, "All your spots are on the panel.   ⇧ Arrows Move")
     }
 
     func testAShiftArrowMovesTheSelectedCardOneCell() {

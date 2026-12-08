@@ -219,9 +219,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
             return
         }
         if model.focusLibrary() { return }
-        if model.isAside {
-            model.comeBack()
-        } else if model.isShown, !model.isWarming {
+        if model.isShown, !model.isWarming {
             panel?.hide()
         } else {
             showWindow()

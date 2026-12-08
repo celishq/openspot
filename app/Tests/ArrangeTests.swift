@@ -35,16 +35,16 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(offPanel, ["alpha", "mango", "zeta"])
     }
 
-    func testArrangeOpensFromPanelEditAndEscapeEndsIt() async throws {
+    func testEscapeLeavesTheLibraryOpen() async throws {
         try await spots(["a"])
 
         model.arrange()
         XCTAssertTrue(model.arranging == .full)
         XCTAssertFalse(model.handleKey(ActionKey(name: "s")))
 
-        XCTAssertTrue(model.handleKey(escape))
-        XCTAssertFalse(model.isArranging)
-        XCTAssertEqual(host.arranged, [true, false])
+        XCTAssertFalse(model.handleKey(escape))
+        XCTAssertEqual(model.arranging, .full)
+        XCTAssertEqual(host.arranged, [true])
     }
 
     func testThePanelKeyFocusesAnOpenLibraryAndClosingItGivesTheFloatingPanelBack() async throws {

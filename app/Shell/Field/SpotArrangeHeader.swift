@@ -9,15 +9,11 @@ struct SpotArrangeHeader: View {
         let columns = model.panel.columns
         let isFull = model.arranging == .full
         HStack {
-            ZStack(alignment: .leading) {
-                Text("Arranging")
-                    .spotShown(isFull)
-                Text("Arrange")
-                    .spotShown(!isFull)
-            }
-            .font(SpotType.input)
-            .lineLimit(1)
-            .foregroundStyle(SpotTheme.ink)
+            Text("Arrange")
+                .spotShown(!isFull)
+                .font(SpotType.input)
+                .lineLimit(1)
+                .foregroundStyle(SpotTheme.ink)
             Spacer()
             SpotSegments("Columns", selection: Binding(get: { columns }, set: { model.set(columns: $0) }), options: OpenspotCore.PanelLayout.widths.map { ("\($0)", $0) })
             ZStack {

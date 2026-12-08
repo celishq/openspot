@@ -355,7 +355,6 @@ public final class SpotsModel {
     public internal(set) var arrangeStore: Store?
     @ObservationIgnored var storeOpening: Task<Void, Never>?
     @ObservationIgnored public let manage = ManageBook()
-    @ObservationIgnored public internal(set) var isAside = false
     @ObservationIgnored private var load = SpotLoad.empty
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var lastScan = ScanResult(files: [], refused: [])

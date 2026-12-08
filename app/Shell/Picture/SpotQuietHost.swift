@@ -11,7 +11,6 @@ final class SpotQuietHost: SpotsHost {
     func show() {}
     func present() {}
     func takeFocus() {}
-    func stepAside(_ isAside: Bool) {}
     func open(_ url: URL) {}
     func applyConfig(_ config: Config) {}
     func paint(_ colours: Theme.Colours) { SpotLoadedTheme.shared.paint(colours) }

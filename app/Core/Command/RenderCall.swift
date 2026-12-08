@@ -26,7 +26,7 @@ public enum RenderCall: NounCall {
             guard size != .some(nil) else { return nil }
             return Self.spot(id: fit.rest[0], size: size ?? nil, sample: fit.value("--sample"), path: fit.rest[1], isLight: fit.has("--light"))
         },
-        CommandVerb("panel", "[--arrange] [--at <place>] [--view <view>] [--group <grouping>] [--open] [--search <text>] [--hold] [--light] <file.png>", "Draws the panel with each installed spot on it, dark or light; with --arrange, Arrange over the screen with the words of --search in the search of the Manage window, at the place and the spot that --at names, such as installed/general, in the view that --view names, icon, list or gallery, grouped as --group names, none, location or panel, and that spot's page with --open; with --hold, the panel while ⌘ is held; with only --search, what the search finds.", rule: rule) { words in
+        CommandVerb("panel", "[--arrange] [--at <place>] [--view <view>] [--group <grouping>] [--open] [--search <text>] [--hold] [--light] <file.png>", "Draws the panel with each installed spot on it, dark or light; with --arrange, the Library window with the words of --search in its search, at the place and the spot that --at names, such as installed/general, in the view that --view names, icon, list or gallery, grouped as --group names, none, location or panel, and that spot's page with --open; with --hold, the panel while ⌘ is held; with only --search, what the search finds.", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             guard !(fit.has("--arrange") && fit.has("--hold")) else { return nil }
             let arranging: ArrangeMode? = fit.has("--arrange") ? .full : fit.has("--hold") ? .quick : nil
@@ -36,12 +36,12 @@ public enum RenderCall: NounCall {
             let scene = PanelScene(arranging: arranging, search: fit.value("--search"), isLight: fit.has("--light"), at: fit.value("--at"), isOpen: fit.has("--open"), view: view ?? nil, grouping: grouping ?? nil)
             return Self.panel(fit.rest[0], scene: scene)
         },
-        CommandVerb("store", "[--place <name>] [--sample <id>] [--sheet] [--light] <id> <file.png>", "Draws the page of a spot of the Store as the Manage window shows it, dark or light, at My spots or at the place --place names, such as Openspot, at the sample that --sample names and as its sheet with --sheet.", rule: rule) { words in
+        CommandVerb("store", "[--place <name>] [--sample <id>] [--sheet] [--light] <id> <file.png>", "Draws the page of a spot of the Store as the Library window shows it, dark or light, at My spots or at the place --place names, such as Openspot, at the sample that --sample names and as its sheet with --sheet.", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 2 else { return nil }
             let scene = StoreScene(spot: fit.rest[0], place: fit.value("--place"), sample: fit.value("--sample"), isSheet: fit.has("--sheet"), isLight: fit.has("--light"))
             return Self.store(fit.rest[1], scene: scene)
         },
-        CommandVerb("settings", "[--at <where>] [--light] [--smallest] <file.png>", "Draws a page of Settings as the Manage window shows it, opened at a place as `app settings --at` opens it, dark or light; with --smallest, at its smallest width.", rule: rule) { words in
+        CommandVerb("settings", "[--at <where>] [--light] [--smallest] <file.png>", "Draws a page of Settings as the Library window shows it, opened at a place as `app settings --at` opens it, dark or light; with --smallest, at its smallest width.", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.settings(at: fit.value("--at"), path: fit.rest[0], isLight: fit.has("--light"), isSmallest: fit.has("--smallest"))
         },

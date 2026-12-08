@@ -1,9 +1,8 @@
 # Change Settings
 
-Settings holds every setting of Openspot and of your spots. It's in the Manage window, which opens beside the panel in
-Arrange. Press Esc to finish Arrange.
-When a page opens macOS System Settings, for a permission, Arrange steps aside. It comes back on the same page when
-you return to Openspot, or when the permission is turned on.
+Settings holds every setting of Openspot and of your spots. It's in the Library window, which holds the panel in a
+pane at its left. Close the window to finish, and the panel goes back to its place.
+When a page opens macOS System Settings, for a permission, the Library stays open on the same page behind it.
 
 To open Settings, press `⌘,` in the panel, or search for Settings and press Return. On a card, `⌘,` opens Settings at
 that spot.
@@ -35,7 +34,7 @@ the top of the window finds your spots, the spots of the Store and each row of S
 
 ## Find a setting
 
-- To find a row in any section, type in the search field at the top of the Manage window. Click a result to open its page.
+- To find a row in any section, type in the search field at the top of the Library window. Click a result to open its page.
 - The panel's search finds each row too. Press Return on one to open Settings at that row.
 - `openspot app settings --at <where>` opens Settings at a place, such as `access/screen`, `spot/notes` or `keys`.
 - `openspot setting list` prints each row. `openspot setting set` changes the same values: a spot's `menubar`, `window`,
@@ -44,7 +43,7 @@ the top of the window finds your spots, the spots of the Store and each row of S
 
 ## Let a spot use what it needs
 
-A spot runs with every use it declares, or not at all. Needs you, in the sidebar of the Manage window, lists each spot that
+A spot runs with every use it declares, or not at all. Needs you, in the sidebar of the Library window, lists each spot that
 can't run, with one line about what it lacks.
 
 1. Click Allow… next to the spot, or press its card in the panel. Openspot shows what the spot needs and why.

@@ -13,6 +13,7 @@ extension SpotSheetWindow {
         )
         window.isMovableByWindowBackground = false
         window.book = model.settingsBook
+        window.takesEscape = { true }
         window.takesEvent = { [weak window, weak model] event in
             guard let window, let model else { return false }
             return window.take(event, in: model)

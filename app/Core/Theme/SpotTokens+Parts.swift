@@ -14,10 +14,6 @@ extension SpotTokens {
     public static let videoStills = 8
     public static let peekBackdropBlur: CGFloat = 9
     public static let peekBackdropStrength = 0.55
-    public static let coverGlimpseShare: CGFloat = 1.0 / 32
-    public static let coverGlimpseBlur: CGFloat = 3
-    public static let coverShare: CGFloat = 1.0 / 8
-    public static let coverBlur: CGFloat = 6
     public static let colorShare: CGFloat = 0.7
     public static let colorCornerShare: CGFloat = 0.25
     public static let cardLineReach: CGFloat = 6
@@ -36,8 +32,6 @@ extension SpotTokens {
     public static let arrangeButton: CGFloat = 34
     public static let arrangeButtonPadding: CGFloat = 16
     public static let manageMargin: CGFloat = 24
-    public static var arrangePanelLeft: CGFloat { manageMargin - halo }
-    public static var manageLeft: CGFloat { 2 * manageMargin + panelWidth }
     public static let manageSidebar: CGFloat = 200
     public static let manageContentMin: CGFloat = 320
     public static var libraryPaneWidth: CGFloat { panelWidth + 2 * manageMargin }
