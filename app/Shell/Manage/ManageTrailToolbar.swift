@@ -29,6 +29,9 @@ struct ManageTrailToolbar: ToolbarContent {
             ToolbarSpacer(.flexible)
             if item.isYours {
                 ToolbarItem(placement: .automatic) {
+                    ManageTabBar(model: model)
+                }
+                ToolbarItem(placement: .automatic) {
                     Button { model.showPickedMenu() } label: { Label("Actions", systemImage: "ellipsis.circle") }
                         .help("Actions")
                 }

@@ -12,13 +12,10 @@ struct ManageDetails: View {
             case .page, .account, .row:
                 settings(item)
             case .spot:
-                VStack(spacing: 0) {
-                    ManageTabBar(model: model)
-                    if manage.tab == .settings {
-                        settings(item)
-                    } else {
-                        about(item.id)
-                    }
+                if manage.tab == .settings {
+                    settings(item)
+                } else {
+                    about(item.id)
                 }
             case .store:
                 about(item.id)
