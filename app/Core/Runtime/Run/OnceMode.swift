@@ -32,26 +32,37 @@ class OnceMode: ScriptMode {
         let values = run.fieldValues
         let (stream, halt, process) = runs.mode(of: run.spot).frames(of: run.spot, run.message(of: request, values: values), limit: request.limit, reason: request.event?.name, variables: [:], call: call, in: runs)
         made.halt = halt
+        if let process { run.hold(process, of: call) }
         asking.open(call, in: run)
         Task { [weak run, runs, asking] in
             var end = ScriptCall.End.ended
+            var isEnded = false
+            var after: String?
             do {
                 for try await frame in stream {
-                    guard !made.isStopped else { break }
+                    guard !made.isStopped || isEnded else { break }
                     runs.add(frame, to: &call.frames)
-                    let next = await FrameStream.next(frame, after: call.drawn)
-                    call.drawn = next.drawn
+                    let next = await FrameStream.next(frame, after: isEnded ? after : call.drawn)
+                    if isEnded { after = next.drawn } else { call.drawn = next.drawn }
                     let lines = await runs.intake(next.text, of: spot)
-                    guard !made.isStopped else { break }
+                    guard !made.isStopped || isEnded else { break }
                     guard let run else { continue }
-                    await run.take(next.text, lines, of: call)
+                    if isEnded {
+                        await run.take(next.text, lines)
+                        continue
+                    }
+                    if !lines.isMark || !lines.hasEnd { await run.take(next.text, lines, of: call) }
                     if case .ask(.show) = request.purpose, lines.isPicture, !run.isWanted, !made.isStopped { run.stop(made) }
+                    guard lines.hasEnd, !made.isStopped else { continue }
+                    isEnded = true
+                    await asking.close(call, .ended, errors: "", in: run)
                 }
             } catch {
                 end = .failed(error)
             }
             runs.dropFinished()
             if let failed = process?.failedFrame { call.frames.append(failed) }
+            guard !isEnded else { return run?.ranOn(after: call, end, errors: process?.errors ?? "") ?? () }
             await asking.close(call, made.isStopped ? .stopped : end, errors: process?.errors ?? "", in: run)
         }
         return true

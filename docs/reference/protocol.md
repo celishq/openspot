@@ -248,11 +248,29 @@ stderr.
 - A program that your script starts reads the script's stdin. To stop that, close it with `</dev/null`, as in
   `curl "$url" </dev/null`.
 
-Openspot stops a run that goes over its limit:
+A run lives until its program exits. A frame `end=` ends the call: the caller gets the last frame before it as the
+answer, and the panel goes on. The exit counts as `end=` for a program that never prints it. After `end=`, each frame
+updates your spot's card, and the Timeline keeps the whole run.
 
-| Run                                 | Limit                          |
+```ini
+out=
+
+---
+end=
+---
+frame=
+title=Done
+---
+```
+
+Openspot stops a process only when people press Stop in the card's `⌘K` menu, when Openspot quits, or when a run has
+printed nothing by its limit. A panel that closes and a call that ends stop nothing, and two presses run two processes.
+After the program exits, Openspot leaves the programs it started alone. A stop sends `SIGTERM` to the process group, and
+`SIGKILL` 2 seconds later.
+
+| Run                                 | Limit to its first frame       |
 | ----------------------------------- | ------------------------------ |
-| `show`                              | 10 seconds to its first block. |
+| `show`                              | 10 seconds.                    |
 | Any other run                       | 60 seconds.                    |
 | A run that waits on people, such as a form | None.                   |
 

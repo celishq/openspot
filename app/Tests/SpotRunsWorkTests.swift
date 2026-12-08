@@ -216,7 +216,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         time += 1
         try await wait("the shown work") { sheet.shownState.title == "42%" }
 
-        sheet.pressCard()
+        sheet.stop(try XCTUnwrap(sheet.calls.first))
 
         XCTAssertTrue(sheet.acts.isEmpty)
         XCTAssertEqual(sheet.shownState.title, "Encode")
@@ -347,8 +347,8 @@ final class SpotRunsWorkTests: SpotRunsCase {
         XCTAssertNil(sheet.cardAct)
     }
 
-    func testARunningCardSaysThatAPressStopsItAndAPressDoes() async throws {
-        try script(body: "sleep 5\ntouch '\(path("went-on"))'")
+    func testASecondPressOfARunningCardRunsItAgain() async throws {
+        try script(body: "\(untilRelease)\necho $$ >> '\(path("went-on"))'")
         let sheet = try sheet()
         let menu = try XCTUnwrap(ActionMenu(spot: sheet.spot, item: nil))
         let row = try XCTUnwrap(menu.rows.first)
@@ -362,17 +362,18 @@ final class SpotRunsWorkTests: SpotRunsCase {
         XCTAssertNotNil(sheet.act(of: row, item: nil))
         try await wait("the call") { self.log() == ["press"] }
         sheet.pressCard()
-        XCTAssertNil(sheet.cardAct)
-        XCTAssertFalse(sheet.isCardRunning)
+        try await wait("the second call") { self.log() == ["press", "press"] }
+        XCTAssertEqual(sheet.calls.count, 2)
+        openGate()
         try await allEnded()
-        XCTAssertFalse(exists("went-on"))
+        XCTAssertEqual(log("went-on").count, 2)
     }
 
-    func testAPressOfAPartWithinOneSecondOfItsStartDoesNothing() async throws {
+    func testEachPressOfAPartRunsAgain() async throws {
         try script(toml: "", """
         case "$1" in
           show) printf 'frame=\\nclass=gap-inner\\n\\nbutton=go\\ntitle=Go\\nclose=false\\n' ;;
-          go) sleep 0.2; touch '\(path("done"))' ;;
+          go) sleep 0.2; echo $$ >> '\(path("done"))' ;;
         esac
         """)
         let sheet = try sheet()
@@ -384,17 +385,17 @@ final class SpotRunsWorkTests: SpotRunsCase {
         time += 0.9
         sheet.press(part)
 
-        XCTAssertEqual(sheet.calls.filter(\.isAct).count, 1)
-        try await wait("the end of the work") { self.exists("done") }
-        try await wait("the read after the work") { self.log() == ["show", "go", "show"] }
+        XCTAssertEqual(sheet.calls.filter(\.isAct).count, 2)
+        try await wait("the end of the work") { self.log("done").count == 2 }
+        try await wait("the read after the work") { Array(self.log().prefix(3)) == ["show", "go", "go"] && self.log().last == "show" }
     }
 
-    func testAPickOrAnActionWithinOneSecondOfItsStartDoesNothing() async throws {
+    func testEachPickOrActionRunsAgainWhileTheFirstRuns() async throws {
         try script(toml: "", """
         case "$1" in
           show) printf 'button=go\\ntitle=Go\\nscope=spot\\n\\nitem=a\\ntitle=A\\n' ;;
-          go) sleep 0.2; touch '\(path("action"))' ;;
-          press) sleep 0.2; touch '\(path("pick"))' ;;
+          go) sleep 0.2; echo $$ >> '\(path("action"))' ;;
+          press) sleep 0.2; echo $$ >> '\(path("pick"))' ;;
         esac
         """)
         let sheet = try sheet()
@@ -408,12 +409,12 @@ final class SpotRunsWorkTests: SpotRunsCase {
         sheet.run(action, item: nil)
         sheet.pick(item)
 
-        XCTAssertEqual(sheet.calls.filter(\.isAct).count, 2)
-        try await wait("the end of the work") { self.exists("action") && self.exists("pick") }
+        XCTAssertEqual(sheet.calls.filter(\.isAct).count, 4)
+        try await wait("the end of the work") { self.log("action").count == 2 && self.log("pick").count == 2 }
     }
 
-    func testAPressOfACardWithinOneSecondOfItsStartDoesNothing() async throws {
-        try script(toml: "[on]\n\"openspot.panel.open\" = true", "[ \"$1\" = show ] && { printf 'field=power\ntype=bool\\nclass=card:flex\\nvalue=false\\n'; exit 0; }\nsleep 0.3\ntouch '\(path("done"))'\nprintf 'field=power\ntype=bool\\nclass=card:flex\\nvalue=true\\n'")
+    func testEachPressOfACardRunsAgain() async throws {
+        try script(toml: "[on]\n\"openspot.panel.open\" = true", "[ \"$1\" = show ] && { printf 'field=power\ntype=bool\\nclass=card:flex\\nvalue=false\\n'; exit 0; }\nsleep 0.3\necho $$ >> '\(path("done"))'\nprintf 'field=power\ntype=bool\\nclass=card:flex\\nvalue=true\\n'")
         let sheet = try sheet()
         runs.panelOpened()
         try await wait("the kind") { sheet.spot.kind == .toggle }
@@ -421,13 +422,11 @@ final class SpotRunsWorkTests: SpotRunsCase {
         sheet.pressCard()
         sheet.pressCard()
 
-        XCTAssertEqual(sheet.state.on, true)
-        XCTAssertTrue(sheet.isCardRunning)
-        try await wait("the end of the work") { self.exists("done") && !sheet.isCardRunning }
-        XCTAssertEqual(sheet.state.on, true)
+        XCTAssertEqual(sheet.calls.filter(\.isAct).count, 2)
+        try await wait("the end of the work") { self.log("done").count == 2 && !sheet.isCardRunning }
     }
 
-    func testASecondAskForAFormWithinOneSecondLeavesTheFirstRunning() async throws {
+    func testASecondAskForAFormRunsBesideTheFirst() async throws {
         try script(toml: "", """
         case "$1" in
           show) printf 'button=new\\ntitle=New\\nscope=spot\\n\\ntext=a\\nvalue=A\\n' ;;
@@ -441,12 +440,12 @@ final class SpotRunsWorkTests: SpotRunsCase {
 
         async let first = sheet.form(action, item: nil)
         try await wait("the call") { sheet.calls.contains(where: \.isAct) }
-        let second = try await sheet.form(action, item: nil)
+        async let second = sheet.form(action, item: nil)
+        try await wait("the second call") { sheet.calls.count { $0.isAct } == 2 }
 
-        XCTAssertNil(second)
         openGate()
-        let form = try await first
-        XCTAssertEqual(form?.fields.map(\.name), ["a"])
+        let forms = try await [first, second]
+        XCTAssertEqual(forms.map { $0?.fields.map(\.name) }, [["a"], ["a"]])
     }
 
     func testAPressOfAnItemAsksWithAFormAndASubmitCanAnswerWithTheFormAgain() async throws {
@@ -538,7 +537,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         let child = try await pid("pid")
         let parent = try await pid("script")
 
-        sheet.stop(try XCTUnwrap(sheet.calls.first))
+        sheet.stop(try XCTUnwrap(sheet.liveActs.first))
         try await wait("the end of the script") { kill(parent, 0) != 0 }
         try await wait("the end seen by its process") { self.runs.processes.allSatisfy { !$0.isRunning } }
         runs.quit()

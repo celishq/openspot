@@ -252,7 +252,7 @@ final class SpotDropTests: XCTestCase {
         XCTAssertFalse(exists("worked"))
     }
 
-    func testAWaitingDropRunsAfterASecondPressStopsTheRunningCard() async throws {
+    func testAWaitingDropRunsAfterAStopOfTheRunningCard() async throws {
         let sheet = try sheet(toml: "\(TestSpot.command)\n\n[actions.drop]\ntakes = [\"mov\"]\ninputs.file = { type = '[file]', required = true }", "case \"$2\" in *first.mov) sleep 30 ;; esac")
         let first = file("first.mov")
         let second = file("second.mov")
@@ -262,8 +262,7 @@ final class SpotDropTests: XCTestCase {
         XCTAssertEqual(sheet.calls.count, 1)
         XCTAssertEqual(log(), ["drop \(first)"])
 
-        clock.advance(by: 1)
-        sheet.pressCard()
+        sheet.stop(try XCTUnwrap(sheet.liveActs.first))
 
         try await wait("the second drop") { self.log() == ["drop \(first)", "drop \(second)"] }
     }
@@ -405,14 +404,13 @@ final class SpotDropTests: XCTestCase {
         try await wait("the call") { self.log() == ["press"] }
     }
 
-    func testAPressOnARunningDropStopsIt() async throws {
+    func testAStopOfARunningDropEndsIt() async throws {
         let sheet = try sheet(toml: "[actions.drop]\ntakes = [\"mov\"]\ninputs.file = { type = '[file]', required = true }", "sleep 5\ntouch '\(path("went-on"))'")
         XCTAssertTrue(sheet.drop(paths: [file("a.mov")]))
         XCTAssertTrue(sheet.isCardRunning)
         try await wait("the call") { self.log().count == 1 }
 
-        clock.advance(by: 1)
-        sheet.pressCard()
+        sheet.stop(try XCTUnwrap(sheet.liveActs.first))
 
         XCTAssertFalse(sheet.isCardRunning)
         try await allEnded()
@@ -495,7 +493,7 @@ final class SpotDropTests: XCTestCase {
         XCTAssertTrue(sheet.drop(paths: [file("a.mov")]))
         try await wait("the call") { self.log().count == 2 }
 
-        sheet.stop(try XCTUnwrap(sheet.calls.first))
+        sheet.stop(try XCTUnwrap(sheet.liveActs.first))
         try await allEnded()
 
         XCTAssertFalse(exists("went-on"))

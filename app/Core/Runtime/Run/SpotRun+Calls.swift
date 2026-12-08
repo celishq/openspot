@@ -161,6 +161,11 @@ extension SpotRun {
         runs.settlePushed(of: spot.id)
     }
 
+    func ranOn(after call: OpenCall, _ end: ScriptCall.End, errors: String) {
+        log(call, end, errors: errors)
+        if case .failed(let error) = end { fail(error) }
+    }
+
     func lose(_ call: OpenCall, _ end: ScriptCall.End, errors: String = "") {
         log(call, end, errors: errors)
         switch call.request.purpose {

@@ -244,6 +244,7 @@ public final class SpotRun {
     public internal(set) var failedItem: String?
     var isNew = false
     @ObservationIgnored public internal(set) var calls: [ScriptCall] = []
+    public internal(set) var live: [LiveRun] = []
     @ObservationIgnored public internal(set) var partsAnswers = 0
     @ObservationIgnored var actCalls: [ScriptCall] = []
     @ObservationIgnored var held: (route: String?, asking: String)?

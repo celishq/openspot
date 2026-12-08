@@ -50,6 +50,7 @@ public final class ScriptProcess: @unchecked Sendable {
     private var endTime: ProcessTime?
     private var exitWatch: DispatchSourceProcess?
     private var exitHandlers: [@Sendable (ProcessTime) -> Void] = []
+    private var hasExited = false
     private var startHandlers: [@Sendable (pid_t) -> Void] = []
     private let errorText: ErrorTail
     private var unended: String?
@@ -57,7 +58,7 @@ public final class ScriptProcess: @unchecked Sendable {
     var fix: @Sendable () -> URL? = { nil }
     var channel: RunChannel?
     var link: String?
-    var limitsWhole = false
+    private var detached = false
 
     public init(url: URL, name: String? = nil, arguments: [String] = [], mode: Mode = .once(input: nil), limit: TimeInterval? = nil, stopPause: TimeInterval = 2, dataName: String? = nil, variables: [String: String] = [:], withheld: Set<String> = [], errorLimit: Int? = 64 * 1024, sandbox: Sandbox? = nil, base: [String: String]? = nil, folder: URL? = nil, clock: RunClock = RunClock(), stopClock: RunClock = RunClock()) {
         self.name = name
@@ -171,7 +172,7 @@ public final class ScriptProcess: @unchecked Sendable {
         let (turn, end) = lock.withLock { (limitTurn, limitEnd) }
         guard let end else { return }
         clock.after(end.timeIntervalSince(clock.now())) { [weak self] in
-            guard let self, lock.withLock({ (limitsWhole || !hasFrame) && limitHolds == 0 && limitTurn == turn }) else { return }
+            guard let self, lock.withLock({ !hasFrame && limitHolds == 0 && limitTurn == turn }) else { return }
             stop(because: SpotError.timedOut)
         }
     }
@@ -221,6 +222,15 @@ public final class ScriptProcess: @unchecked Sendable {
         stop(because: nil)
     }
 
+    public func detach() {
+        let continuation: AsyncThrowingStream<String, Error>.Continuation? = lock.withLock {
+            guard !stopped, !ended, !detached else { return nil }
+            detached = true
+            return self.continuation
+        }
+        continuation?.finish()
+    }
+
     public var errors: String {
         errorText.text
     }
@@ -249,7 +259,12 @@ public final class ScriptProcess: @unchecked Sendable {
     }
 
     func onExit(_ handler: @escaping @Sendable (ProcessTime) -> Void) {
-        lock.withLock { exitHandlers.append(handler) }
+        let exited: ProcessTime? = lock.withLock {
+            guard !hasExited else { return endTime ?? .zero }
+            exitHandlers.append(handler)
+            return nil
+        }
+        if let exited { handler(exited) }
     }
 
     var isLive: Bool {
@@ -292,7 +307,7 @@ public final class ScriptProcess: @unchecked Sendable {
 
     private func stop(because error: Error?) {
         let continuation: AsyncThrowingStream<String, Error>.Continuation? = lock.withLock {
-            guard !stopped, !ended else { return nil }
+            guard !stopped, !ended || id > 0 && waitStatus == nil else { return nil }
             stopped = true
             return self.continuation
         }
@@ -359,7 +374,7 @@ public final class ScriptProcess: @unchecked Sendable {
         let hasExited = waitForExit(seconds: Self.exitPause)
         _ = errorsRead.wait(timeout: .now() + Self.errorsPause)
         let given = fix()
-        guard !isStopped else { return lock.withLock { ended = true } }
+        guard !lock.withLock({ stopped || detached }) else { return lock.withLock { ended = true } }
         if hasExited, exitCode != 0 {
             let line = lastErrors.text
             let last = lock.withLock { reader.finish() }
@@ -376,7 +391,7 @@ public final class ScriptProcess: @unchecked Sendable {
         let continuation: AsyncThrowingStream<String, Error>.Continuation? = lock.withLock {
             guard !stopped else { return nil }
             hasFrame = true
-            return self.continuation
+            return detached ? nil : self.continuation
         }
         continuation?.yield(frame)
     }
@@ -402,6 +417,7 @@ public final class ScriptProcess: @unchecked Sendable {
         closeInput()
         let handlers = lock.withLock {
             endTime = .zero
+            hasExited = true
             defer { exitHandlers = [] }
             return exitHandlers
         }
@@ -488,6 +504,7 @@ public final class ScriptProcess: @unchecked Sendable {
             }
             waitStatus = code
             endTime = time
+            hasExited = true
             defer { exitHandlers = [] }
             return exitHandlers
         }

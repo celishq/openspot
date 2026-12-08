@@ -170,6 +170,7 @@ public final class SpotRuns {
             if floating.remove(id) != nil { onReport(id, .landed) }
             run.close()
             run.stopShows()
+            run.stopLive()
             timeline.drop(reader: id)
         }
         scripts.forEach { run(for: $0).scanned(stamps[$0.id]) }
@@ -402,12 +403,11 @@ public final class SpotRuns {
         let caller = callers.issue(for: spot, reason: reason, keepsFix: true)
         caller.attach(call, as: SpotCaller.Request(call))
         let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
-        process.limitsWhole = limit == nil && message.handler != ScriptEntry.show.name
         track(process, of: spot.id, caller: caller)
         process.fix = { caller.takeFix() }
         let stream = process.start()
         keep(process)
-        return (stream, { process.stop() }, process)
+        return (stream, { process.detach() }, process)
     }
 
     func limit(of handler: String, given: TimeInterval?) -> TimeInterval {

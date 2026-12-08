@@ -34,6 +34,7 @@ public struct Frame: Equatable, Sendable {
     public private(set) var opensPeek = false
     public private(set) var recents = true
     public private(set) var ends: [String] = []
+    public private(set) var hasEnd = false
     public private(set) var start: String?
     public private(set) var select: String?
     public let isPicture: Bool
@@ -233,6 +234,7 @@ public struct Frame: Equatable, Sendable {
         var output = self
         output.select = nil
         output.ends = []
+        output.hasEnd = false
         output.start = nil
         return output
     }
@@ -275,6 +277,7 @@ public struct Frame: Equatable, Sendable {
 
     private mutating func take(marks block: TextBlock) {
         if let end = block.value(RootKey.end) { ends.append(end) }
+        if block.fields.contains(where: { $0.key == RootKey.end.rawValue }) { hasEnd = true }
         start = block.value(RootKey.call) ?? start
     }
 

@@ -21,10 +21,7 @@ extension SpotRun {
     @discardableResult
     public func press(_ part: SpotPart) -> Bool {
         let key = Self.key(part: part.id)
-        if let running = running(key) {
-            pressAgain(running)
-            return true
-        }
+        if pressesAgain(key) { return true }
         guard let generation = panel?.advance() else { return false }
         editing = nil
         if let act = part.act, case .commands = act {
@@ -63,7 +60,7 @@ extension SpotRun {
     }
 
     public func pressCard() {
-        if let running = running(Self.cardKey) { return pressAgain(running) }
+        if pressesAgain(Self.cardKey) { return }
         guard spot.kind == .toggle else { return act(Message(ScriptEntry.press.name), key: Self.cardKey) }
         let before = state
         let message = Self.toggling(state)
@@ -175,10 +172,7 @@ extension SpotRun {
 
     private func press(_ message: Message, closes: Bool, then answered: @escaping @MainActor (CallAnswer) -> Void) {
         let key = Self.key(of: message)
-        if let running = running(key) {
-            pressAgain(running)
-            return answered(.stopped)
-        }
+        if pressesAgain(key) { return answered(.stopped) }
         self.answered = nil
         if closes { holdsPictures = true }
         let first = FirstFrame { answered((try? $0.get()) ?? .stopped) }
@@ -266,8 +260,8 @@ extension SpotRun {
 
     private func freeKey(_ call: String, item: String? = nil, onCard: Bool = false) -> String? {
         let key = onCard ? Self.cardKey : Self.key(call: call, item: item)
-        guard let running = running(key) else { return key }
-        stopPressed(running)
+        guard scriptMode.keepsState, let running = running(key) else { return key }
+        if runs.clock.now().timeIntervalSince(running.started) >= Self.pressPause { stop(running) }
         return nil
     }
 
@@ -281,8 +275,13 @@ extension SpotRun {
         link.stop(call)
     }
 
+    private func pressesAgain(_ key: String) -> Bool {
+        guard scriptMode.keepsState, let call = running(key) else { return false }
+        pressAgain(call)
+        return true
+    }
+
     private func pressAgain(_ call: ScriptCall) {
-        guard scriptMode.keepsState else { return stopPressed(call) }
         guard runs.clock.now().timeIntervalSince(call.started) >= Self.pressPause else { return }
         let heard = call.heard
         call.halt()
@@ -290,10 +289,6 @@ extension SpotRun {
             guard let self, call.heard == heard, calls.contains(where: { $0 === call }) else { return }
             stop(call)
         }
-    }
-
-    private func stopPressed(_ call: ScriptCall) {
-        if runs.clock.now().timeIntervalSince(call.started) >= Self.pressPause { stop(call) }
     }
 
     private static let valueInput = "openspot.value"
@@ -349,7 +344,7 @@ extension SpotRun {
 
     private func press(_ message: Message, ended: (() -> Void)? = nil, closes: Bool = false) {
         let key = Self.key(of: message)
-        if let running = running(key) { return pressAgain(running) }
+        if pressesAgain(key) { return }
         if closes { holdsPictures = true }
         act(message, key: key, as: Act(ended: ended.map { ended in { _ in ended() } }, closes: closes))
     }
