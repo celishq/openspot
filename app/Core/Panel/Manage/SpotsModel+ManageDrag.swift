@@ -11,6 +11,7 @@ extension SpotsModel {
             change(.move) {
                 if landing == id { landing = nil }
                 carry = lifted
+                manage.lift(id)
             }
         }
         guard var drag = manage.drag, carry?.entry.id == id else { return }
@@ -28,6 +29,7 @@ extension SpotsModel {
         asOnePress {
             guard let drag = manage.drag else { return }
             manage.drag = nil
+            manage.lift(nil)
             manage.light.point(nil)
             guard arranging == .full, carry?.entry.id == drag.id, let cell = cell(at: point, for: drag.size) else { return dropCarry() }
             if drag.isStore {
@@ -40,6 +42,7 @@ extension SpotsModel {
 
     func cancelItemDrag() {
         guard manage.drag != nil else { return }
+        manage.lift(nil)
         manage.light.point(nil)
         dropCarry()
     }

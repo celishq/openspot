@@ -69,6 +69,20 @@ final class ManageDragTests: PanelCase {
         XCTAssertNil(model.carry)
     }
 
+    func testASpotPickedUpFromTheListOrTheDetailsLeavesAnEmptySlotAtItsSourceUntilItIsDropped() async throws {
+        try await arrange()
+        let away = CGPoint(x: SpotTokens.panelOrigin().x - 2 * SpotTokens.cell, y: 40)
+        XCTAssertNil(model.manage.lifted)
+
+        model.dragItem("wide", to: away)
+        XCTAssertEqual(model.manage.lifted, "wide")
+        model.dropItem(at: away)
+
+        XCTAssertNil(model.manage.lifted)
+        model.dragItem("alpha", to: away)
+        XCTAssertNil(model.manage.lifted)
+    }
+
     func testADropOffThePanelLeavesTheSpotOffIt() async throws {
         try await arrange()
         let away = CGPoint(x: SpotTokens.panelOrigin().x - 2 * SpotTokens.cell, y: 40)
@@ -104,6 +118,7 @@ final class ManageDragTests: PanelCase {
             _ = model.carry
             _ = model.manage.light.cells
             _ = model.manage.light.spot
+            _ = model.manage.lifted
             _ = model.visible
         } onChange: { isTold = true }
 

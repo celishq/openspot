@@ -12,6 +12,7 @@ struct ManageRow: View {
                     .lineLimit(1)
             } icon: {
                 ManageItemIcon(model: model, item: item, side: SpotTokens.manageListIcon)
+                    .modifier(ManageLiftedSlot(manage: model.manage, id: item.id, shape: SpotRoundShape(radius: SpotTokens.manageListIcon * SpotTokens.settingsTileCorner)))
             }
             Spacer(minLength: SpotTokens.manageRowPadding)
             if let mark = item.mark {

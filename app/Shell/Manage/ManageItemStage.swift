@@ -11,6 +11,7 @@ struct ManageItemStage: View {
                 .frame(width: box.size.width, height: box.size.height)
         }
         .background(stage)
+        .modifier(ManageLiftedSlot(manage: model.manage, id: item.id, shape: SpotRoundShape(radius: SpotTokens.pageTileRadius)))
         .contentShape(Rectangle())
         .modifier(ManageItemDrag(model: model, id: item.id))
     }

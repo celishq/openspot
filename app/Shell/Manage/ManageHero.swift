@@ -38,6 +38,7 @@ struct ManageHero: PageView {
                     let frame = CGSize(width: SpotTokens.width(columns: entry.size.columns), height: SpotTokens.height(rows: entry.size.rows))
                     ZStack {
                         StoreCardPreview(spot: entry.spot, face: entry.state.face, size: entry.size, scale: 1, state: entry.state)
+                            .modifier(ManageLiftedSlot(manage: model.manage, id: item.id, shape: SpotRoundShape(SurfaceEdge(card: entry.size))))
                             .spotShown(!item.isOnPanel)
                         Text("On the Panel")
                             .font(SpotType.settingsLine)

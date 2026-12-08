@@ -19,6 +19,7 @@ public final class ManageBook {
     @ObservationIgnored var menuRow: CGRect?
     @ObservationIgnored var menuPointer: CGPoint?
     @ObservationIgnored var drag: ManageDrag?
+    public private(set) var lifted: String?
     @ObservationIgnored var dropped: (id: String, cell: PanelCell)?
     @ObservationIgnored private var anchor: String?
     @ObservationIgnored private var rows: [String: CGRect] = [:]
@@ -122,6 +123,10 @@ public final class ManageBook {
         let pane = isPaneShown ? paneWidth : 0
         let columns = CGRect(x: 0, y: 0, width: max(content.width - pane, 0), height: content.height)
         return columns.insetBy(dx: SpotTokens.manageRowPadding, dy: SpotTokens.manageRowPadding)
+    }
+
+    func lift(_ id: String?) {
+        if id != lifted { lifted = id }
     }
 
     func endDrag() {
