@@ -65,6 +65,14 @@ final class SampleSpotsTests: RepoSpotsCase {
         }
     }
 
+    func testNoShippedSpotServesFromLaunch() throws {
+        for place in ["core", "store"] {
+            let spots = try SpotsFolder(url: Repo.root.appendingPathComponent(place)).scan().scripts
+
+            XCTAssertEqual(spots.filter(SpotCheck.servesFromLaunch).map(\.id), [], place)
+        }
+    }
+
     func testRelaySendsALineOverItsSocketAndShowsTheLineThatComesBack() async throws {
         let root = Repo.root
         let port = try freePort()

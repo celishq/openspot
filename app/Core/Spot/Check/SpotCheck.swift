@@ -106,6 +106,9 @@ public struct SpotCheck: Sendable {
             }
         }
         for script in scan.scripts {
+            if let fault = Self.idleFault(of: script) { findings.append(Finding(spot: script.id, file: script.url.path, fault: fault)) }
+        }
+        for script in scan.scripts {
             for key in script.unknownKeys {
                 findings.append(Finding(spot: script.id, file: script.url.path, fault: "\(script.name) has an unknown key in its \(Manifest.fileName): \(key)"))
             }
