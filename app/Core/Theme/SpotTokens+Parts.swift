@@ -55,7 +55,6 @@ extension SpotTokens {
     public static let manageRowRadius: CGFloat = 8
     public static let manageFilterIcon: CGFloat = 28
     public static let manageSwitchWidth: CGFloat = 36
-    public static let manageFilterBadge: CGFloat = 14
     public static let scrollFadeDistance = 24.0
     public static let textLeading: CGFloat = 3
     public static let textLineGap: CGFloat = 1

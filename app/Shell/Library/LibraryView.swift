@@ -80,7 +80,7 @@ struct LibraryView: View {
         let manage = model.manage
         if manage.isSearching { return "Results" }
         if manage.opened != nil, let item = manage.pickedItem { return item.title }
-        return manage.place == .installed ? "Library" : manage.place.title
+        return "Library"
     }
 }
 

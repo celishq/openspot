@@ -75,7 +75,7 @@ final class ArrangeStoreTests: PanelCase {
         _ = model.openSettings()
 
         XCTAssertEqual(model.arranging, .full)
-        XCTAssertEqual(model.manage.place, .installed)
+        XCTAssertEqual(model.manage.picked, "openspot:general")
     }
 
     func testAClickOnACardInArrangeOpensItsRowInManage() async throws {
@@ -84,7 +84,6 @@ final class ArrangeStoreTests: PanelCase {
 
         model.tap("alpha")
 
-        XCTAssertEqual(model.manage.place, .installed)
         XCTAssertEqual(model.manage.picked, "alpha")
         XCTAssertEqual(model.manage.tab, .settings)
         XCTAssertEqual(model.arranging, .full)
@@ -93,17 +92,16 @@ final class ArrangeStoreTests: PanelCase {
     func testDiscoverListsTheSpotsOfTheStore() async throws {
         try await arrange()
 
-        try await wait("Discover lists the store", until: { Set(model.manage.items(of: .store).map(\.id)) == ["clock", "paste"] })
-        XCTAssertEqual(model.manage.items(of: .store).first { $0.id == "clock" }?.line, "Tells the time")
+        try await wait("Discover lists the store", until: { Set(model.manage.store.map(\.id)) == ["clock", "paste"] })
+        XCTAssertEqual(model.manage.store.first { $0.id == "clock" }?.line, "Tells the time")
     }
 
     func testAStoreSpotOpensItsAboutPageAndGetPutsItFirstOnThePanel() async throws {
         try await arrange()
-        try await wait("Discover lists the store", until: { !model.manage.items(of: .store).isEmpty })
+        try await wait("Discover lists the store", until: { !model.manage.store.isEmpty })
 
         model.openStorePage("clock")
 
-        XCTAssertEqual(model.manage.place, .store)
         XCTAssertEqual(model.manage.picked, "clock")
         try await wait("the page of clock", until: { model.arrangeStore?.page?.id == "clock" })
         model.getPicked()
@@ -118,7 +116,6 @@ final class ArrangeStoreTests: PanelCase {
         let opened = await model.showStore("clock", search: nil)
 
         XCTAssertTrue(opened)
-        XCTAssertEqual(model.manage.place, .store)
         XCTAssertEqual(model.manage.picked, "clock")
     }
 
@@ -128,7 +125,6 @@ final class ArrangeStoreTests: PanelCase {
         let opened = await model.showStore(nil, search: "clock")
 
         XCTAssertTrue(opened)
-        XCTAssertEqual(model.manage.place, .store)
         XCTAssertEqual(model.manage.query, "clock")
     }
 

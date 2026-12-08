@@ -584,6 +584,6 @@ final class AccessGrantTests: PanelCase {
 
         await model.settingsBook.read()
 
-        try await wait("the fix") { self.model.manage.items(of: .needsYou).first { $0.id == "standup" }?.fix == "Allow…" }
+        try await wait("the fix") { self.model.manage.installed.first { $0.id == "standup" }?.fix == "Allow…" }
     }
 }

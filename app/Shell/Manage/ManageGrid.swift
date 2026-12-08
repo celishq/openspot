@@ -26,7 +26,7 @@ struct ManageGrid: View {
         }
         .overlay {
             if manage.isEmpty {
-                Text(manage.place == .store ? "Loading the store…" : "No spots here")
+                Text("No spots here")
                     .foregroundStyle(.secondary)
             }
         }

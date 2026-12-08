@@ -5,7 +5,6 @@ import SwiftUI
 struct ManageRow: View {
     let model: SpotsModel
     let item: ManageItem
-    let place: ManagePlace
     let isPicked: Bool
 
     var body: some View {
@@ -56,9 +55,9 @@ struct ManageRow: View {
                     .controlSize(.small)
             }
         case .spot:
-            if place == .updates {
+            if item.hasUpdate {
                 pill("Update")
-            } else if place == .needsYou, let fix = item.fix {
+            } else if let fix = item.fix {
                 Button(fix) { model.fix(item.id) }
                     .controlSize(.small)
             } else if item.needsYou {

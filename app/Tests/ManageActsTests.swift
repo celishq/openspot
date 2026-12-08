@@ -19,7 +19,7 @@ final class ManageActsTests: PanelCase {
     }
 
     private var offPanel: [String] {
-        manage.items(of: .installed).filter(\.isOffPanel).map(\.id)
+        manage.installed.filter(\.isOffPanel).map(\.id)
     }
 
     private func arrange(offPanel: [String] = []) async throws {
@@ -80,7 +80,7 @@ final class ManageActsTests: PanelCase {
     func testASpotThatComesWithOpenspotCannotBeMovedToTheTrash() async throws {
         try "#!/bin/sh\necho\n".writeScript(to: core.spotFile("cups"), toml: "title = 'Cups'")
         try await arrange()
-        try XCTUnwrap(manage.items(of: .installed).first { $0.id == "cups" })
+        try XCTUnwrap(manage.installed.first { $0.id == "cups" })
 
         model.pick("cups")
         model.togglePick("alpha")
@@ -210,15 +210,6 @@ final class ManageActsTests: PanelCase {
         XCTAssertEqual(offPanel, [])
     }
 
-    func testCommandOneAndTwoJumpToInstalledAndTheStore() async throws {
-        try await arrange()
-
-        XCTAssertTrue(model.handleKey(ActionKey(name: "2", isCommand: true)))
-        XCTAssertEqual(manage.place, .store)
-        XCTAssertTrue(model.handleKey(ActionKey(name: "1", isCommand: true)))
-        XCTAssertEqual(manage.place, .installed)
-    }
-
     func testPointingAtARowTellsOnlyTheReaderOfTheLight() async throws {
         try await arrange()
         nonisolated(unsafe) var isListTold = false
@@ -229,7 +220,6 @@ final class ManageActsTests: PanelCase {
             _ = manage.pickedItem
             _ = manage.chosen
             _ = manage.choice
-            _ = manage.place
             _ = manage.tab
         } onChange: { isListTold = true }
         withObservationTracking { _ = manage.light.spot } onChange: { isLightTold = true }

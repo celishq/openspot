@@ -38,7 +38,7 @@ extension SpotsModel {
 
     public func updateAll() {
         asOnePress {
-            guard let store = arrangeStore, !manage.items(of: .updates).isEmpty else { return }
+            guard let store = arrangeStore, manage.installed.contains(where: \.hasUpdate) else { return }
             Task { await store.updateAll() }
         }
     }
@@ -96,18 +96,13 @@ extension SpotsModel {
 
     var manageRows: [KeyRow] {
         guard arranging == .full else { return [] }
-        let places: [(String, ManagePlace)] = [("1", .installed), ("2", .store)]
-        let jumps = places.map { [self] key, place in
-            KeyRow(key, command: true, does: { _ in self.open(place: place) })
-        }
-        let list: [KeyRow] = [
+        return [
             KeyRow("up", act: { [self] _ in manage.hasListFocus ? movePick(by: -1) : nil }),
             KeyRow("down", act: { [self] _ in manage.hasListFocus ? movePick(by: 1) : nil }),
             KeyRow("k", command: true, act: { [self] _ in manage.hasListFocus && manage.pickedItem?.spot != nil ? openPickedMenu() : nil }),
             KeyRow(" ", act: { [self] _ in switchPicked() }),
             KeyRow("p", command: true, shift: true, does: { [self] _ in toggleInspector() }),
         ]
-        return jumps + list
     }
 
     func movePick(by step: Int) -> Bool {

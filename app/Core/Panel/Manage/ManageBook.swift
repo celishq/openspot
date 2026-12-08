@@ -4,15 +4,12 @@ import Observation
 @MainActor
 @Observable
 public final class ManageBook {
-    public private(set) var place = ManagePlace.installed
     public private(set) var picked: String?
     public private(set) var pickedItem: ManageItem?
     public private(set) var marked: [String] = []
     public private(set) var chosen: Set<String> = []
     public private(set) var choice = ManageChoice()
     public private(set) var tab = ManageTab.settings
-    public private(set) var places: [ManagePlace] = ManageBook.places(of: [:])
-    public private(set) var foldsSources = false
     public let light = ManageLight()
     @ObservationIgnored var hasListFocus = false
     @ObservationIgnored var menuRow: CGRect?
@@ -35,46 +32,26 @@ public final class ManageBook {
     public private(set) var isEmpty = true
     public private(set) var canGoBack = false
     public private(set) var canGoForward = false
-    private var layouts: [ManagePlace: ManageLayout] = [:]
-    private var groupings: [ManagePlace: ManageGrouping] = [:]
+    public private(set) var layout = ManageLayout.list
+    public private(set) var grouping = ManageGrouping.panel
     @ObservationIgnored private var folded: Set<String> = []
-    private var lists: [ManagePlace: [ManageItem]] = [:]
+    public private(set) var installed: [ManageItem] = []
+    public private(set) var store: [ManageItem] = []
     @ObservationIgnored private var back: [ManageStop] = []
     @ObservationIgnored private var forward: [ManageStop] = []
     @ObservationIgnored private var yours = SearchList<ManageItem>()
     @ObservationIgnored private var offered = SearchList<ManageItem>()
-    @ObservationIgnored private var catalogue = SearchList<ManageItem>()
     @ObservationIgnored private var pinned: [ManageItem] = []
     @ObservationIgnored private var pins = SearchList<ManageItem>()
 
     public init() {}
 
-    public func items(of place: ManagePlace) -> [ManageItem] {
-        lists[place] ?? []
-    }
-
     public var isSearching: Bool {
         !query.isEmpty
     }
 
-    public func layout(of place: ManagePlace) -> ManageLayout {
-        layouts[place] ?? place.firstLayout
-    }
-
-    public var layout: ManageLayout {
-        layout(of: place)
-    }
-
     public var shownLayout: ManageLayout {
         isSearching ? .list : layout
-    }
-
-    public func grouping(of place: ManagePlace) -> ManageGrouping {
-        groupings[place] ?? place.firstGrouping
-    }
-
-    public var grouping: ManageGrouping {
-        grouping(of: place)
     }
 
     public var showsInspector: Bool {
@@ -93,17 +70,10 @@ public final class ManageBook {
         columns = next
         if next.isPaneShown != isPaneShown { isPaneShown = next.isPaneShown }
         if next.pane != paneWidth { paneWidth = next.pane }
-        foldSources()
     }
 
     func keep(list width: CGFloat) {
         columns.list = width
-        foldSources()
-    }
-
-    private func foldSources() {
-        let folds = (columns.list ?? .infinity) < SpotTokens.manageToolbarRoom + CGFloat(places.count) * SpotTokens.manageSwitchWidth
-        if folds != foldsSources { foldsSources = folds }
     }
 
     func fit(pane width: CGFloat) {
@@ -142,32 +112,28 @@ public final class ManageBook {
     }
 
     @discardableResult
-    func take(_ next: [ManagePlace: [ManageItem]], pinned nextPinned: [ManageItem] = []) -> Bool {
-        if next != lists || nextPinned != pinned {
-            if next[.installed] != lists[.installed] { yours = SearchList((next[.installed] ?? []).filter { $0.spot != nil }, text: { Self.text(of: $0) }) }
-            if next[.store] != lists[.store] {
-                offered = SearchList((next[.store] ?? []).filter { !$0.isInstalled }, text: { Self.text(of: $0) })
-                catalogue = SearchList(next[.store] ?? [], text: { Self.text(of: $0) })
+    func take(installed nextInstalled: [ManageItem], store nextStore: [ManageItem], pinned nextPinned: [ManageItem] = []) -> Bool {
+        if nextInstalled != installed || nextStore != store || nextPinned != pinned {
+            if nextInstalled != installed {
+                yours = SearchList(nextInstalled.filter { $0.spot != nil }, text: { Self.text(of: $0) })
+                installed = nextInstalled
             }
-            lists = next
+            if nextStore != store {
+                offered = SearchList(nextStore.filter { !$0.isInstalled }, text: { Self.text(of: $0) })
+                store = nextStore
+            }
             if nextPinned != pinned { pins = SearchList(nextPinned, text: { Self.text(of: $0) }) }
             pinned = nextPinned
             regroup()
         }
-        let shown = Self.places(of: next)
-        if shown != places {
-            places = shown
-            foldSources()
-        }
-        let listed = Set(next.values.flatMap { $0.map(\.id) })
+        let listed = Set((installed + store + pinned).map(\.id))
         rows = rows.filter { listed.contains($0.key) }
         mark(marked.filter { id in items.contains { $0.id == id } })
         return settle()
     }
 
-    func open(_ next: ManagePlace, picking id: String? = nil, tab nextTab: ManageTab = .settings) {
+    func open(picking id: String? = nil, tab nextTab: ManageTab = .settings) {
         let last = stop
-        if next != place { place = next }
         if nextTab != tab { tab = nextTab }
         if !query.isEmpty { query = "" }
         if found != .none { found = .none }
@@ -261,7 +227,7 @@ public final class ManageBook {
     @discardableResult
     func show(_ next: ManageLayout) -> Bool {
         guard next != layout else { return false }
-        layouts[place] = next
+        layout = next
         if opened != nil { opened = nil }
         return true
     }
@@ -269,7 +235,7 @@ public final class ManageBook {
     @discardableResult
     func show(_ next: ManageGrouping) -> Bool {
         guard next != grouping else { return false }
-        groupings[place] = next
+        grouping = next
         regroup()
         settle()
         return true
@@ -319,7 +285,7 @@ public final class ManageBook {
     }
 
     private var stop: ManageStop {
-        ManageStop(place: place, opened: opened, tab: tab)
+        ManageStop(opened: opened, tab: tab)
     }
 
     private func visit(from last: ManageStop) {
@@ -330,7 +296,6 @@ public final class ManageBook {
     }
 
     private func go(to next: ManageStop) {
-        if next.place != place { place = next.place }
         if next.tab != tab { tab = next.tab }
         if next.opened != opened { opened = next.opened }
         if !query.isEmpty { query = "" }
@@ -356,7 +321,7 @@ public final class ManageBook {
     private func regroup() {
         let listed = isSearching
             ? [ManageGroup(title: ManageLocation.yours.title, items: found.yours), ManageGroup(title: ManageLocation.store.title, items: found.store), ManageGroup(title: "Settings", items: found.settings)]
-            : grouping.groups(of: items(of: place)) + (place == .installed ? [ManageGroup(title: "Store", items: items(of: .store).filter { !$0.isInstalled })] : [])
+            : grouping.groups(of: installed) + [ManageGroup(title: "Store", items: store.filter { !$0.isInstalled })]
         let shown = listed.filter { !$0.items.isEmpty }
         let shownPins = isSearching ? found.pinned : pinned
         let next = ((shownPins.isEmpty ? [] : [ManageGroup(id: "pinned", title: "Openspot", items: shownPins)]) + shown).map { group in
@@ -382,16 +347,8 @@ public final class ManageBook {
         var next: ManageFound
         if isSearching {
             let words = SearchQuery(text: text)
-            switch place {
-            case .installed:
-                let settings = rows.map { ManageItem(id: $0.item, kind: .row($0), title: $0.title, line: $0.name) }
-                next = ManageFound(yours: yours.matching(words), store: offered.matching(words), settings: settings)
-            case .store:
-                next = ManageFound(yours: [], store: catalogue.matching(words), settings: [])
-            case .running, .needsYou, .updates:
-                let ids = Set(items(of: place).map(\.id))
-                next = ManageFound(yours: yours.matching(words).filter { ids.contains($0.id) }, store: [], settings: [])
-            }
+            let settings = rows.map { ManageItem(id: $0.item, kind: .row($0), title: $0.title, line: $0.name) }
+            next = ManageFound(yours: yours.matching(words), store: offered.matching(words), settings: settings)
             let matched = Set(pins.matching(words).map(\.id))
             next.pinned = pinned.filter { matched.contains($0.id) }
         } else {
@@ -424,11 +381,5 @@ public final class ManageBook {
 
     private static func text(of item: ManageItem) -> SearchText {
         SearchText(title: item.title, subtitle: item.line)
-    }
-
-    private static func places(of lists: [ManagePlace: [ManageItem]]) -> [ManagePlace] {
-        ManagePlace.allCases.filter { place in
-            !place.isSmart || lists[place]?.isEmpty == false
-        }
     }
 }

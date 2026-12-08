@@ -15,7 +15,7 @@ struct ManageList: View {
                     }
                     if !group.isFolded {
                         ForEach(group.items) { item in
-                            ManageRow(model: model, item: item, place: manage.place, isPicked: manage.chosen.contains(item.id))
+                            ManageRow(model: model, item: item, isPicked: manage.chosen.contains(item.id))
                         }
                     }
                 }
@@ -24,7 +24,7 @@ struct ManageList: View {
         }
         .overlay {
             if manage.isEmpty {
-                Text(manage.isSearching ? "No results" : manage.place == .store ? "Loading the store…" : "No spots here")
+                Text(manage.isSearching ? "No results" : "No spots here")
                     .foregroundStyle(.secondary)
             }
         }

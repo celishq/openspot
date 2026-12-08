@@ -19,12 +19,8 @@ enum SpotArrangePicture {
             model.arrange()
             await model.settingsBook.read()
             if let at = scene.at {
-                let parts = at.split(separator: "/", maxSplits: 1).map(String.init)
-                if let place = ManagePlace(rawValue: parts[0]) {
-                    for _ in 0..<50 where model.manage.items(of: place).isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
-                    model.open(place: place)
-                }
-                if parts.count > 1 { model.pick(parts[1]) }
+                for _ in 0..<50 where !model.manage.items.contains(where: { $0.id == at }) { try? await Task.sleep(for: .milliseconds(100)) }
+                model.pick(at)
             }
             if let view = scene.view { model.show(layout: view) }
             if let grouping = scene.grouping { model.show(grouping: grouping) }

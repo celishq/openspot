@@ -1,14 +1,6 @@
 import Foundation
 
 extension SpotsModel {
-    public func open(place: ManagePlace) {
-        asOnePress {
-            guard arranging == .full else { return }
-            manage.open(place)
-            showPicked()
-        }
-    }
-
     public func pick(_ id: String) {
         asOnePress {
             manage.hasListFocus = true
@@ -21,7 +13,7 @@ extension SpotsModel {
         asOnePress {
             guard arranging == .full else { return }
             manage.hasListFocus = false
-            manage.open(.installed, picking: Self.accountItem)
+            manage.open(picking: Self.accountItem)
             showPicked()
         }
     }
@@ -113,7 +105,7 @@ extension SpotsModel {
             arrange()
             guard arranging == .full else { return }
             manage.hasListFocus = false
-            manage.open(.installed, picking: id)
+            manage.open(picking: id)
             showPicked()
         }
     }
@@ -122,11 +114,7 @@ extension SpotsModel {
         asOnePress {
             arrange()
             guard arranging == .full else { return }
-            if manage.items(of: .store).contains(where: { $0.id == id }) {
-                manage.open(.store, picking: id, tab: .about)
-            } else {
-                manage.open(.installed, picking: id, tab: .about)
-            }
+            manage.open(picking: id, tab: .about)
             showPicked()
         }
     }
@@ -178,12 +166,20 @@ extension SpotsModel {
         guard let store = arrangeStore else { return false }
         guard await store.show(id, search: text) else { return false }
         guard let id else {
-            open(place: .store)
+            openStore()
             if let text { searchManage(text) }
             return true
         }
         openStorePage(id)
         return manage.picked == id
+    }
+
+    private func openStore() {
+        asOnePress {
+            guard arranging == .full else { return }
+            manage.open(picking: manage.store.first { !$0.isInstalled }?.id)
+            showPicked()
+        }
     }
 
     public func showStore(source text: String) async -> Bool {
@@ -235,7 +231,7 @@ extension SpotsModel {
         takeManageItems()
         manage.menuRow = nil
         manage.menuPointer = nil
-        manage.open(.installed)
+        manage.open()
         manage.forgetTrail()
         showPicked()
     }
@@ -243,11 +239,11 @@ extension SpotsModel {
     func settingsLanded() {
         guard arranging == .full else { return }
         switch settingsBook.page {
-        case .top(.attention): manage.open(.needsYou)
-        case .top(let section): manage.open(.installed, picking: Self.item(of: section))
-        case .accessOf: manage.open(.installed, picking: Self.item(of: .access))
-        case .account: manage.open(.installed, picking: Self.accountItem)
-        case .spotOf(let id): manage.open(.installed, picking: id)
+        case .top(.attention): manage.open(picking: manage.installed.first(where: \.needsYou)?.id)
+        case .top(let section): manage.open(picking: Self.item(of: section))
+        case .accessOf: manage.open(picking: Self.item(of: .access))
+        case .account: manage.open(picking: Self.accountItem)
+        case .spotOf(let id): manage.open(picking: id)
         }
     }
 
@@ -284,13 +280,7 @@ extension SpotsModel {
             return item
         }
         let settings = Self.sections.map { ManageItem(id: Self.item(of: $0), kind: .page($0), title: $0.title, line: $0.summary) }
-        let moved = manage.take([
-            .running: yours.filter(\.isRunning),
-            .needsYou: yours.filter(\.needsYou),
-            .updates: yours.filter(\.hasUpdate),
-            .installed: yours,
-            .store: offered,
-        ], pinned: [accountItem] + settings)
+        let moved = manage.take(installed: yours, store: offered, pinned: [accountItem] + settings)
         if moved { showPicked() }
     }
 

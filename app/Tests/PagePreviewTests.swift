@@ -13,7 +13,6 @@ final class PagePreviewTests: PanelCase {
         try script("keep", toml: "title = 'Keep'\n[actions.keep]\ntitle = 'Keep'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }", "")
         await model.reload()
         model.arrange()
-        model.open(place: .installed)
     }
 
     private func show(_ section: SettingsPage.Section) {

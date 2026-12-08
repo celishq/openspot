@@ -24,7 +24,7 @@ final class ManageInspectorTests: PanelCase {
         try script("beta", toml: "title = 'Beta'", "")
         await model.reload()
         model.arrange()
-        try await wait("the store lists clock", until: { !manage.items(of: .store).isEmpty })
+        try await wait("the store lists clock", until: { !manage.store.isEmpty })
     }
 
     private func fact(_ name: String) -> String? {
@@ -44,7 +44,6 @@ final class ManageInspectorTests: PanelCase {
 
     func testAStoreSpotShowsItsPageToGetItWithItsLocation() async throws {
         try await arrange()
-        model.open(place: .store)
 
         model.pick("clock")
 
@@ -55,11 +54,9 @@ final class ManageInspectorTests: PanelCase {
 
     func testAStoreSpotYouDontHaveOffersGetAndYourSpotOffersUpdateOnlyWhenOneWaits() async throws {
         try await arrange()
-        model.open(place: .store)
         model.pick("clock")
         XCTAssertEqual(manage.pickedItem?.offer, .get)
 
-        model.open(place: .installed)
         model.pick("beta")
         var item = try XCTUnwrap(manage.pickedItem)
         XCTAssertNil(item.offer)

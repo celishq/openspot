@@ -1,12 +1,12 @@
 # Get spots in the Store
 
-The Store shows the spots you can install. It's under Store, above the list of the Library window.
+The Store shows the spots you can install. It's the last section of the list of the Library window.
 
 To open it, press the Store card, choose "Look in the Store" at the end of a search, or run `openspot store open`. Each
-opens the Library at the Store.
+opens the Library at the first spot of the Store.
 
-1. Choose Store above the list. It holds the spots of Openspot, which ship with the app, then those of each folder or
-   GitHub link you added. All lists them too, after your spots, when you don't have them yet.
+1. Scroll to Store, at the end of the list. It holds the spots of Openspot, which ship with the app, then those of each
+   folder or GitHub link you added, when you don't have them yet.
 2. Click a spot. The details show its About: its card in each size and sample, a few lines on what it does, what it
    uses and runs by itself, and who made and signed it.
 3. Click Get. Openspot copies the spot at once, because its page is the review. Or drag the spot onto the panel: it
@@ -27,7 +27,7 @@ opens the Library at the Store.
 
 ## Manage a spot you have
 
-- Choose it in All. Open, in the toolbar, opens its sheet, and ⋯ opens its menu. The info icon shows its About.
+- Choose it in the list. Open, in the toolbar, opens its sheet, and ⋯ opens its menu. The info icon shows its About.
 - Updates, above the list, lists each spot whose newer version waits for your yes. Update names only what the new
   version adds, and Update All updates each one.
 - Revert… appears under Information in its About when you've edited the spot. It asks before it moves your copy to the Trash.

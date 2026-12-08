@@ -84,8 +84,7 @@ final class ManageDragTests: PanelCase {
 
     func testAStoreSpotDroppedOnThePanelInstallsAndLandsOnTheCellUnderThePointer() async throws {
         try await arrange()
-        try await wait("Discover lists the store", until: { !model.manage.items(of: .store).isEmpty })
-        model.open(place: .store)
+        try await wait("Discover lists the store", until: { !model.manage.store.isEmpty })
         let cell = try freeCell
 
         model.dragItem("clock", to: point(at: cell))

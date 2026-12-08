@@ -17,7 +17,7 @@ struct ManageToolbar: ToolbarContent {
                     Button("Move to Trash") { model.trashChosen() }
                 }
             }
-        } else if manage.place == .updates {
+        } else if manage.installed.contains(where: \.hasUpdate) {
             ToolbarItem(placement: .primaryAction) {
                 Button("Update All") { model.updateAll() }
             }
