@@ -161,7 +161,8 @@ extension SpotsModel {
         let bound = boundHistory(of: spot).flatMap { entry($0) }
         let history: [CommandAction] = bound.map { [.history(titled: $0.spot.name)] } ?? (runsByID[Self.timelineSpot] != nil && spot.id != Self.timelineSpot ? [.history] : [])
         let commands = spot.opensToKeys || spot.soleCommand != nil ? [] : spot.commands.map(CommandAction.command)
-        return opens + history + commands + hides
+        let stops = runsByID[spot.id]?.liveActs.map(CommandAction.stop) ?? []
+        return opens + history + commands + stops + hides
     }
 
     private func takes(of item: SpotItem, from id: String) -> [CommandAction] {
@@ -305,7 +306,7 @@ extension SpotsModel {
     }
 
     func pressMenu() {
-        let isRunning = menu?.selectedRow.map { act(of: $0) != nil } ?? false
+        let isRunning = menu?.selectedRow.map(pressStops(row:)) ?? false
         guard let row = menu?.press(), let target = menuTarget else { return }
         if let action = row.action, let owner = row.owner {
             return isRunning ? start(action, offeredBy: owner, on: target) : run(action, offeredBy: owner, on: target)

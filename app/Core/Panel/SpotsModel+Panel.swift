@@ -234,6 +234,10 @@ extension SpotsModel {
         openSheet?.act(of: part)
     }
 
+    public func pressStops(row: ActionMenu.Row) -> Bool {
+        menuTarget.flatMap { runsByID[$0.entry.id] }?.pressStops == true && act(of: row) != nil
+    }
+
     public func act(of row: ActionMenu.Row) -> ScriptCall? {
         menuTarget.flatMap { runsByID[$0.entry.id]?.act(of: row, item: $0.item) }
     }

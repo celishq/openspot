@@ -1,3 +1,5 @@
+import Foundation
+
 public struct CommandAction: Equatable, Sendable {
     public enum Scope: String, Sendable {
         case item
@@ -20,6 +22,7 @@ public struct CommandAction: Equatable, Sendable {
         case take(spot: String, action: String)
         case fix
         case settings
+        case stop(UUID)
     }
 
     public static let history = history(titled: "Timeline")
@@ -29,6 +32,10 @@ public struct CommandAction: Equatable, Sendable {
     }
 
     public static let newKey = ActionKey(name: "n", isCommand: true)
+
+    @MainActor static func stop(_ run: LiveRun) -> CommandAction {
+        CommandAction(kind: .stop(run.id), title: "Stop \(run.title)", scope: .spot, after: .stay)
+    }
 
     public static let peek = CommandAction(kind: .peek, title: "Peek", key: ActionKey(text: "cmd+p"), scope: .item, after: .stay)
 
@@ -142,6 +149,7 @@ public struct CommandAction: Equatable, Sendable {
         case .take(let spot, let action): "openspot.take." + spot + "/" + action
         case .fix: "openspot.fix"
         case .settings: "openspot.settings"
+        case .stop(let run): "openspot.stop." + run.uuidString
         }
     }
 

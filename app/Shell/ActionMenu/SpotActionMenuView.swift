@@ -7,6 +7,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     let frame: ActionMenuFrame
     var isSettled = true
     var act: (ActionMenu.Row) -> ScriptCall? = { _ in nil }
+    var stops: (ActionMenu.Row) -> Bool = { _ in false }
     let onPress: (Int) -> Void
     var onPoint: (Int) -> Void = { _ in }
     var onSearch: @MainActor @Sendable (String) -> Void = { _ in }
@@ -84,7 +85,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
                     SpotItemIcon(picture: row.icon, size: SpotTokens.menuRowIcon)
                         .frame(width: SpotTokens.menuRowIcon, height: SpotTokens.menuRowIcon)
                 }
-                title(of: row, isRunning: call != nil)
+                title(of: row, isRunning: call != nil && stops(row))
                 Spacer(minLength: 0)
                 if row.children.isEmpty {
                     quiet(Text(row.keyLabel).font(SpotType.detail))

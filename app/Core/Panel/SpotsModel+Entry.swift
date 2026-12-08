@@ -134,7 +134,7 @@ extension SpotsModel {
         }
 
         @MainActor public var stopsOnPress: Bool {
-            run?.cardAct != nil
+            run?.pressStops == true && run?.cardAct != nil
         }
 
         @MainActor public var soleCommand: String? {
