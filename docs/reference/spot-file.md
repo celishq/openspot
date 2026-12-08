@@ -3,7 +3,7 @@
 A `.spot` is one spot that proves, with no network, who made it and each version before it.
 [Share your spot](../further/share.md) makes one.
 
-Here is the folder of one:
+A `.spot` file holds this folder:
 
 ```text
 Cups.spot
@@ -20,7 +20,7 @@ To check one, run `openspot spot verify`:
 openspot spot verify ~/Downloads/Cups.spot
 ```
 
-Each part has its own section below:
+The file has these parts:
 
 | Part                                   | Holds                                         |
 | -------------------------------------- | --------------------------------------------- |
@@ -29,11 +29,13 @@ Each part has its own section below:
 | [The chop](#the-chop)                  | The signer's chop and its files.              |
 | [The check](#the-check)                | What Openspot checks before it trusts a file. |
 | [Who owns the spot](#who-owns-the-spot) | The owner and a fork.                        |
+| [What a share writes](#what-a-share-writes) | The release and the next version.        |
 
 ## The layout
 
 A `.spot` is a folder, or that folder zipped with its files at the top.
 
+- A `.zip` that holds one spot opens as a `.spot`. A zip of several spots is refused.
 - It installs into a folder named after the [`id`](spot-toml.md#id) of its `spot.toml`.
 - Openspot reads the files outside `.openspot/`.
 - They hold the program that [`build`](spot-toml.md#the-program) made, as a universal binary, and the `.view` file of
@@ -117,3 +119,12 @@ The content is the spot's `readme.md`.
 
 - The account of the last release owns the spot: a spot is its account and its spot id together.
 - When an earlier release is by another account, the spot is a fork of that release.
+
+## What a share writes
+
+- Openspot keeps the release. The first share writes an [`id`](spot-toml.md#id) into the spot's `spot.toml`, and
+  nothing else.
+- A share of changed files adds the next version.
+- A share with no change copies the file with its signer's stamp, and asks for no account and no Touch ID.
+- The file holds every earlier version, so it proves who made each one.
+- An install from a store needs the proof. A spot copied into the store by hand doesn't install.

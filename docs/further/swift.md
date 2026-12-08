@@ -1,14 +1,14 @@
 # Build a compiled spot
 
-A spot can be a program in any language that compiles, such as Swift or Rust.
+Uptime is one item that says how long your Mac has been on, such as "Up for 52 hours". It's a small Swift program.
 
-Openspot runs a program as it runs a script. The word comes as its first argument, and the inputs come on stdin.
-Openspot compiles no language itself, so `spot.toml` names the command that builds your program.
+A spot can be a program in any language that compiles, such as Swift or Rust. Openspot runs it as it runs a script.
+The word comes as its first argument, and the inputs come on stdin. Openspot compiles no language itself, so
+`spot.toml` names the command that builds your program.
 
 ## Build a Swift program
 
-Uptime is one item that says how long your Mac has been on, such as "Up for 52 hours". Its `spot.toml` names the
-program in `main`, and the command line that makes it in `build`:
+Uptime's `spot.toml` names the program in `main`, and the command line that makes it in `build`:
 
 ```text
 main = "uptime"
@@ -17,7 +17,7 @@ title = "Uptime"
 icon = "clock.arrow.circlepath"
 ```
 
-A share ships a universal binary, so the line builds for Apple silicon and Intel, then joins the two with `lipo`. A
+The line builds for Apple silicon and Intel, then joins the two with `lipo`, since a share ships a universal binary. A
 longer build reads better in a Makefile, with `build = "make"`.
 
 `uptime.swift` reads the word from `CommandLine.arguments[1]`:

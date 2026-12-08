@@ -41,13 +41,9 @@ such as `input.note=Call the bank`. stdin can be read only once, so the script k
 
 ## Choose the row of each input
 
-The type of an input decides its row:
-
-- A `bool` draws a switch.
-- A `choice` draws a menu of its `options`.
-- Any other type draws a field. Its `description` shows in the field until people type.
-
-[Types](../reference/spot-toml.md#types) lists every type.
+The type of an input decides its row, such as a switch for a `bool` or a menu of its `options` for a `choice`.
+[Fields](../reference/blocks.md#fields) gives the row of each type, and [An input](../reference/spot-toml.md#an-input)
+every key of an input, such as `description`.
 
 ## Ask from an item
 
@@ -102,20 +98,16 @@ after that, keep what people typed, for example in `$OPENSPOT_DATA`.
 
 ## Show the wait
 
-While your script reads what was sent, Save shows a spinner and Saving…. While it prints the form, the pressed item
-shows Loading… after a moment. A button with no item shows it in the sheet's foot. To name the work instead, set `wait`
-on the button or item, such as `wait=Reading the page`.
+While your script works, Save and the pressed item show that it waits. To name the work, set `wait` on the button or
+item, such as `wait=Reading the page`. [Items](../reference/blocks.md#items) says what each shows with no `wait`.
 
 ## Know when people close it
 
-If people close the form, the action ends with exit code 4.
-
-## Keys
-
-Return acts on the part in focus. It moves on from a field, opens a menu, flips a switch, or saves on Save. To save from
-any part, press `⌘` Return. A form of one field saves on Return, and the arrow keys move between parts.
+If people close the form, the action ends; [`[actions.<id>]`](../reference/spot-toml.md#actionsid) says how its caller
+learns it.
 
 ## See also
 
 - [Run an action by name](actions.md) has every key of an action.
 - [Settings people choose](../remember/settings.md) keeps a value from one run to the next.
+- [Fields](../reference/blocks.md#fields) gives the keys of a form.

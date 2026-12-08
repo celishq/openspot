@@ -34,6 +34,7 @@ Each command follows [the rules of every call](../../app/Help/commands.md#how-a-
 - A command that fails in a [read](protocol.md#the-words) says so; see
   [The commands that fail in a read](../../app/Help/commands.md#the-commands-that-fail-in-a-read).
 - A command that only you can run fails for a spot, and works in Terminal.
+- A command whose entry names no use, such as `notify` or `folder pick`, needs none.
 
 ## How a command ends
 
@@ -181,6 +182,8 @@ Keeps a setting, or removes it with no value.
   the spot `openspot`.
 - A key that Openspot keeps for people fails in a read.
 - `--spot` changes another spot's setting, which needs `spots`.
+- A spot can't set [`files`](spot-toml.md#files). Only you change it, under Folders it writes to in the spot's
+  Settings, or in Terminal.
 
 ### setting list
 
@@ -198,6 +201,10 @@ Prints a record for each row of Settings, of the app and of each spot, or of one
 `openspot setting change [--spot <id>] <key>`
 
 Runs the action of the setting in the panel, which can ask with a form. Fails in a read.
+
+- A `text` setting with the name of one of the spot's `[actions]` shows Choose… on its row, in place of a text field.
+  Choose… runs this change, and its form opens as a sheet of the Settings window.
+- A form whose one field is a choice sends each tick at once, and Done closes it.
 
 ### setting remove
 
@@ -245,6 +252,9 @@ Prints the folder people pick, or nothing after Cancel. Fails in a read.
 
 Prints the value your spot keeps as `<name>`, and runs its filler when it's missing or old.
 
+- The filler is the word `openspot.cache.<name>`, which runs in the background, one run at a time.
+- Nothing runs on a clock, so a cache that no one reads never fills.
+
 ### cache age
 
 `openspot cache age <name>`
@@ -255,9 +265,12 @@ Prints the seconds since your spot kept `<name>`, or nothing.
 
 `openspot cache set <name>`
 
-Keeps stdin as `<name>`, and asks your spot again for the panel's search.
+Keeps stdin as `<name>`. When the value changed, Openspot asks your spot again for the panel's search, and shows its
+open sheet again.
 
 - A spot keeps 16 MB at most.
+- The cache lives in Openspot's caches folder and lasts through a restart. Openspot may drop it from memory when the
+  Mac runs low, and macOS may clear the folder.
 
 ### timer add
 
@@ -286,6 +299,16 @@ Removes a timer of your spot. Needs `timer`.
 
 Adds an [entry](../remember/timeline.md) to your spot's timeline and prints its id. Needs `timeline`. Works in a read.
 
+- An entry holds one value: `text=`, `url=`, or `file=` once for each file. The command takes it as words or as lines
+  on stdin, and adds nothing without one.
+- `title=`, `detail=` and `icon=` draw the entry, and `app=` names the bundle ID of the app it came from.
+- `key=` names the entry. An add with the same key moves that entry to the top with the new value.
+- `tag=` adds a tag, once for each tag.
+- `at=` sets a past time in ISO 8601. Without it, the entry takes the time of the add.
+- A [peek](../show/peek.md) on stdin after the value is kept with the entry, with a copy of each picture;
+  [Who may call](spot-toml.md#who-may-call) says which buttons it keeps. By default, a peek over 8 KB fails, and the
+  entry is kept without it.
+
 ### timeline get
 
 `openspot timeline get <id>`
@@ -298,6 +321,8 @@ Prints the whole value of an entry: its text, its link, or a line for each file.
 
 Prints an item for each entry of your spot's timeline, newest first. Needs `timeline`.
 
+- Each item holds its `kind` and its kept peek.
+- While a spot that read a timeline has its sheet open, another spot's add to that timeline runs its `show` again.
 - [The timeline guide](../../app/Help/timeline.md) has every flag and search word.
 
 ### timeline forget
@@ -405,8 +430,30 @@ Closes the front tab of the browser's front window, with `--url` only while it s
 Puts a value in the panel's field as an [attachment](../connect/a-source.md#give-a-value). Needs `attachment`.
 
 - It works in `show` and `openspot.attachment.pick`.
-- A later add with the same `--id` replaces the attachment.
-- `--for` keeps it that long, also across opens of the panel. With none, it lasts until the panel closes.
+- `file=`, `url=` or `text=` is the value. Give `file=` once for each file; several make one attachment.
+- `title=` is the words under the field. `app=` is the app whose icon the attachment shows. `icon=` is as
+  [`icon`](spot-toml.md#icon) in `spot.toml`.
+- With no arguments, it reads the same lines on stdin, as `browser tab` prints them. No value there adds nothing.
+- Blocks on stdin after the value are what the attachment holds, drawn under the field in two lines with the
+  [`attachments:`](classes.md#prefixes) prefix. Only `text`, `number` and `picture` blocks may follow a first block of
+  frame keys, such as `class`. Another kind fails with exit code 2.
+- `--id` names the attachment, so a later add with that id replaces it. Without it, the id comes from the value, so the
+  same value stays one attachment.
+- `--for`, such as `90` or `2m`, keeps it that long, across opens, even while the panel shows. With none, it lasts until
+  the panel closes. Files gives each new file the rest of its 2 minutes.
+- The attachment shows the value's `icon=`. Without one, it shows the spot's `icon` when that's an image file, then the
+  icon of the app in front when the value comes from it, then the spot's symbol.
+- An attachment shows only when some spot has an item for it, and a source runs only when some spot has an item for
+  some kind.
+- While a source runs `openspot.attachment.pick`, or `show` on `openspot.panel.open`, the field says
+  `Reading <app>…`. When it adds nothing, the field says `Nothing to attach from <app>`.
+- When the run fails, or gives no answer in 3 seconds by default, the field says why. While the field is empty, the
+  first item is the fix: the `link=` of its `error=` or of a failed `openspot` command, such as Allow Automation, or
+  else Open Settings at the source's page. The next Tab reads again.
+- A source stays off the panel and out of search, unless `"openspot.sheet.open"` or `"openspot.sheet.text"` in
+  `[on]` gives it a sheet.
+- People hide a source's attachment in its Settings, or with `openspot setting set --spot <id> attachment false`;
+  `true` shows it again. A hidden source runs nothing when the panel opens, and its spot stays on.
 
 ### attachment add clipboard
 
@@ -475,7 +522,10 @@ Each command here needs the other spot in your `[bindings]`; see [Talk to other 
 
 Runs an action of a spot you bind, waits, and prints its [`out=` block](protocol.md#the-answer).
 
+- `--out <name>` prints only that output, one value a line.
 - It works in a read, but the action it runs can't show a view there.
+- When the action answers with a view, the view shows over your sheet. Until the run ends, each call of that view has
+  your spot's id in `input.openspot.for`.
 
 ### emit
 

@@ -1,14 +1,15 @@
 # Use the Mac: clipboard, screen, timers
 
-Your spot asks the Mac for things with the `openspot` command.
+Dates lists today's date in three forms, and copies the one you press.
 
-The command is on the `PATH` of every run. It works the same in Terminal, so you can try each call by hand. Each family
-of its commands needs a use, which your spot names in `[uses]`.
+Your spot asks the Mac for things with the `openspot` command, such as `clipboard copy`. The command is on the `PATH`
+of every run. It works the same in Terminal, so you can try each call by hand. Each family of its commands needs a use,
+which your spot names in `[uses]`.
 
 ## Change the Mac from an action
 
-Use a command that changes the Mac, such as `clipboard copy`, when people press something. Dates lists today's date in
-three forms and copies the one people press. Its `dates.spot/spot.toml` names the use and why it needs it:
+Use a command that changes the Mac, such as `clipboard copy`, when people press something. Dates names the use in its
+`dates.spot/spot.toml`, with why it needs it:
 
 ```toml
 main = "dates.sh"
@@ -58,9 +59,9 @@ It also takes a frame on stdin, with the same lines that `show` prints.
 
 ## Find the command you need
 
-Each use lets your spot run one family of commands: `clipboard`, `paste`, `windows`, `screen`, `color`, `timer`,
-`calendar`, `reminders` and `power`. `notify` and `folder pick` need no use. To see the verbs of a family, run
-`openspot help` with its name:
+Each use lets your spot run one family of commands, such as `clipboard` or `timer`;
+[The commands of each use](../reference/spot-toml.md#the-commands-of-each-use) lists them. To see the verbs of a family,
+run `openspot help` with its name:
 
 ```sh
 openspot help screen

@@ -1,14 +1,13 @@
 # Share your spot
 
-You share a spot as one signed file. A friend opens it to add your spot.
+You share Ports from [Your first spot](../first-spot.md) as one signed file, and a friend opens it to add Ports.
 
 You can share a spot in two ways. Share gives you a `.spot` file to send to a friend. Publish writes your spot into a
 store, such as a public GitHub repository, where anyone who adds that store finds it.
 
 ## Write its page
 
-People read `readme.md` in the spot's folder in the Store and before they add your spot. Ports from
-[Your first spot](../first-spot.md) could say:
+People read `readme.md` in the spot's folder in the Store and before they add your spot. Ports could say:
 
 ```md
 Lists the programs that listen on a port. Press a row to stop it.
@@ -16,11 +15,8 @@ Lists the programs that listen on a port. Press a row to stop it.
 ![Ports in the panel](ports.png)
 ```
 
-It's Markdown: headings, **bold**, _italics_, `code`, links, lists, quotes, code blocks, tables and rules. An image
-line shows an image or a video, from the folder or the web. A first heading that repeats your spot's name is left out.
-
-People can select the words, and Copy takes the whole readme as you wrote it. The Store shows `detail` of `spot.toml`
-under the name, and your [samples](../build-and-check-a-spot.md#show-it-in-the-store) beside it.
+It's Markdown, and an image line shows an image or a video. [`readme.md`](../reference/spot-toml.md#readmemd) says what
+the page shows, and [Show it in the Store](../build-and-check-a-spot.md#show-it-in-the-store) adds pictures beside it.
 
 ## Share it as a file
 
@@ -36,11 +32,8 @@ with the file to drag into a message and your account's stamp. The first time, i
 Your files go as they are, so check them for secrets first. That includes the source of the program and of each view.
 [The folder](../reference/spot-toml.md#the-folder) says which files a share leaves out, and how big it can be.
 
-- Openspot keeps the release. The first share writes an [`id`](../reference/spot-toml.md#id) into your `spot.toml`, and
-  nothing else.
-- A share of changed files adds the next version. A share with no change copies the file with its signer's stamp, and
-  asks for no account and no Touch ID.
-- The file holds every earlier version, so it proves who made each one; see [The .spot file](../reference/spot-file.md).
+A share of changed files adds the next version. [What a share writes](../reference/spot-file.md#what-a-share-writes)
+says what Openspot keeps.
 
 ## Publish it to a store
 
@@ -54,7 +47,8 @@ openspot spot publish ports ~/Developer/spots
 It signs as Share does, after Touch ID, and writes the signed folder, with `.openspot/`, over
 `~/Developer/spots/ports.spot/`. Then commit and push it. Your friend adds the store with Add Store….
 
-An install from a store needs the proof. A spot copied into the store by hand doesn't install.
+A spot copied into the store by hand doesn't install; see
+[What a share writes](../reference/spot-file.md#what-a-share-writes).
 
 ## Add a shared spot
 
@@ -62,8 +56,8 @@ To add a shared spot, your friend double-clicks `Ports.spot`, drops it on the pa
 opens at its page. It shows your readme, the trust lines, and under Signed By your chop, your name and your versions,
 with each other signer below.
 
-- The page is [the review](../../TRUST.md#the-review-before-an-add). Install adds the file as they saw it.
-- A `.zip` that holds one spot, as a messenger may send it, opens the same way. A zip of several spots is refused.
+The page is [the review](../../TRUST.md#the-review-before-an-add). Install adds the file as they saw it. A `.zip` of
+the spot, as a messenger may send it, opens the same way; see [The layout](../reference/spot-file.md#the-layout).
 
 `openspot spot add` takes the file, a folder, a git URL, or a link to one spot:
 

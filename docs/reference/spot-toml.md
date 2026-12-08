@@ -47,11 +47,10 @@ A spot is a folder in `~/.config/openspot/spots`, such as `ports.spot`. It holds
 
 It may also hold:
 
-- `readme.md`, the spot's page in the Store.
-- `samples/`, the pictures of that page.
+- [`readme.md`](#readmemd), the spot's page in the Store.
+- [`samples/`](#samples), the pictures of that page.
 
-[Show it in the Store](../build-and-check-a-spot.md#show-it-in-the-store) explains both. The spot's id is its
-[`id`](#id) key, or else the folder's name without `.spot`.
+The spot's id is its [`id`](#id) key, or else the folder's name without `.spot`.
 
 Each part has a limit:
 
@@ -59,6 +58,31 @@ Each part has a limit:
 - The folder holds 64 MB at most.
 - A share holds 25 MB at most. It sends every file except hidden ones and `tests/`; see
   [Share your spot](../further/share.md).
+
+### readme.md
+
+Markdown. Default: none.
+
+The page people read in the Store and before they add the spot. [Write its page](../further/share.md#write-its-page)
+shows one.
+
+- It takes headings, **bold**, _italics_, `code`, links, lists, quotes, code blocks, tables and rules.
+- An image line shows an image or a video, from the folder or the web.
+- A first heading that repeats the spot's name is left out.
+- People can select the words, and Copy takes the whole readme as you wrote it.
+- The Store shows [`detail`](#detail) under the name, and the samples beside the page.
+
+### samples/
+
+Frame files. Default: none.
+
+The frames the Store draws for the spot, with made-up data, such as `samples/1-sunny-morning.frame`. See
+[Show it in the Store](../build-and-check-a-spot.md#show-it-in-the-store).
+
+- It holds 2 to 4 samples.
+- The number orders them, and the words after it are the caption.
+- The Store shows the first as the card.
+- Openspot draws a sample and runs none of the spot's code.
 
 ## Keys
 
@@ -154,6 +178,9 @@ List of text. Default: none.
 
 The SwiftUI files that draw your own kinds of block. `["week.swift"]` makes the kind `week`. See
 [Draw your own view](../further/views.md).
+
+- Openspot builds a view with Apple's Command Line Tools the first time it shows, and again when it changes.
+- A view that fails to build shows its block's title and detail. The fault goes to `openspot check` and the spot's log.
 
 ### state
 
@@ -538,6 +565,10 @@ so.
 | `search = true`                | As people type in the panel's search; see [Answer as people type](../react/typing.md). |
 | `"openspot.<event>" = true`    | When Openspot sends the event.                             |
 | `"<binding>.<event>" = true`   | When a spot you bind sends the event.                      |
+
+Each word of `command` starts with a letter, and holds only letters, digits, `-` and `_`. The run gets it as
+`input.openspot.name`, as written here, also after people rename the command. A run that prints nothing closes the
+panel as it ends.
 
 Some events take a value in place of `true`:
 

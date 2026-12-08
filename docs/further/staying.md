@@ -1,16 +1,17 @@
 # Keep your spot running
 
-A spot with `stay = true` starts once and stays running, so it keeps what it holds in memory from one word to the next.
+CPU trend draws a chart of the CPU over the last minutes. It keeps its points in memory, so the chart grows while the
+panel is open and is still there when you open it again.
 
-Most spots start fresh for each word, which suits most work. Use `stay` when your spot remembers something between
-words, or when it's slow to start, so it pays that cost once. The shell helper runs a staying script for you. A program in another language reads
-each word from stdin itself.
+Most spots start fresh for each word, which suits most work. A spot with `stay = true` starts once and stays running, so
+it keeps what it holds in memory from one word to the next. Use `stay` when your spot remembers something between words,
+or when it's slow to start, so it pays that cost once. The shell helper runs a staying script for you. A program in
+another language reads each word from stdin itself.
 
 ## Keep a value in memory
 
 Use this when your spot builds something up over time, such as a chart of the last minutes. CPU trend keeps its points
-in a variable, so the chart grows while the panel is open. Set `stay` in `spot.toml`, and hear the event that brings
-each point:
+in a variable. Set `stay` in `spot.toml`, and hear the event that brings each point:
 
 ```toml
 main = "cpu-trend.sh"
@@ -56,11 +57,8 @@ openspot spot run cpu-trend show
 
 ## Know when it runs
 
-Your script runs while your spot shows: while the panel is open with its card, or while it's in the menu bar. When
-nothing shows it, Openspot closes its stdin. Your script should then end, along with each program it started.
-
-When people click outside the panel and soon open it again, the sheet shows your last answer at once. Meanwhile,
-Openspot starts your script again and asks it.
+Your script runs only while your spot shows. When Openspot closes its stdin, end the script and each program it
+started. [When a stay runs](../reference/protocol.md#when-a-stay-runs) says when Openspot starts and ends it.
 
 To keep it running from when Openspot starts until it quits, add `"openspot.app.launch" = true` to `[on]`.
 
@@ -77,10 +75,6 @@ input.openspot.memory=40
 
 Your program prints `call=7` and `---`, then its answer, then `---`, `end=7` and `---`.
 [Stay framing](../reference/protocol.md#stay-framing) has each line.
-
-A frame printed outside a call, such as a new list after `end=7`, shows at once while the panel stays open. After a
-press that closes the panel, such a frame waits until the panel has closed, so the panel closes on the list it had. A
-list printed inside that press's call is its answer, and keeps the panel open on it.
 
 ## See also
 

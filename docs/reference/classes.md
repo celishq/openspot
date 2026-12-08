@@ -144,4 +144,6 @@ A prefix applies a class only in a place or a state, such as `card:hidden` or `h
 | `dark:`, `light:`                                | `dark:`, none       | In the Mac's dark or light look.                 |
 
 - Prefixes combine, as in `card:hover:bg-tile`.
+- With no block of `menubar:flex`, the menu bar shows the spot's icon. There, a ring shows as a small ring, a
+  `variant=series` as its last 8 bars, and an item as its title after a dot of its `color`.
 - A class with more prefixes wins over one with fewer.

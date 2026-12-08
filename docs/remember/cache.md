@@ -1,12 +1,15 @@
 # Keep a copy that goes old
 
-A cache keeps a copy of a value your spot fetches, such as a quote, and Openspot fills it again when it gets old.
+Quote answers `quote` in the panel's search with a line it keeps for a day. Once the line is a day old, Quote gets a new
+one in the background.
+
+A cache keeps such a copy of a value your spot fetches. Your spot reads it, names a filler that fills it when it gets
+old, and keeps each new value.
 
 ## Read a cache
 
 Use a cache for a value that takes a while to get and that you can fetch again, such as a page from the web. Quote
-answers `quote` in the panel's search with a line it keeps for a day. It reads the line from its cache, and names a
-filler for it in `[on]`:
+reads its line from its cache, and names a filler for it in `[on]`:
 
 ```toml
 main = "quote.js"
@@ -39,16 +42,14 @@ arrives.
 ## Fill it when it gets old
 
 `"openspot.cache.line" = "1d"` names the filler of `line`, and the age after which it's old. An age takes `s`, `m`, `h`
-or `d`. When a read finds `line` missing or old, Openspot runs `openspot.cache.line` in the background, one run at a
-time.
-
-Nothing runs on a clock, so a cache that no one reads never fills. [`[on]`](../reference/spot-toml.md#on) lists every
-key.
+or `d`. When a read finds `line` missing or old, Openspot runs `openspot.cache.line`;
+[cache get](../reference/commands.md#cache-get) says when a filler runs.
 
 ## Keep a new value
 
-`env.cache.set(name, value)` keeps the value. When the value changed, Openspot runs your search again and shows your
-open sheet again. So set it in a filler, never in `search`, or `search` asks itself again and again.
+`env.cache.set(name, value)` keeps the value. When the value changed, Openspot runs your search again; see
+[cache set](../reference/commands.md#cache-set). So set it in a filler, never in `search`, or `search` asks itself again
+and again.
 
 ## Use a cache from a script
 
@@ -63,9 +64,8 @@ openspot cache age line
 
 ## Know what lasts
 
-A cache lives in Openspot's caches folder, with 16 MB for each spot by default. It lasts through a restart, but it's a
-copy. Openspot may drop it from memory when your Mac runs low, and macOS may clear the folder. Keep what must last in
-[your data folder](data.md).
+A cache is a copy, which Openspot or macOS may drop; [cache set](../reference/commands.md#cache-set) says where it
+lives and how much it holds. Keep what must last in [your data folder](data.md).
 
 ## See also
 

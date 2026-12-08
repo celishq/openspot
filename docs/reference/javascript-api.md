@@ -1,0 +1,169 @@
+# JavaScript
+
+A JavaScript spot is one `.js` file that runs inside Openspot. [Write it in JavaScript](../further/javascript.md)
+builds one.
+
+A spot in JavaScript that uses most of the API looks like this:
+
+```text
+export default {
+  search(input) {
+    const query = input["openspot.query"]
+    if (!query.startsWith("tip ")) return
+    return [{ item: "42", title: "48.30", detail: "42 with a 15% tip" }]
+  },
+  async press(input, env) {
+    const copied = openspot.call(["clipboard", "copy"], input["openspot.item"])
+    if (copied.code !== 0) throw new Error("Can't copy the total.")
+    await env.notify(`Copied ${input["openspot.item"]}.`)
+  },
+}
+```
+
+The API has these parts:
+
+| Part                            | Holds                                           |
+| ------------------------------- | ----------------------------------------------- |
+| [The file](#the-file)           | How Openspot loads it and calls each word.      |
+| [Inputs](#inputs)               | How each input and setting arrives.             |
+| [Return values](#return-values) | What each kind of answer shows.                 |
+| [env](#env)                     | The commands, the web, the cache and the Mac.   |
+| [openspot](#openspot)           | The calls that answer at once.                  |
+| [Limits](#limits)               | What it can't do, and how long it runs.         |
+
+## The file
+
+`main` names the file, such as `"tip.js"`. Its `export default` gives an object, and each word is a function of it,
+such as `search`, `press` or the id of an action. Openspot calls it with `(input, env)`.
+
+- Don't make the file executable. An executable `.js` file runs as a program, as a script does.
+- It can't [stay](spot-toml.md#stay).
+- `openspot types <id>` writes `openspot.d.ts` beside it, for your editor.
+
+## Inputs
+
+`input` holds each input by name, such as `input["openspot.query"]`, and `env.settings` each setting. A value arrives
+by its [type](spot-toml.md#types):
+
+| Type                   | Arrives as                                   |
+| ---------------------- | -------------------------------------------- |
+| `number`, `duration`   | A number.                                    |
+| `bool`                 | A boolean, `true` only for the text `true`.  |
+| A list, such as `[file]` | An array. A required list with no value is `[]`. |
+| Any other type         | A string.                                    |
+| An input it doesn't declare | A string, or an array of strings when it comes more than once. |
+
+## Return values
+
+What a function returns decides what Openspot shows:
+
+| It returns              | Openspot shows                                                       |
+| ----------------------- | -------------------------------------------------------------------- |
+| An array of objects     | One block for each object, with its keys as lines, such as `item`.  |
+| A string                | The lines in it, as a script prints them.                            |
+| Another object          | The action's outputs, as an `out=` block: each key is one output.    |
+| Nothing                 | Nothing. The panel closes after a press.                             |
+
+- A function can also return a promise of any of these.
+- An array as a value of a key repeats the key, once per value.
+- When a function throws, the call fails with its message, as a script that prints `error=` does.
+
+## env
+
+`env` is the second argument of each function. Each method that runs a command waits, gives back what the command
+printed, and throws when the command fails. A command needs its [use](spot-toml.md#uses), as in a script.
+
+### env.\<noun\>.\<verb\>()
+
+An `openspot` command: its words in order, then an object of its inputs, then its flags, such as
+`env.timer.add(t, "remind", { words: "Stand-up" })`.
+
+- A verb of two words is in camelCase, such as `env.screen.recordStop()`.
+- A command of one word is a method of `env`, such as `env.notify()`.
+
+### env.notify()
+
+`openspot notify`, such as `env.notify("Uploading 3 files.", { id: "upload" })`.
+
+An array of blocks in place of the words draws a frame.
+
+### env.\<binding\>.\<action\>()
+
+An action of a spot you [bind](spot-toml.md#bindings), with an object of its inputs.
+
+It gives back its `out=` block as an object, or `null` when people close what it shows.
+
+### env.emit()
+
+`openspot emit`: sends one of your spot's [events](spot-toml.md#eventsname), such as `env.emit("streak", { days: 3 })`.
+
+### env.fetch
+
+The web, as a browser's `fetch`: `env.fetch(url, { method, headers, body })`. It needs `network` in
+[`[uses]`](spot-toml.md#uses).
+
+- It takes `http` and `https` addresses.
+- Its answer has `ok`, `status`, `url`, `headers.get(name)`, `text()` and `json()`.
+- An answer holds 32 MB at most and arrives within 30 seconds.
+
+Otherwise the promise rejects with an error whose `cause` says why:
+
+| `cause`       | Why                                                        |
+| ------------- | ---------------------------------------------------------- |
+| `offline`     | The Mac has no network.                                    |
+| `timeout`     | No answer came in time.                                    |
+| `limit`       | The answer was too large.                                  |
+| `refused`     | The spot has no `network` in `[uses]`.                     |
+| `unavailable` | The address can't be reached, or isn't `http` or `https`.  |
+
+### env.cache
+
+`env.cache.get(name)` and `env.cache.set(name, value)` read and write your spot's
+[cache](../remember/cache.md), at once and with no `await`.
+
+### env.open()
+
+`openspot spot open`: opens the panel on a spot, by its id.
+
+### env.words(), env.group(), env.item()
+
+The blocks that [the shell helper](protocol.md#the-shell-helper) prints, as an array to spread into your answer:
+
+- `env.words(id, words, detail, { parent, class })` gives the words over a detail.
+- `env.group(id, title, parent)` gives a group of a list.
+- `env.item(block, press)` gives an item with its `button=press`.
+
+### env.locale, env.currency
+
+The language and region of the Mac, such as `en-US`, and its currency, such as `USD`.
+
+### env.settings
+
+Your spot's settings, by name; see [Inputs](#inputs).
+
+## openspot
+
+`openspot` is a global of the file.
+
+### openspot.call()
+
+`openspot.call(words, stdin)` runs a command at once, so the function can answer in the same keystroke. It gives back
+`{ stdout, stderr, code }`.
+
+Use it also for a command that reads stdin, such as `clipboard copy`.
+
+### openspot.blocks()
+
+`openspot.blocks(text)` reads what a command printed as one object per block.
+
+- Each value is unescaped.
+- A repeated key, such as `file`, becomes a list.
+
+## Limits
+
+- A JavaScript spot is one file. It can't `import`, read files or start a program, except through an `openspot`
+  command.
+- It reaches the network only with [`env.fetch`](#envfetch).
+- A call has the time of any run, its `await`s included; see [How a run ends](protocol.md#how-a-run-ends). Of that, the
+  code itself runs for 10 seconds at most.
+- A call that waits on a promise that no command or fetch will settle fails after 30 seconds.

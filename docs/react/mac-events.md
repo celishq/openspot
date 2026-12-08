@@ -1,14 +1,14 @@
 # Answer when the Mac changes
 
-A spot can run when something on the Mac changes, such as the power source.
+Power shows whether your Mac runs on power or on battery. When you pull the cable, it changes at once.
 
-To hear an event, name it in `[on]`. Openspot then runs your spot with the event's name as the word. A run for an event
-is a reaction, and it may do less than a run that people start.
+A spot can run when something on the Mac changes, such as the power source. To hear an event, name it in `[on]`.
+Openspot then runs your spot with the event's name as the word. A run for an event is a reaction, and it may do less
+than a run that people start.
 
 ## Run when an event comes
 
-Use an event when what your spot shows depends on the Mac, such as Power, which shows whether your Mac runs on power or
-on battery. Its `power.spot/spot.toml` names the event:
+Use an event when what your spot shows depends on the Mac. Power's `power.spot/spot.toml` names the event:
 
 ```toml
 main = "power.sh"
@@ -54,8 +54,8 @@ Use `openspot.panel.open` when your spot may miss a change while it doesn't show
 `show` each time the panel opens, with `input.openspot.event=openspot.panel.open`. So Power is right even after a change
 it missed.
 
-A sheet works the same way. When people open your sheet, Openspot runs `show` again only if the last run was 5 seconds
-ago or more. To run it at each open, add the event to `[on]`:
+A sheet works the same way. To run `show` at each open of your sheet, not only
+[when the last run is old](../reference/protocol.md#when-each-word-comes), add the event to `[on]`:
 
 ```toml
 [on]
@@ -74,9 +74,9 @@ the values that match:
 
 ## Hear Calendar and Reminders
 
-`openspot.calendar.change` and `openspot.reminders.change` come once after a burst of changes, such as a sync. They come
-only once people allow Openspot to read Calendar or Reminders. Each says only that something changed, so read what you
-need with `openspot calendar events` or `openspot reminders due`, as [its guide](../../app/Help/calendar.md) shows.
+`openspot.calendar.change` and `openspot.reminders.change` say only that something changed. So read what you need with
+`openspot calendar events` or `openspot reminders due`, as [its guide](../../app/Help/calendar.md) shows.
+[When each word comes](../reference/protocol.md#when-each-word-comes) says when they come.
 
 ## What a reaction may do
 

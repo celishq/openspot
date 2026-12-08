@@ -1,15 +1,14 @@
 # Settings people choose
 
-A setting is a choice people make in your spot's Settings, such as a city, and Openspot keeps it from one run to the
-next.
+Team clock shows the time in the city you pick in its Settings. Openspot keeps your pick from one run to the next.
 
 Your spot gets a setting in one of two ways. When you declare it in `spot.toml`, Openspot draws its row and sends its
 value on each run. When a row isn't enough, such as when people pick a folder, your script asks and keeps the answer.
 
 ## Declare a setting
 
-Use a setting for a choice that changes what your spot does, and that people make once. Team clock shows the time in
-one city. Declare the city as a setting:
+Use a setting for a choice that changes what your spot does, and that people make once. Team clock declares the city
+as a setting:
 
 ```toml
 main = "clock.sh"
@@ -48,8 +47,8 @@ value, or Not set. The type of a setting decides its row:
 
 ## Keep a secret
 
-Use a `secret` for a value nobody else should see, such as an API key. Openspot asks for it in its own form and keeps it
-in your Keychain. It never sends a secret on stdin, so your spot reads it with a command:
+Use a `secret` for a value nobody else should see, such as an API key. Openspot asks for it in its own form, and never
+sends it on stdin, so your spot reads it with a command:
 
 ```sh
 openspot setting get token
@@ -69,9 +68,8 @@ Ask there, with `openspot folder pick` or a [form](../act/forms.md), and keep th
 openspot setting set zone Europe/London
 ```
 
-When a `text` setting has the name of one of your `[actions]`, such as Agenda's `calendars`, its row shows Choose… in
-place of a text field. Choose… runs that change, and its form opens as a sheet of the Settings window. A form whose one
-field is a choice sends each tick at once, and Done closes it.
+When a `text` setting has the name of one of your `[actions]`, such as Agenda's `calendars`, its row shows Choose…,
+which runs that change; see [setting change](../reference/commands.md#setting-change).
 
 ## Set up after an install
 
@@ -95,8 +93,9 @@ title = "Junk"
 files = ["~/Library/Caches/Homebrew", "~/.npm/_cacache"]
 ```
 
-The spot can then write to these folders and the Trash, and `files = ["~"]` lets it write anywhere. Only people change
-the list, under Folders it writes to in its Settings. Your spot gets each folder as a `setting.files=` line.
+The spot can then write to these folders; [The sandbox](../../TRUST.md#the-sandbox) says what else they open. Only
+people change the list, in your spot's Settings; see [setting set](../reference/commands.md#setting-set). Your spot gets
+each folder as a `setting.files=` line.
 
 ## See also
 

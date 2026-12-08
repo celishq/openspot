@@ -1,14 +1,16 @@
 # Keep your own data
 
-Your spot keeps what must last in its data folder, which Openspot makes before the first run.
+Water counts the glasses you drink today, and starts over each day. The count lasts when you restart your Mac or
+update Water.
 
-Write anything your spot makes there, such as a count or a list. A choice people make goes in a
-[setting](settings.md), and a copy you can fetch again goes in a [cache](cache.md).
+Your spot keeps what must last in its data folder, which Openspot makes before the first run. Write anything your spot
+makes there, such as a count or a list. A choice people make goes in a [setting](settings.md), and a copy you can fetch
+again goes in a [cache](cache.md).
 
 ## Keep a value
 
-Use the data folder for a value that must last through a restart and an update of your spot. Water counts the glasses
-you drink today, and starts over each day. It keeps the count in `$OPENSPOT_DATA/glasses`:
+Use the data folder for a value that must last through a restart and an update of your spot. Water keeps the count in
+`$OPENSPOT_DATA/glasses`:
 
 ```toml
 main = "water.sh"
@@ -52,8 +54,9 @@ openspot_keep "$OPENSPOT_DATA/glasses" "$(date +%F)=1"
 The data folder sits outside your spot's folder, so updating or removing the spot leaves the data alone. Never
 keep data in the spot's own folder.
 
-Your spot writes only to its data folder, the temp folders and the folders that
-[Write only to some folders](settings.md#write-only-to-some-folders) names. People see those folders when they add it.
+Outside its data folder, your spot writes only where [The sandbox](../../TRUST.md#the-sandbox) lets it, such as the
+folders that [Write only to some folders](settings.md#write-only-to-some-folders) names. People see those folders
+when they add your spot.
 
 ## See also
 

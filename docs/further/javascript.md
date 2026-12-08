@@ -1,14 +1,14 @@
 # Write it in JavaScript
 
-A spot can be one JavaScript file that runs inside Openspot, so it answers in the same keystroke.
+Tip shows three totals as you type `tip 42`, with a 15, 20 and 25% tip, and copies the one you press.
 
-Use JavaScript for a spot that answers on each key, such as a calculator in search. A script that starts a program or
-reads files is better in shell.
+A spot in JavaScript is one file that runs inside Openspot, so it answers in the same keystroke. Use it for a spot that
+answers on each key, such as a calculator in search. A script that starts a program or reads files is better in shell.
 
 ## Answer each word with a function
 
 A `.js` spot is an object that `export default` gives. Each word is a function of it, and its return value is the
-answer. Tip shows three totals as people type `tip 42`, with a 15, 20 and 25% tip, and copies the one they press. Name the file in `spot.toml`:
+answer. Name the file in `spot.toml`:
 
 ```toml
 main = "tip.js"
@@ -41,25 +41,11 @@ export default {
 }
 ```
 
-When people type `tip 42`, the items 48.30, 50.40 and 52.50 show in the same keystroke. Don't make `tip.js`
-executable: an executable `.js` file runs as a program, as a script does.
+When you type `tip 42`, the items 48.30, 50.40 and 52.50 show in the same keystroke.
 
-A function gets the inputs by name, such as `input["openspot.query"]`. A number, a `bool` or a list arrives as a number,
-a boolean or an array.
-
-## Choose what a function returns
-
-What a function returns decides what Openspot shows:
-
-| It returns              | Openspot shows                                                       |
-| ----------------------- | -------------------------------------------------------------------- |
-| An array of objects     | One block for each object, with its keys as lines, such as `item`.  |
-| A string                | The lines in it, as a script prints them.                            |
-| Another object          | The action's outputs, as an `out=` block: each key is one output.    |
-| Nothing                 | Nothing. The panel closes after a press.                             |
-
-A function can also return a promise of any of these. When a function throws, it fails with its message, as a script
-that prints `error=` does.
+A function gets the inputs by name, such as `input["openspot.query"]`. `search` returns an array, so each object is an
+item. [Inputs](../reference/javascript-api.md#inputs) says how each type arrives, and
+[Return values](../reference/javascript-api.md#return-values) what each answer shows.
 
 ## Run an openspot command
 
@@ -72,29 +58,9 @@ async press(input, env) {
 }
 ```
 
-Each call waits, gives back what the command printed, and throws when it fails. A command needs its
-[use](../reference/spot-toml.md#uses), as in a script.
-
-To answer in the same keystroke, call `openspot.call(words, stdin)` instead. It runs the command at once and gives back
-`{ stdout, stderr, code }`. Use it also for a command that reads stdin, such as `clipboard copy`.
-
-`openspot.blocks(text)` reads what a command printed as one object per block. Each value is unescaped, and a repeated
-key, such as `file`, becomes a list.
-
-`env` holds these:
-
-| Name                              | Is                                                                            |
-| --------------------------------- | ----------------------------------------------------------------------------- |
-| `env.<noun>.<verb>(...)`          | An `openspot` command: its words in order, then an object of its inputs, then its flags, such as `env.timer.add(t, "remind", { words: "Stand-up" })`. A verb of two words is in camelCase, such as `env.screen.recordStop()`. |
-| `env.notify(words, flags)`        | `openspot notify`, such as `env.notify("Uploading 3 files.", { id: "upload" })`. It also takes an array of blocks, which draws a frame. |
-| `env.<binding>.<action>(inputs)`  | An action of a spot you bind. It gives back its `out=` block as an object, or `null` when people close it. |
-| `env.emit(event, values)`         | `openspot emit`: sends one of your spot's events.                             |
-| `env.fetch(url, options)`         | The web, as a browser's `fetch`; see [Fetch from the web](../connect/the-web.md). |
-| `env.cache.get(name)`, `env.cache.set(name, value)` | Your spot's cache, at once and with no `await`; see [Keep a copy that goes old](../remember/cache.md). |
-| `env.open(id)`                    | `openspot spot open`: opens the panel on a spot.                              |
-| `env.words(id, words, detail, { parent, class })`, `env.group(id, title, parent)`, `env.item(block, press)` | The blocks of words over a detail, of a group of a list, and of an item with its `button=press`, as [the shell helper](../reference/protocol.md#the-shell-helper) prints them; spread them into your answer. |
-| `env.locale`, `env.currency`      | The language and region of the Mac, such as `en-US`, and its currency, such as `USD`. |
-| `env.settings`                    | Your spot's settings, by name.                                                |
+Each call waits, and throws when the command fails. To answer in the same keystroke, as Tip's `press` does, call
+[`openspot.call`](../reference/javascript-api.md#openspotcall) instead. [env](../reference/javascript-api.md#env) lists each
+member, such as `env.fetch` and `env.settings`.
 
 ## Check it in your editor
 
@@ -108,11 +74,8 @@ This writes `openspot.d.ts`. Then put `/** @satisfies {import("./openspot").Hand
 
 ## Know what it can't do
 
-A JavaScript spot is one file. It can't `import`, read files or start a program, except through an `openspot` command.
-It reaches the network only with `env.fetch`.
-
-A call has the time of any run, its `await`s included; see [How a run ends](../reference/protocol.md#how-a-run-ends).
-Of that, the code itself runs for 10 seconds at most.
+A spot in JavaScript reaches files, programs and the web only through `env` and `openspot.call`.
+[Limits](../reference/javascript-api.md#limits) lists what it can't do, and how long a call may run.
 
 ## See also
 

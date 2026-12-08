@@ -1,14 +1,14 @@
 # Fetch from the web
 
-A spot can fetch from the web once it names `network` in `[uses]`.
+Joke answers `joke` in the panel's search with a joke from the web.
 
-A spot in JavaScript fetches with `env.fetch`. A shell spot uses `curl`, and a [compiled spot](../further/swift.md) its
-language's own client, such as `URLSession`. Without `network`, each of them fails to reach the web.
+A spot can fetch from the web once it names `network` in `[uses]`. A spot in JavaScript fetches with `env.fetch`. A
+shell spot uses `curl`, and a [compiled spot](../further/swift.md) its language's own client, such as `URLSession`.
+Without `network`, each of them fails to reach the web.
 
 ## Fetch in JavaScript
 
-Use `env.fetch` in a JavaScript spot. Joke answers `joke` in the panel's search with a joke from the web. Its
-`joke.spot/spot.toml` names the use, with a reason people see:
+Use `env.fetch` in a JavaScript spot. Joke's `joke.spot/spot.toml` names the use, with a reason people see:
 
 ```text
 main = "joke.js"
@@ -38,21 +38,14 @@ export default {
 
 When you type `joke`, the item shows a joke once the web answers.
 
-`env.fetch(url, { method, headers, body })` takes `http` and `https` addresses and the options of a browser's `fetch`.
-Its answer has `ok`, `status`, `url`, `headers.get(name)`, `text()` and `json()`.
+`env.fetch` works as a browser's `fetch`. [env.fetch](../reference/javascript-api.md#envfetch) lists what it takes and
+what its answer holds.
 
 ## Handle a failed fetch
 
-An answer holds 32 MB at most and arrives within 30 seconds. Otherwise the promise rejects with an error whose `cause`
-says why:
-
-- `offline`: the Mac has no network.
-- `timeout`: no answer came in time.
-- `limit`: the answer was too large.
-- `refused`: the spot has no `network` in `[uses]`.
-- `unavailable`: the address can't be reached, or isn't `http` or `https`.
-
-Show each as an item of your own, such as No exchange rates when the Mac is offline.
+When a fetch fails, the promise rejects with an error whose `cause` says why, such as `offline`.
+[env.fetch](../reference/javascript-api.md#envfetch) lists each cause and limit. Show each as an item of your own, such as
+No exchange rates when the Mac is offline.
 
 ## Keep the search quick
 

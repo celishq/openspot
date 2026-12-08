@@ -73,6 +73,7 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
 - `icon` shows in the sheet's header while the sheet shows this answer. It shows on the card while the action that
   prints it runs, where it breathes.
 - With `class`, the frame has a layout.
+- With no `wait`, Save shows a spinner and Saving… while your script reads what a form sent.
 - When several blocks show on the card or in the menu bar, the first one leads.
 
 ## Selected blocks
@@ -87,6 +88,7 @@ People select a block with the arrow keys or the pointer.
 - Return runs the block's `action`; see [What a press runs](#what-a-press-runs).
 - A press sends back only the block's id, as `input.openspot.item`, and `input.openspot.item.data.<key>` for each
   `data.*` key of an item.
+- A press of the card is the same as Return. A press of a `type=bool` field on the card flips it.
 
 ## Boxes
 
@@ -132,7 +134,10 @@ detail=postgres
 | `peek`       | bool             | `false` | On a list, `true` opens the selected item's peek. |
 | `selectable` | bool             | `false` | `true` lets people [select](#selected-blocks) the box. |
 
-- `role=peek` makes the box the [peek](../show/peek.md) of its `parent`.
+- `role=peek` makes the box the [peek](../show/peek.md) of its `parent`. A `parent` that names no selectable block is a
+  fault of the frame.
+- A peek takes `text`, `number`, `picture` and `box` blocks. It's 340 points wide and up to 380 tall by default, and the
+  rest is cut off.
 - A frame holds one list at most, and a list alone gives the frame a layout.
 - The arrow keys move among a list's selectable children, but a list makes no child selectable.
 - With `class=grid grid-cols-4`, a list shows its children as tiles.
@@ -196,7 +201,12 @@ value=Milk, bread, eggs and tea
 - A drag of an item with `file` runs `drag`, and Tab hands the file on.
 - Tab hands on `url` or `text` with the item's title. Openspot works out its kind, such as a colour.
 - Tab hands on `text.file` in place of `text`.
-- `wait` says what the press does, such as Reading the page.
+- `wait` says what the press does, such as Reading the page. With no `wait`, the item shows Loading… after a moment
+  while its press prints a form.
+- With `close=false`, Openspot runs `show` again after the press.
+- With no peek of its own, the item's peek shows its whole `text`, the link and host of `url`, the image or thumbnail
+  of `file`, or the colour of `icon=#rrggbb`, with `title` and `detail` under it. A `.mov`, `.mp4` or `.m4v` plays muted
+  on a loop once the peek is open, and `⌘K` pauses it.
 - `selected=true` selects the item when the list opens with no words typed, in place of the first item.
 - A press sends `data.path=` back as `input.openspot.item.data.path=`.
 
@@ -350,6 +360,7 @@ confirm=Clearing all.
 | `confirm`     | text                                    | none                 | What the toast says while a press waits; see [Confirm](spot-toml.md#confirm). |
 | `placeholder` | text                                    | none                 | The words it shows while people type its text. |
 
+- A button that acts on no item shows its `wait` in the sheet's foot.
 - `shortcut` takes `cmd` or `shift` with a letter, a digit, `return`, `backspace` or a comma, or `escape`.
 - `scope=item` makes the button an action of the `⌘K` menu of the selected block. `scope=spot` makes it an action of
   the spot's menu.
@@ -410,6 +421,8 @@ title=Low quality
 - With no `action=`, each change runs the action of the field's id, with the new value as `input.openspot.value`, as
   people type or drag.
 - A `[choice]` takes one `value=` for each choice.
+- In a form, Return acts on the part in focus: it moves on from a field, opens a menu, flips a switch, or saves on Save.
+  `⌘` Return saves from any part. A form of one field saves on Return, and the arrow keys move between parts.
 
 A field draws a value of its type:
 

@@ -91,16 +91,12 @@ Use the menu bar when people want the value in sight while they work. Add `"menu
 places = ["card", "menubar"]
 ```
 
-People can then turn on Show in the menu bar in your spot's Settings. The menu bar shows your spot's icon, or each
-block with `menubar:flex`, like the ring above. A ring shows as a small ring, a `variant=series` as its last 8 bars,
-and an item as its title after a dot of its `color`.
-
-## Know what a press of the card does
-
-Pressing the card is the same as pressing Return. If the card shows a `type=bool` field, pressing it flips the field.
+People can then turn on Show in the menu bar in your spot's Settings. The menu bar shows each block with
+`menubar:flex`, like the ring above. [Prefixes](../reference/classes.md#prefixes) says how each block shows there.
 
 ## See also
 
 - [Lay out a sheet](a-layout.md) places blocks on the card and the sheet.
 - [Run every minute or on a schedule](../react/on-a-schedule.md) keeps the value fresh.
 - [Answer as people type](../react/typing.md) shows your items in the panel's search.
+- [Selected blocks](../reference/blocks.md#selected-blocks) says what a press of the card runs.

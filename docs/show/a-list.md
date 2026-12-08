@@ -94,7 +94,8 @@ title=Move to Trash
 close=false
 ```
 
-After Move to Trash, the panel stays open. Openspot runs `show` again, and the file is gone from the list.
+After Move to Trash, the panel stays open, and the file is gone from the list. [Items](../reference/blocks.md#items)
+says what runs after such a press.
 
 ## Open another list
 
@@ -125,8 +126,8 @@ esac
 
 When people press Apple, a new list slides in with one item: Color, Red. To go back, they press `⌘[`.
 
-Openspot runs `show` for each sheet, with the sheet's route as `input.openspot.route`. The first list has an empty
-route, and any name can be a route.
+Openspot runs `show` for each sheet, with the sheet's route as `input.openspot.route`, and any name can be a route.
+[Inputs of show](../reference/protocol.md#inputs-of-show) says what each run gets.
 
 ## See also
 

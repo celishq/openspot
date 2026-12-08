@@ -139,6 +139,24 @@ An event that runs `show` is a read, and an event with a handler of its own is a
 | `openspot.reminders.change` | act  | When a reminder due through your days, or done since yesterday, changes. |
 | `<binding>.<event>`         | act  | When a spot you bind sends the event. |
 
+- Without `openspot.sheet.open` in `[on]`, an open of your sheet runs `show` again only when the last run was 5 seconds
+  ago or more.
+- `openspot.calendar.change` and `openspot.reminders.change` come once after a burst of changes, such as a sync. They
+  come only once people allow Openspot to read Calendar or Reminders.
+- A cron line of `schedule` missed while the Mac slept runs once when it wakes.
+
+### How often search comes
+
+How often Openspot runs `search` depends on how your spot runs:
+
+| Your spot                     | Openspot asks                                                       |
+| ----------------------------- | ------------------------------------------------------------------- |
+| A JavaScript file             | At each key, inside the app.                                        |
+| A program with `stay = true`  | At each key, over the link to the running program.                  |
+| Any other program             | Once typing pauses for 100 ms, with only the latest query.          |
+
+For any other program, Openspot also ends the earlier run before it starts the next.
+
 ### What each word gets
 
 Openspot sends a word's inputs on stdin, then your settings as `setting.<name>=` lines.
@@ -312,7 +330,17 @@ end=7
 - A frame `call=7` starts the answer to that call. Each frame after it belongs to the call until a frame `end=7`.
 - `---` ends a frame. Openspot draws it, and the call goes on.
 - `end=<n>` ends the call. Its last frame is its answer, and the caller stops waiting.
-- A frame outside a call, such as a new list after `end=7`, shows at once.
+- A frame outside a call, such as a new list after `end=7`, shows at once while the panel stays open.
+- After a press that closes the panel, a frame outside a call waits until the panel has closed, so the panel closes on
+  the list it had. A list printed inside that press's call is its answer, and keeps the panel open on it.
+
+### When a stay runs
+
+- The program runs while the spot shows: while the panel is open with its card, or while it's in the menu bar.
+- When nothing shows the spot, Openspot closes its stdin.
+- When people click outside the panel and soon open it again, the sheet shows the last answer at once. Meanwhile,
+  Openspot starts the program again and asks it.
+- With `"openspot.app.launch" = true` in [`[on]`](spot-toml.md#on), it runs from when Openspot starts until it quits.
 
 ## The shell helper
 

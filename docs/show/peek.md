@@ -16,9 +16,8 @@ title=Note
 text=Call the bank before noon.
 ```
 
-The peek shows the whole `text=`. It shows the link and host of a `url=`, the image or thumbnail of a `file=`, and the
-colour of `icon=#rrggbb`. A `.mov`, `.mp4` or `.m4v` plays muted on a loop once the peek is open, and `⌘K` pauses it.
-The item's `title` and `detail` show under it. [Items](../reference/blocks.md#items) lists every key of an item.
+The peek shows the whole `text=`, with the item's `title` and `detail` under it. [Items](../reference/blocks.md#items)
+says how it shows a `url=`, a `file=`, a colour and a video.
 
 ## Draw a peek of your own
 
@@ -64,11 +63,8 @@ esac
 When people press `⌘P` on Red, the peek shows the red square over `#FF3B30` in large type.
 
 A `box` with `role=peek` holds the peek of the block its `parent` names, and its blocks draw only there. Any block that
-people can select takes a peek this way; see [Selected blocks](../reference/blocks.md#selected-blocks). A `parent` that
-names no such block is a fault of the frame.
-
-A peek takes `text`, `number`, `picture` and `box` blocks. It's 340 points wide and up to 380 tall by default, and
-the rest is cut off.
+people can select takes a peek this way; see [Selected blocks](../reference/blocks.md#selected-blocks).
+[Boxes](../reference/blocks.md#boxes) says which blocks a peek takes and how large it is.
 
 ## Add actions to a peek
 

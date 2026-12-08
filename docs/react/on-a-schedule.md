@@ -1,14 +1,15 @@
 # Run every minute or on a schedule
 
-A spot can run on its own, with no press from people.
+Stand-up counts down to your 9:30 stand-up, and reminds you at 9:25.
 
-It runs in one of three ways. `every` keeps what its card shows up to date. `schedule` runs it at set times, whether it
-shows or not. A timer runs one of its actions once, at a time your spot picks.
+A spot can run on its own, with no press from people, in one of three ways. `every` keeps what its card shows up to
+date. `schedule` runs it at set times, whether it shows or not. A timer runs one of its actions once, at a time your
+spot picks.
 
 ## Keep the card up to date
 
-Use `every` when what your spot shows goes stale with time, such as a countdown. Stand-up counts down the minutes to your
-9:30 stand-up, so it asks for a run each minute in `standup.spot/spot.toml`:
+Use `every` when what your spot shows goes stale with time, such as a countdown. Stand-up asks for a run each minute in
+`standup.spot/spot.toml`:
 
 ```toml
 main = "standup.sh"
@@ -53,8 +54,8 @@ line of minute, hour, day, month and weekday. So Stand-up's `"25 9 * * 1-5"` run
 Monday to Friday, and a notification says Stand-up in 5 minutes. The run gets the line that came due; see
 [What each word gets](../reference/protocol.md#what-each-word-gets).
 
-A time missed while your Mac slept runs once when it wakes. Unlike `every`, a scheduled run may change the Mac.
-[Words Openspot calls](../reference/protocol.md#the-words) gives the mode of each word.
+Unlike `every`, a scheduled run may change the Mac. [The words](../reference/protocol.md#the-words) gives the mode of
+each word, and what happens to a time missed while your Mac slept.
 
 When you put a spot in your spots folder yourself, Openspot asks you to allow its schedule; see
 [A spot that had no review](../../TRUST.md#a-spot-that-had-no-review).

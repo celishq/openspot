@@ -57,6 +57,7 @@ and the program prints what to show.
 
 - [spot.toml](docs/reference/spot-toml.md)
 - [The protocol](docs/reference/protocol.md)
+- [JavaScript](docs/reference/javascript-api.md)
 - [Blocks](docs/reference/blocks.md)
 - [Classes](docs/reference/classes.md)
 - [The openspot command](docs/reference/commands.md)

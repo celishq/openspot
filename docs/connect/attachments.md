@@ -1,14 +1,17 @@
 # Attach what people work on
 
+Page Title copies the title of the page you read. To use it, open the panel over Safari, press Tab, and pick Copy
+title.
+
 People open the panel over the app they work in. A source spot puts what they work on, such as the front tab, in the
 field as an attachment. Then Tab lists each spot and action that takes it, and Return hands it to one. An action of
 your spot takes it; [Put what people work on in the field](a-source.md) makes a source that gives it.
 
 ## Take a value
 
-Use an action that takes an attachment when your spot works on what people have in front of them. Page Title copies the
-title of the front tab, which Browser Tab attaches. Its `page-title.spot/spot.toml` declares an action with one required
-`url` input:
+Use an action that takes an attachment when your spot works on what people have in front of them. Page Title takes the
+front tab, which Browser Tab attaches. Its `page-title.spot/spot.toml` declares an action with one required `url`
+input:
 
 ```toml
 main = "page-title.sh"
@@ -36,8 +39,6 @@ case "$1" in
     ;;
 esac
 ```
-
-To try it, open the panel over Safari, press Tab, and pick Copy title.
 
 ## How it takes it
 

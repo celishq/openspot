@@ -1,14 +1,14 @@
 # Draw your own view
 
-A view is a SwiftUI file that draws a block of its own kind.
+Cups this week draws a bar for each day's cups of coffee, in your accent colour, with a cup that pulses. Classes can't
+draw bars like these, so a small SwiftUI file draws them.
 
 Use a view only for a look that [classes](../reference/classes.md) can't give, such as bars of your own. A view runs
 inside Openspot, so only Swift draws one, and a crash in it quits Openspot.
 
 ## Draw a block in SwiftUI
 
-Cups this week draws a bar for each day's cups of coffee, in your accent colour, with a cup that pulses. Name the file
-in `views` of `spot.toml`:
+Name the SwiftUI file in `views` of `spot.toml`:
 
 ```toml
 main = "cups.sh"
@@ -93,9 +93,8 @@ A view that asks people for an action's outputs, such as a picker, ends that cal
 
 ## Fix a view that fails to build
 
-Openspot builds the file with Apple's Command Line Tools the first time the view shows, and again when it changes. When
-a view fails to build, its block shows its title and detail instead. The fault goes to `openspot check` and your
-spot's log.
+To read why a view fails to build, run `openspot check`, or look in your spot's log.
+[`views`](../reference/spot-toml.md#views) says when Openspot builds a view, and what shows while it fails.
 
 ## See also
 

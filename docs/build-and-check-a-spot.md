@@ -1,8 +1,7 @@
 # Build and check a spot
 
-You, or a coding agent, can build a whole spot from the terminal, one `openspot` command for each step.
-
-[The `openspot` command](reference/commands.md) lists every command and flag.
+Weather shows the weather in your city, such as Sunny, 21° in Kyiv. You, or a coding agent, can build it from the
+terminal, one `openspot` command for each step.
 
 ## Choose how to build it
 
@@ -67,11 +66,11 @@ Then open each picture.
 ## Show it in the Store
 
 The Store shows your spot by its samples. A sample is a frame your spot could print, with made-up data, in a file such
-as `samples/1-sunny-morning.frame`. Openspot draws samples and runs none of your code.
+as `samples/1-sunny-morning.frame`. [`samples/`](reference/spot-toml.md#samples) says how many to save and how the
+Store orders them.
 
-Save 2 to 4 samples, each a moment that shows what your spot does, like a warning or a quiet hour. The number orders
-them, and the words after it are the caption. The Store shows the first as the card. Start from what `spot run`
-prints, with made-up data:
+Save each sample as a moment that shows what your spot does, like a warning or a quiet hour. Start from what
+`spot run` prints, with made-up data:
 
 ```ini
 item=kyiv

@@ -1,8 +1,10 @@
 # Put what people work on in the field
 
+When you open the panel over Clock, Clock Tab puts the time in the panel's field. Then Tab lists each spot and action
+that takes the time, and Return hands it to one.
+
 People open the panel over the app they work in. A source spot puts what they work on, such as the front tab, in the
-field as an attachment. Then Tab lists each spot and action that takes it, and Return hands it to one;
-[Attach what people work on](attachments.md) builds such an action.
+field as an attachment. [Attach what people work on](attachments.md) builds an action that takes it.
 
 ## Give a value
 
@@ -16,7 +18,7 @@ A source puts a value in the field. It has `attachment` in its `[uses]`, and add
 - `"openspot.panel.open" = true` runs `show` each time the panel opens, and the attachment shows once it adds a value.
   Use it for a quick read, such as the clipboard.
 
-Clock Tab puts the time in the field over Clock. Its `clock-tab.spot/spot.toml` ties it to Clock's bundle ID:
+Clock Tab's `clock-tab.spot/spot.toml` ties it to Clock's bundle ID:
 
 ```toml
 main = "clock-tab.sh"
@@ -40,24 +42,10 @@ esac
 
 ## Choose what the attachment holds
 
-`openspot attachment add` takes these arguments:
-
-- `file=`, `url=` or `text=` is the value. Give `file=` once for each file; several make one attachment.
-- `title=` is the words under the field. `app=` is the app whose icon the attachment shows. `icon=` is as `icon` in
-  `spot.toml`.
-- With no arguments, it reads the same lines on stdin, as `openspot browser tab` prints them. No value there adds
-  nothing.
-- Blocks on stdin after the value are what the attachment holds, drawn under the field in two lines with the
-  [`attachments:`](../reference/classes.md#prefixes) prefix. Only `text`, `number` and `picture` blocks may follow a
-  first block of frame keys, such as `class`. Another kind fails with exit code 2.
-- `--id <id>` names the attachment, so a later add with that id replaces it. Without it, the id comes from the value, so
-  the same value stays one attachment.
-- `--for <time>`, such as `90` or `2m`, keeps the attachment that long, across opens, even while the panel shows. Without
-  it, the attachment lasts until the panel closes. Files gives each new file the rest of its 2 minutes.
-
-The attachment shows the value's `icon=`. Without one, it shows the spot's `icon` when that's an image file, then the
-icon of the app in front when the value comes from it, then the spot's symbol. An attachment shows only when some spot
-has an item for it, and a source runs only when some spot has an item for some kind.
+`openspot attachment add` takes the value as `text=`, `url=` or `file=`. `title=` is the words under the field, and
+`app=` the app whose icon the attachment shows, as Clock Tab gives them. To keep the attachment across opens of the
+panel, add `--for`. [attachment add](../reference/commands.md#attachment-add) lists every argument, and when an
+attachment shows.
 
 ## Read what people work on
 
@@ -68,19 +56,15 @@ of that app.
 
 ## Report a slow or failed read
 
-For `openspot.attachment.pick`, and for `show` of an `openspot.panel.open` source:
-
-- While it runs, the field says `Reading <app>…`. When it adds nothing, it says `Nothing to attach from <app>`.
-- When it fails, or gives no answer in 3 seconds by default, the field says why. While the field is empty, the first
-  item is the fix: the `link=` of its `error=` or of a failed `openspot` command, such as Allow Automation, or else Open
-  Settings at the source's page. The next Tab reads again.
+While your source reads, the field says so, and when it fails, the field says why. To offer a fix, such as Allow
+Automation, give its `error=` a `link=`. [attachment add](../reference/commands.md#attachment-add) says what the field
+shows.
 
 ## Choose where a source shows
 
-A source stays off the panel and out of search, unless `"openspot.sheet.open"` or `"openspot.sheet.text"` gives it a
-sheet, as Files does. People hide its attachment in its Settings, or with
-`openspot setting set --spot <id> attachment false`; `true` shows it again. A hidden source runs nothing when the panel
-opens, and its spot stays on.
+A source stays off the panel and out of search. To give it a sheet, as Files does, name `"openspot.sheet.open"` or
+`"openspot.sheet.text"` in `[on]`. People can hide its attachment; see
+[attachment add](../reference/commands.md#attachment-add).
 
 ## Hand on an item
 

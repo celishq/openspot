@@ -1,15 +1,16 @@
 # Answer as people type
 
-A spot can answer what people type in the panel's search.
+Hex turns `0xff` into 255 as you type it in the panel's search. When you type `/hex 255` and press Return, a
+notification says 255 is 0xff.
 
-It answers in one of three ways. `search` runs your spot with each query, for an answer only it can work out. `command`
-offers a slash command, such as `/hex`, that runs when people press Return. `places` puts the items your spot already
-shows into the search, so nothing runs at each key.
+A spot answers what people type in one of three ways. `search` runs your spot with each query, for an answer only it can
+work out. `command` offers a slash command, such as `/hex`, that runs when people press Return. `places` puts the items
+your spot already shows into the search, so nothing runs at each key.
 
 ## Answer each query
 
-Use `search` when the answer depends on the exact text, such as a number to convert. Hex turns `0xff` into 255 as you type. Its
-`hex.spot/spot.toml` turns on `search`, and a command that the next section uses:
+Use `search` when the answer depends on the exact text, such as a number to convert. Hex's `hex.spot/spot.toml` turns on
+`search`, and a command that the next section uses:
 
 ```toml
 main = "hex.sh"
@@ -46,22 +47,15 @@ esac
 
 When you type `0xff`, an item, 255, shows at the top of the search, with 0xff in decimal under it.
 
-A `search` run is a read, so it can't change the Mac. People choose in your spot's Settings whether its items show.
+A `search` run is a [read](../reference/protocol.md#the-words). People choose in your spot's Settings whether its items show.
 [Run an action by name](../act/actions.md) says when such a spot gets a sheet.
 
 ## Keep each answer quick
 
-How often Openspot asks depends on how your spot runs:
-
-| Your spot                     | Openspot asks                                                       |
-| ----------------------------- | ------------------------------------------------------------------- |
-| a JavaScript file             | At each key, inside the app.                                        |
-| a program with `stay = true`  | At each key, over the link to the running program.                  |
-| any other program             | Once typing pauses for 100 ms, with only the latest query.          |
-
-For any other program, Openspot also ends the earlier run before it starts the next. So a spot that answers at each key
-works best in [JavaScript](../further/javascript.md) or as one that [stays](../further/staying.md). When its source is
-slow, read a small file of [its cache](../remember/cache.md) instead.
+A spot that answers at each key works best in [JavaScript](../further/javascript.md) or as one that
+[stays](../further/staying.md), since Openspot asks any other program only once typing pauses; see
+[How often search comes](../reference/protocol.md#how-often-search-comes). When its source is slow, read a small file of
+[its cache](../remember/cache.md) instead.
 
 ## Offer a slash command
 
@@ -74,12 +68,11 @@ input.openspot.name=hex
 input.openspot.text=255
 ```
 
-Hex answers with a notification, 255 is 0xff. The name stays `hex` when people rename the command. A command word starts
-with a letter, and holds only letters, digits, `-` and `_`.
+Hex answers with a notification, 255 is 0xff. [`[on]`](../reference/spot-toml.md#on) says which words a command may
+take.
 
 The run's [first block](../reference/protocol.md#the-answer) decides what follows. `form=` asks with a
-[form](../act/forms.md#ask-from-an-item), `frame=` opens your sheet on it, and `error=` is a failure. When the run
-prints nothing, the panel closes as the run ends.
+[form](../act/forms.md#ask-from-an-item), `frame=` opens your sheet on it, and `error=` is a failure.
 
 While people type the command, the items of your spot's `search` show above its item. Return on one of them presses it.
 

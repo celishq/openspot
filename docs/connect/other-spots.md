@@ -1,5 +1,8 @@
 # Talk to other spots
 
+Focus asks Reminders when to start your next session. When you finish a session, Streak hears of it and counts your
+minutes.
+
 Spots talk in two ways. An action is a call that waits for its answer. It may ask people, with a form or a view. An
 event is news that waits for nothing. Either way, your spot reaches only the spots it binds in `[bindings]`, and people
 approve each binding when they add your spot. Here Focus calls an action of Reminders, then sends an event that Streak hears:
@@ -21,9 +24,8 @@ approve each binding when they add your spot. Here Focus calls an action of Remi
 
 ## Call an action
 
-Use an action of another spot when it already does what you need, such as asking people for a time. Focus asks
-Reminders, a spot of the Openspot store, when to start the next session. Reminders draws the time picker. Focus binds it
-as `picker` in `focus.spot/spot.toml`:
+Use an action of another spot when it already does what you need, such as asking people for a time. Reminders, a spot
+of the Openspot store, draws the time picker. Focus binds it as `picker` in `focus.spot/spot.toml`:
 
 ```toml
 main = "focus.sh"
@@ -69,8 +71,8 @@ notification says Time to focus.
 `openspot/timeline` for a spot of the app. [`[bindings]`](../reference/spot-toml.md#bindings) says which names a binding
 may take.
 
-`openspot run picker.pick` runs `pick` and waits. `--out until` prints only that output, one value a line. Without it,
-the command prints the whole `out=` block.
+`openspot run picker.pick` runs `pick` and waits. `--out until` prints only that output;
+[run](../reference/commands.md#run) says what it prints without it.
 
 Exit code 4 means people closed what the action showed, which isn't a failure.
 [How a command ends](../reference/commands.md#how-a-command-ends) lists each code. To see a spot's actions with their
@@ -80,8 +82,8 @@ inputs and outputs, run:
 openspot spot actions reminders
 ```
 
-When `pick` answers with a view, the view shows over your sheet. Until the run ends, each call of that view has your
-spot's id in `input.openspot.for`. [The answer](../reference/protocol.md#the-answer) says how the view ends the call.
+When `pick` answers with a view, the view shows over your sheet; see [run](../reference/commands.md#run).
+[The answer](../reference/protocol.md#the-answer) says how the view ends the call.
 
 In JavaScript, `env.picker.pick()` runs the same action.
 

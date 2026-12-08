@@ -1,0 +1,27 @@
+# Openspot
+
+> Openspot is a runtime for the Mac, and a spot is a program that runs in it. A spot is a folder with `spot.toml` and a program in any language. Openspot runs the program with an argument, like `show` or `press`, and the program prints what to show on the panel.
+
+On a Mac with Openspot, `openspot guide` prints the map of this guide, `openspot guide <address>` one page or section, and `openspot guide --all` the whole guide. They match the version of Openspot that runs.
+
+## Start
+
+- [Your first spot](https://github.com/celishq/openspot/blob/main/docs/first-spot.md): Ports, a list of the programs that listen on a port, from two files.
+- [Build and check a spot](https://github.com/celishq/openspot/blob/main/docs/build-and-check-a-spot.md): run a spot from the terminal, the way Openspot does.
+- [How Openspot works](https://github.com/celishq/openspot/blob/main/SPOTS.md): the map of every goal page, and the model of a spot.
+
+## Reference
+
+- [spot.toml](https://github.com/celishq/openspot/blob/main/docs/reference/spot-toml.md): every key of a spot.
+- [The protocol](https://github.com/celishq/openspot/blob/main/docs/reference/protocol.md): the arguments, the lines a program prints, and how a run ends.
+- [Blocks](https://github.com/celishq/openspot/blob/main/docs/reference/blocks.md): every kind of block and its keys.
+- [Classes](https://github.com/celishq/openspot/blob/main/docs/reference/classes.md): the classes that style a block.
+- [The openspot command](https://github.com/celishq/openspot/blob/main/docs/reference/commands.md): every command a spot calls.
+- [JavaScript](https://github.com/celishq/openspot/blob/main/docs/reference/javascript-api.md): what a JavaScript spot gets and returns, and `env`.
+- [The .spot file](https://github.com/celishq/openspot/blob/main/docs/reference/spot-file.md): the signed file a spot is shared as.
+
+## Optional
+
+- [Use Openspot](https://github.com/celishq/openspot/blob/main/MANUAL.md): the pages for people who use spots.
+- [Trust in Openspot](https://github.com/celishq/openspot/blob/main/TRUST.md): what Openspot shows about a spot before and after it runs.
+- [Glossary](https://github.com/celishq/openspot/blob/main/GLOSSARY.md): each word of Openspot and its one meaning.
