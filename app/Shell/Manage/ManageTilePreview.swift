@@ -8,7 +8,7 @@ struct ManageTilePreview: View {
 
     var body: some View {
         if let entry = model.entry(id) {
-            StoreCardPreview(spot: entry.spot, face: entry.state.face, size: entry.size, state: entry.state)
+            StoreCardPreview(spot: entry.spot, face: entry.state.face, size: entry.size, scale: ManageTile.scale(of: entry.size), state: entry.state)
         } else {
             SettingsSpotIcon(spot: spot, side: SpotTokens.storePreviewIcon)
         }

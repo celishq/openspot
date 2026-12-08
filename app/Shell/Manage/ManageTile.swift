@@ -48,13 +48,18 @@ struct ManageTile: View {
             ManageTilePreview(model: model, id: item.id, spot: spot)
         case .store(let spot):
             if let samples = item.samples, samples.drawsCard {
-                StoreCardPreview(spot: spot, face: samples.face, size: samples.size)
+                StoreCardPreview(spot: spot, face: samples.face, size: samples.size, scale: Self.scale(of: samples.size))
             } else {
                 SettingsSpotIcon(spot: spot, side: SpotTokens.storePreviewIcon)
             }
         case .page, .row:
             EmptyView()
         }
+    }
+
+    static func scale(of size: SpotSize) -> CGFloat {
+        let width = SpotTokens.manageTile - 2 * SpotTokens.manageRowPadding
+        return min(1, width / SpotTokens.width(columns: size.columns), SpotTokens.storePreviewHeight / SpotTokens.height(rows: size.rows))
     }
 
     @ViewBuilder
