@@ -27,15 +27,15 @@ agent, and the tool appears on your panel. To change it, ask again. To share it,
 
 ## Features
 
-What you get with Openspot:
-
-- **A native look, with no UI code.** Each tool gets Liquid Glass, search and keyboard navigation, like every other
-  card.
-- **The Mac's features as commands.** A tool reads your screen, clipboard, calendar and windows through the `openspot`
-  command, and reaches only what it declares.
-- **Any place.** Show a tool on the panel, in the menu bar, in a window of its own, or in a small window at the pointer.
-- **Any language.** Your agent writes each tool in what fits it, and you can run it from the terminal to check it.
-- **Your day, searchable.** The Timeline keeps what you copied and what your tools kept, newest first.
+- **Made for agents.** A spot is text in and text out, so your coding agent can write it and check it from the terminal.
+- **Any language.** Shell, JavaScript, Swift, Rust, or anything else that prints lines.
+- **Liquid Glass for free.** You get native cards, search and keyboard navigation, with no UI code.
+- **The Mac as commands.** A spot reads the clipboard, calendar, screen and windows through `openspot`, and reaches only
+  what it declares.
+- **One set of permissions.** You grant them once, to Openspot, not to each tool.
+- **Live edits.** Save the file, and the panel shows the change.
+- **Easy sharing.** Share a spot as one signed file, with no developer account or notarization. Install spots from the
+  Store, a folder or a public GitHub repository.
 
 ## Download
 
