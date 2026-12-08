@@ -34,7 +34,7 @@ private struct NumberDrawing: View {
             let inset = look == .bare ? 0 : figure == .ring ? SpotTokens.partGap : SpotTokens.padding
             SpotNumberView(part: part, look: figure, font: SpotType.number, leastScale: SpotType.leastValueScale, alignment: look == .bare ? .trailing : .leading, inset: inset)
                 .frame(width: size.width, height: size.height)
-                .background(SpotTheme.ink.opacity(look == .bare ? 0 : SpotTheme.fill), in: SpotRoundShape(surface.inner()))
+                .background(SpotTheme.ink.opacity(look == .bare || !part.isFocusable ? 0 : SpotTheme.fill), in: SpotRoundShape(surface.inner()))
         }
     }
 
