@@ -18,58 +18,6 @@ final class StatsLogTests: SpotRunsCase {
         XCTAssertGreaterThan(count.seconds, 0)
     }
 
-    func testAStayingScriptCountsItsCPUTimeWhileItRuns() async throws {
-        try script(toml: "stay = true", """
-        \(Self.busyLoop)
-        touch '\(path("busy"))'
-        while IFS= read -r line; do
-          case "$line" in call=*) call=${line#call=} ;; esac
-          [ -n "$line" ] || printf 'end=%s\\n\\nitem=a\\ntitle=A\\n---\\n' "$call"
-        done
-        """)
-        let sheet = try sheet()
-
-        runs.panelOpened()
-        sheet.open {}
-        try await wait("the busy loop") { self.exists("busy") }
-        let pid = try await pid("pids")
-
-        let cpu = runs.usage.counts["script"]?.cost.cpu ?? 0
-        XCTAssertEqual(kill(pid, 0), 0, "the script still runs")
-        XCTAssertGreaterThan(cpu, 0.01)
-    }
-
-    func testAStayingProcessPutsItsCPUTimeOnTheDayItWasSpent() async throws {
-        runs.quit()
-        runs = SpotRuns(showLimit: 2 * 24 * 60 * 60, clock: clock.value, stopPause: 0.2, stats: folder.appendingPathComponent("stats"))
-        try script(toml: "stay = true", """
-        \(Self.busyLoop)
-        touch '\(path("busy"))'
-        \(untilRelease)
-        \(Self.busyLoop)
-        touch '\(path("busy again"))'
-        while IFS= read -r line; do
-          case "$line" in call=*) call=${line#call=} ;; esac
-          [ -n "$line" ] || printf 'end=%s\\n\\nitem=a\\ntitle=A\\n---\\n' "$call"
-        done
-        """)
-        let sheet = try sheet()
-        runs.panelOpened()
-        sheet.open {}
-        try await wait("the first busy loop") { self.exists("busy") }
-        time += 24 * 60 * 60
-        runs.usage.flush()
-
-        openGate()
-        try await wait("the second busy loop") { self.exists("busy again") }
-        runs.usage.flush()
-
-        let days = runs.usage.days(2, at: time)
-        XCTAssertEqual(days.count, 2)
-        XCTAssertGreaterThan(days.last?.spots["script"]?.cost.cpu ?? 0, 0.01, "the day before")
-        XCTAssertGreaterThan(days.first?.spots["script"]?.cost.cpu ?? 0, 0.01, "today")
-    }
-
     func testAFailedCallIsTheLastFaultAndAFailure() async throws {
         try script(toml: "", "echo 'No network.' >&2\nexit 3")
         let sheet = try sheet()

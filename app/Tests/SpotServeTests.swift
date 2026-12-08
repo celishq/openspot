@@ -1,0 +1,157 @@
+import XCTest
+@testable import OpenspotCore
+
+@MainActor
+final class SpotServeTests: SpotRunsCase {
+    private let go = CommandAction(id: "go", title: "Go", scope: .spot)
+
+    override func setUp() async throws {
+        try await super.setUp()
+        let client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
+        try BuiltClient.copy(to: client)
+        var environment = ProcessInfo.processInfo.environment
+        environment["PATH"] = client.deletingLastPathComponent().path + ":/usr/bin:/bin"
+        runs = runs(environment: environment)
+        takeCalls()
+    }
+
+    @discardableResult
+    private func serving(toml: String = "[actions.go]\ntitle = 'Go'", _ answer: String = "") throws -> URL {
+        try script(toml: toml, """
+        . "$OPENSPOT_SH"
+        main() {
+          echo "$1" >> '\(path("words"))'
+          case "$1" in
+            show) printf 'item=a\\ntitle=A\\n' ;;
+            go) printf 'out=\\n' ;;
+            openspot.panel.away) exit 0 ;;
+          esac
+          \(answer)
+        }
+        openspot_serve main "$@"
+        """)
+    }
+
+    private func pids() -> [String] {
+        log("pids")
+    }
+
+    private func served(_ sheet: SpotRun) async throws {
+        sheet.run(go, item: nil)
+        try await wait("the first word and its server") { sheet.server != nil && self.log("words") == ["go"] }
+    }
+
+    func testAServerTakesEachLaterWordInItsOneProcess() async throws {
+        try serving()
+        let sheet = try sheet()
+        try await served(sheet)
+
+        sheet.run(go, item: nil)
+        sheet.run(go, item: nil)
+
+        try await wait("the served words") { self.log("words") == ["go", "go", "go"] && sheet.calls.isEmpty }
+        XCTAssertEqual(pids().count, 1)
+    }
+
+    func testAStopOfTheServerEndsItAndTheNextWordStartsTheProgramAgain() async throws {
+        try serving()
+        let sheet = try sheet()
+        try await served(sheet)
+
+        sheet.stop(try XCTUnwrap(sheet.liveActs.first))
+        try await wait("the end of the server") { sheet.server == nil && sheet.live.isEmpty }
+        sheet.run(go, item: nil)
+
+        try await wait("a new process") { self.pids().count == 2 && self.log("words") == ["go", "go"] }
+    }
+
+    func testAnAnswerThatEndsInItsRootEndsItsCall() async throws {
+        let server = SpotServer(process: nil) { _ in }
+        let (stream, _) = server.open(Message("show"))
+
+        XCTAssertNil(server.answer("frame=\nend=1\n\nitem=a\ntitle=A\n"))
+
+        var frames: [String] = []
+        for try await frame in stream { frames.append(frame) }
+        XCTAssertEqual(frames, ["frame=\nend=1\n\nitem=a\ntitle=A\n"])
+    }
+
+    func testAnAnswerThatNamesItsCallInItsRootGoesToThatCall() async throws {
+        let server = SpotServer(process: nil) { _ in }
+        let (stream, _) = server.open(Message("press"))
+        var frames = stream.makeAsyncIterator()
+
+        XCTAssertNil(server.answer("frame=\ncall=1\n\nitem=a\ntitle=A\n"))
+
+        let frame = try await frames.next()
+        XCTAssertEqual(frame, "frame=\ncall=1\n\nitem=a\ntitle=A\n")
+    }
+
+    func testAQuitOfOpenspotEndsTheServerAndItsServeCommand() async throws {
+        try serving()
+        let sheet = try sheet()
+        try await served(sheet)
+        let server = try await pid("pids")
+
+        runs.quit()
+
+        try await wait("the end of the server") { kill(server, 0) != 0 }
+        try await wait("the end of its serve command") { kill(-server, 0) != 0 }
+    }
+
+    func testAChangeOfItsFileStopsTheServer() async throws {
+        try serving()
+        let sheet = try sheet()
+        try await served(sheet)
+        let first = try await pid("pids")
+
+        try serving("true")
+        _ = try scanned()
+
+        try await wait("the end of the old server") { kill(first, 0) != 0 && sheet.server == nil }
+        sheet.run(go, item: nil)
+        try await wait("a new process") { self.pids().count == 2 }
+    }
+
+    func testAServerThatFailsThreeTimesInAMinuteStartsNoMoreUntilItsFileChanges() async throws {
+        try serving("if [ \"$1\" = go ] && [ $(wc -l < '\(path("words"))') -gt 1 ]; then exit 3; fi")
+        let sheet = try sheet()
+        var told: [String] = []
+        sheet.onReport = { if case .toast(let note) = $0 { told.append(note.words) } }
+
+        for round in 1...3 {
+            sheet.run(go, item: nil)
+            try await wait("server \(round)") { sheet.server != nil }
+            sheet.run(go, item: nil)
+            try await wait("the failure of server \(round)") { sheet.server == nil && sheet.live.isEmpty }
+            try FileManager.default.removeItem(atPath: path("words"))
+        }
+        try await wait("the toast") { told.contains { $0.contains("failed 3 times in one minute") } }
+        sheet.run(go, item: nil)
+
+        XCTAssertEqual(pids().count, 3)
+        XCTAssertTrue(sheet.calls.isEmpty)
+    }
+
+    func testASpotThatHearsTheLaunchServesFromIt() async throws {
+        try serving(toml: "[on]\n\"openspot.app.launch\" = true")
+        let sheet = try sheet()
+
+        runs.launched()
+
+        try await wait("the server from launch") { sheet.server != nil && self.log("words").last == EventName.appLaunch }
+    }
+
+    func testAServerHearsWhenNothingShowsItAndMayEnd() async throws {
+        try serving(toml: "places = ['card']\n[on]\n\"openspot.panel.open\" = true")
+        let sheet = try sheet()
+        runs.take(panel: ["script"])
+        runs.panelOpened()
+        try await wait("the server of the panel") { sheet.server != nil }
+
+        runs.panelClosed()
+
+        try await wait("the end of the server") { sheet.server == nil && self.log("words").last == EventName.panelAway }
+        try await allEnded()
+    }
+}

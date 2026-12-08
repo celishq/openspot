@@ -8,7 +8,6 @@ public struct TerminalRun {
 
     private static let showLimit: TimeInterval = 10
     static let errorLimit = 1 << 20
-    private static let callID = 1
 
     public let spot: Spot
     public let handler: String?
@@ -63,19 +62,15 @@ public struct TerminalRun {
         if spot.mode == .inline { return await inline(isInShow: isInShow, frame: frame) }
         let caller = callers?.issue(for: spot, reason: reason(isInShow: isInShow))
         let process = ScriptProcess(
-            spot: spot, sending: spot.mode.stays ? nil : message(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil,
+            spot: spot, sending: message(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil,
             settings: chosen, errorLimit: Self.errorLimit, base: environment, folder: folder
         )
         usage?.track(process, of: spot.id)
         if let callers, let caller { callers.attach(process, to: caller) }
         return await withTaskCancellationHandler {
             do {
-                let frames = process.start()
-                if spot.mode.stays { process.send(message(isInShow: isInShow), id: Self.callID) }
-                for try await text in frames {
-                    let head = spot.mode.stays ? FrameRoot(text: text) : nil
-                    if head?.isMark != true { frame(text) }
-                    if head?.end == String(Self.callID) { process.end() }
+                for try await text in process.start() {
+                    frame(text)
                 }
             } catch {
                 if let last = process.failedFrame { frame(last) }

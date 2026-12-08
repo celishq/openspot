@@ -10,7 +10,7 @@ extension SpotsModel {
         let escape = KeyRow.hint(of: [escapeRow])
         if let parts = openParts, !parts.showsRows || parts.drawsKeys {
             let hasActions = target.flatMap(actionMenu(on:)) != nil
-            return parts.hint(escape: escapeWords, stopping: { openSheet?.pressStops == true && act(of: $0) != nil }, actions: hasActions)
+            return parts.hint(escape: escapeWords, actions: hasActions)
         }
         if isChipMenu, let menu {
             let run = menu.putsFirst ? "⌥⏎ \(ActionMenu.alwaysFirst)" : menu.selectedRow.map { "⏎ \(menu.title(of: $0))" }
@@ -21,7 +21,6 @@ extension SpotsModel {
         if let soleHint { return soleHint }
         let keys = target.flatMap { target in
             actionMenu(on: target)?.hint(
-                stopping: { row in runsByID[target.entry.id].map { $0.pressStops && $0.act(of: row, item: target.item) != nil } ?? false },
                 second: [peekRow.hint, settingsRow.hint].compactMap { $0 }
             )
         } ?? escape

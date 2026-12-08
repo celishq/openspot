@@ -313,33 +313,10 @@ final class SpotsFolderTests: XCTestCase {
         XCTAssertEqual(read.every, 30)
     }
 
-    func testStayTrueKeepsOneProcessAndAnyOtherSpotRunsOncePerCall() throws {
-        try write("a.sh", toml: "stay = true")
-        try write("c.sh", toml: "stay = false")
-
-        let scan = try scan
-        XCTAssertEqual(scan.spots.map(\.mode), [.stay, .once])
-        XCTAssertEqual(scan.refused, [])
-    }
-
-    func testAJavaScriptFileThatItsSpotTomlDescribesRunsInlineAndTakesNoStay() throws {
-        for (name, toml) in [("sum", "title = 'Sum'"), ("stays", "stay = true")] {
-            let file = folder.spotFile(name, extension: "js")
-            try "export default { async show() { return '' } }\n".writeInline(to: file, toml: toml)
-        }
-
-        let scan = try scan
-        XCTAssertEqual(scan.spots.map(\.id), ["sum"])
-        XCTAssertEqual(scan.spots.map(\.mode), [.inline])
-        XCTAssertEqual(scan.refused, [
-            ScanResult.Refusal(file: "stays", reason: "Stays is a .js file, which runs inline, so it takes no stay = true"),
-        ])
-    }
-
     func testAnExecutableJavaScriptFileRunsAsAProcess() throws {
-        try "#!/usr/bin/env node\nconsole.log('hi')\n".writeScript(to: folder.spotFile("node", extension: "js"), toml: "title = 'Node'\nstay = true")
+        try "#!/usr/bin/env node\nconsole.log('hi')\n".writeScript(to: folder.spotFile("node", extension: "js"), toml: "title = 'Node'")
 
-        XCTAssertEqual(try scan.spots.map(\.mode), [.stay])
+        XCTAssertEqual(try scan.spots.map(\.mode), [.once])
     }
 
     func testAHeaderKeepsTheFilesItsCardTakes() throws {
@@ -400,10 +377,10 @@ final class SpotsFolderTests: XCTestCase {
         ])
     }
 
-    func testRefusesASearchThatIsARegexAndTakesOneThatStays() throws {
+    func testRefusesASearchThatIsARegexAndTakesTrue() throws {
         try write("m.sh", toml: "[on]\nsearch = '^[0-9]'")
-        try write("n.sh", toml: "stay = true\n\n[on]\nsearch = true")
-        try write("o.sh", toml: "stay = true\n\n[on]\nsearch = true\n\"openspot.app.launch\" = true")
+        try write("n.sh", toml: "[on]\nsearch = true")
+        try write("o.sh", toml: "[on]\nsearch = true\n\"openspot.app.launch\" = true")
 
         XCTAssertEqual(try scan.spots.map(\.id), ["n", "o"])
         XCTAssertEqual(try scan.refused, [

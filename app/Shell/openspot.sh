@@ -2,16 +2,10 @@
 # `openspot_item`, `openspot_items`, `openspot_words`, `openspot_group`, `openspot_serve`, `openspot_keep` and `openspot_paste`.
 # Loading starts `cat` once, and each function starts `sed`, `tr` or `awk` only above 1 KB, where a shell loop is too slow.
 
-# Whether Openspot keeps the script running, which it says with OPENSPOT_STAYS.
-_openspot_stays=${OPENSPOT_STAYS-}
-
-# All of stdin, read once now, because each `$(value id)` runs in a subshell that would lose it. A staying script keeps
-# its stdin for its calls, so this leaves it alone there, and `openspot_serve` fills it with the stdin of each call.
-_openspot_stdin=
-if [ -z "$_openspot_stays" ]; then
-  _openspot_stdin=$(/bin/cat; printf x)
-  _openspot_stdin=${_openspot_stdin%x}
-fi
+# All of stdin, read once now, because each `$(value id)` runs in a subshell that would lose it. `openspot_serve` fills
+# it again with the stdin of each later word.
+_openspot_stdin=$(/bin/cat; printf x)
+_openspot_stdin=${_openspot_stdin%x}
 
 _openspot_nl='
 '
@@ -148,7 +142,7 @@ _openspot_decode() {
   done
 }
 
-# Reads the next call block of a staying script from stdin, and fails at the end of stdin (protocol: Without the helper). It sets `_openspot_call`,
+# Reads the next call block that `openspot serve` prints, and fails at its end (protocol: Serve more words). It sets `_openspot_call`,
 # `_openspot_args` with one written argument on each line, and `_openspot_stdin` with the other lines of the block, the stdin
 # of the call. A stop block gives no call.
 _openspot_next() {
@@ -168,17 +162,24 @@ _openspot_next() {
   return 1
 }
 
-# Runs a function with the three parts of each call: its arguments, its variables and its stdin (protocol: Without the helper). A script that runs
-# once runs it once, with the arguments after its name, and returns its code. A staying script runs it for each call block
-# on stdin, one at a time, and prints `call=<n>` before its output and `end=<n>` after it. The function gets an empty
-# stdin: the stdin of the call stays in memory, for `value` and `openspot_input`, so it touches no file and no pipe.
+# Runs a function with the arguments of the run, and with its stdin in memory for `value` and `openspot_input`, then
+# ends the call with `end=` and serves each later word of the spot in this process (protocol: Serve more words). It runs
+# the function for each word, one at a time, with an empty stdin, and prints `call=<n>` before its output and `end=<n>`
+# after it. A function that exits on a word ends the serving, and the next word starts the script again. A function
+# that fails on the first word ends the run with its code.
 openspot_serve() {
   _openspot_main=$1
   shift
-  if [ -z "$_openspot_stays" ]; then
-    "$_openspot_main" "$@" </dev/null
-    return
-  fi
+  "$_openspot_main" "$@" </dev/null || return
+  printf '\n---\nend=\n---\n'
+  openspot serve </dev/null 2>/dev/null | {
+    trap '/usr/bin/pkill -P $$ -f "openspot serve" 2>/dev/null' EXIT
+    _openspot_answer
+  }
+}
+
+# Answers each word that `openspot serve` prints with the function of `openspot_serve`.
+_openspot_answer() {
   while _openspot_next; do
     set --
     _openspot_left=$_openspot_args

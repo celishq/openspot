@@ -7,7 +7,6 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     let frame: ActionMenuFrame
     var isSettled = true
     var act: (ActionMenu.Row) -> ScriptCall? = { _ in nil }
-    var stops: (ActionMenu.Row) -> Bool = { _ in false }
     let onPress: (Int) -> Void
     var onPoint: (Int) -> Void = { _ in }
     var onSearch: @MainActor @Sendable (String) -> Void = { _ in }
@@ -85,7 +84,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
                     SpotItemIcon(picture: row.icon, size: SpotTokens.menuRowIcon)
                         .frame(width: SpotTokens.menuRowIcon, height: SpotTokens.menuRowIcon)
                 }
-                title(of: row, isRunning: call != nil && stops(row))
+                title(of: row)
                 Spacer(minLength: 0)
                 if row.children.isEmpty {
                     quiet(Text(row.keyLabel).font(SpotType.detail))
@@ -111,8 +110,8 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     }
 
     @ViewBuilder
-    private func title(of row: ActionMenu.Row, isRunning: Bool) -> some View {
-        let text = Text(menu.title(of: row, isRunning: isRunning)).font(SpotType.body).lineLimit(1)
+    private func title(of row: ActionMenu.Row) -> some View {
+        let text = Text(menu.title(of: row)).font(SpotType.body).lineLimit(1)
         if row.isDestructive {
             text.foregroundStyle(SpotTheme.confirm)
         } else {

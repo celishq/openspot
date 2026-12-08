@@ -18,8 +18,8 @@ extension RepoSpotsCase {
         _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: ["-typecheck", "-module-name", "Spot", spot.appendingPathComponent("main.swift").path] + sources.map { spot.appendingPathComponent("sources/\($0)").path }, limit: 300, base: TestEnvironment.values)
     }
 
-    func staying(_ program: URL, as name: String, home: URL, variables: [String: String] = [:]) -> ScriptProcess {
-        ScriptProcess(url: program, name: source(of: name).appendingPathComponent(name).path, mode: .stays, variables: variables, base: ["PATH": "\(home.appendingPathComponent("tools").path):/usr/bin:/bin", "HOME": home.path])
+    func staying(_ program: URL, as name: String, home: URL, variables: [String: String] = [:]) throws -> ServedSpot {
+        try ServedSpot(url: program, name: source(of: name).appendingPathComponent(name).path, folder: home, variables: variables, base: ["PATH": "\(home.appendingPathComponent("tools").path):/usr/bin:/bin", "HOME": home.path])
     }
 
     func notes(in folder: URL) -> String {

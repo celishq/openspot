@@ -50,27 +50,6 @@ final class SpotPagesTests: SpotRunsCase {
         try await wait("the press") { self.log("pages") == ["detail"] }
     }
 
-    func testAStayingScriptGetsThePageWithEachCall() async throws {
-        try script(toml: "stay = true", """
-        while IFS= read -r line; do
-          printf '%s\\n' "$line" >> '\(path("blocks"))'
-          case "$line" in
-            call=*) id=${line#call=} ;;
-            '') printf 'end=%s\\n\\ntext=a\\nvalue=A\\n---\\n' "$id" ;;
-          esac
-        done
-        """)
-        let sheet = try sheet()
-        runs.panelOpened()
-        sheet.open(onReady: {})
-        try await wait("the first read") { self.blocks(ids: true).count == 1 }
-
-        sheet.show(FlowSheet(spot: sheet.spot.id, route: "detail"))
-
-        try await wait("the read of the page") { self.blocks(ids: true).last?.contains("route=detail") == true }
-        XCTAssertFalse(blocks(ids: true)[0].contains("route="))
-    }
-
     func testAnInlineScriptGetsThePage() async throws {
         let url = folder.spotFile("script", extension: "js")
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

@@ -46,7 +46,7 @@ final class MetricContractTests: XCTestCase {
     func testEachSpotThatNamesTheMenuBarCanShowInIt() throws {
         try script("one.sh", "#!/bin/sh\n")
         try script("two.sh", "#!/bin/sh\n", toml: "places = ['card', 'menubar']\n[on]\n'openspot.panel.open' = true")
-        try script("three.sh", "#!/bin/sh\n", toml: "places = ['menubar']\nstay = true")
+        try script("three.sh", "#!/bin/sh\n", toml: "places = ['menubar']")
         try script("four.sh", "#!/bin/sh\n", toml: "[on]\nevery = 5")
 
         XCTAssertEqual(try scan.refused, [])
@@ -63,11 +63,11 @@ final class MetricContractTests: XCTestCase {
 
     func testTheCheckReportsARefusedHeaderAndABadMetric() async throws {
         try power("echo nonsense")
-        try script("broken.sh", "#!/bin/sh\n", toml: "stay = 'huge'")
+        try script("broken.sh", "#!/bin/sh\n", toml: "detail = { a = 1 }")
 
         let faults = await SpotCheck(folder: SpotsFolder(url: folder)).faults()
 
-        XCTAssertEqual(faults, ["broken: Broken cannot load: spot.toml: stay takes true or false, such as stay = true.", "power: It sent a metric Openspot cannot read."])
+        XCTAssertEqual(faults, ["broken: Broken cannot load: spot.toml: detail holds a table. Write a text, such as detail = \"…\", or a list of texts.", "power: It sent a metric Openspot cannot read."])
     }
 
     func testTheCheckReportsAListThatFails() async throws {

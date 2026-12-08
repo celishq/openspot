@@ -16,11 +16,11 @@ final class ConfettiSpotTests: RepoSpotsCase {
         try await swiftSpot("confetti", in: folder)
     }
 
-    private func staying(_ program: URL, data: URL, tools: URL) -> ScriptProcess {
-        ScriptProcess(url: program, name: spotFolder.appendingPathComponent("confetti").path, mode: .stays, variables: ["OPENSPOT_DATA": data.path], base: ["PATH": "\(tools.path):/usr/bin:/bin", "HOME": data.path])
+    private func staying(_ program: URL, data: URL, tools: URL) throws -> ServedSpot {
+        try ServedSpot(url: program, name: spotFolder.appendingPathComponent("confetti").path, folder: data, variables: ["OPENSPOT_DATA": data.path], base: ["PATH": "\(tools.path):/usr/bin:/bin", "HOME": data.path])
     }
 
-    private func answer(_ blocks: String, from script: ScriptProcess, until end: String) async throws -> [String] {
+    private func answer(_ blocks: String, from script: ServedSpot, until end: String) async throws -> [String] {
         let frames = script.start()
         script.send(text: blocks)
         var seen: [String] = []
@@ -33,7 +33,7 @@ final class ConfettiSpotTests: RepoSpotsCase {
 
     func testTheLookRowAsksForEachLookWithTheKeptOneChosenAndTheSampleShowsTheSameForm() async throws {
         let folder = try temporaryFolder()
-        let script = staying(try await program(in: folder), data: folder, tools: folder)
+        let script = try staying(try await program(in: folder), data: folder, tools: folder)
         defer { script.stop() }
 
         let frames = try await answer("call=1\narg=look\nsetting.look=Gold\n\n", from: script, until: "1")
@@ -52,7 +52,7 @@ final class ConfettiSpotTests: RepoSpotsCase {
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("looks"), withIntermediateDirectories: true)
         try "title=Broken\ncolor=nope\n".write(to: folder.appendingPathComponent("looks/broken.look"), atomically: true, encoding: .utf8)
         try "#!/bin/sh\necho \"$*\" >> '\(folder.path)/calls'\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
-        let script = staying(try await program(in: folder), data: folder, tools: folder.appendingPathComponent("tools"))
+        let script = try staying(try await program(in: folder), data: folder, tools: folder.appendingPathComponent("tools"))
         defer { script.stop() }
 
         _ = try await answer("call=1\narg=look\ninput.look=broken\n\n", from: script, until: "1")
@@ -65,7 +65,7 @@ final class ConfettiSpotTests: RepoSpotsCase {
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("looks"), withIntermediateDirectories: true)
         try "title=Broken\nshape=moon\n".write(to: folder.appendingPathComponent("looks/broken.look"), atomically: true, encoding: .utf8)
         try "#!/bin/sh\necho \"$*\" >> '\(folder.path)/calls'\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
-        let script = staying(try await program(in: folder), data: folder, tools: folder.appendingPathComponent("tools"))
+        let script = try staying(try await program(in: folder), data: folder, tools: folder.appendingPathComponent("tools"))
 
         _ = try await answer("call=1\narg=show\n\ncall=2\narg=play\nsetting.look=Broken\n\n", from: script, until: "2")
         script.end()

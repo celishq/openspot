@@ -53,9 +53,8 @@ items show.
 ## Keep each answer quick
 
 A `search` run comes while people are still typing, so its answer races the next key. A spot that answers at each key
-works best in [JavaScript](../further/javascript.md) or as one that [stays](../further/staying.md), since Openspot asks
-any other program only once typing pauses; see
-[How often search comes](../reference/protocol.md#how-often-search-comes). When its source is slow, read a small file of
+works best in [JavaScript](../further/javascript.md), since Openspot asks any other program only once typing pauses;
+see [How often search comes](../reference/protocol.md#how-often-search-comes). When its source is slow, read a small file of
 [its cache](../remember/cache.md) instead.
 
 ## Offer a slash command

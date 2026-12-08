@@ -24,7 +24,6 @@ public enum ManifestSchema {
     private static var spot: [String: Any] {
         var properties: [String: Any] = [:]
         for key in Manifest.keys { properties[key] = reference("texts") }
-        properties["stay"] = ["type": "boolean"]
         properties[Manifest.mainKey] = ["type": "string"]
         properties["build"] = ["type": "string"]
         properties[Manifest.protocolKey] = ["type": "number", "minimum": 1]

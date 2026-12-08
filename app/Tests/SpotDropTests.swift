@@ -38,9 +38,9 @@ final class SpotDropTests: XCTestCase {
         ((try? String(contentsOfFile: path("log"), encoding: .utf8)) ?? "").split(separator: "\n", omittingEmptySubsequences: false).dropLast().map(String.init)
     }
 
-    private func sheet(toml: String = "", stays: Bool = false, _ body: String = "") throws -> SpotRun {
+    private func sheet(toml: String = "", _ body: String = "") throws -> SpotRun {
         let url = folder.spotFile("script")
-        let files = stays ? "" : "in=$(cat)\nif [ \"$1\" = drop ]; then IFS='\n'; set -- drop $(printf '%s\\n' \"$in\" | sed -n 's/^input\\.file=//p'); unset IFS; fi\n"
+        let files = "in=$(cat)\nif [ \"$1\" = drop ]; then IFS='\n'; set -- drop $(printf '%s\\n' \"$in\" | sed -n 's/^input\\.file=//p'); unset IFS; fi\n"
         try TestSpot(toml: toml, body: "\(files)echo $$ >> '\(path("pids"))'\necho \"$*\" >> '\(path("log"))'\n\(body)").write(to: url)
         let scan = try SpotsFolder(url: folder).scan()
         XCTAssertEqual(scan.refused, [])
@@ -339,61 +339,11 @@ final class SpotDropTests: XCTestCase {
         XCTAssertEqual(log(), ["show", "work"])
     }
 
-    private func stayingSheet(toml: String = "") throws -> SpotRun {
-        try sheet(toml: "stay = true\n\n[actions.drop]\ntakes = [\"mov\"]\ninputs.file = { type = '[file]', required = true }", stays: true, """
-        while IFS= read -r line; do
-          printf '%s\\n' "$line" >> '\(path("blocks"))'
-          case "$line" in call=*) call=${line#call=} ;; esac
-          [ -n "$line" ] || printf 'end=%s\\n\\nitem=a\\ntitle=A\\n---\\n' "$call"
-        done
-        """)
-    }
-
     private func blocks() -> [String] {
         let text = (try? String(contentsOfFile: path("blocks"), encoding: .utf8)) ?? ""
         return text.components(separatedBy: "\n\n").filter { !$0.isEmpty }.map { block in
             block.split(separator: "\n").filter { line in !["call=", "input.openspot.event=", "setting."].contains { line.hasPrefix($0) } }.joined(separator: "\n")
         }
-    }
-
-    func testADropReachesTheRunningStayingScriptAsOneBlockWithAValueLineForEachPath() async throws {
-        let sheet = try stayingSheet()
-        runs.panelOpened()
-        sheet.open {}
-        try await wait("the row") { sheet.list.shown.count == 1 }
-        let spaced = file("a b c.mov")
-        let dashed = file("-rf.mov")
-
-        XCTAssertTrue(sheet.drop(paths: [spaced, dashed]))
-
-        try await wait("the call and its end") { self.blocks() == ["arg=show", "arg=drop\ninput.file=\(spaced)\ninput.file=\(dashed)"] && sheet.calls.isEmpty }
-        XCTAssertEqual(log().count, 1)
-    }
-
-    func testADropStartsOneCopyOfAStayingScriptThatNothingWants() async throws {
-        let sheet = try stayingSheet()
-        let spaced = file("a b c.mov")
-        let dashed = file("-rf.mov")
-
-        XCTAssertTrue(sheet.drop(paths: [spaced, dashed]))
-
-        try await wait("the call") { self.blocks() == ["arg=show", "arg=drop\ninput.file=\(spaced)\ninput.file=\(dashed)"] }
-        XCTAssertEqual(log(), [""])
-    }
-
-    func testTwoDropsReachOneRunningStayingScriptInTurn() async throws {
-        let sheet = try stayingSheet()
-        runs.panelOpened()
-        sheet.open {}
-        try await wait("the row") { sheet.list.shown.count == 1 }
-        let first = file("first.mov")
-        let second = file("second.mov")
-
-        XCTAssertTrue(sheet.drop(paths: [first]))
-        XCTAssertTrue(sheet.drop(paths: [second]))
-
-        try await wait("the calls") { self.blocks() == ["arg=show", "arg=drop\ninput.file=\(first)", "arg=drop\ninput.file=\(second)"] }
-        XCTAssertEqual(log().count, 1)
     }
 
     func testAClickOnACardWithNoDropRunsItsCall() async throws {

@@ -83,6 +83,9 @@ final class Draw: NSObject, NSApplicationDelegate {
             case "windowless":
                 shows = false
                 host.send("end=\(id)")
+            case "openspot.panel.away":
+                host.send("end=\(id)")
+                if held == nil { end() }
             default: host.send("end=\(id)")
             }
         case .stop(let id):

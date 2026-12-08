@@ -85,6 +85,9 @@ Link.listen { call in
     switch call.arguments.first {
     case "play": play(shelf.chosen(call.value("setting.look")), call: call.id)
     case "look": look(call)
+    case "openspot.panel.away":
+        Link.end(call.id)
+        if plays.isEmpty { exit(0) }
     default: Link.end(call.id)
     }
 } stop: { id in

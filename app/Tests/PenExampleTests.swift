@@ -22,9 +22,9 @@ final class PenExampleTests: RepoSpotsCase {
         """]
     }
 
-    private func pen(in folder: URL, escape: Bool = false) async throws -> (ScriptProcess, SpotFrames) {
+    private func pen(in folder: URL, escape: Bool = false) async throws -> (ServedSpot, SpotFrames) {
         let program = try await swiftSpot("pen", in: folder, standIns: standIn(folder))
-        let script = staying(program, as: "pen", home: folder, variables: ["PEN_ESCAPE": escape ? "1" : ""])
+        let script = try staying(program, as: "pen", home: folder, variables: ["PEN_ESCAPE": escape ? "1" : ""])
         return (script, SpotFrames(script.start()))
     }
 

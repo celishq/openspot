@@ -4,10 +4,6 @@ import XCTest
 
 @MainActor
 final class SpotRunsWantTests: SpotRunsCase {
-    private func reads() -> Int {
-        blocks().filter { $0.hasPrefix("arg=show") || $0 == "arg=every" }.count
-    }
-
     func testClosingThePanelClosesASheetOfPartsAndTheNextOpenReads() async throws {
         try script(toml: "", "printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\nvalue=one\\n'")
         let sheet = try sheet()
@@ -216,26 +212,6 @@ final class SpotRunsWantTests: SpotRunsCase {
         time += 1
 
         try await wait("the read from the clock") { self.log().count == 2 }
-    }
-    func testAStayingScriptThatACallHoldsIsReadOnItsOwnTimeWhileTheClockWaitsForALaterRead() async throws {
-        menuBar.insert("pulls")
-        try script("pulls", toml: "[on]\nevery = 120", log: "pulls", "printf 'text=t\\nvalue=1\\n'")
-        try script("stayer", toml: "stay = true\n[on]\nevery = 1", """
-        while IFS= read -r line; do
-          printf '%s\\n' "$line" >> '\(path("blocks"))'
-          case "$line" in call=*) call=${line#call=}; args= ;; arg=*) args="$args ${line#arg=}" ;; esac
-          [ -n "$line" ] || [ "$args" = ' go' ] || printf 'end=%s\\n\\ntext=t\\nvalue=1\\n---\\n' "$call"
-        done
-        """)
-        _ = try scanned()
-        try await wait("the read of the menu bar spot") { self.log("pulls").count == 1 }
-        let stayer = try XCTUnwrap(runs.byID["stayer"])
-
-        stayer.pressKey("go")
-        try await wait("the call and the first read") { self.blocks().contains("arg=go") && self.reads() == 1 && !self.runs.isShowing }
-        time += 1
-
-        try await wait("the read from the clock") { self.reads() == 2 }
     }
 
     func testSearchTextReachesTheScriptAfterAPause() async throws {

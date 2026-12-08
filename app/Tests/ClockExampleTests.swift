@@ -12,11 +12,11 @@ final class ClockExampleTests: RepoSpotsCase {
         esac
         """.writeScript(to: folder.appendingPathComponent("date"))
         let clock = try spot(named: "World clock")
-        let process = ScriptProcess(url: clock.url, mode: .stays, limit: 60, stopPause: 0.2, variables: ["PATH": "\(folder.path):/usr/bin:/bin"])
-        defer { process.end() }
+        let process = try ServedSpot(url: clock.url, name: clock.url.path, folder: folder, variables: ["PATH": "\(folder.path):/usr/bin:/bin"], base: ProcessInfo.processInfo.environment)
+        defer { process.stop() }
         var frames = process.start().makeAsyncIterator()
 
-        process.send(Message(ScriptEntry.show.name), id: 1)
+        process.send(text: Message(ScriptEntry.show.name).block(id: 1))
         var answer: String?
         var tick: String?
         var hasEnded = false

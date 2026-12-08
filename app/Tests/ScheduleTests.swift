@@ -26,7 +26,7 @@ final class ScheduleTests: SpotRunsCase {
 
     private func writeEachMode() throws {
         let toml = "[on]\nschedule = ['\(Self.line)']"
-        try script("stay", toml: "stay = true\n\(toml)", log: "stay", """
+        try script("stay", toml: toml, log: "stay", """
         . "$OPENSPOT_SH"
         main() { printf 'text=a\\nvalue=%s|%s\\n' "$(value openspot.cron)" "$(value openspot.late)"; }
         openspot_serve main "$@"
@@ -90,7 +90,7 @@ final class ScheduleTests: SpotRunsCase {
         XCTAssertEqual(kept.map { Array($0.keys) }, ["two \(Self.line)"])
     }
 
-    func testADueTimeRunsTheScheduleOfAStayingSpotAndOfAnInlineSpot() async throws {
+    func testADueTimeRunsTheScheduleOfAShellSpotAndOfAnInlineSpot() async throws {
         try writeEachMode()
         var answers: [String: String] = [:]
         runs.onCall = { record in

@@ -101,22 +101,6 @@ final class SlashCommandPanelTests: PanelCase {
         XCTAssertEqual(model.visible.map(\.state.subtitle), ["With \"milk\"", "With \"milk\""])
     }
 
-    func testAStayingSpotAnswersASlashCommand() async throws {
-        try script("ping", toml: "title = 'Ping'\nstay = true\n[on]\ncommand = ['ping', 'pong']", """
-        . "$OPENSPOT_SH"
-        main() { case "$1 $(value openspot.name)" in 'command ping') \(TestSpot.notify) "Ping $(value openspot.text)" ;; esac; }
-        openspot_serve main "$@"
-        """)
-        try await open()
-
-        type("/ping hi")
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.state.title == "ping" })
-        model.runSelected()
-
-        try await wait("the toast") { self.host.confirms == ["Ping hi"] }
-        try await wait("the close") { self.host.dismissals == 1 }
-    }
-
     func testAClickOnACommandRunsItWithTheText() async throws {
         try writeNotes()
         try await open()

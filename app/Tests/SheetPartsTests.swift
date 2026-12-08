@@ -314,13 +314,6 @@ final class SheetPartsTests: XCTestCase {
         XCTAssertEqual(try panel("on=clock.5\n\ntext=a\nvalue=A\n").parts.map(\.id), ["a"])
     }
 
-    func testTheHintSaysThatAPressStopsARunningPart() throws {
-        let sheet = try panel("frame=\nclass=grid grid-cols-2 gap-inner\n\nbutton=quit\ntitle=Quit\nshortcut=cmd+q\n\nbutton=swap\ntitle=Swap\nshortcut=cmd+s\n")
-
-        XCTAssertEqual(sheet.hint(stopping: { $0.id == "quit" }), "⌘Q Stop   ⌘S Swap   Esc Close")
-        XCTAssertEqual(sheet.hint(stopping: { _ in false }), sheet.hint)
-    }
-
     func testTheCatalogReportsWhatAPartCannotHold() {
         XCTAssertEqual(FrameCheck(text: lights.placed).partFaults, [])
         XCTAssertEqual(FrameCheck(text: "text=a\ncolour=red\n".placed).partFaults, ["the part a has an unknown key: colour"])

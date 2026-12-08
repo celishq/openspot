@@ -3,7 +3,6 @@ build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-ap
 title = "Shot"
 icon = "camera.viewfinder"
 detail = "Mark up a screenshot"
-stay = true
 
 [uses]
 screen = "Takes a picture of the screen."

@@ -37,7 +37,6 @@ The API has these parts:
 such as `search`, `press` or the id of an action. Openspot calls it with `(input, env)`.
 
 - Don't make the file executable. An executable `.js` file runs as a program, as a script does.
-- It can't [stay](spot-toml.md#stay).
 - `openspot types <id>` writes `openspot.d.ts` beside it, for your editor.
 
 ## Inputs

@@ -112,11 +112,11 @@ final class ScreenExamplesTests: RepoSpotsCase {
         """]
     }
 
-    private func shot(in folder: URL, picture: String? = nil, holds: Bool = false) async throws -> (ScriptProcess, SpotFrames) {
+    private func shot(in folder: URL, picture: String? = nil, holds: Bool = false) async throws -> (ServedSpot, SpotFrames) {
         try fakeScreen(in: folder)
         if let picture { try picture.write(to: folder.appendingPathComponent("shot"), atomically: true, encoding: .utf8) }
         let program = try await swiftSpot("shot", in: folder, standIns: shotEditor(folder))
-        let script = staying(program, as: "shot", home: folder, variables: ["SHOT_HOLDS": holds ? "1" : ""])
+        let script = try staying(program, as: "shot", home: folder, variables: ["SHOT_HOLDS": holds ? "1" : ""])
         return (script, SpotFrames(script.start()))
     }
 

@@ -4,7 +4,6 @@ title = "Draw"
 icon = "scribble.variable"
 detail = "Sketch ideas on a board"
 size = "small"
-stay = true
 places = ["card"]
 
 [actions.delete]

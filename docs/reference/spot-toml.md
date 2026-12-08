@@ -152,13 +152,6 @@ A spot also has no card, whatever `places` says, when all of these are true:
 - It runs no `every`.
 - It answers only through `search = true`, or shows each titled action only in the `⌘K` menus of other spots.
 
-### stay
-
-Bool. Default: `false`.
-
-`true` keeps the program running, and it gets each word on stdin; see [Keep your spot running](../further/staying.md).
-A `.js` spot can't stay, and neither can a spot with `files`.
-
 ### files
 
 List of text. Default: none.

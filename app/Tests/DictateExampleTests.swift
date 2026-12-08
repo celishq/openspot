@@ -35,12 +35,12 @@ final class DictateExampleTests: RepoSpotsCase {
         return tools
     }
 
-    private func staying(in folder: URL, size: Int = 300_000) async throws -> ScriptProcess {
+    private func staying(in folder: URL, size: Int = 300_000) async throws -> ServedSpot {
         let program = try await Self.program.value
         let data = folder.appendingPathComponent("data")
         try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
         let tools = try tools(in: folder)
-        return ScriptProcess(url: program, name: spotFile.path, mode: .stays, variables: ["OPENSPOT_DATA": data.path, "DICTATE_SIZE": String(size)], base: ["PATH": "\(tools.path):/usr/bin:/bin", "HOME": folder.path])
+        return try ServedSpot(url: program, name: spotFile.path, folder: folder, variables: ["OPENSPOT_DATA": data.path, "DICTATE_SIZE": String(size)], base: ["PATH": "\(tools.path):/usr/bin:/bin", "HOME": folder.path])
     }
 
     private func source(in folder: URL) throws -> Data {
@@ -49,7 +49,7 @@ final class DictateExampleTests: RepoSpotsCase {
         return bytes
     }
 
-    private func frames(_ script: ScriptProcess, sending blocks: String, until ends: Set<String>) async throws -> [String] {
+    private func frames(_ script: ServedSpot, sending blocks: String, until ends: Set<String>) async throws -> [String] {
         var frames = script.start().makeAsyncIterator()
         script.send(text: blocks)
         return try await Self.collect(&frames, until: ends)
@@ -277,18 +277,21 @@ final class DictateExampleTests: RepoSpotsCase {
         XCTAssertEqual(board.string(forType: .string), "Mine")
     }
 
-    func testTheEndOfStdinEndsTheSpotAndItsWhisperServer() async throws {
+    func testTheEndOfItsServingEndsTheSpotAndItsWhisperServer() async throws {
         let folder = try temporaryFolder()
         let script = try await staying(in: folder)
         defer { script.stop() }
         try whisperServer(in: folder)
 
-        _ = try await frames(script, sending: "call=1\narg=serve\n\n", until: ["1"])
+        var frames = script.start().makeAsyncIterator()
+        script.send(text: "call=1\narg=serve\n\n")
+        _ = try await Self.collect(&frames, until: ["1"])
         let server = try await server(in: folder)
         defer { kill(server, SIGKILL) }
         script.end()
 
         try await wait("the end of the spot and its server") { !script.isRunning && kill(server, 0) != 0 }
+        withExtendedLifetime(frames) {}
     }
 
     func testThePillShowsTheKeyOfTheCommandAsTheMacWritesIt() async throws {

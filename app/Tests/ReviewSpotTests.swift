@@ -143,9 +143,7 @@ final class ReviewSpotTests: XCTestCase {
     func testItSaysWhenTheSpotRuns() throws {
         let cases: [(toml: String, subtitle: String, starts: String?, holds: String)] = [
             ("title = 'Weather'", "Runs only when you use it", "Weather\n\nUses nothing\n\nRuns only when you use it\n\n", "Runs only when you use it"),
-            ("title = 'Weather'\n\n[on]\n\"openspot.panel.open\" = true\nevery = 30", "Runs by itself", "Weather\n\nUses nothing\n\nRuns by itself\nWhen the panel opens, every 30 seconds\n", "Runs by itself"),
-            ("title = 'Weather'\nstay = true", "Runs by itself", nil, "Runs by itself\nKeeps running while it is in use\n"),
-            ("title = 'Relay'\nstay = true\n\n[on]\n\"openspot.app.launch\" = true", "Runs by itself", nil, "Runs by itself\nKeeps running while Openspot runs\n")
+            ("title = 'Weather'\n\n[on]\n\"openspot.panel.open\" = true\nevery = 30", "Runs by itself", "Weather\n\nUses nothing\n\nRuns by itself\nWhen the panel opens, every 30 seconds\n", "Runs by itself")
         ]
 
         for test in cases {
@@ -359,12 +357,12 @@ final class ReviewSpotTests: XCTestCase {
 
     func testAFaultThatStopsAPartOfItShows() throws {
         let review = try ReviewSpot(
-            spot: spot([("good.spot/good.sh", "#!/bin/sh\n", true), ("bad.spot/bad.sh", "#!/bin/sh\n", true), ("bad.spot/spot.toml", "stay = 'never'", false)]),
+            spot: spot([("good.spot/good.sh", "#!/bin/sh\n", true), ("bad.spot/bad.sh", "#!/bin/sh\n", true), ("bad.spot/spot.toml", "detail = { a = 1 }", false)]),
             folder: folder
         )
 
         let text = try shown(review)
-        XCTAssertTrue(text.contains("Will not load\nbad: Bad cannot load: spot.toml: stay takes true or false, such as stay = true."), text)
+        XCTAssertTrue(text.contains("Will not load\nbad: Bad cannot load: spot.toml: detail holds a table. Write a text, such as detail = \"…\", or a list of texts."), text)
     }
 
     func testAClashWithAFolderIsRefusedBeforeTheReviewShows() throws {

@@ -29,14 +29,7 @@ extension SpotRuns {
             return .refused("\(run.name) would make the chain \(links) deeper than \(Self.chainLimit) runs, so Openspot did not run it.")
         }
         caller.holdLimit()
-        runWaits[spot.id, default: 0] += 1
-        if runWaits[spot.id] == 1 { byID[spot.id]?.link.holdLimit() }
-        defer {
-            caller.releaseLimit()
-            let left = (runWaits[spot.id] ?? 1) - 1
-            runWaits[spot.id] = left > 0 ? left : nil
-            if left <= 0 { byID[spot.id]?.link.releaseLimit() }
-        }
+        defer { caller.releaseLimit() }
         let inputs: [TextBlock.Field]
         do {
             inputs = try action.check.checked(await run.given())
@@ -77,10 +70,6 @@ extension SpotRuns {
     }
 
     static let chainLimit = 4
-
-    func waitsInRun(_ id: String) -> Bool {
-        runWaits[id] != nil
-    }
 
     func answerPushed(_ lines: Frame, from id: String) {
         pushed.answer(lines, from: id)

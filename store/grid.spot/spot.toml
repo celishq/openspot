@@ -3,7 +3,6 @@ build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-ap
 title = "Grid"
 icon = "square.grid.3x3"
 detail = "Arrange windows on a grid"
-stay = true
 
 [uses]
 windows = "Moves the front window."

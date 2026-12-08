@@ -78,66 +78,6 @@ final class BindingEdgesTests: SpotRunsCase {
         XCTAssertEqual(log("s6-log"), [])
     }
 
-    func testAStayingSpotThatWaitsInARunKeepsItsLastAnswerAndAnswersTheNewTextOnceTheWaitEnds() async throws {
-        shortLimit()
-        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && { \(untilRelease); printf 'out=\\nv=1\\n'; }")
-        try script("asker", toml: "stay = true\n[on]\nsearch = true\n[actions.go]\n[bindings]\npicker = { spot = 'picker' }", log: "asker-log", """
-        while IFS= read -r line; do
-          printf '%s\\n' "$line" >> '\(path("blocks"))'
-          case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac
-          [ -n "$line" ] && continue
-          case "$arg" in
-            go) '\(client.path)' run picker.slow > /dev/null 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'; printf 'end=%s\\n\\n---\\n' "$call" ;;
-            search) printf 'end=%s\\n\\ntext=a\\nvalue=Answer\\n---\\n' "$call" ;;
-            *) printf 'end=%s\\n\\ntext=s\\nvalue=S\\n---\\n' "$call" ;;
-          esac
-        done
-        """)
-        let sheet = try sheet("asker")
-        runs.panelOpened()
-        sheet.answer("x")
-        try await wait("the first answer") { sheet.answers.map(\.title) == ["Answer"] }
-
-        sheet.pressKey("go")
-        try await wait("the wait in the run") { self.log("picker-log") == ["slow"] }
-        sheet.answer("y")
-        try await wait("the limit of the answer") { !sheet.isAnswering }
-
-        XCTAssertEqual(sheet.answers.map(\.title), ["Answer"])
-        openGate()
-        try await wait("the end of the run") { self.log("done").count == 1 }
-        XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
-        try await wait("the answer to the text typed during the wait") { self.log("blocks").contains("input.openspot.query=y") && !sheet.isAnswering }
-    }
-
-    func testASearchOfAStayingSpotAndOfAnInlineSpotThatWaitsInARunOutlastsTheTimeLimit() async throws {
-        shortLimit()
-        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && { touch '\(path("waiting"))'; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'out=\\nv=late\\n'; }")
-        try script("stayer", toml: "stay = true\n[on]\nsearch = true\n[bindings]\npicker = { spot = 'picker' }", log: "stayer-log", """
-        while IFS= read -r line; do
-          case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac
-          [ -n "$line" ] && continue
-          case "$arg" in
-            search) v=$('\(client.path)' run picker.slow --out v 2>> '\(path("errors"))'); printf 'end=%s\\n\\ntext=a\\nvalue=%s\\n---\\n' "$call" "$v" ;;
-            *) printf 'end=%s\\n\\ntext=s\\nvalue=S\\n---\\n' "$call" ;;
-          esac
-        done
-        """)
-        let url = folder.spotFile("inliner", extension: "js")
-        try "export default {\n  async search(input, env) { const got = await env.picker.slow(); return `text=a\\nvalue=${got.v}\\n` },\n}\n".writeInline(to: url, toml: "[on]\nsearch = true\n[bindings]\npicker = { spot = 'picker' }")
-        _ = try scanned()
-        let spotRuns = try ["stayer", "inliner"].map { try XCTUnwrap(runs.byID[$0]) }
-        runs.panelOpened()
-
-        spotRuns.forEach { $0.answer("x") }
-        try await wait("the slow runs") { self.log("picker-log").count == 2 }
-        clock.advance(by: 3)
-        FileManager.default.createFile(atPath: path("gate"), contents: nil)
-
-        try await wait("the answers after the runs") { spotRuns.allSatisfy { $0.answers.map(\.title) == ["late"] } }
-        XCTAssertEqual(log("errors"), [])
-    }
-
     func testSpotRunCallsOneHandlerWithItsInputsAndItsBindingsLive() async throws {
         try picker()
         try script("asker", toml: "[actions.go]\ninputs.when = 'text'\noutputs.said = 'text'\n[bindings]\npicker = { spot = 'picker' }", log: "asker-log", """

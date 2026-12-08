@@ -195,6 +195,10 @@ func serve() {
             // Starts Whisper with no recording, as a recording does, for a test.
             whisper.start()
             answer(call.id)
+        case "openspot.panel.away" where held == nil && download == nil:
+            answer(call.id)
+            whisper.stop()
+            exit(0)
         default:
             answer(call.id)
         }

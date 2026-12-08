@@ -71,6 +71,9 @@ Link.listen { call in
             return Link.end(call.id)
         }
         shoot(call.id)
+    case "openspot.panel.away":
+        Link.end(call.id)
+        if editing == nil { exit(0) }
     default: Link.end(call.id)
     }
 } stop: { id in

@@ -128,6 +128,15 @@ final class CaffeinateSpotTests: XCTestCase {
         spotRun.pick(try XCTUnwrap(spotRun.list.all.first { $0.run == run }))
     }
 
+    func testAWordWithInputsEndsWithItsAnswer() async throws {
+        let process = ScriptProcess(spot: try spot(), sending: Message("show", inputs: [TextBlock.Field(key: "openspot.route", value: "processes")]), limit: 60, stopPause: 0.2, base: environment)
+        var printed = ""
+
+        for try await line in process.start() { printed += line }
+
+        XCTAssertTrue(printed.contains("item=pid.") || printed.contains("field=search"), printed)
+    }
+
     func testItOffersItsDurationsAsASheetOfRowsAlone() async throws {
         let sheet = try sheet()
 
@@ -475,7 +484,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try await pick("display-row", in: sheet)
 
         try await wait("one new caffeinate") { self.awake().count == 2 && self.running().count == 1 }
-        try await wait("the one call") { sheet.calls.count == 1 }
+        try await wait("the one run") { sheet.liveActs.count == 1 }
         let seconds = try XCTUnwrap(Int(try XCTUnwrap(flags().last?.split(separator: " ").last)))
         XCTAssertEqual(flags().first, "-di -t 7200")
         XCTAssertTrue(flags().last?.hasPrefix("-i -t ") == true)
@@ -491,7 +500,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try await pick("lid-row", in: sheet)
 
         try await wait("one new caffeinate") { self.awake().count == 2 && self.running().count == 1 }
-        try await wait("the one call") { sheet.calls.count == 1 }
+        try await wait("the one run") { sheet.liveActs.count == 1 }
         let seconds = try XCTUnwrap(Int(try XCTUnwrap(flags().last?.split(separator: " ").last)))
         XCTAssertEqual(flags().first, "-di -t 7200")
         XCTAssertTrue(flags().last?.hasPrefix("-di -t ") == true)
@@ -502,7 +511,7 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertEqual(sheet.list.all.first { $0.title == "2 hours" }?.run.hasPrefix("7200."), true)
     }
 
-    func testAPickKeepsTheMacAwakeInACallThatOutlivesTheSheetAndThePanel() async throws {
+    func testAPickKeepsTheMacAwakeInARunThatOutlivesTheSheetAndThePanel() async throws {
         let sheet = try sheet()
 
         try await pick("1800", in: sheet)
@@ -513,7 +522,7 @@ final class CaffeinateSpotTests: XCTestCase {
 
         try await wait("the time left on the card") { sheet.shownState.subtitle == "30m left" }
         XCTAssertEqual(running().count, 1)
-        XCTAssertEqual(sheet.calls.map(\.key), ["call:press\n1800"])
+        XCTAssertEqual(sheet.liveActs.count, 1)
         XCTAssertEqual(sheet.list.all.first?.run, "off")
     }
 
@@ -581,7 +590,7 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertEqual(rowsAtClose, [before, awake])
     }
 
-    func testTurnOffEndsCaffeinateAndItsCall() async throws {
+    func testTurnOffEndsCaffeinateAndItsRun() async throws {
         let sheet = try sheet()
         try await pick("0", in: sheet)
         try await wait("caffeinate") { self.running().count == 1 }
@@ -589,7 +598,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try await pick("off", in: sheet)
 
         try await wait("the end of caffeinate") { self.running().isEmpty }
-        try await wait("the end of the calls") { sheet.calls.isEmpty }
+        try await wait("the end of the runs") { sheet.live.isEmpty }
         try await wait("the rows without Turn off") { sheet.list.all.first?.run == "1800" }
         XCTAssertEqual(lines("toasts").last, "Caffeinate is off")
         XCTAssertEqual(sheet.shownState.subtitle, "Keep your Mac awake")
@@ -603,7 +612,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try await pick("7200", in: sheet)
 
         try await wait("one new caffeinate") { self.awake().count == 2 && self.running().count == 1 }
-        try await wait("the one call") { sheet.calls.map(\.key) == ["call:press\n7200"] }
+        try await wait("the one run") { sheet.liveActs.count == 1 }
         XCTAssertEqual(running(), [awake()[1]])
     }
 
@@ -616,29 +625,29 @@ final class CaffeinateSpotTests: XCTestCase {
         sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.title == "2 hours" }))
 
         try await wait("one new caffeinate") { self.awake().count == 2 && self.running().count == 1 }
-        try await wait("the one call") { sheet.calls.count == 1 }
+        try await wait("the one run") { sheet.liveActs.count == 1 }
         try await wait("the toast again") { self.lines("toasts") == ["Caffeinate is on for 2 hours", "Caffeinate is on for 2 hours"] }
         XCTAssertEqual(running(), [awake()[1]])
     }
 
-    func testATimeThatEndsByItselfEndsTheCallShowsOffAndLetsTheLidGo() async throws {
+    func testATimeThatEndsByItselfEndsTheRunShowsOffAndLetsTheLidGo() async throws {
         touch("short")
         let sheet = try await holdWithTheLid()
 
         try await wait("the lid let go") { self.lidIsLetGo() }
-        try await wait("the end of the call") { !self.awake().isEmpty && sheet.calls.isEmpty }
+        try await wait("the end of the run") { !self.awake().isEmpty && sheet.live.isEmpty }
         try await wait("the rows without Turn off") { sheet.list.all.first?.run == "1800" }
         XCTAssertEqual(sheet.shownState.subtitle, "Keep your Mac awake")
         XCTAssertEqual(running(), [])
     }
 
-    func testATimedHoldThatEndsByItselfEndsTheCallAndShowsOff() async throws {
+    func testATimedHoldThatEndsByItselfEndsTheRunAndShowsOff() async throws {
         touch("short")
         let sheet = try sheet()
 
         try await pick("1800", in: sheet)
 
-        try await wait("the end of the call") { !self.awake().isEmpty && sheet.calls.isEmpty }
+        try await wait("the end of the run") { !self.awake().isEmpty && sheet.live.isEmpty }
         try await wait("the rows without Turn off") { sheet.list.all.first?.run == "1800" }
         XCTAssertEqual(sheet.shownState.subtitle, "Keep your Mac awake")
         XCTAssertEqual(running(), [])

@@ -91,6 +91,9 @@ Link.listen { call in
             guard let pick else { return Link.end(call.id) }
             move(to: pick, call: call.id)
         }
+    case "openspot.panel.away":
+        Link.end(call.id)
+        if shown == nil { exit(0) }
     default: Link.end(call.id)
     }
 } stop: { id in

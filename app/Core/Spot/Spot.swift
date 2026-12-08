@@ -281,7 +281,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var showsState: Bool {
-        (self.triggers.showsOnPanel || self.showsAtLaunch) && !self.showsRowsInSearch && !self.mode.stays
+        (self.triggers.showsOnPanel || self.showsAtLaunch) && !self.showsRowsInSearch
     }
 
     public var showsRowsInSearch: Bool {

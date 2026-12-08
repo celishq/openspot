@@ -3,7 +3,6 @@ build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-ap
 title = "Dictate"
 icon = "mic"
 detail = "Type with your voice"
-stay = true
 places = ["card"]
 
 [uses]

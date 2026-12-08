@@ -30,11 +30,11 @@ final class GridExampleTests: RepoSpotsCase {
         """]
     }
 
-    private func grid(in folder: URL, pick: String = "", openspot: String = "echo \"$*\" >> '%@/calls'") async throws -> (ScriptProcess, SpotFrames) {
+    private func grid(in folder: URL, pick: String = "", openspot: String = "echo \"$*\" >> '%@/calls'") async throws -> (ServedSpot, SpotFrames) {
         try "#!/bin/sh\n[ \"$1\" = notify ] && { shift; echo \"$*\" >> '\(folder.path)/toasts'; exit 0; }\n\(openspot.replacingOccurrences(of: "%@", with: folder.path))\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
         try "#!/bin/sh\necho \"$*\" >> '\(folder.path)/opened'\n".writeScript(to: folder.appendingPathComponent("tools/open"))
         let program = try await swiftSpot("grid", in: folder, standIns: standIn(folder))
-        let script = staying(program, as: "grid", home: folder, variables: ["GRID_PICK": pick])
+        let script = try staying(program, as: "grid", home: folder, variables: ["GRID_PICK": pick])
         return (script, SpotFrames(script.start()))
     }
 

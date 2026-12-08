@@ -2377,57 +2377,6 @@ final class SpotsModelTests: PanelCase {
         XCTAssertFalse(host.confirms.contains("Picked 1"))
     }
 
-    func testAClosingPickClosesOnTheSheetItHadAndShowsTheSpotsNewSheetAfter() async throws {
-        try script("cup", toml: "title = 'Cup'\nstay = true\n\(TestSpot.sheet)", """
-        while IFS= read -r line; do
-          case "$line" in
-            call=*) call=${line#call=}; set -- ;;
-            arg=*) set -- "$@" "${line#arg=}" ;;
-            '')
-              [ -n "$call" ] || continue
-              if [ "$1" = press ]; then
-                printf 'item=off\\ntitle=Turn off\\n\\nitem=a\\ntitle=Apple\\n---\\ncall=%s\\n---\\nframe=\\ndetail=On\\n---\\n' "$call"
-              else
-                printf 'call=%s\\n---\\nitem=a\\ntitle=Apple\\n---\\nend=%s\\n---\\n' "$call" "$call"
-              fi
-              call=
-              ;;
-          esac
-        done
-        """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
-        model.press("cup")
-        try await wait("the open sheet") { model.openSheetID == "cup" && model.openItems?.shown.map(\.title) == ["Apple"] }
-
-        model.runItem(try XCTUnwrap(model.openItems?.shown.first))
-
-        try await wait("the close") { host.dismissals == 1 }
-        XCTAssertEqual(host.rowsAtDismissal, [["Apple"]])
-        try await wait("the new sheet") { model.runsByID["cup"]?.list.all.map(\.title) == ["Turn off", "Apple"] }
-    }
-
-    func testAStayingSpotAnswersTheKeptTextWhenThePanelShowsAgain() async throws {
-        try script("calc", toml: "title = 'Calc'\nstay = true\n[on]\nsearch = true", """
-        while IFS= read -r line; do
-          case "$line" in call=*) call=${line#call=}; text= ;; input.openspot.query=*) text=${line#input.openspot.query=} ;; esac
-          [ -n "$line" ] || { [ -n "$text" ] && printf 'end=%s\\n\\nitem=%s\\ntitle=%s\\n---\\n' "$call" "$text" "$text" || printf 'end=%s\\n---\\n' "$call"; }
-        done
-        """)
-        try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
-        model.search("5")
-        try await wait("the answer") { model.visible.first?.id == "calc\n5" }
-
-        model.panelWillHide()
-        model.panelDidHide()
-        model.panelWillShow()
-
-        try await wait("the answer again") { model.visible.first?.id == "calc\n5" }
-    }
-
     func testAnAnswerLeavesTheFailureOfTheSpotsRead() async throws {
         let body = #"in=$(cat); t=$(printf '%s\n' "$in" | \#(TestSpot.input("query"))); [ -n "$t" ] || { echo 'Openspot cannot read.' >&2; exit 1; }; printf 'item=%s\ntitle=%s\n' "$t" "$t""#
         try script("calc", toml: "title = 'Calc'\n[on]\n\"openspot.panel.open\" = true\nsearch = true", body)

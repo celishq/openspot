@@ -21,14 +21,10 @@ extension SpotRun {
 
     func showActs() {
         let time = runs.clock.now()
-        let shown = actCalls.filter { time.timeIntervalSince($0.started) >= Self.actPause || says($0) }
+        let shown = actCalls.filter { time.timeIntervalSince($0.started) >= Self.actPause }
         guard !shown.elementsEqual(acts, by: ===) else { return }
         acts = shown
         runs.showActs()
-    }
-
-    func says(_ call: ScriptCall) -> Bool {
-        scriptMode.keepsState && (call.status?.title != nil || call.status?.detail != nil)
     }
 
     func callEnded(_ call: ScriptCall) {

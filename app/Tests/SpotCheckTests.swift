@@ -36,14 +36,12 @@ final class SpotCheckTests: XCTestCase {
 
     func testEachSpotThatTakesAWayPastAShellScriptGetsANoteAndNoFault() async throws {
         try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("clock"), toml: "main = 'clock.sh'")
-        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("trend"), toml: "main = 'trend.sh'\nstay = true")
         try "export default { show() { return 'item=a\\ntitle=A' } }\n".writeScript(to: folder.appendingPathComponent("tip.spot/tip.js"), toml: "main = 'tip.js'")
 
         let check = SpotCheck(folder: SpotsFolder(url: folder))
 
         XCTAssertEqual(try check.notes(), [
-            "tip: it takes JavaScript. Say in your answer why a shell script could not do it.",
-            "trend: it takes stay = true. Say in your answer why a shell script could not do it."
+            "tip: it takes JavaScript. Say in your answer why a shell script could not do it."
         ])
     }
 

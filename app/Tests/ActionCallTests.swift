@@ -25,7 +25,7 @@ final class ActionCallTests: SpotRunsCase {
     """
 
     private enum Mode: CaseIterable {
-        case once, stay, inline
+        case once, inline
     }
 
     private func text(_ name: String) -> String {
@@ -34,8 +34,8 @@ final class ActionCallTests: SpotRunsCase {
 
     private func spot(_ mode: Mode = .once) throws -> SpotRun {
         switch mode {
-        case .once, .stay:
-            try script("\(mode)", toml: (mode == .stay ? "stay = true\n" : "") + Self.toml, """
+        case .once:
+            try script("\(mode)", toml: Self.toml, """
             . "$OPENSPOT_SH"
             main() {
               echo "$1" >> '\(path("called-\(mode)"))'

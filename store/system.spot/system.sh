@@ -133,4 +133,4 @@ main() {
   process_rows
 }
 
-openspot_serve main "$@"
+main "$@"

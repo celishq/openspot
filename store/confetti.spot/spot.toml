@@ -3,7 +3,6 @@ build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-ap
 title = "Confetti"
 icon = "party.popper"
 detail = "Celebrate with confetti"
-stay = true
 
 [actions.play]
 title = "Play"

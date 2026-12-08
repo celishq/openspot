@@ -16,7 +16,7 @@ stdout  frame=
         title=:3000
         detail=node
 exit    0
-link    fd 11, or the token in OPENSPOT_LINK, for each openspot command the program starts
+link    for each openspot command the program starts
 ```
 
 The protocol has these parts:
@@ -28,7 +28,7 @@ The protocol has these parts:
 | [The words](#the-words)                      | When each word comes, its mode and its inputs. |
 | [How a run ends](#how-a-run-ends)            | Failures and time limits.                      |
 | [The link](#the-link)                        | How a command finds your spot, and the variables. |
-| [Stay framing](#stay-framing)                | The lines of a spot that stays.                |
+| [Serve more words](#serve-more-words)        | The lines of a spot that keeps running.        |
 | [The shell helper](#the-shell-helper)        | The functions of `$OPENSPOT_SH`.               |
 | [Versions](#versions)                        | What each version keeps.                       |
 
@@ -152,7 +152,6 @@ How often Openspot runs `search` depends on how your spot runs:
 | Your spot                     | Openspot asks                                                       |
 | ----------------------------- | ------------------------------------------------------------------- |
 | A JavaScript file             | At each key, inside the app.                                        |
-| A program with `stay = true`  | At each key, over the link to the running program.                  |
 | Any other program             | Once typing pauses for 100 ms, with only the latest query.          |
 
 For any other program, Openspot also ends the earlier run before it starts the next.
@@ -278,16 +277,14 @@ These limits are defaults; see [Versions](#versions).
 
 ## The link
 
-File descriptor 11 is the link to Openspot. Each `openspot` command your program starts takes it, so Openspot knows
-which spot and which run asks.
+Your program reaches Openspot only through the `openspot` command. Each `openspot` command your program starts, and each
+one that a program it starts runs, carries the link of its run, so Openspot knows which spot and which run asks.
 
-- When a language closes fd 11 in the programs it starts, the command finds your spot by the token in `OPENSPOT_LINK`.
-- Openspot knows the caller by the link, not by the variables of the process.
-- Each process your spot starts inherits the link, so leave fd 11 open. From Swift, start a process with `posix_spawn`,
-  since Foundation's `Process` closes it.
+- Openspot knows the caller by the link, not by the variables of the process. Don't read or write the link yourself:
+  how the Mac carries it, today file descriptor 11, may change.
 - An app your spot opens doesn't get the link. The link ends with your spot's process.
-- A process that closed fd 11 is still known by the process group Openspot started it in, but it can't use
-  `openspot run` or `openspot emit`.
+- A process that dropped the link is still known by the process group Openspot started it in, but it can't use
+  `openspot run`, `openspot emit` or `openspot serve`.
 - A call that runs in a process of its own, such as one the running app hands back, has only the rights of your spot's
   process.
 
@@ -299,7 +296,6 @@ Your program gets these variables:
 | `OPENSPOT_DATA`   | The folder where your spot keeps what lasts.                       |
 | `OPENSPOT_SH`     | The path of the shell helper.                                      |
 | `OPENSPOT_LINK`   | A token of the link.                                               |
-| `OPENSPOT_STAYS`  | `1` when your program stays, with `stay = true`.                   |
 | `PATH`            | See below.                                                         |
 | `LC_ALL`          | `en_US.UTF-8`.                                                     |
 
@@ -312,15 +308,15 @@ Your program gets these variables:
 
 Your login shell's paths aren't on it.
 
-## Stay framing
+## Serve more words
 
-A spot with [`stay = true`](spot-toml.md#stay) runs once. [Without the helper](../further/staying.md#without-the-helper)
-shows a spot that prints these lines.
+A program may answer its first word, end the call with `end=`, and keep running to answer later words of its spot.
+[Keep your spot running](../further/staying.md) shows a spot that does.
 
 ### What comes in
 
-Each word comes on stdin as one block: `call=` with a number, `arg=` with the word, then its inputs and settings, and a
-blank line.
+The program runs `openspot serve`, which prints each later word as one block: `call=` with a number, `arg=` with the
+word, then its inputs and settings, and a blank line.
 
 ```ini
 call=7
@@ -330,11 +326,12 @@ input.openspot.memory=40
 ```
 
 - A block `stop=7` asks the program to stop that call.
-- When Openspot closes stdin, end the program and each program it started.
+- `openspot.panel.away` comes when nothing shows the spot anymore. Exit then, unless your spot has work to finish.
+- `openspot serve` serves until it ends. Then the next word starts your program again.
 
 ### What goes out
 
-The program answers in frames, each ended by `---`.
+The program answers on its own stdout in frames, each ended by `---`.
 
 ```ini
 call=7
@@ -353,13 +350,15 @@ end=7
 - After a press that closes the panel, a frame outside a call waits until the panel has closed, so the panel closes on
   the list it had. A list printed inside that press's call is its answer, and keeps the panel open on it.
 
-### When a stay runs
+### When a server runs
 
-- The program runs while the spot shows: while the panel is open with its card, or while it's in the menu bar.
-- When nothing shows the spot, Openspot closes its stdin.
-- When people click outside the panel and soon open it again, the sheet shows the last answer at once. Meanwhile,
-  Openspot starts the program again and asks it.
-- With `"openspot.app.launch" = true` in [`[on]`](spot-toml.md#on), it runs from when Openspot starts until it quits.
+- One process of a spot serves at a time. Another process's `openspot serve` fails while one serves, so that process
+  finishes its first word and then ends.
+- The words of a server have no time limit.
+- Openspot stops the process when people stop it in the card's ⌘K menu, when its file changes and when Openspot quits.
+- A server that fails 3 times in one minute starts no more until its file changes.
+- With `"openspot.app.launch" = true` in [`[on]`](spot-toml.md#on), it starts when Openspot starts, and serves until it
+  quits.
 
 ## The shell helper
 
@@ -383,7 +382,7 @@ end=7
 | `openspot_toggle <file> <line>`              | Adds the line to the file when the file lacks it, and takes it out when it holds it. |
 | `openspot_foot <act> <title> <leave> <title> [wait]` | Prints the buttons at the foot of a sheet: the act on `⌘⏎`, when titled, then one that leaves. |
 | `openspot_paste <text>`                      | Pastes the text into the front app. It needs `paste` in `[uses]`.               |
-| `openspot_serve <function> "$@"`             | Runs the function for each word; see [Keep your spot running](../further/staying.md). |
+| `openspot_serve <function> "$@"`             | Runs the function for the first word, then for each later word; see [Keep your spot running](../further/staying.md). |
 
 ## Versions
 
@@ -415,7 +414,7 @@ Protocol 1.0 freezes only what the reference specifies:
 - the [types](spot-toml.md#types) and `spot.toml`;
 - the [words Openspot calls](#the-words);
 - the [rules of each version](#the-rules-of-each-version);
-- the [stay framing](#stay-framing).
+- the lines of [serving more words](#serve-more-words).
 
 These are not frozen:
 

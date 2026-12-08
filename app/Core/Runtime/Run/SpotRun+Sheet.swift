@@ -8,10 +8,9 @@ extension SpotRun {
         settle()
         list.selectFirst()
         if panel?.holdsParts != true, answered != nil { panel = lastAnswer.flatMap { SheetParts(output: $0, variants: runs.variants(of: spot.id)) } }
-        let keepsState = scriptMode.keepsState
         let startsLaunch = spot.starts == .firstLaunch
-        if answered == nil, keepsState || startsLaunch || (waits && list.search == .local) {
-            runs.opening.holdMotion(of: spot.id, limited: !keepsState && !startsLaunch, start: onReady)
+        if answered == nil, startsLaunch || (waits && list.search == .local) {
+            runs.opening.holdMotion(of: spot.id, limited: !startsLaunch, start: onReady)
         } else {
             onReady()
         }
@@ -98,13 +97,12 @@ extension SpotRun {
             dryRun = nil
             answered = nil
         }
-        let keepsState = scriptMode.keepsState
-        if !isInView, panel?.holdsParts == true || keepsState {
+        if !isInView, panel?.holdsParts == true {
             let wasOpen = isOpen
             isParked = keepsAnswer && wasOpen
             close()
             if !isParked {
-                if keepsState || panel?.parts.contains(where: \.isEditable) == true {
+                if panel?.parts.contains(where: \.isEditable) == true {
                     panel = nil
                     answered = nil
                 }
@@ -118,7 +116,7 @@ extension SpotRun {
     func dropParked() {
         guard isParked else { return }
         isParked = false
-        if scriptMode.keepsState || panel?.parts.contains(where: \.isEditable) == true {
+        if panel?.parts.contains(where: \.isEditable) == true {
             panel = nil
             answered = nil
         }
@@ -149,7 +147,7 @@ extension SpotRun {
     }
 
     var isWanted: Bool {
-        isInView || runs.wants(spot) || (!calls.isEmpty && scriptMode.keepsState)
+        isInView || runs.wants(spot)
     }
 
     var hearsEvents: Bool {

@@ -1,21 +1,21 @@
 # Keep your spot running
 
-Most spots start fresh for each answer and forget everything between runs. A spot that stays starts once and keeps
-running, so it can hold things in memory, or pay for a slow start only once.
+Most spots start fresh for each answer and forget everything between runs. A spot that serves answers its first word,
+then keeps running and answers each later word in the same process. So it can hold things in memory, or pay for a slow
+start only once.
 
 The examples on this page come from CPU trend, a spot that draws a chart of the CPU over the last minutes. The chart
-grows while the panel is open, and is still there when you open it again.
+grows while the panel is open.
 
 ## Keep a value in memory
 
 Use this when your spot builds something up over time, such as a chart of the last minutes. CPU trend keeps its points
-in a variable. Set `stay` in `spot.toml`, and hear the event that brings each point:
+in a variable, and hears the event that brings each point:
 
 ```toml
 main = "cpu-trend.sh"
 title = "CPU trend"
 icon = "cpu"
-stay = true
 
 [on]
 "openspot.system.load" = true
@@ -28,9 +28,10 @@ stay = true
 . "$OPENSPOT_SH"
 points=
 main() {
-  if [ "$1" = openspot.system.load ]; then
-    points="${points}value=$(value openspot.cpu)\n"
-  fi
+  case "$1" in
+    openspot.system.load) points="${points}value=$(value openspot.cpu)\n" ;;
+    openspot.panel.away) exit 0 ;;
+  esac
   printf 'frame=\nclass=gap-inner\n\nnumber=cpu\nvariant=series\ntitle=CPU\nmax=100\nunit=%%\nclass=h-32\n'
   printf "$points"
 }
@@ -39,16 +40,18 @@ openspot_serve main "$@"
 
 ![CPU trend: a bar chart of the CPU over the last minutes, out of 100%](../images/cpu-trend.png)
 
-Openspot starts the script once and sends it each word, such as `show` or `openspot.system.load`. So `points` lives on
-between them, and every 5 seconds the chart gains a bar. When you open the panel again, the chart is still there.
+`openspot_serve main "$@"` runs `main` for the first word, such as `show`, and ends that call. Then it asks Openspot
+for each later word, such as `openspot.system.load`, and runs `main` for it in the same process. So `points` lives on
+between them, and every 5 seconds the chart gains a bar. When you close the panel, `openspot.panel.away` comes, and
+CPU trend exits, so it costs your Mac nothing until you open the panel again.
 
-`openspot_serve main "$@"` runs `main` once for each word. The word arrives as `$1`, and `value` reads its inputs.
-[The shell helper](../reference/protocol.md#the-shell-helper) lists each function.
+The word arrives as `$1`, and `value` reads its inputs. [The shell helper](../reference/protocol.md#the-shell-helper)
+lists each function.
 
 ## Try it in Terminal
 
-You can try CPU trend before it ever runs in the panel. The same script still works without `stay`, so you can run one
-word of it:
+You can try CPU trend before it ever runs in the panel. Outside a run of Openspot, `openspot_serve` answers the one
+word and ends:
 
 ```sh
 openspot spot run cpu-trend show
@@ -56,16 +59,19 @@ openspot spot run cpu-trend show
 
 ## Know when it runs
 
-A script that stays running still costs your Mac while it waits. Your script runs only while your spot shows. When
-Openspot closes its stdin, end the script and each program it started.
-[When a stay runs](../reference/protocol.md#when-a-stay-runs) says when Openspot starts and ends it.
+A program that keeps running still costs your Mac while it waits. Openspot sends it `openspot.panel.away` when nothing
+shows your spot anymore. Exit then, unless your spot has work to finish. To keep it running from when Openspot starts
+until it quits, add `"openspot.app.launch" = true` to `[on]`.
 
-To keep it running from when Openspot starts until it quits, add `"openspot.app.launch" = true` to `[on]`.
+Openspot stops the process when you stop it in the card's ⌘K menu, when its file changes and when Openspot quits. The
+next word then starts it again. A spot that fails 3 times in one minute after its first word starts no more until its
+file changes. [Serve more words](../reference/protocol.md#serve-more-words) has each rule.
 
 ## Without the helper
 
-The shell helper hides how each word reaches CPU trend. Use this when your program isn't a shell script. It reads each
-word as one block on stdin:
+The shell helper hides how each word reaches CPU trend. Use this when your program isn't a shell script. Answer the
+first word as any run does, and print `end=` and `---`. Then run `openspot serve`, which prints each later word as one
+block:
 
 ```ini
 call=7
@@ -74,8 +80,8 @@ input.openspot.cpu=12
 input.openspot.memory=40
 ```
 
-Your program prints `call=7` and `---`, then its answer, then `---`, `end=7` and `---`.
-[Stay framing](../reference/protocol.md#stay-framing) has each line.
+Your program prints `call=7` and `---` on its own stdout, then its answer, then `---`, `end=7` and `---`.
+[Serve more words](../reference/protocol.md#serve-more-words) has each line.
 
 ## See also
 

@@ -117,49 +117,11 @@ final class SheetStreamTests: XCTestCase {
         XCTAssertEqual(panel.parts.first?.value, "typed")
     }
 
-    func testACallOfAStayingScriptIsOneBlock() {
+    func testAServedWordIsOneBlock() {
         XCTAssertEqual(Message(ScriptEntry.show.name).block(id: 1), "call=1\narg=show\n\n")
         XCTAssertEqual(ShowEvent.clock.message().block(id: 5), "call=5\narg=every\n\n")
         XCTAssertEqual(Message("swap").block(id: 2), "call=2\narg=swap\n\n")
         XCTAssertEqual(Message("drop", inputs: [.init(key: "file", value: "/a b.mov"), .init(key: "file", value: "-rf.mov")]).block(id: 4), "call=4\narg=drop\ninput.file=/a b.mov\ninput.file=-rf.mov\n\n")
         XCTAssertEqual(Message("source", given: "input.input=one\\ntwo\ninput.source=auto\n").block(id: 7), "call=7\narg=source\ninput.input=one\\ntwo\ninput.source=auto\n\n")
-    }
-
-    func testALiveScriptAnswersEachEventAndKeepsItsState() async throws {
-        let url = try script("""
-        count=0
-        while IFS= read -r line; do
-          [ -n "$line" ] || { count=$((count + 1)); printf 'part=a\\ntitle=%s\\n---\\n' "$count"; }
-        done
-        """)
-        let live = ScriptProcess(url: url, mode: .stays, limit: 60)
-        var frames = live.start().makeAsyncIterator()
-
-        live.send(Message(ScriptEntry.show.name), id: 1)
-        let first = try await frames.next()
-        live.send(Message("a"), id: 2)
-        let second = try await frames.next()
-
-        XCTAssertEqual(first, "part=a\ntitle=1\n")
-        XCTAssertEqual(second, "part=a\ntitle=2\n")
-        live.end()
-    }
-
-    func testAScriptThatStaysIsAList() throws {
-        let url = try script("", toml: "stay = true\n[on]\n'openspot.panel.open' = true")
-        let command = try XCTUnwrap(try SpotFile(file: url, id: "script")).spots.first
-
-        XCTAssertEqual(command?.mode, .stay)
-        XCTAssertEqual(command?.kind, .list)
-        XCTAssertEqual(command?.showsState, false)
-    }
-
-    func testAPlainFirstReadOfAStayingScriptGivesItsFirstFrame() async throws {
-        let url = try script("while IFS= read -r line; do case \"$line\" in call=*) call=${line#call=} ;; esac; [ -n \"$line\" ] || printf 'end=%s\\n\\nframe=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n---\\n' \"$call\"; done")
-        let command = Spot(id: "a", name: "A", url: url, kind: .list, mode: .stay)
-
-        let output = try await command.items(timeout: 60)
-
-        XCTAssertEqual(output.parts.map(\.id), ["a"])
     }
 }

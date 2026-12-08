@@ -5,7 +5,6 @@ extension SpotRuns {
         if spot.host != nil { return HostMode.self }
         return switch spot.mode {
         case .inline: InlineMode.self
-        case .stay: StayMode.self
         case .once: OnceMode.self
         }
     }

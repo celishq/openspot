@@ -101,41 +101,6 @@ final class SpotRunsWorkTests: SpotRunsCase {
         XCTAssertNil(runs.actSpot)
     }
 
-    func testACallToAStayingScriptShowsAsWorkAfterItsSecondAndLeavesItAtItsEnd() async throws {
-        try script(toml: "stay = true", """
-        while IFS= read -r line; do
-          printf '%s\\n' "$line" >> '\(path("blocks"))'
-          case "$line" in
-            call=*) call=${line#call=}; name= ;;
-            arg=*) [ -n "$name" ] || name=${line#arg=} ;;
-            '')
-              if [ "$name" != show ]; then \(untilRelease); fi
-              printf 'end=%s\\n\\nnumber=p\\nvalue=42\\nmax=100\\n---\\n' "$call" ;;
-          esac
-        done
-        """)
-        let sheet = try sheet()
-        let frames = FrameLog(sheet)
-        runs.panelOpened()
-        sheet.open {}
-        try await wait("the frame") { self.blocks() == ["arg=show\ninput.openspot.event=openspot.sheet.open"] && frames.last != nil }
-        let before = sheet.state
-
-        sheet.pick(SpotItem(title: "A", run: "a"))
-        try await wait("the call") { self.blocks() == ["arg=show\ninput.openspot.event=openspot.sheet.open", "arg=press\ninput.openspot.item=a"] }
-        time += 5
-        try await wait("the shown work") { sheet.acts.count == 1 }
-        XCTAssertEqual(sheet.calls.count, 1)
-        XCTAssertEqual(runs.actSpot, "script")
-
-        openGate()
-        try await wait("the end of the call") { sheet.calls.isEmpty }
-        XCTAssertTrue(sheet.acts.isEmpty)
-        XCTAssertNil(runs.runningSummary)
-        XCTAssertNil(runs.actSpot)
-        XCTAssertEqual(sheet.shownState, before)
-    }
-
     func testWorkShowsByItselfOnceItsSecondHasPassed() async throws {
         let live = SpotRuns()
         defer { live.quit() }
@@ -363,7 +328,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try await wait("the call") { self.log() == ["press"] }
         sheet.pressCard()
         try await wait("the second call") { self.log() == ["press", "press"] }
-        XCTAssertEqual(sheet.calls.count, 2)
+        XCTAssertEqual(sheet.calls.filter { $0.handler == ScriptEntry.press.name }.count, 2)
         openGate()
         try await allEnded()
         XCTAssertEqual(log("went-on").count, 2)
@@ -576,25 +541,5 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try await wait("the end of the read") { ended == 1 }
         XCTAssertTrue(sheet.calls.isEmpty)
         XCTAssertEqual(log(), ["show", "show"])
-    }
-
-    func testAQuitChangesNothingOnAStayingScriptThatFailsAsItEnds() async throws {
-        try script(toml: "stay = true\n[on]\n\"openspot.app.launch\" = true", """
-        while IFS= read -r line; do
-          case "$line" in call=*) call=${line#call=} ;; esac
-          [ -n "$line" ] || printf 'end=%s\\n\\ntext=n\\nvalue=A\\n---\\n' "$call"
-        done
-        exit 3
-        """)
-        let (sheet, told) = try toldSheet()
-        _ = try scanned()
-        try await wait("the value") { sheet.reading.value?.title == "A" }
-
-        runs.quit()
-
-        try await wait("the end of the script") { self.runs.processes.isEmpty }
-        XCTAssertEqual(told(), [])
-        XCTAssertFalse(sheet.reading.isStale)
-        XCTAssertEqual(log().count, 1)
     }
 }

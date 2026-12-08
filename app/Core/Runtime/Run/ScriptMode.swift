@@ -13,10 +13,7 @@ protocol ScriptMode: AnyObject {
     func settle()
     func end()
     func leave()
-    func holdLimit()
-    func releaseLimit()
     func scanned(_ stamp: FileStamp?)
-    static var keepsState: Bool { get }
     static var answersInApp: Bool { get }
     static func frames(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables: [String: String], call: OpenCall?, in runs: SpotRuns) -> Frames
     static func answer(of spot: Spot, _ handler: String, input: String?, limit: TimeInterval?, variables: [String: String], in runs: SpotRuns) async throws -> String
@@ -31,15 +28,7 @@ extension ScriptMode {
 
     func leave() {}
 
-    func holdLimit() {}
-
-    func releaseLimit() {}
-
     func scanned(_ stamp: FileStamp?) {}
-
-    static var keepsState: Bool {
-        false
-    }
 
     static var answersInApp: Bool {
         false

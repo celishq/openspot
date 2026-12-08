@@ -4,7 +4,6 @@ import XCTest
 final class ManifestTypesTests: XCTestCase {
     private static let toml = """
     title = "Snooze Tab"
-    stay = true
 
     [settings]
     browser = { type = "choice", options = ["Safari", "Chrome"], default = "Safari", title = "Browser", description = "Where tabs open" }
@@ -58,7 +57,6 @@ final class ManifestTypesTests: XCTestCase {
         XCTAssertEqual(snooze.inputs.last?.options, ["s", "m"])
         XCTAssertEqual(snooze.inputs.last?.defaultValue, "m")
         XCTAssertEqual(snooze.outputs.map(\.name), ["until"])
-        XCTAssertEqual(manifest.stay, true)
         XCTAssertEqual(manifest.settings.map(\.id), ["browser", "token", "limit"])
         XCTAssertEqual(manifest.settings.first?.title, "Browser")
         XCTAssertEqual(manifest.settings.first?.options, ["Safari", "Chrome"])
@@ -87,14 +85,13 @@ final class ManifestTypesTests: XCTestCase {
         XCTAssertEqual(manifest.settings.first?.icon, "sunrise")
     }
 
-    func testASpotStaysAndOffersEachTitledActionWithItsCommands() throws {
+    func testASpotOffersEachTitledActionWithItsCommands() throws {
         let spot = try XCTUnwrap(loaded(toml: Self.toml).spot)
 
-        XCTAssertEqual(spot.mode, .stay)
+        XCTAssertEqual(spot.mode, .once)
         XCTAssertEqual(spot.actions.map(\.id), ["snooze", "wake", "go"])
         XCTAssertEqual(spot.commands.map(\.id), ["snooze", "go"])
         XCTAssertEqual(spot.commands.first?.title, "Snooze Tab")
-        XCTAssertEqual(try loaded(toml: "stay = false").spot?.mode, .once)
     }
 
     func testAWrongTypeFailsTheLoadWithALineThatNamesTheKey() throws {
@@ -105,8 +102,7 @@ final class ManifestTypesTests: XCTestCase {
             "[settings]\ncity = 3": "city",
             "[actions.wake]\ninputs.url = { type = \"url\", required = \"yes\" }": "required",
             "[actions.wake]\ninputs.size = { type = \"choice\" }": "options",
-            "[actions.wake]\ninputs.count = { type = \"number\", default = \"many\" }": "default",
-            "stay = \"yes\"": "stay"
+            "[actions.wake]\ninputs.count = { type = \"number\", default = \"many\" }": "default"
         ]
         for (toml, key) in cases {
             let refused = try loaded(toml: toml).refused
@@ -156,6 +152,7 @@ final class ManifestTypesTests: XCTestCase {
             ("view = 'cups.swift'", ["view"]),
             ("window = 'settings'", ["window"]),
             ("mode = \"stay\"", ["mode"]),
+            ("stay = true", ["stay"]),
             ("mode = \"always\"", ["mode"]),
             ("on = [\"openspot.panel.open\"]", ["on"]),
             ("offers = [\"search\"]", ["offers"]),

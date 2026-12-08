@@ -116,11 +116,11 @@ public struct SheetParts: Equatable, Sendable {
     }
 
     public var hint: String {
-        hint(stopping: { _ in false })
+        hint()
     }
 
-    public func hint(escape: String = "Close", stopping isRunning: (SpotPart) -> Bool, actions: Bool = false) -> String {
-        let keys = parts.compactMap { part in part.key.map { "\($0.label) \(isRunning(part) ? "Stop" : part.label)" } }
+    public func hint(escape: String = "Close", actions: Bool = false) -> String {
+        let keys = parts.compactMap { part in part.key.map { "\($0.label) \(part.label)" } }
         if actions { return (keys + ["\(ActionMenu.key) Actions"]).joined(separator: "   ") }
         let close = parts.contains { $0.key == ActionKey(name: "escape") } ? [] : ["Esc \(escape)"]
         return (keys + close).joined(separator: "   ")

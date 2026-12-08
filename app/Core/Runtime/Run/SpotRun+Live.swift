@@ -1,10 +1,6 @@
 import Foundation
 
 extension SpotRun {
-    public var pressStops: Bool {
-        scriptMode.keepsState
-    }
-
     public var liveActs: [LiveRun] {
         live.filter(\.isAct)
     }

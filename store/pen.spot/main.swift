@@ -29,6 +29,9 @@ Link.listen { call in
             close()
         }
         overlay?.show()
+    case "openspot.panel.away":
+        Link.end(call.id)
+        if overlay == nil { exit(0) }
     default: Link.end(call.id)
     }
 } stop: { id in

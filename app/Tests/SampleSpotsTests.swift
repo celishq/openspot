@@ -69,11 +69,11 @@ final class SampleSpotsTests: RepoSpotsCase {
         let root = Repo.root
         let port = try freePort()
         try await withPrivateHome { folder in
-            let relay = ScriptProcess(url: root.appendingPathComponent("examples/relay.spot/relay.sh"), mode: .stays, limit: 60, stopPause: 0.2, variables: ["RELAY_PORT": String(port)], base: TestEnvironment.values)
-            defer { relay.end() }
+            let relay = try ServedSpot(url: root.appendingPathComponent("examples/relay.spot/relay.sh"), name: "relay", folder: folder, variables: ["RELAY_PORT": String(port)], base: TestEnvironment.values)
+            defer { relay.stop() }
             var frames = relay.start().makeAsyncIterator()
 
-            relay.send(Message(ScriptEntry.show.name), id: 1)
+            relay.send(text: Message(ScriptEntry.show.name).block(id: 1))
             var sheet = try await self.next(&frames, of: relay)
             while FrameRoot(text: sheet ?? "").isMark { sheet = try await self.next(&frames, of: relay) }
             XCTAssertTrue(sheet?.contains("value=No message yet") == true, sheet ?? "")
@@ -81,7 +81,7 @@ final class SampleSpotsTests: RepoSpotsCase {
             var call = 2
             var seen: [String] = []
             while !seen.contains(where: { $0.contains("title=hello") }), call < 40 {
-                relay.send(Message("send", inputs: [.init(key: "peer", value: "127.0.0.1:\(port)"), .init(key: "message", value: "hello")]), id: call)
+                relay.send(text: Message("send", inputs: [.init(key: "peer", value: "127.0.0.1:\(port)"), .init(key: "message", value: "hello")]).block(id: call))
                 while let frame = try await self.next(&frames, of: relay) {
                     seen.append(frame)
                     if Frame(text: frame).ends == [String(call)] { break }
@@ -110,11 +110,11 @@ final class SampleSpotsTests: RepoSpotsCase {
         return Int(UInt16(bigEndian: address.sin_port))
     }
 
-    private func next(_ frames: inout AsyncThrowingStream<String, Error>.Iterator, of relay: ScriptProcess) async throws -> String? {
+    private func next(_ frames: inout AsyncThrowingStream<String, Error>.Iterator, of relay: ServedSpot) async throws -> String? {
         let limit = Task { @MainActor in
             try await RunClock().sleep(.seconds(60), nil)
             XCTFail("Relay printed no frame in 60 seconds")
-            relay.end()
+            relay.stop()
         }
         defer { limit.cancel() }
         return try await frames.next()

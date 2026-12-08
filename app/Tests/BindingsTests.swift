@@ -108,36 +108,6 @@ final class BindingsTests: SpotRunsCase {
         XCTAssertEqual(log("picker-log"), [])
     }
 
-    func testARunToAStayingSpotThatWaitsInsideTheCommandOutlastsTheTimeLimitOfItsShow() async throws {
-        runs.quit()
-        runs = SpotRuns(environment: ProcessInfo.processInfo.environment, showLimit: 2, clock: clock.value, stopPause: 0.2)
-        takeCalls()
-        try script("picker", toml: "stay = true\n[actions.slow]\noutputs.v = 'text'", log: "picker-log", """
-        while IFS= read -r line; do
-          case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac
-          [ -n "$line" ] && continue
-          case "$arg" in
-            slow) touch '\(path("waiting"))'; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'end=%s\\n\\nout=\\nv=late\\n---\\n' "$call" ;;
-            *) printf 'end=%s\\n\\ntext=s\\nvalue=S\\n---\\n' "$call" ;;
-          esac
-        done
-        """)
-        try script("asker", toml: "[bindings]\npicker = { spot = 'picker' }\n[on]\n'openspot.panel.open' = true", log: "asker-log", """
-        v=$('\(client.path)' run picker.slow --out v 2> '\(path("errors"))'); echo $? >> '\(path("done"))'
-        printf 'text=v\\nvalue=%s\\n' "$v"
-        """)
-        _ = try scanned()
-
-        runs.panelOpened()
-        try await wait("the slow run") { self.exists("waiting") }
-        clock.advance(by: 3)
-        FileManager.default.createFile(atPath: path("gate"), contents: nil)
-
-        try await wait("the end of the show") { self.log("done").count == 1 }
-        XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
-        try await wait("the value in the show") { self.runs.byID["asker"]?.rows.all.first?.title == "late" }
-    }
-
     func testAProcessWithNoChannelAndNoLinkCannotRunOrEmit() async throws {
         let config = try temporaryFolder()
         let socket = try XCTUnwrap(CommandSocket(folder: config, api: try XCTUnwrap(runs.api)))

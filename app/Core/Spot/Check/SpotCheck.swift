@@ -162,8 +162,7 @@ public struct SpotCheck: Sendable {
         let ways = [
             script.url.pathExtension == "js" ? "JavaScript" : nil,
             script.url.pathExtension == "swift" ? "Swift" : nil,
-            script.views.isEmpty ? nil : "its own view",
-            script.mode.stays ? "stay = true" : nil
+            script.views.isEmpty ? nil : "its own view"
         ].compactMap { $0 }
         guard !ways.isEmpty else { return nil }
         return "\(script.id): it takes \(ways.dropLast().joined(separator: ", "))\(ways.count > 1 ? " and " : "")\(ways.last ?? ""). Say in your answer why a shell script could not do it."

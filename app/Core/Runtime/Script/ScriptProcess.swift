@@ -3,12 +3,6 @@ import Foundation
 public final class ScriptProcess: @unchecked Sendable {
     public enum Mode: Sendable {
         case once(input: String?)
-        case stays
-
-        var variables: [String: String] {
-            if case .stays = self { return [CallWords.staysVariable: "1"] }
-            return [:]
-        }
     }
 
     private static let exitPause: TimeInterval = 1
@@ -120,7 +114,7 @@ public final class ScriptProcess: @unchecked Sendable {
         let (stream, continuation) = AsyncThrowingStream.makeStream(of: String.self)
         lock.withLock { self.continuation = continuation }
         continuation.onTermination = { [self] reason in
-            if case .cancelled = reason, case .once = mode { stop() }
+            if case .cancelled = reason { stop() }
         }
         DispatchQueue.global(qos: .userInitiated).async { [self] in launch() }
         return stream
@@ -133,7 +127,7 @@ public final class ScriptProcess: @unchecked Sendable {
             text = given
             hasInput = given != nil
         }
-        var environment = Self.environment(base: base ?? ProcessInfo.processInfo.environment, app: Bundle.main.executablePath ?? "", dataName: dataName).merging(variables) { _, new in new }.merging(mode.variables) { _, new in new }.filter { !withheld.contains($0.key) }
+        var environment = Self.environment(base: base ?? ProcessInfo.processInfo.environment, app: Bundle.main.executablePath ?? "", dataName: dataName).merging(variables) { _, new in new }.filter { !withheld.contains($0.key) }
         environment[Self.linkVariable] = link
         let fence = sandbox?.words(in: environment) ?? []
         let errors = errorOutput
@@ -198,26 +192,6 @@ public final class ScriptProcess: @unchecked Sendable {
         if isFree { armLimit() }
     }
 
-    public func send(_ message: Message, id: Int) {
-        send(text: message.block(id: id))
-    }
-
-    public func send(text: String) {
-        let handle = input.fileHandleForWriting
-        writes.async { try? handle.write(contentsOf: Data(text.utf8)) }
-    }
-
-    public func end() {
-        closeInput()
-        stopClock.after(stopPause) { [self] in
-            if lock.withLock({ ended && !stopped }) {
-                stopGroup()
-            } else {
-                stop()
-            }
-        }
-    }
-
     public func stop() {
         stop(because: nil)
     }
@@ -276,11 +250,7 @@ public final class ScriptProcess: @unchecked Sendable {
     }
 
     func leave() {
-        if case .stays = mode {
-            closeInput()
-        } else {
-            stop()
-        }
+        stop()
     }
 
     func finish(by deadline: Date) {

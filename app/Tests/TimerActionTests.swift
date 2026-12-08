@@ -97,9 +97,9 @@ final class TimerActionTests: PanelCase {
         XCTAssertEqual(block.value("input.url"), "https://a.com")
     }
 
-    func testADueTimerCallsTheActionOfAStayingSpotAndOfAnInlineSpot() async throws {
+    func testADueTimerCallsTheActionOfAShellSpotAndOfAnInlineSpot() async throws {
         let toml = "uses = { timer = '' }\n[actions.wake]\ninputs.url = { type = 'url', required = true }\ninputs.size = { type = 'choice', options = ['s', 'm'], default = 'm' }"
-        try script("stay", toml: "stay = true\n\(toml)", """
+        try script("stay", toml: toml, """
         . "$OPENSPOT_SH"
         main() { printf 'stay %s|%s %s\\n' "$1" "$(value url)" "$(value size)" >> '\(folder.appendingPathComponent("calls").path)'; }
         openspot_serve main "$@"

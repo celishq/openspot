@@ -21,7 +21,6 @@ extension SpotRun {
     @discardableResult
     public func press(_ part: SpotPart) -> Bool {
         let key = Self.key(part: part.id)
-        if pressesAgain(key) { return true }
         guard let generation = panel?.advance() else { return false }
         editing = nil
         if let act = part.act, case .commands = act {
@@ -60,7 +59,6 @@ extension SpotRun {
     }
 
     public func pressCard() {
-        if pressesAgain(Self.cardKey) { return }
         guard spot.kind == .toggle else { return act(Message(ScriptEntry.press.name), key: Self.cardKey) }
         let before = state
         let message = Self.toggling(state)
@@ -94,12 +92,7 @@ extension SpotRun {
     }
 
     public func pressKey(_ call: String) {
-        let held = scriptMode.keepsState ? calls.count { $0.key == Self.globalKey } : 0
-        if waitingKeys.count + held < Self.waitingLimit {
-            waitingKeys.append(call)
-        } else if held > 0 {
-            onReport(.toast("\(spot.name) is still busy with \(Self.waitingLimit) presses, so Openspot dropped this one. Wait for one to end, then press again."))
-        }
+        if waitingKeys.count < Self.waitingLimit { waitingKeys.append(call) }
         startWaitingKey()
     }
 
@@ -108,7 +101,7 @@ extension SpotRun {
     }
 
     func startWaitingKey() {
-        while !waitingKeys.isEmpty, scriptMode.keepsState || running(Self.globalKey) == nil {
+        while !waitingKeys.isEmpty, running(Self.globalKey) == nil {
             act(Message(waitingKeys.removeFirst()), key: Self.globalKey)
         }
     }
@@ -172,7 +165,6 @@ extension SpotRun {
 
     private func press(_ message: Message, closes: Bool, then answered: @escaping @MainActor (CallAnswer) -> Void) {
         let key = Self.key(of: message)
-        if pressesAgain(key) { return answered(.stopped) }
         self.answered = nil
         if closes { holdsPictures = true }
         let first = FirstFrame { answered((try? $0.get()) ?? .stopped) }
@@ -207,7 +199,8 @@ extension SpotRun {
 
     public func change(setting name: String) async throws -> CallAnswer {
         let message = ScriptEntry.settingChange.message([name])
-        guard let key = freeKey(EventName.settingChange, item: name), let output = try await answer(to: message, key: key) else { return .stopped }
+        let key = freeKey(EventName.settingChange, item: name)
+        guard let output = try await answer(to: message, key: key) else { return .stopped }
         if let form = Self.form(in: output) { return .form(form) }
         show(need: .change)
         return .done
@@ -215,7 +208,7 @@ extension SpotRun {
 
     public func launch(_ action: CommandAction, search: SearchQuery, onCard: Bool = false) async throws -> CallAnswer {
         let call = action.callName
-        guard let key = freeKey(call, onCard: onCard) else { return .stopped }
+        let key = freeKey(call, onCard: onCard)
         answered = nil
         let typed = try? spot.action(action.callName)
         if let typed, let input = typed.textInput {
@@ -242,13 +235,9 @@ extension SpotRun {
     public func submit(_ action: CommandAction, item: SpotItem?, draft: FormDraft) async throws -> CallAnswer {
         let word: String? = if case .word(let name) = action.kind, draft.form.action == nil { name } else { nil }
         let call = draft.form.action ?? (word == nil ? action.callName : ScriptEntry.command.name)
-        guard let key = freeKey(call, item: word == nil ? item?.run : nil) else { return .stopped }
+        let key = freeKey(call, item: word == nil ? item?.run : nil)
         let message = word.map { ScriptEntry.command.message([$0], then: draft.inputs) }
             ?? Message(call, inputs: draft.inputs + (item.map { [TextBlock.Field(key: Self.itemInput, value: $0.run)] } ?? []))
-        guard !scriptMode.keepsState else {
-            act(message, key: key)
-            return .done
-        }
         guard let output = try await answer(to: message, key: key) else { return .stopped }
         if let form = Self.form(in: output) {
             if draft.isMultiple { show(need: .change) }
@@ -258,11 +247,8 @@ extension SpotRun {
         return .done
     }
 
-    private func freeKey(_ call: String, item: String? = nil, onCard: Bool = false) -> String? {
-        let key = onCard ? Self.cardKey : Self.key(call: call, item: item)
-        guard scriptMode.keepsState, let running = running(key) else { return key }
-        if runs.clock.now().timeIntervalSince(running.started) >= Self.pressPause { stop(running) }
-        return nil
+    private func freeKey(_ call: String, item: String? = nil, onCard: Bool = false) -> String {
+        onCard ? Self.cardKey : Self.key(call: call, item: item)
     }
 
     private static func form(in output: Frame) -> ItemForm? {
@@ -273,22 +259,6 @@ extension SpotRun {
         call.stop()
         forget(call)
         link.stop(call)
-    }
-
-    private func pressesAgain(_ key: String) -> Bool {
-        guard scriptMode.keepsState, let call = running(key) else { return false }
-        pressAgain(call)
-        return true
-    }
-
-    private func pressAgain(_ call: ScriptCall) {
-        guard runs.clock.now().timeIntervalSince(call.started) >= Self.pressPause else { return }
-        let heard = call.heard
-        call.halt()
-        after(.seconds(runs.stopPause), key: "stop:\(call.key)") { [weak self] in
-            guard let self, call.heard == heard, calls.contains(where: { $0 === call }) else { return }
-            stop(call)
-        }
     }
 
     private static let valueInput = "openspot.value"
@@ -344,7 +314,6 @@ extension SpotRun {
 
     private func press(_ message: Message, ended: (() -> Void)? = nil, closes: Bool = false) {
         let key = Self.key(of: message)
-        if pressesAgain(key) { return }
         if closes { holdsPictures = true }
         act(message, key: key, as: Act(ended: ended.map { ended in { _ in ended() } }, closes: closes))
     }

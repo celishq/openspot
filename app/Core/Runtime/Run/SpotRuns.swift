@@ -65,7 +65,6 @@ public final class SpotRuns {
     @ObservationIgnored var scheduleAsks: Set<String> = []
     @ObservationIgnored public var onScheduleAsk: (String) -> Void = { _ in }
     @ObservationIgnored var pushed = PushedRuns()
-    @ObservationIgnored var runWaits: [String: Int] = [:]
     @ObservationIgnored var wanted: Set<String> = []
     @ObservationIgnored private var lastSearch: SearchQuery?
     @ObservationIgnored var meter = RunMeter()
@@ -333,9 +332,9 @@ public final class SpotRuns {
     }
 
     func wants(_ spot: Spot) -> Bool {
-        if isInMenuBar(spot) || spot.mode == .stay && spot.showsAtLaunch { return true }
+        if isInMenuBar(spot) { return true }
         guard isPanelOpen else { return false }
-        return spot.mode.stays && spot.answersSearch || spot.triggers.showsOnPanel || panel.contains(spot.id)
+        return spot.triggers.showsOnPanel || panel.contains(spot.id)
     }
 
     public func take(panel next: Set<String>) {
@@ -388,15 +387,6 @@ public final class SpotRuns {
         onCall?(record)
         if let log, !Self.isQuiet(event, end) { log.write(record) }
         return record
-    }
-
-    func stay(_ spot: Spot, limit: TimeInterval?) -> (ScriptProcess, AsyncThrowingStream<String, Error>, SpotCaller) {
-        let caller = callers.issue(for: spot)
-        let script = ScriptProcess(spot: spot, sending: nil, limit: limit, stopPause: stopPause, settings: settings, base: environment, clock: clock)
-        track(script, of: spot.id, caller: caller)
-        let frames = script.start()
-        keep(script)
-        return (script, frames, caller)
     }
 
     func process(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables given: [String: String], call: OpenCall?) -> ScriptMode.Frames {

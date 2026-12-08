@@ -12,8 +12,13 @@ final class ShellHelperTests: XCTestCase {
     private func script(_ body: String, shell: String = "/bin/sh", stays: Bool = false) throws -> URL {
         let name = UUID().uuidString
         let url = folder.appendingPathComponent(name).appendingPathComponent(name)
-        let told = stays ? "OPENSPOT_STAYS=1\n" : ""
-        try "#!\(shell)\n\(told). \"$OPENSPOT_SH\"\n\(body)\n".writeScript(to: url)
+        var served = ""
+        if stays {
+            let tools = folder.appendingPathComponent("serve-tools")
+            try "#!/bin/sh\n[ \"$1\" = serve ] && exec /bin/cat <&4\n".writeScript(to: tools.appendingPathComponent("openspot"))
+            served = "PATH='\(tools.path)':$PATH\nexec 4<&0 </dev/null\n"
+        }
+        try "#!\(shell)\n\(served). \"$OPENSPOT_SH\"\n\(body)\n".writeScript(to: url)
         return url
     }
 
@@ -48,9 +53,10 @@ final class ShellHelperTests: XCTestCase {
 
             XCTAssertEqual(read, "[a\\\\b\\nc][one\ntwo][1\n3]", shell)
             XCTAssertEqual(ran, "open|hunter2|secret=hunter2\nb=1\n|3|yes", shell)
-            XCTAssertTrue(stayed.contains("1|a\\\\b\\nc|2|hunter2|secret=hunter2\nb=1\n"), stayed)
-            XCTAssertTrue(stayed.contains("2||0||"), stayed)
-            XCTAssertTrue(stayed.contains("3||0|two|secret=two\n"), stayed)
+            XCTAssertTrue(stayed.hasPrefix("1||0||"), stayed)
+            XCTAssertTrue(stayed.contains("2|a\\\\b\\nc|2|hunter2|secret=hunter2\nb=1\n"), stayed)
+            XCTAssertTrue(stayed.contains("3||0||"), stayed)
+            XCTAssertTrue(stayed.contains("4||0|two|secret=two\n"), stayed)
         }
     }
 
@@ -68,7 +74,7 @@ final class ShellHelperTests: XCTestCase {
             let stayed = try await output(of: stays, shell: shell, input: "call=1\na=1\n\ncall=2\na=2\n\n", base: base)
             _ = try await output(of: stopped, shell: shell, input: "call=1\n\(Self.large)\n\n", base: base)
 
-            XCTAssertEqual(ran, "1", shell)
+            XCTAssertEqual(ran, "1\nend=\n", shell)
             XCTAssertTrue(stayed.contains("1\n") && stayed.contains("2\n"), stayed)
             XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: temp.path), [], shell)
         }
@@ -127,14 +133,14 @@ final class ShellHelperTests: XCTestCase {
         for shell in ["/bin/sh", "/bin/dash"] {
             let output = try await output(of: url, shell: shell, input: calls)
 
-            XCTAssertEqual(output.components(separatedBy: "end=").count - 1, 20, shell)
+            XCTAssertEqual(output.components(separatedBy: "end=").count - 1, 21, shell)
             XCTAssertEqual(output.components(separatedBy: " 100000\n").count - 1, 4, shell)
             XCTAssertEqual(output.components(separatedBy: " 120003\n").count - 1, 4, shell)
             XCTAssertEqual(output.components(separatedBy: "raw=|\n").count - 1, 5, shell)
         }
     }
 
-    func testServeStartsNoProcessOfItsOwnAndLeavesNoneWhenTheFunctionExits() async throws {
+    func testTheFirstWordRunsWithNoProcessOfTheHelperAndLeavesNoneWhenTheFunctionExits() async throws {
         let stays = try script("main() { /usr/bin/pgrep -P $$ > /dev/null; printf 'none=%s\\n' \"$?\"; }\nopenspot_serve main", stays: true)
         let once = try script("trap '/usr/bin/pgrep -P $$ > /dev/null; printf none=%s \"$?\"' EXIT\nmain() { exit 0; }\nopenspot_serve main")
 
@@ -142,7 +148,7 @@ final class ShellHelperTests: XCTestCase {
             let stayed = try await output(of: stays, shell: shell, input: "call=1\n\(Self.large)\n\n")
             let ran = try await output(of: once, shell: shell, input: "a=" + String(repeating: "x", count: 200_000) + "\n")
 
-            XCTAssertTrue(stayed.contains("none=1\n"), "\(shell) \(stayed)")
+            XCTAssertTrue(stayed.hasPrefix("none=1\n"), "\(shell) \(stayed)")
             XCTAssertEqual(ran, "none=1", shell)
         }
     }
@@ -152,7 +158,7 @@ final class ShellHelperTests: XCTestCase {
         main() {
           case $1 in
             child) /bin/sleep 600 > /dev/null 2>&1 & child=$! ;;
-            *) printf 'got=%s|%s|\\n' "$(value b)" "$(/bin/cat)"; kill "$child" ;;
+            *) printf 'got=%s|%s|\\n' "$(value b)" "$(/bin/cat)"; [ -z "$child" ] || kill "$child" ;;
           esac
         }
         openspot_serve main
@@ -256,7 +262,7 @@ final class ShellHelperTests: XCTestCase {
         frames.map { TextBlock.blocks(in: $0) }.filter { blocks in blocks.contains { !["call", "end"].contains($0.fields.first?.key ?? "") } }
     }
 
-    func testOneMainRunsUnchangedOnceAndStaying() async throws {
+    func testOneMainRunsUnchangedForTheFirstWordAndAServedWord() async throws {
         let handler = ScriptEntry.show.name
         let input = "openspot.event=panel\ninput.note=x\\ny\n"
         let once = try script(Self.shownCall)
@@ -266,19 +272,14 @@ final class ShellHelperTests: XCTestCase {
         for try await frame in ScriptProcess(url: once, arguments: [handler], mode: .once(input: input), limit: 60).start() {
             onceText += frame
         }
-        let live = ScriptProcess(url: stays, mode: .stays, limit: 60)
-        var frames = live.start().makeAsyncIterator()
-        live.send(Message(handler, given: input), id: 1)
         var stayFrames: [String] = []
-        while let frame = try await frames.next() {
+        for try await frame in ScriptProcess(url: stays, mode: .once(input: Message(handler, given: input).block(id: 1)), limit: 60).start() {
             stayFrames.append(frame)
-            if TextBlock.blocks(in: frame).first?.value("end") == "1" { break }
         }
-        live.end()
 
         XCTAssertEqual(TextBlock.blocks(in: onceText).first?.value("title"), "1|show||panel|x\ny|openspot.event=panel\ninput.note=x\\ny")
-        XCTAssertEqual(Self.pictures(stayFrames), [TextBlock.blocks(in: onceText)])
-        XCTAssertEqual(TextBlock.blocks(in: stayFrames.first ?? "").first?.value("call"), "1")
+        XCTAssertEqual(Self.pictures(stayFrames).last, TextBlock.blocks(in: onceText).filter { $0.fields.first?.key != "end" })
+        XCTAssertTrue(stayFrames.contains { TextBlock.blocks(in: $0).first?.value("call") == "1" })
     }
 
     func testServeGivesEachCallOnlyItsOwnVariablesAndSkipsAStop() async throws {
@@ -287,31 +288,20 @@ final class ShellHelperTests: XCTestCase {
         openspot_serve main "$@"
         printf 'over=1\\n'
         """, stays: true)
-        let live = ScriptProcess(url: url, mode: .stays, limit: 60)
-        var frames = live.start().makeAsyncIterator()
-
-        live.send(Message(ScriptEntry.show.name, inputs: [.init(key: "a", value: "held")], given: "event=music.track\nevent.value=Song\n"), id: 1)
-        live.send(text: Message.stopEvent(id: 1))
-        live.send(Message("go"), id: 2)
-        live.end()
+        let words = Message(ScriptEntry.show.name, inputs: [.init(key: "a", value: "held")], given: "event=music.track\nevent.value=Song\n").block(id: 1) + Message.stopEvent(id: 1) + Message("go").block(id: 2)
         var printed: [String] = []
-        while let frame = try await frames.next() { printed.append(frame) }
+        for try await frame in ScriptProcess(url: url, mode: .once(input: words), limit: 60).start() { printed.append(frame) }
 
-        XCTAssertEqual(printed.filter { $0.hasPrefix("got=") || $0.hasPrefix("over=") }, ["got=show|Song|held\n\n", "got=go||\n\n", "over=1\n"])
-        XCTAssertEqual(printed.filter { $0.hasPrefix("end=") }, ["end=1\n", "end=2\n"])
+        XCTAssertEqual(printed.filter { $0.hasPrefix("got=") || $0.hasPrefix("over=") }, ["got=||\n\n", "got=show|Song|held\n\n", "got=go||\n\n", "over=1\n"])
+        XCTAssertEqual(printed.filter { $0.hasPrefix("end=") }, ["end=\n", "end=1\n", "end=2\n"])
     }
 
     func testServeKeepsAnEmptyFirstArgument() async throws {
         let url = try script("main() { printf 'count=%s|%s\\n' \"$#\" \"$2\"; }\nopenspot_serve main \"$@\"", stays: true)
-        let live = ScriptProcess(url: url, mode: .stays, limit: 60)
-        var frames = live.start().makeAsyncIterator()
-
-        live.send(Message(""), id: 1)
-        live.end()
         var printed: [String] = []
-        while let frame = try await frames.next() { printed.append(frame) }
+        for try await frame in ScriptProcess(url: url, mode: .once(input: Message("").block(id: 1)), limit: 60).start() { printed.append(frame) }
 
-        XCTAssertEqual(printed.filter { $0.hasPrefix("count=") }, ["count=1|\n\n"])
+        XCTAssertEqual(printed.filter { $0.hasPrefix("count=") }, ["count=0|\n\n", "count=1|\n\n"])
     }
 
     func testOnceServeReturnsTheCodeOfMain() async throws {
@@ -344,38 +334,6 @@ final class ShellHelperTests: XCTestCase {
         XCTAssertEqual(items.last?.isOn, true)
         XCTAssertEqual(items.last?.keywords, ["c\\d"])
         XCTAssertEqual(TextBlock.blocks(in: output).first { $0.value("item") == "a" }?.value("tone"), "good")
-    }
-
-    func testAStayingScriptIsNotBlockedAndKeepsItsCallsOnStdin() async throws {
-        let url = try script("""
-        printf 'a=%s|%s\\n---\\n' "$(esc 'b\\c')" "$(value a)"
-        while IFS= read -r line; do
-          [ -z "$line" ] || printf 'got=%s\\n---\\n' "$line"
-        done
-        """, stays: true)
-        let live = ScriptProcess(url: url, mode: .stays, limit: 3)
-        defer { live.end() }
-        var frames = live.start().makeAsyncIterator()
-
-        let first = try await frames.next()
-        live.send(Message("go"), id: 1)
-        let second = try await frames.next()
-
-        XCTAssertEqual(first, "a=b\\\\c|\n")
-        XCTAssertEqual(second, "got=call=1\n")
-    }
-
-    func testAStayingRunIsToldThatItStaysAndARunOnceIsNot() async throws {
-        let url = try script("printf 'stays=%s\\n---\\n' \"${OPENSPOT_STAYS-}\"")
-        let live = ScriptProcess(url: url, mode: .stays, limit: 3)
-        defer { live.end() }
-        var frames = live.start().makeAsyncIterator()
-
-        let first = try await frames.next()
-        let once = try await ScriptProcess.output(url: url, input: "", limit: 60)
-
-        XCTAssertEqual(first, "stays=1\n")
-        XCTAssertEqual(once, "stays=\n")
     }
 
     func testAScriptReadsAValueOfAGivenTextInEachShell() async throws {
