@@ -31,6 +31,10 @@ public enum ManagePlace: String, CaseIterable, Sendable {
         self == .needsYou || self == .updates
     }
 
+    var firstGrouping: ManageGrouping {
+        self == .store ? .none : .panel
+    }
+
     var firstLayout: ManageLayout {
         self == .store ? .icon : .list
     }

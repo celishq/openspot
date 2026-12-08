@@ -10,15 +10,14 @@ struct ManageGrid: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: SpotTokens.manageTile), spacing: SpotTokens.manageTileGap, alignment: .top)], alignment: .leading, spacing: SpotTokens.manageTileGap) {
                 ForEach(manage.groups) { group in
                     Section {
-                        ForEach(group.items) { item in
-                            ManageTile(model: model, item: item, isPicked: manage.chosen.contains(item.id))
+                        if !group.isFolded {
+                            ForEach(group.items) { item in
+                                ManageTile(model: model, item: item, isPicked: manage.chosen.contains(item.id))
+                            }
                         }
                     } header: {
                         if !group.title.isEmpty {
-                            Text(group.title)
-                                .font(SpotType.settingsCap)
-                                .foregroundStyle(.secondary)
-                                .padding(.top, SpotTokens.manageHeadTop)
+                            ManageSectionHead(model: model, group: group)
                         }
                     }
                 }

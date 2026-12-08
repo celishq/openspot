@@ -46,6 +46,12 @@ extension SpotsModel {
         }
     }
 
+    public func fold(_ group: String) {
+        asOnePress {
+            _ = manage.fold(group)
+        }
+    }
+
     public func goBack() {
         asOnePress {
             guard manage.goBack() else { return }

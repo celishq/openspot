@@ -59,7 +59,7 @@ final class ManageGridTests: PanelCase {
 
         model.show(grouping: .location)
 
-        XCTAssertEqual(manage.groups.map(\.title), ["", "Your Spots", "Openspot Store"])
+        XCTAssertEqual(manage.groups.map(\.title), ["Openspot", "Your Spots", "Store"])
         XCTAssertEqual(manage.items.map(\.id), manage.groups.flatMap { $0.items.map(\.id) })
         model.open(place: .store)
         XCTAssertEqual(manage.grouping, .none)
@@ -68,14 +68,13 @@ final class ManageGridTests: PanelCase {
         XCTAssertEqual(manage.grouping, .location)
     }
 
-    func testGroupByOnThePanelPutsTheSpotsOnItFirst() async throws {
+    func testAllIsGroupedByThePanelFirstUnderOpenspotsOwnRowsAndAboveTheStore() async throws {
         try await arrange()
         model.pick("beta")
         model.removePickedFromPanel()
 
-        model.show(grouping: .panel)
-
-        XCTAssertEqual(manage.groups.map(\.title), ["", "On the Panel", "Off the Panel", "Openspot Store"])
+        XCTAssertEqual(manage.grouping, .panel)
+        XCTAssertEqual(manage.groups.map(\.title), ["Openspot", "On the Panel", "Off the Panel", "Store"])
         XCTAssertTrue(manage.groups[2].items.contains { $0.id == "beta" })
         XCTAssertFalse(manage.groups[1].items.contains { $0.id == "beta" })
     }
@@ -140,6 +139,20 @@ final class ManageGridTests: PanelCase {
         XCTAssertEqual(manage.picked, "clockwork")
     }
 
+    func testASectionFoldsKeepsItsRowsOutOfTheArrowsAndUnfoldsAgain() async throws {
+        try await arrange()
+        model.pick("account")
+
+        model.fold("pinned")
+
+        XCTAssertEqual(manage.groups.first?.isFolded, true)
+        XCTAssertEqual(manage.picked, "account")
+        _ = model.movePick(by: 1)
+        XCTAssertFalse(manage.groups.first?.items.contains { $0.id == manage.picked } ?? true)
+        model.fold("pinned")
+        XCTAssertEqual(manage.groups.first?.isFolded, false)
+    }
+
     func testASettingsResultOpensItsPageAndMarksItsRow() async throws {
         takeCalls()
         try await arrange()
@@ -155,11 +168,11 @@ final class ManageGridTests: PanelCase {
     func testAllListsYourSpotsThenTheStoreSpotsYouDoNotHave() async throws {
         try await arrange()
 
-        XCTAssertEqual(manage.groups.last?.title, "Openspot Store")
+        XCTAssertEqual(manage.groups.last?.title, "Store")
         XCTAssertEqual(manage.groups.last?.items.map(\.id), ["clock", "paste"])
-        XCTAssertEqual(manage.groups.dropFirst().first?.items.first?.id, "alpha")
         model.show(grouping: .location)
-        XCTAssertEqual(manage.groups.map(\.title), ["", "Your Spots", "Openspot Store"])
+        XCTAssertEqual(manage.groups.dropFirst().first?.items.first?.id, "alpha")
+        XCTAssertEqual(manage.groups.map(\.title), ["Openspot", "Your Spots", "Store"])
     }
 
     func testAFilterShowsOnlyItsSpotsUnderThePinnedRowsAndASearchFindsOnlyWithinItAndThePinnedRowsItMatches() async throws {

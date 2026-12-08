@@ -12,7 +12,7 @@ Choose which spots sit on the panel, where the panel opens, and where else a spo
    pointer. Drag a card on the panel to move it, or drag it off the panel to take it off.
 4. Click Done, close the window, or press `⌘W` to finish. The panel goes back to its place.
 
-- To see which spots are off the panel, choose Group By › On the Panel in the toolbar.
+- All lists your spots under On the Panel and Off the Panel. Click a section's title to fold it.
 - Press `⌘K` on a row, or click ⋯ in the toolbar, for Settings, Show in Finder and Move to Trash.
 - Pack, under the panel, moves each card up into the gaps. `⌘Z` takes back your last change.
 - The 4 / 6 / 8 switch sets the number of columns. The panel has 7 rows.

@@ -104,7 +104,7 @@ extension SpotsModel {
         return jumps + list
     }
 
-    private func movePick(by step: Int) -> Bool {
+    func movePick(by step: Int) -> Bool {
         if manage.move(by: step) { showPicked() }
         return true
     }

@@ -7,24 +7,14 @@ struct ManageRow: View {
     let item: ManageItem
     let place: ManagePlace
     let isPicked: Bool
-    let columns: Int
 
     var body: some View {
         HStack(spacing: SpotTokens.settingsGroupGap) {
             ManageItemIcon(model: model, item: item, side: SpotTokens.manageListIcon)
             Text(item.title)
                 .lineLimit(1)
-            marks
             Spacer(minLength: 0)
-            if columns > 0 { column(item.location.title, width: SpotTokens.manageLocationColumn) }
-            if columns > 1 { column(item.size.map { $0.name.capitalized } ?? "", width: SpotTokens.manageShortColumn) }
-            if columns > 2 { column(item.isYours ? (item.isOnPanel ? "Yes" : "No") : "", width: SpotTokens.manageShortColumn) }
-            if columns > 3 {
-                Circle()
-                    .fill(item.isRunning ? SpotTheme.settingsDone : .clear)
-                    .frame(width: SpotTokens.manageDot, height: SpotTokens.manageDot)
-                    .frame(width: SpotTokens.manageShortColumn, alignment: .leading)
-            }
+            marks
         }
         .foregroundStyle(isPicked ? AnyShapeStyle(SpotTheme.onAccent) : AnyShapeStyle(.primary))
         .padding(.horizontal, SpotTokens.manageRowPadding)
@@ -55,21 +45,16 @@ struct ManageRow: View {
         }
     }
 
-    private func column(_ words: String, width: CGFloat) -> some View {
-        Text(words)
-            .font(SpotType.settingsLine)
-            .foregroundStyle(isPicked ? AnyShapeStyle(SpotTheme.onAccent) : AnyShapeStyle(.secondary))
-            .lineLimit(1)
-            .frame(width: width, alignment: .leading)
-    }
-
     @ViewBuilder
     private var marks: some View {
         switch item.kind {
         case .page, .account, .row:
             EmptyView()
         case .store:
-            pill(item.isInstalled ? "Installed" : "Get")
+            if !item.isInstalled {
+                Button("Get") { model.getTile(item.id) }
+                    .controlSize(.small)
+            }
         case .spot:
             if place == .updates {
                 pill("Update")
@@ -82,6 +67,11 @@ struct ManageRow: View {
                     .foregroundStyle(SpotTheme.settingsBadgeInk)
                     .frame(width: SpotTokens.settingsBadge, height: SpotTokens.settingsBadge)
                     .background(SpotTheme.settingsBadge, in: Circle())
+            }
+            if item.isRunning {
+                Circle()
+                    .fill(SpotTheme.settingsDone)
+                    .frame(width: SpotTokens.manageDot, height: SpotTokens.manageDot)
             }
         }
     }

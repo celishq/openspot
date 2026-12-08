@@ -35,6 +35,7 @@ public final class ManageBook {
     public private(set) var canGoForward = false
     private var layouts: [ManagePlace: ManageLayout] = [:]
     private var groupings: [ManagePlace: ManageGrouping] = [:]
+    @ObservationIgnored private var folded: Set<String> = []
     private var lists: [ManagePlace: [ManageItem]] = [:]
     @ObservationIgnored private var back: [ManageStop] = []
     @ObservationIgnored private var forward: [ManageStop] = []
@@ -67,7 +68,7 @@ public final class ManageBook {
     }
 
     public func grouping(of place: ManagePlace) -> ManageGrouping {
-        groupings[place] ?? .none
+        groupings[place] ?? place.firstGrouping
     }
 
     public var grouping: ManageGrouping {
@@ -193,8 +194,16 @@ public final class ManageBook {
     }
 
     @discardableResult
+    func fold(_ id: String) -> Bool {
+        guard groups.contains(where: { $0.id == id && !$0.title.isEmpty }) else { return false }
+        if folded.contains(id) { folded.remove(id) } else { folded.insert(id) }
+        regroup()
+        return true
+    }
+
+    @discardableResult
     func move(by step: Int) -> Bool {
-        let list = items.map(\.id)
+        let list = groups.filter { !$0.isFolded }.flatMap(\.items).map(\.id)
         guard !list.isEmpty else { return false }
         let index = picked.flatMap { list.firstIndex(of: $0) } ?? 0
         return pick(list[min(max(index + step, 0), list.count - 1)])
@@ -327,10 +336,14 @@ public final class ManageBook {
     private func regroup() {
         let listed = isSearching
             ? [ManageGroup(title: ManageLocation.yours.title, items: found.yours), ManageGroup(title: ManageLocation.store.title, items: found.store), ManageGroup(title: "Settings", items: found.settings)]
-            : grouping.groups(of: items(of: place)) + (place == .installed ? [ManageGroup(title: ManageLocation.store.title, items: items(of: .store).filter { !$0.isInstalled })] : [])
+            : grouping.groups(of: items(of: place)) + (place == .installed ? [ManageGroup(title: "Store", items: items(of: .store).filter { !$0.isInstalled })] : [])
         let shown = listed.filter { !$0.items.isEmpty }
         let shownPins = isSearching ? found.pinned : pinned
-        let next = (shownPins.isEmpty ? [] : [ManageGroup(id: "pinned", title: "", items: shownPins)]) + shown
+        let next = ((shownPins.isEmpty ? [] : [ManageGroup(id: "pinned", title: "Openspot", items: shownPins)]) + shown).map { group in
+            var group = group
+            group.isFolded = !group.title.isEmpty && folded.contains(group.id)
+            return group
+        }
         if next != groups { groups = next }
         let flat = next.flatMap(\.items)
         if flat != items { items = flat }
