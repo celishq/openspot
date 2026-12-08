@@ -63,6 +63,10 @@ public final class ManageBook {
         !query.isEmpty
     }
 
+    public var showsImport: Bool {
+        tab == .store && !isSearching
+    }
+
     public var shownLayout: ManageLayout {
         isSearching ? .list : layout
     }
@@ -452,7 +456,7 @@ public final class ManageBook {
         case (.store, true):
             listed = [ManageGroup(title: ManageLocation.store.title, items: found.store)]
         case (.store, false):
-            listed = [ManageGroup(title: "Store", items: store)]
+            listed = ManageShelf.groups(of: store)
         }
         let shown = listed.filter { !$0.items.isEmpty }
         let shownPins = tab != .library ? [] : isSearching ? found.pinned : pinned

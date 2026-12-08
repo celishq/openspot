@@ -10,7 +10,7 @@ public struct ManageOverview: Equatable, Sendable {
     init(installed: [ManageItem], store: [ManageItem]) {
         needsYou = installed.filter(\.needsYou)
         updates = installed.filter(\.hasUpdate)
-        picks = Array(store.filter { !$0.isInstalled && $0.spot?.uses.contains(.fullAccess) != true }.prefix(SpotTokens.manageOverviewPicks))
+        picks = ManageShelf.featured(of: store)
     }
 
     public var isEmpty: Bool {

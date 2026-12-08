@@ -206,7 +206,25 @@ extension SpotsModel {
         return manage.picked == id
     }
 
-    var hasArrangePage: Bool {
+    public func importStore(from folder: URL) {
+        asOnePress {
+            Task { await addStore(folder) }
+        }
+    }
+
+    private func addStore(_ folder: URL) async {
+        do {
+            let source = try await StoreSource.read(folder.path, keptIn: files.config.keptStores, fetch: files.fetch)
+            let said = try await source.add(to: files.config, fetch: files.fetch, now: runs.clock.now())
+            toast(ToastNote(words: said.trimmingCharacters(in: .newlines)))
+            await spotsChanged()
+            await arrangeStore?.read()
+        } catch {
+            toast(.failure(Self.reason(error)))
+        }
+    }
+
+        var hasArrangePage: Bool {
         arrangeStore?.ask != nil
     }
 
@@ -311,6 +329,7 @@ extension SpotsModel {
             item.author = card.author
             item.version = card.version
             item.updated = card.updated
+            item.published = card.published
             item.samples = card.samples
             return item
         }

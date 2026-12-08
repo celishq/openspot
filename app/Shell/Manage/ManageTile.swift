@@ -66,9 +66,8 @@ struct ManageTile: View {
     private var marks: some View {
         switch item.kind {
         case .store:
-            if item.isInstalled {
-                Text("Installed")
-                    .foregroundStyle(.secondary)
+            if let mark = item.mark, mark != .get {
+                ManageRowMark(mark: mark)
             } else {
                 Button { model.getTile(item.id) } label: {
                     Text("Get")

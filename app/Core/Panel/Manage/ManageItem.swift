@@ -27,6 +27,7 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
     public var author: String?
     public var version: String?
     public var updated: String?
+    public var published: Date?
     public var isEdited = false
     public var samples: SpotSamples?
 

@@ -25,6 +25,10 @@ struct ManageList: View {
                     }
                 }
             }
+            if manage.showsImport {
+                ManageImportRow(model: model)
+                    .selectionDisabled()
+            }
         }
         .listStyle(.sidebar)
         .contextMenu(forSelectionType: String.self, menu: { _ in }, primaryAction: { ids in
