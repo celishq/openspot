@@ -15,6 +15,7 @@ struct ManageViewToolbar: ToolbarContent {
                     }
                 }
             }
+            .toolbarItemLeast()
             .disabled(manage.isSearching)
             Menu {
                 Picker("Group By", selection: Binding(get: { manage.grouping }, set: { model.show(grouping: $0) })) {
@@ -26,6 +27,7 @@ struct ManageViewToolbar: ToolbarContent {
             } label: {
                 Label("Group By", systemImage: "square.grid.3x1.below.line.grid.1x2")
             }
+            .toolbarItemLeast()
             .disabled(manage.isSearching)
             .help("Group By")
         }

@@ -7,6 +7,7 @@ struct LibraryPaneToggle: View {
     var body: some View {
         let words = model.manage.isPaneShown ? "Hide Panel" : "Show Panel"
         Button { model.togglePane() } label: { Label(words, systemImage: "sidebar.right") }
+            .toolbarItemLeast()
             .help(words)
     }
 }

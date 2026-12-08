@@ -9,10 +9,12 @@ struct ManageTrailToolbar: ToolbarContent {
         let manage = model.manage
         ToolbarItemGroup(placement: .navigation) {
             Button { model.goBack() } label: { Label("Back", systemImage: "chevron.left") }
+                .toolbarItemLeast()
                 .disabled(!manage.canGoBack)
                 .keyboardShortcut("[", modifiers: .command)
                 .help("Back")
             Button { model.goForward() } label: { Label("Forward", systemImage: "chevron.right") }
+                .toolbarItemLeast()
                 .disabled(!manage.canGoForward)
                 .keyboardShortcut("]", modifiers: .command)
                 .help("Forward")
@@ -31,9 +33,11 @@ struct ManageTrailToolbar: ToolbarContent {
             if item.isYours {
                 ToolbarItem(placement: .automatic) {
                     ManageTabBar(model: model)
+                        .toolbarItemLeast()
                 }
                 ToolbarItem(placement: .automatic) {
                     Button { model.showPickedMenu(at: SpotSheetWindow.click(NSApp.currentEvent, origin: model.manage.panelOrigin)) } label: { Label("Actions", systemImage: "ellipsis.circle") }
+                        .toolbarItemLeast()
                         .help("Actions")
                 }
             }
