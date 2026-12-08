@@ -15,8 +15,6 @@ extension SpotTheme {
     static let liftShadowColor = ThemeColor(text: "#000000")!.color
     static let liftShadowDrop: CGFloat = 4
     static let arrangeCover = ThemeColor(text: "#00000059")!.color
-    static let shelfShadow: CGFloat = 6
-    static let shelfShadowDrop: CGFloat = 2
     static let guide = ThemeColor(text: "#FFFFFF80")!.color
     static let handleDot = ThemeColor(text: "#FFFFFFB3")!.color
     static let guideEdge = ThemeColor(text: "#00000059")!.color

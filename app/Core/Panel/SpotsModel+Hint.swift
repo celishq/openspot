@@ -31,13 +31,13 @@ extension SpotsModel {
 
     var arrangeHint: String {
         guard let count = offPanelCount else { return "All your spots are on the panel." }
-        if freeCells.isEmpty { return "The panel is full. Drop a spot on a card to swap them." }
-        return "\(count). Drag \(shelf.offPanel.count == 1 ? "it" : "one") in to pin it."
+        if freeCells.isEmpty { return "The panel is full." }
+        return "\(count). Press Space on \(offPanelSpots == 1 ? "its" : "a") row to pin it."
     }
 
     private var offPanelCount: String? {
-        guard !shelf.offPanel.isEmpty else { return nil }
-        return shelf.offPanel.count == 1 ? "1 spot is off the panel" : "\(shelf.offPanel.count) spots are off the panel"
+        guard offPanelSpots > 0 else { return nil }
+        return offPanelSpots == 1 ? "1 spot is off the panel" : "\(offPanelSpots) spots are off the panel"
     }
 
     public func followHint() {

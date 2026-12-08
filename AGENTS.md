@@ -68,7 +68,7 @@ Each part of what the key opens has one name, in words and in code.
   `WindowFoot`, `WindowMode`, `SpotTokens.windowFrame`. An AppKit panel type, such as `SpotsPanel` or `ToastPanel`, keeps
   AppKit's word.
 - A **card** is one spot on the panel. A **sheet** is the page a card or the field opens. The **menu** is the ⌘K menu of
-  a card, a row or a chip. The **shelf** holds the spots that are off the panel in Arrange.
+  a card, a row or a chip.
 - **grid** names only a layout of equal columns: the `grid grid-cols-<n>` class, SwiftUI `Grid` and the item grid of a
   sheet (`SpotItemGrid`).
 

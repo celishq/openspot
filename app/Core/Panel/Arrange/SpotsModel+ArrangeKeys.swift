@@ -21,7 +21,6 @@ extension SpotsModel {
                 if key.name == "escape" {
                     cancelDrag()
                     cancelResize()
-                    cancelPin()
                 }
                 return true
             },

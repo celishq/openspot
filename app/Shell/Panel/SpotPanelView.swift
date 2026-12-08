@@ -40,7 +40,6 @@ struct SpotPanelView: View {
                 ManageSlotLight(light: model.manage.light)
                 landing(of: drag, in: placements)
                     .frame(width: frame.width, height: height)
-                PinLanding(model: model)
             }
             ForEach(Array(zip(placements, cards)), id: \.1.id) { placement, card in
                 let entry = model.visible[placement.index]
@@ -114,18 +113,6 @@ struct SpotPanelView: View {
                 withTransaction(still) { model.dragSpot(entry.id, by: value.translation) }
             }
             .onEnded { model.dropSpot(by: $0.translation) }
-    }
-}
-
-private struct PinLanding: View {
-    let model: SpotsModel
-
-    var body: some View {
-        if let rect = model.pin?.landing {
-            SpotSurfaceShape(rect: rect, radius: SurfaceEdge(card: model.pin?.target?.size ?? .small).radius)
-                .fill(SpotTheme.ink.opacity(SpotTheme.fill))
-                .allowsHitTesting(false)
-        }
     }
 }
 

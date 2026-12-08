@@ -26,12 +26,11 @@ public enum RenderCall: NounCall {
             guard size != .some(nil) else { return nil }
             return Self.spot(id: fit.rest[0], size: size ?? nil, sample: fit.value("--sample"), path: fit.rest[1], isLight: fit.has("--light"))
         },
-        CommandVerb("panel", "[--arrange] [--search <text>] [--swap <id>] [--hold] [--light] <file.png>", "Draws the panel with each installed spot on it, dark or light; with --arrange, Arrange over the screen with the words of --search in its field and the spot of --swap lifted over the last card; with --hold, the panel while ⌘ is held; with only --search, what the search finds.", rule: rule) { words in
+        CommandVerb("panel", "[--arrange] [--search <text>] [--hold] [--light] <file.png>", "Draws the panel with each installed spot on it, dark or light; with --arrange, Arrange over the screen with the words of --search in the search of the Manage window; with --hold, the panel while ⌘ is held; with only --search, what the search finds.", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             guard !(fit.has("--arrange") && fit.has("--hold")) else { return nil }
             let arranging: ArrangeMode? = fit.has("--arrange") ? .full : fit.has("--hold") ? .quick : nil
-            let scene = PanelScene(arranging: arranging, search: fit.value("--search"), swap: fit.value("--swap"), isLight: fit.has("--light"))
-            guard arranging == .full || scene.swap == nil else { return nil }
+            let scene = PanelScene(arranging: arranging, search: fit.value("--search"), isLight: fit.has("--light"))
             return Self.panel(fit.rest[0], scene: scene)
         },
         CommandVerb("store", "[--place <name>] [--spot <id>] [--sample <id>] [--sheet] [--modal] [--light] <file.png>", "Draws the window of the Store, dark or light, at My spots, or at the place --place names, such as Openspot, with the page of --spot open, at the sample that --sample names and as its sheet with --sheet, or alone as the modal that Install on its card opens with --modal.", rule: rule) { words in

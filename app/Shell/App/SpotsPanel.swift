@@ -187,7 +187,6 @@ final class SpotsPanel: NSPanel {
         if let cover = change.cover {
             place.screen = cover.screen.area.size
             place.home = cover.home
-            model?.shelf.place(screen: cover.screen.area.size, windowOrigin: CGPoint(x: place.left, y: place.top))
         }
         if change.isUncovered {
             place.screen = nil

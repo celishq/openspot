@@ -18,10 +18,8 @@ enum SpotArrangePicture {
             await model.waitForShows()
             model.selected = -1
             model.arrange()
-            if let search = scene.search { model.searchShelf(search) }
+            if let search = scene.search { model.searchManage(search) }
             let origin = CGPoint(x: SpotTokens.arrangePanelLeft, y: windowTop)
-            model.shelf.place(screen: screen, windowOrigin: origin)
-            if let id = scene.swap { lift(id, in: model) }
             let seed = URL(fileURLWithPath: path).lastPathComponent
             let desktop = SpotWallpaper.picture(seed: seed, size: screen).map { DesktopPicture(image: $0, screen: CGRect(origin: .zero, size: screen), rect: CGRect(origin: .zero, size: screen)) }
             let soft = desktop.flatMap { $0.image.softened(sigma: SpotTokens.coverBlur * 8) }.map { DesktopPicture(image: $0, screen: CGRect(origin: .zero, size: screen), rect: CGRect(origin: .zero, size: screen)) }
@@ -40,16 +38,5 @@ enum SpotArrangePicture {
         }
         NSApplication.shared.run()
         exit(0)
-    }
-
-    private static func lift(_ id: String, in model: SpotsModel) {
-        guard let card = model.placements.last else { return }
-        let panel = SpotTokens.panelOrigin()
-        guard let start = model.shelf.origin(of: id) else {
-            FileHandle.standardError.write(Data("\(id) is not on the shelf, so --swap cannot lift it.\n".utf8))
-            exit(1)
-        }
-        let target = CGPoint(x: panel.x + card.rect.minX + SpotTokens.cell / 3, y: panel.y + card.rect.minY + SpotTokens.cell / 3)
-        model.dragShelfSpot(id, by: CGSize(width: target.x - start.x, height: target.y - start.y))
     }
 }

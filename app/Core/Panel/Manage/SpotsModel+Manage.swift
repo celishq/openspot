@@ -122,7 +122,6 @@ extension SpotsModel {
     public func showStore(_ id: String?, search text: String?) async -> Bool {
         arrange()
         guard let store = arrangeStore else { return false }
-        if let text { searchShelf(text) }
         guard await store.show(id, search: text) else { return false }
         guard let id else {
             open(place: .discover)

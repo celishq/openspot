@@ -301,10 +301,10 @@ public final class SpotsModel {
     }
     public var isArranging: Bool { arranging != nil }
     public var showsBackdrop: Bool { arranging != .full }
-    public let shelf = Shelf()
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
     public internal(set) var freeCells: [PanelCell] = []
+    var offPanelSpots = 0
     public internal(set) var isPanelFixed = true
     public var tip: SpotTip?
     public internal(set) var pointedCard: String?
@@ -313,20 +313,16 @@ public final class SpotsModel {
         didSet {
             if gesture?.drag != drag { drag = gesture?.drag }
             if gesture?.resize != resize { resize = gesture?.resize }
-            if gesture?.pin != pin { pin = gesture?.pin }
         }
     }
     public private(set) var drag: SpotDrag?
     public private(set) var resize: SpotResize?
-    public private(set) var pin: SpotPin?
-    var shelfResize: SizeChoice? { gesture?.shelfResize }
     public let lift = SpotLift()
     public internal(set) var landing: String?
     public internal(set) var carry: SpotCarry? {
         didSet { if carry?.entry.id != carried { carried = carry?.entry.id } }
     }
     public private(set) var carried: String?
-    public internal(set) var resizedShelfCard: String?
     public internal(set) var canUndoArrange = false
     @ObservationIgnored var arrangeUndo: [SpotChoices] = []
     @ObservationIgnored public var dragRest: Duration = .milliseconds(100)

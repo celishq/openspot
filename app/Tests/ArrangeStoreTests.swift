@@ -27,7 +27,6 @@ final class ArrangeStoreTests: PanelCase {
         await model.reload()
         model.takeOffPanel("clockwork")
         model.takeOffPanel("notes")
-        model.shelf.place(screen: CGSize(width: 1440, height: 900), windowOrigin: CGPoint(x: 520, y: 40))
         model.arrange()
     }
 
@@ -35,16 +34,6 @@ final class ArrangeStoreTests: PanelCase {
         try await arrange()
 
         try await wait("the store lists its spots", until: { Set(listed) == ["clock", "paste"] })
-    }
-
-    func testTheFieldFiltersYourSpotsAndTheStoreAlike() async throws {
-        try await arrange()
-        try await wait("the store lists its spots", until: { listed.count == 2 })
-
-        model.searchShelf("clock")
-
-        XCTAssertEqual(model.shelf.spots.map(\.id), ["clockwork"])
-        XCTAssertEqual(listed, ["clock"])
     }
 
     func testTheStoreGoesWhenArrangeEnds() async throws {

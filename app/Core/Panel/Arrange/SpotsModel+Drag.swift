@@ -47,13 +47,11 @@ extension SpotsModel {
             guard let drag else { return }
             let isOut = host.isPointerOverWindow || (arranging == .full && !drag.holds(movedBy: translation))
             if isOut, let entry = visible.first(where: { $0.id == drag.id }), takesOffPanel(entry) {
-                let corner = SpotTokens.panelOrigin(scrollOffset: panelScroll)
-                let slot = shelf.slot(at: CGPoint(x: corner.x + drag.homeRect.minX + translation.width, y: corner.y + drag.homeRect.minY + translation.height), size: entry.size)
                 stopDragWait()
                 pointerMove = nil
                 gesture = nil
                 if landing != nil { landing = nil }
-                return takeOffPanel(entry.id, to: slot)
+                return takeOffPanel(entry.id)
             }
             let target = drag.holds(movedBy: translation) ? drag.cell(movedBy: drag.capped(translation, within: windowInPanel)) : drag.home
             guard let landed = drag.moved(to: target), target != drag.home else { return cancelDrag() }
@@ -82,15 +80,6 @@ extension SpotsModel {
     func carryHome() {
         guard let id = carry?.entry.id, let index = visible.firstIndex(where: { $0.id == id }), placements.indices.contains(index) else { return }
         lift.origin = inWindow(placements[index].rect.origin)
-        carry?.isOverShelf = false
-    }
-
-    func carryToShelf() {
-        guard let id = carry?.entry.id, let origin = shelf.origin(of: id) else { return }
-        lift.origin = origin
-        if let size = shelf.size(of: id), carry?.size != size { carry?.size = size }
-        carry?.isOverShelf = true
-        landing = id
     }
 
     func endLanding(of id: String) {

@@ -170,7 +170,7 @@ extension SpotsModel {
     }
 
     var sideArrowsEditText: Bool {
-        !(isArranging ? shelf.query : searchText).isEmpty
+        !isArranging && !searchText.isEmpty
     }
 
     private func moveAlong(by step: Int, toEdge: Bool) -> Bool? {

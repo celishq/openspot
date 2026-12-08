@@ -28,7 +28,6 @@ extension SpotsModel {
             change(.move) {
                 arranging = mode
                 query = ""
-                shelf.open()
                 forgetArrangements()
                 updateVisible()
             }
@@ -66,7 +65,7 @@ extension SpotsModel {
         entry.item == nil && entry.spot.host == nil && entry.spot.fault == nil
     }
 
-    public func takeOffPanel(_ id: String, to slot: ShelfSlot? = nil) {
+    public func takeOffPanel(_ id: String) {
         asOnePress {
             guard let entry = visible.first(where: { $0.id == id }), takesOffPanel(entry) else { return }
             rememberArrangement()
@@ -79,8 +78,7 @@ extension SpotsModel {
             }
             change(.move, {
                 reload(patching: nil, to: next)
-                if let slot { shelf.lay(placing: (id, slot)) }
-                carryToShelf()
+                if carry != nil { carry = nil }
             }, completion: { self.endLanding(of: id) })
         }
     }
@@ -96,10 +94,8 @@ extension SpotsModel {
                 gesture = nil
                 landing = nil
                 carry = nil
-                resizedShelfCard = nil
                 pointerMove = nil
                 selected = 0
-                shelf.reset()
                 forgetArrangements()
                 arrangeStore = nil
                 isAside = false
