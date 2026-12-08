@@ -3,65 +3,23 @@ import SwiftUI
 
 struct ManageView: View {
     let model: SpotsModel
-    @Environment(\.spotDrawsGlass) private var drawsGlass
+    let drawsGlass: Bool
 
     var body: some View {
-        let manage = model.manage
-        HStack(spacing: 0) {
-            ManageSidebar(model: model)
-                .frame(width: SpotTokens.manageSidebar)
-            Divider()
-            VStack(spacing: 0) {
-                ManageToolbar(model: model)
-                    .frame(height: SpotTokens.manageToolbar)
-                Divider()
-                HStack(spacing: 0) {
-                    ZStack {
-                        Group {
-                            switch manage.shownLayout {
-                            case .icon:
-                                ManageGrid(model: model)
-                            case .list:
-                                ManageList(model: model)
-                            case .gallery:
-                                ManageGallery(model: model)
-                            }
-                        }
-                        .environment(\.spotDrawsGlass, drawsGlass)
-                        .spotShown(manage.opened == nil)
-                        .allowsHitTesting(manage.opened == nil)
-                        if manage.opened != nil {
-                            ManageDetails(model: model, drawsGlass: drawsGlass)
-                                .background(SpotTheme.window)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    if manage.showsInspector {
-                        Divider()
-                        ManageInspector(model: model, drawsGlass: drawsGlass)
-                            .frame(width: SpotTokens.manageInspector)
-                    }
-                }
+        Group {
+            switch model.manage.shownLayout {
+            case .icon:
+                ManageGrid(model: model)
+            case .list:
+                ManageList(model: model)
+            case .gallery:
+                ManageGallery(model: model)
             }
         }
-        .background(SpotTheme.window)
-        .clipped()
-        .overlay { ManageMenuCatch(model: model) }
+        .environment(\.spotDrawsGlass, drawsGlass)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] rect in
             model.manage.keep(bounds: rect)
-        }
-        .environment(\.spotDrawsGlass, false)
-    }
-}
-
-private struct ManageMenuCatch: View {
-    let model: SpotsModel
-
-    var body: some View {
-        if model.isMenuOpen {
-            Color.clear
-                .contentShape(Rectangle())
-                .onTapGesture { model.leaveMenu() }
         }
     }
 }

@@ -6,16 +6,43 @@ struct LibraryView: View {
     let model: SpotsModel
     @State var wallpaper: CGImage?
     @State private var panelOrigin = CGPoint.zero
+    @Environment(\.spotDrawsGlass) private var drawsGlass
 
     var body: some View {
+        let manage = model.manage
+        NavigationSplitView {
+            ManageSidebar(model: model)
+                .navigationSplitViewColumnWidth(min: SpotTokens.manageSidebarMin, ideal: SpotTokens.manageSidebar, max: SpotTokens.manageSidebarMax)
+        } content: {
+            ManageView(model: model, drawsGlass: drawsGlass)
+                .navigationSplitViewColumnWidth(min: SpotTokens.manageContentMin, ideal: SpotTokens.manageContentMin)
+        } detail: {
+            ManageInspector(model: model, drawsGlass: drawsGlass)
+                .frame(minWidth: SpotTokens.manageInspector)
+        }
+        .inspector(isPresented: .constant(true)) {
+            pane
+                .inspectorColumnWidth(min: SpotTokens.libraryPaneWidth, ideal: SpotTokens.libraryPaneWidth, max: SpotTokens.libraryPaneMax)
+        }
+        .toolbar { ManageToolbar(model: model) }
+        .navigationTitle(title)
+        .navigationSubtitle(manage.choice.count > 1 ? "\(manage.choice.count) selected" : "")
+        .searchable(text: Binding(get: { manage.query }, set: { model.searchManage($0) }), placement: .toolbar)
+        .environment(\.spotDrawsGlass, false)
+        .overlay(alignment: .topLeading) { layers }
+        .id(SpotLoadedTheme.shared.layout)
+        .task {
+            guard wallpaper == nil, let screen = NSScreen.main else { return }
+            wallpaper = await DesktopPicture.blurred(for: screen)
+        }
+    }
+
+    private var layers: some View {
         ZStack(alignment: .topLeading) {
-            HStack(spacing: 0) {
-                GeometryReader { box in
-                    ManageView(model: model)
-                        .frame(width: box.size.width, height: box.size.height)
-                }
-                pane
-                    .frame(width: SpotTokens.libraryPaneWidth)
+            if model.isMenuOpen {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture { model.leaveMenu() }
             }
             if model.isPanelInLibrary {
                 SpotMenuLayer(model: model, item: nil, fieldIsInSheet: false)
@@ -31,11 +58,6 @@ struct LibraryView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea()
-        .id(SpotLoadedTheme.shared.layout)
-        .task {
-            guard wallpaper == nil, let screen = NSScreen.main else { return }
-            wallpaper = await DesktopPicture.blurred(for: screen)
-        }
     }
 
     private var pane: some View {
@@ -44,6 +66,7 @@ struct LibraryView: View {
             ZStack {
                 if model.isPanelInLibrary {
                     SpotsView(model: model, drawsMenu: false)
+                        .environment(\.spotDrawsGlass, drawsGlass)
                 }
             }
             .frame(width: size.width, height: size.height)
@@ -52,12 +75,17 @@ struct LibraryView: View {
                 model.manage.keep(panelOrigin: origin)
                 panelOrigin = origin
             }
-            .padding(.horizontal, SpotTokens.manageMargin)
-            .padding(.top, SpotTokens.manageToolbar)
-            .padding(.bottom, SpotTokens.manageMargin)
+            .padding(SpotTokens.manageMargin)
+            .frame(maxWidth: .infinity)
         }
-        .scrollIndicators(.automatic)
-        .background { LibraryPaneGround(wallpaper: wallpaper) }
+        .background { LibraryPaneGround(wallpaper: wallpaper).ignoresSafeArea() }
+    }
+
+    private var title: String {
+        let manage = model.manage
+        if manage.isSearching { return "Results" }
+        if manage.opened != nil, let item = manage.pickedItem { return item.title }
+        return manage.place.title
     }
 }
 

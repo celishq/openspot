@@ -18,7 +18,7 @@ extension OpenspotApp: PanelRoom {
             if panel?.isVisible == true { panel?.makeKey() }
             return
         }
-        let window = library ?? SpotSheetWindow.make(library: model)
+        let window = library ?? SpotSheetWindow.make(library: model, content: LibraryView(model: model))
         window.closed = { [weak self, unowned window] in
             guard let self else { return }
             library = nil

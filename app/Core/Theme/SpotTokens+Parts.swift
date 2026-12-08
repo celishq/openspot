@@ -33,17 +33,20 @@ extension SpotTokens {
     public static let arrangeButtonPadding: CGFloat = 16
     public static let manageMargin: CGFloat = 24
     public static let manageSidebar: CGFloat = 200
+    public static let manageSidebarMin: CGFloat = 160
+    public static let manageSidebarMax: CGFloat = 320
     public static let manageContentMin: CGFloat = 320
     public static var libraryPaneWidth: CGFloat { panelWidth + 2 * manageMargin }
+    public static var libraryPaneMax: CGFloat { 2 * libraryPaneWidth }
     public static var libraryPanelSize: CGSize { CGSize(width: panelWidth, height: windowHeight - 2 * halo) }
     public static func libraryPanelOrigin(windowWidth: CGFloat) -> CGPoint {
-        CGPoint(x: windowWidth - libraryPaneWidth + manageMargin - halo, y: manageToolbar - halo)
+        CGPoint(x: windowWidth - libraryPaneWidth + manageMargin - halo, y: manageToolbar + manageMargin - halo)
     }
     public static var libraryWindowMinSize: CGSize {
         CGSize(width: libraryPaneWidth + manageSidebar + manageContentMin + manageInspector, height: settingsWindowMinSize.height)
     }
     public static var libraryWindowSize: CGSize {
-        CGSize(width: libraryWindowMinSize.width + manageContentMin, height: manageToolbar - halo + windowHeight + 2 * manageToolbar)
+        CGSize(width: libraryWindowMinSize.width + manageContentMin, height: manageToolbar + libraryPanelSize.height + 2 * manageMargin)
     }
     public static let manageInspector: CGFloat = 320
     public static let manageToolbar: CGFloat = 52
@@ -54,10 +57,10 @@ extension SpotTokens {
     public static let manageListHeader: CGFloat = 28
     public static let manageLocationColumn: CGFloat = 110
     public static let manageShortColumn: CGFloat = 64
+    public static let manageNameMin: CGFloat = 140
     public static let manageGalleryStrip: CGFloat = 120
     public static let manageGalleryThumb: CGFloat = 150
     public static let manageGalleryScale: CGFloat = 2
-    public static let managePlaceIcon: CGFloat = 18
     public static let manageDot: CGFloat = 7
     public static let manageAvatar: CGFloat = 32
     public static let manageHeadTop: CGFloat = 14
@@ -430,7 +433,6 @@ extension SpotTokens {
     public static let manageTile: CGFloat = 190
     public static let manageTileGap: CGFloat = 12
     public static let manageTileRing: CGFloat = 2
-    public static let manageSearch: CGFloat = 200
     public static let storeActionWidth: CGFloat = 84
     public static let pageTileBleed: CGFloat = 10
     public static let storeActionHeight: CGFloat = 28

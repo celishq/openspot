@@ -1,32 +1,24 @@
 import OpenspotCore
 import SwiftUI
 
-struct ManageToolbar: View {
+struct ManageToolbar: ToolbarContent {
     let model: SpotsModel
-    @FocusState private var isSearching: Bool
 
-    var body: some View {
+    var body: some ToolbarContent {
         let manage = model.manage
-        HStack(spacing: SpotTokens.settingsGroupGap) {
-            HStack(spacing: SpotTokens.pageToolbarTitleGap) {
-                Button { model.goBack() } label: { Image(systemName: "chevron.left") }
-                    .disabled(!manage.canGoBack)
-                    .keyboardShortcut("[", modifiers: .command)
-                    .help("Back")
-                Button { model.goForward() } label: { Image(systemName: "chevron.right") }
-                    .disabled(!manage.canGoForward)
-                    .keyboardShortcut("]", modifiers: .command)
-                    .help("Forward")
-            }
-            .buttonStyle(.borderless)
-            Text(title)
-                .font(SpotType.settingsPageTitle)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-            let choice = manage.choice
-            if choice.count > 1 {
-                Text("\(choice.count) selected")
-                    .foregroundStyle(.secondary)
+        let choice = manage.choice
+        ToolbarItemGroup(placement: .navigation) {
+            Button { model.goBack() } label: { Label("Back", systemImage: "chevron.left") }
+                .disabled(!manage.canGoBack)
+                .keyboardShortcut("[", modifiers: .command)
+                .help("Back")
+            Button { model.goForward() } label: { Label("Forward", systemImage: "chevron.right") }
+                .disabled(!manage.canGoForward)
+                .keyboardShortcut("]", modifiers: .command)
+                .help("Forward")
+        }
+        if choice.count > 1 {
+            ToolbarItemGroup(placement: .primaryAction) {
                 Button("Add to Panel") { model.addChosenToPanel() }
                     .disabled(!choice.adds)
                 Button("Remove from Panel") { model.removeChosenFromPanel() }
@@ -34,11 +26,23 @@ struct ManageToolbar: View {
                 if choice.trashes {
                     Button("Move to Trash") { model.trashChosen() }
                 }
-            } else if manage.place == .updates {
+            }
+        } else if manage.place == .updates {
+            ToolbarItem(placement: .primaryAction) {
                 Button("Update All") { model.updateAll() }
             }
+        }
+        ToolbarItemGroup(placement: .primaryAction) {
             if !manage.isSearching {
-                SpotSegments("View", selection: Binding(get: { manage.layout }, set: { model.show(layout: $0) }), options: ManageLayout.allCases.map { ($0.title, $0) }, symbols: ManageLayout.allCases.map(\.symbol))
+                Picker("View", selection: Binding(get: { manage.layout }, set: { model.show(layout: $0) })) {
+                    ForEach(ManageLayout.allCases, id: \.self) { layout in
+                        Label(layout.title, systemImage: layout.symbol)
+                            .help(layout.title)
+                            .tag(layout)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .help("View")
                 Menu {
                     Picker("Group By", selection: Binding(get: { manage.grouping }, set: { model.show(grouping: $0) })) {
                         ForEach(ManageGrouping.allCases, id: \.self) { Text($0.title).tag($0) }
@@ -47,27 +51,13 @@ struct ManageToolbar: View {
                     Button("Kind") {}
                         .disabled(true)
                 } label: {
-                    Image(systemName: "square.grid.3x1.below.line.grid.1x2")
+                    Label("Group By", systemImage: "square.grid.3x1.below.line.grid.1x2")
                 }
-                .menuIndicator(.hidden)
-                .fixedSize()
                 .help("Group By")
             }
-            Button { model.showPickedMenu() } label: { Image(systemName: "ellipsis.circle") }
-                .buttonStyle(.borderless)
+            Button { model.showPickedMenu() } label: { Label("Actions", systemImage: "ellipsis.circle") }
                 .disabled(manage.pickedItem?.isYours != true)
                 .help("Actions")
-            PageSearchField(query: Binding(get: { manage.query }, set: { model.searchManage($0) }), isSearching: $isSearching, submit: nil)
-                .onExitCommand { model.searchManage("") }
-                .frame(width: SpotTokens.manageSearch)
         }
-        .padding(.horizontal, SpotTokens.pageMargin)
-    }
-
-    private var title: String {
-        let manage = model.manage
-        if manage.isSearching { return "Results" }
-        if manage.opened != nil, let item = manage.pickedItem { return item.title }
-        return manage.place.title
     }
 }

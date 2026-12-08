@@ -1,16 +1,21 @@
 import AppKit
 import OpenspotCore
+import SwiftUI
 
 extension SpotSheetWindow {
-    static func make(library model: SpotsModel) -> SpotSheetWindow {
+    static func make(library model: SpotsModel, remembers: Bool = true, content: some View) -> SpotSheetWindow {
         let window = make(
-            remembers: true,
+            remembers: remembers,
             title: "Library",
             name: "library-window",
             size: SpotTokens.libraryWindowSize,
             minSize: SpotTokens.libraryWindowMinSize,
-            content: LibraryView(model: model)
+            bridges: true,
+            content: content
         )
+        window.titleVisibility = .visible
+        window.isOpaque = true
+        window.backgroundColor = .windowBackgroundColor
         window.isMovableByWindowBackground = false
         window.book = model.settingsBook
         window.takesEscape = { true }

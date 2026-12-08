@@ -6,7 +6,10 @@ struct ManageInspector: View {
     let drawsGlass: Bool
 
     var body: some View {
-        if let item = model.manage.pickedItem {
+        let manage = model.manage
+        if manage.opened != nil {
+            ManageDetails(model: model, drawsGlass: drawsGlass)
+        } else if let item = manage.pickedItem {
             SettingsView(model: model, inspected: item)
                 .environment(\.spotDrawsGlass, drawsGlass)
         } else {

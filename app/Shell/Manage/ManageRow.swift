@@ -7,6 +7,7 @@ struct ManageRow: View {
     let item: ManageItem
     let place: ManagePlace
     let isPicked: Bool
+    let columns: Int
 
     var body: some View {
         HStack(spacing: SpotTokens.settingsGroupGap) {
@@ -15,13 +16,15 @@ struct ManageRow: View {
                 .lineLimit(1)
             marks
             Spacer(minLength: 0)
-            column(item.location.title, width: SpotTokens.manageLocationColumn)
-            column(item.size.map { $0.name.capitalized } ?? "", width: SpotTokens.manageShortColumn)
-            column(item.isYours ? (item.isOnPanel ? "Yes" : "No") : "", width: SpotTokens.manageShortColumn)
-            Circle()
-                .fill(item.isRunning ? SpotTheme.settingsDone : .clear)
-                .frame(width: SpotTokens.manageDot, height: SpotTokens.manageDot)
-                .frame(width: SpotTokens.manageShortColumn, alignment: .leading)
+            if columns > 0 { column(item.location.title, width: SpotTokens.manageLocationColumn) }
+            if columns > 1 { column(item.size.map { $0.name.capitalized } ?? "", width: SpotTokens.manageShortColumn) }
+            if columns > 2 { column(item.isYours ? (item.isOnPanel ? "Yes" : "No") : "", width: SpotTokens.manageShortColumn) }
+            if columns > 3 {
+                Circle()
+                    .fill(item.isRunning ? SpotTheme.settingsDone : .clear)
+                    .frame(width: SpotTokens.manageDot, height: SpotTokens.manageDot)
+                    .frame(width: SpotTokens.manageShortColumn, alignment: .leading)
+            }
         }
         .foregroundStyle(isPicked ? AnyShapeStyle(SpotTheme.onAccent) : AnyShapeStyle(.primary))
         .padding(.horizontal, SpotTokens.manageRowPadding)
