@@ -6,9 +6,9 @@ struct ManageViewToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         let manage = model.manage
-        ToolbarSpacer(.flexible)
-        ToolbarItemGroup(placement: .automatic) {
-            if !manage.isSearching {
+        if !manage.isSearching {
+            ToolbarSpacer(.flexible)
+            ToolbarItemGroup(placement: .automatic) {
                 Picker("View", selection: Binding(get: { manage.layout }, set: { model.show(layout: $0) })) {
                     ForEach(ManageLayout.allCases, id: \.self) { layout in
                         Label(layout.title, systemImage: layout.symbol)
