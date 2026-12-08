@@ -11,7 +11,7 @@ public protocol AppWindows: AnyObject {
     func alert(_ ask: AccessAlert)
     func toast(_ note: ToastNote, of spot: String)
     func chooseFiles(for spot: Spot, then take: @escaping ([String]) -> Void)
-    func showSubmenu(beside row: CGRect, of menu: ActionMenuFrame)
+    func showSubmenu(beside row: CGRect, of menu: ActionMenuFrame, in home: MenuHome)
     func hideSubmenu()
 }
 

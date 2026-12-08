@@ -136,9 +136,11 @@ final class FakeHost: SpotsHost {
     func chooseFiles(for spot: Spot, then take: @escaping ([String]) -> Void) {}
 
     var submenus: [CGRect?] = []
+    var submenuHomes: [MenuHome] = []
 
-    func showSubmenu(beside row: CGRect, of menu: ActionMenuFrame) {
+    func showSubmenu(beside row: CGRect, of menu: ActionMenuFrame, in home: MenuHome) {
         submenus.append(row)
+        submenuHomes.append(home)
     }
 
     func hideSubmenu() {

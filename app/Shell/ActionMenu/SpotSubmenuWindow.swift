@@ -25,6 +25,7 @@ final class SpotSubmenuWindow: NSPanel {
     }
 
     func show(_ rect: CGRect, from corner: NSPoint, over panel: NSWindow) {
+        guard panel.isVisible else { return hide() }
         setFrame(NSRect(x: corner.x + rect.minX, y: corner.y - rect.maxY, width: rect.width, height: rect.height), display: false)
         take(SurfaceEdge(radius: SpotActionMenuView.radius))
         level = panel.level

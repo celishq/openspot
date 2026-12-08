@@ -410,6 +410,25 @@ final class SpotVerbTests: PanelCase {
         XCTAssertEqual(shown, [frame.rowRect(parent, of: menu)])
         XCTAssertEqual(selected, "Choose File…")
         XCTAssertEqual(host.submenus, [frame.rowRect(parent, of: menu), nil, frame.rowRect(parent, of: menu), nil])
+        XCTAssertEqual(host.submenuHomes, [.panel, .panel])
+    }
+
+    func testASubmenuOfTheLibrarysMenuOpensInTheLibraryNeverOverTheHiddenPanel() async throws {
+        try script("weather", toml: "title = 'Weather'")
+        _ = try await select("weather")
+        model.arrange()
+        XCTAssertTrue(model.isPanelInLibrary)
+        model.manage.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
+        model.pick("weather")
+        model.showPickedMenu(at: CGPoint(x: 40, y: 20))
+        let menu = try XCTUnwrap(model.menu)
+        model.placeMenu(ActionMenuFrame(item: CGRect(x: 40, y: 20, width: 0, height: 30), menu: menu, bounds: CGRect(x: 0, y: 0, width: 1200, height: 800)))
+        let parent = try XCTUnwrap(menu.shown.firstIndex { $0.title == "Change Icon" })
+        model.menu?.select(try XCTUnwrap(menu.shown[parent].action))
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "right")))
+
+        XCTAssertEqual(host.submenuHomes, [.library])
     }
 
     func testTheIconSettingOfASpotWinsOverItsHeaderIconUntilItIsRemoved() async throws {

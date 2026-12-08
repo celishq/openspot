@@ -19,7 +19,7 @@ final class SpotQuietHost: SpotsHost {
     func setEntryKey(on isOn: Bool) {}
     func hold(_ keys: [GlobalKey]) {}
     func chooseFiles(for spot: Spot, then take: @escaping ([String]) -> Void) {}
-    func showSubmenu(beside row: CGRect, of menu: ActionMenuFrame) {}
+    func showSubmenu(beside row: CGRect, of menu: ActionMenuFrame, in home: MenuHome) {}
     func hideSubmenu() {}
     func hasRoomRight(of sheet: CGRect, for width: CGFloat) -> Bool { true }
     func reach(_ rect: CGRect?) {}
