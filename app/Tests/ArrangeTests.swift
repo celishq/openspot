@@ -242,11 +242,40 @@ final class ArrangeTests: PanelCase {
         model.takeOffPanel("a")
         XCTAssertFalse(order.contains("a"))
 
-        XCTAssertTrue(model.handleKey(ActionKey(name: "z", isCommand: true)))
+        model.undoArrange()
         XCTAssertTrue(order.contains("a"))
         model.undoArrange()
         XCTAssertEqual(place(of: "b")?.cell, home)
         XCTAssertFalse(model.canUndoArrange)
+    }
+
+    func testEachChangeOfThePanelInTheLibraryIsToldAndUndoneAndRedoneByTheWindowsUndo() async throws {
+        try await arrangeWithOff(["zeta"], on: ["a", "b"])
+        let undo = model.settingsBook.undo
+        let home = place(of: "b")?.cell
+
+        model.takeOffPanel("a")
+
+        XCTAssertEqual(host.confirms.last, "Removed A from the panel.")
+        XCTAssertEqual(undo.undoActionName, "Remove from Panel")
+        undo.undo()
+        XCTAssertTrue(order.contains("a"))
+        undo.redo()
+        XCTAssertFalse(order.contains("a"))
+        model.addToPanel("zeta")
+        XCTAssertEqual(host.confirms.last, "Added Zeta to the panel.")
+        model.moveSpot("b", to: PanelCell(row: model.panel.rows - 1, column: 0))
+        XCTAssertEqual(host.confirms.last, "Moved B.")
+        model.packPanel()
+        XCTAssertEqual(host.confirms.last, "Packed the panel.")
+        model.set(columns: 6)
+        XCTAssertEqual(host.confirms.last, "The panel has 6 columns.")
+        undo.undo()
+        XCTAssertEqual(model.panel.columns, 4)
+        undo.undo()
+        undo.undo()
+        XCTAssertEqual(place(of: "b")?.cell, home)
+        XCTAssertFalse(model.handleKey(ActionKey(name: "z", isCommand: true)))
     }
 
     func testANewArrangeStartsWithNothingToUndo() async throws {
