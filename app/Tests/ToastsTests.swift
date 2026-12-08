@@ -202,6 +202,20 @@ final class ToastsTests: XCTestCase {
         XCTAssertEqual(runs, 2)
     }
 
+    func testTheEndOfTheLastToastHoldsWhileItFadesAndItLeavesOnTime() async throws {
+        try await show("a")
+        let ends = try XCTUnwrap(toasts.endsAt)
+
+        try await pass(Toasts.duration, sleeps: 1)
+        try await wait("it fades", until: { !toasts.isShown })
+
+        XCTAssertEqual(toasts.endsAt, ends)
+        XCTAssertLessThanOrEqual(try XCTUnwrap(clock.tolerances.first ?? nil), .milliseconds(50))
+        try await pass(MotionTokens.fadeOut, sleeps: 1)
+        try await wait("the window goes away", until: { window.putAways == 1 })
+        XCTAssertNil(toasts.endsAt)
+    }
+
     func testAPressOfAToastThatHoldsWorkUndoesIt() async throws {
         var runs = 0
         toasts.add(ToastNote(words: "Wiping", fix: .undo), press: {}, settle: { runs += 1 })

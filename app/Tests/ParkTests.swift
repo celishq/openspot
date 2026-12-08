@@ -189,7 +189,7 @@ final class ParkTests: PanelCase {
             XCTAssertEqual(row.choices, choices, key)
             XCTAssertEqual(Config(text: "\(key) = \"forever\"\n").faults, ["config.toml: \(key) is \(choices.map { "\"\($0)\"" }.joined(separator: ", "))."], key)
         }
-        XCTAssertEqual(Config().undoTime, 10)
+        XCTAssertEqual(Config().undoTime, 5)
         XCTAssertEqual(Config(text: "undo-within = \"30 seconds\"\n").undoTime, 30)
         XCTAssertEqual(Config(text: "restore-within = \"1 hour\"\n").restoreTime, 3600)
     }

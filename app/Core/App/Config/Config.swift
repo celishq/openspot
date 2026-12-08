@@ -20,7 +20,7 @@ public struct Config: Equatable, Sendable {
     public private(set) var theme: String?
     public private(set) var panel = PanelLayout()
     public private(set) var restoreWithin = Self.restoreTimes[1].name
-    public private(set) var undoWithin = Self.undoTimes[1].name
+    public private(set) var undoWithin = Self.undoTimes[0].name
     public private(set) var registries: [String]?
     public private(set) var search = SearchChoices()
     public private(set) var actionOrder = ActionOrder()
@@ -169,7 +169,7 @@ public struct Config: Equatable, Sendable {
     public static let undoTimes: [(name: String, seconds: TimeInterval)] = [("5 seconds", 5), ("10 seconds", 10), ("20 seconds", 20), ("30 seconds", 30)]
 
     public var undoTime: TimeInterval {
-        Self.undoTimes.first { $0.name == undoWithin }?.seconds ?? Self.undoTimes[1].seconds
+        Self.undoTimes.first { $0.name == undoWithin }?.seconds ?? Self.undoTimes[0].seconds
     }
 
     public mutating func set(undoWithin name: String) {

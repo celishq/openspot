@@ -273,7 +273,7 @@ final class SoleCommandTests: PanelCase {
 
         let toast = try waiting()
         XCTAssertEqual(toast.mark, .countdown)
-        XCTAssertEqual(toast.lasts, 10)
+        XCTAssertEqual(toast.lasts, 5)
         XCTAssertEqual(host.dismissals, 1)
         XCTAssertEqual(model.hint, "⏎ Wipe   ⌘, Settings   ⌘K Actions")
         XCTAssertEqual(model.runsByID["wipe"]?.calls.isEmpty, true)
