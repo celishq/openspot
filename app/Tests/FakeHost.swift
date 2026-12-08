@@ -137,7 +137,7 @@ final class FakeHost: SpotsHost {
 
     var submenus: [CGRect?] = []
 
-    func showSubmenu(beside row: CGRect, of menu: CGRect) {
+    func showSubmenu(beside row: CGRect, of menu: ActionMenuFrame) {
         submenus.append(row)
     }
 

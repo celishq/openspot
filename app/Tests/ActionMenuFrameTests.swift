@@ -154,4 +154,28 @@ final class ActionMenuFrameTests: XCTestCase {
         XCTAssertEqual(bottom.stillEdge, .bottom)
         XCTAssertEqual(try XCTUnwrap(bottom.fieldRect(of: menu)).minY, bottom.rowRect(0, of: menu).maxY + SpotTokens.menuRowGap)
     }
+
+    func testASubmenuOpensRightOfItsRowWithItsFirstItemLevelWithTheRow() {
+        let menu = ActionMenuFrame(item: CGRect(x: 40, y: 200, width: 0, height: 30), height: height, bounds: bounds)
+        let row = CGRect(x: menu.rect.minX + SpotTokens.menuPadding, y: menu.rect.minY + 60, width: menu.rect.width - 2 * SpotTokens.menuPadding, height: SpotTokens.menuRow)
+        let wide = CGRect(x: 0, y: 0, width: 1000, height: 800)
+
+        let submenu = menu.submenuRect(beside: row, rows: 2, in: wide)
+
+        XCTAssertEqual(submenu.minX, menu.rect.maxX + SpotTokens.submenuGap)
+        XCTAssertEqual(submenu.minY + SpotTokens.menuPadding, row.minY)
+        XCTAssertEqual(submenu.height, SpotTokens.menuHeight(rows: 2))
+    }
+
+    func testASubmenuWithNoRoomOnTheRightOpensLeftOfTheMenuAndStaysInItsBounds() {
+        let menu = ActionMenuFrame(item: CGRect(x: 900, y: 600, width: 0, height: 30), height: height, bounds: CGRect(x: 0, y: 0, width: 1000, height: 820))
+        let row = CGRect(x: menu.rect.minX + SpotTokens.menuPadding, y: menu.rect.maxY - SpotTokens.menuRow, width: 100, height: SpotTokens.menuRow)
+        let window = CGRect(x: 0, y: 0, width: menu.rect.maxX + 20, height: menu.rect.maxY + 10)
+
+        let submenu = menu.submenuRect(beside: row, rows: 4, in: window)
+
+        XCTAssertEqual(submenu.maxX, menu.rect.minX - SpotTokens.submenuGap)
+        XCTAssertEqual(submenu.maxY, window.maxY)
+        XCTAssertTrue(window.contains(submenu))
+    }
 }

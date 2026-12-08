@@ -28,7 +28,7 @@ enum SpotArrangePicture {
             if scene.showsStore, !model.manage.isAboutOpen { model.toggleAbout() }
             if scene.hidesPane { model.showPane(false) }
             if scene.isSmallest { model.keepColumns(list: SpotTokens.manageContentMin) }
-            let content = PagePicture.still(LibraryView(model: model).environment(\.spotIsShown, true))
+            let content = PagePicture.still(LibraryView(model: model).environment(\.spotIsShown, true).overlay(alignment: .topLeading) { SpotSubmenuPicture(model: model) })
             let window = SpotSheetWindow.make(library: model, remembers: false, content: content)
             if scene.isSmallest { window.setContentSize(SpotTokens.libraryWindowMinSize) }
             PagePicture.save(window, to: path, isLight: scene.isLight, flattensGlass: true)
@@ -40,6 +40,13 @@ enum SpotArrangePicture {
                 try? await Task.sleep(for: .milliseconds(500))
                 let origin = model.manage.panelOrigin
                 model.openRowMenu(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y))
+            }
+            if let point = scene.actionsAt {
+                try? await Task.sleep(for: .milliseconds(500))
+                let origin = model.manage.panelOrigin
+                model.showPickedMenu(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y))
+                try? await Task.sleep(for: .milliseconds(300))
+                if let index = model.menu?.shown.firstIndex(where: { !$0.children.isEmpty }) { model.point(at: .menuRow(index)) }
             }
             if let id = scene.dragged, let point = scene.dragAt {
                 try? await Task.sleep(for: .milliseconds(500))

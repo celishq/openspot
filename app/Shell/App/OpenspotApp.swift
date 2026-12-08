@@ -274,11 +274,20 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         panel?.showForDrag()
     }
 
-    func showSubmenu(beside row: CGRect, of menu: CGRect) {
-        guard let panel, let rows = model.menu?.submenu?.rows.count else { return }
+    func showSubmenu(beside row: CGRect, of menu: ActionMenuFrame) {
+        guard let rows = model.menu?.submenu?.rows.count else { return }
         let window = submenu ?? SpotSubmenuWindow.make(model: model)
         submenu = window
-        window.show(rows: rows, beside: row, of: menu, in: panel, at: panel.contentFrame)
+        if model.isPanelInLibrary, let library, let bounds = model.manage.bounds {
+            let content = library.contentRect(forFrameRect: library.frame)
+            let origin = model.manage.panelOrigin
+            window.show(menu.submenuRect(beside: row, rows: rows, in: bounds), from: NSPoint(x: content.minX + origin.x, y: content.maxY - origin.y), over: library)
+        } else if let panel {
+            let content = panel.contentFrame
+            let area = panel.screen?.visibleFrame
+            let bounds = area.map { CGRect(x: $0.minX - content.minX, y: content.maxY - $0.maxY, width: $0.width, height: $0.height) } ?? .infinite
+            window.show(menu.submenuRect(beside: row, rows: rows, in: bounds), from: NSPoint(x: content.minX, y: content.maxY), over: panel)
+        }
     }
 
     func hideSubmenu() {

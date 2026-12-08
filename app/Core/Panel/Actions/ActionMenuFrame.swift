@@ -53,6 +53,15 @@ public struct ActionMenuFrame: Equatable, Sendable {
         return CGRect(x: panel.minX + SpotTokens.menuMargin, y: top, width: panel.width - 2 * SpotTokens.menuMargin, height: bottom - top)
     }
 
+    public func submenuRect(beside row: CGRect, rows: Int, in bounds: CGRect) -> CGRect {
+        let size = CGSize(width: SpotTokens.menuWidth, height: SpotTokens.menuHeight(rows: rows))
+        let right = rect.maxX + SpotTokens.submenuGap
+        let left = rect.minX - SpotTokens.submenuGap - size.width
+        let x = right + size.width <= bounds.maxX || left < bounds.minX ? right : left
+        let y = max(min(row.minY - SpotTokens.menuPadding, bounds.maxY - size.height), bounds.minY)
+        return CGRect(origin: CGPoint(x: x, y: y), size: size)
+    }
+
     public func rect(height: CGFloat) -> CGRect {
         CGRect(x: rect.minX, y: stillEdge == .bottom ? rect.maxY - height : rect.minY, width: rect.width, height: height)
     }

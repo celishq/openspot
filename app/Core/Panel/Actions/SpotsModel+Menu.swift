@@ -33,7 +33,7 @@ extension SpotsModel {
         guard row != menuSession?.submenuRow else { return }
         menuSession?.submenuRow = row
         if let row, let menu, let frame = menuFrame {
-            host.showSubmenu(beside: row, of: frame.rect(of: menu))
+            host.showSubmenu(beside: row, of: frame)
         } else {
             host.hideSubmenu()
         }
