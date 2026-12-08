@@ -26,7 +26,7 @@ public enum RenderCall: NounCall {
             guard size != .some(nil) else { return nil }
             return Self.spot(id: fit.rest[0], size: size ?? nil, sample: fit.value("--sample"), path: fit.rest[1], isLight: fit.has("--light"))
         },
-        CommandVerb("panel", "[--arrange] [--at <place/id>] [--view <icon|list|gallery>] [--group <none|location|panel>] [--open] [--search <text>] [--hold] [--light] <file.png>", "Draws the panel with each installed spot on it, dark or light; with --arrange, Arrange over the screen with the words of --search in the search of the Manage window, at the place and the spot that --at names, such as installed/general, in the view and the grouping that --view and --group name, and that spot's page with --open; with --hold, the panel while ⌘ is held; with only --search, what the search finds.", rule: rule) { words in
+        CommandVerb("panel", "[--arrange] [--at <place>] [--view <view>] [--group <grouping>] [--open] [--search <text>] [--hold] [--light] <file.png>", "Draws the panel with each installed spot on it, dark or light; with --arrange, Arrange over the screen with the words of --search in the search of the Manage window, at the place and the spot that --at names, such as installed/general, in the view that --view names, icon, list or gallery, grouped as --group names, none, location or panel, and that spot's page with --open; with --hold, the panel while ⌘ is held; with only --search, what the search finds.", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             guard !(fit.has("--arrange") && fit.has("--hold")) else { return nil }
             let arranging: ArrangeMode? = fit.has("--arrange") ? .full : fit.has("--hold") ? .quick : nil
