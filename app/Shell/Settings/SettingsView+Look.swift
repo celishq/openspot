@@ -21,15 +21,17 @@ extension SettingsView {
                     .padding(.bottom, SpotTokens.settingsHeadingGap)
                 }
             }
-            tiles(columns: SpotTokens.settingsLookColumns, gap: 0) {
-                ForEach(book.looks) { tile($0) }
-                makeTile
+            bare {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SpotTokens.pageTileGap), count: SpotTokens.settingsLookColumns), spacing: SpotTokens.pageTileGap) {
+                    ForEach(book.looks) { tile($0) }
+                    makeTile
+                }
             }
         }
     }
 
     private func lookTile<Content: View>(_ label: String, traits: AccessibilityTraits = .isButton, help: String, isMarked: Bool = false, isDashed: Bool = false, action: @escaping () -> Void, @ViewBuilder content: () -> Content) -> some View {
-        let shape = Capsule()
+        let shape = SpotRoundShape(radius: SpotTokens.settingsLookChip / 2)
         return HStack(spacing: SpotTokens.settingsLookWords) {
             content()
         }
@@ -45,8 +47,7 @@ extension SettingsView {
                 shape.strokeBorder(Color.primary.opacity(SpotTheme.settingsStepFill), style: StrokeStyle(lineWidth: SpotTokens.settingsRim, dash: SpotTokens.settingsLookDash))
             }
         }
-        .padding(SpotTokens.pageTileGap / 2)
-        .contentShape(Rectangle())
+        .contentShape(shape)
         .onTapGesture(perform: action)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
