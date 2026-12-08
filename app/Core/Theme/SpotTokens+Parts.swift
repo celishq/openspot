@@ -33,7 +33,7 @@ extension SpotTokens {
     public static let arrangeButtonPadding: CGFloat = 16
     public static let manageMargin: CGFloat = 24
     public static let manageToolbarRoom: CGFloat = 280
-    public static func manageListMin(icons: Int) -> CGFloat { manageToolbarRoom + CGFloat(icons) * manageFilterIcon }
+    public static func manageListMin(icons: Int) -> CGFloat { manageToolbarRoom + CGFloat(icons) * manageSwitchWidth }
     public static var manageContentMin: CGFloat { manageListMin(icons: ManagePlace.allCases.count) }
     public static var libraryPaneWidth: CGFloat { panelWidth + 2 * manageMargin }
     public static var libraryPaneMax: CGFloat { 2 * libraryPaneWidth }
@@ -55,6 +55,7 @@ extension SpotTokens {
     public static let manageHeadTop: CGFloat = 14
     public static let manageRowRadius: CGFloat = 8
     public static let manageFilterIcon: CGFloat = 28
+    public static let manageSwitchWidth: CGFloat = 36
     public static let manageFilterBadge: CGFloat = 14
     public static let scrollFadeDistance = 24.0
     public static let textLeading: CGFloat = 3

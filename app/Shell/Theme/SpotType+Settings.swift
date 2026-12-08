@@ -2,6 +2,7 @@ import SwiftUI
 
 extension SpotType {
     static let settingsBadge = Font.system(size: 11, weight: .semibold)
+    static let manageSwitchIcon = Font.system(size: 14)
     static let manageFilterBadge = Font.system(size: 9, weight: .bold).monospacedDigit()
     static let settingsChevron = Font.system(size: 11, weight: .semibold)
     static let settingsCap = Font.system(size: 11, weight: .medium)

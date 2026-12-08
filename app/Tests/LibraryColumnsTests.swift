@@ -19,7 +19,7 @@ final class LibraryColumnsTests: PanelCase {
 
         manage.take([.installed: [spot], .running: [spot], .needsYou: [spot], .updates: [spot]])
 
-        XCTAssertEqual(manage.listMin - narrow, 3 * SpotTokens.manageFilterIcon)
+        XCTAssertEqual(manage.listMin - narrow, 3 * SpotTokens.manageSwitchWidth)
         XCTAssertLessThan(narrow, 400)
         XCTAssertEqual(manage.listMin, SpotTokens.manageContentMin)
     }

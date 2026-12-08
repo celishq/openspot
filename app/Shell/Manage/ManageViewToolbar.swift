@@ -11,16 +11,14 @@ struct ManageViewToolbar: ToolbarContent {
         }
         ToolbarSpacer(.flexible)
         ToolbarItemGroup(placement: .automatic) {
-            Picker("View", selection: Binding(get: { manage.shownLayout }, set: { model.show(layout: $0) })) {
+            HStack(spacing: 0) {
                 ForEach(ManageLayout.allCases, id: \.self) { layout in
-                    Label(layout.title, systemImage: layout.symbol)
-                        .help(layout.title)
-                        .tag(layout)
+                    ManageIconButton(title: layout.title, symbol: layout.symbol, isOn: layout == manage.shownLayout) {
+                        model.show(layout: layout)
+                    }
                 }
             }
-            .pickerStyle(.segmented)
             .disabled(manage.isSearching)
-            .help("View")
             Menu {
                 Picker("Group By", selection: Binding(get: { manage.grouping }, set: { model.show(grouping: $0) })) {
                     ForEach(ManageGrouping.allCases, id: \.self) { Text($0.title).tag($0) }

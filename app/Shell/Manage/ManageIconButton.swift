@@ -12,9 +12,10 @@ struct ManageIconButton: View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .labelStyle(.iconOnly)
-                .symbolVariant(isOn ? .fill : .none)
+                .font(SpotType.manageSwitchIcon)
+                .symbolVariant(.none)
                 .foregroundStyle(isOn ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-                .frame(width: SpotTokens.manageFilterIcon, height: SpotTokens.manageFilterIcon)
+                .frame(width: SpotTokens.manageSwitchWidth, height: SpotTokens.manageFilterIcon)
                 .background(isOn ? SpotTheme.ink.opacity(SpotTheme.fill) : .clear, in: Capsule())
                 .overlay(alignment: .topTrailing) {
                     if count > 0 { badge }
@@ -24,6 +25,7 @@ struct ManageIconButton: View {
         .buttonStyle(.plain)
         .help(title)
         .accessibilityLabel(title)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private var badge: some View {
