@@ -19,6 +19,7 @@ final class SpotPicture {
     private static let level = NSWindow.Level(rawValue: Int(CGShieldingWindowLevel()))
 
     private static var isLight = false
+    private(set) static var holdsGlass = true
 
     private let view: NSView
     private let windows: [NSWindow]
@@ -27,6 +28,7 @@ final class SpotPicture {
 
     static func start(isLight: Bool = false) {
         Self.isLight = isLight
+        holdsGlass = isOnScreen
         NSApplication.shared.setActivationPolicy(isOnScreen ? .accessory : .prohibited)
         guard isOnScreen else { return }
         var given = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
