@@ -23,6 +23,10 @@ extension SpotsModel {
         if lift.origin != corner { lift.origin = corner }
         let isOver = drag.holds(movedBy: translation)
         if carry?.isOverPanel != isOver { carry?.isOverPanel = isOver }
+        if arranging == .full {
+            let home = inWindow(CGPoint(x: drag.homeRect.midX, y: drag.homeRect.midY))
+            manage.light(dropAt: isOver ? nil : CGPoint(x: home.x + translation.width, y: home.y + translation.height))
+        }
         let target = drag.holds(movedBy: translation) ? drag.cell(movedBy: moved) : drag.home
         follow(target, of: drag)
     }
@@ -47,6 +51,7 @@ extension SpotsModel {
     public func dropSpot(by translation: CGSize) {
         asOnePress {
             guard let drag else { return }
+            manage.light(dropAt: nil)
             let isOut = host.isPointerOverWindow || (arranging == .full && !drag.holds(movedBy: translation))
             if isOut, let entry = visible.first(where: { $0.id == drag.id }), takesOffPanel(entry) {
                 stopDragWait()
@@ -68,6 +73,7 @@ extension SpotsModel {
 
     public func cancelDrag() {
         guard let drag else { return }
+        manage.light(dropAt: nil)
         stopDragWait()
         pointerMove = nil
         change(.move, {

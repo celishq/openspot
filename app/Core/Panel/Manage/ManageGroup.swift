@@ -1,6 +1,8 @@
 import Foundation
 
 public struct ManageGroup: Identifiable, Equatable, Sendable {
+    public static let offPanel = "Off the Panel"
+
     public let id: String
     public let title: String
     public let items: [ManageItem]

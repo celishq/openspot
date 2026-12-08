@@ -16,5 +16,8 @@ struct ManageView: View {
         }
         .environment(\.spotDrawsGlass, drawsGlass)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] rect in
+            model.manage.keep(list: rect)
+        }
     }
 }

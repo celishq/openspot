@@ -6,6 +6,7 @@ struct ManageSectionHead: View {
     let group: ManageGroup
 
     var body: some View {
+        let isLit = model.manage.litGroup == group.id
         Button { model.fold(group.id) } label: {
             HStack(spacing: SpotTokens.manageRowPadding) {
                 Image(systemName: group.isFolded ? "chevron.right" : "chevron.down")
@@ -21,6 +22,12 @@ struct ManageSectionHead: View {
                 }
             }
             .font(SpotType.settingsCap)
+            .background {
+                SpotRoundShape(radius: SpotTokens.manageRowRadius)
+                    .fill(isLit ? SpotTheme.settingsSelection : .clear)
+                    .padding(.vertical, -SpotTokens.manageListRowPadding)
+                    .padding(.horizontal, -SpotTokens.manageRowPadding)
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
