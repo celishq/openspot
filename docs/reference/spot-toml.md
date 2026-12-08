@@ -459,7 +459,7 @@ Bool. Default: `true`.
 Text. Default: none.
 
 The words of a toast that waits before the action runs. A press shows a toast of its words, such as `Deleting the link.`, and a
-ring that empties over the Time to undo people set, 10 seconds by default. Then the action runs.
+ring that empties over the Time to undo people set, 5 seconds by default. Then the action runs.
 
 To undo the press, people click the toast or press `⌥⌘O`. Write the words as what will happen.
 

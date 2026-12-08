@@ -43,7 +43,7 @@ A card's menu starts with the spot's own actions. Settings, Edit and Change Icon
 
 ## Undo a deletion
 
-An action that deletes, such as Delete in Links, waits behind a toast for 10 seconds. To undo it, or to put back a
+An action that deletes, such as Delete in Links, waits behind a toast for 5 seconds. To undo it, or to put back a
 spot you moved to the Trash, click the toast or press `⌥⌘O`.
 
 To change how long the toast waits, choose 5, 10, 20 or 30 seconds in Settings › General › Time to undo.

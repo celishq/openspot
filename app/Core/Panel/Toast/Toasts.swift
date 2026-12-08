@@ -7,6 +7,7 @@ import Observation
 public final class Toasts {
     public static let limit = 20
     public static let duration: TimeInterval = 5
+    public static let leeway = Duration.milliseconds(50)
 
     @ObservationIgnored public private(set) var queue: [Toast] = []
     public private(set) var front: Toast?
@@ -128,6 +129,7 @@ public final class Toasts {
             hiding = after(MotionTokens.fadeOut) { [weak self] in
                 guard let self, queue.isEmpty else { return }
                 front = nil
+                if endsAt != nil { endsAt = nil }
                 if isHovered { isHovered = false }
                 window?.putAway()
             }
@@ -146,7 +148,7 @@ public final class Toasts {
     private func cut(to toast: Toast?) {
         ending?.cancel()
         ending = nil
-        if toast == nil || isHovered, endsAt != nil { endsAt = nil }
+        if isHovered, endsAt != nil { endsAt = nil }
         if let toast, !isHovered { end(toast) }
         if let toast, let key = toast.fixKey {
             if fixKeyToast != toast.id { holdFixKey(toast.id, key: key) }
@@ -168,13 +170,13 @@ public final class Toasts {
         ending?.cancel()
         let ends = clock.now().addingTimeInterval(toast.lasts)
         if ends != endsAt { endsAt = ends }
-        ending = after(toast.lasts) { [weak self] in self?.leave(id) }
+        ending = after(toast.lasts, leeway: Self.leeway) { [weak self] in self?.leave(id) }
     }
 
     @discardableResult
-    private func after(_ seconds: TimeInterval, _ body: @escaping @MainActor () -> Void) -> Task<Void, Never> {
+    private func after(_ seconds: TimeInterval, leeway: Duration? = nil, _ body: @escaping @MainActor () -> Void) -> Task<Void, Never> {
         Task { [clock] in
-            do { try await clock.sleep(.seconds(seconds), .seconds(seconds) / 10) } catch { return }
+            do { try await clock.sleep(.seconds(seconds), leeway ?? .seconds(seconds) / 10) } catch { return }
             guard !Task.isCancelled else { return }
             body()
         }
