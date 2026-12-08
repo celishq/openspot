@@ -23,6 +23,43 @@ final class ManageBookTests: PanelCase {
         XCTAssertFalse(manage.isEmpty)
     }
 
+    func testAnEmptyChoiceLeavesNoRowPickedUntilTheNextPick() async throws {
+        try await arrange()
+
+        model.choose([])
+
+        XCTAssertNil(manage.picked)
+        XCTAssertNil(manage.pickedItem)
+        XCTAssertEqual(manage.choice.count, 0)
+        model.takeManageItems()
+        XCTAssertNil(manage.picked)
+        model.pick("beta")
+        XCTAssertEqual(manage.picked, "beta")
+    }
+
+    func testTheOverviewListsWhatNeedsYouEachUpdateAndAFewStorePicksWithNoFullAccess() {
+        let url = URL(fileURLWithPath: "/tmp")
+        func item(_ id: String, kind: ManageItem.Kind? = nil) -> ManageItem {
+            ManageItem(id: id, kind: kind ?? .spot(Spot(id: id, name: id, url: url)), title: id, line: "")
+        }
+        var waiting = item("waiting")
+        waiting.needsYou = true
+        var old = item("old")
+        old.hasUpdate = true
+        var wide = Spot(id: "wide", name: "Wide", url: url)
+        wide.uses = [.fullAccess]
+        var had = item("had", kind: .store(Spot(id: "had", name: "Had", url: url)))
+        had.isInstalled = true
+        let offered = ["one", "two", "three", "four"].map { item($0, kind: .store(Spot(id: $0, name: $0, url: url))) }
+
+        let overview = ManageOverview(installed: [item("calm"), waiting, old], store: [had, item("wide", kind: .store(wide))] + offered)
+
+        XCTAssertEqual(overview.needsYou.map(\.id), ["waiting"])
+        XCTAssertEqual(overview.updates.map(\.id), ["old"])
+        XCTAssertEqual(overview.picks.map(\.id), ["one", "two", "three"])
+        XCTAssertTrue(ManageOverview(installed: [item("calm")], store: []).isEmpty)
+    }
+
     func testAReopenShowsThePickItsAboutAndTheScrollItWasLeftAtAndAnOpenForASpotPicksIt() async throws {
         try await arrange()
         model.pick("beta")

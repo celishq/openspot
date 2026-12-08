@@ -10,9 +10,7 @@ struct ManageInspector: View {
             if model.manage.pickedItem != nil {
                 ManageDetails(model: model, drawsGlass: drawsGlass)
             } else {
-                Text("No spot selected")
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                ManageOverviewPage(model: model)
             }
         }
         .overlay { ManageHideDrop(manage: model.manage) }

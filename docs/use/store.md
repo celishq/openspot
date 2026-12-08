@@ -33,6 +33,8 @@ opens the Library at the first spot of the Store.
   Show in Store and Reset to Defaults.
 - Updates, near the top of the list, lists each spot whose newer version waits for your yes. Update names only what the new
   version adds, and Update All updates each one.
+- Click an empty part of the list to choose no spot. The details then show each spot that needs you, with Allow…, the
+  updates, with Update All, and a few spots from the Store, with Get.
 - Revert… appears under Information when you've edited the spot. It asks before it moves your copy to the Trash.
 - Copy Link copies the link to an `openspot.sh` page for the spot. It's in the ⋯ menu of a spot from the Openspot store,
   or from a GitHub link to one `.spot` folder. The page opens the spot in Openspot, or offers the download on a Mac

@@ -58,6 +58,7 @@ extension SpotTokens {
     public static let manageHeroSeen = 0.01
     public static let manageStageDash: CGFloat = 4
     public static let manageScreenful = 16
+    public static let manageOverviewPicks = 3
     public static let manageRowRadius: CGFloat = 8
     public static let manageFilterIcon: CGFloat = 28
     public static let manageSwitchWidth: CGFloat = 36

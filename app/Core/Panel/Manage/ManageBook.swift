@@ -9,6 +9,8 @@ public final class ManageBook {
     public private(set) var marked: [String] = []
     public private(set) var chosen: Set<String> = []
     public private(set) var choice = ManageChoice()
+    public private(set) var overview = ManageOverview()
+    @ObservationIgnored private var isCleared = false
     public private(set) var isAboutOpen = false
     public private(set) var isHeroSeen = true
     @ObservationIgnored private var installing: String?
@@ -231,6 +233,15 @@ public final class ManageBook {
 
     @discardableResult
     func choose(_ ids: Set<String>) -> Bool {
+        if ids.isEmpty {
+            guard picked != nil || !marked.isEmpty else { return false }
+            isCleared = true
+            picked = nil
+            anchor = nil
+            mark([])
+            settle()
+            return true
+        }
         let list = items.map(\.id).filter(ids.contains)
         guard let last = list.last, ids != chosen else { return false }
         guard list.count > 1 else { return pick(last) }
@@ -392,6 +403,8 @@ public final class ManageBook {
             return group
         }
         if next != groups { groups = next }
+        let nextOverview = ManageOverview(installed: installed, store: store)
+        if nextOverview != overview { overview = nextOverview }
         let flat = next.flatMap(\.items)
         if flat != items { items = flat }
         if shown.isEmpty != isEmpty { isEmpty = shown.isEmpty }
@@ -428,7 +441,8 @@ public final class ManageBook {
     private func settle() -> Bool {
         let list = items
         var moved = false
-        if !list.isEmpty, !list.contains(where: { $0.id == picked }) {
+        if picked != nil { isCleared = false }
+        if !list.isEmpty, !isCleared, !list.contains(where: { $0.id == picked }) {
             picked = list.first?.id
             moved = true
         }
