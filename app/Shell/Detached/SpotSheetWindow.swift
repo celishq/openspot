@@ -7,9 +7,10 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
     private var id = ""
     private var isPresent = false
     var takesEscape: () -> Bool = { false }
+    var takesEvent: (NSEvent) -> Bool = { _ in false }
     var closed: () -> Void = {}
     private var declared: CGSize?
-    private var book: SettingsBook?
+    var book: SettingsBook?
     private var sidebar: CGFloat?
     private var tap = ModifierTap()
 
@@ -18,7 +19,7 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
     }
 
     override func sendEvent(_ event: NSEvent) {
-        if record(event) { return }
+        if record(event) || takesEvent(event) { return }
         if event.type == .keyDown, let key = event.actionKey, !key.isCommand, !textKeeps(key) {
             if key.name == "escape", !(firstResponder is NSText), book?.recording == nil { return takesEscape() ? () : performClose(nil) }
             if key.name != "escape", let model, model.handleFloatKey(key, in: id) { return }

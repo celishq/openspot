@@ -39,6 +39,15 @@ extension SpotTokens {
     public static var arrangePanelLeft: CGFloat { manageMargin - halo }
     public static var manageLeft: CGFloat { 2 * manageMargin + panelWidth }
     public static let manageSidebar: CGFloat = 200
+    public static let manageContentMin: CGFloat = 320
+    public static var libraryPaneWidth: CGFloat { panelWidth + 2 * manageMargin }
+    public static var libraryPanelOrigin: CGPoint { CGPoint(x: manageMargin - halo, y: manageToolbar - halo) }
+    public static var libraryWindowMinSize: CGSize {
+        CGSize(width: libraryPaneWidth + manageSidebar + manageContentMin + manageInspector, height: libraryPanelOrigin.y + windowHeight)
+    }
+    public static var libraryWindowSize: CGSize {
+        CGSize(width: libraryWindowMinSize.width + manageContentMin, height: libraryWindowMinSize.height + 2 * manageToolbar)
+    }
     public static let manageInspector: CGFloat = 320
     public static let manageToolbar: CGFloat = 52
     public static let manageRowPadding: CGFloat = 8

@@ -45,6 +45,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
     private(set) lazy var windows = DetachedWindows(model: model)
     private(set) lazy var unlock = AccountUnlock(fault: { [weak self] in self?.model.toast(.failure($0)) })
     private(set) var menuBar: SpotMenuBar?
+    var library: SpotSheetWindow?
     private var fileChooser: SpotFileChooser?
     private var submenu: SpotSubmenuWindow?
     #if OPENSPOT_TOOLS
@@ -217,6 +218,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
             showsAtLaunch.toggle()
             return
         }
+        if model.focusLibrary() { return }
         if model.isAside {
             model.comeBack()
         } else if model.isShown, !model.isWarming {

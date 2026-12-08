@@ -222,6 +222,18 @@ final class FakeHost: SpotsHost {
         arranged.append(isOn)
     }
 
+    var docks: [Bool] = []
+
+    func dock(_ isDocked: Bool) {
+        docks.append(isDocked)
+    }
+
+    var libraryFocuses = 0
+
+    func focusLibrary() {
+        libraryFocuses += 1
+    }
+
     func resetPlace() {
         placeResets += 1
     }

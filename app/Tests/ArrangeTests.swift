@@ -47,6 +47,23 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.arranged, [true, false])
     }
 
+    func testThePanelKeyFocusesAnOpenLibraryAndClosingItGivesTheFloatingPanelBack() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        XCTAssertFalse(model.focusLibrary())
+
+        model.arrange()
+        XCTAssertTrue(model.focusLibrary())
+        XCTAssertEqual(host.libraryFocuses, 1)
+
+        model.endArranging()
+        XCTAssertEqual(host.docks, [false])
+        XCTAssertEqual(host.arranged, [true, false])
+        XCTAssertTrue(model.isShown)
+        XCTAssertFalse(model.focusLibrary())
+        XCTAssertEqual(host.libraryFocuses, 1)
+    }
+
     func testInArrangeTheSideArrowsMoveTheSelection() async throws {
         try await spots(["a", "b", "c"])
         model.arrange()

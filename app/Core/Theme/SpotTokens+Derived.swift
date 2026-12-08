@@ -4,8 +4,6 @@ extension SpotTokens {
 
     public static var wordsRingSide: CGFloat { glyph * 2 }
 
-    public static var manageRadius: CGFloat { manageRowRadius + manageRowPadding }
-
 
     public static var sheetWordsWidth: CGFloat { panelWidth - 2 * padding - 2 * glyph - 2 * wordsGap }
 

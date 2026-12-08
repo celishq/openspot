@@ -15,6 +15,7 @@ final class SpotsPanel: NSPanel {
     var panelFrame = PanelFrame()
     private var desktopRead: Task<Void, Never>?
     private var isPlacing = false
+    private var isDocked = false
     var drag: WindowDrag?
     var dragPress: NSPoint?
     var guides: SpotScreenGuides?
@@ -163,6 +164,20 @@ final class SpotsPanel: NSPanel {
         orderOut(nil)
     }
 
+    func dock(_ isDocked: Bool) {
+        self.isDocked = isDocked
+        guard isDocked else {
+            NSApp.activate()
+            guard model?.isShown == true, model?.isWarming != true else { return show() }
+            orderFrontRegardless()
+            screenBackdrop?.show(on: screen, below: self)
+            makeKey()
+            return
+        }
+        orderOut(nil)
+        screenBackdrop?.orderOut(nil)
+    }
+
     func arrange(_ isOn: Bool) {
         if isOn {
             apply(panelFrame.arrange(frame: frame, screens: ScreenPlace.Screen.all, fallback: fallbackScreen, pointer: NSEvent.mouseLocation))
@@ -259,7 +274,7 @@ final class SpotsPanel: NSPanel {
     override func resignKey() {
         super.resignKey()
         pressWatch?.cancel()
-        guard model?.isShown == true, model?.holdsFocus != true else { return }
+        guard model?.isShown == true, model?.holdsFocus != true, !isDocked else { return }
         let loss = FocusLoss(dragCount: NSPasteboard(name: .drag).changeCount)
         guard !take(step(of: loss)) else { return }
         pressWatch = Task { @MainActor [weak self] in

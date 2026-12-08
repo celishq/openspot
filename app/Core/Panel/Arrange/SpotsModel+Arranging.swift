@@ -16,6 +16,12 @@ extension SpotsModel {
         }
     }
 
+    public func focusLibrary() -> Bool {
+        guard arranging == .full else { return false }
+        host.focusLibrary()
+        return true
+    }
+
     private func begin(_ mode: ArrangeMode) {
         asOnePress {
             guard openSheetID == nil else { return }
@@ -88,6 +94,7 @@ extension SpotsModel {
             guard isArranging else { return }
             stopDragWait()
             let wasFull = arranging == .full
+            if wasFull { host.dock(false) }
             change(moving ? .move : nil, {
                 arranging = nil
                 tip = nil

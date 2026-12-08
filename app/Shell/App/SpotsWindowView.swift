@@ -12,12 +12,14 @@ struct SpotsWindowView: View {
                 SpotArrangeView(model: model, size: screen, windowOrigin: origin, glimpse: place.glimpse, desktop: place.desktop, soft: place.soft)
                     .transition(.opacity)
             }
-            SpotsView(model: model)
-                .animation(nil) { $0.offset(x: origin.x, y: origin.y) }
-                .offset(model.arranging == .full ? .zero : place.home)
-            SpotCarriedCard(model: model, windowOrigin: origin)
-                .environment(\.spotIsShown, model.isShown)
-            SpotTipView(model: model, windowOrigin: origin)
+            if model.arranging != .full {
+                SpotsView(model: model)
+                    .animation(nil) { $0.offset(x: origin.x, y: origin.y) }
+                    .offset(place.home)
+                SpotCarriedCard(model: model, windowOrigin: origin)
+                    .environment(\.spotIsShown, model.isShown)
+                SpotTipView(model: model, windowOrigin: origin)
+            }
             if model.arranging == .full, let screen = place.screen {
                 SpotArrangePages(model: model, size: screen)
             }
