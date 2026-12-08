@@ -48,10 +48,10 @@ box=row1-mark
 parent=row1
 class=w-3 shrink-0 self-stretch items-center
 
-picture=row1-bar
+text=row1-bar
 parent=row1-mark
-class=w-1 grow rounded-full
-value=#63DA38
+class=w-1 grow rounded-full bg-current
+color=#63DA38
 
 text=row1-title
 parent=row1
@@ -67,13 +67,19 @@ box=row2
 parent=list
 class=hidden strip:flex square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
 
-field=r1
-type=bool
+box=row2-mark
 parent=row2
-class=grow
-variant=tick
-title=Send the invoice
-value=false
+class=w-3 shrink-0 items-center
+
+text=row2-dot
+parent=row2-mark
+class=size-3 rounded-full border border-current
+color=#FF3B30
+
+text=row2-title
+parent=row2
+value=Send the invoice
+class=grow truncate
 
 text=row2-time
 parent=row2
@@ -88,10 +94,10 @@ box=row3-mark
 parent=row3
 class=w-3 shrink-0 self-stretch items-center
 
-picture=row3-bar
+text=row3-bar
 parent=row3-mark
-class=w-1 grow rounded-full
-value=#1BADF8
+class=w-1 grow rounded-full bg-current
+color=#1BADF8
 
 text=row3-title
 parent=row3
@@ -121,10 +127,10 @@ box=row4-mark
 parent=row4
 class=w-3 shrink-0 self-stretch items-center
 
-picture=row4-bar
+text=row4-bar
 parent=row4-mark
-class=w-1 grow rounded-full
-value=#1BADF8
+class=w-1 grow rounded-full bg-current
+color=#1BADF8
 
 text=row4-title
 parent=row4
@@ -149,10 +155,10 @@ box=row5-mark
 parent=row5
 class=w-3 shrink-0 self-stretch items-center
 
-picture=row5-bar
+text=row5-bar
 parent=row5-mark
-class=w-1 grow rounded-full
-value=#C643FC
+class=w-1 grow rounded-full bg-current
+color=#C643FC
 
 text=row5-title
 parent=row5
@@ -258,3 +264,4 @@ detail=Tomorrow · Home
 icon=circle
 data.done=false
 hides=join
+

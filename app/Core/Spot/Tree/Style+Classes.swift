@@ -94,6 +94,7 @@ extension Style {
         case "rounded-full": corner = .full
         case "rounded-none": corner = Corner.none
         case "border": hasBorder = true
+        case "border-current": bordersCurrent = true
         case "overflow-hidden": clips = true
         default: return take(scaled: word)
         }
