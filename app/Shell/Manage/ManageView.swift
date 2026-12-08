@@ -4,6 +4,7 @@ import SwiftUI
 struct ManageView: View {
     let model: SpotsModel
     let origin: CGPoint
+    @Environment(\.spotDrawsGlass) private var drawsGlass
 
     var body: some View {
         HStack(spacing: 0) {
@@ -20,7 +21,7 @@ struct ManageView: View {
                             .spotShown(model.manage.opened == nil)
                             .allowsHitTesting(model.manage.opened == nil)
                         if model.manage.opened != nil {
-                            ManageDetails(model: model)
+                            ManageDetails(model: model, drawsGlass: drawsGlass)
                                 .background(SpotTheme.window)
                         }
                     }
@@ -32,7 +33,7 @@ struct ManageView: View {
                                 .frame(width: SpotTokens.manageList)
                             Divider()
                         }
-                        ManageDetails(model: model)
+                        ManageDetails(model: model, drawsGlass: drawsGlass)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }

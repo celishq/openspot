@@ -3,21 +3,22 @@ import SwiftUI
 
 struct ManageDetails: View {
     let model: SpotsModel
+    let drawsGlass: Bool
 
     var body: some View {
         let manage = model.manage
         if manage.place == .account {
-            SettingsView(model: model)
+            settings
         } else if let item = manage.pickedItem {
             switch item.kind {
             case .page, .row:
-                SettingsView(model: model)
+                settings
             case .spot:
                 VStack(spacing: 0) {
                     SpotSegments("Page", selection: Binding(get: { manage.tab }, set: { model.show(tab: $0) }), options: ManageTab.allCases.map { ($0.title, $0) })
                         .frame(height: SpotTokens.pageHeader)
                     if manage.tab == .settings {
-                        SettingsView(model: model)
+                        settings
                     } else {
                         about(item.id)
                     }
@@ -29,6 +30,11 @@ struct ManageDetails: View {
             Text("No spot picked")
                 .foregroundStyle(.secondary)
         }
+    }
+
+    private var settings: some View {
+        SettingsView(model: model)
+            .environment(\.spotDrawsGlass, drawsGlass)
     }
 
     @ViewBuilder
