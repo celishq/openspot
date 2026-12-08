@@ -62,7 +62,11 @@ struct ManageTile: View {
             } else {
                 ManageTileIcon(spot: spot)
             }
-        case .page, .row:
+        case .page(let section):
+            SettingsTile(symbol: section.symbol, color: SpotTheme.settings(section), side: SpotTokens.manageStageIcon)
+        case .account:
+            ManageAccountIcon(model: model, side: SpotTokens.manageStageIcon)
+        case .row:
             EmptyView()
         }
     }
@@ -102,7 +106,7 @@ struct ManageTile: View {
                         .frame(width: SpotTokens.manageDot, height: SpotTokens.manageDot)
                 }
             }
-        case .page, .row:
+        case .page, .account, .row:
             EmptyView()
         }
     }

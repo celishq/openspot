@@ -43,9 +43,9 @@ struct ManagePlaceRow: View {
     private var tile: Color {
         switch place {
         case .needsYou: SpotTheme.settingsBadge
-        case .openspot: SpotTheme.settingsSelection
-        case .updates, .discover: SpotTheme.storeMine
-        default: SpotTheme.settingsAccountTile
+        case .installed: SpotTheme.settingsSelection
+        case .updates, .store: SpotTheme.storeMine
+        case .running: SpotTheme.settingsAccountTile
         }
     }
 }

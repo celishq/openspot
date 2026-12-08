@@ -6,26 +6,28 @@ struct ManageSidebar: View {
 
     var body: some View {
         let manage = model.manage
+        let smart = manage.places.filter(\.isSmart)
         VStack(alignment: .leading, spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: SpotTokens.manageRowGap) {
-                    row(.openspot)
-                    heading("Your spots")
-                    ForEach(manage.places.filter { !$0.isStore && $0 != .openspot }, id: \.self) { row($0) }
-                    heading("Openspot Store")
-                    ForEach(manage.places.filter(\.isStore), id: \.self) { row($0) }
+                    if !smart.isEmpty {
+                        heading("Smart")
+                        ForEach(smart, id: \.self) { row($0) }
+                    }
+                    heading("Locations")
+                    ForEach(manage.places.filter { !$0.isSmart }, id: \.self) { row($0) }
                 }
                 .padding(SpotTokens.manageRowPadding)
             }
             Divider()
-            ManageAccountRow(model: model, isPicked: manage.place == .account)
+            ManageAccountRow(model: model, isPicked: manage.pickedItem?.kind == .account)
                 .padding(SpotTokens.manageRowPadding)
         }
     }
 
     private func row(_ place: ManagePlace) -> some View {
         let manage = model.manage
-        let count = place.isCounted || place.isAlert ? manage.items(of: place).count : 0
+        let count = place.isAlert ? manage.items(of: place).count : 0
         return ManagePlaceRow(model: model, place: place, count: count, isPicked: manage.place == place)
     }
 

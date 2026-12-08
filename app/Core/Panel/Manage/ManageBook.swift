@@ -4,7 +4,7 @@ import Observation
 @MainActor
 @Observable
 public final class ManageBook {
-    public private(set) var place = ManagePlace.all
+    public private(set) var place = ManagePlace.installed
     public private(set) var picked: String?
     public private(set) var pickedItem: ManageItem?
     public private(set) var marked: [String] = []
@@ -43,7 +43,7 @@ public final class ManageBook {
     }
 
     public func layout(of place: ManagePlace) -> ManageLayout {
-        place.hasLayouts ? layouts[place] ?? place.firstLayout : .list
+        layouts[place] ?? place.firstLayout
     }
 
     public var layout: ManageLayout {
@@ -73,8 +73,8 @@ public final class ManageBook {
     @discardableResult
     func take(_ next: [ManagePlace: [ManageItem]]) -> Bool {
         if next != lists {
-            if next[.all] != lists[.all] { yours = SearchList(next[.all] ?? [], text: { Self.text(of: $0) }) }
-            if next[.discover] != lists[.discover] { offered = SearchList((next[.discover] ?? []).filter { !$0.isInstalled }, text: { Self.text(of: $0) }) }
+            if next[.installed] != lists[.installed] { yours = SearchList((next[.installed] ?? []).filter { $0.spot != nil }, text: { Self.text(of: $0) }) }
+            if next[.store] != lists[.store] { offered = SearchList((next[.store] ?? []).filter { !$0.isInstalled }, text: { Self.text(of: $0) }) }
             lists = next
         }
         let shown = Self.places(of: next)
@@ -93,7 +93,7 @@ public final class ManageBook {
         let isOpened = id != nil && layout == .grid
         if (isOpened ? id : nil) != opened { opened = isOpened ? id : nil }
         let list = items(of: next)
-        let chosen = next == .account ? nil : id ?? list.first?.id
+        let chosen = id ?? list.first?.id
         if chosen != picked { picked = chosen }
         anchor = chosen
         mark([])
@@ -170,7 +170,7 @@ public final class ManageBook {
 
     @discardableResult
     func show(_ next: ManageLayout) -> Bool {
-        guard place.hasLayouts, next != layout else { return false }
+        guard next != layout else { return false }
         layouts[place] = next
         if opened != nil { opened = nil }
         return true
@@ -217,7 +217,7 @@ public final class ManageBook {
     private func settle() -> Bool {
         let list = items
         var moved = false
-        if place != .account, !list.isEmpty, !list.contains(where: { $0.id == picked }) {
+        if !list.isEmpty, !list.contains(where: { $0.id == picked }) {
             picked = list.first?.id
             moved = true
         }
@@ -236,7 +236,7 @@ public final class ManageBook {
 
     private static func places(of lists: [ManagePlace: [ManageItem]]) -> [ManagePlace] {
         ManagePlace.allCases.filter { place in
-            place != .account && (!place.isAlert || lists[place]?.isEmpty == false)
+            !place.isSmart || lists[place]?.isEmpty == false
         }
     }
 }

@@ -88,7 +88,7 @@ extension SpotsModel {
 
     var manageRows: [KeyRow] {
         guard arranging == .full else { return [] }
-        let places: [(String, ManagePlace)] = [("1", .openspot), ("2", .all), ("3", .discover)]
+        let places: [(String, ManagePlace)] = [("1", .installed), ("2", .store)]
         let jumps = places.map { [self] key, place in
             KeyRow(key, command: true, does: { _ in self.open(place: place) })
         }

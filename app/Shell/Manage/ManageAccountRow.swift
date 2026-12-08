@@ -10,7 +10,7 @@ struct ManageAccountRow: View {
         let account = book.account?.signedIn == true ? book.account : nil
         let handle = account?.handle.map { AccountHandle($0)?.name ?? $0 }
         HStack(spacing: SpotTokens.settingsGroupGap) {
-            SettingsAvatar(side: SpotTokens.manageAvatar, key: account?.id, chop: book.author?.chop ?? .plain)
+            ManageAccountIcon(model: model, side: SpotTokens.manageAvatar)
             VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
                 Text(account == nil ? "Sign in" : handle ?? "Account")
                     .font(SpotType.strong)
@@ -26,7 +26,7 @@ struct ManageAccountRow: View {
         .padding(SpotTokens.manageRowPadding)
         .background(isPicked ? SpotTheme.settingsSelection : .clear, in: SpotRoundShape(radius: SpotTokens.manageRowRadius))
         .contentShape(Rectangle())
-        .onTapGesture { model.open(place: .account) }
+        .onTapGesture { model.openAccount() }
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel("Account")
     }

@@ -18,8 +18,8 @@ final class ManageActsTests: PanelCase {
         model.manage
     }
 
-    private func ids(of place: ManagePlace) -> [String] {
-        manage.items(of: place).map(\.id)
+    private var offPanel: [String] {
+        manage.items(of: .installed).filter(\.isOffPanel).map(\.id)
     }
 
     private func arrange(offPanel: [String] = []) async throws {
@@ -61,10 +61,10 @@ final class ManageActsTests: PanelCase {
         XCTAssertTrue(manage.choice.trashes)
         model.removeChosenFromPanel()
 
-        XCTAssertEqual(ids(of: .offPanel), ["alpha", "beta"])
+        XCTAssertEqual(offPanel, ["alpha", "beta"])
         XCTAssertTrue(manage.choice.adds)
         model.addChosenToPanel()
-        XCTAssertEqual(ids(of: .offPanel), [])
+        XCTAssertEqual(offPanel, [])
     }
 
     func testMoveToTrashTakesEachPickedSpotThatYouCanRemove() async throws {
@@ -80,7 +80,7 @@ final class ManageActsTests: PanelCase {
     func testASpotThatComesWithOpenspotCannotBeMovedToTheTrash() async throws {
         try "#!/bin/sh\necho\n".writeScript(to: core.spotFile("cups"), toml: "title = 'Cups'")
         try await arrange()
-        try XCTUnwrap(manage.items(of: .all).first { $0.id == "cups" })
+        try XCTUnwrap(manage.items(of: .installed).first { $0.id == "cups" })
 
         model.pick("cups")
         model.togglePick("alpha")
@@ -131,20 +131,18 @@ final class ManageActsTests: PanelCase {
         model.pick("beta")
 
         XCTAssertTrue(model.handleKey(space))
-        XCTAssertEqual(ids(of: .offPanel), ["beta"])
+        XCTAssertEqual(offPanel, ["beta"])
         XCTAssertTrue(model.handleKey(space))
-        XCTAssertEqual(ids(of: .offPanel), [])
+        XCTAssertEqual(offPanel, [])
     }
 
-    func testCommandOneToThreeJumpToOpenspotAllAndDiscover() async throws {
+    func testCommandOneAndTwoJumpToInstalledAndTheStore() async throws {
         try await arrange()
 
-        XCTAssertTrue(model.handleKey(ActionKey(name: "1", isCommand: true)))
-        XCTAssertEqual(manage.place, .openspot)
-        XCTAssertTrue(model.handleKey(ActionKey(name: "3", isCommand: true)))
-        XCTAssertEqual(manage.place, .discover)
         XCTAssertTrue(model.handleKey(ActionKey(name: "2", isCommand: true)))
-        XCTAssertEqual(manage.place, .all)
+        XCTAssertEqual(manage.place, .store)
+        XCTAssertTrue(model.handleKey(ActionKey(name: "1", isCommand: true)))
+        XCTAssertEqual(manage.place, .installed)
     }
 
     func testPointingAtARowTellsOnlyTheReaderOfTheLight() async throws {

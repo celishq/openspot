@@ -18,29 +18,27 @@ final class ManageBookTests: PanelCase {
         model.arrange()
     }
 
-    func testArrangeOpensManageAtYourSpotsWithTheFirstRowPicked() async throws {
+    func testArrangeOpensManageAtInstalledWithTheFirstRowPicked() async throws {
         try await arrange()
 
-        XCTAssertEqual(manage.place, .all)
-        XCTAssertEqual(Array(ids(of: .all).prefix(2)), ["alpha", "beta"])
+        XCTAssertEqual(manage.place, .installed)
+        XCTAssertEqual(Array(ids(of: .installed).prefix(2)), ["alpha", "beta"])
         XCTAssertEqual(manage.picked, "alpha")
         XCTAssertEqual(model.settingsBook.page, .spotOf("alpha"))
     }
 
-    func testTheOpenspotPlaceListsTheSettingsPagesAndOpensAtTheFirst() async throws {
+    func testInstalledListsOpenspotsOwnSpotsAfterYours() async throws {
         try await arrange()
 
-        model.open(place: .openspot)
-
-        XCTAssertEqual(ids(of: .openspot), ["general", "keyboard", "look", "access", "context-menu"])
-        XCTAssertEqual(manage.picked, "general")
+        XCTAssertEqual(Array(ids(of: .installed).suffix(6)), ["general", "keyboard", "look", "access", "context-menu", "account"])
+        model.pick("general")
         XCTAssertEqual(model.settingsBook.page, .general)
     }
 
-    func testAPlaceThatWaitsForNothingIsNotListed() async throws {
+    func testASmartPlaceShowsOnlyWhenItHoldsASpot() async throws {
         try await arrange()
 
-        XCTAssertEqual(manage.places, [.openspot, .all, .offPanel, .running, .discover])
+        XCTAssertEqual(manage.places, [.installed, .store])
     }
 
     func testAClickPicksARowAndItsPageAndAPointerNeverDoes() async throws {
@@ -57,22 +55,23 @@ final class ManageBookTests: PanelCase {
         XCTAssertEqual(manage.tab, .settings)
     }
 
-    func testTheAccountOpensItsPageWithNoRow() async throws {
+    func testTheAccountIsARowOfInstalled() async throws {
         try await arrange()
 
-        model.open(place: .account)
+        model.openAccount()
 
-        XCTAssertNil(manage.picked)
+        XCTAssertEqual(manage.place, .installed)
+        XCTAssertEqual(manage.picked, "account")
         XCTAssertEqual(model.settingsBook.page, .account)
     }
 
-    func testCommandCommaOpensManageAtTheFirstPageOfOpenspot() async throws {
+    func testCommandCommaSelectsGeneralUnderInstalled() async throws {
         await model.reload()
 
         XCTAssertTrue(model.openSettings())
 
         XCTAssertEqual(model.arranging, .full)
-        XCTAssertEqual(manage.place, .openspot)
+        XCTAssertEqual(manage.place, .installed)
         XCTAssertEqual(manage.picked, "general")
     }
 
@@ -87,7 +86,7 @@ final class ManageBookTests: PanelCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
         XCTAssertEqual(model.arranging, .full)
-        XCTAssertEqual(manage.place, .all)
+        XCTAssertEqual(manage.place, .installed)
         XCTAssertEqual(manage.picked, "beta")
         XCTAssertEqual(manage.tab, .settings)
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
@@ -100,22 +99,21 @@ final class ManageBookTests: PanelCase {
 
         model.removePickedFromPanel()
 
-        XCTAssertEqual(ids(of: .offPanel), ["beta"])
         XCTAssertEqual(manage.pickedItem?.isOffPanel, true)
         XCTAssertFalse(model.visible.contains { $0.id == "beta" })
         model.addPickedToPanel()
-        XCTAssertEqual(ids(of: .offPanel), [])
+        XCTAssertEqual(manage.pickedItem?.isOnPanel, true)
         XCTAssertTrue(model.visible.contains { $0.id == "beta" })
     }
 
     func testManageForgetsItsPlaceWhenArrangeEnds() async throws {
         try await arrange()
-        model.open(place: .openspot)
+        model.open(place: .store)
 
         model.endArranging(moving: false)
 
         XCTAssertFalse(model.settingsBook.isOpen)
         model.arrange()
-        XCTAssertEqual(manage.place, .all)
+        XCTAssertEqual(manage.place, .installed)
     }
 }

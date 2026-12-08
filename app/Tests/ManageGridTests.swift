@@ -26,16 +26,16 @@ final class ManageGridTests: PanelCase {
         try script("clockwork", toml: "title = 'Clockwork'\n[settings]\nhands = { type = 'text', title = 'Clock hands' }", "")
         await model.reload()
         model.arrange()
-        try await wait("Discover lists the store", until: { manage.items(of: .discover).count == 2 })
+        try await wait("Discover lists the store", until: { manage.items(of: .store).count == 2 })
     }
 
-    func testDiscoverStartsInGridAndEachOtherPlaceInList() async throws {
+    func testTheStoreStartsInGridAndEachOtherPlaceInList() async throws {
         try await arrange()
 
-        XCTAssertEqual(manage.layout(of: .discover), .grid)
-        XCTAssertEqual(manage.layout(of: .all), .list)
+        XCTAssertEqual(manage.layout(of: .store), .grid)
+        XCTAssertEqual(manage.layout(of: .installed), .list)
         XCTAssertFalse(manage.isGrid)
-        model.open(place: .discover)
+        model.open(place: .store)
         XCTAssertTrue(manage.isGrid)
     }
 
@@ -48,18 +48,8 @@ final class ManageGridTests: PanelCase {
         XCTAssertEqual(manage.layout, .list)
         model.endArranging(moving: false)
         model.arrange()
-        XCTAssertEqual(manage.place, .all)
+        XCTAssertEqual(manage.place, .installed)
         XCTAssertEqual(manage.layout, .grid)
-    }
-
-    func testOpenspotAndTheAccountHaveNoGrid() async throws {
-        try await arrange()
-        model.open(place: .openspot)
-
-        model.show(layout: .grid)
-
-        XCTAssertEqual(manage.layout, .list)
-        XCTAssertFalse(manage.place.hasLayouts)
     }
 
     func testATileOpensItsPageInPlaceAndBackReturnsToTheGrid() async throws {
@@ -78,7 +68,7 @@ final class ManageGridTests: PanelCase {
 
     func testAStoreTileOpensItsAboutPage() async throws {
         try await arrange()
-        model.open(place: .discover)
+        model.open(place: .store)
 
         model.openTile("clock")
 
@@ -121,7 +111,7 @@ final class ManageGridTests: PanelCase {
         XCTAssertTrue(model.handleKey(escape))
 
         XCTAssertEqual(manage.query, "")
-        XCTAssertEqual(manage.items.map(\.id), manage.items(of: .all).map(\.id))
+        XCTAssertEqual(manage.items.map(\.id), manage.items(of: .installed).map(\.id))
         XCTAssertEqual(model.arranging, .full)
     }
 }

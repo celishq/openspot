@@ -29,11 +29,9 @@ struct ManageView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     HStack(spacing: 0) {
-                        if model.manage.place != .account {
-                            ManageList(model: model, origin: origin)
-                                .frame(width: SpotTokens.manageList)
-                            Divider()
-                        }
+                        ManageList(model: model, origin: origin)
+                            .frame(width: SpotTokens.manageList)
+                        Divider()
                         ManageDetails(model: model, drawsGlass: drawsGlass)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }

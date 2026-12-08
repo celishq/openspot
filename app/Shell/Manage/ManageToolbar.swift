@@ -36,7 +36,7 @@ struct ManageToolbar: View {
                     acts(of: item)
                 }
             }
-            if manage.place.hasLayouts, !manage.isSearching {
+            if !manage.isSearching {
                 SpotSegments("View", selection: Binding(get: { manage.layout }, set: { model.show(layout: $0) }), options: ManageLayout.allCases.map { ($0.title, $0) }, symbols: ManageLayout.allCases.map(\.symbol))
             }
             PageSearchField(query: Binding(get: { manage.query }, set: { model.searchManage($0) }), isSearching: $isSearching, submit: nil)
@@ -56,7 +56,7 @@ struct ManageToolbar: View {
     @ViewBuilder
     private func acts(of item: ManageItem) -> some View {
         switch item.kind {
-        case .page, .row:
+        case .page, .account, .row:
             EmptyView()
         case .spot:
             if item.hasUpdate {

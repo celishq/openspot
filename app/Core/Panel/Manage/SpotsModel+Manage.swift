@@ -17,6 +17,15 @@ extension SpotsModel {
         }
     }
 
+    public func openAccount() {
+        asOnePress {
+            guard arranging == .full else { return }
+            manage.hasListFocus = false
+            manage.open(.installed, picking: Self.accountItem)
+            showPicked()
+        }
+    }
+
     public func show(tab: ManageTab) {
         asOnePress {
             guard manage.show(tab) else { return }
@@ -69,7 +78,7 @@ extension SpotsModel {
             arrange()
             guard arranging == .full else { return }
             manage.hasListFocus = false
-            manage.open(.all, picking: id)
+            manage.open(.installed, picking: id)
             showPicked()
         }
     }
@@ -78,10 +87,10 @@ extension SpotsModel {
         asOnePress {
             arrange()
             guard arranging == .full else { return }
-            if manage.items(of: .discover).contains(where: { $0.id == id }) {
-                manage.open(.discover, picking: id, tab: .about)
+            if manage.items(of: .store).contains(where: { $0.id == id }) {
+                manage.open(.store, picking: id, tab: .about)
             } else {
-                manage.open(.all, picking: id, tab: .about)
+                manage.open(.installed, picking: id, tab: .about)
             }
             showPicked()
         }
@@ -124,7 +133,7 @@ extension SpotsModel {
         guard let store = arrangeStore else { return false }
         guard await store.show(id, search: text) else { return false }
         guard let id else {
-            open(place: .discover)
+            open(place: .store)
             if let text { searchManage(text) }
             return true
         }
@@ -151,7 +160,7 @@ extension SpotsModel {
         if !settingsBook.isOpen { settingsBook.open(at: nil) }
         takeManageItems()
         manage.menuRow = nil
-        manage.open(.all)
+        manage.open(.installed)
         showPicked()
     }
 
@@ -159,10 +168,10 @@ extension SpotsModel {
         guard arranging == .full else { return }
         switch settingsBook.page {
         case .top(.attention): manage.open(.needsYou)
-        case .top(let section): manage.open(.openspot, picking: section.rawValue)
-        case .accessOf: manage.open(.openspot, picking: SettingsPage.Section.access.rawValue)
-        case .account: manage.open(.account)
-        case .spotOf(let id): manage.open(.all, picking: id)
+        case .top(let section): manage.open(.installed, picking: section.rawValue)
+        case .accessOf: manage.open(.installed, picking: SettingsPage.Section.access.rawValue)
+        case .account: manage.open(.installed, picking: Self.accountItem)
+        case .spotOf(let id): manage.open(.installed, picking: id)
         }
     }
 
@@ -194,13 +203,11 @@ extension SpotsModel {
         }
         let pages = SettingsPage.Section.allCases.filter { $0 != .attention }.map { ManageItem(id: $0.rawValue, kind: .page($0), title: $0.title, line: $0.summary) }
         let moved = manage.take([
-            .openspot: pages,
-            .needsYou: yours.filter(\.needsYou),
-            .all: yours,
-            .offPanel: yours.filter(\.isOffPanel),
             .running: yours.filter(\.isRunning),
+            .needsYou: yours.filter(\.needsYou),
             .updates: yours.filter(\.hasUpdate),
-            .discover: offered,
+            .installed: yours + pages + [accountItem],
+            .store: offered,
         ])
         if moved { showPicked() }
     }
@@ -208,14 +215,22 @@ extension SpotsModel {
     func showPicked() {
         defer { takePagePreview() }
         guard arranging == .full else { return }
-        if manage.place == .account { return settingsBook.land(.account) }
         guard let item = manage.pickedItem else { return }
         switch item.kind {
         case .page(let section): settingsBook.land(.page(.top(section)))
+        case .account: settingsBook.land(.account)
         case .row(let row): settingsBook.reveal(row)
         case .spot where manage.tab == .settings: settingsBook.land(.spotOf(item.id))
         case .spot, .store: showAbout(item.id)
         }
+    }
+
+    static let accountItem = "account"
+
+    private var accountItem: ManageItem {
+        let account = settingsBook.account?.signedIn == true ? settingsBook.account : nil
+        let handle = account?.handle.map { AccountHandle($0)?.name ?? $0 }
+        return ManageItem(id: Self.accountItem, kind: .account, title: "Account", line: account == nil ? "Sign in to publish spots" : handle.map { "@\($0)" } ?? "Signed in")
     }
 
     private func showAbout(_ id: String) {

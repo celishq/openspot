@@ -13,7 +13,7 @@ final class PagePreviewTests: PanelCase {
         try script("keep", toml: "title = 'Keep'\n[actions.keep]\ntitle = 'Keep'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }", "")
         await model.reload()
         model.arrange()
-        model.open(place: .openspot)
+        model.open(place: .installed)
     }
 
     private func look(_ name: String) -> ListedTheme {

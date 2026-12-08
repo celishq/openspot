@@ -7,11 +7,9 @@ struct ManageDetails: View {
 
     var body: some View {
         let manage = model.manage
-        if manage.place == .account {
-            settings
-        } else if let item = manage.pickedItem {
+        if let item = manage.pickedItem {
             switch item.kind {
-            case .page, .row:
+            case .page, .account, .row:
                 settings
             case .spot:
                 VStack(spacing: 0) {

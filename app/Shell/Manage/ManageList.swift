@@ -21,7 +21,7 @@ struct ManageList: View {
         }
         .overlay {
             if manage.items.isEmpty {
-                Text(manage.isSearching ? "No results" : manage.place == .discover ? "Loading the store…" : "No spots here")
+                Text(manage.isSearching ? "No results" : manage.place == .store ? "Loading the store…" : "No spots here")
                     .foregroundStyle(.secondary)
             }
         }

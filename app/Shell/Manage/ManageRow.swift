@@ -60,6 +60,8 @@ struct ManageRow: View {
         switch item.kind {
         case .page(let section):
             SettingsTile(symbol: section.symbol, color: SpotTheme.settings(section), side: SpotTokens.manageIcon)
+        case .account:
+            ManageAccountIcon(model: model, side: SpotTokens.manageIcon)
         case .spot(let spot), .store(let spot):
             SettingsSpotIcon(spot: spot, side: SpotTokens.manageIcon)
         case .row(let row):
@@ -70,7 +72,7 @@ struct ManageRow: View {
     @ViewBuilder
     private var marks: some View {
         switch item.kind {
-        case .page, .row:
+        case .page, .account, .row:
             EmptyView()
         case .store:
             pill(item.isInstalled ? "Installed" : "Get")

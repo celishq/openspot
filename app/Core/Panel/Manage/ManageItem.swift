@@ -3,6 +3,7 @@ import Foundation
 public struct ManageItem: Identifiable, Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
         case page(SettingsPage.Section)
+        case account
         case spot(Spot)
         case store(Spot)
         case row(SettingRow)
@@ -25,7 +26,7 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
 
     public var spot: Spot? {
         switch kind {
-        case .page, .row: nil
+        case .page, .account, .row: nil
         case .spot(let spot), .store(let spot): spot
         }
     }

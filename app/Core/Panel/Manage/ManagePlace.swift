@@ -1,51 +1,37 @@
 import Foundation
 
 public enum ManagePlace: String, CaseIterable, Sendable {
-    case openspot, needsYou, all, offPanel, running, updates, discover, account
+    case running, needsYou, updates, installed, store
 
     public var title: String {
         switch self {
-        case .openspot: "Openspot"
-        case .needsYou: "Needs you"
-        case .all: "All"
-        case .offPanel: "Off the panel"
         case .running: "Running"
+        case .needsYou: "Needs You"
         case .updates: "Updates"
-        case .discover: "Discover"
-        case .account: "Account"
+        case .installed: "Installed"
+        case .store: "Openspot Store"
         }
     }
 
     public var symbol: String {
         switch self {
-        case .openspot: "circle.circle"
-        case .needsYou: "exclamationmark"
-        case .all: "square.grid.2x2"
-        case .offPanel: "square.dashed"
         case .running: "circle.fill"
+        case .needsYou: "exclamationmark"
         case .updates: "arrow.clockwise"
-        case .discover: "star"
-        case .account: "person.crop.circle"
+        case .installed: "square.grid.2x2"
+        case .store: "bag"
         }
     }
 
-    public var isCounted: Bool {
-        self == .all || self == .offPanel || self == .running
+    public var isSmart: Bool {
+        self == .running || self == .needsYou || self == .updates
     }
 
     public var isAlert: Bool {
         self == .needsYou || self == .updates
     }
 
-    public var isStore: Bool {
-        self == .updates || self == .discover
-    }
-
-    public var hasLayouts: Bool {
-        self != .openspot && self != .account
-    }
-
     var firstLayout: ManageLayout {
-        self == .discover ? .grid : .list
+        self == .store ? .grid : .list
     }
 }
