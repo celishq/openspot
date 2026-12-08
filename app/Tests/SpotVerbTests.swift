@@ -557,7 +557,7 @@ final class SpotVerbTests: PanelCase {
         try await wait("the close at the end of the row's run") { model.menu == nil }
     }
 
-    func testPointingAtACardSelectsItUnlessAMenuIsOpenOrThePanelIsEdited() async throws {
+    func testPointingAtACardSelectsItUnlessAMenuIsOpenOrThePanelIsEditedByAHeldKey() async throws {
         try script("weather", toml: "title = 'Weather'")
         try script("clock", toml: "title = 'Clock'")
         _ = try await select("weather")
@@ -576,12 +576,18 @@ final class SpotVerbTests: PanelCase {
         XCTAssertEqual(model.selectedEntry?.id, "clock")
         model.closeMenu()
 
-        model.arrange()
+        model.holdCommand(true)
         model.point(at: .panel(try middle("weather")))
+        XCTAssertEqual(model.arranging, .quick)
         XCTAssertEqual(model.selectedEntry?.id, "clock")
         XCTAssertEqual(model.pointedCard, "weather")
         model.point(at: .panel(nil))
         XCTAssertNil(model.pointedCard)
+        model.holdCommand(false)
+
+        model.arrange()
+        model.point(at: .panel(try middle("weather")))
+        XCTAssertEqual(model.selectedEntry?.id, "weather")
     }
 
     func testAPointBetweenCardsPointsAtNoCard() async throws {

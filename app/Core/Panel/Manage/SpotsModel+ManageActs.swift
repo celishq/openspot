@@ -84,11 +84,6 @@ extension SpotsModel {
         }
     }
 
-    func pointCard(_ id: String?, leaving last: String?) {
-        guard arranging == .full, id != nil || (last != nil && manage.light.spot == last) else { return }
-        manage.light.point(id)
-    }
-
     public var menuBounds: CGRect? {
         arranging == .full && manage.menuRow != nil ? manage.bounds : nil
     }

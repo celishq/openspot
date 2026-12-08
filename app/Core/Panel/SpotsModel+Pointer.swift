@@ -17,10 +17,9 @@ extension SpotsModel {
             case .panel(let point):
                 let index = point.flatMap { point in placements.first { $0.rect.contains(point) }?.index }
                 let id = index.map { visible[$0].id }
-                pointCard(id, leaving: pointedCard)
                 if pointedCard != id { pointedCard = id }
                 if point != nil { arrangeByKey() }
-                guard let index, !menuOwnsPointer, !isArranging else { return }
+                guard let index, !menuOwnsPointer, !isArranging || arranging == .full else { return }
                 selected = index
             case .field:
                 arrangeByKey()

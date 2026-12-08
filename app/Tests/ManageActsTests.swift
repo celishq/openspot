@@ -199,17 +199,17 @@ final class ManageActsTests: PanelCase {
         XCTAssertEqual(lit, placed)
     }
 
-    func testPointingAtACardLightsItsRowAndPicksNothing() async throws {
+    func testPointingAtACardSelectsItAsThePanelDoesAndLeavesThePickAndItsPage() async throws {
         try await arrange()
         let index = try XCTUnwrap(model.visible.firstIndex { $0.id == "beta" })
         let rect = try XCTUnwrap(model.placements.first { $0.index == index }).rect
+        let page = model.settingsBook.page
 
         model.point(at: .panel(CGPoint(x: rect.midX, y: rect.midY)))
 
-        XCTAssertEqual(manage.light.spot, "beta")
-        XCTAssertTrue(manage.light.cells.isEmpty)
-        XCTAssertEqual(manage.picked, "alpha")
-        model.point(at: .panel(nil))
+        XCTAssertEqual(model.selected, index)
         XCTAssertNil(manage.light.spot)
+        XCTAssertEqual(manage.picked, "alpha")
+        XCTAssertEqual(model.settingsBook.page, page)
     }
 }
