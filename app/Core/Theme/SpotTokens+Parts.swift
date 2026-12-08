@@ -423,7 +423,8 @@ extension SpotTokens {
     public static let storePreviewHeight: CGFloat = 84
     public static let storeModalSize = settingsWindowSize
     public static let storeStageHeight: CGFloat = 180
-    public static let storePreviewIcon: CGFloat = 56
+    public static let manageStage: CGFloat = 112
+    public static let manageStageIcon: CGFloat = 64
     public static let manageTile: CGFloat = 190
     public static let manageTileGap: CGFloat = 12
     public static let manageSearch: CGFloat = 200

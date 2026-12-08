@@ -6,7 +6,6 @@ extension SpotTokens {
 
     public static var manageRadius: CGFloat { manageRowRadius + manageRowPadding }
 
-    public static var manageTilePreviewRadius: CGFloat { pageTileRadius - manageRowPadding }
 
     public static var sheetWordsWidth: CGFloat { panelWidth - 2 * padding - 2 * glyph - 2 * wordsGap }
 

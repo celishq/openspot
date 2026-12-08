@@ -7,40 +7,48 @@ struct ManageTile: View {
     let origin: CGPoint
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SpotTokens.manageRowPadding) {
+        let shape = SpotRoundShape(radius: SpotTokens.pageTileRadius)
+        VStack(alignment: .leading, spacing: 0) {
             GeometryReader { box in
                 preview(in: box.size)
                     .frame(width: box.size.width, height: box.size.height)
             }
-            .frame(height: SpotTokens.storePreviewHeight)
-            .background(SpotTheme.ink.opacity(SpotTheme.hover), in: SpotRoundShape(radius: SpotTokens.manageTilePreviewRadius))
-            .clipShape(SpotRoundShape(radius: SpotTokens.manageTilePreviewRadius))
+            .frame(height: SpotTokens.manageStage)
+            .background(stage)
             .contentShape(Rectangle())
             .modifier(ManageItemDrag(model: model, id: item.id, origin: origin))
-            HStack(spacing: SpotTokens.settingsGroupGap) {
-                if let spot = item.spot {
-                    SettingsSpotIcon(spot: spot, side: SpotTokens.manageIcon)
-                }
-                VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
+            VStack(alignment: .leading, spacing: SpotTokens.manageRowGap) {
+                HStack(alignment: .firstTextBaseline, spacing: SpotTokens.settingsGroupGap) {
                     Text(item.title)
                         .font(SpotType.strong)
                         .lineLimit(1)
-                    Text(item.line)
-                        .font(SpotType.settingsLine)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1, reservesSpace: true)
+                    Spacer(minLength: 0)
+                    marks
+                        .font(SpotType.settingsCap)
                 }
-                Spacer(minLength: 0)
-                marks
+                Text(item.line)
                     .font(SpotType.settingsLine)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2, reservesSpace: true)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
             }
+            .padding(SpotTokens.storeTilePadding)
         }
-        .padding(SpotTokens.manageRowPadding)
-        .background(SpotTheme.ink.opacity(SpotTheme.hover), in: SpotRoundShape(radius: SpotTokens.pageTileRadius))
-        .contentShape(Rectangle())
+        .background(SpotTheme.manageTileFace, in: shape)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(SpotTheme.ink.opacity(SpotTheme.settingsRim), lineWidth: SpotTokens.settingsRim))
+        .contentShape(shape)
         .onTapGesture { model.openTile(item.id) }
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(item.title)
+    }
+
+    @ViewBuilder
+    private var stage: some View {
+        if let spot = item.spot {
+            let tint = spot.fileIcon == nil ? SpotTheme.settingsSpot(spot.id, symbol: spot.symbol) : SpotTheme.ink.color
+            LinearGradient(colors: [tint.opacity(SpotTheme.manageStageTop), tint.opacity(SpotTheme.manageStageBottom)], startPoint: .top, endPoint: .bottom)
+        }
     }
 
     @ViewBuilder
@@ -52,7 +60,7 @@ struct ManageTile: View {
             if let samples = item.samples, samples.drawsCard {
                 StoreCardPreview(spot: spot, face: samples.face, size: samples.size, scale: Self.scale(of: samples.size, in: box))
             } else {
-                SettingsSpotIcon(spot: spot, side: SpotTokens.storePreviewIcon)
+                ManageTileIcon(spot: spot)
             }
         case .page, .row:
             EmptyView()
@@ -60,7 +68,8 @@ struct ManageTile: View {
     }
 
     static func scale(of size: SpotSize, in box: CGSize) -> CGFloat {
-        min(1, (box.width - 2 * SpotTokens.manageRowPadding) / SpotTokens.width(columns: size.columns), box.height / SpotTokens.height(rows: size.rows))
+        let room = 2 * SpotTokens.storeTilePadding
+        return min(1, (box.width - room) / SpotTokens.width(columns: size.columns), (box.height - room) / SpotTokens.height(rows: size.rows))
     }
 
     @ViewBuilder
@@ -71,18 +80,27 @@ struct ManageTile: View {
                 Text("Installed")
                     .foregroundStyle(.secondary)
             } else {
-                Button("Get") { model.getTile(item.id) }
-                    .controlSize(.small)
+                Button { model.getTile(item.id) } label: {
+                    Text("Get")
+                        .foregroundStyle(SpotTheme.settingsSelection)
+                        .padding(.horizontal, SpotTokens.manageRowPadding)
+                        .padding(.vertical, SpotTokens.manageRowGap)
+                        .background(SpotTheme.ink.opacity(SpotTheme.fill), in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
             }
         case .spot:
-            if item.isRunning {
-                Circle()
-                    .fill(SpotTheme.settingsDone)
-                    .frame(width: SpotTokens.manageDot, height: SpotTokens.manageDot)
-            }
-            if item.isOffPanel {
-                Text("Off panel")
-                    .foregroundStyle(.secondary)
+            HStack(spacing: SpotTokens.manageRowPadding) {
+                if item.isOffPanel {
+                    Text("Off panel")
+                        .foregroundStyle(.secondary)
+                }
+                if item.isRunning {
+                    Circle()
+                        .fill(SpotTheme.settingsDone)
+                        .frame(width: SpotTokens.manageDot, height: SpotTokens.manageDot)
+                }
             }
         case .page, .row:
             EmptyView()

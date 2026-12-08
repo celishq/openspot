@@ -1000,6 +1000,7 @@
 		9EA98C3C5C12E79EC768A76E /* SpotFailureTip.swift in Sources */ = {isa = PBXBuildFile; fileRef = D37B7AE6F005A35E858E0FB3 /* SpotFailureTip.swift */; };
 		9ECF2104E1F9A6C4CD1E0994 /* TextBlock+Patch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 785BB3C9A0814F4E630C66C0 /* TextBlock+Patch.swift */; };
 		9F07CC6D0E0726607C4748C9 /* ManageChoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 067A1670A62743E719C9DF9A /* ManageChoice.swift */; };
+		9F315231CDA3E263C7C212D1 /* ManageTileIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95122E9768EBD28B50F4AF0A /* ManageTileIcon.swift */; };
 		9F44FE0E902094859A3CAABD /* SheetPartsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 171DE2A93C238530C6A56985 /* SheetPartsView.swift */; };
 		9F4A0AFF12842EA67F7B9294 /* CalendarAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = D55296F7CB73096A04548152 /* CalendarAccess.swift */; };
 		9F4D896070ED6A448D9DB019 /* InputState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65E053B00F2BB7F4D2755A71 /* InputState.swift */; };
@@ -2729,6 +2730,7 @@
 		944333FB0E6BD6829084DCF9 /* PanelFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelFrame.swift; sourceTree = "<group>"; };
 		9496C89E94E26080A84E7CEA /* Manifest+Binding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manifest+Binding.swift"; sourceTree = "<group>"; };
 		94B0E4567AE631D558192FF8 /* openspot.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = openspot.sh; sourceTree = "<group>"; };
+		95122E9768EBD28B50F4AF0A /* ManageTileIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManageTileIcon.swift; sourceTree = "<group>"; };
 		953FFE936D47080E101F2392 /* AccountCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountCall.swift; sourceTree = "<group>"; };
 		9546117E04F4DFDC964BDD6A /* SearchCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchCall.swift; sourceTree = "<group>"; };
 		95885091E50F19B9C9FC262D /* Chop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chop.swift; sourceTree = "<group>"; };
@@ -3537,6 +3539,7 @@
 				FF07A947AEA336D45F34836A /* ManageSidebar.swift */,
 				6FF11C891BE599E0757B54C9 /* ManageSlotLight.swift */,
 				C0D9C32F79B3D43B50F9440E /* ManageTile.swift */,
+				95122E9768EBD28B50F4AF0A /* ManageTileIcon.swift */,
 				417FECD439273432F25F5626 /* ManageTilePreview.swift */,
 				DBD679E7D8FFF0E990DC4691 /* ManageToolbar.swift */,
 				5F3D9F5B5DF2F56A66C780F2 /* ManageView.swift */,
@@ -7309,6 +7312,7 @@
 				32539F6D175DAACA40A8C8D1 /* ManageSidebar.swift in Sources */,
 				58299F957B556E613E93C042 /* ManageSlotLight.swift in Sources */,
 				D9614FDC6D581221F256A616 /* ManageTile.swift in Sources */,
+				9F315231CDA3E263C7C212D1 /* ManageTileIcon.swift in Sources */,
 				AB14257DEC65B7B1EFBA308F /* ManageTilePreview.swift in Sources */,
 				9C6F66234CA58FADCC65C792 /* ManageToolbar.swift in Sources */,
 				8510093B600C4C7DAF69BD5B /* ManageView.swift in Sources */,
