@@ -77,19 +77,6 @@ extension SpotsModel {
         }
     }
 
-    public func pointRow(_ id: String, isIn: Bool) {
-        asOnePress {
-            guard arranging == .full, manage.drag == nil else { return }
-            guard isIn else {
-                if manage.light.spot == id { manage.light.point(nil) }
-                return
-            }
-            let item = manage.items.first { $0.id == id }
-            let size = item?.isOffPanel == true ? card(id: id)?.size : nil
-            manage.light.point(id, cells: size.flatMap { size in freeCells.first.map { cells(of: id, size: size, at: $0) } } ?? [])
-        }
-    }
-
     public var menuBounds: CGRect? {
         arranging == .full && manage.menuRow != nil ? manage.bounds : nil
     }

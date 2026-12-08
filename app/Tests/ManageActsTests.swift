@@ -238,47 +238,6 @@ final class ManageActsTests: PanelCase {
         XCTAssertNil(manage.pickedItem?.panelAct)
     }
 
-    func testPointingAtARowTellsOnlyTheReaderOfTheLight() async throws {
-        try await arrange()
-        nonisolated(unsafe) var isListTold = false
-        nonisolated(unsafe) var isLightTold = false
-        withObservationTracking {
-            _ = manage.items
-            _ = manage.picked
-            _ = manage.pickedItem
-            _ = manage.chosen
-            _ = manage.choice
-            _ = manage.tab
-        } onChange: { isListTold = true }
-        withObservationTracking { _ = manage.light.spot } onChange: { isLightTold = true }
-
-        model.pointRow("beta", isIn: true)
-
-        XCTAssertTrue(isLightTold)
-        XCTAssertFalse(isListTold)
-        XCTAssertEqual(manage.light.spot, "beta")
-        XCTAssertEqual(manage.picked, "alpha")
-        model.pointRow("alpha", isIn: true)
-        model.pointRow("beta", isIn: false)
-        XCTAssertEqual(manage.light.spot, "alpha")
-    }
-
-    func testPointingAtAnOffPanelRowLightsTheCellsWhereAddToPanelPutsIt() async throws {
-        try await arrange(offPanel: ["gamma"])
-
-        model.pointRow("gamma", isIn: true)
-
-        let lit = Set(manage.light.cells)
-        XCTAssertFalse(lit.isEmpty)
-        model.addToPanel("gamma")
-        let index = try XCTUnwrap(model.visible.firstIndex { $0.id == "gamma" })
-        let placement = try XCTUnwrap(model.placements.first { $0.index == index })
-        let placed = Set((0..<placement.size.rows).flatMap { row in
-            (0..<placement.size.columns).map { PanelCell(row: placement.row + row, column: placement.column + $0) }
-        })
-        XCTAssertEqual(lit, placed)
-    }
-
     func testPointingAtACardSelectsItAsThePanelDoesAndLeavesThePickAndItsPage() async throws {
         try await arrange()
         let index = try XCTUnwrap(model.visible.firstIndex { $0.id == "beta" })

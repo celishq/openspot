@@ -22,7 +22,6 @@ struct ManageRow: View {
         .contentShape(Rectangle())
         .onTapGesture { Self.click(item.id, in: model) }
         .modifier(ManageItemDrag(model: model, id: item.id))
-        .modifier(SpotPointerMove(at: { [model, item] in model.pointRow(item.id, isIn: $0 != nil) }))
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model, item] rect in
             model.manage.keep(row: item.id, at: rect)
         }
