@@ -25,6 +25,18 @@ Your coding agent can write a tool for you. On a Mac, that tool usually becomes 
 needs a paid account before you can share it, and an Xcode build each time you change it. With Openspot, you ask your
 agent, and the tool appears on your panel. To change it, ask again. To share it, send one file.
 
+## Features
+
+What you get with Openspot:
+
+- **A native look, with no UI code.** Each tool gets Liquid Glass, search and keyboard navigation, like every other
+  card.
+- **The Mac's features as commands.** A tool reads your screen, clipboard, calendar and windows through the `openspot`
+  command, and reaches only what it declares.
+- **Any place.** Show a tool on the panel, in the menu bar, in a window of its own, or in a small window at the pointer.
+- **Any language.** Your agent writes each tool in what fits it, and you can run it from the terminal to check it.
+- **Your day, searchable.** The Timeline keeps what you copied and what your tools kept, newest first.
+
 ## Download
 
 1. Download the [latest release](https://github.com/celishq/openspot/releases/latest). It needs macOS 26 or later.
