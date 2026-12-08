@@ -39,8 +39,8 @@ struct ManageView: View {
                 }
             }
         }
-        .background(SpotTheme.window, in: SpotRoundShape(radius: SpotTokens.arrangeRegionRadius))
-        .clipShape(SpotRoundShape(radius: SpotTokens.arrangeRegionRadius))
+        .background(SpotTheme.window, in: SpotRoundShape(radius: SpotTokens.manageRadius))
+        .clipShape(SpotRoundShape(radius: SpotTokens.manageRadius))
         .overlay { ManageMenuCatch(model: model) }
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model, origin] rect in
             model.manage.keep(bounds: rect.offsetBy(dx: -origin.x, dy: -origin.y))
