@@ -28,6 +28,11 @@ struct SheetHost: NodeHost, @MainActor Equatable {
         model.moreRows(in: id)
     }
 
+    func scrolled(toTop: Bool, toEnd: Bool) {
+        guard !isHeld else { return }
+        model.scrolledRows(in: id, toTop: toTop, toEnd: toEnd)
+    }
+
     func set(_ part: SpotPart, to value: String) {
         model.setPart(part, to: value)
     }
