@@ -153,13 +153,11 @@ list() {
       printf " flex-row items-center gap-2\n\n"
       if ($3 == "e") {
         printf "box=row%d-mark\nparent=row%d\nclass=w-3 shrink-0 self-stretch items-center\n\n", rows, rows
-        if ($6 == "") printf "box=row%d-bar\nparent=row%d-mark\nclass=w-1 grow rounded-full bg-current\n\n", rows, rows
-        else printf "picture=row%d-bar\nparent=row%d-mark\nclass=w-1 grow rounded-full\nvalue=%s\n\n", rows, rows, $6
+        printf "text=row%d-bar\nparent=row%d-mark\nclass=w-1 grow rounded-full bg-current\n%s\n", rows, rows, ($6 == "" ? "" : "color=" $6 "\n")
         printf "text=row%d-title\nparent=row%d\nvalue=%s\nclass=grow truncate\n\n", rows, rows, $5
       } else {
         printf "box=row%d-mark\nparent=row%d\nclass=w-3 shrink-0 items-center\n\n", rows, rows
-        if ($6 == "") printf "box=row%d-dot\nparent=row%d-mark\nclass=size-2 rounded-full bg-current\n\n", rows, rows
-        else printf "picture=row%d-dot\nparent=row%d-mark\nclass=size-2 rounded-full\nvalue=%s\n\n", rows, rows, $6
+        printf "text=row%d-dot\nparent=row%d-mark\nclass=size-2 rounded-full bg-current\n%s\n", rows, rows, ($6 == "" ? "" : "color=" $6 "\n")
         printf "text=row%d-title\nparent=row%d\nvalue=%s\nclass=grow truncate\n\n", rows, rows, $5
       }
       look = $7 == "Now" ? "font-semibold bg-bad rounded-full px-1.5" : $7 == "Late" ? "text-bad" : "text-secondary"
