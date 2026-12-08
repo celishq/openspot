@@ -8,8 +8,9 @@ public struct PanelScene: Equatable, Sendable {
     public let isOpen: Bool
     public let view: ManageLayout?
     public let grouping: ManageGrouping?
+    public let hidesPane: Bool
 
-    public init(arranging: ArrangeMode? = nil, search: String? = nil, isLight: Bool = false, at: String? = nil, isOpen: Bool = false, view: ManageLayout? = nil, grouping: ManageGrouping? = nil) {
+    public init(arranging: ArrangeMode? = nil, search: String? = nil, isLight: Bool = false, at: String? = nil, isOpen: Bool = false, view: ManageLayout? = nil, grouping: ManageGrouping? = nil, hidesPane: Bool = false) {
         self.arranging = arranging
         self.search = search
         self.isLight = isLight
@@ -17,5 +18,6 @@ public struct PanelScene: Equatable, Sendable {
         self.isOpen = isOpen
         self.view = view
         self.grouping = grouping
+        self.hidesPane = hidesPane
     }
 }

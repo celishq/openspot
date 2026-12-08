@@ -1,5 +1,6 @@
 SpotsModel.dragItem
 SpotsModel.dragSpot
+SpotsModel.keepColumns
 SpotsModel.panelScrolled
 SpotsModel.resizeSpot
 SpotsModel.setLevel

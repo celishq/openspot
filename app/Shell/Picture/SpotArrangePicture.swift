@@ -30,6 +30,7 @@ enum SpotArrangePicture {
             if let grouping = scene.grouping { model.show(grouping: grouping) }
             if scene.isOpen, let id = model.manage.picked { model.openItem(id) }
             if let search = scene.search { model.searchManage(search) }
+            if scene.hidesPane { model.showPane(false) }
             let seed = URL(fileURLWithPath: path).lastPathComponent
             let wallpaper = SpotWallpaper.picture(seed: seed, size: SpotTokens.libraryWindowSize).flatMap { $0.softened(sigma: SpotTokens.settingsStageBlur) }
             let content = PagePicture.still(LibraryView(model: model, wallpaper: wallpaper).environment(\.spotIsShown, true))

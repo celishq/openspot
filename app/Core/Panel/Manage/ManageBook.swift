@@ -22,6 +22,7 @@ public final class ManageBook {
     @ObservationIgnored private var keptBounds: CGRect?
     @ObservationIgnored public private(set) var panelOrigin = CGPoint.zero
     @ObservationIgnored public internal(set) var columns = LibraryColumns()
+    public private(set) var isPaneShown = true
     public private(set) var opened: String?
     public private(set) var hidesInspector = false
     public private(set) var query = ""
@@ -78,6 +79,16 @@ public final class ManageBook {
 
     public func keep(bounds rect: CGRect) {
         keptBounds = rect
+    }
+
+    func take(_ next: LibraryColumns) {
+        columns = next
+        if next.isPaneShown != isPaneShown { isPaneShown = next.isPaneShown }
+    }
+
+    func showPane(_ isShown: Bool) {
+        columns.isPaneShown = isShown
+        if isShown != isPaneShown { isPaneShown = isShown }
     }
 
     public func keep(panelOrigin origin: CGPoint) {

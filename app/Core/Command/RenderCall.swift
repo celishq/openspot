@@ -26,14 +26,14 @@ public enum RenderCall: NounCall {
             guard size != .some(nil) else { return nil }
             return Self.spot(id: fit.rest[0], size: size ?? nil, sample: fit.value("--sample"), path: fit.rest[1], isLight: fit.has("--light"))
         },
-        CommandVerb("panel", "[--arrange] [--at <place>] [--view <view>] [--group <grouping>] [--open] [--search <text>] [--hold] [--light] <file.png>", "Draws the panel with each installed spot on it, dark or light; with --arrange, the Library window with the words of --search in its search, at the place and the spot that --at names, such as installed/general, in the view that --view names, icon, list or gallery, grouped as --group names, none, location or panel, and that spot's page with --open; with --hold, the panel while ⌘ is held; with only --search, what the search finds.", rule: rule) { words in
+        CommandVerb("panel", "[--arrange] [--at <place>] [--view <view>] [--group <grouping>] [--open] [--hide-pane] [--search <text>] [--hold] [--light] <file.png>", "Draws the panel with each installed spot on it, dark or light; with --arrange, the Library window with the words of --search in its search, at the place and the spot that --at names, such as installed/general, in the view that --view names, icon, list or gallery, grouped as --group names, none, location or panel, that spot's page with --open, and without its panel pane with --hide-pane; with --hold, the panel while ⌘ is held; with only --search, what the search finds.", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             guard !(fit.has("--arrange") && fit.has("--hold")) else { return nil }
             let arranging: ArrangeMode? = fit.has("--arrange") ? .full : fit.has("--hold") ? .quick : nil
             let view = fit.value("--view").map { ManageLayout(rawValue: $0) }
             let grouping = fit.value("--group").map { ManageGrouping(rawValue: $0) }
             guard view != .some(nil), grouping != .some(nil) else { return nil }
-            let scene = PanelScene(arranging: arranging, search: fit.value("--search"), isLight: fit.has("--light"), at: fit.value("--at"), isOpen: fit.has("--open"), view: view ?? nil, grouping: grouping ?? nil)
+            let scene = PanelScene(arranging: arranging, search: fit.value("--search"), isLight: fit.has("--light"), at: fit.value("--at"), isOpen: fit.has("--open"), view: view ?? nil, grouping: grouping ?? nil, hidesPane: fit.has("--hide-pane"))
             return Self.panel(fit.rest[0], scene: scene)
         },
         CommandVerb("store", "[--place <name>] [--sample <id>] [--sheet] [--light] <id> <file.png>", "Draws the page of a spot of the Store as the Library window shows it, dark or light, at My spots or at the place --place names, such as Openspot, at the sample that --sample names and as its sheet with --sheet.", rule: rule) { words in

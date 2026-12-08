@@ -11,17 +11,21 @@ final class LibraryColumnsTests: PanelCase {
         XCTAssertEqual(origin.y + SpotTokens.halo, 52 + SpotTokens.manageMargin, accuracy: 0.5)
     }
 
-    func testTheColumnWidthsLastFromOneLibraryToTheNext() async throws {
+    func testTheColumnWidthsAndTheHiddenPaneLastFromOneLibraryToTheNext() async throws {
         try script("a", toml: "title = 'A'", "")
         await model.reload()
         model.arrange()
 
+        XCTAssertTrue(model.manage.isPaneShown)
         model.keepColumns(sidebar: 240, list: 410, pane: 380)
+        model.togglePane()
+        XCTAssertFalse(model.manage.isPaneShown)
         model.endArranging(moving: false)
         relaunch()
         await model.reload()
         model.arrange()
 
-        XCTAssertEqual(model.manage.columns, LibraryColumns(sidebar: 240, list: 410, pane: 380))
+        XCTAssertEqual(model.manage.columns, LibraryColumns(sidebar: 240, list: 410, pane: 380, isPaneShown: false))
+        XCTAssertFalse(model.manage.isPaneShown)
     }
 }

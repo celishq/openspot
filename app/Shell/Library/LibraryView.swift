@@ -29,9 +29,12 @@ struct LibraryView: View {
             ManageInspector(model: model, drawsGlass: drawsGlass)
                 .frame(minWidth: SpotTokens.manageInspector)
         }
-        .inspector(isPresented: .constant(true)) {
+        .inspector(isPresented: Binding(get: { manage.isPaneShown }, set: { if $0 != manage.isPaneShown { model.togglePane() } })) {
             pane
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) { LibraryPaneToggle(model: model) }
+                }
                 .inspectorColumnWidth(min: SpotTokens.libraryPaneWidth, ideal: columns.pane, max: SpotTokens.libraryPaneMax)
         }
         .toolbar { ManageToolbar(model: model) }

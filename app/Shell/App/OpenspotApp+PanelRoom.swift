@@ -22,11 +22,11 @@ extension OpenspotApp: PanelRoom {
         window.closed = { [weak self, unowned window] in
             guard let self else { return }
             library = nil
-            panel?.fly(to: window.libraryPanelFrame(at: model.manage.panelOrigin))
+            if model.manage.isPaneShown { panel?.fly(to: window.libraryPanelFrame(at: model.manage.panelOrigin)) }
             model.endArranging()
         }
         library = window
-        panel?.fly(to: window.libraryPanelFrame(at: model.manage.columns.panelOrigin(in: window.contentLayoutRect.width, top: window.frame.height - window.contentLayoutRect.maxY)))
+        if model.manage.isPaneShown { panel?.fly(to: window.libraryPanelFrame(at: model.manage.columns.panelOrigin(in: window.contentLayoutRect.width, top: window.frame.height - window.contentLayoutRect.maxY))) }
         window.show()
         panel?.orderFrontRegardless()
     }
@@ -40,7 +40,7 @@ extension OpenspotApp: PanelRoom {
         if let window = library {
             library = nil
             window.closed = {}
-            panel?.fly(to: window.libraryPanelFrame(at: model.manage.panelOrigin))
+            if model.manage.isPaneShown { panel?.fly(to: window.libraryPanelFrame(at: model.manage.panelOrigin)) }
             window.close()
         }
         panel?.dock(false)

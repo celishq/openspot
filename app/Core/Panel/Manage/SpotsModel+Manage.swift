@@ -193,7 +193,19 @@ extension SpotsModel {
 
     func readColumns() {
         guard let data = files.defaults.data(forKey: Self.columnsKey), let columns = try? JSONDecoder().decode(LibraryColumns.self, from: data) else { return }
-        manage.columns = columns
+        manage.take(columns)
+    }
+
+    public func togglePane() {
+        asOnePress {
+            guard arranging == .full else { return }
+            manage.showPane(!manage.isPaneShown)
+            saveColumns()
+        }
+    }
+
+    public func showPane(_ isShown: Bool) {
+        manage.showPane(isShown)
     }
 
     func saveColumns() {
