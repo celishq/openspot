@@ -3,6 +3,9 @@
 Weather shows the weather in your city, such as Sunny, 21° in Kyiv. You, or a coding agent, can build it from the
 terminal, one `openspot` command for each step.
 
+The steps make a loop. You start from a spot that works, run it, look at it, and check it, then go around again after
+each change. Once it does what you want, you show it in the Store and hand it over.
+
 ## Choose how to build it
 
 Take the simplest way that does what your spot needs. Move to the next only when the one before can't:
@@ -29,7 +32,7 @@ To print the row of a key, a block, a class or a command, run `openspot guide <w
 
 ## Start from a spot that works
 
-Start each new spot from a kind that works. To make one, run:
+An empty folder is the slowest start. Start each new spot from a kind that works instead. To make one, run:
 
 ```sh
 openspot spot new "Weather" --from list
@@ -41,7 +44,7 @@ something close, like one that comes with Openspot.
 
 ## Run each call
 
-Run each word your spot answers, as the panel calls it:
+Once you've changed the file, run each word your spot answers, as the panel calls it:
 
 ```sh
 openspot spot run weather show
@@ -101,7 +104,8 @@ To open the failed calls in the Timeline, click the warning sign on the card.
 
 ## Check it
 
-Check each spot before you hand it over. To load and run each spot of a folder once, run:
+A spot can run and look right and still hold a mistake, such as a use it forgot to declare. Check each spot before
+you hand it over. To load and run each spot of a folder once, run:
 
 ```sh
 openspot check spots --json ~/.config/openspot/spots
@@ -112,7 +116,7 @@ It prints a fault for each mistake, like an unknown key, a button whose action `
 
 ## Hand it over
 
-When your spot works, open the panel with its card selected:
+When your spot passes its check, open the panel with its card selected:
 
 ```sh
 openspot spot open weather --select

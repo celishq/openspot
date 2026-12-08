@@ -3,6 +3,9 @@
 Your first spot is Ports. It lists the programs that listen on a port, like a server you forgot on :3000, and stops
 the one you press.
 
+Ports is two small files: a few lines of settings and a short shell script. It's small on purpose. It shows the one idea
+every spot is built on: Openspot asks, and your spot answers with a few lines of text.
+
 ![Ports in the Openspot panel: an item for each port, such as :3000 with node under it](images/first-spot.png)
 
 ## Make the folder
@@ -28,7 +31,8 @@ The icon is any [SF Symbol](https://developer.apple.com/sf-symbols/) name, or an
 
 ## Write the script
 
-The second file, `ports.sh`, does the work:
+The second file, `ports.sh`, does the work. It answers two questions: what to show, and what to do when you press
+an item:
 
 ```sh
 #!/bin/sh
@@ -52,7 +56,7 @@ Make it executable:
 chmod +x ~/.config/openspot/spots/ports.spot/ports.sh
 ```
 
-To see the list, press `⌃Space`, then press Ports in the panel.
+To see the list, press `⌃Space`, then press Ports in the panel. That's a whole spot.
 
 ## How it works
 
@@ -83,23 +87,25 @@ or one more thing your spot can print.
 
 ## Try it from the terminal
 
-To run your spot the way Openspot does, with no panel, run:
+You don't need the panel to try a change. To run your spot the way Openspot does, with no panel, run:
 
 ```sh
 openspot spot run ports show
 ```
 
-It prints what your script printed.
+It prints what your script printed, so you see each line before the panel draws it.
 
 ## See a failure
 
-When your script fails, its card shows a warning sign. To see one, add `echo 'no lsof' >&2; exit 1` right after
+Sooner or later a script fails. When it does, its card shows a warning sign. To see one, add `echo 'no lsof' >&2; exit 1` right after
 `#!/bin/sh`.
 
 To see the failed run, click the sign, or press `⌘Y` on the card. The Timeline shows the run with its stderr and exit
 code. To have a coding agent fix it, press `⌘K` on the run to copy a prompt for the agent.
 
 ## Next
+
+Ports shows a list and acts on a press. From here:
 
 - [Build and check a spot](build-and-check-a-spot.md) shows each command that tries a spot.
 - [How Openspot works](../SPOTS.md) maps what your spot can do next.
