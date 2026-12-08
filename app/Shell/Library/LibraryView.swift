@@ -5,17 +5,17 @@ import SwiftUI
 struct LibraryView: View {
     let model: SpotsModel
     @State var wallpaper: CGImage?
-    @State private var panelOrigin = SpotTokens.libraryPanelOrigin
+    @State private var panelOrigin = CGPoint.zero
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             HStack(spacing: 0) {
-                pane
-                    .frame(width: SpotTokens.libraryPaneWidth)
                 GeometryReader { box in
                     ManageView(model: model)
                         .frame(width: box.size.width, height: box.size.height)
                 }
+                pane
+                    .frame(width: SpotTokens.libraryPaneWidth)
             }
             if model.isPanelInLibrary {
                 SpotMenuLayer(model: model, item: nil, fieldIsInSheet: false)
