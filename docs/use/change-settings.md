@@ -8,9 +8,9 @@ To open Settings, press `⌘,` in the panel, or search for Settings and press Re
 that spot.
 
 The list at the left starts with Account, then Openspot's own General, Keyboard, Appearance, Privacy and Context Menu,
-then lists your spots. Choose a row, and the details in the middle show its card, its Information and its settings. A
+then lists your spots. Choose a row, and the details in the middle show its settings. A
 search keeps each of these first rows that it matches. A spot's name and its Open button sit in the toolbar. Under it, a gear shows its Settings and an info icon its About, which shows what the spot does, its
-samples and who signed it. The search at the top of the list finds your spots, the spots of the Store and each row of
+samples, its Information and who signed it. The search at the top of the list finds your spots, the spots of the Store and each row of
 Settings:
 
 | Page            | Holds                                                                                          |

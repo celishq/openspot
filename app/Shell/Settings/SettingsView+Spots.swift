@@ -4,27 +4,11 @@ import SwiftUI
 extension SettingsView {
     func spotPage(of standing: SpotStanding) -> some View {
         Group {
-            if let entry = model.entry(standing.id) {
-                bare {
-                    SettingsStage(look: book.looks.first(where: \.isUsed), wallpaper: blurredWallpaper, height: SpotTokens.settingsStageHeight) { _ in
-                        let scale = min(1, SpotTokens.settingsStageCard / SpotTokens.height(rows: entry.size.rows))
-                        SpotCardView(entry: entry, size: entry.size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false, model: model)
-                            .environment(\.spotIsShown, true)
-                            .allowsHitTesting(false)
-                            .scaleEffect(scale)
-                    }
-                    .modifier(ManageItemDrag(model: model, id: standing.id))
-                    .padding(.bottom, SpotTokens.settingsHeadingGap)
-                }
-            }
             if inspected == nil {
                 title(.card, SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsCompactTile), standing.title, standing.detail) {}
             }
             if let banner = standing.banner {
                 self.banner(standing, banner.title, banner.line)
-            }
-            if let inspected {
-                facts(of: inspected)
             }
             ForEach(book.rows.groups(of: standing.id)) { rows in
                 if rows.id == SettingRows.placesGroup {

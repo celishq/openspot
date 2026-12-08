@@ -52,7 +52,7 @@ extension StoreView {
             }
         }
         group("Information") {
-            lines(page.facts) { fact in
+            lines((model?.manage.pickedItem.flatMap { $0.id == page.id ? $0.facts : nil } ?? []) + page.facts) { fact in
                 LabeledContent(fact.name) {
                     Text(fact.value)
                         .foregroundStyle(.secondary)

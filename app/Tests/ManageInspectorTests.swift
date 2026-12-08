@@ -31,15 +31,14 @@ final class ManageInspectorTests: PanelCase {
         manage.pickedItem?.facts.first { $0.name == name }?.value
     }
 
-    func testAnInstalledSpotShowsItsSettingsWithItsLocationAndSize() async throws {
+    func testAnInstalledSpotsAboutAddsOnlyItsLocationToWhatItsStorePageSays() async throws {
         try await arrange()
 
         model.pick("beta")
 
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
+        XCTAssertEqual(manage.pickedItem?.facts.map(\.name), ["Location"])
         XCTAssertEqual(fact("Location"), "Your Spots")
-        XCTAssertEqual(fact("Size"), "Wide")
-        XCTAssertEqual(fact("On the Panel"), "Yes")
     }
 
     func testAStoreSpotShowsItsPageToGetItWithItsLocation() async throws {
