@@ -21,6 +21,8 @@ extension SpotsModel {
         let moved = drag.capped(translation, within: arranging == .full ? .infinite : windowInPanel)
         let corner = inWindow(drag.homeRect.offsetBy(dx: moved.width, dy: moved.height).origin)
         if lift.origin != corner { lift.origin = corner }
+        let isOver = drag.holds(movedBy: translation)
+        if carry?.isOverPanel != isOver { carry?.isOverPanel = isOver }
         let target = drag.holds(movedBy: translation) ? drag.cell(movedBy: moved) : drag.home
         follow(target, of: drag)
     }

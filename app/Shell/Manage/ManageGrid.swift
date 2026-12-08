@@ -3,13 +3,14 @@ import SwiftUI
 
 struct ManageGrid: View {
     let model: SpotsModel
+    let origin: CGPoint
 
     var body: some View {
         let manage = model.manage
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: SpotTokens.manageTile), spacing: SpotTokens.manageTileGap)], spacing: SpotTokens.manageTileGap) {
                 ForEach(manage.items) { item in
-                    ManageTile(model: model, item: item)
+                    ManageTile(model: model, item: item, origin: origin)
                 }
             }
             .padding(SpotTokens.manageTileGap)

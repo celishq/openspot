@@ -4,6 +4,7 @@ import SwiftUI
 struct ManageTile: View {
     let model: SpotsModel
     let item: ManageItem
+    let origin: CGPoint
     @State private var isHovered = false
 
     var body: some View {
@@ -13,6 +14,8 @@ struct ManageTile: View {
                 .frame(height: SpotTokens.storePreviewHeight)
                 .background(SpotTheme.ink.opacity(SpotTheme.hover), in: SpotRoundShape(radius: SpotTokens.manageRowRadius))
                 .clipShape(SpotRoundShape(radius: SpotTokens.manageRowRadius))
+                .contentShape(Rectangle())
+                .modifier(ManageItemDrag(model: model, id: item.id, origin: origin))
             HStack(spacing: SpotTokens.wordsTileGap) {
                 if let spot = item.spot {
                     SettingsSpotIcon(spot: spot, side: SpotTokens.managePlaceIcon)

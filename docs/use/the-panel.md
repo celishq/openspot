@@ -8,7 +8,8 @@ Choose which spots sit on the panel, where the panel opens, and where else a spo
    left of the screen, and the Manage window opens beside it at All, the list of your spots.
 2. To find a spot, type in the search field at the top of the window.
 3. Choose a spot that's off the panel and click Add to Panel, or press Space. Click Remove from Panel, or press Space,
-   to take a spot off. Drag a card on the panel to move it, or drag it off the panel to take it off.
+   to take a spot off. You can also drag a row, or a tile's card, onto the panel: the spot lands on the slot under the
+   pointer. Drag a card on the panel to move it, or drag it off the panel to take it off.
 4. Press Esc to finish. The panel goes back to its place.
 
 - Off the panel, in the sidebar, lists only your spots that are off the panel.

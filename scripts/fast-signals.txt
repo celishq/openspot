@@ -1,3 +1,4 @@
+SpotsModel.dragItem
 SpotsModel.dragSpot
 SpotsModel.panelScrolled
 SpotsModel.resizeSpot

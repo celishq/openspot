@@ -30,6 +30,7 @@ struct ManageRow: View {
         .background { if !isPicked { ManageRowLight(light: model.manage.light, id: item.id) } }
         .contentShape(Rectangle())
         .onTapGesture { click() }
+        .modifier(ManageItemDrag(model: model, id: item.id, origin: origin))
         .modifier(SpotPointerMove(at: { [model, item] in model.pointRow(item.id, isIn: $0 != nil) }))
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model, item, origin] rect in
             model.manage.keep(row: item.id, at: rect.offsetBy(dx: -origin.x, dy: -origin.y))

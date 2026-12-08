@@ -72,7 +72,8 @@ extension SpotsModel {
                 return
             }
             let item = manage.items.first { $0.id == id }
-            manage.light.point(id, cells: item?.isOffPanel == true ? cells(forAdding: id) : [])
+            let size = item?.isOffPanel == true ? card(id: id)?.size : nil
+            manage.light.point(id, cells: size.flatMap { size in freeCells.first.map { cells(of: id, size: size, at: $0) } } ?? [])
         }
     }
 
@@ -121,13 +122,5 @@ extension SpotsModel {
         manage.menuRow = row
         openMenu(on: Target(entry: entry, item: nil))
         return true
-    }
-
-    private func cells(forAdding id: String) -> [PanelCell] {
-        guard let entry = card(id: id), let first = freeCells.first else { return [] }
-        let size = panel.size(of: entry.size, at: first, among: [], choices: sizes(of: entry))
-        return (0..<size.rows).flatMap { row in
-            (0..<size.columns).map { PanelCell(row: first.row + row, column: first.column + $0) }
-        }
     }
 }

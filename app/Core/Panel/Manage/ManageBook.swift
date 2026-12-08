@@ -15,6 +15,8 @@ public final class ManageBook {
     public let light = ManageLight()
     @ObservationIgnored var hasListFocus = false
     @ObservationIgnored var menuRow: CGRect?
+    @ObservationIgnored var drag: ManageDrag?
+    @ObservationIgnored var dropped: (id: String, cell: PanelCell)?
     @ObservationIgnored private var anchor: String?
     @ObservationIgnored private var rows: [String: CGRect] = [:]
     @ObservationIgnored public private(set) var bounds: CGRect?

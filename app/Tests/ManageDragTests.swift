@@ -1,0 +1,115 @@
+import XCTest
+@testable import OpenspotCore
+
+@MainActor
+final class ManageDragTests: PanelCase {
+    private var shop: URL {
+        folder.appendingPathComponent("store", isDirectory: true)
+    }
+
+    override var environment: [String: String] {
+        super.environment.merging(["OPENSPOT_STORE": shop.path]) { _, new in new }
+    }
+
+    override func setUpFolder() throws {
+        try "#!/bin/sh\necho one\n".writeScript(to: shop.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
+    }
+
+    private func arrange() async throws {
+        try TestSpot(toml: "title = 'Wide'\nsize = 'wide'", body: "").write(to: spots.spotFile("wide"))
+        try script("alpha", toml: "title = 'Alpha'", "")
+        _ = try model.files.config.change { $0.arrangement.set(isOnPanel: false, of: "wide") }
+        await model.reload()
+        model.arrange()
+    }
+
+    private func place(of id: String) -> SpotPlacement? {
+        model.visible.firstIndex { $0.id == id }.map { model.placements[$0] }
+    }
+
+    private func point(at cell: PanelCell) -> CGPoint {
+        let panel = SpotTokens.panelOrigin(scrollOffset: model.panelScroll)
+        let rect = SpotPlacement(index: 0, row: cell.row, column: cell.column, size: .small).rect
+        return CGPoint(x: panel.x + rect.midX, y: panel.y + rect.midY)
+    }
+
+    private var freeCell: PanelCell {
+        get throws {
+            try XCTUnwrap(model.freeCells.last { cell in model.freeCells.contains(PanelCell(row: cell.row, column: cell.column + 1)) })
+        }
+    }
+
+    func testASpotOffThePanelDroppedOnItLandsOnTheCellUnderThePointerAtItsOwnSize() async throws {
+        try await arrange()
+        let cell = try freeCell
+
+        model.dragItem("wide", to: point(at: cell))
+
+        XCTAssertEqual(model.carry?.entry.id, "wide")
+        XCTAssertEqual(model.carry?.isOverPanel, true)
+        XCTAssertEqual(Set(model.manage.light.cells), [cell, PanelCell(row: cell.row, column: cell.column + 1)])
+        model.dropItem(at: point(at: cell))
+
+        XCTAssertEqual(place(of: "wide")?.cell, cell)
+        XCTAssertEqual(place(of: "wide")?.size, .wide)
+        XCTAssertEqual(model.manage.light.cells, [])
+    }
+
+    func testADropOffThePanelLeavesTheSpotOffIt() async throws {
+        try await arrange()
+        let away = CGPoint(x: SpotTokens.panelOrigin().x - 2 * SpotTokens.cell, y: 40)
+
+        model.dragItem("wide", to: away)
+        XCTAssertEqual(model.carry?.isOverPanel, false)
+        XCTAssertEqual(model.manage.light.cells, [])
+        model.dropItem(at: away)
+
+        XCTAssertNil(place(of: "wide"))
+        XCTAssertNil(model.carry)
+    }
+
+    func testAStoreSpotDroppedOnThePanelInstallsAndLandsOnTheCellUnderThePointer() async throws {
+        try await arrange()
+        try await wait("Discover lists the store", until: { !model.manage.items(of: .discover).isEmpty })
+        model.open(place: .discover)
+        let cell = try freeCell
+
+        model.dragItem("clock", to: point(at: cell))
+        XCTAssertEqual(model.carry?.entry.id, "clock")
+        model.dropItem(at: point(at: cell))
+
+        try await wait("clock lands on the cell under the pointer", until: { place(of: "clock")?.cell == cell })
+    }
+
+    func testAStepInsideTheSameCellTellsNoReaderOfTheCarryOrTheLight() async throws {
+        try await arrange()
+        let cell = try freeCell
+        let start = point(at: cell)
+        model.dragItem("wide", to: start)
+        nonisolated(unsafe) var isTold = false
+        withObservationTracking {
+            _ = model.carry
+            _ = model.manage.light.cells
+            _ = model.manage.light.spot
+            _ = model.visible
+        } onChange: { isTold = true }
+
+        model.dragItem("wide", to: CGPoint(x: start.x + 2, y: start.y + 2))
+
+        XCTAssertFalse(isTold)
+        XCTAssertEqual(model.lift.origin.x, start.x + 2 - SpotTokens.cell / 2)
+    }
+
+    func testEscapeDropsTheCarriedSpotAndTheRestOfTheDragDoesNothing() async throws {
+        try await arrange()
+        let cell = try freeCell
+        model.dragItem("wide", to: point(at: cell))
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "escape")))
+        model.dragItem("wide", to: point(at: cell))
+        model.dropItem(at: point(at: cell))
+
+        XCTAssertNil(model.carry)
+        XCTAssertNil(place(of: "wide"))
+    }
+}

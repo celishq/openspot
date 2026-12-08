@@ -16,7 +16,7 @@ struct ManageView: View {
                 Divider()
                 if model.manage.isGrid {
                     ZStack {
-                        ManageGrid(model: model)
+                        ManageGrid(model: model, origin: origin)
                             .spotShown(model.manage.opened == nil)
                             .allowsHitTesting(model.manage.opened == nil)
                         if model.manage.opened != nil {

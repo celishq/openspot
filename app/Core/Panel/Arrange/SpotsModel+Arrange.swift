@@ -29,7 +29,7 @@ extension SpotsModel {
         asOnePress { place(id, at: freeCells.first ?? PanelCell(row: 0, column: 0), selects: false) }
     }
 
-    private func place(_ id: String, at first: PanelCell, selects: Bool) -> PanelPlace {
+    func place(_ id: String, at first: PanelCell, selects: Bool = false, ending: () -> Void = {}, landed: @escaping @MainActor () -> Void = {}) -> PanelPlace {
         guard let entry = card(id: id), arranges(entry) else { return .unknown }
         let others = laidPanel().spots.filter { $0.id != id }
         let size = panel.size(of: entry.size, at: first, among: [], choices: sizes(of: entry))
@@ -38,7 +38,7 @@ extension SpotsModel {
         guard laid.contains(where: { $0.index == others.count }) else { return .tooLarge }
         let placed = Set(laid.map(\.index))
         let off = others.indices.filter { !placed.contains($0) }.map { others[$0] }
-        saveLayout(laid, of: others + [entry], selecting: id, also: { choices in
+        saveLayout(laid, of: others + [entry], selecting: id, ending: ending, landed: landed, also: { choices in
             choices.set(isOnPanel: true, of: id)
             for spot in off { choices.set(isOnPanel: false, of: spot.id) }
         })
@@ -49,7 +49,9 @@ extension SpotsModel {
     @discardableResult
     public func showInstalled(_ id: String) -> PanelPlace {
         asOnePress {
-            let placed = top(id)
+            let dropped = manage.dropped?.id == id ? manage.dropped?.cell : nil
+            manage.dropped = nil
+            let placed = dropped.map { place(id, at: $0) } ?? top(id)
             runs.installed(id, keepsPanel: form != nil || openSheetID != nil)
             if let entry = entry(id), entry.spot.needs.contains(where: { $0.action == nil }) { grantAfterInstall(entry) }
             return placed

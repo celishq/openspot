@@ -9,7 +9,8 @@ opens Arrange at Discover.
 1. Choose Discover in the sidebar. It holds the spots of Openspot, which ship with the app, then those of each folder or
    GitHub link you added.
 2. Click a spot. Its page shows its card, its readme, and what it uses, runs by itself and can also do.
-3. Click Get. Openspot copies the spot at once, because its page is the review.
+3. Click Get. Openspot copies the spot at once, because its page is the review. Or drag the spot onto the panel: it
+   installs the same way and lands on the slot under the pointer.
 
 ## Browse a store
 

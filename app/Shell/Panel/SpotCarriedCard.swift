@@ -8,22 +8,32 @@ struct SpotCarriedCard: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             if let carry = model.carry {
-                SpotCardView(
-                    entry: carry.entry,
-                    size: carry.size,
-                    index: -1,
-                    isPressed: false,
-                    takesDrag: false,
-                    isDropTarget: false,
-                    model: model,
-                    onTap: {}
-                )
-                .modifier(SpotLiftedCard(isLifted: model.landing != carry.entry.id, isSolid: true, size: carry.size))
+                card(of: carry)
+                    .environment(\.spotDrawsGlass, carry.isOverPanel)
+                    .modifier(SpotLiftedCard(isLifted: model.landing != carry.entry.id, isSolid: true, size: carry.size))
                 .transition(.asymmetric(insertion: .scale(scale: 1 / MotionTokens.liftedScale), removal: .opacity))
             }
         }
         .modifier(CarriedPlace(lift: model.lift, windowOrigin: windowOrigin))
         .allowsHitTesting(false)
+    }
+
+    @ViewBuilder
+    private func card(of carry: SpotCarry) -> some View {
+        if let face = carry.face {
+            StoreCardPreview(spot: carry.entry.spot, face: face, size: carry.size, scale: 1)
+        } else {
+            SpotCardView(
+                entry: carry.entry,
+                size: carry.size,
+                index: -1,
+                isPressed: false,
+                takesDrag: false,
+                isDropTarget: false,
+                model: model,
+                onTap: {}
+            )
+        }
     }
 }
 
