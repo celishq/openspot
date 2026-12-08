@@ -50,6 +50,11 @@ struct LibraryView: View {
         }
         .navigationTitle(title)
         .environment(\.spotDrawsGlass, false)
+        .overlay {
+            GeometryReader { box in
+                ManageHideDrop(manage: manage, size: box.size)
+            }
+        }
         .overlay(alignment: .topLeading) { LibraryLayers(model: model) }
         .id(SpotLoadedTheme.shared.layout)
     }

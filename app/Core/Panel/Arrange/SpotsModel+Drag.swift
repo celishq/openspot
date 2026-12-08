@@ -48,7 +48,7 @@ extension SpotsModel {
     public func dropSpot(by translation: CGSize) {
         asOnePress {
             guard let drag else { return }
-            manage.drag(isOut: false)
+            manage.endDrag()
             let isOut = host.isPointerOverWindow || (arranging == .full && !drag.holds(movedBy: translation))
             if isOut, let entry = visible.first(where: { $0.id == drag.id }), takesOffPanel(entry) {
                 stopDragWait()
@@ -70,7 +70,7 @@ extension SpotsModel {
 
     public func cancelDrag() {
         guard let drag else { return }
-        manage.drag(isOut: false)
+        manage.endDrag()
         stopDragWait()
         pointerMove = nil
         change(.move, {
@@ -123,6 +123,7 @@ extension SpotsModel {
     }
 
     func dropGesture() {
+        manage.endDrag()
         stopDragWait()
         pointerMove = nil
         if gesture != nil { gesture = nil }

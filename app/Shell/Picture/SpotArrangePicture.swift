@@ -41,8 +41,25 @@ enum SpotArrangePicture {
                 let origin = model.manage.panelOrigin
                 model.openRowMenu(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y))
             }
+            if let id = scene.dragged, let point = scene.dragAt {
+                try? await Task.sleep(for: .milliseconds(500))
+                drag(id, to: point, in: model)
+            }
         }
         NSApplication.shared.run()
         exit(0)
+    }
+
+    private static func drag(_ id: String, to point: CGPoint, in model: SpotsModel) {
+        let origin = model.manage.panelOrigin
+        let onPanel = CGPoint(x: point.x - origin.x, y: point.y - origin.y)
+        guard let index = model.visible.firstIndex(where: { $0.id == id }), model.placements.indices.contains(index) else {
+            model.dragItem(id, to: onPanel)
+            return model.dragItem(id, to: onPanel)
+        }
+        let home = model.placements[index].rect
+        let panel = SpotTokens.panelOrigin()
+        model.dragSpot(id, by: .zero)
+        model.dragSpot(id, by: CGSize(width: onPanel.x - panel.x - home.midX, height: onPanel.y - panel.y - home.midY))
     }
 }

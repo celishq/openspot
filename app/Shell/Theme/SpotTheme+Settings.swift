@@ -21,6 +21,7 @@ extension SpotTheme {
     static let settingsBarFade = [Color.black, Color.clear]
     static let settingsSelection = Color(nsColor: .controlAccentColor)
     static let manageDropTint = 0.12
+    static let manageDropTintOver = 0.24
     static let settingsLookWall = 0.35
     static let settingsPlaceOff = 0.6
 

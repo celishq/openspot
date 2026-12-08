@@ -16,6 +16,5 @@ struct ManageView: View {
         }
         .environment(\.spotDrawsGlass, drawsGlass)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay { ManageHideDrop(manage: model.manage) }
     }
 }

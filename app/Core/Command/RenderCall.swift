@@ -26,7 +26,7 @@ public enum RenderCall: NounCall {
             guard size != .some(nil) else { return nil }
             return Self.spot(id: fit.rest[0], size: size ?? nil, sample: fit.value("--sample"), path: fit.rest[1], isLight: fit.has("--light"))
         },
-        CommandVerb("panel", "[--arrange] [--at <id>] [--view <view>] [--group <grouping>] [--store-tab] [--hide-pane] [--menu-at <x,y>] [--smallest] [--search <text>] [--hold] [--light] <file.png>", "Draws the panel with each installed spot on it, dark or light; with --arrange, the Library window with the words of --search in its search, at the item that --at names, such as clock, at none of them with none or at several with a list such as clock,notes, in the view that --view names, icon or list, grouped as --group names, none, location or panel, that spot's Store tab with --store-tab, without its panel pane with --hide-pane, with the menu that a right click opens at the point of the window that --menu-at names, and at its smallest width with --smallest; with --hold, the panel while ⌘ is held; with only --search, what the search finds.", rule: rule) { words in
+        CommandVerb("panel", "[--arrange] [--at <id>] [--view <view>] [--group <grouping>] [--store-tab] [--hide-pane] [--menu-at <x,y>] [--drag <id,x,y>] [--smallest] [--search <text>] [--hold] [--light] <file.png>", "Draws the panel with each installed spot on it, dark or light; with --arrange, the Library window with the words of --search in its search, at the item that --at names, such as clock, at none of them with none or at several with a list such as clock,notes, in the view that --view names, icon or list, grouped as --group names, none, location or panel, that spot's Store tab with --store-tab, without its panel pane with --hide-pane, with the menu that a right click opens at the point of the window that --menu-at names, with the spot that --drag names picked up from the pane or the list and held at its point of the window, and at its smallest width with --smallest; with --hold, the panel while ⌘ is held; with only --search, what the search finds.", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             guard !(fit.has("--arrange") && fit.has("--hold")) else { return nil }
             let arranging: ArrangeMode? = fit.has("--arrange") ? .full : fit.has("--hold") ? .quick : nil
@@ -36,8 +36,13 @@ public enum RenderCall: NounCall {
                 let parts = words.split(separator: ",").compactMap { Double($0) }
                 return parts.count == 2 ? CGPoint(x: parts[0], y: parts[1]) : nil
             }
-            guard view != .some(nil), grouping != .some(nil), menuAt != .some(nil) else { return nil }
-            let scene = PanelScene(arranging: arranging, search: fit.value("--search"), isLight: fit.has("--light"), at: fit.value("--at"), showsStore: fit.has("--store-tab"), view: view ?? nil, grouping: grouping ?? nil, hidesPane: fit.has("--hide-pane"), menuAt: menuAt ?? nil, isSmallest: fit.has("--smallest"))
+            let drag = fit.value("--drag").map { words -> (String, CGPoint)? in
+                let parts = words.split(separator: ",").map(String.init)
+                guard parts.count == 3, let x = Double(parts[1]), let y = Double(parts[2]) else { return nil }
+                return (parts[0], CGPoint(x: x, y: y))
+            }
+            guard view != .some(nil), grouping != .some(nil), menuAt != .some(nil), drag.map({ $0 != nil }) != false else { return nil }
+            let scene = PanelScene(arranging: arranging, search: fit.value("--search"), isLight: fit.has("--light"), at: fit.value("--at"), showsStore: fit.has("--store-tab"), view: view ?? nil, grouping: grouping ?? nil, hidesPane: fit.has("--hide-pane"), menuAt: menuAt ?? nil, isSmallest: fit.has("--smallest"), dragged: drag??.0, dragAt: drag??.1)
             return Self.panel(fit.rest[0], scene: scene)
         },
         CommandVerb("store", "[--place <name>] [--sample <id>] [--sheet] [--light] <id> <file.png>", "Draws the page of a spot of the Store as the Library window shows it, dark or light, at My spots or at the place --place names, such as Openspot, at the sample that --sample names and as its sheet with --sheet.", rule: rule) { words in

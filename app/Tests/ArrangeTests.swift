@@ -237,7 +237,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertNil(model.carry)
     }
 
-    func testACardDraggedOutOfThePaneMakesTheListAndTheDetailsOneDropThatHidesIt() async throws {
+    func testACardPickedUpFromThePaneMakesTheListAndTheDetailsOneDropThatHidesItAndLightsWhileThePointerIsOverIt() async throws {
         try await arrangeWithOff(["c"], on: ["a", "b"])
         model.manage.keep(panelOrigin: CGPoint(x: 600, y: 0))
         let home = try XCTUnwrap(place(of: "a")).rect
@@ -246,15 +246,23 @@ final class ArrangeTests: PanelCase {
         let onDetails = CGSize(width: 500 - (600 + panel.x + home.midX), height: 0)
         XCTAssertFalse(model.manage.hidesOnDrop)
 
+        model.dragSpot("a", by: CGSize(width: 2, height: 0))
+        XCTAssertTrue(model.manage.hidesOnDrop)
+        XCTAssertFalse(model.manage.isOverDrop)
+        let area = model.manage.dropArea(in: CGSize(width: 1200, height: 700))
+        XCTAssertEqual(area.maxX, 1200 - model.manage.paneWidth - SpotTokens.manageRowPadding)
+        XCTAssertEqual(area.minY, SpotTokens.manageRowPadding)
         model.dragSpot("a", by: onList)
-        XCTAssertTrue(model.manage.hidesOnDrop)
+        XCTAssertTrue(model.manage.isOverDrop)
         model.dragSpot("a", by: .zero)
-        XCTAssertFalse(model.manage.hidesOnDrop)
-        model.dragSpot("a", by: onDetails)
         XCTAssertTrue(model.manage.hidesOnDrop)
+        XCTAssertFalse(model.manage.isOverDrop)
+        model.dragSpot("a", by: onDetails)
+        XCTAssertTrue(model.manage.isOverDrop)
         model.dropSpot(by: onDetails)
 
         XCTAssertFalse(model.manage.hidesOnDrop)
+        XCTAssertFalse(model.manage.isOverDrop)
         XCTAssertTrue(offPanel.contains("a"))
     }
 

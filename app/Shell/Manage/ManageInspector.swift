@@ -15,6 +15,5 @@ struct ManageInspector: View {
                 ManageOverviewPage(model: model)
             }
         }
-        .overlay { ManageHideDrop(manage: model.manage) }
     }
 }
