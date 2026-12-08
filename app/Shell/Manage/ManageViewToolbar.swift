@@ -3,8 +3,6 @@ import SwiftUI
 
 struct ManageViewToolbar: ToolbarContent {
     let model: SpotsModel
-    let title: String
-    let subtitle: String
 
     var body: some ToolbarContent {
         let manage = model.manage
@@ -18,19 +16,6 @@ struct ManageViewToolbar: ToolbarContent {
                 .keyboardShortcut("]", modifiers: .command)
                 .help("Forward")
         }
-        ToolbarItem(placement: .automatic) {
-            VStack(alignment: .leading) {
-                Text(title)
-                    .font(.headline)
-                if !subtitle.isEmpty {
-                    Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .lineLimit(1)
-        }
-        .sharedBackgroundVisibility(.hidden)
         ToolbarItemGroup(placement: .automatic) {
             if !manage.isSearching {
                 Picker("View", selection: Binding(get: { manage.layout }, set: { model.show(layout: $0) })) {

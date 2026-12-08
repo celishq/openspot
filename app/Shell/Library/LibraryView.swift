@@ -19,7 +19,7 @@ struct LibraryView: View {
             ManageView(model: model, drawsGlass: drawsGlass)
                 .toolbar(removing: .sidebarToggle)
                 .searchable(text: Binding(get: { manage.query }, set: { model.searchManage($0) }), placement: .sidebar)
-                .toolbar { ManageViewToolbar(model: model, title: title, subtitle: subtitle) }
+                .toolbar { ManageViewToolbar(model: model) }
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(list: $0) }
                 .navigationSplitViewColumnWidth(min: SpotTokens.manageContentMin, ideal: columns.list(in: SpotTokens.libraryWindowSize.width))
         } detail: {
@@ -70,11 +70,6 @@ struct LibraryView: View {
             .frame(maxWidth: .infinity)
         }
         .background { LibraryPaneGround(wallpaper: wallpaper).ignoresSafeArea() }
-    }
-
-    private var subtitle: String {
-        let count = model.manage.choice.count
-        return count > 1 ? "\(count) selected" : ""
     }
 
     private var title: String {
