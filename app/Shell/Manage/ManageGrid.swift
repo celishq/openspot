@@ -7,7 +7,7 @@ struct ManageGrid: View {
     var body: some View {
         let manage = model.manage
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: SpotTokens.manageTile), spacing: SpotTokens.manageTileGap, alignment: .top)], alignment: .leading, spacing: SpotTokens.manageTileGap) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: SpotTokens.manageTileLeast, maximum: SpotTokens.manageTile), spacing: SpotTokens.manageTileGap, alignment: .top)], alignment: .leading, spacing: SpotTokens.manageTileGap) {
                 ForEach(manage.groups) { group in
                     Section {
                         if !group.isFolded {

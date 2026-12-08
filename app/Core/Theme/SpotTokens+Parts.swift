@@ -34,7 +34,7 @@ extension SpotTokens {
     public static let manageMargin: CGFloat = 24
     public static let manageToolbarRoom: CGFloat = 104
     public static let manageMenuWidth: CGFloat = 56
-    public static var manageContentMin: CGFloat { manageToolbarRoom + 2 * manageSwitchWidth + manageMenuWidth }
+    public static var manageContentMin: CGFloat { max(manageToolbarRoom + 2 * manageSwitchWidth + manageMenuWidth, 2 * (manageTileLeast + pageMargin) + manageTileGap) }
     public static var libraryPaneWidth: CGFloat { panelWidth + 2 * manageMargin }
     public static var libraryPaneMax: CGFloat { 2 * libraryPaneWidth }
     public static var libraryPanelSize: CGSize { CGSize(width: panelWidth, height: windowHeight - 2 * halo) }
@@ -423,6 +423,7 @@ extension SpotTokens {
     public static let manageStage: CGFloat = 112
     public static let manageStageIcon: CGFloat = 64
     public static let manageTile: CGFloat = 190
+    public static let manageTileLeast: CGFloat = 124
     public static let manageTileGap: CGFloat = 12
     public static let manageTileRing: CGFloat = 2
     public static let storeActionWidth: CGFloat = 84

@@ -42,6 +42,12 @@ final class ManageGridTests: PanelCase {
         XCTAssertEqual(manage.grouping, .location)
     }
 
+    func testTheNarrowestListColumnHoldsTwoTilesOfTheGrid() {
+        let room = SpotTokens.manageContentMin - 2 * SpotTokens.pageMargin
+        XCTAssertGreaterThanOrEqual(room, 2 * SpotTokens.manageTileLeast + SpotTokens.manageTileGap)
+        XCTAssertLessThan(SpotTokens.manageTileLeast, SpotTokens.manageTile)
+    }
+
     func testGroupByLocationSplitsYourSpotsAboveTheStore() async throws {
         try await arrange()
 
