@@ -4,7 +4,6 @@ import SwiftUI
 struct ManageTile: View {
     let model: SpotsModel
     let item: ManageItem
-    @State private var isHovered = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: SpotTokens.storeTileLineGap) {
@@ -33,8 +32,7 @@ struct ManageTile: View {
             .frame(minHeight: SpotTokens.settingsBadge)
         }
         .padding(SpotTokens.manageRowPadding)
-        .background(SpotTheme.ink.opacity(isHovered ? SpotTheme.fill : SpotTheme.hover), in: SpotRoundShape(radius: SpotTokens.pageTileRadius))
-        .onHover { isHovered = $0 }
+        .background(SpotTheme.ink.opacity(SpotTheme.hover), in: SpotRoundShape(radius: SpotTokens.pageTileRadius))
         .contentShape(Rectangle())
         .onTapGesture { model.openTile(item.id) }
         .accessibilityAddTraits(.isButton)
