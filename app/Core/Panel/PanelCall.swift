@@ -9,6 +9,7 @@ enum PanelCall: NounCall {
     case edit
     case list(PrintForm)
     case top(String, selects: Bool)
+    case off(String)
 
     private static let rule = CallRule(use: .app, used: "drove the panel", inShow: .changes("moves the panel"), flags: .needsApp)
     private static let read = CallRule(flags: .needsApp)
@@ -45,6 +46,10 @@ enum PanelCall: NounCall {
         CommandVerb("top", "<id> [--select]", "Puts a spot of yours at the top of the panel, and the other spots move along after it, as a drop in Arrange does. The ones that no longer fit go off the panel. --select also clears the search and selects its card.", rule: CallRule(inShow: .changes("changes the panel"))) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.top(fit.rest[0], selects: fit.has("--select"))
+        },
+        CommandVerb("off", "<id>", "Takes a spot of yours off the panel. It stays in the Library and in search.", rule: CallRule(inShow: .changes("changes the panel"))) { words in
+            guard let fit = words.fit, fit.rest.count == 1 else { return nil }
+            return Self.off(fit.rest[0])
         },
     ])
 
@@ -107,11 +112,12 @@ enum PanelCall: NounCall {
             }
         case .list(let form): return Self.listed(form, in: context)
         case .top(let id, let selects): return Self.placed(id, selects: selects, in: context)
+        case .off(let id): return Self.taken(id, in: context)
         default: break
         }
         guard let app = context.app, let clock = context.runs?.clock else { return CommandAnswer.notRunning("panel") }
         return switch self {
-        case .edit, .list, .top: nil
+        case .edit, .list, .top, .off: nil
         case .act(let act, let name):
             CommandAnswer.work {
                 guard await app.take(act) else { throw SpotError.failed(1, Self.refusal(of: act, name: name)) }
@@ -180,6 +186,18 @@ enum PanelCall: NounCall {
             case .tooLarge: throw SpotError.failed(1, "\(name) is larger than the panel.")
             case .unknown: throw SpotError.failed(1, "You have no spot `\(id)` to put on top. Run `openspot panel list` to see each one.")
             }
+        }
+    }
+
+    private static func taken(_ id: String, in context: CallContext) -> CommandAPI.Work {
+        guard let app = context.app else { return CommandAnswer.notRunning("panel off") }
+        return CommandAnswer.work {
+            await app.spotsChanged()
+            let name = await app.panelSpots().first { $0.id == id }?.name ?? id
+            guard await app.takeOff(id) else {
+                throw SpotError.failed(1, "You have no spot `\(id)` on the panel. Run `openspot panel list` to see each one.")
+            }
+            return "\(name) is off the panel.\n"
         }
     }
 

@@ -103,6 +103,19 @@ final class ArrangeHoldTests: PanelCase {
         XCTAssertEqual(gone.errors, "You have no spot `nope` to put on top. Run `openspot panel list` to see each one.\n")
     }
 
+    func testPanelOffTakesASpotOffThePanel() async throws {
+        try await spots(["a", "b"], off: ["c"])
+        takeCalls()
+
+        let off = try await call(["panel", "off", "a"])
+        XCTAssertEqual(off.output, "A is off the panel.\n", off.errors)
+        XCTAssertEqual(reading, ["b"])
+
+        let gone = try await call(["panel", "off", "c"])
+        XCTAssertEqual(gone.code, 1)
+        XCTAssertEqual(gone.errors, "You have no spot `c` on the panel. Run `openspot panel list` to see each one.\n")
+    }
+
     func testPanelTopWithSelectClearsTheSearchAndSelectsTheCard() async throws {
         try await spots(["a", "b"], off: ["c"])
         takeCalls()

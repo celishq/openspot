@@ -268,6 +268,26 @@ final class SpotVerbTests: PanelCase {
         XCTAssertTrue(titles().contains("Add to panel"), "\(titles())")
     }
 
+    func testAnActionOfferedOnThePanelShowsOnlyOnACardOnThePanel() async throws {
+        try script("weather", toml: "title = 'Weather'")
+        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("openspot.spot/place.sh"), toml: "title = 'Place'\n\n[actions.remove]\ntitle = 'Remove from Panel'\noffers = ['actions on-panel']")
+        let titles = { self.model.menu?.rows.map(\.title) ?? [] }
+        _ = try await select("weather")
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+        let onPanel = titles()
+        model.closeMenu()
+        try await wait("the menu to close") { self.model.menu == nil }
+
+        model.takeOffPanel("weather")
+        model.search("Weather")
+        try await wait("the search to find weather") { self.model.visible.contains { $0.id == "weather" } }
+        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+
+        XCTAssertTrue(onPanel.contains("Remove from Panel"), "\(onPanel)")
+        XCTAssertFalse(titles().contains("Remove from Panel"), "\(titles())")
+    }
+
     func testAnOfferedActionClosesThePanelUnlessItHasCloseFalse() async throws {
         let calls = folder.appendingPathComponent("calls").path
         try script("weather", toml: "title = 'Weather'")

@@ -114,6 +114,10 @@ struct SpotRunningApp: RunningApp {
         await model.top(id, selects: selects)
     }
 
+    func takeOff(_ id: String) async -> Bool {
+        await model.takeOff(id)
+    }
+
     func searchSources() async -> [SearchSource] {
         await model.searchSources
     }

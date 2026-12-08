@@ -7,7 +7,8 @@ Choose which spots sit on the panel, where the panel opens, and where else a spo
 1. Press `⌘K` on a card and choose Arrange, press the Spots card, or run `openspot panel edit`. The Library window
    opens at the list of your spots and Openspot's own, and the panel moves into the pane at its left.
 2. To find a spot, type in the search field at the top of the window.
-3. Choose a spot that's off the panel and press Space to add it. Press Space again to take it off. You can also drag a row, or a tile's card, onto the panel: the spot lands on the slot under the
+3. Choose a spot that's off the panel and press Space, or choose Add to Panel in its ⋯ menu. Press Space again, or
+   choose Remove from Panel, to take it off. You can also drag a row, or a tile's card, onto the panel: the spot lands on the slot under the
    pointer. Drag a card on the panel to move it, or drag it off the panel to take it off.
 4. Close the window, or press `⌘W`, to finish. The panel goes back to its place.
 
@@ -34,8 +35,10 @@ others along. A spot with no room counts as off the panel, and you can still fin
 ## Find and add spots
 
 - Type `/spots` to list all your spots, with those off the panel first.
-- `⌘K` Add to panel, on a spot that search finds or on an item of `/spots`, puts the spot at the top of the panel. From a
+- `⌘K` Add to Panel, on a spot that search finds or on an item of `/spots`, puts the spot at the top of the panel. From a
   search, it also clears the search and selects the card, as `openspot panel top <id> --select` does.
+- `⌘K` Remove from Panel, on a card or a row of the Library, takes the spot off the panel, as `openspot panel off <id>`
+  does.
 - Your spots start off the panel, so new ones don't crowd it. But New spot, and an install from the Store, put the spot
   at the top of the panel at its own size.
 - The card of a spot you add shows New in its top-right corner until you use it, or until you next close the panel with

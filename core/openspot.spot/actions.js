@@ -5,6 +5,9 @@ export default {
   async add({ "openspot.item": item }, env) {
     await env.panel.top(item, { select: true });
   },
+  async remove({ "openspot.item": item }, env) {
+    await env.panel.off(item);
+  },
   async share({ "openspot.item": item }, env) {
     await env.spot.share(item);
   },

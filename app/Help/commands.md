@@ -100,6 +100,7 @@ work in a read too. `run` works in a read, but the action it runs can't show a v
 | `openspot panel edit`                               | Opens the Library, where you pin your spots to the panel and take them off.                      |
 | `openspot panel list [--json]`                      | Prints each of your spots, the ones off the panel first, with panel=true or panel=false.           |
 | `openspot panel top <id> [--select]`              | Puts a spot of yours at the top of the panel, and the other spots move along after it. The ones that no longer fit go off the panel. `--select` also clears the search and selects its card. |
+| `openspot panel off <id>`                         | Takes a spot of yours off the panel. It stays in the Library and in search.                     |
 | `openspot search list [--json]`                    | Prints each spot whose items join the panel's search, in the search's order, with search=true or search=false. |
 | `openspot search order <id>...`                    | Puts the items of these spots first in the panel's search, in this order.                        |
 | `openspot search on <id>`                          | Puts a spot and its items back in the panel's search.                                            |

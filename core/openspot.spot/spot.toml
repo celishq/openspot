@@ -20,9 +20,14 @@ uses = { spots = "Changes and removes your spots." }
 icon = { spot = "openspot/icon" }
 
 [scripts.actions.actions.add]
-title = "Add to panel"
+title = "Add to Panel"
 close = false
 offers = ["actions off-panel"]
+
+[scripts.actions.actions.remove]
+title = "Remove from Panel"
+close = false
+offers = ["actions on-panel"]
 
 [scripts.actions.actions.share]
 title = "Share"

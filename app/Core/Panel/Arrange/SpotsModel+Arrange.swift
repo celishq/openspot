@@ -58,6 +58,17 @@ extension SpotsModel {
         }
     }
 
+    @discardableResult
+    public func takeOff(_ id: String) -> Bool {
+        guard laidPanel().spots.contains(where: { $0.id == id }) else { return false }
+        takeOffPanel(id)
+        return !laidPanel().spots.contains { $0.id == id }
+    }
+
+    func isOnPanel(_ entry: Entry) -> Bool {
+        laidPanel().spots.contains { $0.id == entry.id }
+    }
+
     func isOffPanel(_ entry: Entry) -> Bool {
         arranges(entry) && !laidPanel().spots.contains { $0.id == entry.id }
     }
