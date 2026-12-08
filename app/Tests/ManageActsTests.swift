@@ -52,6 +52,22 @@ final class ManageActsTests: PanelCase {
         XCTAssertEqual(manage.choice.count, 1)
     }
 
+    func testTheListsSelectionPicksTheRowItAddsAndMarksEachChosenRowInListOrder() async throws {
+        try await arrange()
+
+        model.choose(["gamma", "alpha"])
+
+        XCTAssertEqual(manage.marked, ["alpha", "gamma"])
+        XCTAssertEqual(manage.picked, "gamma")
+        XCTAssertEqual(manage.chosen, ["alpha", "gamma"])
+        model.choose(["beta"])
+        XCTAssertEqual(manage.marked, [])
+        XCTAssertEqual(manage.picked, "beta")
+        XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
+        model.choose([])
+        XCTAssertEqual(manage.chosen, ["beta"])
+    }
+
     func testManyPickedSpotsLeaveAndJoinThePanelAtOnce() async throws {
         try await arrange()
         model.togglePick("beta")

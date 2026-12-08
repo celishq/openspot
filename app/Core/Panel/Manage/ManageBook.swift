@@ -221,6 +221,17 @@ public final class ManageBook {
     }
 
     @discardableResult
+    func choose(_ ids: Set<String>) -> Bool {
+        let list = items.map(\.id).filter(ids.contains)
+        guard let last = list.last, ids != chosen else { return false }
+        guard list.count > 1 else { return pick(last) }
+        let next = list.first { !chosen.contains($0) } ?? picked.flatMap { list.contains($0) ? $0 : nil } ?? last
+        anchor = next
+        mark(list)
+        return show(next)
+    }
+
+    @discardableResult
     func fold(_ id: String) -> Bool {
         guard groups.contains(where: { $0.id == id && !$0.title.isEmpty }) else { return false }
         if folded.contains(id) { folded.remove(id) } else { folded.insert(id) }

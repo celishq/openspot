@@ -6,30 +6,36 @@ struct ManageList: View {
 
     var body: some View {
         let manage = model.manage
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: SpotTokens.manageRowGap) {
-                ForEach(manage.groups) { group in
-                    if !group.title.isEmpty {
-                        ManageSectionHead(model: model, group: group)
-                            .padding(.horizontal, SpotTokens.manageRowPadding)
-                    }
-                    if !group.isFolded {
-                        ForEach(group.items) { item in
-                            ManageRow(model: model, item: item, isPicked: manage.chosen.contains(item.id))
-                        }
+        List(selection: Binding(get: { manage.chosen }, set: { model.choose($0) })) {
+            ForEach(manage.groups) { group in
+                if group.title.isEmpty {
+                    rows(of: group)
+                } else {
+                    Section(isExpanded: Binding(get: { !group.isFolded }, set: { if $0 == group.isFolded { model.fold(group.id) } })) {
+                        rows(of: group)
+                    } header: {
+                        ManageSectionTitle(group: group, isLit: manage.litGroup == group.id)
                     }
                 }
             }
-            .scrollTargetLayout()
-            .padding(.vertical, SpotTokens.manageRowPadding)
-            .padding(.horizontal, SpotTokens.pageMargin)
         }
+        .listStyle(.sidebar)
+        .contextMenu(forSelectionType: String.self, menu: { _ in }, primaryAction: { ids in
+            if ids.count == 1, let id = ids.first { model.openItem(id) }
+        })
         .modifier(ManageScroll(manage: manage))
         .overlay {
             if manage.isEmpty {
                 Text(manage.isSearching ? "No results" : "No spots here")
                     .foregroundStyle(.secondary)
             }
+        }
+    }
+
+    private func rows(of group: ManageGroup) -> some View {
+        ForEach(group.items) { item in
+            ManageRow(model: model, item: item)
+                .tag(item.id)
         }
     }
 }

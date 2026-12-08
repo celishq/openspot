@@ -65,6 +65,24 @@ final class ManageInspectorTests: PanelCase {
         XCTAssertNil(manage.pickedItem?.offer)
     }
 
+    func testARowShowsAtMostOneMarkWithNeedsYouBeforeAnUpdateBeforeARun() async throws {
+        try await arrange()
+        model.pick("clock")
+        XCTAssertEqual(manage.pickedItem?.mark, .get)
+
+        model.pick("beta")
+        var item = try XCTUnwrap(manage.pickedItem)
+        XCTAssertNil(item.mark)
+        item.isRunning = true
+        XCTAssertEqual(item.mark, .running)
+        item.hasUpdate = true
+        XCTAssertEqual(item.mark, .update)
+        item.needsYou = true
+        XCTAssertEqual(item.mark, .needsYou)
+        model.pick("openspot:general")
+        XCTAssertNil(manage.pickedItem?.mark)
+    }
+
     func testAnOpenspotSpotShowsItsPageAndLivesInOpenspot() async throws {
         try await arrange()
 

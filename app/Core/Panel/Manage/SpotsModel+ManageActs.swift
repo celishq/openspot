@@ -17,6 +17,14 @@ extension SpotsModel {
         }
     }
 
+    public func choose(_ ids: Set<String>) {
+        asOnePress {
+            manage.hasListFocus = true
+            guard manage.choose(ids) else { return }
+            showPicked()
+        }
+    }
+
     public func addChosenToPanel() {
         asOnePress {
             for item in manage.chosenItems where item.isOffPanel { addToPanel(item.id) }

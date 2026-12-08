@@ -1,3 +1,4 @@
+import AppKit
 import OpenspotCore
 import SwiftUI
 
@@ -33,13 +34,26 @@ struct ManageTile: View {
         .overlay(shape.strokeBorder(SpotTheme.ink.opacity(SpotTheme.settingsRim), lineWidth: SpotTokens.settingsRim))
         .overlay(shape.strokeBorder(isPicked ? SpotTheme.settingsSelection : .clear, lineWidth: SpotTokens.manageTileRing))
         .contentShape(shape)
-        .onTapGesture { ManageRow.click(item.id, in: model) }
+        .onTapGesture { Self.click(item.id, in: model) }
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model, item] rect in
             model.manage.keep(row: item.id, at: rect)
         }
         .onDisappear { [model, item] in model.manage.keep(row: item.id, at: nil) }
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(item.title)
+    }
+
+    static func click(_ id: String, in model: SpotsModel) {
+        let flags = NSEvent.modifierFlags
+        if flags.contains(.command) {
+            model.togglePick(id)
+        } else if flags.contains(.shift) {
+            model.extendPick(to: id)
+        } else if (NSApp.currentEvent?.clickCount ?? 1) > 1 {
+            model.openItem(id)
+        } else {
+            model.pick(id)
+        }
     }
 
     static func scale(of size: SpotSize, in box: CGSize) -> CGFloat {

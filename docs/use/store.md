@@ -17,8 +17,8 @@ opens the Library at the first spot of the Store.
 - A store shows each spot as the card of its first sample, or as its icon if it draws no card.
 - The search at the top of the list takes a spot's name or what you want to do, such as "keep my Mac awake". It
   searches the spots that the list shows, and in All each row of Settings too.
-- The view switch shows the spots as icons or as a list. All, Store and each other choice above the list keep their
-  own view. Group By sorts them into sections by Location or by On the Panel, and a click on a section's title folds it.
+- The View menu, at the top of the list, shows the spots as a list or as a grid. Its Group By sorts them into sections
+  by Location or by On the Panel. To fold a section, click its arrow, or its title in the grid.
 - Under a spot's card, the size switch shows it at each size it draws, from 1×1 to 4×2, and as its open sheet. Clicking
   the card also opens the sheet.
 - The sample menu, or ‹ and ›, shows the spot's other samples. Samples hold made-up data, and showing them runs none of

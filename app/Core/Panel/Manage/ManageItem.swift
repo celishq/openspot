@@ -49,6 +49,14 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
         }
     }
 
+    public var mark: ManageMark? {
+        switch kind {
+        case .store: isInstalled ? nil : .get
+        case .spot: needsYou ? .needsYou : hasUpdate ? .update : isRunning ? .running : nil
+        case .page, .account, .row: nil
+        }
+    }
+
     public var panelAct: ManagePanelAct? {
         guard isYours else { return nil }
         if isOnPanel { return .remove }
