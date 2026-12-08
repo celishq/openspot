@@ -20,9 +20,11 @@ struct ManageList: View {
                     }
                 }
             }
+            .scrollTargetLayout()
             .padding(.vertical, SpotTokens.manageRowPadding)
             .padding(.horizontal, SpotTokens.pageMargin)
         }
+        .modifier(ManageScroll(manage: manage))
         .overlay {
             if manage.isEmpty {
                 Text(manage.isSearching ? "No results" : "No spots here")

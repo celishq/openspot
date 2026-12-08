@@ -22,9 +22,11 @@ struct ManageGrid: View {
                     }
                 }
             }
+            .scrollTargetLayout()
             .padding(.vertical, SpotTokens.manageTileGap)
             .padding(.horizontal, SpotTokens.pageMargin)
         }
+        .modifier(ManageScroll(manage: manage))
         .overlay {
             if manage.isEmpty {
                 Text("No spots here")

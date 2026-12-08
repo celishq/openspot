@@ -24,6 +24,9 @@ public final class ManageBook {
     public private(set) var isPaneShown = true
     public private(set) var paneWidth = SpotTokens.libraryPaneWidth
     public private(set) var opened: String?
+    public private(set) var listStart = ManageListStart.top
+    @ObservationIgnored private var listOffset: CGFloat?
+    @ObservationIgnored private var wasOpen = false
     public private(set) var hidesInspector = false
     public private(set) var query = ""
     public private(set) var found = ManageFound.none
@@ -132,6 +135,23 @@ public final class ManageBook {
         return settle()
     }
 
+    public func keep(listOffset offset: CGFloat) {
+        listOffset = offset
+    }
+
+    func reopen() {
+        if !query.isEmpty { query = "" }
+        if found != .none { found = .none }
+        regroup()
+        if !wasOpen || !items.contains(where: { $0.id == picked }) { picked = firstListed }
+        wasOpen = true
+        anchor = picked
+        mark([])
+        let start = listOffset.map(ManageListStart.offset) ?? .top
+        if start != listStart { listStart = start }
+        settle()
+    }
+
     func open(picking id: String? = nil, tab nextTab: ManageTab = .settings) {
         let last = stop
         if nextTab != tab { tab = nextTab }
@@ -145,6 +165,7 @@ public final class ManageBook {
         if chosen != picked { picked = chosen }
         anchor = chosen
         mark([])
+        if let id, listStart != .row(id) { listStart = .row(id) }
         settle()
     }
 

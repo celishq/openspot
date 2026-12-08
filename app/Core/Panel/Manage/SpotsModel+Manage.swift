@@ -231,7 +231,7 @@ extension SpotsModel {
         takeManageItems()
         manage.menuRow = nil
         manage.menuPointer = nil
-        manage.open()
+        manage.reopen()
         manage.forgetTrail()
         showPicked()
     }

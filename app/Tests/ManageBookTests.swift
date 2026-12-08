@@ -23,6 +23,24 @@ final class ManageBookTests: PanelCase {
         XCTAssertFalse(manage.isEmpty)
     }
 
+    func testAReopenShowsThePickTheTabAndTheScrollItWasLeftAtAndAnOpenForASpotPicksIt() async throws {
+        try await arrange()
+        model.pick("beta")
+        model.show(tab: .about)
+        manage.keep(listOffset: 120)
+
+        model.endArranging(moving: false)
+        model.arrange()
+
+        XCTAssertEqual(manage.picked, "beta")
+        XCTAssertEqual(manage.tab, .about)
+        XCTAssertEqual(manage.listStart, .offset(120))
+        model.endArranging(moving: false)
+        model.openPage(ofSpot: "alpha")
+        XCTAssertEqual(manage.picked, "alpha")
+        XCTAssertEqual(manage.listStart, .row("alpha"))
+    }
+
     func testTheAccountAndEachOfOpenspotsSettingsArePinnedAboveEveryGroupAndFilter() async throws {
         try await arrange()
         let pinned = ["account", "openspot:general", "openspot:keyboard", "openspot:look", "openspot:access", "openspot:context-menu"]
@@ -120,7 +138,7 @@ final class ManageBookTests: PanelCase {
         XCTAssertTrue(model.visible.contains { $0.id == "beta" })
     }
 
-    func testManageForgetsItsOpenedPageWhenArrangeEnds() async throws {
+    func testManageKeepsItsOpenedPageWhenArrangeEnds() async throws {
         try await arrange()
         model.openItem("beta")
 
@@ -128,8 +146,8 @@ final class ManageBookTests: PanelCase {
 
         XCTAssertFalse(model.settingsBook.isOpen)
         model.arrange()
-        XCTAssertNil(manage.opened)
-        XCTAssertEqual(manage.picked, "alpha")
+        XCTAssertEqual(manage.opened, "beta")
+        XCTAssertEqual(manage.picked, "beta")
     }
 
     func testThePickedSpotRingsItsCardAndOneOffThePanelShowsWhereItWouldLand() async throws {
