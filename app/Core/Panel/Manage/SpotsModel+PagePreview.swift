@@ -2,10 +2,10 @@ import Foundation
 
 extension SpotsModel {
     public func preview(_ look: ListedTheme?) {
-        asOnePress { show(look: shownPage == .look ? look : nil) }
+        asOnePress { preview(look: shownPage == .look ? look : nil) }
     }
 
-    private func show(look: ListedTheme?) {
+    private func preview(look: ListedTheme?) {
         let corners = look?.layout.radius ?? (laidOut ?? Theme.Layout()).radius
         guard look?.colours != previewedLook || corners != SpotTokens.layout.radius else { return }
         previewedLook = look?.colours
@@ -28,7 +28,7 @@ extension SpotsModel {
 
     func takePagePreview() {
         let page = shownPage
-        if page != .look { show(look: nil) }
+        if page != .look { preview(look: nil) }
         guard page == .contextMenu, let order = contextMenuOrders.first(where: { $0.type == demoType }) ?? contextMenuOrders.first else {
             if menuDemo != nil { menuDemo = nil }
             return
