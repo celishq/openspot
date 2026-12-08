@@ -11,7 +11,7 @@ public final class Store {
     public private(set) var cards: [StoreCard] = []
     public private(set) var offered: [StoreCard] = []
     public private(set) var updates: [StoreCard] = []
-    public private(set) var signers: [String: String] = [:]
+    public private(set) var mine: [String: StoreCard] = [:]
     public private(set) var page: StorePage? {
         didSet {
             guard page == nil else { return }
@@ -56,7 +56,7 @@ public final class Store {
     }
 
     public func read() async {
-        let shelf = await Self.read(places, opened: opened, orders: orders)
+        let shelf = await Self.read(places, opened: opened, orders: orders, now: clock.now())
         if shelf.tookUpdates { await changed() }
         if sources != shelf.sources { sources = shelf.sources }
         if states != shelf.states { states = shelf.states }
@@ -312,8 +312,8 @@ public final class Store {
         let nextUpdates = shelves[.mine]?.all.filter { $0.mark == .update } ?? []
         if nextOffered != offered { offered = nextOffered }
         if nextUpdates != updates { updates = nextUpdates }
-        let nextSigners = Dictionary((shelves[.mine]?.all ?? []).compactMap { card in card.author.map { (card.id, $0) } }) { first, _ in first }
-        if nextSigners != signers { signers = nextSigners }
+        let nextMine = Dictionary((shelves[.mine]?.all ?? []).map { ($0.id, $0) }) { first, _ in first }
+        if nextMine != mine { mine = nextMine }
         listed()
     }
 
@@ -337,21 +337,28 @@ public final class Store {
     }
 
     @concurrent
-    private nonisolated static func read(_ places: AppPlaces, opened: StoreSource?, orders: [StorePlace: [String]]) async -> StoreRead {
+    private nonisolated static func read(_ places: AppPlaces, opened: StoreSource?, orders: [StorePlace: [String]], now: Date) async -> StoreRead {
         let tookUpdates = await SpotUpdate(places: places).takeEachWithNoNewPower()
         let config = places.config.read()
         let sources = sources(in: places, config: config, opened: opened)
         let mine = SpotCatalog(places: places, config: config, stores: []).items.filter(\.isAdded).map {
-            StoreCard(id: $0.id, spot: $0.spot, mark: StoreMark(of: $0), author: places.readSigner(of: $0.spot))
+            card(id: $0.id, spot: $0.spot, mark: StoreMark(of: $0), proof: places.readProof(of: $0.spot), updated: $0.revision?.day(now: now), in: places)
         }
         let had = Set(mine.map(\.id))
         var cards: [StorePlace: [StoreCard]] = [.mine: mine]
         for source in sources {
             cards[.source(source)] = ordered(source.spots().compactMap { file in
-                file.spots.first.map { StoreCard(id: file.id, spot: $0, mark: had.contains(file.id) ? .installed : nil, author: places.readSigner(of: $0)) }
+                file.spots.first.map { spot in
+                    let proof = places.readProof(of: spot)
+                    return card(id: file.id, spot: spot, mark: had.contains(file.id) ? .installed : nil, proof: proof, updated: proof.map { SpotRevision(date: Date(timeIntervalSince1970: TimeInterval($0.last.event.createdAt)), hash: "").day(now: now) }, in: places)
+                }
             }, kept: orders[.source(source)])
         }
         return StoreRead(sources: sources, states: Dictionary(uniqueKeysWithValues: sources.map { ($0, $0.readState()) }.filter { $0.1 != .ready }), shelves: cards.mapValues { SearchList($0) { $0.readSearchText() } }, tookUpdates: tookUpdates)
+    }
+
+    private nonisolated static func card(id: String, spot: Spot, mark: StoreMark?, proof: SpotProof?, updated: String?, in places: AppPlaces) -> StoreCard {
+        StoreCard(id: id, spot: spot, mark: mark, author: proof.map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }, version: proof.map { String($0.version) }, updated: updated)
     }
 
     private nonisolated static func ordered(_ cards: [StoreCard], kept: [String]?) -> [StoreCard] {

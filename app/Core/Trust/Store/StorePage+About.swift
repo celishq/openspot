@@ -13,15 +13,18 @@ extension StorePage {
         releases.map(\.version).max().map { String($0) }
     }
 
+    public var information: SpotInformation {
+        SpotInformation(
+            author: authors.first?.name, version: version, updated: updated.map { $0.hasPrefix("Updated ") ? String($0.dropFirst("Updated ".count)) : $0 },
+            signer: signer, isEdited: button == .edited
+        )
+    }
+
     public var facts: [ManageFact] {
-        var facts = [ManageFact(name: "Author", value: authors.first?.name ?? "No one")]
-        if let version { facts.append(ManageFact(name: "Version", value: version)) }
-        if let updated { facts.append(ManageFact(name: "Updated", value: updated.hasPrefix("Updated ") ? String(updated.dropFirst("Updated ".count)) : updated)) }
-        return facts
+        information.facts
     }
 
     public var signedLine: String {
-        if button == .edited { return "Edited by you, so updates wait" }
-        return signer.map { "Signed by \($0)" } ?? "Not signed: no one vouches for this spot"
+        information.signedLine
     }
 }

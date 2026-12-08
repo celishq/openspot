@@ -25,6 +25,9 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
     public var canRemove = false
     public var fix: String?
     public var author: String?
+    public var version: String?
+    public var updated: String?
+    public var isEdited = false
     public var samples: SpotSamples?
 
     public var spot: Spot? {
@@ -80,7 +83,18 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
         return isOffPanel ? .add : nil
     }
 
+    public var information: SpotInformation {
+        SpotInformation(author: author, version: version, updated: updated, signer: author, isEdited: isEdited)
+    }
+
     public var facts: [ManageFact] {
-        opensAbout ? [] : [ManageFact(name: "Location", value: location.title)]
+        switch kind {
+        case .spot, .store: information.facts + (opensAbout ? [] : [ManageFact(name: "Location", value: location.title)])
+        case .page, .account, .row: [ManageFact(name: "Location", value: location.title)]
+        }
+    }
+
+    public var signedLine: String {
+        information.signedLine
     }
 }

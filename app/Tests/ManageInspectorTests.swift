@@ -31,14 +31,26 @@ final class ManageInspectorTests: PanelCase {
         manage.pickedItem?.facts.first { $0.name == name }?.value
     }
 
-    func testAnInstalledSpotsAboutAddsOnlyItsLocationToWhatItsStorePageSays() async throws {
+    func testAnInstalledSpotsInformationIsKnownBeforeItsPageLoads() async throws {
         try await arrange()
 
         model.pick("beta")
 
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
-        XCTAssertEqual(manage.pickedItem?.facts.map(\.name), ["Location"])
+        XCTAssertNotEqual(model.arrangeStore?.page?.id, "beta")
+        XCTAssertEqual(manage.pickedItem?.facts.map(\.name), ["Author", "Location"])
+        XCTAssertEqual(fact("Author"), "No one")
         XCTAssertEqual(fact("Location"), "Your Spots")
+        XCTAssertEqual(manage.pickedItem?.signedLine, "Not signed: no one vouches for this spot")
+    }
+
+    func testInformationNamesTheAuthorVersionAndDayAndOneSignerLine() {
+        let signed = SpotInformation(author: "@tony", version: "3", updated: "8 Dec", signer: "@tony")
+        XCTAssertEqual(signed.facts.map(\.name), ["Author", "Version", "Updated"])
+        XCTAssertEqual(signed.facts.map(\.value), ["@tony", "3", "8 Dec"])
+        XCTAssertEqual(signed.signedLine, "Signed by @tony")
+        XCTAssertEqual(SpotInformation(isEdited: true).signedLine, "Edited by you, so updates wait")
+        XCTAssertEqual(SpotInformation().facts.map(\.value), ["No one"])
     }
 
     func testAStoreSpotShowsItsPageToGetItWithNoLocation() async throws {
@@ -46,7 +58,7 @@ final class ManageInspectorTests: PanelCase {
 
         model.pick("clock")
 
-        XCTAssertEqual(manage.pickedItem?.facts, [])
+        XCTAssertEqual(manage.pickedItem?.facts.map(\.name), ["Author"])
         XCTAssertNil(fact("On the Panel"))
         try await wait("the page of clock", until: { model.arrangeStore?.page?.id == "clock" })
     }

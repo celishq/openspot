@@ -267,7 +267,7 @@ extension SpotsModel {
         let placed = Set(laidPanel().spots.map(\.id))
         let waiting = Dictionary(settingsBook.spots.waiting.map { ($0.id, $0.fix) }) { first, _ in first }
         let updates = Set(arrangeStore?.updates.map(\.id) ?? [])
-        let signers = arrangeStore?.signers ?? [:]
+        let mine = arrangeStore?.mine ?? [:]
         let yours = entries
             .filter { $0.item == nil && [.mine, .core].contains(origin(of: $0.spot)) }
             .sorted { $0.spot.comesBefore($1.spot) }
@@ -275,7 +275,11 @@ extension SpotsModel {
                 var item = ManageItem(id: entry.id, kind: .spot(entry.spot), title: entry.spot.name, line: entry.spot.subtitle ?? entry.state.subtitle ?? "")
                 item.location = origin(of: entry.spot) == .core ? .openspot : .yours
                 item.size = entry.size
-                item.author = signers[entry.id]
+                let card = mine[entry.id]
+                item.author = card?.author
+                item.version = card?.version
+                item.updated = card?.updated
+                item.isEdited = card?.mark == .edited
                 item.isRunning = entry.isActive
                 item.needsYou = waiting[entry.id] != nil
                 item.isOnPanel = placed.contains(entry.id)
@@ -291,6 +295,8 @@ extension SpotsModel {
             item.size = card.samples.size
             item.isInstalled = card.mark != nil
             item.author = card.author
+            item.version = card.version
+            item.updated = card.updated
             item.samples = card.samples
             return item
         }

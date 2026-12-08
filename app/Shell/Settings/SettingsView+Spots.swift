@@ -27,8 +27,8 @@ extension SettingsView {
                     lines(standing.accesses.compactMap(book.access.access)) { accessLine($0) }
                 }
             }
-            if inspected != nil {
-                ManageAbout(model: model, id: standing.id)
+            if let inspected {
+                ManageAbout(model: model, item: inspected)
             }
         }
     }

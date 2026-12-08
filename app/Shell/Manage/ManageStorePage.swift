@@ -1,10 +1,11 @@
 import OpenspotCore
 import SwiftUI
 
-struct ManageStorePage: View {
+struct ManageStorePage: PageView {
     let model: SpotsModel
     let item: ManageItem
     @State private var scroll = PageScroll()
+    @State private var allSigners: String?
 
     var body: some View {
         PageForm(scroll: scroll, page: item.id, visit: 0, target: nil) {
@@ -13,9 +14,8 @@ struct ManageStorePage: View {
                 StoreAbout(store: store, model: model, page: page)
                     .id(page.id)
             } else {
-                Section {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
+                group("Information") {
+                    informationRows(item.facts, signedLine: item.signedLine, page: nil, allSigners: $allSigners)
                 }
             }
         }

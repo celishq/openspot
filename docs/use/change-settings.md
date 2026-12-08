@@ -12,7 +12,7 @@ then lists your spots. Choose a row, and the details in the middle show its sett
 search keeps each of these first rows that it matches. A spot's details start with its card, which you can drag onto
 the panel, then its name, its author and version, and its main button, such as Add to Panel or Allow…. A spot that can't go on
 the panel, such as Clipboard, shows the search field it works from in place of its card. They end with
-Information, folded, which shows what the spot does, what it can do, its facts and who signed it. The toolbar holds Back,
+Information, folded, which shows its author, version, the day it was updated, who signed it and its files. The toolbar holds Back,
 Forward and ⋯, and names the spot once you scroll past its card. The search at the top of the list finds your spots, the spots of the Store and each row of
 Settings:
 

@@ -29,7 +29,7 @@ opens the Library at the first spot of the Store.
 ## Manage a spot you have
 
 - Choose it in the list. Its details start with its card and its main button, Add to Panel or Remove from Panel, then
-  show its settings, and Information, at the end, unfolds to show its store page. In the toolbar, ⋯ opens its menu, with
+  show its settings, and Information, at the end, unfolds to show its author, version, signer and files. In the toolbar, ⋯ opens its menu, with
   Show in Store and Reset to Defaults.
 - Updates, near the top of the list, lists each spot whose newer version waits for your yes. Update names only what the new
   version adds, and Update All updates each one.
