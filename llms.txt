@@ -17,6 +17,13 @@ On a Mac with Openspot, `openspot guide` prints the map of this guide, `openspot
 - [Blocks](https://github.com/celishq/openspot/blob/main/docs/reference/blocks.md): every kind of block and its keys.
 - [Classes](https://github.com/celishq/openspot/blob/main/docs/reference/classes.md): the classes that style a block.
 - [The openspot command](https://github.com/celishq/openspot/blob/main/docs/reference/commands.md): every command a spot calls.
+  - [What your spot shows](https://github.com/celishq/openspot/blob/main/docs/reference/commands-show.md): the sheet and notifications.
+  - [What your spot keeps](https://github.com/celishq/openspot/blob/main/docs/reference/commands-keep.md): settings, files, caches, timers and the timeline.
+  - [What people work on](https://github.com/celishq/openspot/blob/main/docs/reference/commands-work.md): the front app, the browser, attachments and the clipboard.
+  - [Other spots and the Store](https://github.com/celishq/openspot/blob/main/docs/reference/commands-spots.md): `run`, `emit`, and adding, signing and reviewing spots and stores.
+  - [The Mac](https://github.com/celishq/openspot/blob/main/docs/reference/commands-mac.md): permissions, calendars, reminders, the screen and windows.
+  - [The panel and the app](https://github.com/celishq/openspot/blob/main/docs/reference/commands-panel.md): the panel, its search and sessions, and the app, its updates, themes and account.
+  - [Build and check](https://github.com/celishq/openspot/blob/main/docs/reference/commands-build.md): the guide, checks, pictures and prompts.
 - [JavaScript](https://github.com/celishq/openspot/blob/main/docs/reference/javascript-api.md): what a JavaScript spot gets and returns, and `env`.
 - [The .spot file](https://github.com/celishq/openspot/blob/main/docs/reference/spot-file.md): the signed file a spot is shared as.
 

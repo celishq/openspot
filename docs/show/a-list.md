@@ -127,7 +127,7 @@ esac
 When people press Apple, a new list slides in with one item: Color, Red. To go back, they press `⌘[`.
 
 Openspot runs `show` for each sheet, with the sheet's route as `input.openspot.route`.
-[route push](../reference/commands.md#route-push) says what a route can be.
+[route push](../reference/commands-show.md#route-push) says what a route can be.
 
 ## See also
 

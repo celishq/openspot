@@ -69,7 +69,7 @@ openspot setting set zone Europe/London
 ```
 
 When a `text` setting has the name of one of your `[actions]`, such as Agenda's `calendars`, its row shows Choose…,
-which runs that change; see [setting change](../reference/commands.md#setting-change).
+which runs that change; see [setting change](../reference/commands-keep.md#setting-change).
 
 ## Set up after an install
 
@@ -94,7 +94,7 @@ files = ["~/Library/Caches/Homebrew", "~/.npm/_cacache"]
 ```
 
 The spot can then write to these folders; [The sandbox](../../TRUST.md#the-sandbox) says what else they open. Only
-people change the list, in your spot's Settings; see [setting set](../reference/commands.md#setting-set).
+people change the list, in your spot's Settings; see [setting set](../reference/commands-keep.md#setting-set).
 [`files`](../reference/spot-toml.md#files) says how your spot gets it.
 
 ## See also

@@ -40,12 +40,12 @@ When people press Good, `openspot timeline add` keeps one entry with `text=good`
 then shows under the two moods. The sheet lists the last five.
 
 `key=` names the entry, so when people press Good again, the item moves to the top instead of showing twice.
-[timeline add](../reference/commands.md#timeline-add) lists every key, such as `title=` and `tag=`.
+[timeline add](../reference/commands-keep.md#timeline-add) lists every key, such as `title=` and `tag=`.
 
 ## Keep a peek with an entry
 
 A [peek](../show/peek.md) on stdin after the value is kept with the entry, and `timeline list` prints it again;
-[timeline add](../reference/commands.md#timeline-add) says what it keeps.
+[timeline add](../reference/commands-keep.md#timeline-add) says what it keeps.
 
 ## List your entries
 
@@ -55,14 +55,14 @@ A [peek](../show/peek.md) on stdin after the value is kept with the entry, and `
 openspot timeline list --limit 5
 ```
 
-[timeline list](../reference/commands.md#timeline-list) says what each item holds, and
+[timeline list](../reference/commands-keep.md#timeline-list) says what each item holds, and
 [the guide of timeline](../../app/Help/timeline.md) has every flag and search word.
 
 ## Know what lasts
 
 [Keep and pause](../../app/Help/timeline.md#keep-and-pause) says how long an entry lasts and which files it keeps a
 copy of. To take an entry out, run `openspot timeline forget <id>`, and to bring it back, run
-[`openspot timeline restore <id>`](../reference/commands.md#timeline-restore).
+[`openspot timeline restore <id>`](../reference/commands-keep.md#timeline-restore).
 
 ## Keep each event
 
@@ -77,7 +77,7 @@ openspot.clipboard.change) openspot clipboard read --blocks | openspot timeline 
 ## Read another spot's timeline
 
 A spot reads only its own timeline by default. `openspot timeline list --spot <id>` reads another spot's; see
-[List](../../app/Help/timeline.md#list). [timeline list](../reference/commands.md#timeline-list) says when your sheet
+[List](../../app/Help/timeline.md#list). [timeline list](../reference/commands-keep.md#timeline-list) says when your sheet
 shows it again.
 
 ## See also

@@ -222,7 +222,7 @@ An event of the Mac reaches your spot only while it shows. These always come:
 A reaction may call the actions of a spot it binds, run the commands its uses allow, and write its own data.
 
 It opens a sheet or a form only when an act of a person started its chain, such as an install or a press in another
-spot. A reaction to the Mac, a timer or a schedule runs the [`notify` command](commands.md#a-notification) instead. See
+spot. A reaction to the Mac, a timer or a schedule runs the [`notify` command](commands-show.md#a-notification) instead. See
 [What a reaction may do](../react/mac-events.md#what-a-reaction-may-do).
 
 ### After an install

@@ -70,7 +70,7 @@ The timer runs an [action](../act/actions.md) of your spot at that time, even af
 openspot timer add 2026-11-24T09:25:00+01:00 remind words="Stand-up in 5 minutes"
 ```
 
-[What your spot keeps](../reference/commands.md#what-your-spot-keeps) lists the commands that list and remove timers.
+[What your spot keeps](../reference/commands-keep.md) lists the commands that list and remove timers.
 
 ## See also
 

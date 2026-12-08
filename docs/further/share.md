@@ -78,4 +78,4 @@ When people add a new version of a spot they have, it updates. An update that ad
 ## See also
 
 - [Signed releases](../../TRUST.md#signed-releases) says what Openspot checks in a shared spot.
-- [The openspot command](../reference/commands.md) lists `spot share`, `spot add` and the other commands.
+- [Other spots and the Store](../reference/commands-spots.md) lists `spot share`, `spot add` and the other commands.

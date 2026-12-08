@@ -2,6 +2,8 @@
 
 You choose which spots sit on the panel, where the panel opens, and where else a spot shows.
 
+<img src="../images/panel.png" alt="The Openspot panel: a search field over an Agents card with usage limits and tasks, the System card, and small cards for the weather, Focus, coffee and the date" width="469">
+
 ## Arrange your spots
 
 Arrange shows every spot you have around the panel, so you can choose what sits on it.

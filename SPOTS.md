@@ -61,6 +61,13 @@ and the program prints what to show.
 - [Blocks](docs/reference/blocks.md)
 - [Classes](docs/reference/classes.md)
 - [The openspot command](docs/reference/commands.md)
+  - [What your spot shows](docs/reference/commands-show.md)
+  - [What your spot keeps](docs/reference/commands-keep.md)
+  - [What people work on](docs/reference/commands-work.md)
+  - [Other spots and the Store](docs/reference/commands-spots.md)
+  - [The Mac](docs/reference/commands-mac.md)
+  - [The panel and the app](docs/reference/commands-panel.md)
+  - [Build and check](docs/reference/commands-build.md)
 - [The .spot file](docs/reference/spot-file.md)
 
 ## The model

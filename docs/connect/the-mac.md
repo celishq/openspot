@@ -55,7 +55,7 @@ openspot notify "Copied the date"
 ```
 
 It also takes a frame on stdin, with the same lines that `show` prints.
-[A notification](../reference/commands.md#a-notification) has its flags and rules.
+[A notification](../reference/commands-show.md#a-notification) has its flags and rules.
 
 ## Find the command you need
 

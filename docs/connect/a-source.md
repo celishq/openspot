@@ -44,12 +44,12 @@ esac
 
 `openspot attachment add` takes the value as `text=`, `url=` or `file=`. `title=` is the words under the field, and
 `app=` the app whose icon the attachment shows, as Clock Tab gives them. To keep the attachment across opens of the
-panel, add `--for`. [attachment add](../reference/commands.md#attachment-add) lists every argument, and when an
+panel, add `--for`. [attachment add](../reference/commands-work.md#attachment-add) lists every argument, and when an
 attachment shows.
 
 ## Read what people work on
 
-[What people work on](../reference/commands.md#what-people-work-on) lists the commands that read it, such as
+[What people work on](../reference/commands-work.md) lists the commands that read it, such as
 `openspot browser tab`. They take the app's bundle ID, which `openspot.attachment.pick` gets on stdin; see
 [What each word gets](../reference/protocol.md#what-each-word-gets).
 Only `openspot front app` says which app is in front, so an `openspot.panel.open` source runs it first, then the reader
@@ -58,14 +58,14 @@ of that app.
 ## Report a slow or failed read
 
 While your source reads, the field says so, and when it fails, the field says why. To offer a fix, such as Allow
-Automation, give its `error=` a `link=`. [attachment add](../reference/commands.md#attachment-add) says what the field
+Automation, give its `error=` a `link=`. [attachment add](../reference/commands-work.md#attachment-add) says what the field
 shows.
 
 ## Choose where a source shows
 
 A source stays off the panel and out of search. To give it a sheet, as Files does, name `"openspot.sheet.open"` or
 `"openspot.sheet.text"` in `[on]`. People can hide its attachment; see
-[attachment add](../reference/commands.md#attachment-add).
+[attachment add](../reference/commands-work.md#attachment-add).
 
 ## Hand on an item
 

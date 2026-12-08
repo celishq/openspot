@@ -44,7 +44,7 @@ spots, Install on a spot's page, and `openspot store get`.
 - A drop, or Install on a card, opens the page over the list, and only the page's Install copies.
 - If the spot's id clashes with one of yours, Openspot asks whether to replace yours or keep both.
 - In Terminal, `openspot store get` prints the same review, and copies a spot it warns of only with `--yes`; see
-  [`store get`](docs/reference/commands.md#store-get).
+  [`store get`](docs/reference/commands-spots.md#store-get).
 - After you install a spot in the app, if it lacks a permission listed under Permissions, it opens its request in the
   panel.
 

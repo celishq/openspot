@@ -71,7 +71,7 @@ notification says Time to focus.
 [`[bindings]`](../reference/spot-toml.md#bindings) says which names a binding may take.
 
 `openspot run picker.pick` runs `pick` and waits. `--out until` prints only that output;
-[run](../reference/commands.md#run) says what it prints without it.
+[run](../reference/commands-spots.md#run) says what it prints without it.
 
 Exit code 4 means people closed what the action showed, which isn't a failure.
 [How a command ends](../reference/commands.md#how-a-command-ends) lists each code. To see a spot's actions with their
@@ -81,7 +81,7 @@ inputs and outputs, run:
 openspot spot actions reminders
 ```
 
-When `pick` answers with a view, the view shows over your sheet; see [run](../reference/commands.md#run).
+When `pick` answers with a view, the view shows over your sheet; see [run](../reference/commands-spots.md#run).
 [The answer](../reference/protocol.md#the-answer) says how the view ends the call.
 
 In JavaScript, `env.picker.pick()` runs the same action.

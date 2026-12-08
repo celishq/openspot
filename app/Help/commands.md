@@ -32,7 +32,7 @@ A call ends with one of these exit codes:
   reaches the app that ran the spot.
 - In each command, an app is its bundle ID, such as `com.apple.Safari`.
 - A capability that can't answer prints `status=<word>`, as
-  [`translate text`](../../docs/reference/commands.md#translate-text) does.
+  [`translate text`](../../docs/reference/commands-mac.md#translate-text) does.
 - Each call that lists or reports, such as `app status`, `power readings`, `account show`, `spot list`, `spot stats`,
   `store list`, `setting list` and `theme list`, prints blocks, the format of a frame. `--json` prints JSON.
 - Commands only grow; see [Versions](../../docs/reference/protocol.md#versions).
