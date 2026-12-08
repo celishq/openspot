@@ -32,6 +32,6 @@ public enum ManagePlace: String, CaseIterable, Sendable {
     }
 
     var firstLayout: ManageLayout {
-        self == .store ? .grid : .list
+        self == .store ? .icon : .list
     }
 }

@@ -52,7 +52,7 @@ struct SettingsView: PageView {
             forward: book.trail.forward.isEmpty ? nil : { book.goForward() },
             submit: { book.openFirst() },
             hasSidebar: false,
-            hasToolbar: inspected == nil
+            hasToolbar: false
         ) {
             EmptyView()
         } content: {

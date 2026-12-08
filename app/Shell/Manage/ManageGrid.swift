@@ -8,9 +8,20 @@ struct ManageGrid: View {
     var body: some View {
         let manage = model.manage
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: SpotTokens.manageTile), spacing: SpotTokens.manageTileGap, alignment: .top)], spacing: SpotTokens.manageTileGap) {
-                ForEach(manage.items) { item in
-                    ManageTile(model: model, item: item, isPicked: manage.chosen.contains(item.id), origin: origin)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: SpotTokens.manageTile), spacing: SpotTokens.manageTileGap, alignment: .top)], alignment: .leading, spacing: SpotTokens.manageTileGap) {
+                ForEach(manage.groups) { group in
+                    Section {
+                        ForEach(group.items) { item in
+                            ManageTile(model: model, item: item, isPicked: manage.chosen.contains(item.id), origin: origin)
+                        }
+                    } header: {
+                        if !group.title.isEmpty {
+                            Text(group.title)
+                                .font(SpotType.settingsCap)
+                                .foregroundStyle(.secondary)
+                                .padding(.top, SpotTokens.manageHeadTop)
+                        }
+                    }
                 }
             }
             .padding(SpotTokens.manageTileGap)

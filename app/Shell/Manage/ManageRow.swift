@@ -11,21 +11,22 @@ struct ManageRow: View {
 
     var body: some View {
         HStack(spacing: SpotTokens.settingsGroupGap) {
-            icon
-            VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
-                Text(item.title)
-                    .font(SpotType.strong)
-                    .lineLimit(1)
-                Text(line)
-                    .font(SpotType.settingsLine)
-                    .foregroundStyle(isPicked ? AnyShapeStyle(SpotTheme.onAccent) : AnyShapeStyle(.secondary))
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 0)
+            ManageItemIcon(model: model, item: item, side: SpotTokens.manageListIcon)
+            Text(item.title)
+                .lineLimit(1)
             marks
+            Spacer(minLength: 0)
+            column(item.location.title, width: SpotTokens.manageLocationColumn)
+            column(item.size.map { $0.name.capitalized } ?? "", width: SpotTokens.manageShortColumn)
+            column(item.isYours ? (item.isOnPanel ? "Yes" : "No") : "", width: SpotTokens.manageShortColumn)
+            Circle()
+                .fill(item.isRunning ? SpotTheme.settingsDone : .clear)
+                .frame(width: SpotTokens.manageDot, height: SpotTokens.manageDot)
+                .frame(width: SpotTokens.manageShortColumn, alignment: .leading)
         }
         .foregroundStyle(isPicked ? AnyShapeStyle(SpotTheme.onAccent) : AnyShapeStyle(.primary))
-        .padding(SpotTokens.manageRowPadding)
+        .padding(.horizontal, SpotTokens.manageRowPadding)
+        .padding(.vertical, SpotTokens.manageListRowPadding)
         .background(isPicked ? SpotTheme.settingsSelection : .clear, in: SpotRoundShape(radius: SpotTokens.manageRowRadius))
         .contentShape(Rectangle())
         .onTapGesture { Self.click(item.id, in: model) }
@@ -52,23 +53,12 @@ struct ManageRow: View {
         }
     }
 
-    private var line: String {
-        guard let author = item.author else { return item.line }
-        return item.line.isEmpty ? author : "\(item.line) · \(author)"
-    }
-
-    @ViewBuilder
-    private var icon: some View {
-        switch item.kind {
-        case .page(let section):
-            SettingsTile(symbol: section.symbol, color: SpotTheme.settings(section), side: SpotTokens.manageIcon)
-        case .account:
-            ManageAccountIcon(model: model, side: SpotTokens.manageIcon)
-        case .spot(let spot), .store(let spot):
-            SettingsSpotIcon(spot: spot, side: SpotTokens.manageIcon)
-        case .row(let row):
-            SettingsTile(symbol: row.icon, color: row.section.map(SpotTheme.settings) ?? SpotTheme.settingsSpot(row.spot, symbol: nil), side: SpotTokens.manageIcon)
-        }
+    private func column(_ words: String, width: CGFloat) -> some View {
+        Text(words)
+            .font(SpotType.settingsLine)
+            .foregroundStyle(isPicked ? AnyShapeStyle(SpotTheme.onAccent) : AnyShapeStyle(.secondary))
+            .lineLimit(1)
+            .frame(width: width, alignment: .leading)
     }
 
     @ViewBuilder
@@ -83,24 +73,13 @@ struct ManageRow: View {
                 pill("Update")
             } else if place == .needsYou, let fix = item.fix {
                 Button(fix) { model.fix(item.id) }
-            } else {
-                if item.needsYou {
-                    Text("!")
-                        .font(SpotType.settingsBadge)
-                        .foregroundStyle(SpotTheme.settingsBadgeInk)
-                        .frame(width: SpotTokens.settingsBadge, height: SpotTokens.settingsBadge)
-                        .background(SpotTheme.settingsBadge, in: Circle())
-                }
-                if item.isRunning {
-                    Circle()
-                        .fill(SpotTheme.settingsDone)
-                        .frame(width: SpotTokens.manageDot, height: SpotTokens.manageDot)
-                }
-                if item.isOffPanel {
-                    Text("Off panel")
-                        .font(SpotType.settingsLine)
-                        .foregroundStyle(isPicked ? AnyShapeStyle(SpotTheme.onAccent) : AnyShapeStyle(.secondary))
-                }
+                    .controlSize(.small)
+            } else if item.needsYou {
+                Text("!")
+                    .font(SpotType.settingsBadge)
+                    .foregroundStyle(SpotTheme.settingsBadgeInk)
+                    .frame(width: SpotTokens.settingsBadge, height: SpotTokens.settingsBadge)
+                    .background(SpotTheme.settingsBadge, in: Circle())
             }
         }
     }

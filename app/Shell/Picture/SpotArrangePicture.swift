@@ -30,6 +30,8 @@ enum SpotArrangePicture {
                 }
                 if parts.count > 1 { model.pick(parts[1]) }
             }
+            if let view = scene.view { model.show(layout: view) }
+            if let grouping = scene.grouping { model.show(grouping: grouping) }
             if scene.isOpen, let id = model.manage.picked { model.openItem(id) }
             if let search = scene.search { model.searchManage(search) }
             let origin = CGPoint(x: SpotTokens.arrangePanelLeft, y: windowTop)

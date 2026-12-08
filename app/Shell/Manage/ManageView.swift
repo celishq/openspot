@@ -19,13 +19,16 @@ struct ManageView: View {
                 HStack(spacing: 0) {
                     ZStack {
                         Group {
-                            if manage.isGrid {
+                            switch manage.shownLayout {
+                            case .icon:
                                 ManageGrid(model: model, origin: origin)
-                                    .environment(\.spotDrawsGlass, drawsGlass)
-                            } else {
+                            case .list:
                                 ManageList(model: model, origin: origin)
+                            case .gallery:
+                                ManageGallery(model: model, origin: origin)
                             }
                         }
+                        .environment(\.spotDrawsGlass, drawsGlass)
                         .spotShown(manage.opened == nil)
                         .allowsHitTesting(manage.opened == nil)
                         if manage.opened != nil {

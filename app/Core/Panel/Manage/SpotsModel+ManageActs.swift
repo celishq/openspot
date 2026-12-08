@@ -64,6 +64,13 @@ extension SpotsModel {
         }
     }
 
+    public func showPickedMenu() {
+        asOnePress {
+            guard arranging == .full, menu == nil else { return }
+            openPickedMenu()
+        }
+    }
+
     public func pointRow(_ id: String, isIn: Bool) {
         asOnePress {
             guard arranging == .full, manage.drag == nil else { return }

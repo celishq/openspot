@@ -39,6 +39,27 @@ extension SpotsModel {
         }
     }
 
+    public func show(grouping: ManageGrouping) {
+        asOnePress {
+            guard manage.show(grouping) else { return }
+            showPicked()
+        }
+    }
+
+    public func goBack() {
+        asOnePress {
+            guard manage.goBack() else { return }
+            showPicked()
+        }
+    }
+
+    public func goForward() {
+        asOnePress {
+            guard manage.goForward() else { return }
+            showPicked()
+        }
+    }
+
     public func openItem(_ id: String) {
         asOnePress {
             manage.hasListFocus = true
@@ -169,6 +190,7 @@ extension SpotsModel {
         takeManageItems()
         manage.menuRow = nil
         manage.open(.installed)
+        manage.forgetTrail()
         showPicked()
     }
 

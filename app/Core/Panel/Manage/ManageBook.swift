@@ -22,14 +22,17 @@ public final class ManageBook {
     @ObservationIgnored public private(set) var bounds: CGRect?
     public private(set) var opened: String?
     public private(set) var hidesInspector = false
-
-    public var showsInspector: Bool {
-        !hidesInspector && opened == nil
-    }
     public private(set) var query = ""
     public private(set) var found = ManageFound.none
+    public private(set) var groups: [ManageGroup] = []
+    public private(set) var items: [ManageItem] = []
+    public private(set) var canGoBack = false
+    public private(set) var canGoForward = false
     private var layouts: [ManagePlace: ManageLayout] = [:]
+    private var groupings: [ManagePlace: ManageGrouping] = [:]
     private var lists: [ManagePlace: [ManageItem]] = [:]
+    @ObservationIgnored private var back: [ManageStop] = []
+    @ObservationIgnored private var forward: [ManageStop] = []
     @ObservationIgnored private var yours = SearchList<ManageItem>()
     @ObservationIgnored private var offered = SearchList<ManageItem>()
 
@@ -37,10 +40,6 @@ public final class ManageBook {
 
     public func items(of place: ManagePlace) -> [ManageItem] {
         lists[place] ?? []
-    }
-
-    public var items: [ManageItem] {
-        isSearching ? found.all : items(of: place)
     }
 
     public var isSearching: Bool {
@@ -55,8 +54,20 @@ public final class ManageBook {
         layout(of: place)
     }
 
-    public var isGrid: Bool {
-        !isSearching && layout == .grid
+    public var shownLayout: ManageLayout {
+        isSearching ? .list : layout
+    }
+
+    public func grouping(of place: ManagePlace) -> ManageGrouping {
+        groupings[place] ?? .none
+    }
+
+    public var grouping: ManageGrouping {
+        grouping(of: place)
+    }
+
+    public var showsInspector: Bool {
+        !hidesInspector && opened == nil
     }
 
     public func keep(row id: String, at rect: CGRect?) {
@@ -81,6 +92,7 @@ public final class ManageBook {
             if next[.installed] != lists[.installed] { yours = SearchList((next[.installed] ?? []).filter { $0.spot != nil }, text: { Self.text(of: $0) }) }
             if next[.store] != lists[.store] { offered = SearchList((next[.store] ?? []).filter { !$0.isInstalled }, text: { Self.text(of: $0) }) }
             lists = next
+            regroup()
         }
         let shown = Self.places(of: next)
         if shown != places { places = shown }
@@ -91,13 +103,16 @@ public final class ManageBook {
     }
 
     func open(_ next: ManagePlace, picking id: String? = nil, tab nextTab: ManageTab = .settings) {
+        let last = stop
         if next != place { place = next }
         if nextTab != tab { tab = nextTab }
         if !query.isEmpty { query = "" }
         if found != .none { found = .none }
         let shown = nextTab == .about ? id : nil
         if shown != opened { opened = shown }
-        let list = items(of: next)
+        visit(from: last)
+        regroup()
+        let list = items
         let chosen = id ?? list.first?.id
         if chosen != picked { picked = chosen }
         anchor = chosen
@@ -182,11 +197,22 @@ public final class ManageBook {
     }
 
     @discardableResult
+    func show(_ next: ManageGrouping) -> Bool {
+        guard next != grouping else { return false }
+        groupings[place] = next
+        regroup()
+        settle()
+        return true
+    }
+
+    @discardableResult
     func openItem(_ id: String) -> Bool {
         guard items.contains(where: { $0.id == id }) else { return false }
+        let last = stop
         if opened != id { opened = id }
         if picked != id { picked = id }
         if tab != .settings { tab = .settings }
+        visit(from: last)
         settle()
         return true
     }
@@ -194,8 +220,71 @@ public final class ManageBook {
     @discardableResult
     func closeItem() -> Bool {
         guard opened != nil else { return false }
+        let last = stop
         opened = nil
+        visit(from: last)
         return true
+    }
+
+    @discardableResult
+    func goBack() -> Bool {
+        guard let next = back.popLast() else { return false }
+        forward.append(stop)
+        go(to: next)
+        return true
+    }
+
+    @discardableResult
+    func goForward() -> Bool {
+        guard let next = forward.popLast() else { return false }
+        back.append(stop)
+        go(to: next)
+        return true
+    }
+
+    func forgetTrail() {
+        back = []
+        forward = []
+        takeTrail()
+    }
+
+    private var stop: ManageStop {
+        ManageStop(place: place, opened: opened, tab: tab)
+    }
+
+    private func visit(from last: ManageStop) {
+        guard last != stop else { return }
+        back.append(last)
+        forward = []
+        takeTrail()
+    }
+
+    private func go(to next: ManageStop) {
+        if next.place != place { place = next.place }
+        if next.tab != tab { tab = next.tab }
+        if next.opened != opened { opened = next.opened }
+        if !query.isEmpty { query = "" }
+        if found != .none { found = .none }
+        regroup()
+        if let id = next.opened, id != picked { picked = id }
+        anchor = picked
+        mark([])
+        settle()
+        takeTrail()
+    }
+
+    private func takeTrail() {
+        if canGoBack == back.isEmpty { canGoBack = !back.isEmpty }
+        if canGoForward == forward.isEmpty { canGoForward = !forward.isEmpty }
+    }
+
+    private func regroup() {
+        let next = isSearching
+            ? [ManageGroup(title: ManageLocation.yours.title, items: found.yours), ManageGroup(title: ManageLocation.store.title, items: found.store), ManageGroup(title: "Settings", items: found.settings)].filter { !$0.items.isEmpty }
+            : grouping.groups(of: items(of: place))
+        if next != groups { groups = next }
+        let flat = next.flatMap(\.items)
+        if flat != items { items = flat }
     }
 
     func toggleInspector() {
@@ -216,7 +305,8 @@ public final class ManageBook {
             next = .none
         }
         if next != found { found = next }
-        let first = isSearching ? found.all.first?.id : items(of: place).first?.id
+        regroup()
+        let first = items.first?.id
         if first != picked { picked = first }
         settle()
         return true
