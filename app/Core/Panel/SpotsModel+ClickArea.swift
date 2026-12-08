@@ -7,6 +7,10 @@ extension SpotsModel {
         return peekPane.rect.map(area.union) ?? area
     }
 
+    public var takesPointer: Bool {
+        !isPanelInLibrary
+    }
+
     public var handleArea: CGRect? {
         isShown && !isArranging && openSheetID == nil ? SpotTokens.fieldHandleRect : nil
     }

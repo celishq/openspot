@@ -122,6 +122,21 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.arranged, [true, false])
     }
 
+    func testThePanelTakesNoPointerWhileItLivesInTheLibraryAndTakesItAgainWhenItComesBack() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        XCTAssertTrue(model.takesPointer)
+        host.heldEnds = []
+
+        model.arrange()
+        XCTAssertTrue(model.takesPointer)
+        host.heldEnds?.forEach { $0() }
+        XCTAssertFalse(model.takesPointer)
+
+        model.endArranging()
+        XCTAssertTrue(model.takesPointer)
+    }
+
     func testInArrangeTheSideArrowsMoveTheSelection() async throws {
         try await spots(["a", "b", "c"])
         model.arrange()

@@ -27,6 +27,7 @@ final class SpotsPanel: NSPanel {
     }
 
     private var clickFrame: NSRect {
+        guard !isDocked || model?.takesPointer != false else { return .zero }
         guard NSEvent.pressedMouseButtons == 0, let model, let area = model.clickArea else { return .infinite }
         if let handle = model.handleArea.map(screenRect(of:)), handle.contains(NSEvent.mouseLocation) { return handle }
         return screenRect(of: area)
@@ -138,6 +139,7 @@ final class SpotsPanel: NSPanel {
 
     func dock(_ isDocked: Bool) {
         self.isDocked = isDocked
+        pointer.check()
         guard isDocked else {
             NSApp.activate()
             guard model?.isShown == true, model?.isWarming != true else { return show() }
