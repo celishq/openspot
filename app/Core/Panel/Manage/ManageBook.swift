@@ -12,6 +12,7 @@ public final class ManageBook {
     public private(set) var choice = ManageChoice()
     public private(set) var tab = ManageTab.settings
     public private(set) var places: [ManagePlace] = ManageBook.places(of: [:])
+    public private(set) var foldsSources = false
     public let light = ManageLight()
     @ObservationIgnored var hasListFocus = false
     @ObservationIgnored var menuRow: CGRect?
@@ -50,10 +51,6 @@ public final class ManageBook {
 
     public func items(of place: ManagePlace) -> [ManageItem] {
         lists[place] ?? []
-    }
-
-    public var listMin: CGFloat {
-        SpotTokens.manageListMin(icons: places.count)
     }
 
     public var isSearching: Bool {
@@ -96,6 +93,17 @@ public final class ManageBook {
         columns = next
         if next.isPaneShown != isPaneShown { isPaneShown = next.isPaneShown }
         if next.pane != paneWidth { paneWidth = next.pane }
+        foldSources()
+    }
+
+    func keep(list width: CGFloat) {
+        columns.list = width
+        foldSources()
+    }
+
+    private func foldSources() {
+        let folds = (columns.list ?? .infinity) < SpotTokens.manageToolbarRoom + CGFloat(places.count) * SpotTokens.manageSwitchWidth
+        if folds != foldsSources { foldsSources = folds }
     }
 
     func fit(pane width: CGFloat) {
@@ -147,7 +155,10 @@ public final class ManageBook {
             regroup()
         }
         let shown = Self.places(of: next)
-        if shown != places { places = shown }
+        if shown != places {
+            places = shown
+            foldSources()
+        }
         let listed = Set(next.values.flatMap { $0.map(\.id) })
         rows = rows.filter { listed.contains($0.key) }
         mark(marked.filter { id in items.contains { $0.id == id } })

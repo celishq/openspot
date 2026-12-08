@@ -11,17 +11,29 @@ final class LibraryColumnsTests: PanelCase {
         XCTAssertGreaterThan(columns.inspector(in: 1600), columns.list(in: 1600))
     }
 
-    func testTheListTakesRoomForEachIconOfItsSourceSwitch() {
-        let manage = ManageBook()
-        let spot = ManageItem(id: "a", kind: .account, title: "A", line: "")
-        manage.take([.installed: [spot]])
-        let narrow = manage.listMin
+    func testTheListFoldsItsSourceSwitchBeforeItWidensAndTheWindowKeepsNoRoomForIt() {
+        XCTAssertLessThan(SpotTokens.manageContentMin, SpotTokens.manageToolbarRoom + 2 * SpotTokens.manageSwitchWidth)
+        XCTAssertEqual(SpotTokens.libraryWindowMinSize.width, SpotTokens.libraryPaneWidth + SpotTokens.manageContentMin + SpotTokens.manageInspector)
+    }
 
-        manage.take([.installed: [spot], .running: [spot], .needsYou: [spot], .updates: [spot]])
+    func testTheSourceSwitchFoldsWhenTheListHasNoRoomForEachOfItsIconsAndOnlyThen() async throws {
+        try script("a", toml: "title = 'A'", "")
+        await model.reload()
+        model.arrange()
+        let manage = model.manage
+        let room = SpotTokens.manageToolbarRoom + CGFloat(manage.places.count) * SpotTokens.manageSwitchWidth
+        model.keepColumns(list: room)
+        nonisolated(unsafe) var isTold = false
+        withObservationTracking { _ = manage.foldsSources } onChange: { isTold = true }
 
-        XCTAssertEqual(manage.listMin - narrow, 3 * SpotTokens.manageSwitchWidth)
-        XCTAssertLessThan(narrow, 400)
-        XCTAssertEqual(manage.listMin, SpotTokens.manageContentMin)
+        model.keepColumns(list: room + 40)
+
+        XCTAssertFalse(manage.foldsSources)
+        XCTAssertFalse(isTold)
+        model.keepColumns(list: SpotTokens.manageContentMin)
+
+        XCTAssertTrue(manage.foldsSources)
+        XCTAssertTrue(isTold)
     }
 
     func testThePanelSitsInThePaneAtTheRightEdgeUnderTheToolbar() {

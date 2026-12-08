@@ -21,7 +21,7 @@ struct LibraryView: View {
                 .searchable(text: Binding(get: { manage.query }, set: { model.searchManage($0) }), placement: .sidebar)
                 .toolbar { ManageViewToolbar(model: model) }
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(list: $0) }
-                .navigationSplitViewColumnWidth(min: manage.listMin, ideal: columns.list(in: SpotTokens.libraryWindowSize.width))
+                .navigationSplitViewColumnWidth(min: SpotTokens.manageContentMin, ideal: columns.list(in: SpotTokens.libraryWindowSize.width))
         } detail: {
             ManageInspector(model: model, drawsGlass: drawsGlass)
                 .frame(minWidth: SpotTokens.manageInspector)

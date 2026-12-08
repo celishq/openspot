@@ -202,7 +202,7 @@ extension SpotsModel {
     }
 
     public func keepColumns(list: CGFloat? = nil, pane: CGFloat? = nil) {
-        if let list, list > 0 { manage.columns.list = list }
+        if let list, list > 0 { manage.keep(list: list) }
         if let pane, pane > 0 { manage.columns.pane = pane }
     }
 
