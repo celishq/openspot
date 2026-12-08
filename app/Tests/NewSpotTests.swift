@@ -423,9 +423,11 @@ final class NewSpotTests: BuiltInCase {
     }
 
     func testEverySearchEndsWithARowThatMakesASpotOfTheTypedWords() async throws {
-        let make = try newSpot()
+        let make = try spot("make")
 
         let rows = try await make.answer("search", input: "input.openspot.query= time in kyiv \n", timeout: 60).answers
+
+        XCTAssertEqual(make.url.pathExtension, SpotFile.inlineExtension)
 
         XCTAssertEqual(rows.map(\.run), ["time in kyiv"])
         XCTAssertEqual(rows.map(\.title), ["Make a spot"])
@@ -438,9 +440,10 @@ final class NewSpotTests: BuiltInCase {
         try FileManager.default.moveItem(at: tools.appendingPathComponent("openspot"), to: inner)
         try fake("openspot", "[ \"$1 $2\" = 'spot open' ] && { echo \"$*\" > '\(root.path)/opened'; exit 0; }\nexec '\(inner.path)' \"$@\"")
 
-        try await spot.perform("press", input: "input.openspot.item=time in kyiv\n", timeout: 60)
+        await runs.take(try SpotsFolder(url: root.appendingPathComponent("none"), core: repoSpots).scan())
+        try await self.spot("make").perform("press", input: "input.openspot.item=time in kyiv\n", timeout: 60)
 
-        XCTAssertEqual(try saved("opened"), "spot open \(spot.id)\n")
+        try await wait("the sheet opens") { (try? self.saved("opened")) == "spot open \(spot.id)\n" }
         XCTAssertEqual(effects(), [])
         let sheet = try await spot.answer(ScriptEntry.show.name, timeout: 60)
         XCTAssertEqual(sheet.parts.first?.value, "time in kyiv")

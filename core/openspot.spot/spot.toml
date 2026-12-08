@@ -117,11 +117,12 @@ edits = "spots"
 
 [scripts.new.on]
 "openspot.sheet.open" = true
-search = true
 "new.build" = true
+"make.draft" = true
 
 [scripts.new.bindings]
 new = { spot = "openspot/new" }
+make = { spot = "openspot/make" }
 
 [scripts.new.events.build]
 build = { type = "text", required = true, description = "The build that changed" }
@@ -130,6 +131,19 @@ build = { type = "text", required = true, description = "The build that changed"
 agent = { type = "text", title = "Agent", icon = "sparkles", description = "The agent that Make sends the prompt to" }
 place = { type = "text", title = "App", icon = "macwindow", description = "The app the agent works in: Openspot, a terminal or an editor" }
 custom = { type = "text", title = "Your agent", icon = "terminal", description = "A command of your own, such as myagent --fast, that runs in your terminals with the prompt as its last word" }
+
+[scripts.make]
+main = "make.js"
+title = "New spot"
+icon = "plus"
+detail = "Make your own spot"
+places = []
+
+[scripts.make.on]
+search = true
+
+[scripts.make.events.draft]
+words = { type = "text", required = true, description = "The words to make a spot of" }
 
 [scripts.playground]
 main = "playground.sh"

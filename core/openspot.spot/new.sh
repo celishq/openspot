@@ -5,15 +5,10 @@ builds="$OPENSPOT_DATA/builds"
 nl='
 '
 
-# A search ends with a row that makes a spot of the typed words, and a pick of it opens the sheet with them in its field.
-if [ "$1" = search ]; then
-  text=$(value openspot.query | awk '{ sub(/^[ \t]+/, ""); sub(/[ \t]+$/, ""); print }')
-  [ -z "$text" ] || openspot_item "$text" 'Make a spot' "$text" plus
-  exit 0
-fi
-if [ "$1" = press ]; then
+# Make a spot, the row that ends a search, hands its words here, and the sheet opens with them in its field.
+if [ "$1" = make.draft ]; then
   rm -f "$OPENSPOT_DATA/draft.copied" "$OPENSPOT_DATA/draft.sent"
-  openspot_keep "$OPENSPOT_DATA/draft" "$(value openspot.item)"
+  openspot_keep "$OPENSPOT_DATA/draft" "$(value words)"
   exec openspot spot open "$OPENSPOT_ID"
 fi
 
