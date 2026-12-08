@@ -219,13 +219,20 @@ final class FakeHost: SpotsHost {
 
     func arrange(_ isOn: Bool) {
         arranged.append(isOn)
+        rooms.append(isOn ? "open library" : "close library")
         if isOn { heldDuringArranges.append(model?.holdsFocus ?? false) }
     }
 
     var docks: [Bool] = []
+    var rooms: [String] = []
 
     func dock(_ isDocked: Bool) {
         docks.append(isDocked)
+        rooms.append((isDocked ? "dock" : "undock") + (model?.isPanelInLibrary == true ? " from the pane" : " from the floating panel"))
+    }
+
+    func land() {
+        rooms.append("land")
     }
 
     var libraryFocuses = 0

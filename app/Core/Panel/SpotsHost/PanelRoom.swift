@@ -6,6 +6,7 @@ public protocol PanelRoom: AnyObject {
     func widen()
     func arrange(_ isOn: Bool)
     func dock(_ isDocked: Bool)
+    func land()
     func focusLibrary()
     func resetPlace()
     func hasRoomRight(of sheet: CGRect, for width: CGFloat) -> Bool
@@ -16,6 +17,8 @@ extension PanelRoom {
     public func arrange(_ isOn: Bool) {}
 
     public func dock(_ isDocked: Bool) {}
+
+    public func land() {}
 
     public func focusLibrary() {}
 

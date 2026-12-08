@@ -9,6 +9,7 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
     var takesEscape: () -> Bool = { false }
     var takesEvent: (NSEvent) -> Bool = { _ in false }
     var closed: () -> Void = {}
+    var shouldClose: () -> Bool = { true }
     private var declared: CGSize?
     var book: SettingsBook?
     private var sidebar: CGFloat?
@@ -88,6 +89,10 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
 
     func windowDidBecomeKey(_ notification: Notification) {
         book?.refresh(.outside)
+    }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        shouldClose()
     }
 
     func windowWillClose(_ notification: Notification) {

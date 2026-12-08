@@ -14,16 +14,22 @@ extension OpenspotApp: PanelRoom {
 
     func arrange(_ isOn: Bool) {
         guard isOn else {
-            panel?.land()
-            if panel?.isVisible == true { panel?.makeKey() }
+            guard let window = library else { return }
+            library = nil
+            window.closed = {}
+            window.close()
             return
         }
         let window = library ?? SpotSheetWindow.make(library: model, content: LibraryView(model: model))
-        window.closed = { [weak self, unowned window] in
-            guard let self else { return }
-            library = nil
-            if model.manage.isPaneShown { panel?.fly(to: window.libraryPanelFrame(at: model.manage.panelOrigin)) }
+        window.shouldClose = { [weak self] in
+            guard let self, model.arranging == .full else { return true }
             model.endArranging()
+            return false
+        }
+        window.closed = { [weak self] in
+            guard let self else { return }
+            model.endArranging()
+            library = nil
         }
         library = window
         if model.manage.isPaneShown { panel?.fly(to: window.libraryPanelFrame(at: model.manage.columns.panelOrigin(in: window.contentLayoutRect.width, top: window.frame.height - window.contentLayoutRect.maxY))) }
@@ -37,13 +43,13 @@ extension OpenspotApp: PanelRoom {
             panel?.land()
             return
         }
-        if let window = library {
-            library = nil
-            window.closed = {}
-            if model.manage.isPaneShown { panel?.fly(to: window.libraryPanelFrame(at: model.manage.panelOrigin)) }
-            window.close()
-        }
+        if let window = library, model.manage.isPaneShown { panel?.fly(to: window.libraryPanelFrame(at: model.manage.panelOrigin)) }
         panel?.dock(false)
+    }
+
+    func land() {
+        panel?.land()
+        if panel?.isVisible == true { panel?.makeKey() }
     }
 
     func focusLibrary() {

@@ -57,7 +57,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.libraryFocuses, 1)
 
         model.endArranging()
-        XCTAssertEqual(host.docks, [true, false])
+        XCTAssertEqual(host.docks.last, false)
         try await wait("the panel lands", until: { host.arranged == [true, false] })
         XCTAssertTrue(model.isShown)
         XCTAssertFalse(model.focusLibrary())
@@ -79,10 +79,8 @@ final class ArrangeTests: PanelCase {
         XCTAssertNil(model.arranging)
         XCTAssertFalse(model.isPanelInLibrary)
         XCTAssertFalse(model.isPanelOverPane)
-        XCTAssertEqual(host.docks, [true, false])
-        XCTAssertEqual(host.arranged, [true])
-        host.heldEnds?.forEach { $0() }
-        XCTAssertEqual(host.arranged, [true, false])
+        XCTAssertEqual(host.docks.last, false)
+        try await wait("the window closes", until: { host.arranged == [true, false] })
     }
 
     func testClosingTheLibraryWithItsPaneHiddenEndsInTheSameMoveWithThePanelAtHome() async throws {
@@ -98,7 +96,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.motions, [.move])
         XCTAssertFalse(model.isPanelInLibrary)
         XCTAssertFalse(model.isPanelOverPane)
-        XCTAssertEqual(host.arranged, [true, false])
+        try await wait("the window closes", until: { host.arranged == [true, false] })
     }
 
     func testThePanelMovesIntoTheLibraryAndLandsInItsPaneOnlyWhenTheMoveEnds() async throws {
@@ -111,15 +109,68 @@ final class ArrangeTests: PanelCase {
         XCTAssertFalse(model.isPanelInLibrary)
         host.heldEnds?.forEach { $0() }
         XCTAssertTrue(model.isPanelInLibrary)
-        XCTAssertEqual(host.docks, [true])
+        try await wait("the floating panel leaves", until: { host.docks == [true] })
 
         host.heldEnds = []
         model.endArranging()
         XCTAssertFalse(model.isPanelInLibrary)
         XCTAssertEqual(host.docks, [true, false])
-        XCTAssertEqual(host.arranged, [true])
+    }
+
+    func testTheFloatingPanelLeavesOnlyAFrameAfterThePaneShowsTheLandedPanel() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        host.heldEnds = []
+        model.arrange()
+        XCTAssertEqual(host.rooms, ["open library"])
+
         host.heldEnds?.forEach { $0() }
-        XCTAssertEqual(host.arranged, [true, false])
+
+        XCTAssertTrue(model.isPanelInLibrary)
+        XCTAssertEqual(host.rooms, ["open library"])
+        try await wait("the floating panel leaves", until: { host.rooms == ["open library", "dock from the pane"] })
+    }
+
+    func testLeavingTheLibraryShowsTheFloatingPanelOverThePaneBeforeTheWindowClosesAndLandsItWhenTheMoveEnds() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        model.arrange()
+        try await wait("the panel lives in the pane", until: { host.docks == [true] })
+        host.rooms = []
+        host.heldEnds = []
+
+        model.endArranging()
+
+        XCTAssertFalse(model.isPanelInLibrary)
+        XCTAssertEqual(host.rooms, ["undock from the pane"])
+        try await wait("the window closes a frame later", until: { host.rooms == ["undock from the pane", "close library"] })
+        host.heldEnds?.forEach { $0() }
+        XCTAssertEqual(host.rooms, ["undock from the pane", "close library", "land"])
+    }
+
+    func testTheLibraryOpenedAgainBeforeItsWindowClosesKeepsItsWindow() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        model.arrange()
+        try await wait("the panel lives in the pane", until: { host.docks == [true] })
+        host.rooms = []
+
+        model.endArranging()
+        model.arrange()
+
+        try await wait("the panel lives in the pane again", until: { host.rooms.last == "dock from the pane" })
+        XCTAssertFalse(host.rooms.contains("close library"))
+    }
+
+    func testHidingThePaneDropsTheTipOfItsCard() async throws {
+        try await spots(["a"])
+        model.arrange()
+        model.tip = SpotTip(id: "a", anchor: .leadingCorner, text: "Turn off")
+
+        model.togglePane()
+
+        XCTAssertFalse(model.manage.isPaneShown)
+        XCTAssertNil(model.tip)
     }
 
     func testThePanelTakesNoPointerWhileItLivesInTheLibraryAndTakesItAgainWhenItComesBack() async throws {

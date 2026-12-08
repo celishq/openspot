@@ -213,6 +213,7 @@ extension SpotsModel {
         asOnePress {
             guard arranging == .full else { return }
             manage.showPane(!manage.isPaneShown)
+            if !manage.isPaneShown, tip != nil { tip = nil }
             saveColumns()
         }
     }

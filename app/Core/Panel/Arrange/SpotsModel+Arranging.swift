@@ -43,7 +43,10 @@ extension SpotsModel {
             }, completion: { [self] in
                 guard mode == .full, arranging == .full, !isPanelInLibrary else { return }
                 isPanelInLibrary = true
-                host.dock(true)
+                host.nextFrame { [self] in
+                    guard arranging == .full, isPanelInLibrary else { return }
+                    host.dock(true)
+                }
             })
             if mode == .full { openManage() }
             hideAttachments()
@@ -124,8 +127,13 @@ extension SpotsModel {
                 if settingsBook.isOpen { settingsBook.closed() }
                 updateVisible()
             }, completion: { [self] in
-                if wasFull, arranging != .full { host.arrange(false) }
+                if wasFull, arranging != .full { host.land() }
             })
+            if wasFull {
+                host.nextFrame { [self] in
+                    if arranging != .full { host.arrange(false) }
+                }
+            }
             takePagePreview()
         }
     }
