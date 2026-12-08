@@ -8,10 +8,7 @@ struct SpotHintLine: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            if model.arranging == .full {
-                SpotArrangeFoot(model: model)
-                    .frame(width: SpotTokens.windowWidth)
-            } else {
+            if model.arranging != .full {
                 hints
             }
         }

@@ -39,6 +39,7 @@ struct LibraryView: View {
                 .toolbar {
                     if manage.isPaneShown {
                         ToolbarSpacer(.flexible)
+                        ToolbarItem { LibraryPaneTools(model: model) }
                         ToolbarItem { LibraryPaneToggle(model: model) }
                     }
                 }

@@ -30,11 +30,11 @@ struct SpotFieldView: View {
                 promptLayer
                     .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                     .modifier(SpotFaded())
-                    .spotShown(!model.isArranging)
+                    .spotShown(model.arranging != .quick)
                 SpotArrangeHeader(model: model)
                     .modifier(SpotFaded())
-                    .spotShown(model.isArranging)
-                    .allowsHitTesting(model.isArranging)
+                    .spotShown(model.arranging == .quick)
+                    .allowsHitTesting(model.arranging == .quick)
             }
         }
         .modifier(FieldDim(isDim: model.dimsField))

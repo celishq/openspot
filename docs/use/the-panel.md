@@ -9,14 +9,14 @@ Choose which spots sit on the panel, where the panel opens, and where else a spo
 2. To find a spot, type in the search field at the top of the window.
 3. Choose a spot that's off the panel and press Space to add it. Press Space again to take it off. You can also drag a row, or a tile's card, onto the panel: the spot lands on the slot under the
    pointer. Drag a card on the panel to move it, or drag it off the panel to take it off.
-4. Click Done, close the window, or press `⌘W` to finish. The panel goes back to its place.
+4. Close the window, or press `⌘W`, to finish. The panel goes back to its place.
 
-- All lists your spots under On the Panel and Off the Panel. Click a section's title to fold it.
+- The list holds your spots under On the Panel and Off the Panel. Click a section's title to fold it.
 - Press `⌘K` on a row, or click ⋯ in the toolbar, for Settings, Show in Finder and Move to Trash.
-- Pack, under the panel, moves each card up into the gaps. `⌘Z` takes back your last change.
-- The 4 / 6 / 8 switch sets the number of columns. The panel has 7 rows.
+- Pack, in the toolbar over the panel, moves each card up into the gaps. `⌘Z` takes back your last change.
+- The 4 / 6 / 8 switch, in the same toolbar, sets the number of columns. The panel has 7 rows.
 - While the Library is open, the panel key brings the window to the front.
-- All lists your spots, then the Store's spots you don't have yet. Store, above the list, shows only the Store.
+- The list ends with the Store's spots you don't have yet.
 
 ## Make a quick change
 

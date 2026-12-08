@@ -57,7 +57,7 @@ struct SpotPanelView: View {
                     model: model,
                     id: entry.id,
                     size: card.size,
-                    takesOffPanel: model.isArranging && !card.isLifted && model.takesOffPanel(entry),
+                    takesOffPanel: model.arranging == .quick && !card.isLifted && model.takesOffPanel(entry),
                     sizes: model.isArranging && !card.isLifted ? model.sizes(of: entry) : [],
                     isResizing: model.resize?.id == entry.id,
                     isDragging: drag != nil
