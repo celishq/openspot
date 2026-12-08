@@ -100,14 +100,13 @@ extension SpotsModel {
             guard isArranging else { return }
             stopDragWait()
             let wasFull = arranging == .full
-            let goesHomeLater = wasFull && isPanelInLibrary && moving
             if wasFull {
                 saveColumns()
-                if isPanelInLibrary { isPanelInLibrary = false }
                 host.dock(false)
             }
             change(moving ? .move : nil, {
-                if !goesHomeLater, isPanelOverPane { isPanelOverPane = false }
+                if isPanelInLibrary { isPanelInLibrary = false }
+                if isPanelOverPane { isPanelOverPane = false }
                 arranging = nil
                 tip = nil
                 gesture = nil
@@ -120,19 +119,9 @@ extension SpotsModel {
                 if settingsBook.isOpen { settingsBook.closed() }
                 updateVisible()
             }, completion: { [self] in
-                if wasFull, !goesHomeLater, arranging != .full { host.arrange(false) }
+                if wasFull, arranging != .full { host.arrange(false) }
             })
             takePagePreview()
-            if goesHomeLater { host.nextFrame { [weak self] in self?.movePanelHome() } }
-        }
-    }
-
-    private func movePanelHome() {
-        asOnePress {
-            guard arranging != .full, isPanelOverPane else { return }
-            change(.move, { isPanelOverPane = false }, completion: { [self] in
-                if arranging != .full { host.arrange(false) }
-            })
         }
     }
 

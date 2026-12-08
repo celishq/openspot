@@ -52,10 +52,9 @@ struct LibraryView: View {
         let size = SpotTokens.libraryPanelSize
         return ScrollView {
             ZStack {
-                if model.isPanelInLibrary {
-                    SpotsView(model: model, drawsMenu: false)
-                        .environment(\.spotDrawsGlass, drawsGlass)
-                }
+                SpotsView(model: model, drawsMenu: false)
+                    .environment(\.spotDrawsGlass, drawsGlass)
+                    .animation(nil) { $0.spotShown(model.isPanelInLibrary) }
             }
             .frame(width: size.width, height: size.height)
             .onGeometryChange(for: CGPoint.self, of: { $0.frame(in: .global).origin }) { [model] corner in

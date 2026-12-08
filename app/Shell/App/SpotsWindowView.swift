@@ -8,10 +8,12 @@ struct SpotsWindowView: View {
     var body: some View {
         let origin = CGPoint(x: place.left, y: place.top)
         ZStack(alignment: .topLeading) {
+            SpotsView(model: model)
+                .animation(nil) { $0.offset(x: origin.x, y: origin.y) }
+                .offset(model.isPanelOverPane ? .zero : place.home)
+                .spotShown(!model.isPanelOverPane || model.manage.isPaneShown)
+                .animation(nil) { $0.spotShown(!model.isPanelInLibrary) }
             if !model.isPanelInLibrary {
-                SpotsView(model: model)
-                    .animation(nil) { $0.offset(x: origin.x, y: origin.y) }
-                    .offset(model.isPanelOverPane ? .zero : place.home)
                 SpotCarriedCard(model: model, windowOrigin: origin)
                     .environment(\.spotIsShown, model.isShown)
                 SpotTipView(model: model, windowOrigin: origin)

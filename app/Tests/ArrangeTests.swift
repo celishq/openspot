@@ -64,23 +64,40 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.libraryFocuses, 1)
     }
 
-    func testClosingTheLibraryShowsThePanelAtItsPaneForAFrameAndThenMovesItHome() async throws {
+    func testClosingTheLibraryMovesThePanelHomeInTheSameMoveThatEndsTheLibrary() async throws {
         try await spots(["a"])
         model.isShown = true
         model.arrange()
         XCTAssertTrue(model.isPanelInLibrary)
         XCTAssertTrue(model.isPanelOverPane)
         host.motions = []
+        host.heldEnds = []
 
         model.endArranging()
-        XCTAssertFalse(model.isPanelInLibrary)
+
+        XCTAssertEqual(host.motions, [.move])
         XCTAssertNil(model.arranging)
-        XCTAssertTrue(model.isPanelOverPane)
+        XCTAssertFalse(model.isPanelInLibrary)
+        XCTAssertFalse(model.isPanelOverPane)
         XCTAssertEqual(host.docks, [true, false])
         XCTAssertEqual(host.arranged, [true])
+        host.heldEnds?.forEach { $0() }
+        XCTAssertEqual(host.arranged, [true, false])
+    }
 
-        try await wait("the panel moves home", until: { !model.isPanelOverPane })
-        XCTAssertEqual(host.motions.last, .move)
+    func testClosingTheLibraryWithItsPaneHiddenEndsInTheSameMoveWithThePanelAtHome() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        model.arrange()
+        model.togglePane()
+        XCTAssertFalse(model.manage.isPaneShown)
+        host.motions = []
+
+        model.endArranging()
+
+        XCTAssertEqual(host.motions, [.move])
+        XCTAssertFalse(model.isPanelInLibrary)
+        XCTAssertFalse(model.isPanelOverPane)
         XCTAssertEqual(host.arranged, [true, false])
     }
 
@@ -100,9 +117,6 @@ final class ArrangeTests: PanelCase {
         model.endArranging()
         XCTAssertFalse(model.isPanelInLibrary)
         XCTAssertEqual(host.docks, [true, false])
-        XCTAssertEqual(host.arranged, [true])
-        host.heldEnds = []
-        try await wait("the panel starts home", until: { host.heldEnds?.isEmpty == false })
         XCTAssertEqual(host.arranged, [true])
         host.heldEnds?.forEach { $0() }
         XCTAssertEqual(host.arranged, [true, false])
