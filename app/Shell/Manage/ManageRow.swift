@@ -27,7 +27,6 @@ struct ManageRow: View {
         .foregroundStyle(isPicked ? AnyShapeStyle(SpotTheme.onAccent) : AnyShapeStyle(.primary))
         .padding(SpotTokens.manageRowPadding)
         .background(isPicked ? SpotTheme.settingsSelection : .clear, in: SpotRoundShape(radius: SpotTokens.manageRowRadius))
-        .background { if !isPicked { ManageRowLight(light: model.manage.light, id: item.id) } }
         .contentShape(Rectangle())
         .onTapGesture { click() }
         .modifier(ManageItemDrag(model: model, id: item.id, origin: origin))
@@ -108,16 +107,5 @@ struct ManageRow: View {
             .padding(.horizontal, SpotTokens.manageRowPadding)
             .padding(.vertical, SpotTokens.manageRowGap)
             .background(SpotTheme.ink.opacity(SpotTheme.fill), in: Capsule())
-    }
-}
-
-private struct ManageRowLight: View {
-    let light: ManageLight
-    let id: String
-
-    var body: some View {
-        SpotRoundShape(radius: SpotTokens.manageRowRadius)
-            .fill(SpotTheme.ink.opacity(light.spot == id ? SpotTheme.fill : 0))
-            .allowsHitTesting(false)
     }
 }

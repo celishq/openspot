@@ -5,39 +5,38 @@ struct ManageTile: View {
     let model: SpotsModel
     let item: ManageItem
     let origin: CGPoint
-    @State private var isHovered = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SpotTokens.storeTileLineGap) {
-            preview
-                .frame(maxWidth: .infinity)
-                .frame(height: SpotTokens.storePreviewHeight)
-                .background(SpotTheme.ink.opacity(SpotTheme.hover), in: SpotRoundShape(radius: SpotTokens.manageRowRadius))
-                .clipShape(SpotRoundShape(radius: SpotTokens.manageRowRadius))
-                .contentShape(Rectangle())
-                .modifier(ManageItemDrag(model: model, id: item.id, origin: origin))
-            HStack(spacing: SpotTokens.wordsTileGap) {
+        VStack(alignment: .leading, spacing: SpotTokens.manageRowPadding) {
+            GeometryReader { box in
+                preview(in: box.size)
+                    .frame(width: box.size.width, height: box.size.height)
+            }
+            .frame(height: SpotTokens.storePreviewHeight)
+            .background(SpotTheme.ink.opacity(SpotTheme.hover), in: SpotRoundShape(radius: SpotTokens.manageTilePreviewRadius))
+            .clipShape(SpotRoundShape(radius: SpotTokens.manageTilePreviewRadius))
+            .contentShape(Rectangle())
+            .modifier(ManageItemDrag(model: model, id: item.id, origin: origin))
+            HStack(spacing: SpotTokens.settingsGroupGap) {
                 if let spot = item.spot {
-                    SettingsSpotIcon(spot: spot, side: SpotTokens.managePlaceIcon)
+                    SettingsSpotIcon(spot: spot, side: SpotTokens.manageIcon)
                 }
-                Text(item.title)
-                    .font(SpotType.strong)
-                    .lineLimit(1)
+                VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
+                    Text(item.title)
+                        .font(SpotType.strong)
+                        .lineLimit(1)
+                    Text(item.line)
+                        .font(SpotType.settingsLine)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1, reservesSpace: true)
+                }
+                Spacer(minLength: 0)
+                marks
+                    .font(SpotType.settingsLine)
             }
-            .padding(.top, SpotTokens.storeTileLineGap)
-            Text(item.line)
-                .font(SpotType.settingsLine)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            HStack(spacing: SpotTokens.wordsTileGap) {
-                foot
-            }
-            .font(SpotType.settingsLine)
-            .frame(minHeight: SpotTokens.settingsBadge)
         }
         .padding(SpotTokens.manageRowPadding)
-        .background(SpotTheme.ink.opacity(isHovered ? SpotTheme.fill : SpotTheme.hover), in: SpotRoundShape(radius: SpotTokens.pageTileRadius))
-        .onHover { isHovered = $0 }
+        .background(SpotTheme.ink.opacity(SpotTheme.hover), in: SpotRoundShape(radius: SpotTokens.pageTileRadius))
         .contentShape(Rectangle())
         .onTapGesture { model.openTile(item.id) }
         .accessibilityAddTraits(.isButton)
@@ -45,13 +44,13 @@ struct ManageTile: View {
     }
 
     @ViewBuilder
-    private var preview: some View {
+    private func preview(in box: CGSize) -> some View {
         switch item.kind {
         case .spot(let spot):
-            ManageTilePreview(model: model, id: item.id, spot: spot)
+            ManageTilePreview(model: model, id: item.id, spot: spot, box: box)
         case .store(let spot):
             if let samples = item.samples, samples.drawsCard {
-                StoreCardPreview(spot: spot, face: samples.face, size: samples.size, scale: Self.scale(of: samples.size))
+                StoreCardPreview(spot: spot, face: samples.face, size: samples.size, scale: Self.scale(of: samples.size, in: box))
             } else {
                 SettingsSpotIcon(spot: spot, side: SpotTokens.storePreviewIcon)
             }
@@ -60,19 +59,14 @@ struct ManageTile: View {
         }
     }
 
-    static func scale(of size: SpotSize) -> CGFloat {
-        let width = SpotTokens.manageTile - 2 * SpotTokens.manageRowPadding
-        return min(1, width / SpotTokens.width(columns: size.columns), SpotTokens.storePreviewHeight / SpotTokens.height(rows: size.rows))
+    static func scale(of size: SpotSize, in box: CGSize) -> CGFloat {
+        min(1, (box.width - 2 * SpotTokens.manageRowPadding) / SpotTokens.width(columns: size.columns), box.height / SpotTokens.height(rows: size.rows))
     }
 
     @ViewBuilder
-    private var foot: some View {
+    private var marks: some View {
         switch item.kind {
         case .store:
-            Text(item.author ?? "")
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            Spacer(minLength: 0)
             if item.isInstalled {
                 Text("Installed")
                     .foregroundStyle(.secondary)
@@ -81,13 +75,14 @@ struct ManageTile: View {
                     .controlSize(.small)
             }
         case .spot:
-            Text(item.isOnPanel ? "On the panel" : "Off the panel")
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 0)
             if item.isRunning {
                 Circle()
                     .fill(SpotTheme.settingsDone)
                     .frame(width: SpotTokens.manageDot, height: SpotTokens.manageDot)
+            }
+            if item.isOffPanel {
+                Text("Off panel")
+                    .foregroundStyle(.secondary)
             }
         case .page, .row:
             EmptyView()
