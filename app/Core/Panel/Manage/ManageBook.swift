@@ -329,7 +329,7 @@ public final class ManageBook {
         let shownPins = isSearching ? found.pinned : pinned
         let next = ((shownPins.isEmpty ? [] : [ManageGroup(id: "pinned", title: "Openspot", items: shownPins)]) + shown).map { group in
             var group = group
-            group.isFolded = !group.title.isEmpty && folded.contains(group.id)
+            group.isFolded = !group.title.isEmpty && folded.contains(group.id) != (group.id == "Store" && installed.count > SpotTokens.manageScreenful)
             return group
         }
         if next != groups { groups = next }
