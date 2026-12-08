@@ -31,8 +31,16 @@ extension SettingsView {
     private func placeTile(_ row: SettingRow, _ place: SpotPlace, of standing: SpotStanding) -> some View {
         let isKey = row.kind == .key
         let isOn = isKey ? !book.value(of: row).caps.isEmpty : book.value(of: row).isOn
+        let example = model.entry(standing.id)
         return VStack(spacing: SpotTokens.settingsLookWords) {
-            SettingsPlacePicture(place: place, spot: standing.spot, isOn: isOn, theme: book.looks.first(where: \.isUsed), wallpaper: wallpaper)
+            SettingsPlacePicture(place: place, spot: standing.spot, isOn: isOn, theme: book.looks.first(where: \.isUsed), wallpaper: wallpaper, exampleSize: example.map { CGSize(width: SpotTokens.width(columns: $0.size.columns), height: SpotTokens.height(rows: $0.size.rows)) } ?? CGSize(width: SpotTokens.settingsPlaceWindowIcon, height: SpotTokens.settingsPlaceWindowIcon)) {
+                if let example {
+                    SpotCardView(entry: example, size: example.size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false, model: model)
+                        .allowsHitTesting(false)
+                } else {
+                    SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsPlaceWindowIcon)
+                }
+            }
                 .clipShape(SpotRoundShape(radius: SpotTokens.settingsPlaceRadius))
                 .contentShape(Rectangle())
                 .onTapGesture { if isKey { book.startRecording(row) } else { act { await $0.set(row, on: !isOn) } } }

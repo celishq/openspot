@@ -1,20 +1,21 @@
 import OpenspotCore
 import SwiftUI
 
-struct SettingsPlacePicture: View {
+struct SettingsPlacePicture<Example: View>: View {
     let place: SpotPlace
     let spot: Spot
     let isOn: Bool
     let theme: ListedTheme?
     let wallpaper: CGImage?
+    let exampleSize: CGSize
+    @ViewBuilder let example: () -> Example
 
     var body: some View {
         Color.clear
             .frame(minWidth: SpotTokens.settingsPlaceMinWidth, idealWidth: SpotTokens.settingsPlaceMinWidth, maxWidth: .infinity)
-            .aspectRatio(SpotTokens.settingsPlaceAspect, contentMode: .fit)
-            .frame(minHeight: SpotTokens.settingsPlaceHeight, maxHeight: SpotTokens.settingsPlaceMaxHeight)
-            .frame(maxWidth: .infinity)
+            .frame(height: SpotTokens.settingsPlaceHeight)
             .overlay { picture }
+            .clipped()
             .background { SettingsThemeGround(look: theme, wallpaper: wallpaper) }
     }
 
@@ -100,8 +101,19 @@ struct SettingsPlacePicture: View {
         .scaleEffect(SpotTokens.settingsPlaceScale)
     }
 
+    private func shrunk(to box: CGSize) -> some View {
+        let scale = min(box.width / exampleSize.width, box.height / exampleSize.height)
+        return Color.clear
+            .frame(width: box.width, height: box.height)
+            .overlay {
+                example()
+                    .frame(width: exampleSize.width, height: exampleSize.height)
+                    .scaleEffect(scale)
+            }
+    }
+
     private var menuBar: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .trailing, spacing: SpotTokens.settingsPlaceSymbol) {
             HStack(spacing: SpotTokens.settingsPlaceSymbol) {
                 Spacer(minLength: 0)
                 symbol(spot.symbol)
@@ -111,6 +123,10 @@ struct SettingsPlacePicture: View {
             .padding(.horizontal, SpotTokens.settingsPlaceSymbol)
             .frame(height: SpotTokens.settingsPlaceBar)
             .background(SpotTheme.attachmentFace)
+            shrunk(to: SpotTokens.settingsPlaceDrop)
+                .background(SpotTheme.attachmentFace, in: SpotRoundShape(radius: SpotTokens.settingsPlaceWindowRadius))
+                .modifier(SettingsPlaced(isOn: isOn))
+                .padding(.trailing, SpotTokens.settingsPlaceSymbol)
             Spacer(minLength: 0)
         }
     }
@@ -119,7 +135,7 @@ struct SettingsPlacePicture: View {
         VStack(spacing: 0) {
             SpotTheme.highlight.opacity(SpotTheme.fill)
                 .frame(height: SpotTokens.settingsPlaceBar)
-            SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
+            shrunk(to: CGSize(width: SpotTokens.settingsPlaceWindowWidth - SpotTokens.settingsPlaceSymbol, height: SpotTokens.settingsPlaceWindowHeight - SpotTokens.settingsPlaceBar - SpotTokens.settingsPlaceSymbol))
                 .modifier(SettingsPlaced(isOn: isOn))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -172,11 +188,9 @@ struct SettingsPlacePicture: View {
 
     private var float: some View {
         ZStack(alignment: .bottomTrailing) {
-            SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
+            shrunk(to: CGSize(width: SpotTokens.settingsPlaceFloatWidth, height: SpotTokens.settingsPlaceFloatHeight))
+                .background(SpotTheme.attachmentFace, in: SpotRoundShape(radius: SpotTokens.settingsPlaceWindowRadius))
                 .modifier(SettingsPlaced(isOn: isOn))
-                .frame(width: SpotTokens.settingsPlaceFloatWidth, height: SpotTokens.settingsPlaceFloatHeight)
-                .background(SpotTheme.attachmentFace)
-                .clipShape(SpotRoundShape(radius: SpotTokens.settingsPlaceWindowRadius))
             Image(systemName: "cursorarrow")
                 .resizable()
                 .scaledToFit()
@@ -185,7 +199,7 @@ struct SettingsPlacePicture: View {
         }
     }
 
-    private static let menuBarItems = ["wifi", "battery.75percent"]
+    private static var menuBarItems: [String] { ["wifi", "battery.75percent"] }
 
     private func symbol(_ name: String) -> some View {
         Image(systemName: name)
