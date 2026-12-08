@@ -132,4 +132,16 @@ final class ActionMenuFrameTests: XCTestCase {
         XCTAssertEqual(bottom.stillEdge, .bottom)
         XCTAssertEqual(try XCTUnwrap(bottom.fieldRect(of: menu)).minY, bottom.rowRect(0, of: menu).maxY + SpotTokens.menuRowGap)
     }
+
+    func testAMenuOfAHeadAloneEndsAtItsWordsWithNoDivider() throws {
+        let head = try XCTUnwrap(ThingHead(AttachmentChip(source: "tab", app: nil, look: .symbol("link"), state: .empty("Nothing to attach"))))
+        let spot = Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .list)
+        let menu = try XCTUnwrap(ActionMenu(spot: spot, item: nil, showsOpen: false, showsOwn: false, head: head))
+
+        let frame = ActionMenuFrame(item: card(column: 1), menu: menu, bounds: bounds)
+
+        XCTAssertTrue(menu.isHeadAlone)
+        XCTAssertEqual(frame.rect.height, head.room - SpotTokens.dividerHeight)
+        XCTAssertEqual(frame.rect(of: menu), frame.headRect(of: menu))
+    }
 }

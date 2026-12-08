@@ -148,6 +148,14 @@ public struct ActionMenu: Equatable, Sendable {
         head?.room ?? 0
     }
 
+    public var isHeadAlone: Bool {
+        head != nil && lines == 0
+    }
+
+    func height(lines: Int) -> CGFloat {
+        head != nil && lines == 0 ? headRoom - SpotTokens.dividerHeight : SpotTokens.menuHeight(rows: lines) + headRoom
+    }
+
     public var fullLines: Int {
         rows.count + Self.headers(of: rows).count + (isSearchable ? 1 : 0)
     }
