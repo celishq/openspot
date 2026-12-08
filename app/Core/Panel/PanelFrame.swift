@@ -1,35 +1,25 @@
 import Foundation
 
 public struct PanelFrame: Sendable, Equatable {
-    public struct Cover: Sendable, Equatable {
-        public let screen: ScreenPlace.Screen
-        public let home: CGSize
-
-        public init(screen: ScreenPlace.Screen, home: CGSize) {
-            self.screen = screen
-            self.home = home
-        }
-    }
-
     public struct Change: Sendable, Equatable {
         public var frame: CGRect?
         public var origin: CGPoint?
         public var offset: CGPoint?
-        public var cover: Cover?
-        public var isUncovered: Bool
+        public var home: CGSize?
+        public var isLanded: Bool
 
-        public init(frame: CGRect? = nil, origin: CGPoint? = nil, offset: CGPoint? = nil, cover: Cover? = nil, isUncovered: Bool = false) {
+        public init(frame: CGRect? = nil, origin: CGPoint? = nil, offset: CGPoint? = nil, home: CGSize? = nil, isLanded: Bool = false) {
             self.frame = frame
             self.origin = origin
             self.offset = offset
-            self.cover = cover
-            self.isUncovered = isUncovered
+            self.home = home
+            self.isLanded = isLanded
         }
     }
 
     public var keptTop: CGPoint?
     public private(set) var reached: CGRect?
-    private var coverRest: CGRect?
+    private var flightRest: CGRect?
     private var reachRest: CGRect?
     private var placedOrigin = CGPoint.zero
 
@@ -37,7 +27,7 @@ public struct PanelFrame: Sendable, Equatable {
         self.keptTop = keptTop
     }
 
-    public var isCovering: Bool { coverRest != nil }
+    public var isFlying: Bool { flightRest != nil }
 
     public func rest(in frame: CGRect) -> CGRect {
         reachRest ?? frame
@@ -60,7 +50,7 @@ public struct PanelFrame: Sendable, Equatable {
 
     public mutating func reach(_ rect: CGRect?, frame: CGRect) -> Change? {
         reached = rect
-        guard coverRest == nil else { return nil }
+        guard flightRest == nil else { return nil }
         let rest = rest(in: frame)
         guard let rect else {
             guard reachRest != nil else { return nil }
@@ -79,52 +69,45 @@ public struct PanelFrame: Sendable, Equatable {
     }
 
     public mutating func unreach(frame: CGRect) -> Change? {
-        guard coverRest == nil else { return nil }
+        guard flightRest == nil else { return nil }
         return reach(nil, frame: frame)
     }
 
-    public mutating func layOut(size: CGSize, frame: CGRect, screens: [ScreenPlace.Screen], fallback: ScreenPlace.Screen?, pointer: CGPoint) -> Change? {
-        let rest = coverRest ?? reachRest ?? frame
+    public mutating func layOut(size: CGSize, frame: CGRect) -> Change? {
+        let rest = flightRest ?? reachRest ?? frame
         reachRest = nil
         let next = CGRect(x: rest.midX - size.width / 2, y: rest.maxY - size.height, width: size.width, height: size.height)
-        guard coverRest != nil else { return Change(frame: next, offset: .zero) }
-        coverRest = next
-        return cover(next, screens: screens, fallback: fallback, pointer: pointer)
+        guard flightRest != nil else { return Change(frame: next, offset: .zero) }
+        flightRest = next
+        return nil
     }
 
-    public mutating func place(window: CGRect?, frame: CGRect, screens: [ScreenPlace.Screen], fallback: ScreenPlace.Screen?, pointer: CGPoint) -> Change? {
-        let rest = coverRest ?? frame
-        let top = coverRest == nil ? keptTop : nil
+    public mutating func place(window: CGRect?, frame: CGRect, screens: [ScreenPlace.Screen], pointer: CGPoint) -> Change? {
+        let rest = flightRest ?? frame
+        let top = flightRest == nil ? keptTop : nil
         guard let origin = ScreenPlace(screens: screens).origin(of: rest.size, keptTop: top, window: window, pointer: pointer) else { return nil }
-        guard coverRest != nil else { return Change(origin: origin) }
-        let covered = CGRect(origin: origin, size: rest.size)
-        coverRest = covered
-        return cover(covered, screens: screens, fallback: fallback, pointer: pointer)
+        guard flightRest != nil else { return Change(origin: origin) }
+        flightRest = CGRect(origin: origin, size: rest.size)
+        return nil
     }
 
-    public mutating func arrange(frame: CGRect, screens: [ScreenPlace.Screen], fallback: ScreenPlace.Screen?, pointer: CGPoint) -> Change? {
-        guard coverRest == nil else { return nil }
+    public mutating func fly(frame: CGRect, to pane: CGRect) -> Change? {
+        guard flightRest == nil else { return nil }
         let rest = rest(in: frame)
-        let origin = ScreenPlace(screens: screens).origin(of: rest.size, window: rest, pointer: pointer)
-        let covered = CGRect(origin: origin ?? rest.origin, size: rest.size)
-        coverRest = covered
+        flightRest = rest
         reachRest = nil
-        return cover(covered, screens: screens, fallback: fallback, pointer: pointer)
+        let span = rest.union(pane)
+        return Change(
+            frame: span,
+            offset: CGPoint(x: pane.minX - span.minX, y: span.maxY - pane.maxY),
+            home: CGSize(width: rest.minX - pane.minX, height: pane.maxY - rest.maxY)
+        )
     }
 
-    public mutating func endArranging(home: CGSize) -> Change? {
-        guard let rest = coverRest else { return nil }
-        coverRest = nil
-        return Change(frame: rest.offsetBy(dx: home.width, dy: -home.height), offset: .zero, isUncovered: true)
-    }
-
-    private func cover(_ rest: CGRect, screens: [ScreenPlace.Screen], fallback: ScreenPlace.Screen?, pointer: CGPoint) -> Change? {
-        let middle = CGPoint(x: rest.midX, y: rest.midY)
-        guard let shown = screens.first(where: { $0.frame.contains(middle) }) ?? fallback else { return nil }
-        let area = shown.area
-        let home = ScreenPlace(screens: screens).origin(of: rest.size, keptTop: keptTop, window: rest, pointer: pointer) ?? rest.origin
-        let offset = CGPoint(x: SpotTokens.arrangePanelLeft, y: area.maxY - rest.maxY)
-        return Change(frame: area, offset: offset, cover: Cover(screen: shown, home: CGSize(width: home.x - rest.minX, height: rest.minY - home.y)))
+    public mutating func land() -> Change? {
+        guard let rest = flightRest else { return nil }
+        flightRest = nil
+        return Change(frame: rest, offset: .zero, isLanded: true)
     }
 
     public mutating func placed(at origin: CGPoint) {
@@ -135,14 +118,14 @@ public struct PanelFrame: Sendable, Equatable {
         guard origin != placedOrigin else { return false }
         let delta = CGSize(width: origin.x - placedOrigin.x, height: origin.y - placedOrigin.y)
         placedOrigin = origin
-        guard coverRest == nil else { return false }
+        guard flightRest == nil else { return false }
         reachRest?.origin.x += delta.width
         reachRest?.origin.y += delta.height
         return true
     }
 
     public mutating func resetPlace(frame: CGRect, screens: [ScreenPlace.Screen], pointer: CGPoint) -> Change? {
-        guard coverRest == nil else { return nil }
+        guard flightRest == nil else { return nil }
         let rest = rest(in: frame)
         guard let origin = ScreenPlace(screens: screens).origin(of: rest.size, window: rest, pointer: pointer) else { return nil }
         return moveRest(to: origin, frame: frame)

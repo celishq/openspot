@@ -31,12 +31,16 @@ extension SpotsModel {
                 host.arrange(true)
                 openArrangeStore()
             }
-            change(.move) {
+            change(.move, {
                 arranging = mode
                 query = ""
                 forgetArrangements()
                 updateVisible()
-            }
+            }, completion: { [self] in
+                guard mode == .full, arranging == .full, !isPanelInLibrary else { return }
+                isPanelInLibrary = true
+                host.dock(true)
+            })
             if mode == .full { openManage() }
             hideAttachments()
         }
@@ -94,7 +98,10 @@ extension SpotsModel {
             guard isArranging else { return }
             stopDragWait()
             let wasFull = arranging == .full
-            if wasFull { host.dock(false) }
+            if wasFull {
+                if isPanelInLibrary { isPanelInLibrary = false }
+                host.dock(false)
+            }
             change(moving ? .move : nil, {
                 arranging = nil
                 tip = nil

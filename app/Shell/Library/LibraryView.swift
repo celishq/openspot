@@ -17,7 +17,7 @@ struct LibraryView: View {
                         .frame(width: box.size.width, height: box.size.height)
                 }
             }
-            if model.arranging == .full {
+            if model.isPanelInLibrary {
                 SpotsView(model: model)
                     .offset(x: origin.x, y: origin.y)
                 SpotCarriedCard(model: model, windowOrigin: origin)

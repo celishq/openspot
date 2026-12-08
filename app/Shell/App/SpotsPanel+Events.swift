@@ -31,7 +31,7 @@ extension SpotsPanel {
     }
 
     func takeDrag() {
-        guard drag == nil, !panelFrame.isCovering, model?.isShown == true else { return }
+        guard drag == nil, !panelFrame.isFlying, model?.isShown == true else { return }
         let rest = panelFrame.rest(in: frame)
         let field = SpotTokens.fieldRect(room: 0)
         drag = WindowDrag(screens: ScreenPlace.Screen.all, frame: rest, anchor: CGPoint(x: field.midX, y: rest.height - field.midY), pointer: NSEvent.mouseLocation)

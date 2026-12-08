@@ -13,22 +13,34 @@ extension OpenspotApp: PanelRoom {
     }
 
     func arrange(_ isOn: Bool) {
-        guard isOn else { return }
+        guard isOn else {
+            panel?.land()
+            if panel?.isVisible == true { panel?.makeKey() }
+            return
+        }
         let window = library ?? SpotSheetWindow.make(library: model)
-        window.closed = { [weak self] in
-            self?.library = nil
-            self?.model.endArranging()
+        window.closed = { [weak self, unowned window] in
+            guard let self else { return }
+            library = nil
+            panel?.fly(to: window.libraryPanelFrame)
+            model.endArranging()
         }
         library = window
-        panel?.dock(true)
+        panel?.fly(to: window.libraryPanelFrame)
         window.show()
+        panel?.orderFrontRegardless()
     }
 
     func dock(_ isDocked: Bool) {
-        guard !isDocked else { return }
+        guard !isDocked else {
+            panel?.dock(true)
+            panel?.land()
+            return
+        }
         if let window = library {
             library = nil
             window.closed = {}
+            panel?.fly(to: window.libraryPanelFrame)
             window.close()
         }
         panel?.dock(false)

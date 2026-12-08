@@ -12,10 +12,10 @@ struct SpotsWindowView: View {
                 SpotArrangeView(model: model, size: screen, windowOrigin: origin, glimpse: place.glimpse, desktop: place.desktop, soft: place.soft)
                     .transition(.opacity)
             }
-            if model.arranging != .full {
+            if !model.isPanelInLibrary {
                 SpotsView(model: model)
                     .animation(nil) { $0.offset(x: origin.x, y: origin.y) }
-                    .offset(place.home)
+                    .offset(model.arranging == .full ? .zero : place.home)
                 SpotCarriedCard(model: model, windowOrigin: origin)
                     .environment(\.spotIsShown, model.isShown)
                 SpotTipView(model: model, windowOrigin: origin)
