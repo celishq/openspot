@@ -47,8 +47,8 @@ When you press 2026-11-23, it's on your clipboard, and a notification says Copie
 
 ## Tell people
 
-Dates tells you what it copied with a notification. Use `openspot notify` to reach people even when the panel is closed,
-such as from a schedule. It works in a read too. It takes words:
+Dates tells you what it copied with a notification. `openspot notify` reaches people even when the panel is closed,
+such as from a schedule, and it works in a read too. It takes words:
 
 ```sh
 openspot notify "Copied the date"
@@ -59,8 +59,8 @@ It also takes a frame on stdin, with the same lines that `show` prints.
 
 ## Find the command you need
 
-Dates needs only the clipboard. Your spot may need the screen or a timer instead. Each use lets your spot run one family
-of commands, such as `clipboard` or `timer`;
+Dates needs only the clipboard, but your spot may need the screen, a timer or something else. Each use lets your spot
+run one family of commands, such as `clipboard` or `timer`;
 [The commands of each use](../reference/spot-toml.md#the-commands-of-each-use) lists them. To see the verbs of a family,
 run `openspot help` with its name:
 

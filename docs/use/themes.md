@@ -39,7 +39,8 @@ openspot theme reload
 
 ## The keys of a theme
 
-The Dracula file changes 11 values. A theme has three sections. `[dark]` and `[light]` each hold the colours for one
+The Dracula file sets only 11 values, and every key it leaves out keeps the value of `Openspot`. A theme has three
+sections. `[dark]` and `[light]` each hold the colours for one
 appearance of the Mac, and `[look]` holds the choices for both:
 
 | Key                   | Section             | `Openspot`               | Is                                                       |
@@ -57,7 +58,6 @@ appearance of the Mac, and `[look]` holds the choices for both:
 | `type`                | `[look]`            | `13`                     | The size of the text in points, which other text follows. |
 | `speed`               | `[look]`            | `1`                      | A factor on the speed of every motion: `2` is twice as fast. |
 
-- A key that a theme leaves out keeps the value of `Openspot`.
 - A colour is `#RRGGBB`, `#RRGGBBAA`, or a colour of the Mac: `accent`, `green`, `orange` or `red`.
 - If `openspot theme reload` can't read a value, it prints a line about it and keeps the look as it was.
 

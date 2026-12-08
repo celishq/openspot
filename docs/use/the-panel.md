@@ -38,7 +38,7 @@ Your spots start off the panel, so new ones don't crowd it. Search still finds e
 - To list all your spots, type `/spots`. The spots that are off the panel come first.
 - To put a spot at the top of the panel, find it in search or in `/spots`, then choose Add to panel in its `⌘K` menu.
   From a search, it also clears the search and selects the card.
-- A spot you make with New spot, or install from the Store, goes to the top of the panel at its own size.
+- But a spot you make with New spot, or install from the Store, goes to the top of the panel at its own size.
 - The card of a spot you add shows New in its top-right corner until you use it, or until you close the panel with its
   card in view.
 - Each spot that comes with Openspot is on, and search finds it. Only the ones Openspot starts with sit on the panel.

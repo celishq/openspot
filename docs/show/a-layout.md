@@ -2,8 +2,8 @@
 
 Wi-Fi shows your network in one row: its icon, its name and speed, and a Forget button at the end.
 
-A layout places your blocks in rows and columns, with two tools. A `box` holds other blocks, and `class` sets how each block looks and where it
-sits. A list can still sit among them.
+A list can't draw that row, so Wi-Fi lays out its blocks itself, with two tools. A `box` holds other blocks, and
+`class` sets how each block looks and where it sits.
 
 ## Put blocks in a row
 
@@ -78,8 +78,8 @@ class=rounded-full dark:bg-accent card:hidden
 
 ## Put a list beside other blocks
 
-The row shows the network you're on. The others fit in a list under it. A list can sit among other blocks, such as under
-a row. A `box` with `role=list` is the list, and its children can still be searched and pressed:
+The row shows the network you're on, and the other networks fit best in a list under it. A `box` with `role=list` is
+that list, and people can still search and press its children:
 
 ```ini
 box=networks

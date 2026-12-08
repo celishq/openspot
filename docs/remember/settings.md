@@ -34,8 +34,8 @@ choose one under City. [`[settings]`](../reference/spot-toml.md#settings) lists 
 
 ## Choose the row of each setting
 
-City shows as a menu, since `zone` is a `choice`. Each setting is a row on your spot's page in Settings, above its keys.
-The row shows its `icon`, its `title` and its value, or Not set. The type of a setting decides its row:
+Each setting is a row on your spot's page in Settings, above its keys. The row shows its `icon`, its `title` and its
+value, or Not set. The type of a setting decides how the row looks, which is why City shows as a menu:
 
 - A `choice` draws a menu of its `options`, and a `bool` draws a switch.
 - A `[file]` draws a list of folders, with a remove button on each and Add Folder….

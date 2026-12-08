@@ -5,7 +5,8 @@ minutes.
 
 Spots talk in [two ways](../../SPOTS.md#two-ways-to-talk): an action waits for its answer, and an event waits for
 nothing. An action may ask people, with a form or a view. Either way, your spot reaches only the spots it binds in
-`[bindings]`, and people approve each binding when they add your spot. Here Focus calls an action of Reminders, then sends an event that Streak hears:
+`[bindings]`, and people approve each binding when they add your spot. Here Focus calls an action of Reminders, then
+sends an event that Streak hears:
 
 ```text
   Openspot                            Focus                    Reminders                 Streak

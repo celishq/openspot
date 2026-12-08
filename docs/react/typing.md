@@ -47,7 +47,8 @@ esac
 
 When you type `0xff`, an item, 255, shows at the top of the search, with 0xff in decimal under it.
 
-A `search` run is a [read](../reference/protocol.md#the-words). People choose in your spot's Settings whether its items show.
+A `search` run is a [read](../reference/protocol.md#the-words). People choose in your spot's Settings whether its
+items show.
 [Run an action by name](../act/actions.md) says when such a spot gets a sheet.
 
 ## Keep each answer quick
@@ -60,10 +61,8 @@ any other program only once typing pauses; see
 
 ## Offer a slash command
 
-Search only shows an answer. To do something with the line people type, offer a command.
-
-Use `command` for an act that takes a line of text, such as `/hex 255`. Hex's `command = ["hex"]` offers `/hex` in the
-search. When people press Return, Openspot runs `hex.sh command` with the word and the rest of the line, which may be
+A search answer only shows. To act on the line people type, such as to send a notification, offer a command.
+Hex's `command = ["hex"]` offers `/hex` in the search. When people press Return, Openspot runs `hex.sh command` with the word and the rest of the line, which may be
 empty:
 
 ```ini
@@ -81,10 +80,8 @@ While people type the command, the items of your spot's `search` show above its 
 
 ## Put your items in the search
 
-Hex must run to know its answer. Many spots already show theirs on their card.
-
-Use `places` when the items your spot shows are the answers, such as a list of bookmarks. Add `search` to the places of
-your spot:
+Hex has to run to know its answer. A list of bookmarks doesn't: its answers are the items it already shows. For such a
+spot, add `search` to its places:
 
 ```toml
 places = ["card", "search"]

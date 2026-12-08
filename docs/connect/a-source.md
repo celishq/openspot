@@ -8,8 +8,8 @@ field as an attachment. [Attach what people work on](attachments.md) builds an a
 
 ## Give a value
 
-Clock Tab is a small source: one value, over one app. A source puts a value in the field. It has `attachment` in its
-`[uses]`, and adds the value with `openspot attachment add`. It runs in one of two ways:
+Clock Tab is about as small as a source gets: one value, over one app. Like every source, it has `attachment` in its
+`[uses]` and adds its value with `openspot attachment add`. A source runs in one of two ways:
 
 - `"openspot.attachment.pick"` in `[on]` takes a regular expression of the front app's bundle ID. `"browsers"` takes
   each browser Openspot reads, and each that people add in [config.toml](../use/hand-to-a-spot.md). The attachment shows
@@ -49,8 +49,8 @@ Tab gives them. To keep the attachment across opens of the panel, add `--for`.
 
 ## Read what people work on
 
-Clock Tab needs nothing from Clock to tell the time. Most sources read what's open in the app, such as the page in a
-browser. [What people work on](../reference/commands-work.md) lists the commands that read it, such as
+Clock Tab needs nothing from Clock to tell the time, but most sources read what's open in the app, such as the page in
+a browser. [What people work on](../reference/commands-work.md) lists the commands that read it, such as
 `openspot browser tab`. They take the app's bundle ID, which `openspot.attachment.pick` gets on stdin; see
 [What each word gets](../reference/protocol.md#what-each-word-gets). Only `openspot front app` says which app is in
 front, so an `openspot.panel.open` source runs it first, then the reader of that app.

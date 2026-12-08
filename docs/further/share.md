@@ -69,8 +69,8 @@ openspot spot add https://github.com/owner/spots/tree/main/clock.spot
 
 ## Update and fork a spot
 
-You'll keep changing Ports after your friend has it, and each share of a change is its next version.
-When people add a new version of a spot they have, it updates. An update that adds a use waits for their yes;
+You'll keep changing Ports after your friend has it. Each share of a change is its next version, and when your friend
+adds it, their Ports updates. An update that adds a use waits for their yes;
 [Updates](../../TRUST.md#updates) says what else waits. People see the day of each version, never a hash.
 
 - A spot you add is yours to change. When you share a spot that someone else signed, your release follows theirs and

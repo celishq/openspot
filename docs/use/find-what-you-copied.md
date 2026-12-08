@@ -7,9 +7,8 @@ spots kept.
 
 ## Get back a copy
 
-You copied a link an hour ago, and three other things since. To get it back, open Clipboard History.
-
-To open Clipboard History, search for Clipboard History and press Return. To open it from any app, set its shortcut in
+You copied a link an hour ago, and three other things since. To get it back, search for Clipboard History and press
+Return. To open it from any app, set its shortcut in
 Settings › Clipboard History; it has none at first.
 
 Your copies show newest first, under a heading for each day, with your pinned copies on top. The copy before your last

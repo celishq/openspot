@@ -60,7 +60,7 @@ To see the list, press `⌃Space`, then press Ports in the panel. That's a whole
 
 ## How it works
 
-Openspot asks, and your spot answers. When you open Ports, Openspot runs `ports.sh show`. The script prints one block
+When you open Ports, Openspot runs `ports.sh show`. The script prints one block
 for each port:
 
 ```ini
@@ -82,8 +82,8 @@ When you press an item, Openspot runs `ports.sh press` and sends the item's id o
 input.openspot.item=4120
 ```
 
-`show` and `press` are two of the [words Openspot calls](reference/protocol.md#the-words). Each other page of the guide adds one more word,
-or one more thing your spot can print.
+`show` and `press` are two of the [words Openspot calls](reference/protocol.md#the-words). Each other page of the
+guide adds one more word, or one more thing your spot can print.
 
 ## Try it from the terminal
 
@@ -97,8 +97,8 @@ It prints what your script printed, so you see each line before the panel draws 
 
 ## See a failure
 
-Sooner or later a script fails. When it does, its card shows a warning sign. To see one, add `echo 'no lsof' >&2; exit 1` right after
-`#!/bin/sh`.
+Sooner or later a script fails. When it does, its card shows a warning sign. To see one, add
+`echo 'no lsof' >&2; exit 1` right after `#!/bin/sh`.
 
 To see the failed run, click the sign, or press `⌘Y` on the card. The Timeline shows the run with its stderr and exit
 code. To have a coding agent fix it, press `⌘K` on the run to copy a prompt for the agent.

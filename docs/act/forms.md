@@ -41,8 +41,8 @@ such as `input.note=Call the bank`. stdin can be read only once, so the script k
 
 ## Choose the row of each input
 
-Add note's three inputs get three different rows. The type of an input decides its row, such as a switch for a `bool` or
-a menu of its `options` for a `choice`. [Fields](../reference/blocks.md#fields) gives the row of each type, and
+The type of each input decides its row in the form, such as a switch for a `bool` or a menu of its `options` for a
+`choice`. So Add note's three inputs get three different rows. [Fields](../reference/blocks.md#fields) gives the row of each type, and
 [An input](../reference/spot-toml.md#an-input) every key of an input, such as `description`.
 
 ## Ask from an item

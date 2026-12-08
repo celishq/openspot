@@ -41,15 +41,15 @@ arrives.
 
 ## Fill it when it gets old
 
-Quote's `search` only reads the line. Another word of the script gets it. `"openspot.cache.line" = "1d"` names the
-filler of `line`, and the age after which it's old; [`[on]`](../reference/spot-toml.md#on) says how to write an age.
+Quote's `search` only reads the line, so something else has to get it: the filler. `"openspot.cache.line" = "1d"`
+names the filler of `line`, and the age after which it's old; [`[on]`](../reference/spot-toml.md#on) says how to write an age.
 When a read finds `line` missing or old, Openspot runs `openspot.cache.line`;
 [cache get](../reference/commands-keep.md#cache-get) says when a filler runs.
 
 ## Keep a new value
 
-The filler ends by keeping what it got. `env.cache.set(name, value)` keeps the value. When the value changed, Openspot
-runs your search again; see [cache set](../reference/commands-keep.md#cache-set). So set it in a filler, never in
+The filler ends by keeping what it got, with `env.cache.set(name, value)`. When the value changed, Openspot runs your
+search again; see [cache set](../reference/commands-keep.md#cache-set). So set it in a filler, never in
 `search`, or `search` asks itself again and again.
 
 ## Use a cache from a script

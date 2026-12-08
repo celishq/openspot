@@ -4,7 +4,7 @@ Page Title copies the title of the page you read. To use it, open the panel over
 title.
 
 A [source spot](a-source.md) puts what people work on, such as the front tab, in the field as an attachment. Then Tab
-lists each spot and action that takes it, and Return hands it to one. An action of your spot takes it.
+lists each spot and action that takes it, and Return hands it to one. Your spot takes it with an action.
 
 ## Take a value
 
@@ -41,9 +41,8 @@ esac
 
 ## How it takes it
 
-Page Title never names Browser Tab. Openspot matches them by the kind of the input.
-
-An action shows under the attachment when it has a `title` and one required input of the attachment's kind:
+Page Title never names Browser Tab, the source that attaches the tab. Openspot matches the two by the kind of value: an
+action shows under the attachment when it has a `title` and one required input of the attachment's kind:
 
 - `url` for a link
 - `text` for words
@@ -68,9 +67,8 @@ an attachment, and Return runs the first.
 
 ## Offer an action
 
-Page Title has `offers = ["attachments"]`, since Copy title means nothing without a page. Use `offers = ["attachments"]`
-for an action that makes sense only on an attachment. The action then shows only for an attachment, not in the search,
-the `⌘K` menu or the keys. To show it only for some values, give its input a
+Copy title means nothing without a page, so Page Title offers it only on an attachment, with
+`offers = ["attachments"]`. Such an action doesn't show in the search, the `⌘K` menu or the keys. To show it only for some values, give its input a
 [`pattern`](../reference/spot-toml.md#an-input). [`offers`](../reference/spot-toml.md#offers) gives the order of the
 actions.
 
@@ -80,8 +78,8 @@ People can take your spot's actions out of these menus with its
 
 ## Take any kind
 
-Copy title needs a link. Some actions take whatever people hand them, such as one that keeps it. Use an input of type
-`attachment` when your action works on a link, words or files alike. An input named `page` comes as `input.page.url=`,
+Copy title needs a link. An action that keeps whatever people hand it, such as a note to self, works on a link, words
+or files alike. Give it an input of type `attachment`. An input named `page` comes as `input.page.url=`,
 `input.page.text=`, or `input.page.file=` once for each file. A timer of the action takes the same:
 
 ```sh

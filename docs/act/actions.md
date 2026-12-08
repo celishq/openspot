@@ -37,8 +37,8 @@ case "$1" in
 esac
 ```
 
-To count a glass, type `drink` in the panel and press Return on Drink a glass. Openspot runs `water.sh drink`, and Water
-keeps one more glass. People find the action by its `title`, and agents also read its `detail`. Its id is the word your program gets.
+When people press Return on Drink a glass, Openspot runs `water.sh drink`. People find the action by its `title`, and
+agents also read its `detail`. Its id, `drink`, is the word your program gets.
 [`[actions.<id>]`](../reference/spot-toml.md#actionsid) lists every key.
 
 ## Take inputs and give outputs
@@ -54,8 +54,8 @@ When an input is `required` and has no `default`, Openspot asks people for it in
 
 ## Run it from your sheet
 
-People who have Water's sheet open can press Drink a glass there, with no typing. A button runs the action of its id, so
-this button runs Drink a glass:
+Typing `drink` works from anywhere. On Water's own sheet, a button is quicker. A button runs the action of its id, so
+this one runs Drink a glass:
 
 ```ini
 button=drink

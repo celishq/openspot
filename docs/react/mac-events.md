@@ -2,9 +2,8 @@
 
 Power shows whether your Mac runs on power or on battery. When you pull the cable, it changes at once.
 
-A spot can run when something on the Mac changes, such as the power source. To hear an event, name it in `[on]`.
-Openspot then runs your spot with the event's name as the word. A run for an event is a reaction, and it may do less
-than a run that people start.
+Power doesn't wait for you to open the panel. It names an event in `[on]`, and each time the event comes, Openspot runs
+it with the event's name as the word. Such a run is a reaction, and it may do less than a run that people start.
 
 ## Run when an event comes
 
@@ -38,8 +37,8 @@ fi
 ```
 ![Power's sheet, with On power and a plug icon.](../images/power.png)
 
-Power shows On power. When you pull the cable while it's open, it shows On battery at once. The new value came on stdin as one
-line:
+Power shows On power. When you pull the cable while it's open, it shows On battery at once. The new value came on
+stdin as one line:
 
 ```ini
 input.openspot.value=battery
@@ -64,8 +63,8 @@ A sheet works the same way. To run `show` at each open of your sheet, not only
 
 ## Run only for some values
 
-Power wants every change. A spot that warns only on battery doesn't. To skip the values your spot doesn't need, give a
-regular expression in place of `true`. Your spot then runs only for the values that match:
+Power wants every change of the power source. A spot that only warns you on battery needs one value, and can skip the
+rest. To skip the values your spot doesn't need, give a regular expression in place of `true`. Your spot then runs only for the values that match:
 
 ```toml
 [on]
@@ -81,8 +80,8 @@ Not every event brings its new value, as the power source does. `openspot.calend
 
 ## What a reaction may do
 
-Power's reaction comes when you pull the cable, not when you look at the panel. A reaction may open a view, a form or a
-sheet only when something people did, such as a press, started its chain. In a reaction to the Mac, a timer or a
+A reaction can come while you're busy with something else, such as when you pull the cable. So a reaction may open a
+view, a form or a sheet only when something people did, such as a press, started its chain. In a reaction to the Mac, a timer or a
 schedule, a command that would open one fails. To reach people there, use the
 [`notify` command](../connect/the-mac.md#tell-people):
 

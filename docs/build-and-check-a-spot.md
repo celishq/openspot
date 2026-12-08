@@ -52,8 +52,8 @@ openspot spot run weather press openspot.item=kyiv
 ```
 
 Each run prints what your spot printed. [What each word gets](reference/protocol.md#what-each-word-gets) lists the
-inputs you can give. To run an action as a [dry-run](reference/spot-toml.md#dry-run), add `--dry-run`. A compiled spot needs
-`openspot spot build` after each edit; see [Build a compiled spot](further/swift.md).
+inputs you can give. To run an action as a [dry-run](reference/spot-toml.md#dry-run), add `--dry-run`. A compiled
+spot needs `openspot spot build` after each edit; see [Build a compiled spot](further/swift.md).
 
 ## Look at it
 
