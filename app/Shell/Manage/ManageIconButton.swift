@@ -13,8 +13,9 @@ struct ManageIconButton: View {
             Label(title, systemImage: symbol)
                 .labelStyle(.iconOnly)
                 .symbolVariant(isOn ? .fill : .none)
-                .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .foregroundStyle(isOn ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                 .frame(width: SpotTokens.manageFilterIcon, height: SpotTokens.manageFilterIcon)
+                .background(isOn ? SpotTheme.ink.opacity(SpotTheme.fill) : .clear, in: Capsule())
                 .overlay(alignment: .topTrailing) {
                     if count > 0 { badge }
                 }

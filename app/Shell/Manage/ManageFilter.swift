@@ -13,10 +13,5 @@ struct ManageFilter: View {
                 }
             }
         }
-        .padding(SpotTokens.manageRowGap)
-        .background(SpotTheme.ink.opacity(SpotTheme.fill), in: Capsule())
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, SpotTokens.manageRowPadding)
-        .padding(.vertical, SpotTokens.manageRowPadding)
     }
 }

@@ -6,6 +6,9 @@ struct ManageViewToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         let manage = model.manage
+        ToolbarItem(placement: .automatic) {
+            ManageFilter(model: model)
+        }
         if !manage.isSearching {
             ToolbarSpacer(.flexible)
             ToolbarItemGroup(placement: .automatic) {

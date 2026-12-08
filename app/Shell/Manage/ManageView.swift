@@ -7,7 +7,6 @@ struct ManageView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ManageFilter(model: model)
             switch model.manage.shownLayout {
             case .icon:
                 ManageGrid(model: model)
