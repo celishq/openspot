@@ -10,11 +10,4 @@ public enum ManagePanelAct: Equatable, Sendable {
         case .remove: "Remove from Panel"
         }
     }
-
-    public var symbol: String {
-        switch self {
-        case .add: "rectangle.badge.plus"
-        case .remove: "rectangle.badge.minus"
-        }
-    }
 }

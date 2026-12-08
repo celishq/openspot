@@ -151,15 +151,23 @@ extension SpotsModel {
             case .update: updatePicked()
             case .allow:
                 if let id = manage.picked { fix(id) }
-            case nil: break
+            case .panel(.add):
+                if let id = manage.picked { addToPanel(id) }
+            case .panel(.remove):
+                if let id = manage.picked { takeOffPanel(id) }
+            case .installing, nil: break
             }
         }
     }
 
     public func getPicked() {
         asOnePress {
-            guard let item = manage.pickedItem, case .store = item.kind, !item.isInstalled, let store = arrangeStore, store.page?.id == item.id else { return }
-            Task { await store.installPage() }
+            guard let item = manage.pickedItem, case .store = item.kind, !item.isInstalled, !item.isInstalling, let store = arrangeStore, store.page?.id == item.id else { return }
+            manage.install(item.id)
+            Task {
+                await store.installPage()
+                manage.install(nil)
+            }
         }
     }
 

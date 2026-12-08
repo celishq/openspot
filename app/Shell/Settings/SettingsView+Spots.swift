@@ -5,7 +5,7 @@ extension SettingsView {
     func spotPage(of standing: SpotStanding) -> some View {
         Group {
             if let inspected {
-                ManageHeader(model: model, item: inspected)
+                ManageHero(model: model, item: inspected)
             } else {
                 title(.card, SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsCompactTile), standing.title, standing.detail) {
                     fix(standing)

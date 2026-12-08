@@ -28,15 +28,11 @@ struct ManageTrailToolbar: ToolbarContent {
                         .font(.headline)
                         .lineLimit(1)
                 }
+                .spotShown(manage.showsTitle)
+                .accessibilityHidden(!manage.showsTitle)
             }
             .sharedBackgroundVisibility(.hidden)
             ToolbarSpacer(.flexible)
-            if let act = item.panelAct {
-                ToolbarItem(placement: .automatic) {
-                    ManageIconButton(title: act.title, symbol: act.symbol, isOn: false) { model.switchPickedPanel() }
-                        .toolbarItemLeast()
-                }
-            }
             if item.isYours {
                 ToolbarItem(placement: .automatic) {
                     Button { model.showPickedMenu(at: SpotSheetWindow.click(NSApp.currentEvent, origin: model.manage.panelOrigin)) } label: { Label("Actions", systemImage: "ellipsis.circle") }

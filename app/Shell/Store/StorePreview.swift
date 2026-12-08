@@ -5,11 +5,12 @@ struct StorePreview: View {
     let store: Store
     let model: SpotsModel?
     let page: StorePage
+    var isHero = false
 
     var body: some View {
         let samples = page.samples
         let shown = store.shown
-        let sizes = shown.map { samples.sizes(of: $0.sample).filter { $0 != .sheet || model != nil } } ?? []
+        let sizes = shown.map { samples.sizes(of: $0.sample).filter { $0 != .sheet || (model != nil && !isHero) } } ?? []
         VStack(alignment: .leading, spacing: SpotTokens.rowGap) {
             stage(shown, samples: samples, sizes: sizes)
                 .help(shown == nil ? "" : "Sample data. Clicks here run nothing and change nothing on your Mac.")
@@ -38,7 +39,7 @@ struct StorePreview: View {
     @ViewBuilder
     private func stage(_ shown: SampleChoice?, samples: SpotSamples, sizes: [SampleSize]) -> some View {
         Group {
-            switch shown?.size ?? .card(samples.size) {
+            switch isHero && shown?.size == .sheet ? .card(samples.size) : shown?.size ?? .card(samples.size) {
             case .card(let size):
                 StoreCardPreview(spot: page.spot, face: shown.map { samples.face(of: $0.sample) } ?? samples.face, size: size, scale: 1)
                     .contentShape(Rectangle())
@@ -49,9 +50,9 @@ struct StorePreview: View {
                 }
             }
         }
-        .padding(SpotTokens.manageMargin)
-        .frame(maxWidth: .infinity)
-        .background(SpotTheme.well, in: SpotRoundShape(radius: SpotTokens.pageTileRadius))
+        .padding(isHero ? 0 : SpotTokens.manageMargin)
+        .frame(maxWidth: isHero ? nil : .infinity)
+        .background(isHero ? .clear : SpotTheme.well, in: SpotRoundShape(radius: SpotTokens.pageTileRadius))
     }
 
     private func title(_ size: SampleSize) -> String {

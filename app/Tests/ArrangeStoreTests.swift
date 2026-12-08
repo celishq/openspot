@@ -110,6 +110,33 @@ final class ArrangeStoreTests: PanelCase {
         })
     }
 
+    func testTheMainButtonOfAStoreSpotIsGetThenItsInstallThenItsPlaceOnThePanel() async throws {
+        try await arrange()
+        try await wait("Discover lists the store", until: { !model.manage.store.isEmpty })
+        model.openStorePage("clock")
+        try await wait("the page of clock", until: { model.arrangeStore?.page?.id == "clock" })
+        XCTAssertEqual(model.manage.pickedItem?.offer, .get)
+
+        model.takeOffer()
+
+        XCTAssertEqual(model.manage.pickedItem?.offer, .installing)
+        try await wait("clock is on the panel", until: { model.manage.pickedItem?.offer == .panel(.remove) })
+        model.takeOffer()
+        XCTAssertEqual(model.manage.pickedItem?.offer, .panel(.add))
+    }
+
+    func testEachLineOfWhatAStoreSpotCanDoHasItsOwnSymbol() async throws {
+        try await arrange()
+        let store = try XCTUnwrap(model.arrangeStore)
+        try await wait("the store lists its spots", until: { listed.count == 2 })
+
+        await store.open("clock")
+
+        let symbols = try XCTUnwrap(store.page).trust.map(\.symbol)
+        XCTAssertFalse(symbols.isEmpty)
+        XCTAssertEqual(Set(symbols).count, symbols.count)
+    }
+
     func testShowStoreOpensTheSpotInDiscover() async throws {
         try await arrange()
 

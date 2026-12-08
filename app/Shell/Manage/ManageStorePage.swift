@@ -8,7 +8,7 @@ struct ManageStorePage: View {
 
     var body: some View {
         PageForm(scroll: scroll, page: item.id, visit: 0, target: nil) {
-            ManageHeader(model: model, item: item)
+            ManageHero(model: model, item: item)
             ManageAbout(model: model, id: item.id)
         }
     }

@@ -58,13 +58,36 @@ final class ManageInspectorTests: PanelCase {
 
         model.pick("beta")
         var item = try XCTUnwrap(manage.pickedItem)
-        XCTAssertNil(item.offer)
-        item.fix = "Allow…"
-        XCTAssertEqual(item.offer, .allow("Allow…"))
+        XCTAssertEqual(item.offer, .panel(.remove))
+        XCTAssertEqual(item.offer?.title, "Remove from Panel")
         item.hasUpdate = true
         XCTAssertEqual(item.offer, .update)
+        item.fix = "Allow…"
+        XCTAssertEqual(item.offer, .allow("Allow…"))
+        model.switchPickedPanel()
+        XCTAssertEqual(manage.pickedItem?.offer, .panel(.add))
         model.pick("openspot:general")
         XCTAssertNil(manage.pickedItem?.offer)
+    }
+
+    func testTheToolbarNamesAPickedSpotOnlyOnceItsHeroIsOutOfSight() async throws {
+        try await arrange()
+
+        model.pick("beta")
+        XCTAssertFalse(manage.showsTitle)
+        manage.see(hero: false)
+        XCTAssertTrue(manage.showsTitle)
+        model.pick("clock")
+        XCTAssertFalse(manage.showsTitle)
+        model.pick("openspot:general")
+        XCTAssertTrue(manage.showsTitle)
+    }
+
+    func testTheBylineOfAHeroNamesItsAuthor() async throws {
+        var item = ManageItem(id: "clock", kind: .store(Spot(id: "clock", name: "Clock", url: folder)), title: "Clock", line: "")
+        XCTAssertEqual(item.byline(from: nil), "")
+        item.author = "Tony"
+        XCTAssertEqual(item.byline(from: nil), "Tony")
     }
 
     func testARowShowsAtMostOneMarkWithNeedsYouBeforeAnUpdateBeforeARun() async throws {
@@ -135,14 +158,5 @@ final class ManageInspectorTests: PanelCase {
         XCTAssertFalse(manage.showsInspector)
         XCTAssertTrue(model.handleKey(key))
         XCTAssertTrue(manage.showsInspector)
-    }
-
-    func testOnlyAStoreSpotYouDontHaveShowsAPreviewInItsAbout() async throws {
-        try await arrange()
-
-        model.pick("clock")
-        XCTAssertEqual(manage.pickedItem?.hasPreview, true)
-        model.pick("beta")
-        XCTAssertEqual(manage.pickedItem?.hasPreview, false)
     }
 }

@@ -12,8 +12,7 @@ struct StoreAbout: PageView {
     var body: some View {
         Section {} header: {
             VStack(alignment: .leading, spacing: SpotTokens.settingsHeadingGap) {
-                let picked = model?.manage.pickedItem.flatMap { $0.id == page.id ? $0 : nil }
-                if picked?.hasPreview ?? true {
+                if model?.manage.pickedItem?.id != page.id {
                     StorePreview(store: store, model: model, page: page)
                         .padding(.horizontal, -SpotTokens.pageTileBleed)
                 }

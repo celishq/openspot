@@ -10,6 +10,8 @@ public final class ManageBook {
     public private(set) var chosen: Set<String> = []
     public private(set) var choice = ManageChoice()
     public private(set) var isAboutOpen = false
+    public private(set) var isHeroSeen = true
+    @ObservationIgnored private var installing: String?
     public let light = ManageLight()
     @ObservationIgnored var hasListFocus = false
     @ObservationIgnored var menuRow: CGRect?
@@ -56,6 +58,19 @@ public final class ManageBook {
 
     public var shownLayout: ManageLayout {
         isSearching ? .list : layout
+    }
+
+    public var showsTitle: Bool {
+        !(pickedItem?.hasHero ?? false) || !isHeroSeen
+    }
+
+    public func see(hero isSeen: Bool) {
+        if isSeen != isHeroSeen { isHeroSeen = isSeen }
+    }
+
+    func install(_ id: String?) {
+        installing = id
+        settle()
     }
 
     public var showsInspector: Bool {
@@ -417,8 +432,11 @@ public final class ManageBook {
             picked = list.first?.id
             moved = true
         }
-        let item = list.first { $0.id == picked }
+        var item = list.first { $0.id == picked }
+        let isInstalling = installing != nil && item?.id == installing
+        item?.isInstalling = isInstalling
         if item?.id != pickedItem?.id, item?.opensAbout != isAboutOpen { isAboutOpen = item?.opensAbout ?? false }
+        if item?.id != pickedItem?.id, !isHeroSeen { isHeroSeen = true }
         if item != pickedItem { pickedItem = item }
         let nextChosen = marked.isEmpty ? Set(picked.map { [$0] } ?? []) : Set(marked)
         if nextChosen != chosen { chosen = nextChosen }

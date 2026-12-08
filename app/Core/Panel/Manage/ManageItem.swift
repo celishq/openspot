@@ -21,6 +21,7 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
     public var isOnPanel = false
     public var hasUpdate = false
     public var isInstalled = false
+    public var isInstalling = false
     public var canRemove = false
     public var fix: String?
     public var author: String?
@@ -37,17 +38,21 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
         if case .spot = kind { true } else { false }
     }
 
-    public var hasPreview: Bool {
-        if case .store = kind { !isInstalled } else { false }
+    public var hasHero: Bool {
+        spot != nil
     }
 
     public var offer: ManageOffer? {
         switch kind {
-        case .store where !isInstalled: .get
-        case .spot where hasUpdate: .update
-        case .spot: fix.map(ManageOffer.allow)
+        case .store where !isInstalled: isInstalling ? .installing : .get
+        case .spot: fix.map(ManageOffer.allow) ?? (hasUpdate ? .update : panelAct.map(ManageOffer.panel))
         case .page, .account, .row, .store: nil
         }
+    }
+
+    public func byline(from page: StorePage?) -> String {
+        let page = page?.id == id ? page : nil
+        return [author ?? page?.authors.first?.name, page?.version].compactMap { $0 }.joined(separator: " · ")
     }
 
     public var opensAbout: Bool {
