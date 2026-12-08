@@ -13,7 +13,7 @@ extension SpotSheetWindow {
             bridges: true,
             content: content
         )
-        window.titleVisibility = .visible
+        window.titleVisibility = .hidden
         window.isOpaque = true
         window.backgroundColor = .windowBackgroundColor
         window.isMovableByWindowBackground = false

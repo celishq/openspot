@@ -35,7 +35,7 @@ extension SpotTokens {
     public static let manageSidebar: CGFloat = 200
     public static let manageSidebarMin: CGFloat = 160
     public static let manageSidebarMax: CGFloat = 320
-    public static let manageContentMin: CGFloat = 320
+    public static let manageContentMin: CGFloat = 400
     public static var libraryPaneWidth: CGFloat { panelWidth + 2 * manageMargin }
     public static var libraryPaneMax: CGFloat { 2 * libraryPaneWidth }
     public static var libraryPanelSize: CGSize { CGSize(width: panelWidth, height: windowHeight - 2 * halo) }
