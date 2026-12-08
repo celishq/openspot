@@ -10,7 +10,7 @@ struct ManageDetails: View {
             SettingsView(model: model, hasSidebar: false)
         } else if let item = manage.pickedItem {
             switch item.kind {
-            case .page:
+            case .page, .row:
                 SettingsView(model: model, hasSidebar: false)
             case .spot:
                 VStack(spacing: 0) {

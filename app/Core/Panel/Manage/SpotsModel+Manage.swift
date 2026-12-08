@@ -24,6 +24,45 @@ extension SpotsModel {
         }
     }
 
+    public func show(layout: ManageLayout) {
+        asOnePress {
+            guard manage.show(layout) else { return }
+        }
+    }
+
+    public func openTile(_ id: String) {
+        asOnePress {
+            guard manage.openTile(id) else { return }
+            showPicked()
+        }
+    }
+
+    public func closeTile() {
+        asOnePress {
+            guard manage.closeTile() else { return }
+        }
+    }
+
+    public func getTile(_ id: String) {
+        asOnePress {
+            guard manage.openTile(id) || manage.opened == id else { return }
+            showPicked()
+            guard let store = arrangeStore else { return }
+            Task {
+                guard await store.show(id, search: nil), manage.opened == id else { return }
+                getPicked()
+            }
+        }
+    }
+
+    public func searchManage(_ text: String) {
+        asOnePress {
+            let rows = text.isEmpty ? [] : settingsBook.index.matching(text).rows
+            guard manage.search(text, rows: rows) else { return }
+            showPicked()
+        }
+    }
+
     public func openPage(ofSpot id: String) {
         asOnePress {
             guard hasSpot(id) else { return }
@@ -150,6 +189,7 @@ extension SpotsModel {
             var item = ManageItem(id: card.id, kind: .store(card.spot), title: card.spot.name, line: card.spot.subtitle ?? "")
             item.isInstalled = card.mark != nil
             item.author = card.author
+            item.samples = card.samples
             return item
         }
         let pages = SettingsPage.Section.allCases.filter { $0 != .attention }.map { ManageItem(id: $0.rawValue, kind: .page($0), title: $0.title, line: $0.summary) }
@@ -171,6 +211,7 @@ extension SpotsModel {
         guard let item = manage.pickedItem else { return }
         switch item.kind {
         case .page(let section): settingsBook.land(.page(.top(section)))
+        case .row(let row): settingsBook.reveal(row)
         case .spot where manage.tab == .settings: settingsBook.land(.spotOf(item.id))
         case .spot, .store: showAbout(item.id)
         }

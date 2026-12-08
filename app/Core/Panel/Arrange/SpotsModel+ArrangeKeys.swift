@@ -27,6 +27,11 @@ extension SpotsModel {
             },
         ] + manageRows + [
             .any { [self] key in openSheet(on: key) ? true : nil },
+            .any { [self] key in
+                guard key.name == "escape", !key.isCommand, manage.isSearching else { return nil }
+                searchManage("")
+                return true
+            },
         ] + moves + [
             KeyRow("escape", command: nil, shift: nil, words: "Done", does: { [self] _ in endArranging() }),
             KeyRow("z", command: true, shift: false, does: { [self] _ in undoArrange() }),

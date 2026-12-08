@@ -40,4 +40,12 @@ public enum ManagePlace: String, CaseIterable, Sendable {
     public var isStore: Bool {
         self == .updates || self == .discover
     }
+
+    public var hasLayouts: Bool {
+        self != .openspot && self != .account
+    }
+
+    var firstLayout: ManageLayout {
+        self == .discover ? .grid : .list
+    }
 }
