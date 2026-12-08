@@ -178,7 +178,7 @@ close = false
 command = ["spots"]
 
 [scripts.store]
-main = "store.sh"
+main = "store.js"
 title = "Store"
 icon = "bag"
 detail = "Discover more"
