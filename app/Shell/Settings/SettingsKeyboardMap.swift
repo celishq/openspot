@@ -13,13 +13,8 @@ struct SettingsKeyboardMap: View {
         let marks = picked.flatMap { map.marks.contains($0) ? $0 : nil } ?? map.marks.first ?? ""
         VStack(alignment: .leading, spacing: SpotTokens.settingsKeyGap) {
             if map.marks.count > 1 {
-                Picker("Modifiers", selection: Binding(get: { marks }, set: { picked = $0 })) {
-                    ForEach(map.marks, id: \.self) { Text($0.isEmpty ? "Tap" : $0).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-                .padding(.bottom, SpotTokens.settingsKeyGap)
+                SpotSegments("Modifiers", selection: Binding(get: { marks }, set: { picked = $0 }), options: map.marks.map { ($0.isEmpty ? "Tap" : $0, $0) })
+                    .padding(.bottom, SpotTokens.settingsKeyGap)
             }
             ForEach(Self.lines.indices, id: \.self) { index in
                 HStack(spacing: SpotTokens.settingsKeyGap) {

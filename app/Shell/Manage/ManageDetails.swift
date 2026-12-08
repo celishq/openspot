@@ -14,13 +14,8 @@ struct ManageDetails: View {
                 SettingsView(model: model)
             case .spot:
                 VStack(spacing: 0) {
-                    Picker("Page", selection: Binding(get: { manage.tab }, set: { model.show(tab: $0) })) {
-                        ForEach(ManageTab.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
-                    .frame(height: SpotTokens.pageHeader)
+                    SpotSegments("Page", selection: Binding(get: { manage.tab }, set: { model.show(tab: $0) }), options: ManageTab.allCases.map { ($0.title, $0) })
+                        .frame(height: SpotTokens.pageHeader)
                     if manage.tab == .settings {
                         SettingsView(model: model)
                     } else {

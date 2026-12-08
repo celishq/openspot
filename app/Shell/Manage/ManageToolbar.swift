@@ -37,16 +37,7 @@ struct ManageToolbar: View {
                 }
             }
             if manage.place.hasLayouts, !manage.isSearching {
-                Picker("View", selection: Binding(get: { manage.layout }, set: { model.show(layout: $0) })) {
-                    ForEach(ManageLayout.allCases, id: \.self) { layout in
-                        Image(systemName: layout.symbol)
-                            .help(layout.title)
-                            .tag(layout)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
+                SpotSegments("View", selection: Binding(get: { manage.layout }, set: { model.show(layout: $0) }), options: ManageLayout.allCases.map { ($0.title, $0) }, symbols: ManageLayout.allCases.map(\.symbol))
             }
             PageSearchField(query: Binding(get: { manage.query }, set: { model.searchManage($0) }), isSearching: $isSearching, submit: nil)
                 .onExitCommand { model.searchManage("") }
