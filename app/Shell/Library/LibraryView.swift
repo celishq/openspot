@@ -40,8 +40,7 @@ struct LibraryView: View {
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
                 .toolbar {
                     if manage.isPaneShown {
-                        ToolbarSpacer(.flexible)
-                        ToolbarItem { LibraryPaneTools(model: model) }
+                        LibraryPaneTools(model: model)
                     }
                 }
                 .inspectorColumnWidth(min: SpotTokens.libraryPaneWidth, ideal: manage.paneWidth, max: SpotTokens.libraryPaneMax)
