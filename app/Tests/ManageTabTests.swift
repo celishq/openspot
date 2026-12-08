@@ -91,4 +91,20 @@ final class ManageTabTests: PanelCase {
 
         try await wait("the store lists zone", until: { manage.store.contains { $0.id == "zone" } })
     }
+
+    func testASearchEndsWithTheCountOfMatchesInTheOtherTabWhichSwitchesWithTheSameQuery() async throws {
+        try await arrange()
+
+        model.searchManage("a")
+
+        XCTAssertEqual(manage.elsewhere, ManageElsewhere(tab: .store, count: 1))
+        XCTAssertEqual(manage.elsewhere?.title, "1 Result in the Store")
+        model.show(tab: .store)
+        XCTAssertEqual(manage.query, "a")
+        XCTAssertEqual(manage.items.map(\.id), ["paste"])
+        XCTAssertEqual(manage.elsewhere?.tab, .library)
+        XCTAssertEqual(manage.elsewhere?.title.hasSuffix("in Your Library"), true)
+        model.searchManage("")
+        XCTAssertNil(manage.elsewhere)
+    }
 }

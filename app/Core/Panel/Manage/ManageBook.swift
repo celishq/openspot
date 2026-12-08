@@ -46,6 +46,7 @@ public final class ManageBook {
     public private(set) var grouping = ManageGrouping.panel
     public private(set) var tab = ManageTab.library
     public private(set) var updateCount = 0
+    public private(set) var elsewhere: ManageElsewhere?
     @ObservationIgnored private var kept: [ManageTab: ManageTabState] = [:]
     @ObservationIgnored private var folded: Set<String> = []
     public private(set) var installed: [ManageItem] = []
@@ -465,6 +466,9 @@ public final class ManageBook {
             group.isFolded = !group.title.isEmpty && folded.contains(group.id) != (group.id == Self.pinnedGroup && !isSearching)
             return group
         }
+        let other = !isSearching ? 0 : tab == .library ? found.store.count : found.yours.count + found.settings.count + found.pinned.count
+        let nextElsewhere = other > 0 ? ManageElsewhere(tab: tab == .library ? .store : .library, count: other) : nil
+        if nextElsewhere != elsewhere { elsewhere = nextElsewhere }
         let updates = installed.filter(\.hasUpdate).count
         if updates != updateCount { updateCount = updates }
         if next != groups { groups = next }

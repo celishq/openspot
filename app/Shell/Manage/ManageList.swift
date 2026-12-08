@@ -25,6 +25,16 @@ struct ManageList: View {
                     }
                 }
             }
+            if let elsewhere = manage.elsewhere {
+                Button { model.show(tab: elsewhere.tab) } label: {
+                    Label(elsewhere.title, systemImage: elsewhere.tab.symbol)
+                        .foregroundStyle(SpotTheme.accent)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .selectionDisabled()
+            }
             if manage.showsImport {
                 ManageImportRow(model: model)
                     .selectionDisabled()
@@ -36,7 +46,7 @@ struct ManageList: View {
         })
         .modifier(ManageScroll(manage: manage))
         .overlay {
-            if manage.isEmpty {
+            if manage.isEmpty, manage.elsewhere == nil {
                 Text(manage.isSearching ? "No results" : "No spots here")
                     .foregroundStyle(.secondary)
             }
