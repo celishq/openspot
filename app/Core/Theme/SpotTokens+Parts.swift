@@ -307,6 +307,7 @@ extension SpotTokens {
     public static let settingsFoundTile: CGFloat = 24
     public static let settingsPlaceMinWidth: CGFloat = 132
     public static let settingsPlaceHeight: CGFloat = 104
+    public static let settingsPlacePreviewWidth: CGFloat = 264
     public static let settingsPlaceRadius: CGFloat = 10
     public static let settingsPlaceScale: CGFloat = 0.55
     public static let settingsPlaceFieldWidth: CGFloat = 220
