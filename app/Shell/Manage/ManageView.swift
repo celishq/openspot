@@ -13,14 +13,27 @@ struct ManageView: View {
                 ManageToolbar(model: model)
                     .frame(height: SpotTokens.manageToolbar)
                 Divider()
-                HStack(spacing: 0) {
-                    if model.manage.place != .account {
-                        ManageList(model: model)
-                            .frame(width: SpotTokens.manageList)
-                        Divider()
+                if model.manage.isGrid {
+                    ZStack {
+                        ManageGrid(model: model)
+                            .spotShown(model.manage.opened == nil)
+                            .allowsHitTesting(model.manage.opened == nil)
+                        if model.manage.opened != nil {
+                            ManageDetails(model: model)
+                                .background(SpotTheme.window)
+                        }
                     }
-                    ManageDetails(model: model)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    HStack(spacing: 0) {
+                        if model.manage.place != .account {
+                            ManageList(model: model)
+                                .frame(width: SpotTokens.manageList)
+                            Divider()
+                        }
+                        ManageDetails(model: model)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
                 }
             }
         }

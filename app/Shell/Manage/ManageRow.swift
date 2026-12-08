@@ -43,13 +43,15 @@ struct ManageRow: View {
             SettingsTile(symbol: section.symbol, color: SpotTheme.settings(section), side: SpotTokens.manageIcon)
         case .spot(let spot), .store(let spot):
             SettingsSpotIcon(spot: spot, side: SpotTokens.manageIcon)
+        case .row(let row):
+            SettingsTile(symbol: row.icon, color: row.section.map(SpotTheme.settings) ?? SpotTheme.settingsSpot(row.spot, symbol: nil), side: SpotTokens.manageIcon)
         }
     }
 
     @ViewBuilder
     private var marks: some View {
         switch item.kind {
-        case .page:
+        case .page, .row:
             EmptyView()
         case .store:
             pill(item.isInstalled ? "Installed" : "Get")

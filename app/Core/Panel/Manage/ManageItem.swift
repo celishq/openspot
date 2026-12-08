@@ -5,6 +5,7 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
         case page(SettingsPage.Section)
         case spot(Spot)
         case store(Spot)
+        case row(SettingRow)
     }
 
     public let id: String
@@ -18,10 +19,11 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
     public var hasUpdate = false
     public var isInstalled = false
     public var author: String?
+    public var samples: SpotSamples?
 
     public var spot: Spot? {
         switch kind {
-        case .page: nil
+        case .page, .row: nil
         case .spot(let spot), .store(let spot): spot
         }
     }
