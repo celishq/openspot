@@ -41,6 +41,7 @@ struct ManageDetails: View {
     private func about(_ id: String) -> some View {
         if let store = model.arrangeStore, store.page?.id == id {
             StoreView(store: store, model: model)
+                .environment(\.spotDrawsGlass, drawsGlass)
         } else {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

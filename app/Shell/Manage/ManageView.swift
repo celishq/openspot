@@ -18,6 +18,7 @@ struct ManageView: View {
                 if model.manage.isGrid {
                     ZStack {
                         ManageGrid(model: model, origin: origin)
+                            .environment(\.spotDrawsGlass, drawsGlass)
                             .spotShown(model.manage.opened == nil)
                             .allowsHitTesting(model.manage.opened == nil)
                         if model.manage.opened != nil {

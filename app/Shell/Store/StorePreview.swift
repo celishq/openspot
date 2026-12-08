@@ -1,3 +1,4 @@
+import AppKit
 import OpenspotCore
 import SwiftUI
 
@@ -5,6 +6,7 @@ struct StorePreview: View {
     let store: Store
     let model: SpotsModel?
     let page: StorePage
+    @State private var wallpaper: CGImage?
 
     var body: some View {
         let samples = page.samples
@@ -28,6 +30,10 @@ struct StorePreview: View {
                     .font(SpotType.settingsLine)
                     .foregroundStyle(.secondary)
             }
+        }
+        .task {
+            guard let screen = NSScreen.main else { return }
+            wallpaper = await DesktopPicture.blurred(for: screen)
         }
     }
 
@@ -55,7 +61,19 @@ struct StorePreview: View {
         }
         .padding(SpotTokens.storeTilePadding)
         .frame(maxWidth: .infinity, minHeight: SpotTokens.storeStageHeight)
-        .background(SpotTheme.ink.opacity(SpotTheme.hover), in: SpotRoundShape(radius: SpotTokens.pageTileRadius))
+        .background { ground.clipShape(SpotRoundShape(radius: SpotTokens.pageTileRadius)) }
+    }
+
+    @ViewBuilder
+    private var ground: some View {
+        if let wallpaper {
+            Color.clear
+                .overlay { Image(decorative: wallpaper, scale: 1).resizable().scaledToFill() }
+                .clipped()
+                .allowsHitTesting(false)
+        } else {
+            SpotTheme.ink.opacity(SpotTheme.hover)
+        }
     }
 
     private func title(_ size: SampleSize) -> String {
