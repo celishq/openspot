@@ -56,6 +56,7 @@ extension SettingsView {
                         ManageTileIcon(spot: spot)
                     }
                 }
+                .modifier(ManageItemDrag(model: model, id: item.id))
             }
             title(.card, SettingsSpotIcon(spot: spot, side: SpotTokens.settingsCompactTile), item.title, item.line) {}
             facts(of: item)

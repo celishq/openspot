@@ -55,6 +55,20 @@ final class ManageDragTests: PanelCase {
         XCTAssertEqual(model.manage.light.cells, [])
     }
 
+    func testThePickedSpotDraggedFromTheInspectorLandsAsARowDoes() async throws {
+        try await arrange()
+        model.pick("wide")
+        let picked = try XCTUnwrap(model.manage.picked)
+        let cell = try freeCell
+
+        model.dragItem(picked, to: point(at: cell))
+        XCTAssertEqual(model.carry?.isOverPanel, true)
+        model.dropItem(at: point(at: cell))
+
+        XCTAssertEqual(place(of: "wide")?.cell, cell)
+        XCTAssertNil(model.carry)
+    }
+
     func testADropOffThePanelLeavesTheSpotOffIt() async throws {
         try await arrange()
         let away = CGPoint(x: SpotTokens.panelOrigin().x - 2 * SpotTokens.cell, y: 40)

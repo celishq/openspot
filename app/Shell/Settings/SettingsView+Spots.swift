@@ -13,6 +13,7 @@ extension SettingsView {
                             .allowsHitTesting(false)
                             .scaleEffect(scale)
                     }
+                    .modifier(ManageItemDrag(model: model, id: standing.id))
                 }
             }
             title(.card, SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsCompactTile), standing.title, standing.detail) {}
