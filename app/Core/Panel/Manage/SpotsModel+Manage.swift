@@ -157,10 +157,12 @@ extension SpotsModel {
     }
 
     public func takeOffer() {
-        switch manage.pickedItem?.offer {
-        case .get: getPicked()
-        case .update: updatePicked()
-        case nil: break
+        asOnePress {
+            switch manage.pickedItem?.offer {
+            case .get: getPicked()
+            case .update: updatePicked()
+            case nil: break
+            }
         }
     }
 
