@@ -250,7 +250,11 @@ public final class SpotsModel {
 
     private func takeShade() {
         var next = PanelShade()
-        if let menuSession, openSheetID == nil { next = PanelShade(over: placements, leaving: isChipMenu ? -1 : selected, isOn: menuSession.isGrown) }
+        if let menuSession, openSheetID == nil {
+            let isRowMenu = arranging == .full && manage.menuRow != nil
+            let leaving = isChipMenu ? -1 : isRowMenu ? visible.firstIndex { $0.id == menuSession.target.entry.id } ?? -1 : selected
+            next = PanelShade(over: placements, leaving: leaving, isOn: menuSession.isGrown)
+        }
         if next != panelShade { panelShade = next }
     }
     public internal(set) var menuFrame: ActionMenuFrame?

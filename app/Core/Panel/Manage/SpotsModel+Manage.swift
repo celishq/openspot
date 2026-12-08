@@ -11,6 +11,7 @@ extension SpotsModel {
 
     public func pick(_ id: String) {
         asOnePress {
+            manage.hasListFocus = true
             guard manage.pick(id) else { return }
             showPicked()
         }
@@ -28,6 +29,7 @@ extension SpotsModel {
             guard hasSpot(id) else { return }
             arrange()
             guard arranging == .full else { return }
+            manage.hasListFocus = false
             manage.open(.all, picking: id)
             showPicked()
         }
@@ -109,6 +111,7 @@ extension SpotsModel {
     func openManage() {
         if !settingsBook.isOpen { settingsBook.open(at: nil) }
         takeManageItems()
+        manage.menuRow = nil
         manage.open(.all)
         showPicked()
     }
@@ -127,7 +130,7 @@ extension SpotsModel {
     func takeManageItems() {
         guard arranging == .full else { return }
         let placed = Set(laidPanel().spots.map(\.id))
-        let waiting = Set(settingsBook.spots.waiting.map(\.id))
+        let waiting = Dictionary(settingsBook.spots.waiting.map { ($0.id, $0.fix) }) { first, _ in first }
         let updates = Set(arrangeStore?.updates.map(\.id) ?? [])
         let yours = entries
             .filter { $0.item == nil && [.mine, .core].contains(origin(of: $0.spot)) }
@@ -135,10 +138,12 @@ extension SpotsModel {
             .map { entry in
                 var item = ManageItem(id: entry.id, kind: .spot(entry.spot), title: entry.spot.name, line: entry.spot.subtitle ?? entry.state.subtitle ?? "")
                 item.isRunning = entry.isActive
-                item.needsYou = waiting.contains(entry.id)
+                item.needsYou = waiting[entry.id] != nil
                 item.isOnPanel = placed.contains(entry.id)
                 item.isOffPanel = arranges(entry) && !item.isOnPanel
                 item.hasUpdate = updates.contains(entry.id)
+                item.canRemove = canRemove(entry.id)
+                item.fix = waiting[entry.id] ?? nil
                 return item
             }
         let offered = (arrangeStore?.offered ?? []).map { card in
@@ -160,7 +165,7 @@ extension SpotsModel {
         if moved { showPicked() }
     }
 
-    private func showPicked() {
+    func showPicked() {
         guard arranging == .full else { return }
         if manage.place == .account { return settingsBook.land(.account) }
         guard let item = manage.pickedItem else { return }

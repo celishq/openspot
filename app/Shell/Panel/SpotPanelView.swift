@@ -37,6 +37,7 @@ struct SpotPanelView: View {
         return ZStack(alignment: .topLeading) {
             if model.isArranging {
                 PanelSlots(cells: model.freeCells)
+                ManageSlotLight(light: model.manage.light)
                 landing(of: drag, in: placements)
                     .frame(width: frame.width, height: height)
                 PinLanding(model: model)
@@ -62,6 +63,7 @@ struct SpotPanelView: View {
                     isResizing: model.resize?.id == entry.id,
                     isDragging: drag != nil
                 ))
+                .modifier(ManageCardLight(light: model.manage.light, id: entry.id, size: card.size, isOn: model.arranging == .full))
                 .modifier(SpotFocusLook(focus: card.focus))
                 .modifier(SpotMenuDim(model: model, index: placement.index))
                 .modifier(card.motion)

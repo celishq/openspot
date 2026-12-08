@@ -91,7 +91,12 @@ extension SpotsPanel {
     }
 
     func takeRightClick(_ event: NSEvent) -> Bool {
-        guard let model, model.isShown, !model.isArranging else { return false }
+        guard let model, model.isShown else { return false }
+        if model.arranging == .full {
+            model.openRowMenu(at: windowPoint(of: event))
+            return model.menu != nil
+        }
+        guard !model.isArranging else { return false }
         openMenu(at: event)
         return model.openSheetID == nil || model.menu != nil
     }

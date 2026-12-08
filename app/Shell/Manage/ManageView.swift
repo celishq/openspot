@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ManageView: View {
     let model: SpotsModel
+    let origin: CGPoint
 
     var body: some View {
         HStack(spacing: 0) {
@@ -15,7 +16,7 @@ struct ManageView: View {
                 Divider()
                 HStack(spacing: 0) {
                     if model.manage.place != .account {
-                        ManageList(model: model)
+                        ManageList(model: model, origin: origin)
                             .frame(width: SpotTokens.manageList)
                         Divider()
                     }
@@ -26,6 +27,22 @@ struct ManageView: View {
         }
         .background(SpotTheme.window, in: SpotRoundShape(radius: SpotTokens.arrangeRegionRadius))
         .clipShape(SpotRoundShape(radius: SpotTokens.arrangeRegionRadius))
+        .overlay { ManageMenuCatch(model: model) }
+        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model, origin] rect in
+            model.manage.keep(bounds: rect.offsetBy(dx: -origin.x, dy: -origin.y))
+        }
         .environment(\.spotDrawsGlass, false)
+    }
+}
+
+private struct ManageMenuCatch: View {
+    let model: SpotsModel
+
+    var body: some View {
+        if model.isMenuOpen {
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture { model.leaveMenu() }
+        }
     }
 }

@@ -10,8 +10,24 @@ struct ManageToolbar: View {
             Text(manage.place.title)
                 .font(SpotType.settingsPageTitle)
             Spacer(minLength: 0)
-            if let item = manage.pickedItem {
-                acts(of: item)
+            let choice = manage.choice
+            if choice.count > 1 {
+                Text("\(choice.count) selected")
+                    .foregroundStyle(.secondary)
+                Button("Add to Panel") { model.addChosenToPanel() }
+                    .disabled(!choice.adds)
+                Button("Remove from Panel") { model.removeChosenFromPanel() }
+                    .disabled(!choice.removes)
+                if choice.trashes {
+                    Button("Move to Trash") { model.trashChosen() }
+                }
+            } else {
+                if manage.place == .updates {
+                    Button("Update All") { model.updateAll() }
+                }
+                if let item = manage.pickedItem {
+                    acts(of: item)
+                }
             }
         }
         .padding(.horizontal, SpotTokens.pageMargin)

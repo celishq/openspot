@@ -578,4 +578,12 @@ final class AccessGrantTests: PanelCase {
 
         XCTAssertEqual(Set(model.settingsBook.spots.waiting.map(\.id)), waiting)
     }
+
+    func testANeedsYouRowCarriesTheFixOfItsPage() async throws {
+        model.arrange()
+
+        await model.settingsBook.read()
+
+        try await wait("the fix") { self.model.manage.items(of: .needsYou).first { $0.id == "standup" }?.fix == "Allow…" }
+    }
 }

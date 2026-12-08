@@ -1,3 +1,4 @@
+import AppKit
 import OpenspotCore
 import SwiftUI
 
@@ -6,6 +7,7 @@ struct ManageRow: View {
     let item: ManageItem
     let place: ManagePlace
     let isPicked: Bool
+    let origin: CGPoint
 
     var body: some View {
         HStack(spacing: SpotTokens.settingsGroupGap) {
@@ -25,10 +27,27 @@ struct ManageRow: View {
         .foregroundStyle(isPicked ? AnyShapeStyle(SpotTheme.onAccent) : AnyShapeStyle(.primary))
         .padding(SpotTokens.manageRowPadding)
         .background(isPicked ? SpotTheme.settingsSelection : .clear, in: SpotRoundShape(radius: SpotTokens.manageRowRadius))
+        .background { if !isPicked { ManageRowLight(light: model.manage.light, id: item.id) } }
         .contentShape(Rectangle())
-        .onTapGesture { model.pick(item.id) }
+        .onTapGesture { click() }
+        .modifier(SpotPointerMove(at: { [model, item] in model.pointRow(item.id, isIn: $0 != nil) }))
+        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model, item, origin] rect in
+            model.manage.keep(row: item.id, at: rect.offsetBy(dx: -origin.x, dy: -origin.y))
+        }
+        .onDisappear { [model, item] in model.manage.keep(row: item.id, at: nil) }
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(item.title)
+    }
+
+    private func click() {
+        let flags = NSEvent.modifierFlags
+        if flags.contains(.command) {
+            model.togglePick(item.id)
+        } else if flags.contains(.shift) {
+            model.extendPick(to: item.id)
+        } else {
+            model.pick(item.id)
+        }
     }
 
     private var line: String {
@@ -56,6 +75,8 @@ struct ManageRow: View {
         case .spot:
             if place == .updates {
                 pill("Update")
+            } else if place == .needsYou, let fix = item.fix {
+                Button(fix) { model.fix(item.id) }
             } else {
                 if item.needsYou {
                     Text("!")
@@ -84,5 +105,16 @@ struct ManageRow: View {
             .padding(.horizontal, SpotTokens.manageRowPadding)
             .padding(.vertical, SpotTokens.manageRowGap)
             .background(SpotTheme.ink.opacity(SpotTheme.fill), in: Capsule())
+    }
+}
+
+private struct ManageRowLight: View {
+    let light: ManageLight
+    let id: String
+
+    var body: some View {
+        SpotRoundShape(radius: SpotTokens.manageRowRadius)
+            .fill(SpotTheme.ink.opacity(light.spot == id ? SpotTheme.fill : 0))
+            .allowsHitTesting(false)
     }
 }

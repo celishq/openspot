@@ -17,6 +17,8 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
     public var isOnPanel = false
     public var hasUpdate = false
     public var isInstalled = false
+    public var canRemove = false
+    public var fix: String?
     public var author: String?
 
     public var spot: Spot? {

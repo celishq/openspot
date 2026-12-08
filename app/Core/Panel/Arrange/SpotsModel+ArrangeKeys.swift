@@ -25,6 +25,7 @@ extension SpotsModel {
                 }
                 return true
             },
+        ] + manageRows + [
             .any { [self] key in openSheet(on: key) ? true : nil },
         ] + moves + [
             KeyRow("escape", command: nil, shift: nil, words: "Done", does: { [self] _ in endArranging() }),

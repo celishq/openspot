@@ -222,6 +222,11 @@ public final class Store {
         await ask(id, as: StoreAsk.update)
     }
 
+    public func updateAll() async {
+        let update = SpotUpdate(places: places, clock: clock)
+        _ = await act { try await update.run(nil, isConfirmed: false) }
+    }
+
     public func revert(_ id: String) async {
         await ask(id, as: StoreAsk.revert)
     }

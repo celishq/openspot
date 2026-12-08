@@ -20,7 +20,7 @@ struct SpotArrangeView: View {
                     .frame(width: panel.width, height: SpotTokens.arrangeBar)
                     .offset(x: panel.minX)
             }
-            ManageView(model: model)
+            ManageView(model: model, origin: windowOrigin)
                 .frame(width: max(size.width - SpotTokens.manageLeft - SpotTokens.manageMargin, 0), height: max(size.height - 2 * SpotTokens.manageMargin, 0))
                 .offset(x: SpotTokens.manageLeft, y: SpotTokens.manageMargin)
         }
