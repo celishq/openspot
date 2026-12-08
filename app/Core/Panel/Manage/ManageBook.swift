@@ -321,7 +321,10 @@ public final class ManageBook {
     private func regroup() {
         let listed = isSearching
             ? [ManageGroup(title: ManageLocation.yours.title, items: found.yours), ManageGroup(title: ManageLocation.store.title, items: found.store), ManageGroup(title: "Settings", items: found.settings)]
-            : grouping.groups(of: installed) + [ManageGroup(title: "Store", items: store.filter { !$0.isInstalled })]
+            : [
+                ManageGroup(title: "Needs You", items: installed.filter(\.needsYou), isCounted: true),
+                ManageGroup(title: "Updates", items: installed.filter { $0.hasUpdate && !$0.needsYou }, isCounted: true),
+            ] + grouping.groups(of: installed.filter { !$0.needsYou && !$0.hasUpdate }) + [ManageGroup(title: "Store", items: store.filter { !$0.isInstalled })]
         let shown = listed.filter { !$0.items.isEmpty }
         let shownPins = isSearching ? found.pinned : pinned
         let next = ((shownPins.isEmpty ? [] : [ManageGroup(id: "pinned", title: "Openspot", items: shownPins)]) + shown).map { group in

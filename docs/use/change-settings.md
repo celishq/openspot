@@ -42,7 +42,7 @@ Settings:
 
 ## Let a spot use what it needs
 
-A spot runs with every use it declares, or not at all. Needs You, above the list of the Library window, lists each spot that
+A spot runs with every use it declares, or not at all. Needs You, near the top of the list of the Library window, lists each spot that
 can't run, with one line about what it lacks.
 
 1. Click Allow… next to the spot, or press its card in the panel. Openspot shows what the spot needs and why.

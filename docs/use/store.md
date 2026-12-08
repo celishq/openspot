@@ -28,7 +28,7 @@ opens the Library at the first spot of the Store.
 ## Manage a spot you have
 
 - Choose it in the list. Open, in the toolbar, opens its sheet, and ⋯ opens its menu. The info icon shows its About.
-- Updates, above the list, lists each spot whose newer version waits for your yes. Update names only what the new
+- Updates, near the top of the list, lists each spot whose newer version waits for your yes. Update names only what the new
   version adds, and Update All updates each one.
 - Revert… appears under Information in its About when you've edited the spot. It asks before it moves your copy to the Trash.
 - Copy Link copies the link to an `openspot.sh` page for the spot. It's in the ⋯ menu of a spot from the Openspot store,

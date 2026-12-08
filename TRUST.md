@@ -60,7 +60,7 @@ action asks for the permission and runs nothing.
 Settings shows which spots can't run yet, and what macOS grants Openspot. You grant a permission when you press a spot, so
 these pages serve as a record.
 
-- **Needs You** sits above the list of the Library, and shows only when something waits. It lists each spot that can't run, with Allow… and one
+- **Needs You** sits near the top of the list of the Library, after Openspot, and shows only when something waits. It lists each spot that can't run, with Allow… and one
   grey line that says what the spot lacks.
 - **Privacy** lists each permission that a spot needs, the spots that need it, and whether macOS allows it. The permissions
   that no spot needs fold into one row.

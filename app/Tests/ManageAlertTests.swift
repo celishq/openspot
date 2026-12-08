@@ -1,0 +1,52 @@
+import XCTest
+@testable import OpenspotCore
+
+@MainActor
+final class ManageAlertTests: XCTestCase {
+    private func item(_ id: String, onPanel: Bool = true, needsYou: Bool = false, hasUpdate: Bool = false) -> ManageItem {
+        var item = ManageItem(id: id, kind: .page(.general), title: id, line: "")
+        item.location = .yours
+        item.isOnPanel = onPanel
+        item.needsYou = needsYou
+        item.hasUpdate = hasUpdate
+        return item
+    }
+
+    private func book() -> ManageBook {
+        let book = ManageBook()
+        let pin = ManageItem(id: "account", kind: .account, title: "Account", line: "")
+        book.take(installed: [item("a"), item("b", needsYou: true), item("c", onPanel: false, hasUpdate: true), item("d", needsYou: true, hasUpdate: true)], store: [], pinned: [pin])
+        book.open()
+        return book
+    }
+
+    func testNeedsYouAndUpdatesFollowOpenspotEachWithItsCountAndHoldTheirSpotsAlone() {
+        let book = book()
+
+        XCTAssertEqual(book.groups.map(\.title), ["Openspot", "Needs You", "Updates", "On the Panel"])
+        XCTAssertEqual(book.groups.map(\.count), [nil, 2, 1, nil])
+        XCTAssertEqual(book.groups[1].items.map(\.id), ["b", "d"])
+        XCTAssertEqual(book.groups[2].items.map(\.id), ["c"])
+        XCTAssertEqual(book.groups[3].items.map(\.id), ["a"])
+    }
+
+    func testEachGroupingKeepsTheAlertSectionsFirstAndASearchShowsNone() {
+        let book = book()
+
+        book.show(ManageGrouping.location)
+        XCTAssertEqual(book.groups.map(\.title), ["Openspot", "Needs You", "Updates", "Your Spots"])
+        book.show(ManageGrouping.none)
+        XCTAssertEqual(book.groups.map(\.title), ["Openspot", "Needs You", "Updates", ""])
+        book.search("a", rows: [])
+        XCTAssertFalse(book.groups.contains { $0.count != nil })
+    }
+
+    func testAnAlertSectionShowsOnlyWhenItHoldsASpot() {
+        let book = ManageBook()
+        book.take(installed: [item("a"), item("b", hasUpdate: true)], store: [])
+
+        book.open()
+
+        XCTAssertEqual(book.groups.map(\.title), ["Updates", "On the Panel"])
+    }
+}

@@ -14,6 +14,11 @@ struct ManageSectionHead: View {
                 Text(group.title)
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
+                if let count = group.count {
+                    Text("\(count)")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
             }
             .font(SpotType.settingsCap)
             .contentShape(Rectangle())
