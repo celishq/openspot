@@ -13,14 +13,16 @@ struct LibraryPaneTools: ToolbarContent {
                     ForEach(PanelLayout.widths, id: \.self) { Text("\($0) Columns").tag($0) }
                 }
                 .pickerStyle(.inline)
-                Divider()
-                Button("Pack") { model.packPanel() }
             } label: {
                 Label("Panel", systemImage: "square.grid.3x1.below.line.grid.1x2")
             }
             .toolbarItemLeast()
             .help("Panel")
             .accessibilityLabel("Panel")
+        }
+        ToolbarItem {
+            ManageIconButton(title: "Pack", symbol: "rectangle.compress.vertical", isOn: false) { model.packPanel() }
+                .toolbarItemLeast()
         }
         ToolbarSpacer(.fixed)
         ToolbarItem { LibraryPaneToggle(model: model) }
