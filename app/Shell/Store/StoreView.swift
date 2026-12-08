@@ -13,7 +13,7 @@ struct StoreView: PageView {
                 spotPage(page)
             }
             .formStyle(.grouped)
-            .contentMargins(.horizontal, SpotTokens.pageMargin, for: .scrollContent)
+            .contentMargins(.horizontal, SpotTokens.pageMargin - SpotTokens.pageFormInset, for: .scrollContent)
             .onChange(of: store.page?.id) {
                 areFilesFolded = true
             }

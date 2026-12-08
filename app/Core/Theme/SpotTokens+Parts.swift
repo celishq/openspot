@@ -53,6 +53,7 @@ extension SpotTokens {
     public static let manageListRowPadding: CGFloat = 4
     public static let manageDot: CGFloat = 7
     public static let manageHeadTop: CGFloat = 14
+    public static let manageContentTop: CGFloat = 50
     public static let manageRowRadius: CGFloat = 8
     public static let manageFilterIcon: CGFloat = 28
     public static let manageSwitchWidth: CGFloat = 36

@@ -20,7 +20,8 @@ struct ManageList: View {
                     }
                 }
             }
-            .padding(SpotTokens.manageRowPadding)
+            .padding(.vertical, SpotTokens.manageRowPadding)
+            .padding(.horizontal, SpotTokens.pageMargin)
         }
         .overlay {
             if manage.isEmpty {

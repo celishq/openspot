@@ -22,7 +22,8 @@ struct ManageGrid: View {
                     }
                 }
             }
-            .padding(SpotTokens.manageTileGap)
+            .padding(.vertical, SpotTokens.manageTileGap)
+            .padding(.horizontal, SpotTokens.pageMargin)
         }
         .overlay {
             if manage.isEmpty {

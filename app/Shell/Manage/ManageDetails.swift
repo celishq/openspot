@@ -26,15 +26,19 @@ struct ManageDetails: View {
         }
     }
 
+    private func top(_ page: some View) -> some View {
+        page.contentMargins(.top, SpotTokens.manageContentTop, for: .scrollContent)
+    }
+
     private func settings(_ item: ManageItem) -> some View {
-        SettingsView(model: model, inspected: item)
+        top(SettingsView(model: model, inspected: item))
             .environment(\.spotDrawsGlass, drawsGlass)
     }
 
     @ViewBuilder
     private func about(_ id: String) -> some View {
         if let store = model.arrangeStore, store.page?.id == id {
-            StoreView(store: store, model: model)
+            top(StoreView(store: store, model: model))
                 .environment(\.spotDrawsGlass, drawsGlass)
         } else {
             ProgressView()
