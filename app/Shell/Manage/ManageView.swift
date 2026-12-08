@@ -3,7 +3,6 @@ import SwiftUI
 
 struct ManageView: View {
     let model: SpotsModel
-    let origin: CGPoint
     @Environment(\.spotDrawsGlass) private var drawsGlass
 
     var body: some View {
@@ -21,11 +20,11 @@ struct ManageView: View {
                         Group {
                             switch manage.shownLayout {
                             case .icon:
-                                ManageGrid(model: model, origin: origin)
+                                ManageGrid(model: model)
                             case .list:
-                                ManageList(model: model, origin: origin)
+                                ManageList(model: model)
                             case .gallery:
-                                ManageGallery(model: model, origin: origin)
+                                ManageGallery(model: model)
                             }
                         }
                         .environment(\.spotDrawsGlass, drawsGlass)
@@ -48,8 +47,8 @@ struct ManageView: View {
         .background(SpotTheme.window)
         .clipped()
         .overlay { ManageMenuCatch(model: model) }
-        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model, origin] rect in
-            model.manage.keep(bounds: rect.offsetBy(dx: -origin.x, dy: -origin.y))
+        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] rect in
+            model.manage.keep(bounds: rect)
         }
         .environment(\.spotDrawsGlass, false)
     }

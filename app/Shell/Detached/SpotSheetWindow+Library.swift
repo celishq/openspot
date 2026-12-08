@@ -21,9 +21,8 @@ extension SpotSheetWindow {
         return window
     }
 
-    var libraryPanelFrame: NSRect {
+    func libraryPanelFrame(at origin: CGPoint) -> NSRect {
         let content = contentRect(forFrameRect: frame)
-        let origin = SpotTokens.libraryPanelOrigin
         return NSRect(x: content.minX + origin.x, y: content.maxY - origin.y - SpotTokens.windowHeight, width: SpotTokens.windowWidth, height: SpotTokens.windowHeight)
     }
 
@@ -40,7 +39,7 @@ extension SpotSheetWindow {
             performClose(nil)
             return true
         case .rightMouseDown:
-            model.openRowMenu(at: panelPoint(of: event))
+            model.openRowMenu(at: panelPoint(of: event, origin: model.manage.panelOrigin))
             return model.menu != nil
         default:
             break
@@ -48,8 +47,7 @@ extension SpotSheetWindow {
         return false
     }
 
-    private func panelPoint(of event: NSEvent) -> CGPoint {
-        let origin = SpotTokens.libraryPanelOrigin
-        return CGPoint(x: event.locationInWindow.x - origin.x, y: (contentView?.bounds.height ?? 0) - event.locationInWindow.y - origin.y)
+    private func panelPoint(of event: NSEvent, origin: CGPoint) -> CGPoint {
+        CGPoint(x: event.locationInWindow.x - origin.x, y: (contentView?.bounds.height ?? 0) - event.locationInWindow.y - origin.y)
     }
 }

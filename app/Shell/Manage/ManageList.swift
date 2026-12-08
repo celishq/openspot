@@ -3,7 +3,6 @@ import SwiftUI
 
 struct ManageList: View {
     let model: SpotsModel
-    let origin: CGPoint
 
     var body: some View {
         let manage = model.manage
@@ -21,7 +20,7 @@ struct ManageList: View {
                                 .padding(.top, SpotTokens.manageHeadTop)
                         }
                         ForEach(group.items) { item in
-                            ManageRow(model: model, item: item, place: manage.place, isPicked: manage.chosen.contains(item.id), origin: origin)
+                            ManageRow(model: model, item: item, place: manage.place, isPicked: manage.chosen.contains(item.id))
                         }
                     }
                 }

@@ -4,7 +4,6 @@ import SwiftUI
 struct ManageItemStage: View {
     let model: SpotsModel
     let item: ManageItem
-    let origin: CGPoint
     var limit: CGFloat = 1
 
     var body: some View {
@@ -14,7 +13,7 @@ struct ManageItemStage: View {
         }
         .background(stage)
         .contentShape(Rectangle())
-        .modifier(ManageItemDrag(model: model, id: item.id, origin: origin))
+        .modifier(ManageItemDrag(model: model, id: item.id))
     }
 
     @ViewBuilder

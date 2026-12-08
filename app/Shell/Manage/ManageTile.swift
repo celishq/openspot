@@ -5,12 +5,11 @@ struct ManageTile: View {
     let model: SpotsModel
     let item: ManageItem
     let isPicked: Bool
-    let origin: CGPoint
 
     var body: some View {
         let shape = SpotRoundShape(radius: SpotTokens.pageTileRadius)
         VStack(alignment: .leading, spacing: 0) {
-            ManageItemStage(model: model, item: item, origin: origin)
+            ManageItemStage(model: model, item: item)
                 .frame(height: SpotTokens.manageStage)
             VStack(alignment: .leading, spacing: SpotTokens.manageRowGap) {
                 HStack(alignment: .firstTextBaseline, spacing: SpotTokens.settingsGroupGap) {
@@ -35,8 +34,8 @@ struct ManageTile: View {
         .overlay(shape.strokeBorder(isPicked ? SpotTheme.settingsSelection : .clear, lineWidth: SpotTokens.manageTileRing))
         .contentShape(shape)
         .onTapGesture { ManageRow.click(item.id, in: model) }
-        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model, item, origin] rect in
-            model.manage.keep(row: item.id, at: rect.offsetBy(dx: -origin.x, dy: -origin.y))
+        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model, item] rect in
+            model.manage.keep(row: item.id, at: rect)
         }
         .onDisappear { [model, item] in model.manage.keep(row: item.id, at: nil) }
         .accessibilityAddTraits(.isButton)

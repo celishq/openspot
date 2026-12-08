@@ -4,19 +4,23 @@ import SwiftUI
 struct ManageItemDrag: ViewModifier {
     let model: SpotsModel
     let id: String
-    let origin: CGPoint
 
     func body(content: Content) -> some View {
         content.highPriorityGesture(
             DragGesture(coordinateSpace: .global)
-                .onChanged { [model, id, origin] value in
+                .onChanged { [model, id] value in
                     var still = Transaction()
                     still.tracksVelocity = false
-                    withTransaction(still) { model.dragItem(id, to: CGPoint(x: value.location.x - origin.x, y: value.location.y - origin.y)) }
+                    withTransaction(still) { model.dragItem(id, to: Self.onPanel(value.location, in: model)) }
                 }
-                .onEnded { [model, origin] value in
-                    model.dropItem(at: CGPoint(x: value.location.x - origin.x, y: value.location.y - origin.y))
+                .onEnded { [model] value in
+                    model.dropItem(at: Self.onPanel(value.location, in: model))
                 }
         )
+    }
+
+    private static func onPanel(_ point: CGPoint, in model: SpotsModel) -> CGPoint {
+        let origin = model.manage.panelOrigin
+        return CGPoint(x: point.x - origin.x, y: point.y - origin.y)
     }
 }

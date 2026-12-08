@@ -102,6 +102,18 @@ final class ManageActsTests: PanelCase {
         XCTAssertEqual(model.menuCard, row)
     }
 
+    func testARowKeptInTheWindowMeetsAPointOnThePanelWhereverThePanelLies() async throws {
+        try await arrange()
+        let row = CGRect(x: 600, y: 200, width: 260, height: 44)
+        manage.keep(row: "beta", at: row)
+        manage.keep(panelOrigin: CGPoint(x: 900, y: -40))
+
+        model.openRowMenu(at: CGPoint(x: row.midX - 900, y: row.midY + 40))
+
+        XCTAssertEqual(model.menuTarget?.entry.id, "beta")
+        XCTAssertEqual(model.menuCard, row.offsetBy(dx: -900, dy: 40))
+    }
+
     func testCommandKWithTheListFocusedOpensTheMenuOfThePickedRow() async throws {
         try await arrange()
         let row = CGRect(x: 600, y: 250, width: 260, height: 44)

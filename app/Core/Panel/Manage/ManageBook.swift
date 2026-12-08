@@ -19,7 +19,8 @@ public final class ManageBook {
     @ObservationIgnored var dropped: (id: String, cell: PanelCell)?
     @ObservationIgnored private var anchor: String?
     @ObservationIgnored private var rows: [String: CGRect] = [:]
-    @ObservationIgnored public private(set) var bounds: CGRect?
+    @ObservationIgnored private var keptBounds: CGRect?
+    @ObservationIgnored public private(set) var panelOrigin = CGPoint.zero
     public private(set) var opened: String?
     public private(set) var hidesInspector = false
     public private(set) var query = ""
@@ -75,15 +76,28 @@ public final class ManageBook {
     }
 
     public func keep(bounds rect: CGRect) {
-        bounds = rect
+        keptBounds = rect
+    }
+
+    public func keep(panelOrigin origin: CGPoint) {
+        panelOrigin = origin
+    }
+
+    public var bounds: CGRect? {
+        keptBounds.map(onPanel)
     }
 
     func row(at point: CGPoint) -> String? {
-        items.first { rows[$0.id]?.contains(point) == true }?.id
+        let inWindow = CGPoint(x: point.x + panelOrigin.x, y: point.y + panelOrigin.y)
+        return items.first { rows[$0.id]?.contains(inWindow) == true }?.id
     }
 
     func rect(ofRow id: String) -> CGRect? {
-        rows[id]
+        rows[id].map(onPanel)
+    }
+
+    private func onPanel(_ rect: CGRect) -> CGRect {
+        rect.offsetBy(dx: -panelOrigin.x, dy: -panelOrigin.y)
     }
 
     @discardableResult

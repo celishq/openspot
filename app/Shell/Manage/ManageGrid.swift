@@ -3,7 +3,6 @@ import SwiftUI
 
 struct ManageGrid: View {
     let model: SpotsModel
-    let origin: CGPoint
 
     var body: some View {
         let manage = model.manage
@@ -12,7 +11,7 @@ struct ManageGrid: View {
                 ForEach(manage.groups) { group in
                     Section {
                         ForEach(group.items) { item in
-                            ManageTile(model: model, item: item, isPicked: manage.chosen.contains(item.id), origin: origin)
+                            ManageTile(model: model, item: item, isPicked: manage.chosen.contains(item.id))
                         }
                     } header: {
                         if !group.title.isEmpty {
