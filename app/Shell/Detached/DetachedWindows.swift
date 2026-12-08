@@ -5,7 +5,6 @@ import OpenspotCore
 final class DetachedWindows {
     private let model: SpotsModel
     private var floats: [String: SpotFloatPanel] = [:]
-    private var windows: [String: SpotSheetWindow] = [:]
 
     init(model: SpotsModel) {
         self.model = model
@@ -31,13 +30,6 @@ final class DetachedWindows {
         }
     }
 
-    func window(_ entry: SpotsModel.Entry) {
-        let window = windows[entry.id] ?? SpotSheetWindow.make(model: model, entry: entry)
-        window.closed = { [weak self] in self?.windows[entry.id] = nil }
-        windows[entry.id] = window
-        window.show()
-    }
-
     func alert(_ ask: AccessAlert) {
         let alert = NSAlert()
         alert.messageText = ask.title
@@ -51,20 +43,11 @@ final class DetachedWindows {
         alert.beginSheetModal(for: window, completionHandler: answer)
     }
 
-    func focus(_ id: String) {
-        windows[id]?.focus()
-    }
-
     func land(_ id: String) {
         floats.removeValue(forKey: id)?.orderOut(nil)
-        windows.removeValue(forKey: id)?.close()
     }
 
     func floatTakesDrop(at point: NSPoint) -> Bool {
         floats.values.contains { $0.isVisible && $0.frame.contains(point) }
-    }
-
-    var isPointerOverWindow: Bool {
-        windows.values.contains { $0.isVisible && $0.frame.contains(NSEvent.mouseLocation) }
     }
 }

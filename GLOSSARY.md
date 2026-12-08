@@ -23,7 +23,7 @@ Each thing in Openspot has one name. The docs and the app use only these words, 
 | Settings    | Every setting of Openspot and of each spot, in the inspector of the Library.                |
 | permission  | What a spot is allowed to reach, such as the clipboard, the network or the screen. You give it once, to Openspot. |
 | theme       | The colours, glass, sizes, type and motion of Openspot.                                     |
-| menu bar, window, float | Other places a spot can show: in the menu bar, in a window of its own, or in a small window at the pointer. |
+| menu bar, float | Other places a spot can show: in the menu bar, or in a small window at the pointer. |
 
 ## What a spot is made of
 

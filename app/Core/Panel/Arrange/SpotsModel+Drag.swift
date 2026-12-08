@@ -49,7 +49,7 @@ extension SpotsModel {
         asOnePress {
             guard let drag else { return }
             manage.endDrag()
-            let isOut = host.isPointerOverWindow || (arranging == .full && !drag.holds(movedBy: translation))
+            let isOut = arranging == .full && !drag.holds(movedBy: translation)
             if isOut, let entry = visible.first(where: { $0.id == drag.id }), takesOffPanel(entry) {
                 stopDragWait()
                 pointerMove = nil

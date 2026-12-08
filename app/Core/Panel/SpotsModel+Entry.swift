@@ -29,7 +29,6 @@ extension SpotsModel {
         private let isInSearch: Bool
         private let wordChoices: [String: String]
         public let cells: [Int: PanelCell]
-        public let opensInWindow: Bool
 
         public init(spot: Spot, run: SpotRun?, choice: SpotChoices = SpotChoices(), defaults: SpotChoices = SpotChoices(), isCore: Bool = false, isOwn: Bool = false) {
             id = spot.id
@@ -39,7 +38,6 @@ extension SpotsModel {
             isInSearch = choice.isInSearch(of: spot.id, over: defaults)
             wordChoices = choice.commands(of: spot.id) ?? defaults.commands(of: spot.id) ?? [:]
             cells = choice.cells(of: spot.id) ?? defaults.cells(of: spot.id) ?? [:]
-            opensInWindow = spot.offers(.window) && (choice.isWindow(of: spot.id) ?? defaults.isWindow(of: spot.id) ?? false)
             item = nil
             role = .card
             self.run = run
@@ -51,7 +49,6 @@ extension SpotsModel {
             id = "\(spot.id)\n\(item.run)"
             sizeChoice = item.card?.face.answerSize ?? .strip
             defaultSize = nil
-            opensInWindow = false
             panelChoice = nil
             isInSearch = true
             wordChoices = [:]
@@ -142,7 +139,7 @@ extension SpotsModel {
         }
 
         public static func == (lhs: Entry, rhs: Entry) -> Bool {
-            lhs.id == rhs.id && lhs.item == rhs.item && lhs.sizeChoice == rhs.sizeChoice && lhs.panelChoice == rhs.panelChoice && lhs.cells == rhs.cells && lhs.defaultSize == rhs.defaultSize && lhs.role == rhs.role && lhs.opensInWindow == rhs.opensInWindow
+            lhs.id == rhs.id && lhs.item == rhs.item && lhs.sizeChoice == rhs.sizeChoice && lhs.panelChoice == rhs.panelChoice && lhs.cells == rhs.cells && lhs.defaultSize == rhs.defaultSize && lhs.role == rhs.role
                 && lhs.run === rhs.run && lhs.fixedSpot == rhs.fixedSpot && lhs.fixedState == rhs.fixedState
         }
     }

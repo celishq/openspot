@@ -8,7 +8,6 @@ final class FakeHost: SpotsHost {
     var edgeChanges: [(motion: PanelMotion?, edges: FlowEdges, rows: [String])] = []
     var shows = 0
     var isPointerOverDrop = false
-    var isPointerOverWindow = false
     var draggedPaths: [String] = []
     var isMouseDown = false
     var pastedPaths: [String] = []
@@ -17,7 +16,6 @@ final class FakeHost: SpotsHost {
     var landings: [String] = []
     var arranged: [Bool] = []
     var placeResets = 0
-    var windows: [String] = []
     var phases: [SheetTransition.Phase] = []
     var openings: [String?] = []
     var app = "/Apps/Openspot"
@@ -187,13 +185,6 @@ final class FakeHost: SpotsHost {
     func land(_ id: String) {
         landings.append(id)
     }
-
-    func window(_ entry: SpotsModel.Entry) {
-        if model?.isShown == true { model?.panelWillHide() }
-        windows.append(entry.id)
-    }
-
-    func focusWindow(_ id: String) {}
 
     func copy(_ file: URL) {}
 

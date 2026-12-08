@@ -599,17 +599,6 @@ final class SpotsModelDragTests: PanelCase {
         XCTAssertTrue(model.entries.contains { $0.id == "timer" })
     }
 
-    func testACardReleasedOverTheStoresWindowTurnsItsSpotOff() {
-        let translation = move("a", to: PanelCell(row: 0, column: 1))
-        model.dragSpot("a", by: translation)
-        host.isPointerOverWindow = true
-
-        model.dropSpot(by: translation)
-
-        XCTAssertFalse(order.contains("a"))
-        XCTAssertEqual(offInConfig, ["a"])
-    }
-
     func testNoCardLiftsOutsideEditSpots() {
         model.endArranging()
 

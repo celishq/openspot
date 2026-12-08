@@ -130,5 +130,5 @@ A spot shows in places. Each place's name is also a class prefix. For example, `
 | `attachments`  | What an attachment holds, under the field.          | Tab, which picks the attachment.    | `attachments:`  |
 
 The [`places`](docs/reference/spot-toml.md#keys) key lists the places people can turn on: `card`, `search` and
-`menubar`. It's `["card"]` by default. A window and a float aren't places. In a spot's Settings, people choose where its
-sheet shows: in the panel, in a window of its own, or in a float, a small window at the pointer.
+`menubar`. It's `["card"]` by default. A float isn't a place. In a spot's Settings, people choose where its
+sheet shows: in the panel, or in a float, a small window at the pointer.

@@ -5,8 +5,6 @@ public protocol AppWindows: AnyObject {
     func float(_ entry: SpotsModel.Entry, followsDrag: Bool)
     func hang(_ entry: SpotsModel.Entry)
     func land(_ id: String)
-    func window(_ entry: SpotsModel.Entry)
-    func focusWindow(_ id: String)
     func openStore(file: URL)
     func alert(_ ask: AccessAlert)
     func toast(_ note: ToastNote, of spot: String)
@@ -19,8 +17,6 @@ extension AppWindows {
     public func hang(_ entry: SpotsModel.Entry) {
         float(entry, followsDrag: false)
     }
-
-    public func focusWindow(_ id: String) {}
 
     public func openStore(file: URL) {}
 

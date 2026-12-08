@@ -8,8 +8,6 @@ final class ViewPlaceTests: PanelCase {
         for name in ["list", "other"] {
             try TestSpot(toml: "places = ['card']", body: "printf 'text=a\\nvalue=Apple\\n'").write(to: spots.spotFile(name))
         }
-        try TestSpot(toml: "places = ['card']", body: "printf 'text=a\\nvalue=Apple\\n'").write(to: spots.spotFile("store"))
-        _ = try model.files.config.change { $0.arrangement.set(isWindow: true, of: "store") }
         await model.reload()
     }
 
@@ -65,18 +63,6 @@ final class ViewPlaceTests: PanelCase {
         XCTAssertEqual(host.landings, ["other"])
         XCTAssertEqual(model.runs.floating, [])
         XCTAssertEqual(model.openSheetID, "list")
-    }
-
-    func testAViewInAWindowLandsItAndOneOfALandedSpotLandsNothing() async throws {
-        model.openWindow("store")
-        try await wait("the window") { self.host.windows == ["store"] && self.model.runs.floating == ["store"] }
-
-        model.close(.detached("list"))
-        XCTAssertEqual(host.landings, [])
-        model.close(.detached("store"))
-
-        XCTAssertEqual(host.landings, ["store"])
-        XCTAssertEqual(model.runs.floating, [])
     }
 
     func testAViewInASampleClosesNothing() async throws {

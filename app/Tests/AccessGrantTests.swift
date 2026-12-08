@@ -350,7 +350,6 @@ final class AccessGrantTests: PanelCase {
 
         XCTAssertEqual(model.grant?.spot, "standup")
         XCTAssertEqual(host.alerts.map(\.title), ["Standup would like to access your calendars and record your screen"])
-        XCTAssertEqual(host.windows, [])
         XCTAssertNotEqual(model.openSheetID, ask)
     }
 

@@ -90,7 +90,7 @@ Each spot follows [Use the keys of a spot](docs/use/keys.md): Return does its ma
 its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu of all actions. Openspot makes these for every spot, so a rule changes in one place.
 
 - Settings follow the level they change. openspot's Settings hold only the app's rows. Each spot's own Settings hold its
-  own fields first, then its keys, Open, each command and Float, then its menu bar and its window, with the same Not set and
+  own fields first, then its keys, Open, each command and Float, then its menu bar, with the same Not set and
   `⌘⌫` Remove on every key row.
 - A card's ⌘K menu holds the standard actions in one order, which `core/openspot.spot/actions.js` offers to every card.
   `⌘K`, a right click and a force click open the menu of a card or a row, even when it holds only the rows the footer shows.

@@ -27,7 +27,6 @@ struct SettingsPlacePicture<Example: View>: View {
             case .attachment: field
             case .menu: menu
             case .menuBar: menuBar
-            case .window: window
             case .float: float
             case .panel: EmptyView()
             }
@@ -129,19 +128,6 @@ struct SettingsPlacePicture<Example: View>: View {
                 .padding(.trailing, SpotTokens.settingsPlaceSymbol)
             Spacer(minLength: 0)
         }
-    }
-
-    private var window: some View {
-        VStack(spacing: 0) {
-            SpotTheme.highlight.opacity(SpotTheme.fill)
-                .frame(height: SpotTokens.settingsPlaceBar)
-            shrunk(to: CGSize(width: SpotTokens.settingsPlaceWindowWidth - SpotTokens.settingsPlaceSymbol, height: SpotTokens.settingsPlaceWindowHeight - SpotTokens.settingsPlaceBar - SpotTokens.settingsPlaceSymbol))
-                .modifier(SettingsPlaced(isOn: isOn))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .frame(width: SpotTokens.settingsPlaceWindowWidth, height: SpotTokens.settingsPlaceWindowHeight)
-        .background(SpotTheme.attachmentFace)
-        .clipShape(SpotRoundShape(radius: SpotTokens.settingsPlaceWindowRadius))
     }
 
     private var menu: some View {

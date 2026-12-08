@@ -117,6 +117,20 @@ final class SpotChoicesTests: XCTestCase {
         XCTAssertEqual(file.read().arrangement.choices, [choice("apps", size: .large)])
     }
 
+    func testAnOldWindowIsNoFaultAndAWriteDropsIt() throws {
+        let folder = try temporaryFolder()
+        let file = ConfigFile(url: folder.appendingPathComponent("config.toml"))
+        try "[[spots]]\nid = \"apps\"\nwindow = true\nsize = \"small\"\n\n[[spots]]\nid = \"notes\"\nwindow = \"true\"\n".write(to: file.url, atomically: true, encoding: .utf8)
+
+        var arrangement = file.read().arrangement
+        XCTAssertEqual(file.read().faults, [])
+        XCTAssertEqual(arrangement.choices, [choice("apps", size: .small), choice("notes")])
+        arrangement.set(size: .large, of: "apps")
+        try file.write(arrangement)
+
+        XCTAssertFalse(try String(contentsOf: file.url, encoding: .utf8).contains("window"))
+    }
+
     func testTheConfigKeepsTheSpotsThatThePersonPutInTheMenuBar() throws {
         let folder = try temporaryFolder()
         let file = ConfigFile(url: folder.appendingPathComponent("config.toml"))

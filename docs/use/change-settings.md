@@ -39,8 +39,8 @@ Settings, and the Store tab's search finds the spots of the Store:
 - To find a row in any section, type in the search field at the top of the list. Click a result to open its page.
 - The panel's search finds each row too. Press Return on one to open Settings at that row.
 - `openspot app settings --at <where>` opens Settings at a place, such as `access/screen`, `spot/notes` or `keys`.
-- `openspot setting list` prints each row. `openspot setting set` changes the same values: a spot's `menubar`, `window`,
-  `open`, `float` and `key.<action>`, and `attachment`, which
+- `openspot setting list` prints each row. `openspot setting set` changes the same values: a spot's `menubar`, `open`,
+  `float` and `key.<action>`, and `attachment`, which
   [Show beside the search field](hand-to-a-spot.md#show-beside-the-search-field) sets.
 
 ## Let a spot use what it needs

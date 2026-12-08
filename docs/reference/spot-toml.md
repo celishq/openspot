@@ -46,7 +46,7 @@ A name you give, such as of an action, a binding, an event or a view, has no dot
 - A spot has no card, whatever `places` says, when it hears no event, runs no `every`, and either answers only through
   `search = true` or shows each action with a `title` only in the `⌘K` menus of other spots.
 - `"menubar"` starts off until people turn it on.
-- People can take the spot out of each place in Settings, and show its sheet in the panel, a window or a float.
+- People can take the spot out of each place in Settings, and show its sheet in the panel or a float.
 
 ### Drafts
 
@@ -116,7 +116,7 @@ A program of the Mac, such as `open <url>`, needs no use. See [The commands of e
 
 | Use         | The calls that need it |
 | ----------- | ---------------------- |
-| `app`       | `app quit`, `app restart`, each call of `theme` but `theme list`, `update check`, `update install`, `setting set` of `menubar`, `window`, `open`, `float`, `key.<action>` or of the spot `openspot`, and each call of `panel` but `panel state` and `panel wait` |
+| `app`       | `app quit`, `app restart`, each call of `theme` but `theme list`, `update check`, `update install`, `setting set` of `menubar`, `open`, `float`, `key.<action>` or of the spot `openspot`, and each call of `panel` but `panel state` and `panel wait` |
 | `spots`     | `spot add`, `spot remove`, `spot allow`, `spot edit`, `spot prompt`, `spot share`, `spot delete`, `spot new`, `spot run`, `spot log`, `access grant`, `store list`, `store get`, `store update`, `store revert`, `store add`, `store remove`, `store folders`, `setting list`, and `setting get`, `set` or `change` of another spot |
 | `screen`    | `screen sources`, `screen shot` and `screen record`                                                                                                             |
 | `windows`   | `window frame` and `window move`                                                                                                                                |
@@ -341,7 +341,7 @@ reaction to the Mac, a timer or a schedule runs the [`notify` command](commands.
 
 `openspot.spot.install` comes once when people install your spot from the Store, a `.spot` file or an `openspot://`
 link, after Openspot puts it on top of the panel and selects its card. `openspot spot add`, New spot and the spots of a
-first launch don't send it. A sheet or a window opens only when the handler runs `openspot spot open`, with any id. A
+first launch don't send it. A sheet opens only when the handler runs `openspot spot open`, with any id. A
 sheet or a form already open in the panel stays, and then the panel doesn't open on your spot. See
 [Set up after an install](../remember/settings.md#set-up-after-an-install).
 
@@ -354,7 +354,7 @@ Your spot's actions, bindings, events and settings take none of these words, or 
 | Handler words | `show`, `press`, `search`, `every`, `schedule`, `drag`, `command`: the only words of Openspot without a dot. |
 | Prefix        | `openspot`: each other word Openspot calls starts with `openspot.`, and a later version adds words only there. |
 | Keys          | `openspot`, which holds each input Openspot adds, and `data`, which holds your keys on an item. |
-| Setting names | `icon`, `menubar`, `attachment`, `menu`, `open`, `float`, `search`, `panel`, `tray`, `window`, `files`, any `key.<action>`, and each of Openspot's own settings, such as `slow`. |
+| Setting names | `icon`, `menubar`, `attachment`, `menu`, `open`, `float`, `search`, `panel`, `tray`, `files`, any `key.<action>`, and each of Openspot's own settings, such as `slow`. |
 
 ## The app's own keys
 

@@ -317,8 +317,6 @@ extension SpotTokens {
     public static let settingsPlaceFieldWidth: CGFloat = 220
     public static let settingsPlaceBar: CGFloat = 12
     public static let settingsPlaceSymbol: CGFloat = 8
-    public static let settingsPlaceWindowWidth: CGFloat = 116
-    public static let settingsPlaceWindowHeight: CGFloat = 76
     public static let settingsPlaceWindowRadius: CGFloat = 6
     public static let settingsPlaceWindowIcon: CGFloat = 20
     public static let settingsPlaceFloatWidth: CGFloat = 96

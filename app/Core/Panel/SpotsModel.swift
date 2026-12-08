@@ -300,7 +300,6 @@ public final class SpotsModel {
     public internal(set) var settingsForm: FormSession?
     public private(set) var formHint = HintWords("")
     @ObservationIgnored var pendingAsk: UUID?
-    @ObservationIgnored var askedWindows: Set<String> = []
     public internal(set) var arranging: ArrangeMode? {
         didSet {
             guard isArranging != (oldValue != nil) else { return }
@@ -527,7 +526,6 @@ public final class SpotsModel {
         scanned = scan.spots
         if panelSeen == nil { seePanel() }
         if let ids, isOnlyNamed { patchEntries(ids) } else { rebuildEntries() }
-        readWindows()
         if problems != self.problems, !problems.isEmpty {
             toast(.failure(problems.joined(separator: " ")))
         }

@@ -85,7 +85,7 @@ extension SpotsModel {
     }
 
     private func restores(_ page: FlowSheet) -> Bool {
-        runsByID[page.spot] != nil && place(ofSheet: page.spot) == .panel && !runs.floating.contains(page.spot)
+        runsByID[page.spot] != nil && !runs.floating.contains(page.spot)
     }
 
     func startSession() {

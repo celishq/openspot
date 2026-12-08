@@ -27,7 +27,7 @@ see [the list](../../app/Help/commands.md#the-commands-that-fail-in-a-read).
 | `openspot route back [--root]`                      | Goes back one sheet, or to the first.                                    |
 | `openspot route close`                              | Takes each sheet of your spot off.                                       |
 | `openspot select <item>`                            | Selects an item of your sheet once your next frame shows.                |
-| `openspot spot open <id>`                           | Opens the panel on a spot, or its window.                                |
+| `openspot spot open <id>`                           | Opens the panel on a spot.                                               |
 | `openspot notify [--id <id>] [--work] [--action <name>] [--detail <words>] [--icon <icon>] <title>...` | Shows a [notification](#a-notification) of the words, or of the frame on stdin. Works in a read. |
 | `openspot notify --remove <id>`                     | Takes your notification with the id away.                                |
 

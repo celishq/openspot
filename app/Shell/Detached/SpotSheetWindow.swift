@@ -3,8 +3,6 @@ import OpenspotCore
 import SwiftUI
 
 final class SpotSheetWindow: NSWindow, NSWindowDelegate {
-    private var model: SpotsModel?
-    private var id = ""
     private var isPresent = false
     var takesEscape: () -> Bool = { false }
     var takesEvent: (NSEvent) -> Bool = { _ in false }
@@ -23,7 +21,6 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
         if record(event) || takesEvent(event) { return }
         if event.type == .keyDown, let key = event.actionKey, !key.isCommand, !textKeeps(key) {
             if key.name == "escape", !(firstResponder is NSText), book?.recording == nil { return takesEscape() ? () : performClose(nil) }
-            if key.name != "escape", let model, model.handleFloatKey(key, in: id) { return }
         }
         super.sendEvent(event)
     }
@@ -100,22 +97,7 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
         isPresent = false
         AppPresence.close()
         book?.closed()
-        if model?.runs.floating.contains(id) == true { model?.land(id) }
         closed()
-    }
-
-    static func make(model: SpotsModel, entry: SpotsModel.Entry) -> SpotSheetWindow {
-        let window = make(
-            remembers: true,
-            title: entry.spot.name,
-            name: "spot-window-\(entry.id)",
-            size: SpotTokens.windowSize,
-            minSize: SpotTokens.windowMinSize,
-            content: SpotFloatView(model: model, id: entry.id, fills: true) { _ in }
-        )
-        window.model = model
-        window.id = entry.id
-        return window
     }
 
     static func make(settings model: SpotsModel, size: CGSize = SpotTokens.settingsWindowSize, content: some View) -> SpotSheetWindow {

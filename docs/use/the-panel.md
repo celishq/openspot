@@ -59,11 +59,10 @@ From then on, the panel opens at its new place. To center it again, search for R
 
 ## Choose where a spot shows
 
-A spot's page in Settings can put the spot in the menu bar, in a window or in a float, if the spot offers that place.
+A spot's page in Settings can put the spot in the menu bar or in a float, if the spot offers that place.
 
 - A float shows the spot in a small window at the pointer. A shortcut or a shake opens it, and it stays while you work
   in other apps.
-- A window opens the sheet in a normal window that you can move, resize and close.
 - A spot that adds actions to the menu of a link, text or a file has a Context Menu switch on its page. For example, Links
   adds Add to Links. Turn the switch off, and those actions leave every such menu while the spot stays on.
 

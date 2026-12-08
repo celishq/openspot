@@ -19,27 +19,8 @@ extension SpotsModel {
         if isHung { host.hang(entry) } else { host.float(entry, followsDrag: host.isMouseDown) }
     }
 
-    func detachedPlace(of id: String) -> SheetPlace {
-        place(ofSheet: id) == .window ? .window : .float
-    }
-
-    public func openWindow(_ id: String) {
-        guard let entry = card(id: id) else { return }
-        if let run = runsByID[id], run.awaitsAnswer, !runs.floating.contains(id) {
-            run.afterAnswer { [weak self] in self?.openWindow(id) }
-            return
-        }
-        if !runs.floating.contains(id) { runs.float(id) }
-        host.window(entry)
-    }
-
-    func readWindows() {
-        for id in runs.floating where place(ofSheet: id) == .window { runsByID[id]?.show(need: .change) }
-    }
-
     public func land(_ id: String) {
         asOnePress {
-            askedWindows.remove(id)
             runs.land(id)
             host.land(id)
             if id == runs.accessSheet { endGrant() }
@@ -80,7 +61,7 @@ extension SpotsModel {
             },
             .any { [self] key in
                 guard let entry, let action = spotRun.spot.frameActions(for: item).first(where: { $0.key == key }) else { return nil }
-                run(action, on: Target(entry: entry, item: item), in: detachedPlace(of: id))
+                run(action, on: Target(entry: entry, item: item), in: .float)
                 return true
             },
             KeyRow("escape", does: { [self] _ in land(id) }),
@@ -88,7 +69,7 @@ extension SpotsModel {
             KeyRow("down", command: nil, does: move(1)),
             KeyRow("return") { [self] _ in
                 guard let selected, let entry else { return false }
-                pick(selected, of: entry, in: detachedPlace(of: id))
+                pick(selected, of: entry, in: .float)
                 return true
             },
         ]

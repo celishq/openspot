@@ -746,16 +746,16 @@ final class SettingsBookTests: PanelCase {
         XCTAssertNil(SpotStanding.UseNeeds(id: .clipboard, needs: [], maybe: []).needsLine)
     }
 
-    func testFloatIsAPlaceBesideTheWindowWithItsKeyUnderIt() async throws {
+    func testFloatIsAPlaceWithItsKeyUnderIt() async throws {
         try script("board", toml: "title = 'Board'\nplaces = ['card']", "printf 'item=a\\ntitle=A\\n'")
         await read()
 
         let groups = book.rows.groups(of: "board")
         XCTAssertEqual(groups.map(\.id), ["Where It Shows", "Shortcuts"])
         XCTAssertEqual(groups[1].rows.map(\.key), ["open"])
-        XCTAssertEqual(groups[0].rows.map(\.key), ["window", "float"])
-        XCTAssertEqual(groups[0].rows.map(\.title), ["Open in a window", "Float at the pointer"])
-        XCTAssertEqual(groups[0].rows.map(\.kind), [.toggle, .key])
+        XCTAssertEqual(groups[0].rows.map(\.key), ["float"])
+        XCTAssertEqual(groups[0].rows.map(\.title), ["Float at the pointer"])
+        XCTAssertEqual(groups[0].rows.map(\.kind), [.key])
     }
 
     func testTheFactsSayWhatAPageShowsSoTheWindowOnlyDrawsIt() async throws {
