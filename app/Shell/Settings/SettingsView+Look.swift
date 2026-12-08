@@ -3,24 +3,8 @@ import SwiftUI
 
 extension SettingsView {
     var lookPage: some View {
-        let shown = SpotTheme.settingsLookCards.map { LookSpot(symbol: $0.0, name: $0.1) }
-        let staged = book.looks.first { $0.id == hoveredLook } ?? book.looks.first(where: \.isUsed)
-        return Group {
+        Group {
             title(of: .look)
-            if let staged {
-                bare {
-                    VStack(spacing: SpotTokens.settingsLookWords) {
-                        SettingsStage(look: staged, wallpaper: blurredWallpaper, height: SpotTokens.settingsLookStage) { area in
-                            let swatch = colorScheme == .dark ? staged.colours.dark : staged.colours.light
-                            let panel = LookPanel(swatch: swatch, glass: staged.colours.glass, layout: staged.layout, spots: shown)
-                            panel.scaleEffect(min(area.width / panel.size.width, area.height / panel.size.height) * SpotTokens.settingsLookFill)
-                        }
-                        Text(staged.id)
-                            .font(SpotType.settingsGroup)
-                    }
-                    .padding(.bottom, SpotTokens.settingsHeadingGap)
-                }
-            }
             bare {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SpotTokens.pageTileGap), count: SpotTokens.settingsLookColumns), spacing: SpotTokens.pageTileGap) {
                     ForEach(book.looks) { tile($0) }
@@ -77,9 +61,7 @@ extension SettingsView {
                     .help("Yours")
             }
         }
-        .onHover { isIn in
-            if isIn { hoveredLook = look.id } else if hoveredLook == look.id { hoveredLook = nil }
-        }
+        .onHover { model.preview($0 ? look : nil) }
         .contextMenu {
             Button("Use") { act { await $0.use(theme: look.id) } }
                 .disabled(look.isUsed)

@@ -12,8 +12,6 @@ struct SettingsView: PageView {
     @State var isThemeCopied = false
     @State var drafts: [String: String] = [:]
     @State var step: SettingsAccountSheet.Step?
-    @State var contextType = Thing.ContentType.file
-    @State var hoveredLook: String?
     @State var isDeveloperOpen = false
     @State var isUnsetFolded = true
     @State var wallpaper: CGImage?

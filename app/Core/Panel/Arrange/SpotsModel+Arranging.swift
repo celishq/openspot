@@ -104,6 +104,7 @@ extension SpotsModel {
             }, completion: { [self] in
                 if wasFull, arranging != .full { host.arrange(false) }
             })
+            takePagePreview()
         }
     }
 

@@ -247,6 +247,11 @@ public final class SpotsModel {
     public private(set) var isMenuGrown = false
     public private(set) var isChipMenu = false
     public internal(set) var contextMenuOrders: [ContextMenuOrder] = []
+    public internal(set) var menuDemo: MenuDemo? {
+        didSet { takeShade() }
+    }
+    public internal(set) var demoType = Thing.ContentType.file
+    @ObservationIgnored var previewedLook: Theme.Colours?
     public private(set) var panelShade = PanelShade()
 
     private func takeShade() {
@@ -255,6 +260,8 @@ public final class SpotsModel {
             let isRowMenu = arranging == .full && manage.menuRow != nil
             let leaving = isChipMenu ? -1 : isRowMenu ? visible.firstIndex { $0.id == menuSession.target.entry.id } ?? -1 : selected
             next = PanelShade(over: placements, leaving: leaving, isOn: menuSession.isGrown)
+        } else if let menuDemo {
+            next = PanelShade(over: placements, under: MenuDemo.place.rect, isOn: menuDemo.isGrown)
         }
         if next != panelShade { panelShade = next }
     }

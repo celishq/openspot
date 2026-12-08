@@ -4,27 +4,15 @@ import SwiftUI
 struct SettingsContextMenu: View {
     let model: SpotsModel
     let orders: [ContextMenuOrder]
-    let look: ListedTheme?
-    let wallpaper: CGImage?
-    @Binding var type: Thing.ContentType
     @State private var drag = SpotMenuDrag()
 
     var body: some View {
-        if let order = orders.first(where: { $0.type == type }) ?? orders.first {
+        if let order = orders.first(where: { $0.type == model.demoType }) ?? orders.first {
             Section {} header: {
                 VStack(alignment: .leading, spacing: SpotTokens.pageTileGap) {
                     picker(shown: order.type)
                         .frame(maxWidth: .infinity)
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .top, spacing: SpotTokens.pageTileGap) {
-                            stage(of: order)
-                            list(of: order)
-                        }
-                        VStack(spacing: SpotTokens.pageTileGap) {
-                            stage(of: order)
-                            list(of: order)
-                        }
-                    }
+                    list(of: order)
                 }
                 .textCase(nil)
                 .foregroundStyle(.primary)
@@ -34,7 +22,7 @@ struct SettingsContextMenu: View {
 
     @ViewBuilder
     private func picker(shown: Thing.ContentType) -> some View {
-        let choice = Binding(get: { shown }, set: { type = $0 })
+        let choice = Binding(get: { shown }, set: { model.showDemo(of: $0) })
         if orders.count <= SpotTokens.settingsTypeSegments {
             SpotSegments("Kind", selection: choice, options: orders.map { ($0.type.title, $0.type) })
                 .fixedSize()
@@ -45,44 +33,6 @@ struct SettingsContextMenu: View {
             .labelsHidden()
             .fixedSize()
         }
-    }
-
-    private func stage(of order: ContextMenuOrder) -> some View {
-        let menu = ActionMenu.preview(of: order)
-        let card = CGRect(x: 0, y: 0, width: SpotTokens.width(columns: SpotSize.wide.columns), height: SpotTokens.height(rows: 1))
-        let height = SpotTokens.menuHeight(rows: menu.fullLines)
-        let frame = ActionMenuFrame(item: card, height: height, bounds: CGRect(x: 0, y: 0, width: SpotTokens.menuWidth, height: card.maxY + SpotTokens.placeGap + height))
-        let scene = frame.rect.union(card)
-        return SettingsStage(look: look, wallpaper: wallpaper, height: scene.height + SpotTokens.settingsMenuStagePadding * 2) { _ in
-            ZStack(alignment: .topLeading) {
-                example(order.type, size: card.size)
-                SpotActionMenuView(menu: menu, frame: frame, onPress: { _ in }, selection: { 0 })
-                    .id(order.actions.map(\.id))
-                    .background(Color.clear.spotGlass(in: SpotRoundShape(radius: SpotActionMenuView.radius)))
-                    .offset(x: frame.rect.minX, y: frame.rect.minY)
-            }
-            .frame(width: scene.width, height: scene.height, alignment: .topLeading)
-            .allowsHitTesting(false)
-        }
-        .frame(width: SpotTokens.menuWidth + SpotTokens.settingsMenuStagePadding * 2)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("The menu of \(order.type.example): \(order.actions.map(\.title).joined(separator: ", "))")
-    }
-
-    private func example(_ type: Thing.ContentType, size: CGSize) -> some View {
-        let shape = SpotRoundShape(SurfaceEdge(card: .wide))
-        return HStack(spacing: SpotTokens.layout.wordsGap) {
-            Image(systemName: type.symbol)
-                .font(SpotType.glyph)
-            Text(type.example)
-                .font(SpotType.title)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-        }
-        .foregroundStyle(SpotTheme.glassInk)
-        .padding(.horizontal, SpotTokens.padding)
-        .frame(width: size.width, height: size.height)
-        .background(Color.clear.spotGlass(in: shape))
     }
 
     private func list(of order: ContextMenuOrder) -> some View {
@@ -110,7 +60,6 @@ struct SettingsContextMenu: View {
             })
             footer(of: order)
         }
-        .frame(minWidth: SpotTokens.settingsMenuListMinWidth, maxWidth: .infinity)
     }
 
     private func line(_ action: OrderedAction, at index: Int) -> some View {

@@ -359,7 +359,6 @@ extension SpotTokens {
     public static let settingsTableHeight: CGFloat = 120
     public static let settingsTableButton: CGFloat = 22
     public static let settingsUseGap: CGFloat = 6
-    public static let settingsLookStage: CGFloat = 300
     public static let settingsLookWallShare: CGFloat = 1.0 / 3
     public static let settingsStageBlur: CGFloat = 18
     public static let settingsLookChip: CGFloat = 32
@@ -367,7 +366,6 @@ extension SpotTokens {
     public static let settingsLookSwatch: CGFloat = 16
     public static var settingsLookSwatchRim: CGFloat { settingsLookSwatch / 4 }
     public static let settingsLookPictureScale: CGFloat = 2
-    public static let settingsLookFill: CGFloat = 0.78
     public static let settingsLookWords: CGFloat = 6
     public static let settingsLookRing: CGFloat = 2
     public static let settingsLookColumns = 4
@@ -413,12 +411,9 @@ extension SpotTokens {
     public static let pageTileGap: CGFloat = 12
     public static let pageTileColumns = 2
     public static let settingsTypeSegments = 5
-    public static let settingsLookActive = 3
     public static let settingsMenuFooterLines = 2
     public static let settingsExplainerIcon: CGFloat = 52
     public static let settingsFactSymbol: CGFloat = 28
-    public static let settingsMenuStagePadding: CGFloat = 24
-    public static let settingsMenuListMinWidth: CGFloat = 220
     public static let storePreviewWidth: CGFloat = 240
     public static let storePreviewHeight: CGFloat = 84
     public static let storeModalSize = settingsWindowSize

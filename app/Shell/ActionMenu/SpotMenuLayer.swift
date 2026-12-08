@@ -38,7 +38,7 @@ struct SpotMenuLayer: View {
         ActionMenuFrame.bounds(under: fieldIsInSheet ? SpotTokens.halo + model.openTop.fieldY + SpotTokens.partFieldRoom : SpotTokens.panelTop, in: SpotTokens.windowFrame)
     }
 
-    private static func rect(_ rect: CGRect, scaledBy scale: CGFloat, from corner: UnitPoint) -> CGRect {
+    static func rect(_ rect: CGRect, scaledBy scale: CGFloat, from corner: UnitPoint) -> CGRect {
         let size = CGSize(width: rect.width * scale, height: rect.height * scale)
         return CGRect(x: rect.minX + (rect.width - size.width) * corner.x, y: rect.minY + (rect.height - size.height) * corner.y, width: size.width, height: size.height)
     }
