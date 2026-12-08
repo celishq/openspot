@@ -293,15 +293,22 @@ final class AgendaExampleTests: RepoSpotsCase {
                 .joined().write(to: folder.appendingPathComponent("events"), atomically: true, encoding: .utf8)
             try "".write(to: folder.appendingPathComponent("reminders"), atomically: true, encoding: .utf8)
 
-            let face = try await agenda.items(timeout: 30).face
+            let output = try await agenda.items(timeout: 30)
+            let face = output.face
             let joins = face.parts.filter { $0.id.hasPrefix("join:") }
             try await agenda.perform("join:event:Soon", timeout: 30)
+            try await agenda.perform("call-copy:event:On", timeout: 30)
 
             XCTAssertEqual(joins.map(\.id), ["join:event:On", "join:event:Soon"])
             XCTAssertEqual(face.node("join:event:On")?.parent, "row1")
             XCTAssertEqual(face.node("join:event:Soon")?.parent, "row3")
             XCTAssertEqual(face.faults, [])
             XCTAssertEqual(try self.read("opened", in: folder), "https://zoom.us/j/soon\n")
+            let calls = output.actions.filter { $0.id.hasPrefix("call-") }
+            XCTAssertEqual(calls.map(\.id), ["call-join:event:On", "call-copy:event:On"])
+            XCTAssertEqual(calls.map(\.title), ["Join call", "Copy Call Link"])
+            XCTAssertEqual(calls.map(\.scope), [.spot, .spot])
+            XCTAssertTrue(try self.calls(in: folder).contains("act|clipboard copy|https://meet.google.com/on"))
         }
     }
 
@@ -330,15 +337,15 @@ final class AgendaExampleTests: RepoSpotsCase {
 
             XCTAssertEqual(output.items.map(\.run), ["event:A/1", "reminder:R1", "reminder:R2", "reminder:R3", "reminder:R4", "event:B/2", "event:C/3"])
             XCTAssertNil(items["event:B/2"]?.hides)
-            XCTAssertEqual(items["event:C/3"]?.hides, ["join"])
-            XCTAssertEqual(items["reminder:R1"]?.hides, ["join"])
+            XCTAssertEqual(items["event:C/3"]?.hides, ["join", "copy"])
+            XCTAssertEqual(items["reminder:R1"]?.hides, ["join", "copy"])
             XCTAssertEqual(items["reminder:R3"]?.fields.first { $0.key == "url" }?.value, "x-apple-reminderkit://REMCDReminder/R3")
             XCTAssertNil(items["reminder:R3"]?.fields.first { $0.key == "page" || $0.key == "notes" })
             XCTAssertEqual(items["reminder:R2"]?.symbol, "checkmark.circle.fill")
             XCTAssertEqual(items["reminder:R2"]?.title, "Take pills")
             XCTAssertEqual(output.errors, [])
-            XCTAssertEqual(output.actions.map(\.id), ["join", "calendars"])
-            XCTAssertEqual(output.actions.map(\.title), ["Join call", "Choose calendars"])
+            XCTAssertEqual(output.actions.map(\.id), ["join", "copy", "calendars"])
+            XCTAssertEqual(output.actions.map(\.title), ["Join call", "Copy Call Link", "Choose calendars"])
             XCTAssertEqual(output.openTitle, "Open")
         }
     }
@@ -402,10 +409,12 @@ final class AgendaExampleTests: RepoSpotsCase {
             try await agenda.perform("press", input: "input.openspot.item=event:B/2\n", timeout: 30)
             try await agenda.perform("press", input: "input.openspot.item=reminder:R1\n", timeout: 30)
             try await agenda.perform("join", input: "input.openspot.item=event:B/2\ninput.openspot.item.data.meeting=https://meet.google.com/abc-defg-hij\n", timeout: 30)
+            try await agenda.perform("copy", input: "input.openspot.item=event:B/2\ninput.openspot.item.data.meeting=https://meet.google.com/abc-defg-hij\n", timeout: 30)
 
             let opens = try self.calls(in: folder).filter { $0.contains(" show ") }
             XCTAssertEqual(opens, ["act|calendar show event:B/2|", "act|reminders show reminder:R1|"])
             XCTAssertEqual(try self.read("opened", in: folder), "https://meet.google.com/abc-defg-hij\n")
+            XCTAssertTrue(try self.calls(in: folder).contains("act|clipboard copy|https://meet.google.com/abc-defg-hij"))
             XCTAssertFalse(try self.calls(in: folder).contains { $0.contains("calendar events") })
         }
     }

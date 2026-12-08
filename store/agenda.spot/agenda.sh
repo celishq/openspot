@@ -94,7 +94,8 @@ day() {
 
 # Prints the card. The menu bar shows the next event and its time. The small, wide and square cards show what is next:
 # an event on now or within the hour, else the count of today's open reminders, else the next event, each with its title,
-# and on the wide and square cards its time and a button that joins its call. The other cards list the rows.
+# and on the wide and square cards its time and a button that joins its call. While a call is on or starts within
+# 10 minutes, the ⌘K menu joins it or copies its link. The other cards list the rows.
 card() {
   { read -r value; read -r title; read -r color; read -r said; read -r about; read -r meta; read -r joins; read -r shown; } <<NEXT
 $(printf '%s\n' "$day" | awk -F '\t' -v today="$today" -v now="$now" -v next1="$next1" -v name2="$name2" -v unasked="$([ "$events" = status=unasked ] && echo 1)" '
@@ -126,6 +127,7 @@ NEXT
   printf 'number=at\nparent=sum\nclass=grow text-center wide:hidden square:hidden\nvalue=%s\ntitle=%s\n\n' "${said#in }" "$about"
   printf 'number=at-more\nparent=sum\nclass=hidden wide:flex square:flex grow\nvalue=%s\ntitle=%s%s\n\n' "$said" "$about" "${meta:+ · $meta}"
   [ -z "$joins" ] || printf 'button=at-join:%s\nparent=sum\nicon=video\ntitle=Join\nclass=hidden wide:flex square:flex shrink-0\n\n' "$joins"
+  [ -z "$joins" ] || printf 'button=call-join:%s\nparent=items\nscope=spot\ntitle=Join call\n\nbutton=call-copy:%s\nparent=items\nscope=spot\ntitle=Copy Call Link\n\n' "$joins" "$joins"
   list
 }
 
@@ -187,7 +189,7 @@ rows() {
       if (!found) next
       row = line[1] "\001parent=items"
       for (i = 2; i <= n; i++) if (line[i] !~ /^(allday|start|end|due|value|page|notes)=/) row = row "\001" (line[i] ~ /^(meeting|done)=/ ? "data." : "") line[i] (line[i] ~ /^title=/ ? "\001data." line[i] : "")
-      if ($3 == "r" || !meeting) row = row "\001hides=join"
+      if ($3 == "r" || !meeting) row = row "\001hides=join\001hides=copy"
       printf "%s\001\001\n", row
     }' | tr '\001' '\n'
 }
@@ -208,10 +210,10 @@ case "$1" in
     reminders=$(reminders) || { printf '%s\n' "$reminders"; exit 1; }
     day=$(day)
     card
-    printf 'button=press\nparent=items\ntitle=Open\n\nbutton=join\nparent=items\ntitle=Join call\nshortcut=cmd+j\n\n'
+    printf 'button=press\nparent=items\ntitle=Open\n\nbutton=join\nparent=items\ntitle=Join call\nshortcut=cmd+j\n\nbutton=copy\nparent=items\ntitle=Copy Call Link\n\n'
     printf 'button=calendars\nparent=items\ntitle=Choose calendars\nscope=spot\nclose=false\n\n'
-    [ "$events" != status=unasked ] || printf 'item=allow-calendar\nparent=items\ntitle=Allow Calendar\ndetail=Show your events here\nicon=calendar\nhides=join\n\n'
-    [ "$reminders" != status=unasked ] || printf 'item=allow-reminders\nparent=items\ntitle=Allow Reminders\ndetail=Show your reminders here\nicon=checklist\nhides=join\n\n'
+    [ "$events" != status=unasked ] || printf 'item=allow-calendar\nparent=items\ntitle=Allow Calendar\ndetail=Show your events here\nicon=calendar\nhides=join\nhides=copy\n\n'
+    [ "$reminders" != status=unasked ] || printf 'item=allow-reminders\nparent=items\ntitle=Allow Reminders\ndetail=Show your reminders here\nicon=checklist\nhides=join\nhides=copy\n\n'
     rows "$(value openspot.value)" "$(value openspot.alt)"
     ;;
   press)
@@ -229,10 +231,13 @@ case "$1" in
     [ -z "$picked" ] || toggle $picked
     calendars_form
     ;;
-  join | *join:*)
+  join | *join:* | copy | *copy:*)
     link=$(value openspot.item.data.meeting)
-    [ -n "$link" ] || [ "$1" = join ] || link=$(events | awk -v id="item=${1#*join:}" 'BEGIN { RS = ""; FS = "\n" } $1 == id { for (i = 2; i <= NF; i++) if ($i ~ /^meeting=/) print substr($i, 9) }')
+    [ -n "$link" ] || [ "$1" = join ] || [ "$1" = copy ] || link=$(events | awk -v id="item=${1#*:}" 'BEGIN { RS = ""; FS = "\n" } $1 == id { for (i = 2; i <= NF; i++) if ($i ~ /^meeting=/) print substr($i, 9) }')
     [ -n "$link" ] || { echo 'This event has no call link.' >&2; exit 1; }
-    open "$link"
+    case "$1" in
+      copy | *copy:*) printf '%s' "$link" | openspot clipboard copy ;;
+      *) open "$link" ;;
+    esac
     ;;
 esac
