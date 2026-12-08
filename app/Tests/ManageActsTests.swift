@@ -77,6 +77,18 @@ final class ManageActsTests: PanelCase {
         XCTAssertFalse(model.hasSpot("beta"))
     }
 
+    func testCommandOneAndTwoShowSettingsAndAboutAndCommandDeleteMovesThePickedSpotToTheTrash() async throws {
+        try await arrange()
+        model.pick("beta")
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "2", isCommand: true)))
+        XCTAssertEqual(manage.tab, .about)
+        XCTAssertTrue(model.handleKey(ActionKey(name: "1", isCommand: true)))
+        XCTAssertEqual(manage.tab, .settings)
+        XCTAssertTrue(model.handleKey(ActionKey(name: "backspace", isCommand: true)))
+        XCTAssertFalse(model.hasSpot("beta"))
+    }
+
     func testASpotThatComesWithOpenspotCannotBeMovedToTheTrash() async throws {
         try "#!/bin/sh\necho\n".writeScript(to: core.spotFile("cups"), toml: "title = 'Cups'")
         try await arrange()

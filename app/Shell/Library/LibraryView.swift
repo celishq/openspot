@@ -6,6 +6,7 @@ struct LibraryView: View {
     let model: SpotsModel
     @State var wallpaper: CGImage?
     @Environment(\.spotDrawsGlass) private var drawsGlass
+    @FocusState private var isSearching: Bool
 
     init(model: SpotsModel, wallpaper: CGImage? = nil) {
         self.model = model
@@ -19,6 +20,7 @@ struct LibraryView: View {
             ManageView(model: model, drawsGlass: drawsGlass)
                 .toolbar(removing: .sidebarToggle)
                 .searchable(text: Binding(get: { manage.query }, set: { model.searchManage($0) }), placement: .sidebar)
+                .searchFocused($isSearching)
                 .toolbar { ManageViewToolbar(model: model) }
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(list: $0) }
                 .navigationSplitViewColumnWidth(min: SpotTokens.manageContentMin, ideal: columns.list(in: SpotTokens.libraryWindowSize.width))
@@ -48,6 +50,11 @@ struct LibraryView: View {
         .toolbar { ManageToolbar(model: model) }
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] rect in
             model.manage.keep(bounds: rect)
+        }
+        .background {
+            Button("Find") { isSearching = true }
+                .keyboardShortcut("f", modifiers: .command)
+                .hidden()
         }
         .navigationTitle(title)
         .environment(\.spotDrawsGlass, false)
