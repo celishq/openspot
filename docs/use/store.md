@@ -1,12 +1,13 @@
 # Get spots in the Store
 
-The Store shows the spots you can install. It's the last section of the list of the Library window.
+The Store shows the spots you can install. It's the second tab at the top of the list of the Library window, beside
+Library, which holds your spots. A dot on its icon tells you that updates wait.
 
-To open it, press the Store card, choose "Look in the Store" at the end of a search, or run `openspot store open`. Each
-opens the Library at the first spot of the Store.
+To open it, click its tab, press the Store card, choose "Look in the Store" at the end of a search, click See All beside
+From the Store when no spot is chosen, or run `openspot store open`. Each opens the Store tab at its first spot.
 
-1. Scroll to Store, at the end of the list. It holds the spots of Openspot, which ship with the app, then those of each
-   folder or GitHub link you added, when you don't have them yet.
+1. Look through its sections: Featured, New, Updates when one waits, then More. It holds the spots of Openspot, which ship
+   with the app, then those of each folder or GitHub link you added. A spot you have shows Installed, or Update.
 2. Click a spot. Its details show its card in each size and sample, with its name and Get under it, then a few lines
    on what it does, what it can do, and who made and signed it.
 3. Click Get. Openspot copies the spot at once, because its page is the review, and Get turns into Add to Panel or
@@ -17,8 +18,9 @@ opens the Library at the first spot of the Store.
 
 - A store shows each spot as the card of its first sample, or as its icon if it draws no card.
 - The search at the top of the list takes a spot's name or what you want to do, such as "keep my Mac awake". It
-  searches the spots that the list shows, and in All each row of Settings too.
-- The View menu, at the top of the list, shows the spots as a list or as a grid. Its Group By sorts them into sections
+  searches the open tab, and the Library tab searches each row of Settings too. When the other tab also has matches,
+  the list ends with a row such as "2 Results in the Store", which opens that tab with the same search.
+- The View menu, at the top of the list, shows the spots as a list or as a grid. Its Group By sorts your spots into sections
   by Location or by On the Panel. To fold a section, click its arrow, or its title in the grid.
 - Under a spot's card, the size switch shows it at each size it draws, from 1×1 to 4×2, and as its open sheet. Clicking
   the card also opens the sheet.
@@ -44,7 +46,8 @@ opens the Library at the first spot of the Store.
 
 ## Import spots from a folder or a link
 
-The Store shows only the spots of Openspot. To get spots from anywhere else, use the Import spot:
+The Store shows only the spots of Openspot. To get spots from a folder, click Import… at the end of the Store tab and
+choose the folder. To get spots from anywhere else, use the Import spot:
 
 1. Search for Import and press Return.
 2. Type a folder, or a link to a public GitHub repository, such as `github.com/celishq/openspot/tree/main/examples`.

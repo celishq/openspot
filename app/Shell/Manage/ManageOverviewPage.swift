@@ -42,12 +42,22 @@ struct ManageOverviewPage: PageView {
                 }
             }
             if !overview.picks.isEmpty {
-                group("From the Store") {
+                Section {
                     lines(overview.picks) { item in
                         line(item) {
-                            Button("Get") { model.pick(item.id) }
+                            Button("Get") { model.openStorePage(item.id) }
                                 .buttonBorderShape(.capsule)
                         }
+                    }
+                } header: {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("From the Store")
+                            .font(SpotType.settingsGroup)
+                            .foregroundStyle(.primary)
+                        Spacer(minLength: SpotTokens.settingsValueGap)
+                        Button("See All") { model.show(tab: .store) }
+                            .buttonStyle(.link)
+                            .foregroundStyle(SpotTheme.accent)
                     }
                 }
             }
