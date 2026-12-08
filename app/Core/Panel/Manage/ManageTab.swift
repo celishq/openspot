@@ -2,12 +2,12 @@ import Foundation
 
 public enum ManageTab: String, CaseIterable, Sendable {
     case settings
-    case about
+    case store
 
     public var title: String {
         switch self {
         case .settings: "Settings"
-        case .about: "About"
+        case .store: "Store"
         }
     }
 }

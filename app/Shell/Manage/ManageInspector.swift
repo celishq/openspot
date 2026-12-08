@@ -6,12 +6,8 @@ struct ManageInspector: View {
     let drawsGlass: Bool
 
     var body: some View {
-        let manage = model.manage
-        if manage.opened != nil {
+        if model.manage.pickedItem != nil {
             ManageDetails(model: model, drawsGlass: drawsGlass)
-        } else if let item = manage.pickedItem {
-            SettingsView(model: model, inspected: item)
-                .environment(\.spotDrawsGlass, drawsGlass)
         } else {
             Text("No spot selected")
                 .foregroundStyle(.secondary)

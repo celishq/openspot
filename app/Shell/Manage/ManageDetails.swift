@@ -10,13 +10,13 @@ struct ManageDetails: View {
         if let item = manage.pickedItem {
             switch item.kind {
             case .page, .account, .row:
-                settings
+                settings(item)
             case .spot:
                 VStack(spacing: 0) {
                     SpotSegments("Page", selection: Binding(get: { manage.tab }, set: { model.show(tab: $0) }), options: ManageTab.allCases.map { ($0.title, $0) })
                         .frame(height: SpotTokens.pageHeader)
                     if manage.tab == .settings {
-                        settings
+                        settings(item)
                     } else {
                         about(item.id)
                     }
@@ -30,8 +30,8 @@ struct ManageDetails: View {
         }
     }
 
-    private var settings: some View {
-        SettingsView(model: model)
+    private func settings(_ item: ManageItem) -> some View {
+        SettingsView(model: model, inspected: item)
             .environment(\.spotDrawsGlass, drawsGlass)
     }
 

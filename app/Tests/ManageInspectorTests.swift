@@ -63,6 +63,19 @@ final class ManageInspectorTests: PanelCase {
         XCTAssertNil(fact("Size"))
     }
 
+    func testASingleClickOnASpotShowsItsSettingsAndStoreTabs() async throws {
+        try await arrange()
+
+        model.pick("beta")
+
+        XCTAssertEqual(ManageTab.allCases.map(\.title), ["Settings", "Store"])
+        XCTAssertNil(manage.opened)
+        XCTAssertEqual(manage.tab, .settings)
+        model.show(tab: .store)
+        XCTAssertEqual(manage.tab, .store)
+        try await wait("the store page of beta", until: { model.arrangeStore?.page?.id == "beta" })
+    }
+
     func testADoubleClickOpensTheFullPageAndBackReturnsToTheList() async throws {
         try await arrange()
 

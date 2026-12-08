@@ -5,17 +5,17 @@ public struct PanelScene: Equatable, Sendable {
     public let search: String?
     public let isLight: Bool
     public let at: String?
-    public let isOpen: Bool
+    public let showsStore: Bool
     public let view: ManageLayout?
     public let grouping: ManageGrouping?
     public let hidesPane: Bool
 
-    public init(arranging: ArrangeMode? = nil, search: String? = nil, isLight: Bool = false, at: String? = nil, isOpen: Bool = false, view: ManageLayout? = nil, grouping: ManageGrouping? = nil, hidesPane: Bool = false) {
+    public init(arranging: ArrangeMode? = nil, search: String? = nil, isLight: Bool = false, at: String? = nil, showsStore: Bool = false, view: ManageLayout? = nil, grouping: ManageGrouping? = nil, hidesPane: Bool = false) {
         self.arranging = arranging
         self.search = search
         self.isLight = isLight
         self.at = at
-        self.isOpen = isOpen
+        self.showsStore = showsStore
         self.view = view
         self.grouping = grouping
         self.hidesPane = hidesPane

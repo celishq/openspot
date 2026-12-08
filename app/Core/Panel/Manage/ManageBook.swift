@@ -141,7 +141,7 @@ public final class ManageBook {
         if nextTab != tab { tab = nextTab }
         if !query.isEmpty { query = "" }
         if found != .none { found = .none }
-        let shown = nextTab == .about ? id : nil
+        let shown = nextTab == .store ? id : nil
         if shown != opened { opened = shown }
         visit(from: last)
         regroup()

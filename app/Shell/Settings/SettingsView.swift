@@ -66,9 +66,7 @@ struct SettingsView: PageView {
 
     @ViewBuilder
     private var content: some View {
-        if let inspected, case .store(let spot) = inspected.kind {
-            storeInspector(inspected, spot)
-        } else if book.isSearching {
+        if book.isSearching {
             results
         } else {
             if let inspected, inspected.spot == nil {

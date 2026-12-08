@@ -119,13 +119,13 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertEqual(model.manage.query, "clock")
     }
 
-    func testTheTabsOfYourSpotsPageSwitchBetweenSettingsAndAbout() async throws {
+    func testTheTabsOfYourSpotsPageSwitchBetweenSettingsAndStore() async throws {
         try await arrange()
 
         model.openPage(ofSpot: "alpha")
-        model.show(tab: .about)
+        model.show(tab: .store)
 
-        XCTAssertEqual(model.manage.tab, .about)
+        XCTAssertEqual(model.manage.tab, .store)
         model.show(tab: .settings)
         XCTAssertEqual(model.manage.tab, .settings)
         XCTAssertEqual(model.settingsBook.page, .spotOf("alpha"))

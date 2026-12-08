@@ -117,9 +117,9 @@ extension SpotsModel {
             arrange()
             guard arranging == .full else { return }
             if manage.items(of: .store).contains(where: { $0.id == id }) {
-                manage.open(.store, picking: id, tab: .about)
+                manage.open(.store, picking: id, tab: .store)
             } else {
-                manage.open(.installed, picking: id, tab: .about)
+                manage.open(.installed, picking: id, tab: .store)
             }
             showPicked()
         }
