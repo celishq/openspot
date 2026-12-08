@@ -23,6 +23,7 @@ public final class ManageBook {
     public private(set) var panelOrigin = CGPoint.zero
     @ObservationIgnored public internal(set) var columns = LibraryColumns()
     public private(set) var isPaneShown = true
+    public private(set) var paneWidth = SpotTokens.libraryPaneWidth
     public private(set) var opened: String?
     public private(set) var hidesInspector = false
     public private(set) var query = ""
@@ -84,6 +85,12 @@ public final class ManageBook {
     func take(_ next: LibraryColumns) {
         columns = next
         if next.isPaneShown != isPaneShown { isPaneShown = next.isPaneShown }
+        if next.pane != paneWidth { paneWidth = next.pane }
+    }
+
+    func fit(pane width: CGFloat) {
+        columns.pane = width
+        if width != paneWidth { paneWidth = width }
     }
 
     func showPane(_ isShown: Bool) {

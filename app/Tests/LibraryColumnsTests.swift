@@ -63,4 +63,25 @@ final class LibraryColumnsTests: PanelCase {
         XCTAssertFalse(isWindowTold)
         XCTAssertEqual(manage.columns.pane, 420)
     }
+
+    func testThePaneTakesTheWidthOfThePanelOfTheChosenColumnsAndItsMargins() async throws {
+        try script("a", toml: "title = 'A'", "")
+        await model.reload()
+        model.arrange()
+        model.keepColumns(pane: 700)
+        nonisolated(unsafe) var isPaneTold = false
+        withObservationTracking { _ = model.manage.paneWidth } onChange: { isPaneTold = true }
+
+        model.set(columns: 8)
+
+        XCTAssertTrue(isPaneTold)
+        XCTAssertEqual(model.manage.paneWidth, SpotTokens.panelWidth + 2 * SpotTokens.manageMargin, accuracy: 0.5)
+        XCTAssertEqual(model.manage.columns.pane, model.manage.paneWidth, accuracy: 0.5)
+        let wide = model.manage.paneWidth
+
+        model.set(columns: 4)
+
+        XCTAssertLessThan(model.manage.paneWidth, wide)
+        XCTAssertEqual(model.manage.paneWidth, SpotTokens.libraryPaneWidth, accuracy: 0.5)
+    }
 }

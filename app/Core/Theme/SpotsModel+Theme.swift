@@ -18,6 +18,10 @@ extension SpotsModel {
         guard apply(laidOut ?? Theme.Layout()) else { return }
         showVisible()
         takePlacements()
+        if arranging == .full {
+            manage.fit(pane: SpotTokens.libraryPaneWidth)
+            saveColumns()
+        }
         host.widen()
     }
 

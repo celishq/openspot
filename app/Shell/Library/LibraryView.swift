@@ -5,17 +5,16 @@ import SwiftUI
 struct LibraryView: View {
     let model: SpotsModel
     @State var wallpaper: CGImage?
-    @State private var columns: LibraryColumns
     @Environment(\.spotDrawsGlass) private var drawsGlass
 
     init(model: SpotsModel, wallpaper: CGImage? = nil) {
         self.model = model
         _wallpaper = State(initialValue: wallpaper)
-        _columns = State(initialValue: model.manage.columns)
     }
 
     var body: some View {
         let manage = model.manage
+        let columns = manage.columns
         NavigationSplitView {
             ManageSidebar(model: model)
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(sidebar: $0) }
@@ -34,7 +33,7 @@ struct LibraryView: View {
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) { LibraryPaneToggle(model: model) }
                 }
-                .inspectorColumnWidth(min: SpotTokens.libraryPaneWidth, ideal: columns.pane, max: SpotTokens.libraryPaneMax)
+                .inspectorColumnWidth(min: SpotTokens.libraryPaneWidth, ideal: manage.paneWidth, max: SpotTokens.libraryPaneMax)
         }
         .toolbar { ManageToolbar(model: model) }
         .navigationTitle(title)
