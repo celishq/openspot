@@ -7,9 +7,9 @@ When a page opens macOS System Settings, for a permission, the Library stays ope
 To open Settings, press `⌘,` in the panel, or search for Settings and press Return. On a card, `⌘,` opens Settings at
 that spot.
 
-The list at the left starts with Account and Settings, then lists your spots. Choose a row, and the details in the middle
-show its card, its Information and its settings. Settings, Openspot's own, has a switch for General, Keyboard,
-Appearance, Privacy and Context Menu. A spot has a Settings tab and a Store tab, which shows what the spot does, its
+The list at the left starts with Account, then Openspot's own General, Keyboard, Appearance, Privacy and Context Menu,
+then lists your spots. Choose a row, and the details in the middle show its card, its Information and its settings. A
+search keeps each of these first rows that it matches. A spot has a Settings tab and a Store tab, which shows what the spot does, its
 samples and who signed it. The search at the top of the list finds your spots, the spots of the Store and each row of
 Settings:
 

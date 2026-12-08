@@ -227,7 +227,8 @@ extension SpotsModel {
         guard arranging == .full else { return }
         switch settingsBook.page {
         case .top(.attention): manage.open(.needsYou)
-        case .top, .accessOf: manage.open(.installed, picking: Self.settingsItem)
+        case .top(let section): manage.open(.installed, picking: Self.item(of: section))
+        case .accessOf: manage.open(.installed, picking: Self.item(of: .access))
         case .account: manage.open(.installed, picking: Self.accountItem)
         case .spotOf(let id): manage.open(.installed, picking: id)
         }
@@ -265,14 +266,14 @@ extension SpotsModel {
             item.samples = card.samples
             return item
         }
-        let settings = ManageItem(id: Self.settingsItem, kind: .page(.general), title: "Settings", line: "Openspot’s own settings")
+        let settings = Self.sections.map { ManageItem(id: Self.item(of: $0), kind: .page($0), title: $0.title, line: $0.summary) }
         let moved = manage.take([
             .running: yours.filter(\.isRunning),
             .needsYou: yours.filter(\.needsYou),
             .updates: yours.filter(\.hasUpdate),
             .installed: yours,
             .store: offered,
-        ], pinned: [accountItem, settings])
+        ], pinned: [accountItem] + settings)
         if moved { showPicked() }
     }
 
@@ -281,7 +282,7 @@ extension SpotsModel {
         guard arranging == .full else { return }
         guard let item = manage.pickedItem else { return }
         switch item.kind {
-        case .page: if Self.section(of: settingsBook.page) == nil { settingsBook.land(.general) }
+        case .page(let section): if Self.section(of: settingsBook.page) != section { settingsBook.land(.page(.top(section))) }
         case .account: settingsBook.land(.account)
         case .row(let row): settingsBook.reveal(row)
         case .spot where manage.tab == .settings: settingsBook.land(.spotOf(item.id))
@@ -290,18 +291,10 @@ extension SpotsModel {
     }
 
     static let accountItem = "account"
-    static let settingsItem = "openspot:settings"
+    static let sections: [SettingsPage.Section] = [.general, .keyboard, .look, .access, .contextMenu]
 
-    public var settingsSection: SettingsPage.Section {
-        Self.section(of: settingsBook.page) ?? .general
-    }
-
-    public func showSettings(_ section: SettingsPage.Section) {
-        asOnePress {
-            guard manage.picked == Self.settingsItem, section != settingsSection else { return }
-            settingsBook.land(.page(.top(section)))
-            takePagePreview()
-        }
+    static func item(of section: SettingsPage.Section) -> String {
+        "openspot:\(section.rawValue)"
     }
 
     private static func section(of page: SettingsPage) -> SettingsPage.Section? {

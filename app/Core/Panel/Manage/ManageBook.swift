@@ -42,6 +42,7 @@ public final class ManageBook {
     @ObservationIgnored private var offered = SearchList<ManageItem>()
     @ObservationIgnored private var catalogue = SearchList<ManageItem>()
     @ObservationIgnored private var pinned: [ManageItem] = []
+    @ObservationIgnored private var pins = SearchList<ManageItem>()
 
     public init() {}
 
@@ -131,6 +132,7 @@ public final class ManageBook {
                 catalogue = SearchList(next[.store] ?? [], text: { Self.text(of: $0) })
             }
             lists = next
+            if nextPinned != pinned { pins = SearchList(nextPinned, text: { Self.text(of: $0) }) }
             pinned = nextPinned
             regroup()
         }
@@ -327,7 +329,8 @@ public final class ManageBook {
             ? [ManageGroup(title: ManageLocation.yours.title, items: found.yours), ManageGroup(title: ManageLocation.store.title, items: found.store), ManageGroup(title: "Settings", items: found.settings)]
             : grouping.groups(of: items(of: place)) + (place == .installed ? [ManageGroup(title: ManageLocation.store.title, items: items(of: .store).filter { !$0.isInstalled })] : [])
         let shown = listed.filter { !$0.items.isEmpty }
-        let next = (pinned.isEmpty ? [] : [ManageGroup(id: "pinned", title: "", items: pinned)]) + shown
+        let shownPins = isSearching ? found.pinned : pinned
+        let next = (shownPins.isEmpty ? [] : [ManageGroup(id: "pinned", title: "", items: shownPins)]) + shown
         if next != groups { groups = next }
         let flat = next.flatMap(\.items)
         if flat != items { items = flat }
@@ -343,7 +346,7 @@ public final class ManageBook {
         guard text != query else { return false }
         query = text
         if opened != nil { opened = nil }
-        let next: ManageFound
+        var next: ManageFound
         if isSearching {
             let words = SearchQuery(text: text)
             switch place {
@@ -356,6 +359,8 @@ public final class ManageBook {
                 let ids = Set(items(of: place).map(\.id))
                 next = ManageFound(yours: yours.matching(words).filter { ids.contains($0.id) }, store: [], settings: [])
             }
+            let matched = Set(pins.matching(words).map(\.id))
+            next.pinned = pinned.filter { matched.contains($0.id) }
         } else {
             next = .none
         }

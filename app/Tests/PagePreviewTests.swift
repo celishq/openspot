@@ -17,8 +17,7 @@ final class PagePreviewTests: PanelCase {
     }
 
     private func show(_ section: SettingsPage.Section) {
-        model.pick("openspot:settings")
-        model.showSettings(section)
+        model.pick("openspot:\(section.rawValue)")
     }
 
     private func look(_ name: String) -> ListedTheme {

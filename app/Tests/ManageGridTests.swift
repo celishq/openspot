@@ -132,11 +132,11 @@ final class ManageGridTests: PanelCase {
         model.searchManage("clock")
 
         XCTAssertEqual(manage.shownLayout, .list)
-        XCTAssertEqual(manage.groups.map(\.title), ["", "Your Spots", "Openspot Store", "Settings"])
+        XCTAssertEqual(manage.groups.map(\.title), ["Your Spots", "Openspot Store", "Settings"])
         XCTAssertEqual(manage.found.yours.map(\.id), ["clockwork"])
         XCTAssertEqual(manage.found.store.map(\.id), ["clock"])
         XCTAssertEqual(manage.found.settings.map(\.id), ["clockwork/hands"])
-        XCTAssertEqual(manage.items.map(\.id), ["account", "openspot:settings", "clockwork", "clock", "clockwork/hands"])
+        XCTAssertEqual(manage.items.map(\.id), ["clockwork", "clock", "clockwork/hands"])
         XCTAssertEqual(manage.picked, "clockwork")
     }
 
@@ -162,20 +162,20 @@ final class ManageGridTests: PanelCase {
         XCTAssertEqual(manage.groups.map(\.title), ["", "Your Spots", "Openspot Store"])
     }
 
-    func testAFilterShowsOnlyItsSpotsUnderThePinnedRowsAndASearchFindsOnlyWithinIt() async throws {
+    func testAFilterShowsOnlyItsSpotsUnderThePinnedRowsAndASearchFindsOnlyWithinItAndThePinnedRowsItMatches() async throws {
         takeCalls()
         try await arrange()
         await model.settingsBook.read()
 
         model.open(place: .store)
 
-        XCTAssertEqual(manage.items.map(\.id), ["account", "openspot:settings", "clock", "paste"])
+        XCTAssertEqual(manage.items.map(\.id), ["account", "openspot:general", "openspot:keyboard", "openspot:look", "openspot:access", "openspot:context-menu", "clock", "paste"])
         XCTAssertEqual(manage.picked, "clock")
         model.searchManage("pas")
-        XCTAssertEqual(manage.items.map(\.id), ["account", "openspot:settings", "paste"])
+        XCTAssertEqual(manage.items.map(\.id), ["paste"])
         XCTAssertEqual(manage.picked, "paste")
         model.searchManage("clockwork")
-        XCTAssertEqual(manage.items.map(\.id), ["account", "openspot:settings"])
+        XCTAssertEqual(manage.items.map(\.id), [])
         XCTAssertTrue(manage.isEmpty)
     }
 
