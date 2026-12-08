@@ -39,7 +39,7 @@ public struct SearchQuery: Equatable, Sendable {
 
     func ranking(_ index: SearchIndex, among offsets: [Int], weight: (Int) -> Double) -> [Int] {
         ranked(index, among: offsets, weight: weight)
-            .sorted { ($0.rank, -$0.weight, $0.offset) < ($1.rank, -$1.weight, $1.offset) }
+            .sorted()
             .map(\.offset)
     }
 
@@ -57,31 +57,40 @@ public struct SearchQuery: Equatable, Sendable {
         return search.matching(self, in: lists, unpickedLimit: unpickedLimit, limit: limit)
     }
 
-    typealias Ranked = (rank: Int, weight: Double, offset: Int)
+    struct Ranked: Comparable {
+        let rank: Int
+        let weight: Double
+        let offset: Int
+
+        static func < (one: Ranked, two: Ranked) -> Bool {
+            (one.rank, -one.weight, one.offset) < (two.rank, -two.weight, two.offset)
+        }
+    }
 
     func ranked(_ index: SearchIndex, among offsets: [Int], weight: (Int) -> Double) -> [Ranked] {
         index.withItems { folded in
             offsets.compactMap { offset in
-                match(folded[offset]).map { (rank: $0, weight: weight(offset), offset: offset) }
+                match(folded[offset]).map { Ranked(rank: $0, weight: weight(offset), offset: offset) }
             }
         }
     }
 
-    static func best(_ matches: [Ranked], count: Int) -> [Ranked] {
+    static func best<Match: Comparable>(_ matches: [Match], count: Int) -> [Match] {
         guard count < matches.count else { return matches }
-        let precedes = { (one: Ranked, two: Ranked) in (one.rank, -one.weight, one.offset) < (two.rank, -two.weight, two.offset) }
-        var kept: [Ranked] = []
+        var kept: [Match] = []
         kept.reserveCapacity(count + 1)
-        for match in matches where kept.count < count || precedes(match, kept[kept.count - 1]) {
-            kept.insert(match, at: kept.firstIndex { precedes(match, $0) } ?? kept.count)
+        for match in matches where kept.count < count || match < kept[kept.count - 1] {
+            kept.insert(match, at: kept.firstIndex { match < $0 } ?? kept.count)
             if kept.count > count { kept.removeLast() }
         }
         return kept
     }
 
-    static func isInTitle(_ rank: Int) -> Bool {
-        rank / 2 < keywordRank
+    static func tier(of rank: Int) -> Int {
+        rank / 2 <= titleStartRank ? 0 : rank / 2 < keywordRank ? 1 : 2
     }
+
+    private static let titleStartRank = 1
 
     private static let keywordRank = 5
 

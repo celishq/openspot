@@ -126,6 +126,36 @@ final class PanelSearchTests: PanelCase {
         XCTAssertEqual(model.files.config.read().search.order, ["apps", "links"])
     }
 
+    func testATitleThatStartsWithTheQueryLeadsATitleThatHoldsItInsideFromAnEarlierSource() async throws {
+        try script("start", toml: "title = 'Get started'", "true")
+        try script("apps", toml: "title = 'Apps'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=tg\\ntitle=Telegram\\n'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.changeSearch(.order(["openspot/spots", "apps"]))
+
+        model.query = "te"
+
+        try await wait("both") { self.shown.contains("apps\ntg") && self.shown.contains("start") }
+        XCTAssertEqual(shown.filter { $0 == "apps\ntg" || $0 == "start" }, ["apps\ntg", "start"])
+    }
+
+    func testARowHeldFromTheLastKeyGivesWayToATitleThatStartsWithTheNextQuery() async throws {
+        try script("start", toml: "title = 'Start'", "true")
+        try script("apps", toml: "title = 'Apps'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=a\\ntitle=Tiny edit\\n\\nitem=b\\ntitle=Tidy entries\\n\\nitem=c\\ntitle=Tall eel\\n\\nitem=tg\\ntitle=Telegram\\n'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.changeSearch(.order(["openspot/spots", "apps"]))
+        let rows = { self.shown.filter { $0.hasPrefix("apps\n") } }
+
+        model.query = "t"
+        try await wait("the rows of t") { rows().count == 3 }
+        model.query = "te"
+
+        try await wait("the rows of te") { rows().first == "apps\ntg" }
+    }
+
     func testTheSearchCommandListsOrdersAndSwitchesTheSources() async throws {
         try script("apps", toml: "title = 'Apps'\nplaces = ['card', 'search']", "printf 'item=app\\ntitle=Openspot\\n'")
         try script("links", toml: "title = 'Links'\nplaces = ['card', 'search']", "printf 'item=link\\ntitle=Openspot: github\\n'")
