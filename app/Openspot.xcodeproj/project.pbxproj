@@ -1312,6 +1312,7 @@
 		C9A09A1E0FE9C1BCC30E80F5 /* SpotType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 294A74AF4031C73049C758A4 /* SpotType.swift */; };
 		C9B7322D91AEED08AD32AAAE /* SymbolCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2467D98C803B2AF3B2D611B7 /* SymbolCatalog.swift */; };
 		C9D89E3AD6CB2E827D87CCC1 /* TimerCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20F763CBF17C1051251FD4AF /* TimerCall.swift */; };
+		CA1221377DCD99817A8098F9 /* ManageOffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FD606FA9AD964E0BE702B6E /* ManageOffer.swift */; };
 		CA26950E784CA40328F64EEB /* PanelFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 944333FB0E6BD6829084DCF9 /* PanelFrame.swift */; };
 		CA3EA59F761DDE4E19327248 /* MacService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73E8765F3E90A9B5611D3665 /* MacService.swift */; };
 		CA5F3504EE57E8877DF71434 /* TimelineGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F31F704ABB0E5917BA83F81D /* TimelineGroup.swift */; };
@@ -2289,6 +2290,7 @@
 		4F7550D4A89B7A892745DC4B /* MacCallsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacCallsTests.swift; sourceTree = "<group>"; };
 		4F790F652A58A8853C46BF0A /* SoleCommandTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoleCommandTests.swift; sourceTree = "<group>"; };
 		4FBF38806826AAD61118F1A5 /* SpotArrowScroll.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotArrowScroll.swift; sourceTree = "<group>"; };
+		4FD606FA9AD964E0BE702B6E /* ManageOffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManageOffer.swift; sourceTree = "<group>"; };
 		504192AE46F7BE193032DEFD /* PanelPresence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelPresence.swift; sourceTree = "<group>"; };
 		5053E627353FD0DA40A441AE /* FlowKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowKey.swift; sourceTree = "<group>"; };
 		50BE64607A6B66C303737268 /* NewSpot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewSpot.swift; sourceTree = "<group>"; };
@@ -5326,6 +5328,7 @@
 				0D8582C5644650C099D07F0C /* ManageLayout.swift */,
 				A4E3CFA81C4BF7E71D4CE204 /* ManageLight.swift */,
 				98E727753F7948BA3A4F70DC /* ManageLocation.swift */,
+				4FD606FA9AD964E0BE702B6E /* ManageOffer.swift */,
 				73448A988A4CE6E337CDF297 /* ManagePlace.swift */,
 				6B074AF8D68DAE043C3AFA52 /* ManageStop.swift */,
 				572FBAF5B737A10941A85E69 /* ManageTab.swift */,
@@ -6816,6 +6819,7 @@
 				0606BD29A17267789AE1D0D9 /* ManageLayout.swift in Sources */,
 				31D4DD61E2C546B0DD9831EA /* ManageLight.swift in Sources */,
 				88FB907C685C8537C4F46092 /* ManageLocation.swift in Sources */,
+				CA1221377DCD99817A8098F9 /* ManageOffer.swift in Sources */,
 				48A9F7875A89180E750B860C /* ManagePlace.swift in Sources */,
 				255A90E62D0DFF01345C2B2A /* ManageStop.swift in Sources */,
 				82CC4A3237B5AA1BE2E4B221 /* ManageTab.swift in Sources */,

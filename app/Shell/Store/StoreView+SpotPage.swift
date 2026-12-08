@@ -9,6 +9,10 @@ extension StoreView {
             VStack(alignment: .leading, spacing: SpotTokens.settingsHeadingGap) {
                 StorePreview(store: store, model: model, page: page)
                     .padding(.horizontal, -SpotTokens.pageTileBleed)
+                if let model, let item = model.manage.pickedItem, item.id == page.id, let offer = item.offer {
+                    Button(offer.title) { model.takeOffer() }
+                        .buttonStyle(.borderedProminent)
+                }
                 if let summary = page.summary {
                     Text(summary)
                         .font(SpotType.settingsLine)

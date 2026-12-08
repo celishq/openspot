@@ -37,6 +37,14 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
         if case .spot = kind { true } else { false }
     }
 
+    public var offer: ManageOffer? {
+        switch kind {
+        case .store where !isInstalled: .get
+        case .spot where hasUpdate: .update
+        case .page, .account, .row, .spot, .store: nil
+        }
+    }
+
     public var facts: [ManageFact] {
         var facts = [ManageFact(name: "Location", value: location.title)]
         if let size { facts.append(ManageFact(name: "Size", value: size.name.capitalized)) }

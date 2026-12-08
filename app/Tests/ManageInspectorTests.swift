@@ -53,6 +53,22 @@ final class ManageInspectorTests: PanelCase {
         try await wait("the page of clock", until: { model.arrangeStore?.page?.id == "clock" })
     }
 
+    func testAStoreSpotYouDontHaveOffersGetAndYourSpotOffersUpdateOnlyWhenOneWaits() async throws {
+        try await arrange()
+        model.open(place: .store)
+        model.pick("clock")
+        XCTAssertEqual(manage.pickedItem?.offer, .get)
+
+        model.open(place: .installed)
+        model.pick("beta")
+        var item = try XCTUnwrap(manage.pickedItem)
+        XCTAssertNil(item.offer)
+        item.hasUpdate = true
+        XCTAssertEqual(item.offer, .update)
+        model.pick("openspot:general")
+        XCTAssertNil(manage.pickedItem?.offer)
+    }
+
     func testAnOpenspotSpotShowsItsPageAndLivesInOpenspot() async throws {
         try await arrange()
 

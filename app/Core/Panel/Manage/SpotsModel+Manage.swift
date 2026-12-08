@@ -156,6 +156,14 @@ extension SpotsModel {
         }
     }
 
+    public func takeOffer() {
+        switch manage.pickedItem?.offer {
+        case .get: getPicked()
+        case .update: updatePicked()
+        case nil: break
+        }
+    }
+
     public func getPicked() {
         asOnePress {
             guard let item = manage.pickedItem, case .store = item.kind, !item.isInstalled, let store = arrangeStore, store.page?.id == item.id else { return }
