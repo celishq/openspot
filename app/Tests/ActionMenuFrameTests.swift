@@ -25,6 +25,28 @@ final class ActionMenuFrameTests: XCTestCase {
         XCTAssertEqual(menu.stillEdge, .top)
     }
 
+    func testAMenuAtThePointerThatFitsNeitherUnderNorOverItsRowOpensBesideTheRow() {
+        let row = CGRect(x: 20, y: 380, width: 200, height: 30)
+        let pointer = CGPoint(x: 90, y: 395)
+
+        let menu = ActionMenuFrame(row: row, pointer: pointer, height: 400, bounds: CGRect(x: 0, y: 0, width: 1000, height: 700))
+
+        XCTAssertEqual(menu.rect.minX, row.maxX + SpotTokens.placeGap)
+        XCTAssertEqual(menu.rect.maxY, 700)
+        XCTAssertFalse(menu.rect.intersects(row))
+    }
+
+    func testAMenuAtThePointerNearTheRightEdgeOpensToThePointersLeft() {
+        let row = CGRect(x: 600, y: 100, width: 390, height: 30)
+        let pointer = CGPoint(x: 900, y: 115)
+
+        let menu = ActionMenuFrame(row: row, pointer: pointer, height: 200, bounds: CGRect(x: 0, y: 0, width: 1000, height: 700))
+
+        XCTAssertEqual(menu.rect.maxX, pointer.x)
+        XCTAssertEqual(menu.rect.minY, row.maxY + SpotTokens.placeGap)
+        XCTAssertEqual(menu.side, .right)
+    }
+
     func testTheMenuOfACardOnTheRightOpensToItsLeft() {
         let item = card(column: 2)
 

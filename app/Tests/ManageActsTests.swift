@@ -102,6 +102,51 @@ final class ManageActsTests: PanelCase {
         XCTAssertEqual(model.menuCard, row)
     }
 
+    func testARightClickOpensTheMenuAtThePointerUnderItsRow() async throws {
+        try await arrange()
+        let row = CGRect(x: 10, y: 200, width: 260, height: 44)
+        manage.keep(row: "beta", at: row)
+        manage.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
+        let pointer = CGPoint(x: 120, y: row.midY)
+
+        model.openRowMenu(at: pointer)
+
+        let menu = try XCTUnwrap(model.menu)
+        let frame = model.restingFrame(of: menu, item: try XCTUnwrap(model.menuCard), bounds: .zero)
+        XCTAssertEqual(frame.rect.minX, pointer.x)
+        XCTAssertEqual(frame.rect.minY, row.maxY + SpotTokens.placeGap)
+        XCTAssertFalse(frame.rect.intersects(row))
+    }
+
+    func testARightClickOnARowLowInTheWindowOpensTheMenuOverTheRow() async throws {
+        try await arrange()
+        let row = CGRect(x: 10, y: 820, width: 260, height: 44)
+        manage.keep(row: "beta", at: row)
+        manage.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
+
+        model.openRowMenu(at: CGPoint(x: 120, y: row.midY))
+
+        let menu = try XCTUnwrap(model.menu)
+        let frame = model.restingFrame(of: menu, item: try XCTUnwrap(model.menuCard), bounds: .zero)
+        XCTAssertEqual(frame.rect.maxY, row.minY - SpotTokens.placeGap)
+        XCTAssertEqual(frame.stillEdge, .bottom)
+    }
+
+    func testCommandKAfterARightClickOpensTheMenuFromTheRowAgain() async throws {
+        try await arrange()
+        let row = CGRect(x: 10, y: 200, width: 260, height: 44)
+        manage.keep(row: "beta", at: row)
+        manage.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
+        model.openRowMenu(at: CGPoint(x: 120, y: row.midY))
+        model.closeMenu()
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+
+        let menu = try XCTUnwrap(model.menu)
+        let frame = model.restingFrame(of: menu, item: try XCTUnwrap(model.menuCard), bounds: .zero)
+        XCTAssertEqual(frame.rect.minX, row.minX)
+    }
+
     func testARowKeptInTheWindowMeetsAPointOnThePanelWhereverThePanelLies() async throws {
         try await arrange()
         let row = CGRect(x: 600, y: 200, width: 260, height: 44)

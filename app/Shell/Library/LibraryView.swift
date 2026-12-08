@@ -45,6 +45,9 @@ struct LibraryView: View {
                 .inspectorColumnWidth(min: SpotTokens.libraryPaneWidth, ideal: manage.paneWidth, max: SpotTokens.libraryPaneMax)
         }
         .toolbar { ManageToolbar(model: model) }
+        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] rect in
+            model.manage.keep(bounds: rect)
+        }
         .navigationTitle(title)
         .environment(\.spotDrawsGlass, false)
         .overlay(alignment: .topLeading) { LibraryLayers(model: model) }

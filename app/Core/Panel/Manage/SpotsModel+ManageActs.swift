@@ -60,7 +60,7 @@ extension SpotsModel {
             guard arranging == .full, menu == nil, let id = manage.row(at: point) else { return }
             manage.hasListFocus = true
             if manage.pick(id) { showPicked() }
-            openPickedMenu()
+            openPickedMenu(at: point)
         }
     }
 
@@ -86,6 +86,12 @@ extension SpotsModel {
 
     public var menuBounds: CGRect? {
         arranging == .full && manage.menuRow != nil ? manage.bounds : nil
+    }
+
+    public func restingFrame(of menu: ActionMenu, item: CGRect, bounds: CGRect) -> ActionMenuFrame {
+        let shown = menuBounds ?? bounds
+        guard arranging == .full, manage.menuRow != nil, let pointer = manage.menuPointer else { return ActionMenuFrame(item: item, menu: menu, bounds: shown) }
+        return ActionMenuFrame(row: item, pointer: pointer, height: SpotTokens.menuHeight(rows: menu.fullLines) + menu.headRoom, bounds: shown)
     }
 
     var manageRows: [KeyRow] {
@@ -120,9 +126,10 @@ extension SpotsModel {
     }
 
     @discardableResult
-    private func openPickedMenu() -> Bool {
+    private func openPickedMenu(at point: CGPoint? = nil) -> Bool {
         guard let id = manage.picked, let entry = entries.first(where: { $0.id == id && $0.item == nil }), let row = manage.rect(ofRow: id) else { return false }
         manage.menuRow = row
+        manage.menuPointer = point
         openMenu(on: Target(entry: entry, item: nil))
         return true
     }

@@ -15,6 +15,7 @@ public final class ManageBook {
     public let light = ManageLight()
     @ObservationIgnored var hasListFocus = false
     @ObservationIgnored var menuRow: CGRect?
+    @ObservationIgnored var menuPointer: CGPoint?
     @ObservationIgnored var drag: ManageDrag?
     @ObservationIgnored var dropped: (id: String, cell: PanelCell)?
     @ObservationIgnored private var anchor: String?

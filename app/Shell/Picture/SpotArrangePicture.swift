@@ -35,6 +35,11 @@ enum SpotArrangePicture {
             let wallpaper = SpotWallpaper.picture(seed: seed, size: SpotTokens.libraryWindowSize).flatMap { $0.softened(sigma: SpotTokens.settingsStageBlur) }
             let content = PagePicture.still(LibraryView(model: model, wallpaper: wallpaper).environment(\.spotIsShown, true))
             PagePicture.save(SpotSheetWindow.make(library: model, remembers: false, content: content), to: path, isLight: scene.isLight, flattensGlass: true)
+            if let point = scene.menuAt {
+                try? await Task.sleep(for: .milliseconds(500))
+                let origin = model.manage.panelOrigin
+                model.openRowMenu(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y))
+            }
         }
         NSApplication.shared.run()
         exit(0)

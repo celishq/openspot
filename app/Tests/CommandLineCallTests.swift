@@ -82,6 +82,8 @@ final class CommandLineCallTests: XCTestCase {
             (["render", "panel", "--search", "home city", "--light", "a.png"], .panel("a.png", scene: PanelScene(search: "home city", isLight: true))),
             (["render", "panel", "--hold", "a.png"], .panel("a.png", scene: PanelScene(arranging: .quick))),
             (["render", "panel", "--arrange", "--hide-pane", "a.png"], .panel("a.png", scene: PanelScene(arranging: .full, hidesPane: true))),
+            (["render", "panel", "--arrange", "--menu-at", "120,300", "a.png"], .panel("a.png", scene: PanelScene(arranging: .full, menuAt: CGPoint(x: 120, y: 300)))),
+            (["render", "panel", "--arrange", "--menu-at", "120", "a.png"], nil),
             (["render", "panel", "--arrange", "--hold", "a.png"], nil),
             (["render", "store", "a.png"], nil),
             (["render", "store", "--sample", "2-late", "--sheet", "clock", "a.png"], .store("a.png", scene: StoreScene(spot: "clock", sample: "2-late", isSheet: true))),

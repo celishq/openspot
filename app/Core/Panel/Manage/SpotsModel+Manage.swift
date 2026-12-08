@@ -224,6 +224,7 @@ extension SpotsModel {
         if !settingsBook.isOpen { settingsBook.open(at: nil) }
         takeManageItems()
         manage.menuRow = nil
+        manage.menuPointer = nil
         manage.open(.installed)
         manage.forgetTrail()
         showPicked()
