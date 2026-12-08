@@ -174,11 +174,13 @@ extension SpotsModel {
     }
 
     private func moveAlong(by step: Int, toEdge: Bool) -> Bool? {
-        guard !sideArrowsEditText else { return false }
         if openSheetID != nil {
-            guard (openItems?.perLine ?? 1) > 1 else { return false }
+            guard let before = openItems?.selected, (openItems?.perLine ?? 1) > 1 else { return false }
             moveItem(by: step, toEdge: toEdge)
-        } else if selectedIsSlider, !toEdge {
+            return openItems?.selected != before
+        }
+        guard !sideArrowsEditText else { return false }
+        if selectedIsSlider, !toEdge {
             adjustSelected(by: Double(5 * step))
         } else {
             moveSelection(dx: step, dy: 0, toEdge: toEdge)
