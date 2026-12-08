@@ -107,6 +107,7 @@ public struct Style: Equatable, Sendable {
     public var opacity: Double?
     public var corner: Corner?
     public var hasBorder = false
+    public var bordersCurrent = false
     public var clips = false
     public var variants: [Set<Variant>: Style] = [:]
     public var named: Set<Variant> = []

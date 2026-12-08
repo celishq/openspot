@@ -73,7 +73,7 @@ class=w-3 shrink-0 items-center
 
 text=row2-dot
 parent=row2-mark
-class=size-2 rounded-full bg-current
+class=size-3 rounded-full border border-current
 color=#FF3B30
 
 text=row2-title

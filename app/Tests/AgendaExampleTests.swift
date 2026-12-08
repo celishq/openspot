@@ -197,6 +197,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             XCTAssertEqual(part("row2-time")?.title, "Late")
             XCTAssertEqual(part("row2-title")?.title, "Call mom")
             XCTAssertEqual(face.node("row2-dot")?.block.value("color"), "#FF9500")
+            XCTAssertEqual(face.node("row2-dot")?.style.bordersCurrent, true)
             XCTAssertFalse(face.parts.contains { $0.isTick })
             XCTAssertEqual([part("row3-time")?.title, part("row3-title")?.title], ["Now", "Standup"])
             let day = DateFormatter()

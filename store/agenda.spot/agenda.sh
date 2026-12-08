@@ -157,7 +157,7 @@ list() {
         printf "text=row%d-title\nparent=row%d\nvalue=%s\nclass=grow truncate\n\n", rows, rows, $5
       } else {
         printf "box=row%d-mark\nparent=row%d\nclass=w-3 shrink-0 items-center\n\n", rows, rows
-        printf "text=row%d-dot\nparent=row%d-mark\nclass=size-2 rounded-full bg-current\n%s\n", rows, rows, ($6 == "" ? "" : "color=" $6 "\n")
+        printf "text=row%d-dot\nparent=row%d-mark\nclass=size-3 rounded-full border border-current\n%s\n", rows, rows, ($6 == "" ? "" : "color=" $6 "\n")
         printf "text=row%d-title\nparent=row%d\nvalue=%s\nclass=grow truncate\n\n", rows, rows, $5
       }
       look = $7 == "Now" ? "font-semibold bg-bad rounded-full px-1.5" : $7 == "Late" ? "text-bad" : "text-secondary"

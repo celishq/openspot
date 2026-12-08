@@ -53,6 +53,7 @@ extension Style {
         next.opacity = other.opacity ?? opacity
         next.corner = other.corner ?? corner
         next.hasBorder = other.hasBorder || hasBorder
+        next.bordersCurrent = other.bordersCurrent || bordersCurrent
         next.clips = other.clips || clips
         return next
     }
