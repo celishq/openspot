@@ -66,6 +66,8 @@ calls an event.
   replace a key.
 - Key n is account n of [NIP-06](https://github.com/nostr-protocol/nips/blob/master/06.md), from the account's 12 words.
 - Replace Key adds a record with a `vouch` for the last release of each of the account's spots that the Mac knows.
+- After a replacement, Openspot refuses a release that the old key signs, even in a file whose record stops before
+  the replacement.
 - The first record, and any later one with no `vouch`, come out the same on any Mac from the same words.
 
 ### Release, kind 30063
@@ -82,6 +84,26 @@ calls an event.
 | `["file", <path>, "b3:<hex>", <size>, <mode>]` | One for each file, with the mode `755` or `644`.       |
 
 The content is the spot's `readme.md`.
+
+## Handles and registries
+
+A handle names its registry, such as `alice@openspot.sh`. A handle typed without one takes the first registry in
+Settings › General › Handle registries, `openspot.sh` by default.
+
+- Create Account claims the handle before it keeps the account. It sends the handle, the account's public record and a
+  profile that its key signs.
+- `openspot.sh` keeps each handle for the first account that claims it, so Openspot keeps no account whose handle
+  another account holds.
+- If the registry doesn't answer, Openspot keeps the account with its handle marked not claimed yet, and tries to claim
+  it at each launch until the registry answers.
+- Openspot asks a registry about a handle only when the registry is in that list, with a NIP-05 request such as
+  `https://openspot.sh/.well-known/nostr.json?name=alice`. It confirms the handle when the answer names the current key
+  of the signer's account and carries that account's public record.
+- Openspot keeps the last answer, so a handle reads the same when a registry is out of reach.
+- Signing in and changing a handle send nothing, but signing in asks each registry in the list for the account's handle
+  and newest key, by its id.
+- The 12 words follow [NIP-06](https://github.com/nostr-protocol/nips/blob/master/06.md), so the account's first key
+  also opens in another Nostr client.
 
 ## The chop
 
