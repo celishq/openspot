@@ -125,6 +125,10 @@ public final class ManageBook {
         rows[id].map(onPanel)
     }
 
+    func toolbarFoot(at click: CGPoint) -> CGRect {
+        CGRect(x: click.x, y: -panelOrigin.y, width: 0, height: SpotTokens.manageToolbar)
+    }
+
     private func onPanel(_ rect: CGRect) -> CGRect {
         rect.offsetBy(dx: -panelOrigin.x, dy: -panelOrigin.y)
     }

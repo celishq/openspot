@@ -64,10 +64,10 @@ extension SpotsModel {
         }
     }
 
-    public func showPickedMenu() {
+    public func showPickedMenu(at click: CGPoint? = nil) {
         asOnePress {
             guard arranging == .full, menu == nil else { return }
-            openPickedMenu()
+            openPickedMenu(at: click, from: click.map(manage.toolbarFoot))
         }
     }
 
@@ -126,8 +126,8 @@ extension SpotsModel {
     }
 
     @discardableResult
-    private func openPickedMenu(at point: CGPoint? = nil) -> Bool {
-        guard let id = manage.picked, let entry = entries.first(where: { $0.id == id && $0.item == nil }), let row = manage.rect(ofRow: id) else { return false }
+    private func openPickedMenu(at point: CGPoint? = nil, from trigger: CGRect? = nil) -> Bool {
+        guard let id = manage.picked, let entry = entries.first(where: { $0.id == id && $0.item == nil }), let row = trigger ?? manage.rect(ofRow: id) else { return false }
         manage.menuRow = row
         manage.menuPointer = point
         openMenu(on: Target(entry: entry, item: nil))

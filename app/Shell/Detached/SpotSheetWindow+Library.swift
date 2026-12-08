@@ -52,6 +52,11 @@ extension SpotSheetWindow {
         return false
     }
 
+    static func click(_ event: NSEvent?, origin: CGPoint) -> CGPoint? {
+        guard let event, event.type == .leftMouseUp || event.type == .leftMouseDown, let window = event.window as? SpotSheetWindow else { return nil }
+        return window.panelPoint(of: event, origin: origin)
+    }
+
     private func panelPoint(of event: NSEvent, origin: CGPoint) -> CGPoint {
         CGPoint(x: event.locationInWindow.x - origin.x, y: (contentView?.bounds.height ?? 0) - event.locationInWindow.y - origin.y)
     }

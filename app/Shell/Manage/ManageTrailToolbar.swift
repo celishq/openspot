@@ -1,3 +1,4 @@
+import AppKit
 import OpenspotCore
 import SwiftUI
 
@@ -32,7 +33,7 @@ struct ManageTrailToolbar: ToolbarContent {
                     ManageTabBar(model: model)
                 }
                 ToolbarItem(placement: .automatic) {
-                    Button { model.showPickedMenu() } label: { Label("Actions", systemImage: "ellipsis.circle") }
+                    Button { model.showPickedMenu(at: SpotSheetWindow.click(NSApp.currentEvent, origin: model.manage.panelOrigin)) } label: { Label("Actions", systemImage: "ellipsis.circle") }
                         .help("Actions")
                 }
             }

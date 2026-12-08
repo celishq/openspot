@@ -132,6 +132,23 @@ final class ManageActsTests: PanelCase {
         XCTAssertEqual(frame.stillEdge, .bottom)
     }
 
+    func testTheActionsButtonOpensTheMenuUnderItsToolbarAtTheClickWithinTheWindow() async throws {
+        try await arrange()
+        manage.keep(row: "beta", at: CGRect(x: 10, y: 200, width: 260, height: 44))
+        manage.keep(panelOrigin: CGPoint(x: 900, y: 40))
+        manage.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
+        model.pick("beta")
+        let click = CGPoint(x: 1380 - 900, y: 26 - 40)
+
+        model.showPickedMenu(at: click)
+
+        let menu = try XCTUnwrap(model.menu)
+        let frame = model.restingFrame(of: menu, item: try XCTUnwrap(model.menuCard), bounds: .zero)
+        XCTAssertEqual(frame.rect.minY, SpotTokens.manageToolbar - 40 + SpotTokens.placeGap)
+        XCTAssertEqual(frame.rect.maxX, click.x)
+        XCTAssertTrue(try XCTUnwrap(manage.bounds).contains(frame.rect))
+    }
+
     func testCommandKAfterARightClickOpensTheMenuFromTheRowAgain() async throws {
         try await arrange()
         let row = CGRect(x: 10, y: 200, width: 260, height: 44)
