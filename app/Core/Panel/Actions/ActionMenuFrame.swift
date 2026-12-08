@@ -12,7 +12,7 @@ public struct ActionMenuFrame: Equatable, Sendable {
     public let side: Side
 
     public init(item: CGRect, menu: ActionMenu, bounds: CGRect) {
-        self.init(item: item, height: SpotTokens.menuHeight(rows: menu.fullLines) + menu.headRoom, bounds: bounds)
+        self.init(item: item, height: menu.height(lines: menu.fullLines), bounds: bounds)
     }
 
     public init(item: CGRect, height: CGFloat, bounds: CGRect) {
@@ -44,7 +44,7 @@ public struct ActionMenuFrame: Equatable, Sendable {
     }
 
     public func rect(of menu: ActionMenu) -> CGRect {
-        rect(height: SpotTokens.menuHeight(rows: menu.lines) + menu.headRoom)
+        rect(height: menu.height(lines: menu.lines))
     }
 
     public func fieldRect(of menu: ActionMenu) -> CGRect? {
@@ -58,7 +58,7 @@ public struct ActionMenuFrame: Equatable, Sendable {
 
     public func headRect(of menu: ActionMenu) -> CGRect {
         let menuRect = rect(of: menu)
-        return CGRect(x: menuRect.minX, y: menuRect.minY, width: menuRect.width, height: menu.headRoom)
+        return CGRect(x: menuRect.minX, y: menuRect.minY, width: menuRect.width, height: min(menu.headRoom, menuRect.height))
     }
 
     public func headerRect(_ header: ActionMenu.Header, of menu: ActionMenu) -> CGRect {
