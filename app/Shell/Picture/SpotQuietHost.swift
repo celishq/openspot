@@ -13,7 +13,7 @@ final class SpotQuietHost: SpotsHost {
     func takeFocus() {}
     func open(_ url: URL) {}
     func applyConfig(_ config: Config) {}
-    func paint(_ colours: Theme.Colours) { SpotLoadedTheme.shared.paint(colours) }
+    func paint(_ colours: Theme.Colours, corners: Theme.Radius) { SpotLoadedTheme.shared.paint(colours, corners: corners) }
     func layOut(_ layout: Theme.Layout) { SpotLoadedTheme.shared.lay(layout) }
     func widen() { SpotLoadedTheme.shared.widen() }
     func setEntryKey(on isOn: Bool) {}

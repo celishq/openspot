@@ -104,11 +104,13 @@ final class FakeHost: SpotsHost {
     }
 
     var paints: [Theme.Colours] = []
+    var corners: [Theme.Radius] = []
     var layOuts: [Theme.Layout] = []
     var widths: [CGFloat] = []
 
-    func paint(_ look: Theme.Colours) {
+    func paint(_ look: Theme.Colours, corners radius: Theme.Radius) {
         paints.append(look)
+        corners.append(radius)
     }
 
     func layOut(_ layout: Theme.Layout) {

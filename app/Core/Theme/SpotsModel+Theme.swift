@@ -4,7 +4,7 @@ extension SpotsModel {
     static let openAgain = "Close and open Openspot to see the whole theme."
 
     public func take(_ theme: Theme) {
-        host.paint(theme.colours)
+        host.paint(theme.colours, corners: SpotTokens.layout.radius)
         defer { takenTheme = theme }
         guard isPanelHidden else {
             if theme != takenTheme { toast(ToastNote(words: Self.openAgain)) }

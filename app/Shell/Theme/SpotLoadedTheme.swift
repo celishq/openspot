@@ -8,18 +8,20 @@ final class SpotLoadedTheme {
     private static let viewThemeLimit = 32
 
     @ObservationIgnored private var painted = Theme.Colours()
+    @ObservationIgnored private var paintedCorners = SpotTokens.layout.radius
     @ObservationIgnored private var viewThemes: [ViewThemeKey: [String: Any]] = [:]
     private(set) var palette = SpotPalette(Theme.Colours())
     private(set) var layout = 0
 
     func take(_ next: Theme) {
-        paint(next.colours)
+        paint(next.colours, corners: next.layout.radius)
         lay(next.layout)
     }
 
-    func paint(_ next: Theme.Colours) {
-        guard next != painted else { return }
+    func paint(_ next: Theme.Colours, corners: Theme.Radius) {
+        guard next != painted || corners != paintedCorners else { return }
         painted = next
+        paintedCorners = corners
         viewThemes = [:]
         palette = SpotPalette(next)
     }

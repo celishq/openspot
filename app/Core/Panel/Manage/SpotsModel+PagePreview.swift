@@ -2,12 +2,15 @@ import Foundation
 
 extension SpotsModel {
     public func preview(_ look: ListedTheme?) {
-        asOnePress {
-            let next = shownPage == .look ? look?.colours : nil
-            guard next != previewedLook else { return }
-            previewedLook = next
-            host.paint(next ?? takenTheme.colours)
-        }
+        asOnePress { show(look: shownPage == .look ? look : nil) }
+    }
+
+    private func show(look: ListedTheme?) {
+        let corners = look?.layout.radius ?? (laidOut ?? Theme.Layout()).radius
+        guard look?.colours != previewedLook || corners != SpotTokens.layout.radius else { return }
+        previewedLook = look?.colours
+        SpotTokens.take(SpotTokens.layout.with(radius: corners))
+        host.paint(look?.colours ?? takenTheme.colours, corners: corners)
     }
 
     public func showDemo(of type: Thing.ContentType) {
@@ -25,10 +28,7 @@ extension SpotsModel {
 
     func takePagePreview() {
         let page = shownPage
-        if page != .look, previewedLook != nil {
-            previewedLook = nil
-            host.paint(takenTheme.colours)
-        }
+        if page != .look { show(look: nil) }
         guard page == .contextMenu, let order = contextMenuOrders.first(where: { $0.type == demoType }) ?? contextMenuOrders.first else {
             if menuDemo != nil { menuDemo = nil }
             return

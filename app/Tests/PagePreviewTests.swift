@@ -19,10 +19,11 @@ final class PagePreviewTests: PanelCase {
         model.pick("openspot:\(section.rawValue)")
     }
 
-    private func look(_ name: String) -> ListedTheme {
+    private func look(_ name: String, corner: Double? = nil) -> ListedTheme {
         var choices = ThemeValues()
         choices[ThemeKey(section: "look", key: "glass")] = .string("clear")
-        return ListedTheme(name: name, isBuiltIn: true, isUsed: false, colours: Theme.Colours(choices: choices, exact: ThemeValues()), layout: Theme.Layout())
+        if let corner { choices[ThemeKey(section: "look", key: "corner")] = .number(corner) }
+        return ListedTheme(name: name, isBuiltIn: true, isUsed: false, colours: Theme.Colours(choices: choices, exact: ThemeValues()), layout: Theme.Layout(choices: choices, exact: ThemeValues()))
     }
 
     func testTheContextMenuPageShowsADemoCardWithTheMenuInItsOrderAndLeavingItPutsThePanelBack() async throws {
@@ -81,5 +82,31 @@ final class PagePreviewTests: PanelCase {
         show(.general)
         XCTAssertEqual(host.paints.last, model.takenTheme.colours)
         XCTAssertEqual(configText, config)
+    }
+
+    func testAThemeChipShapesThePanelWithItsCornersAndLeavingGivesTheTakenCornersBack() async throws {
+        try await arrange()
+        let taken = SpotTokens.layout.radius
+        let retro = look("Retro Deck", corner: 6)
+        let square = look("Square", corner: 2)
+        show(.look)
+
+        model.preview(retro)
+        XCTAssertEqual(SpotTokens.layout.radius, retro.layout.radius)
+        XCTAssertEqual(host.paints.last, retro.colours)
+        XCTAssertEqual(host.corners.last, retro.layout.radius)
+        let painted = host.paints.count
+        model.preview(square)
+        XCTAssertEqual(SpotTokens.layout.radius, square.layout.radius)
+        XCTAssertEqual(host.paints.count, painted + 1)
+        XCTAssertEqual(host.corners.last, square.layout.radius)
+
+        model.preview(nil)
+        XCTAssertEqual(SpotTokens.layout.radius, taken)
+        XCTAssertEqual(host.corners.last, taken)
+        model.preview(retro)
+        show(.general)
+        XCTAssertEqual(SpotTokens.layout.radius, taken)
+        XCTAssertEqual(host.corners.last, taken)
     }
 }
