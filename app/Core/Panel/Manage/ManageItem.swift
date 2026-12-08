@@ -62,7 +62,7 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
 
     public func byline(from page: StorePage?) -> String {
         let page = page?.id == id ? page : nil
-        return [author ?? page?.authors.first?.name, page?.version].compactMap { $0 }.joined(separator: " · ")
+        return [author ?? page?.authors.first?.name, version ?? page?.version].compactMap { $0 }.joined(separator: " · ")
     }
 
     public var opensAbout: Bool {

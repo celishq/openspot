@@ -100,6 +100,8 @@ final class ManageInspectorTests: PanelCase {
         XCTAssertEqual(item.byline(from: nil), "")
         item.author = "Tony"
         XCTAssertEqual(item.byline(from: nil), "Tony")
+        item.version = "3"
+        XCTAssertEqual(item.byline(from: nil), "Tony · 3")
     }
 
     func testTheHeroStagesTheCardItsPanelNoteOrTheSearchFieldOfASpotThatCannotGoOnThePanel() {
