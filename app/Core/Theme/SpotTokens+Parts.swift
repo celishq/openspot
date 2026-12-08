@@ -413,9 +413,8 @@ extension SpotTokens {
     public static let settingsMenuFooterLines = 2
     public static let settingsExplainerIcon: CGFloat = 52
     public static let settingsFactSymbol: CGFloat = 28
-    public static let settingsMenuItem: CGFloat = 28
-    public static let settingsMenuItemPadding: CGFloat = 12
     public static let settingsMenuStagePadding: CGFloat = 24
+    public static let settingsMenuListMinWidth: CGFloat = 220
     public static let storePreviewWidth: CGFloat = 240
     public static let storePreviewHeight: CGFloat = 84
     public static let storeModalSize = settingsWindowSize
