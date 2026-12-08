@@ -3,6 +3,14 @@ import XCTest
 
 @MainActor
 final class LibraryColumnsTests: PanelCase {
+    func testTheInspectorTakesTwoFifthsOfTheWindowAndTheListTheRest() {
+        let columns = LibraryColumns()
+
+        XCTAssertEqual(columns.inspector(in: 1600), 640, accuracy: 0.5)
+        XCTAssertEqual(columns.list(in: 1600), 1600 - columns.sidebar - 640 - columns.pane, accuracy: 0.5)
+        XCTAssertGreaterThan(columns.inspector(in: 1600), columns.list(in: 1600))
+    }
+
     func testThePanelSitsInThePaneAtTheRightEdgeUnderTheToolbar() {
         let columns = LibraryColumns()
         let origin = columns.panelOrigin(in: 1600, top: 52)
