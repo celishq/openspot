@@ -57,7 +57,7 @@ extension SettingsView {
 
 extension View {
     func settingsTarget(_ item: String, of book: SettingsBook) -> some View {
-        containerValue(\.isPageTarget, book.target == item)
+        listRowBackground(book.target == item ? Color.accentColor.opacity(SpotTheme.settingsTarget) : nil)
             .id(item)
     }
 }

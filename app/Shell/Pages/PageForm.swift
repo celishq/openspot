@@ -12,13 +12,11 @@ struct PageForm<Content: View>: View {
     var body: some View {
         GeometryReader { space in
             ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: SpotTokens.pageGroupGap) {
-                        ForEach(sections: content()) { PageGroup(section: $0) }
-                    }
-                    .padding(.vertical, SpotTokens.pageFormInset)
+                Form {
+                    content()
                 }
-                .contentMargins(.horizontal, max(SpotTokens.pageMargin, (space.size.width - SpotTokens.settingsFormWidth) / 2 + SpotTokens.pageFormInset), for: .scrollContent)
+                .formStyle(.grouped)
+                .contentMargins(.horizontal, max(SpotTokens.pageMargin - SpotTokens.pageFormInset, (space.size.width - SpotTokens.settingsFormWidth) / 2), for: .scrollContent)
                 .scrollPosition($position)
                 .id(shown)
                 .onAppear { show(target, in: proxy, at: .center) }
