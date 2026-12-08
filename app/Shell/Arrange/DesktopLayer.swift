@@ -1,12 +1,13 @@
 import AppKit
+import IOSurface
 import SwiftUI
 
 struct DesktopLayer: NSViewRepresentable {
-    let image: CGImage
+    let surface: IOSurface
 
     final class Stage: NSView {
         private let picture = CALayer()
-        private var image: CGImage?
+        private var surface: IOSurface?
 
         init() {
             super.init(frame: .zero)
@@ -20,23 +21,23 @@ struct DesktopLayer: NSViewRepresentable {
 
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-        func take(_ image: CGImage) {
-            guard self.image !== image else { return }
-            self.image = image
+        func take(_ surface: IOSurface) {
+            guard self.surface !== surface else { return }
+            self.surface = surface
             CATransaction.begin()
             CATransaction.setDisableActions(true)
-            picture.contents = image
+            picture.contents = surface
             CATransaction.commit()
         }
     }
 
     func makeNSView(context: Context) -> Stage {
         let stage = Stage()
-        stage.take(image)
+        stage.take(surface)
         return stage
     }
 
     func updateNSView(_ stage: Stage, context: Context) {
-        stage.take(image)
+        stage.take(surface)
     }
 }

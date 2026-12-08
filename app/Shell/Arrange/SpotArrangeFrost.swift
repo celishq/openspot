@@ -6,7 +6,7 @@ struct SpotArrangeFrost: View {
     let slots: [CGRect]
 
     var body: some View {
-        DesktopLayer(image: picture.image)
+        DesktopLayer(surface: picture.surface)
             .frame(width: picture.rect.width, height: picture.rect.height)
             .offset(x: picture.rect.minX, y: picture.rect.minY)
             .mask(alignment: .topLeading) {
