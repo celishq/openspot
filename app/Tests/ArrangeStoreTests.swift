@@ -71,78 +71,67 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertFalse(store.isModal)
     }
 
-    func testSettingsOpensAsAPageOverArrange() async throws {
+    func testSettingsOpensInManageOverArrange() async throws {
         _ = model.openSettings()
 
         XCTAssertEqual(model.arranging, .full)
-        XCTAssertTrue(model.isSettingsShown)
-        model.closeSettings()
-        XCTAssertFalse(model.isSettingsShown)
-        XCTAssertEqual(model.arranging, .full)
+        XCTAssertEqual(model.manage.place, .openspot)
     }
 
-    func testAClickOnACardInArrangeOpensItsPage() async throws {
+    func testAClickOnACardInArrangeOpensItsRowInManage() async throws {
         try await arrange()
         XCTAssertTrue(model.visible.contains { $0.id == "alpha" })
 
         model.tap("alpha")
 
-        XCTAssertEqual(model.spotPage, SpotPage(id: "alpha", tab: .settings))
+        XCTAssertEqual(model.manage.place, .all)
+        XCTAssertEqual(model.manage.picked, "alpha")
+        XCTAssertEqual(model.manage.tab, .settings)
         XCTAssertEqual(model.arranging, .full)
     }
 
-    func testEscClosesThePageOnTopFirstAndThenTheOneUnderIt() async throws {
+    func testDiscoverListsTheSpotsOfTheStore() async throws {
         try await arrange()
-        try await wait("the store lists its spots", until: { listed.count == 2 })
-        _ = model.openSettings()
-        let opened = await model.showStore("clock", search: nil)
-        XCTAssertTrue(opened)
 
-        XCTAssertTrue(model.handleKey(ActionKey(name: "escape")))
-        XCTAssertEqual(model.arrangeStore?.isModal, false)
-        XCTAssertTrue(model.isSettingsShown)
-        XCTAssertTrue(model.handleKey(ActionKey(name: "escape")))
-        XCTAssertFalse(model.isSettingsShown)
-        XCTAssertEqual(model.arranging, .full)
+        try await wait("Discover lists the store", until: { Set(model.manage.items(of: .discover).map(\.id)) == ["clock", "paste"] })
+        XCTAssertEqual(model.manage.items(of: .discover).first { $0.id == "clock" }?.line, "Tells the time")
     }
 
-    func testCommandWClosesEveryPageButKeepsArrange() async throws {
+    func testAStoreSpotOpensItsAboutPageAndGetPutsItFirstOnThePanel() async throws {
         try await arrange()
-        try await wait("the store lists its spots", until: { listed.count == 2 })
-        _ = model.openSettings()
-        _ = await model.showStore("clock", search: nil)
-
-        XCTAssertTrue(model.handleKey(ActionKey(name: "w", isCommand: true)))
-
-        XCTAssertEqual(model.arrangeStore?.isModal, false)
-        XCTAssertFalse(model.isSettingsShown)
-        XCTAssertEqual(model.arranging, .full)
-    }
-
-    func testAStoreCardOpensItsAboutTabAndASpotYouLackHasNoSettingsTab() async throws {
-        try await arrange()
-        try await wait("the store lists its spots", until: { listed.count == 2 })
+        try await wait("Discover lists the store", until: { !model.manage.items(of: .discover).isEmpty })
 
         model.openStorePage("clock")
-        model.show(tab: .settings)
 
-        XCTAssertEqual(model.spotPage, SpotPage(id: "clock", tab: .about))
+        XCTAssertEqual(model.manage.place, .discover)
+        XCTAssertEqual(model.manage.picked, "clock")
         try await wait("the page of clock", until: { model.arrangeStore?.page?.id == "clock" })
-        XCTAssertTrue(model.handleKey(ActionKey(name: "escape")))
-        XCTAssertNil(model.spotPage)
-        XCTAssertEqual(model.arrangeStore?.isModal, false)
+        model.getPicked()
+        try await wait("clock lands first on the panel", until: {
+            model.visible.firstIndex { $0.id == "clock" }.map { model.placements[$0].cell } == PanelCell(row: 0, column: 0)
+        })
+    }
+
+    func testShowStoreOpensTheSpotInDiscover() async throws {
+        try await arrange()
+
+        let opened = await model.showStore("clock", search: nil)
+
+        XCTAssertTrue(opened)
+        XCTAssertEqual(model.manage.place, .discover)
+        XCTAssertEqual(model.manage.picked, "clock")
     }
 
     func testTheTabsOfYourSpotsPageSwitchBetweenSettingsAndAbout() async throws {
-        try script("alpha", toml: "title = 'Alpha'", "")
         try await arrange()
 
         model.openPage(ofSpot: "alpha")
         model.show(tab: .about)
 
-        XCTAssertEqual(model.spotPage, SpotPage(id: "alpha", tab: .about))
+        XCTAssertEqual(model.manage.tab, .about)
         model.show(tab: .settings)
-        XCTAssertEqual(model.spotPage?.tab, .settings)
+        XCTAssertEqual(model.manage.tab, .settings)
+        XCTAssertEqual(model.settingsBook.page, .spotOf("alpha"))
     }
 
     func testArrangeStepsAsideWhileSystemSettingsIsInFrontAndComesBackWithItsPage() async throws {
@@ -156,6 +145,6 @@ final class ArrangeStoreTests: PanelCase {
         model.comeBack()
         XCTAssertEqual(host.asides, [true, false])
         XCTAssertEqual(model.arranging, .full)
-        XCTAssertEqual(model.spotPage?.id, "alpha")
+        XCTAssertEqual(model.manage.picked, "alpha")
     }
 }

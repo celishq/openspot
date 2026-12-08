@@ -13,7 +13,7 @@ extension SpotsModel {
             .any { [self] key in
                 guard hasArrangePage else { return nil }
                 guard key.name == "escape" || (key.isCommand && key.name == "w") else { return false }
-                if key.name == "escape" { closeArrangePage() } else { closeAll() }
+                closeArrangePage()
                 return true
             },
             .any { [self] key in

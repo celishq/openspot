@@ -36,10 +36,22 @@ extension SpotTokens {
     public static let arrangeBar: CGFloat = 96
     public static let arrangeRegionPadding: CGFloat = 12
     public static let arrangeRegionRadius: CGFloat = 28
-    public static let arrangeStoreHead: CGFloat = 44
-    public static let arrangeStoreTileMin: CGFloat = 170
     public static let arrangeButton: CGFloat = 34
     public static let arrangeButtonPadding: CGFloat = 16
+    public static let manageMargin: CGFloat = 24
+    public static var arrangePanelLeft: CGFloat { manageMargin - halo }
+    public static var manageLeft: CGFloat { 2 * manageMargin + panelWidth }
+    public static let manageSidebar: CGFloat = 200
+    public static let manageList: CGFloat = 270
+    public static let manageToolbar: CGFloat = 52
+    public static let manageRowPadding: CGFloat = 8
+    public static let manageRowGap: CGFloat = 2
+    public static let manageIcon: CGFloat = 28
+    public static let managePlaceIcon: CGFloat = 18
+    public static let manageDot: CGFloat = 7
+    public static let manageAvatar: CGFloat = 32
+    public static let manageHeadTop: CGFloat = 14
+    public static let manageRowRadius: CGFloat = 8
     public static let scrollFadeDistance = 24.0
     public static let textLeading: CGFloat = 3
     public static let textLineGap: CGFloat = 1

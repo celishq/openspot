@@ -46,6 +46,7 @@ public final class SpotsModel {
             showVisible()
             prepareCardGlyphs()
             takeNewCards()
+            takeManageItems()
         }
     }
     public var query = "" {
@@ -344,8 +345,7 @@ public final class SpotsModel {
     @ObservationIgnored public weak var store: Store?
     public internal(set) var arrangeStore: Store?
     @ObservationIgnored var storeOpening: Task<Void, Never>?
-    public internal(set) var isSettingsShown = false
-    public internal(set) var spotPage: SpotPage?
+    @ObservationIgnored public let manage = ManageBook()
     @ObservationIgnored public internal(set) var isAside = false
     @ObservationIgnored private var load = SpotLoad.empty
     @ObservationIgnored private var loading: Task<Void, Never>?

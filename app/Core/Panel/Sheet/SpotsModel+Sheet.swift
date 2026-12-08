@@ -108,8 +108,9 @@ extension SpotsModel {
             return false
         }
         return asOnePress {
-            settingsBook.open(at: place)
-            showSettingsPage()
+            arrange()
+            settingsBook.open(at: place ?? .general)
+            settingsLanded()
             return true
         }
     }

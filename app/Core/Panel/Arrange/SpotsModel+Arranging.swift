@@ -32,6 +32,7 @@ extension SpotsModel {
                 forgetArrangements()
                 updateVisible()
             }
+            if mode == .full { openManage() }
             hideAttachments()
         }
     }
@@ -101,12 +102,8 @@ extension SpotsModel {
                 shelf.reset()
                 forgetArrangements()
                 arrangeStore = nil
-                if spotPage != nil { spotPage = nil }
                 isAside = false
-                if isSettingsShown {
-                    isSettingsShown = false
-                    settingsBook.closed()
-                }
+                if settingsBook.isOpen { settingsBook.closed() }
                 updateVisible()
             }, completion: { [self] in
                 if wasFull, arranging != .full { host.arrange(false) }

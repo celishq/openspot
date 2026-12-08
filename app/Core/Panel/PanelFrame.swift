@@ -123,7 +123,7 @@ public struct PanelFrame: Sendable, Equatable {
         guard let shown = screens.first(where: { $0.frame.contains(middle) }) ?? fallback else { return nil }
         let area = shown.area
         let home = ScreenPlace(screens: screens).origin(of: rest.size, keptTop: keptTop, window: rest, pointer: pointer) ?? rest.origin
-        let offset = CGPoint(x: rest.minX - area.minX, y: area.maxY - rest.maxY)
+        let offset = CGPoint(x: SpotTokens.arrangePanelLeft, y: area.maxY - rest.maxY)
         return Change(frame: area, offset: offset, cover: Cover(screen: shown, home: CGSize(width: home.x - rest.minX, height: rest.minY - home.y)))
     }
 

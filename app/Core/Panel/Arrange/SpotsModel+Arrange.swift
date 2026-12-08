@@ -68,7 +68,7 @@ extension SpotsModel {
         arranges(entry) && !laidPanel().spots.contains { $0.id == entry.id }
     }
 
-    private func laidPanel() -> (spots: [Entry], placements: [SpotPlacement]) {
+    func laidPanel() -> (spots: [Entry], placements: [SpotPlacement]) {
         let shown = cards.filter(\.isOnPanel)
         let laid = panel.place(shown.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) })
         return (laid.map { shown[$0.index] }, laid.enumerated().map { $0.element.reindexed($0.offset) })

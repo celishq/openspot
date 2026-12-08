@@ -41,7 +41,7 @@ final class PanelFrameTests: XCTestCase {
 
         let change = panel.layOut(size: size, frame: main.area, screens: [main], fallback: main, pointer: pointer)
 
-        XCTAssertEqual(change, PanelFrame.Change(frame: main.area, offset: CGPoint(x: 348, y: 113), cover: PanelFrame.Cover(screen: main, home: CGSize(width: 0, height: 25))))
+        XCTAssertEqual(change, PanelFrame.Change(frame: main.area, offset: CGPoint(x: SpotTokens.arrangePanelLeft, y: 113), cover: PanelFrame.Cover(screen: main, home: CGSize(width: 0, height: 25))))
     }
 
     func testArrangeCoversTheScreenAndItsEndReturnsToTheRestPlusHome() {
@@ -49,7 +49,7 @@ final class PanelFrameTests: XCTestCase {
 
         let cover = panel.arrange(frame: frame, screens: [main], fallback: main, pointer: pointer)
 
-        XCTAssertEqual(cover, PanelFrame.Change(frame: main.area, offset: CGPoint(x: 428, y: 113), cover: PanelFrame.Cover(screen: main, home: CGSize(width: 0, height: 25))))
+        XCTAssertEqual(cover, PanelFrame.Change(frame: main.area, offset: CGPoint(x: SpotTokens.arrangePanelLeft, y: 113), cover: PanelFrame.Cover(screen: main, home: CGSize(width: 0, height: 25))))
         XCTAssertTrue(panel.isCovering)
         XCTAssertNil(panel.arrange(frame: main.area, screens: [main], fallback: main, pointer: pointer))
         XCTAssertEqual(panel.endArranging(home: CGSize(width: 0, height: 25)), PanelFrame.Change(frame: CGRect(x: 428, y: 400, width: 640, height: 400), offset: .zero, isUncovered: true))

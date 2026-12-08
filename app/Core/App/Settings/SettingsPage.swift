@@ -30,6 +30,17 @@ public enum SettingsPage: Hashable, Sendable {
             }
         }
 
+        public var summary: String {
+            switch self {
+            case .attention: "Spots that need you"
+            case .access: "What your spots may use"
+            case .look: "The theme of your panel"
+            case .general: "Login, updates and more"
+            case .keyboard: "Keys for Openspot and spots"
+            case .contextMenu: "Actions for ⌘K on a thing"
+            }
+        }
+
         public var line: String {
             switch self {
             case .access: "Spots use features of your Mac, such as your calendars or the screen, only after you allow it. Each spot gets only what it needs."

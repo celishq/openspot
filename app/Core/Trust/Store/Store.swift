@@ -9,6 +9,8 @@ public final class Store {
     public private(set) var place = StorePlace.mine
     public private(set) var query = ""
     public private(set) var cards: [StoreCard] = []
+    public private(set) var offered: [StoreCard] = []
+    public private(set) var updates: [StoreCard] = []
     public private(set) var groups: [StoreGroup] = []
     public private(set) var elsewhere: [StorePlace] = []
     public private(set) var page: StorePage? {
@@ -33,10 +35,12 @@ public final class Store {
     @ObservationIgnored private let changed: @MainActor () async -> Void
     @ObservationIgnored private let installed: @MainActor (String) async -> [String]
     @ObservationIgnored private let toast: @MainActor (ToastNote) -> Void
+    @ObservationIgnored private let listed: @MainActor () -> Void
 
     public init(
         places: AppPlaces, clock: RunClock = RunClock(), tools: URL = URL(fileURLWithPath: "/usr/bin", isDirectory: true), changed: @escaping @MainActor () async -> Void = {},
-        installed: @escaping @MainActor (String) async -> [String] = { _ in [] }, toast: @escaping @MainActor (ToastNote) -> Void = { _ in }
+        installed: @escaping @MainActor (String) async -> [String] = { _ in [] }, toast: @escaping @MainActor (ToastNote) -> Void = { _ in },
+        listed: @escaping @MainActor () -> Void = {}
     ) {
         self.places = places
         self.clock = clock
@@ -44,6 +48,7 @@ public final class Store {
         self.changed = changed
         self.installed = installed
         self.toast = toast
+        self.listed = listed
     }
 
     public func state(of source: StoreSource) -> StoreState {
@@ -68,6 +73,7 @@ public final class Store {
         }
         trail.keep { shelves[$0.place] != nil }
         match()
+        list()
         check()
         if let id = page?.id { await load(id) }
     }
@@ -311,6 +317,15 @@ public final class Store {
         }
     }
 
+    private func list() {
+        var seen = Set<String>()
+        let nextOffered = placesInOrder.dropFirst().flatMap { shelves[$0]?.all ?? [] }.filter { seen.insert($0.id).inserted }
+        let nextUpdates = shelves[.mine]?.all.filter { $0.mark == .update } ?? []
+        if nextOffered != offered { offered = nextOffered }
+        if nextUpdates != updates { updates = nextUpdates }
+        listed()
+    }
+
     private func match() {
         let search = SearchQuery(text: query)
         let next = shelves[place]?.matching(search) ?? []
@@ -346,7 +361,7 @@ public final class Store {
         var cards: [StorePlace: [StoreCard]] = [.mine: mine]
         for source in sources {
             cards[.source(source)] = ordered(source.spots().compactMap { file in
-                file.spots.first.map { StoreCard(id: file.id, spot: $0, mark: had.contains(file.id) ? .installed : nil) }
+                file.spots.first.map { StoreCard(id: file.id, spot: $0, mark: had.contains(file.id) ? .installed : nil, author: places.readSigner(of: $0)) }
             }, kept: orders[.source(source)])
         }
         return StoreRead(sources: sources, states: Dictionary(uniqueKeysWithValues: sources.map { ($0, $0.readState()) }.filter { $0.1 != .ready }), shelves: cards.mapValues { SearchList($0) { $0.readSearchText() } }, tookUpdates: tookUpdates)

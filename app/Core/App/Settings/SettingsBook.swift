@@ -171,6 +171,7 @@ public final class SettingsBook {
             if let place = landing {
                 landing = nil
                 land(place)
+                model.settingsLanded()
             }
         }
     }
@@ -192,7 +193,10 @@ public final class SettingsBook {
     private func take(_ next: SettingsFacts, index nextIndex: SettingsIndex) {
         let isIndexed = next.access == access && next.spots == spots && next.rows == rows
         if next.access != access { access = next.access }
-        if next.spots != spots { spots = next.spots }
+        if next.spots != spots {
+            spots = next.spots
+            model?.takeManageItems()
+        }
         if next.rows != rows { rows = next.rows }
         if next.looks != looks { looks = next.looks }
         if next.account != account { account = next.account }

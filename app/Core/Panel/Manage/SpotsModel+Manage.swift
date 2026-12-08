@@ -1,0 +1,178 @@
+import Foundation
+
+extension SpotsModel {
+    public func open(place: ManagePlace) {
+        asOnePress {
+            guard arranging == .full else { return }
+            manage.open(place)
+            showPicked()
+        }
+    }
+
+    public func pick(_ id: String) {
+        asOnePress {
+            guard manage.pick(id) else { return }
+            showPicked()
+        }
+    }
+
+    public func show(tab: ManageTab) {
+        asOnePress {
+            guard manage.show(tab) else { return }
+            showPicked()
+        }
+    }
+
+    public func openPage(ofSpot id: String) {
+        asOnePress {
+            guard hasSpot(id) else { return }
+            arrange()
+            guard arranging == .full else { return }
+            manage.open(.all, picking: id)
+            showPicked()
+        }
+    }
+
+    public func openStorePage(_ id: String) {
+        asOnePress {
+            arrange()
+            guard arranging == .full else { return }
+            if manage.items(of: .discover).contains(where: { $0.id == id }) {
+                manage.open(.discover, picking: id, tab: .about)
+            } else {
+                manage.open(.all, picking: id, tab: .about)
+            }
+            showPicked()
+        }
+    }
+
+    public func hasSpot(_ id: String) -> Bool {
+        entries.contains { $0.id == id && $0.item == nil }
+    }
+
+    public func addPickedToPanel() {
+        asOnePress {
+            guard let item = manage.pickedItem, item.isOffPanel else { return }
+            addToPanel(item.id)
+        }
+    }
+
+    public func removePickedFromPanel() {
+        asOnePress {
+            guard let item = manage.pickedItem, item.isOnPanel else { return }
+            takeOffPanel(item.id)
+        }
+    }
+
+    public func updatePicked() {
+        asOnePress {
+            guard let item = manage.pickedItem, item.hasUpdate, let store = arrangeStore else { return }
+            Task { await store.update(item.id) }
+        }
+    }
+
+    public func getPicked() {
+        asOnePress {
+            guard let item = manage.pickedItem, case .store = item.kind, !item.isInstalled, let store = arrangeStore, store.page?.id == item.id else { return }
+            Task { await store.installPage() }
+        }
+    }
+
+    public func showStore(_ id: String?, search text: String?) async -> Bool {
+        arrange()
+        guard let store = arrangeStore else { return false }
+        if let text { searchShelf(text) }
+        guard await store.show(id, search: text) else { return false }
+        guard let id else {
+            open(place: .discover)
+            return true
+        }
+        openStorePage(id)
+        return manage.picked == id
+    }
+
+    public func showStore(source text: String) async -> Bool {
+        arrange()
+        guard let store = arrangeStore, await store.show(source: text), let id = store.page?.id else { return false }
+        openStorePage(id)
+        return manage.picked == id
+    }
+
+    var hasArrangePage: Bool {
+        arrangeStore?.ask != nil
+    }
+
+    func closeArrangePage() {
+        arrangeStore?.dismissAsk()
+    }
+
+    func openManage() {
+        if !settingsBook.isOpen { settingsBook.open(at: nil) }
+        takeManageItems()
+        manage.open(.all)
+        showPicked()
+    }
+
+    func settingsLanded() {
+        guard arranging == .full else { return }
+        switch settingsBook.page {
+        case .top(.attention): manage.open(.needsYou)
+        case .top(let section): manage.open(.openspot, picking: section.rawValue)
+        case .accessOf: manage.open(.openspot, picking: SettingsPage.Section.access.rawValue)
+        case .account: manage.open(.account)
+        case .spotOf(let id): manage.open(.all, picking: id)
+        }
+    }
+
+    func takeManageItems() {
+        guard arranging == .full else { return }
+        let placed = Set(laidPanel().spots.map(\.id))
+        let waiting = Set(settingsBook.spots.waiting.map(\.id))
+        let updates = Set(arrangeStore?.updates.map(\.id) ?? [])
+        let yours = entries
+            .filter { $0.item == nil && [.mine, .core].contains(origin(of: $0.spot)) }
+            .sorted { $0.spot.comesBefore($1.spot) }
+            .map { entry in
+                var item = ManageItem(id: entry.id, kind: .spot(entry.spot), title: entry.spot.name, line: entry.spot.subtitle ?? entry.state.subtitle ?? "")
+                item.isRunning = entry.isActive
+                item.needsYou = waiting.contains(entry.id)
+                item.isOnPanel = placed.contains(entry.id)
+                item.isOffPanel = arranges(entry) && !item.isOnPanel
+                item.hasUpdate = updates.contains(entry.id)
+                return item
+            }
+        let offered = (arrangeStore?.offered ?? []).map { card in
+            var item = ManageItem(id: card.id, kind: .store(card.spot), title: card.spot.name, line: card.spot.subtitle ?? "")
+            item.isInstalled = card.mark != nil
+            item.author = card.author
+            return item
+        }
+        let pages = SettingsPage.Section.allCases.filter { $0 != .attention }.map { ManageItem(id: $0.rawValue, kind: .page($0), title: $0.title, line: $0.summary) }
+        let moved = manage.take([
+            .openspot: pages,
+            .needsYou: yours.filter(\.needsYou),
+            .all: yours,
+            .offPanel: yours.filter(\.isOffPanel),
+            .running: yours.filter(\.isRunning),
+            .updates: yours.filter(\.hasUpdate),
+            .discover: offered,
+        ])
+        if moved { showPicked() }
+    }
+
+    private func showPicked() {
+        guard arranging == .full else { return }
+        if manage.place == .account { return settingsBook.land(.account) }
+        guard let item = manage.pickedItem else { return }
+        switch item.kind {
+        case .page(let section): settingsBook.land(.page(.top(section)))
+        case .spot where manage.tab == .settings: settingsBook.land(.spotOf(item.id))
+        case .spot, .store: showAbout(item.id)
+        }
+    }
+
+    private func showAbout(_ id: String) {
+        guard let store = arrangeStore, store.page?.id != id else { return }
+        Task { _ = await store.show(id, search: nil) }
+    }
+}

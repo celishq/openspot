@@ -5,7 +5,7 @@ struct StoreView: PageView {
     let store: Store
     let model: SpotsModel?
     var drawsModal = false
-    var cancel: (() -> Void)?
+    var fills = false
     @State var areFilesFolded = true
     @State var allSigners: String?
     @State private var shownAsk: StoreAsk?
@@ -55,17 +55,19 @@ struct StoreView: PageView {
         .formStyle(.grouped)
         .contentMargins(.horizontal, SpotTokens.pageMargin, for: .scrollContent)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            HStack {
-                Spacer(minLength: 0)
-                Button("Cancel") { if let cancel { cancel() } else { store.closeModal() } }
-                    .keyboardShortcut(.cancelAction)
-                    .controlSize(.large)
+            if !fills {
+                HStack {
+                    Spacer(minLength: 0)
+                    Button("Cancel") { store.closeModal() }
+                        .keyboardShortcut(.cancelAction)
+                        .controlSize(.large)
+                }
+                .padding(SpotTokens.settingsSheetPadding)
+                .background(.bar)
+                .overlay(alignment: .top) { Divider() }
             }
-            .padding(SpotTokens.settingsSheetPadding)
-            .background(.bar)
-            .overlay(alignment: .top) { Divider() }
         }
-        .frame(width: SpotTokens.storeModalSize.width, height: SpotTokens.storeModalSize.height)
+        .frame(width: fills ? nil : SpotTokens.storeModalSize.width, height: fills ? nil : SpotTokens.storeModalSize.height)
     }
 
     private func asking(_ content: some View, over isModal: Bool) -> some View {

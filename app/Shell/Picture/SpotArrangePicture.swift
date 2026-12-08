@@ -19,7 +19,7 @@ enum SpotArrangePicture {
             model.selected = -1
             model.arrange()
             if let search = scene.search { model.searchShelf(search) }
-            let origin = CGPoint(x: ((screen.width - SpotTokens.windowWidth) / 2).rounded(), y: windowTop)
+            let origin = CGPoint(x: SpotTokens.arrangePanelLeft, y: windowTop)
             model.shelf.place(screen: screen, windowOrigin: origin)
             if let id = scene.swap { lift(id, in: model) }
             let seed = URL(fileURLWithPath: path).lastPathComponent

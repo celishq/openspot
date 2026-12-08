@@ -6,10 +6,10 @@ extension SpotsModel {
         let next = Store(
             places: files, changed: { [weak self] in await self?.spotsChanged() },
             installed: { [weak self] id in
-                if self?.spotPage?.id == id { self?.spotPage = nil }
                 if case .placed(let off) = self?.showInstalled(id) { return off } else { return [] }
             },
-            toast: { [weak self] in self?.toast($0) }
+            toast: { [weak self] in self?.toast($0) },
+            listed: { [weak self] in self?.takeManageItems() }
         )
         arrangeStore = next
         storeOpening = Task { [weak next] in _ = await next?.show(nil, search: nil) }
