@@ -36,16 +36,16 @@ A card's menu starts with the spot's own actions. Settings, Edit and Change Icon
 - To change a spot, choose Edit in its `⌘K` menu. Edit copies a prompt that sends your coding agent to the spot's file.
   You change a spot there, not in its Settings.
 - To remove a spot, choose Move to Trash, or press `⌘⌫`. The spot goes at once, and its folder goes to the Trash when
-  the message ends. Its data and settings stay, so the spot has them again if you reinstall it.
+  the toast ends. Its data and settings stay, so the spot has them again if you reinstall it.
 - A spot that comes with Openspot is always on, and has no Edit or Move to Trash. To take it off the panel, click its −
   in Arrange.
 
 ## Undo a deletion
 
-An action that deletes, such as Delete in Links, waits behind a message for 10 seconds. To undo it, or to put back a
-spot you moved to the Trash, click the message or press `⌥⌘O`.
+An action that deletes, such as Delete in Links, waits behind a toast for 10 seconds. To undo it, or to put back a
+spot you moved to the Trash, click the toast or press `⌥⌘O`.
 
-To change how long the message waits, choose 5, 10, 20 or 30 seconds in Settings › General › Time to undo.
+To change how long the toast waits, choose 5, 10, 20 or 30 seconds in Settings › General › Time to undo.
 
 ## Come back to where you were
 

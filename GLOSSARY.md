@@ -30,6 +30,7 @@ Openspot
 | action      | Something a spot does, such as Copy or Stop. Return runs the first one, and `⌘K` lists all. |
 | menu        | The list of actions that `⌘K` opens on a card, an item or an attachment.                    |
 | attachment  | What you're working on, shown beside the search field, such as the files selected in Finder. Tab hands it to a spot. |
+| toast       | A short note under the menu bar, such as one that undoes a deletion. Click it to undo or fix what it says. |
 | peek        | A quick look at the selected item, card or attachment, which `⌘P` opens.                    |
 | Arrange     | The mode in which you choose which spots sit on the panel, and where.                       |
 | Store       | The window that shows the spots you have and installs new ones.                             |

@@ -35,7 +35,7 @@ When you search, each match shows as its own item, with the best match first wit
 | ---------- | --------------------------------------------------------------------- |
 | Return     | Copies the entry.                                                     |
 | `⌘` Return | Pastes the entry into the app you were in.                            |
-| `⌘⌫`       | Forgets the entry. Click the message that appears to put it back.     |
+| `⌘⌫`       | Forgets the entry. Click the toast that appears to put it back.       |
 | `⌘K` Pin   | Keeps the entry above the rest, under Pinned, as long as you like. Unpin lets Keep for take it again. |
 | `⌘1`–`⌘9`  | Copies the entry with that number. Hold `⌘` to see the numbers.       |
 

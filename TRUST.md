@@ -64,7 +64,7 @@ when the Store or `openspot store list` reads the stores, or when you run `opens
 ### A spot that had no review
 
 A spot that runs on a schedule and reached your spots folder by hand, not by an install, had no review. Before its first
-scheduled run, a message asks you to allow it, and the run waits for your click. Openspot remembers your yes.
+scheduled run, a toast asks you to allow it, and the run waits for your click. Openspot remembers your yes.
 
 ## Uses
 

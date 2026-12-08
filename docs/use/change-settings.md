@@ -60,7 +60,7 @@ Allow… also allows what a spot tried but didn't ask for, such as the network. 
 Forget everything erases all that Openspot keeps, and quits the app.
 
 1. Search for Forget everything and press Return. The sheet lists what goes. To keep everything, press Esc.
-2. Click Forget everything. It waits behind a message that you can undo.
+2. Click Forget everything. It waits behind a toast that you can undo.
 3. Use Touch ID or enter your password.
 
 Openspot moves your spots, settings, history and caches to the Trash. It removes your account key and your spots'
