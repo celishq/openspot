@@ -101,7 +101,8 @@ starts, another app it drives with `osascript`, and files in your home folder.
 
 The review reads the code, not the readme. A spot that names no use and does none of these shows No Mac features under
 Uses. A spot that does some of them shows None declared. The review warns you, but it never blocks the add. A bound spot
-that isn't installed and doesn't come with Openspot shows as not installed.
+that isn't installed and doesn't come with Openspot shows as not installed. A spot's page in the Library says the same facts under What
+It Can Do, each as a plain sentence, such as Reads and fills your clipboard or Deletes only its own files.
 
 - The review names each file that Openspot can't show as text, such as the program of a compiled spot or a built view.
   It says that such a file can do everything you can. For a built view, it says that the source beside it may not match.

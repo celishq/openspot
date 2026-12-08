@@ -31,27 +31,16 @@ struct StoreAbout: PageView {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        if page.trust.contains(where: { !$0.isFiles }) {
+        if !page.sentences.isEmpty {
             group("What It Can Do") {
-                ForEach(page.trust.filter { !$0.isFiles }, id: \.title) { line in
-                    HStack(alignment: line.isUses ? .center : .firstTextBaseline, spacing: SpotTokens.settingsValueGap) {
-                        Image(systemName: line.symbol)
+                ForEach(page.sentences, id: \.words) { sentence in
+                    Label {
+                        Text(sentence.words)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: sentence.symbol)
                             .foregroundStyle(.secondary)
                             .frame(width: SpotTokens.storeMarkerWidth)
-                        Text(line.title)
-                            .foregroundStyle(.secondary)
-                            .frame(width: SpotTokens.storeTrustTitleWidth, alignment: .leading)
-                        if line.isUses, !page.uses.isEmpty {
-                            WrapRow(spacing: SpotTokens.settingsChipGap) {
-                                ForEach(page.uses) { UseChip(use: $0) }
-                            }
-                        } else {
-                            MarkFill.text(line.words.joined(separator: "\n"))
-                                .textRenderer(MarkFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color))
-                                .fixedSize(horizontal: false, vertical: true)
-                                .textSelection(.enabled)
-                        }
-                        Spacer(minLength: 0)
                     }
                 }
             }

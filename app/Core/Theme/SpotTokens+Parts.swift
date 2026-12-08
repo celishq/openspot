@@ -325,10 +325,6 @@ extension SpotTokens {
     public static let settingsPlaceQuery = "inv"
     public static let settingsInfoWidth: CGFloat = 240
     public static let settingsInfoPadding: CGFloat = 12
-    public static let settingsChipTile: CGFloat = 18
-    public static let settingsChipGap: CGFloat = 6
-    public static let settingsChipInset: CGFloat = 3
-    public static let settingsChipPadding: CGFloat = 10
     public static let settingsHeroGap: CGFloat = 8
     public static let settingsEmptyPadding: CGFloat = 24
     public static let settingsDisclosure: CGFloat = 12
@@ -434,7 +430,6 @@ extension SpotTokens {
     public static let storeMarkGap: CGFloat = 2
     public static let storeMarkPadding: CGFloat = 6
     public static let cornerWordPadding: CGFloat = 6
-    public static let storeTrustTitleWidth: CGFloat = 110
     public static let headingFace = 24.0
     public static let leadFace = 15.0
     public static let headingLeading: CGFloat = 5
