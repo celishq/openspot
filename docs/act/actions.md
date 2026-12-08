@@ -1,15 +1,17 @@
 # Run an action by name
 
-An action is a call that waits for its answer. It takes typed inputs and gives typed outputs, and exactly one spot
-answers it, by name, such as `drink`.
+Water counts the glasses of water you drink. When you type `drink` in the panel and press Return, it counts one more
+glass.
+
+`drink` is an action: a call by name that waits for its answer. It takes typed inputs and gives typed outputs, and
+exactly one spot answers it.
 
 People run an action from the panel, and a button or an item of your sheet runs it with a press. An agent or another
 spot runs it by name and waits for its outputs. Each way runs the same word of your program.
 
 ## Declare an action
 
-Use an action for each thing your spot does that people or other spots ask for. Water counts the glasses you drink.
-Declare `drink` in `spot.toml`:
+Use an action for each thing your spot does that people or other spots ask for. Declare `drink` in `spot.toml`:
 
 ```toml
 main = "water.sh"
@@ -119,9 +121,8 @@ confirm = "Resetting the glasses."
 
 ## Run it from the card
 
-A spot with no sheet and one titled action runs that action when people press its card. Water with only Drink a glass
-has no sheet, so when people press its card, it counts a glass. A spot whose only answers are titled actions or `search` gets a sheet only when `[on]`
-names an event or `every`, or `places` holds `"search"`.
+Water with only Drink a glass has no sheet, so when people press its card, it counts a glass.
+[A spot with no sheet](../reference/spot-toml.md#a-spot-with-no-sheet) says when a spot gets one.
 
 To give each action a shortcut, people press `⌘,` on the card and record one in the spot's Settings.
 

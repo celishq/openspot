@@ -50,7 +50,8 @@ attachment shows.
 ## Read what people work on
 
 [What people work on](../reference/commands.md#what-people-work-on) lists the commands that read it, such as
-`openspot browser tab`. They take the app's bundle ID, which `openspot.attachment.pick` gets as `input.openspot.value`.
+`openspot browser tab`. They take the app's bundle ID, which `openspot.attachment.pick` gets on stdin; see
+[What each word gets](../reference/protocol.md#what-each-word-gets).
 Only `openspot front app` says which app is in front, so an `openspot.panel.open` source runs it first, then the reader
 of that app.
 

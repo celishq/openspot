@@ -181,6 +181,7 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 | `<action>`                | Its own inputs; `item`; `value`; `dry-run`.                      |
 | `openspot.setting.change` | `name`, the setting.                                             |
 | `openspot.app.front`      | `value`, the app's bundle ID.                                    |
+| `openspot.attachment.pick` | `value`, the front app's bundle ID.                             |
 | `openspot.app.update`     | `value`, the new version.                                        |
 | `openspot.access.change`  | `value`, the permission, such as `screen`.                       |
 | `openspot.power.change`   | `value`: `ac`, `battery` or `ups`.                               |

@@ -29,7 +29,7 @@ esac
 ![Team clock's sheet, with the time in Tokyo and Asia/Tokyo under it.](../images/team-clock.png)
 
 Each run gets each setting on stdin, such as `setting.zone=Asia/Tokyo`. Until people pick a value, it
-holds its `default`, so Team clock shows the time in Tokyo. A setting with neither sends no line. To pick another city, people press `⌘,` on the card and
+holds its `default`, so Team clock shows the time in Tokyo. To pick another city, people press `⌘,` on the card and
 choose one under City. [`[settings]`](../reference/spot-toml.md#settings) lists every key.
 
 ## Choose the row of each setting
@@ -94,8 +94,8 @@ files = ["~/Library/Caches/Homebrew", "~/.npm/_cacache"]
 ```
 
 The spot can then write to these folders; [The sandbox](../../TRUST.md#the-sandbox) says what else they open. Only
-people change the list, in your spot's Settings; see [setting set](../reference/commands.md#setting-set). Your spot gets
-each folder as a `setting.files=` line.
+people change the list, in your spot's Settings; see [setting set](../reference/commands.md#setting-set).
+[`files`](../reference/spot-toml.md#files) says how your spot gets it.
 
 ## See also
 

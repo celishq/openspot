@@ -1,7 +1,6 @@
 # Show a value on the card
 
-A card can show a value of your spot, such as the free space on your Mac, so people see it each time they open the
-panel.
+Disk shows the free space on your Mac on its card, so you see it each time you open the panel.
 
 The card shows a line of words under your spot's title by default. A block with a `card:` class can show in its place,
 such as a ring. The same value can also show in the menu bar.

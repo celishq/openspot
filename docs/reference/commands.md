@@ -48,6 +48,7 @@ Each command follows [the rules of every call](../../app/Help/commands.md#how-a-
 
 Pushes another sheet of your spot over the sheet. Fails in a read.
 
+- `<route>` can be any name.
 - `--replace` takes the place of the sheet that shows.
 - `--query` types the text in its field.
 
@@ -1061,7 +1062,7 @@ found. Needs `spots`.
 
 ### store open
 
-`openspot store open [<id>] [--search <text>] [--file <spot folder or link>]`
+`openspot store open [<id>] [--search <query>] [--file <spot folder or link>]`
 
 Opens the Store, at the Openspot store when given nothing. Fails in a read.
 
@@ -1197,7 +1198,7 @@ Draws the sheet of an installed spot, or with `--card` its card, in the dark app
 
 ### render panel
 
-`openspot render panel [--arrange] [--search <text>] [--swap <id>] [--hold] [--light] <file.png>`
+`openspot render panel [--arrange] [--search <query>] [--swap <id>] [--hold] [--light] <file.png>`
 
 Draws the panel with each installed spot on it, dark or light.
 

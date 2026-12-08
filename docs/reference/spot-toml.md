@@ -164,7 +164,8 @@ A `.js` spot can't stay, and neither can a spot with `files`.
 List of text. Default: none.
 
 The only folders the spot writes to outside its data folder. Each starts with `/` or `~`. See
-[Write only to some folders](../remember/settings.md#write-only-to-some-folders).
+[Write only to some folders](../remember/settings.md#write-only-to-some-folders). Your spot gets each folder as a
+`setting.files=` line.
 
 ### build
 
@@ -397,7 +398,8 @@ A setting's table takes these keys:
 | `default`     | Its value until people choose one. Not for a list.          |
 | `options`     | The values of a `choice`. A `choice` needs one at least.    |
 
-A setting's name holds no space and isn't a [reserved word](#reserved-words).
+A setting's name holds no space and isn't a [reserved word](#reserved-words). A setting with neither a value nor a
+`default` sends no line.
 
 ## [actions.\<id\>]
 
@@ -490,12 +492,24 @@ List of text. Default: none.
 
 `["attachments"]` shows the action only for an attachment. See [Offer an action](../connect/attachments.md#offer-an-action).
 
+The actions under an attachment come in this order, five at most:
+
+1. Openspot's own actions for the value's type, in the order people keep; see
+   [Hand what you work on to a spot](../use/hand-to-a-spot.md).
+2. The actions whose `pattern` matches.
+3. The rest.
+
 ### uses
 
 Table. Default: none.
 
 The [uses](#uses) that only this action needs, such as `{ paste = "Types the date." }`. The spot opens without them,
 and only this action waits for people to allow them.
+
+### A spot with no sheet
+
+A spot with no sheet and one titled action runs that action when people press its card. A spot whose only answers are
+titled actions or `search` gets a sheet only when `[on]` names an event or `every`, or `places` holds `"search"`.
 
 ### Return on a sheet
 
@@ -523,7 +537,8 @@ A binding names one spot that your spot calls or hears:
 picker = { spot = "reminders" }
 ```
 
-Your spot then runs `picker.<action>` and hears `picker.<event>`. It reaches no spot it doesn't bind. See
+`spot` is the other spot's [`id`](#id), such as `reminders`, or `openspot/timeline` for a spot of the app. Your spot then
+runs `picker.<action>` and hears `picker.<event>`. It reaches no spot it doesn't bind. See
 [Talk to other spots](../connect/other-spots.md).
 
 A spot bound as `history` opens on `⌘Y` in place of the Timeline, such as
@@ -575,7 +590,7 @@ Some events take a value in place of `true`:
 - A regex, such as `"openspot.power.change" = "^battery$"`, runs only when the event's value matches.
 - `"openspot.attachment.pick"` takes a regex of the front app's bundle ID, or `"browsers"`; see
   [Give a value](../connect/a-source.md#give-a-value).
-- `"openspot.cache.<name>"` takes an age, such as `"1d"`; see [Keep a copy that goes old](../remember/cache.md).
+- `"openspot.cache.<name>"` takes an age, a number with `s`, `m`, `h` or `d`, such as `"1d"`; see [Keep a copy that goes old](../remember/cache.md).
 - `"openspot.calendar.change"` and `"openspot.reminders.change"` take `{ days = 30 }`, how many days ahead your spot
   reads, where day 1 is today. `true` means 14 days. Openspot watches the most days that any spot names.
 

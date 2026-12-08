@@ -1,14 +1,14 @@
 # Show a list
 
-A list shows one item for each thing your spot finds, such as a file. People search the items and press one.
+Downloads lists your ten newest downloads. Its items open a file, `⌘O` shows one in Finder, and `⌘⌫` moves one to the
+Trash and keeps the list open.
 
 Your spot prints each item as a block. When people press an item, Openspot runs your spot's `press`. A button adds
 another action to each item, and an item can also open a list of its own.
 
 ## Print the items
 
-Use a list when your spot shows several things of one kind. Downloads lists your ten newest downloads. To open a file,
-people press its item. To show it in Finder, they press `⌘O`, and to move it to the Trash and keep the list open, `⌘⌫`.
+Use a list when your spot shows several things of one kind, such as files.
 
 `downloads.spot/spot.toml`:
 
@@ -126,8 +126,8 @@ esac
 
 When people press Apple, a new list slides in with one item: Color, Red. To go back, they press `⌘[`.
 
-Openspot runs `show` for each sheet, with the sheet's route as `input.openspot.route`, and any name can be a route.
-[Inputs of show](../reference/protocol.md#inputs-of-show) says what each run gets.
+Openspot runs `show` for each sheet, with the sheet's route as `input.openspot.route`.
+[route push](../reference/commands.md#route-push) says what a route can be.
 
 ## See also
 

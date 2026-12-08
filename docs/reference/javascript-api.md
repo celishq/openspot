@@ -119,7 +119,8 @@ Otherwise the promise rejects with an error whose `cause` says why:
 ### env.cache
 
 `env.cache.get(name)` and `env.cache.set(name, value)` read and write your spot's
-[cache](../remember/cache.md), at once and with no `await`.
+[cache](../remember/cache.md), at once and with no `await`. `get` returns `{ value, age }`, with the age in seconds, or
+`null`.
 
 ### env.open()
 

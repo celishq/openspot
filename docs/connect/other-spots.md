@@ -67,9 +67,8 @@ esac
 To try it, choose Next session later in the `⌘K` menu, and pick Tomorrow in the tiles of Reminders. Tomorrow, a
 notification says Time to focus.
 
-`[bindings]` names another spot by its [`id`](../reference/spot-toml.md#keys), such as `reminders`, or
-`openspot/timeline` for a spot of the app. [`[bindings]`](../reference/spot-toml.md#bindings) says which names a binding
-may take.
+`[bindings]` names another spot by its [`id`](../reference/spot-toml.md#id), such as `reminders`.
+[`[bindings]`](../reference/spot-toml.md#bindings) says which names a binding may take.
 
 `openspot run picker.pick` runs `pick` and waits. `--out until` prints only that output;
 [run](../reference/commands.md#run) says what it prints without it.

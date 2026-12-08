@@ -68,14 +68,7 @@ opens with only those and the files as an attachment, and Return runs the first.
 
 Use `offers = ["attachments"]` for an action that makes sense only on an attachment. The action then shows only for an
 attachment, not in the search, the `⌘K` menu or the keys. To show it only for some values, give its input a
-[`pattern`](../reference/spot-toml.md#an-input).
-
-The items come in this order, five at most:
-
-1. Openspot's own actions for the value's type, in the order people keep; see
-   [Hand what you work on to a spot](../use/hand-to-a-spot.md).
-2. The actions whose `pattern` matches.
-3. The rest.
+[`pattern`](../reference/spot-toml.md#an-input). [`offers`](../reference/spot-toml.md#offers) gives the order of the actions.
 
 People can take your spot's actions out of these menus with its
 [Context Menu switch](../use/the-panel.md#choose-where-a-spot-shows), or with

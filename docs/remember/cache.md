@@ -35,14 +35,13 @@ export default {
 ```
 ![Quote's item in the panel's search, with the line it keeps for a day.](../images/keep-a-copy.png)
 
-`env.cache.get(name)` answers at once, with `{ value, age }` and the age in seconds, or with `null`. The first time
+`env.cache.get(name)` answers at once; see [env.cache](../reference/javascript-api.md#envcache). The first time
 people type `quote`, the cache is empty, so the item shows Getting a quote. The line replaces it as soon as it
 arrives.
 
 ## Fill it when it gets old
 
-`"openspot.cache.line" = "1d"` names the filler of `line`, and the age after which it's old. An age takes `s`, `m`, `h`
-or `d`. When a read finds `line` missing or old, Openspot runs `openspot.cache.line`;
+`"openspot.cache.line" = "1d"` names the filler of `line`, and the age after which it's old; [`[on]`](../reference/spot-toml.md#on) says how to write an age. When a read finds `line` missing or old, Openspot runs `openspot.cache.line`;
 [cache get](../reference/commands.md#cache-get) says when a filler runs.
 
 ## Keep a new value
