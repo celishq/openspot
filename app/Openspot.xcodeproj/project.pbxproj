@@ -70,6 +70,7 @@
 		096988AD621994D7965250D2 /* SpotPointerMove.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8826B778C9737CC4F2157A2A /* SpotPointerMove.swift */; };
 		097B378FFC58F11A53AAD6AE /* SpotOrigin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BABA5D14EF4472FB9B03AC10 /* SpotOrigin.swift */; };
 		09B3627263EEB486EEA7B2CD /* ManageSectionTitle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75C81662EDD161C4DB627E4B /* ManageSectionTitle.swift */; };
+		09E3C09927031CEB130AF3B9 /* ManageHideDrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 903264F0CB6498C0C3C9E305 /* ManageHideDrop.swift */; };
 		0A25A661610D38B40A8E1727 /* libOpenspotCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 04798119A31A08BDE55ED6D1 /* libOpenspotCore.a */; };
 		0A34A543E6706E28E589A8A3 /* ThemesSpotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00714417444C03CF2BC23F9 /* ThemesSpotTests.swift */; };
 		0A8E2048318FEB0B036B9FCE /* ScreenPlace+Mac.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCE66F66030A2669E2B8E269 /* ScreenPlace+Mac.swift */; };
@@ -2742,6 +2743,7 @@
 		8FB17F27A550A5B34504A644 /* FlowEdge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowEdge.swift; sourceTree = "<group>"; };
 		8FC1B64A0A4ABAD5CE4EF96F /* SpotKeysTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotKeysTests.swift; sourceTree = "<group>"; };
 		902A5BA798127BF3461BC2D3 /* SettingsBook+PublicKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsBook+PublicKey.swift"; sourceTree = "<group>"; };
+		903264F0CB6498C0C3C9E305 /* ManageHideDrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManageHideDrop.swift; sourceTree = "<group>"; };
 		903E1B1889B116F3E4F2E048 /* ConfigChange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigChange.swift; sourceTree = "<group>"; };
 		9051FED1F4E39B3FA592FB60 /* SpotFieldView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotFieldView.swift; sourceTree = "<group>"; };
 		906DB6D154A3163E39180C24 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
@@ -3585,6 +3587,7 @@
 				9DD7B6D451858C45517CC829 /* ManageDetails.swift */,
 				33B993930135F26B16E311CB /* ManageGrid.swift */,
 				343B21D70B3F8D8F6EA1F48E /* ManageHeader.swift */,
+				903264F0CB6498C0C3C9E305 /* ManageHideDrop.swift */,
 				9E02B7BAFC9D2817F166A4A5 /* ManageIconButton.swift */,
 				9E3A03B1C8A3062BBFBCE277 /* ManageInspector.swift */,
 				5E0E75D83F3D295D87FEF7C8 /* ManageItemDrag.swift */,
@@ -7406,6 +7409,7 @@
 				79248E53EB4AA137E9D22467 /* ManageDetails.swift in Sources */,
 				C40AF3D0B4CE45DBF1A558D1 /* ManageGrid.swift in Sources */,
 				A0C5416353AC4B9DABEFC6B9 /* ManageHeader.swift in Sources */,
+				09E3C09927031CEB130AF3B9 /* ManageHideDrop.swift in Sources */,
 				18EB291FD25E7F149C4AABF2 /* ManageIconButton.swift in Sources */,
 				623536FD4D5F3ED1AFE23BCF /* ManageInspector.swift in Sources */,
 				9DF30A2161619827B0C3FFA3 /* ManageItemDrag.swift in Sources */,

@@ -50,7 +50,6 @@ extension SpotTokens {
     public static let manageRowPadding: CGFloat = 8
     public static let manageRowGap: CGFloat = 2
     public static let manageListIcon: CGFloat = 20
-    public static let manageListRowPadding: CGFloat = 4
     public static let manageDot: CGFloat = 7
     public static let manageHeadTop: CGFloat = 14
     public static let manageContentTop: CGFloat = 50

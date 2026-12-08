@@ -14,7 +14,7 @@ struct ManageList: View {
                     Section(isExpanded: Binding(get: { !group.isFolded }, set: { if $0 == group.isFolded { model.fold(group.id) } })) {
                         rows(of: group)
                     } header: {
-                        ManageSectionTitle(group: group, isLit: manage.litGroup == group.id)
+                        ManageSectionTitle(group: group)
                     }
                 }
             }

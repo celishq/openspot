@@ -6,12 +6,15 @@ struct ManageInspector: View {
     let drawsGlass: Bool
 
     var body: some View {
-        if model.manage.pickedItem != nil {
-            ManageDetails(model: model, drawsGlass: drawsGlass)
-        } else {
-            Text("No spot selected")
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        Group {
+            if model.manage.pickedItem != nil {
+                ManageDetails(model: model, drawsGlass: drawsGlass)
+            } else {
+                Text("No spot selected")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
+        .overlay { ManageHideDrop(manage: model.manage) }
     }
 }

@@ -20,8 +20,7 @@ public final class ManageBook {
     @ObservationIgnored private var rows: [String: CGRect] = [:]
     @ObservationIgnored private var keptBounds: CGRect?
     public private(set) var panelOrigin = CGPoint.zero
-    public private(set) var litGroup: String?
-    @ObservationIgnored private var listRect: CGRect?
+    public private(set) var hidesOnDrop = false
     @ObservationIgnored public internal(set) var columns = LibraryColumns()
     public private(set) var isPaneShown = true
     public private(set) var paneWidth = SpotTokens.libraryPaneWidth
@@ -96,14 +95,8 @@ public final class ManageBook {
         if origin != panelOrigin { panelOrigin = origin }
     }
 
-    public func keep(list rect: CGRect) {
-        listRect = rect
-    }
-
-    func light(dropAt point: CGPoint?) {
-        let isOnList = point.map { CGPoint(x: $0.x + panelOrigin.x, y: $0.y + panelOrigin.y) }.map { listRect?.contains($0) == true } ?? false
-        let next = isOnList ? groups.first { $0.id == ManageGroup.offPanel }?.id : nil
-        if next != litGroup { litGroup = next }
+    func drag(isOut: Bool) {
+        if isOut != hidesOnDrop { hidesOnDrop = isOut }
     }
 
     public var bounds: CGRect? {

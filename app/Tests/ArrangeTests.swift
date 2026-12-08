@@ -186,22 +186,24 @@ final class ArrangeTests: PanelCase {
         XCTAssertNil(model.carry)
     }
 
-    func testACardDraggedOverTheListLightsOffThePanelAndADropThereTakesItOff() async throws {
+    func testACardDraggedOutOfThePaneMakesTheListAndTheDetailsOneDropThatHidesIt() async throws {
         try await arrangeWithOff(["c"], on: ["a", "b"])
         model.manage.keep(panelOrigin: CGPoint(x: 600, y: 0))
-        model.manage.keep(list: CGRect(x: 0, y: 0, width: 400, height: 2000))
         let home = try XCTUnwrap(place(of: "a")).rect
         let panel = SpotTokens.panelOrigin()
         let onList = CGSize(width: 200 - (600 + panel.x + home.midX), height: 0)
+        let onDetails = CGSize(width: 500 - (600 + panel.x + home.midX), height: 0)
+        XCTAssertFalse(model.manage.hidesOnDrop)
 
         model.dragSpot("a", by: onList)
-
-        XCTAssertEqual(model.manage.litGroup, ManageGroup.offPanel)
+        XCTAssertTrue(model.manage.hidesOnDrop)
         model.dragSpot("a", by: .zero)
-        XCTAssertNil(model.manage.litGroup)
-        model.dragSpot("a", by: onList)
-        model.dropSpot(by: onList)
-        XCTAssertNil(model.manage.litGroup)
+        XCTAssertFalse(model.manage.hidesOnDrop)
+        model.dragSpot("a", by: onDetails)
+        XCTAssertTrue(model.manage.hidesOnDrop)
+        model.dropSpot(by: onDetails)
+
+        XCTAssertFalse(model.manage.hidesOnDrop)
         XCTAssertTrue(offPanel.contains("a"))
     }
 

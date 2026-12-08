@@ -11,7 +11,7 @@ struct ManageSectionHead: View {
                 Image(systemName: group.isFolded ? "chevron.right" : "chevron.down")
                     .foregroundStyle(.tertiary)
                     .frame(width: SpotTokens.manageListIcon)
-                ManageSectionTitle(group: group, isLit: model.manage.litGroup == group.id)
+                ManageSectionTitle(group: group)
                     .foregroundStyle(.secondary)
             }
             .font(SpotType.settingsCap)
