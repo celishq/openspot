@@ -4,17 +4,23 @@ import SwiftUI
 struct ManageHero: PageView {
     let model: SpotsModel
     let item: ManageItem
+    var wallpaper: CGImage?
 
     var body: some View {
         bare {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: SpotTokens.manageHeroGap) {
-                    stage
-                    words
-                }
-                VStack(alignment: .leading, spacing: SpotTokens.manageHeroGap) {
-                    stage
-                    words
+            VStack(alignment: .leading, spacing: SpotTokens.manageHeroGap) {
+                stage
+                    .padding(.horizontal, -SpotTokens.pageTileBleed)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: SpotTokens.manageHeroGap) {
+                        words
+                        Spacer(minLength: 0)
+                        button
+                    }
+                    VStack(alignment: .leading, spacing: SpotTokens.settingsHeroGap) {
+                        words
+                        button
+                    }
                 }
             }
             .padding(.bottom, SpotTokens.settingsHeadingGap)
@@ -25,31 +31,40 @@ struct ManageHero: PageView {
     @ViewBuilder
     private var stage: some View {
         switch item.kind {
-        case .spot:
-            if let entry = model.entry(item.id) {
-                let frame = CGSize(width: SpotTokens.width(columns: entry.size.columns), height: SpotTokens.height(rows: entry.size.rows))
-                ZStack {
-                    StoreCardPreview(spot: entry.spot, face: entry.state.face, size: entry.size, scale: 1, state: entry.state)
-                        .spotShown(!item.isOnPanel)
-                    Text("On the Panel")
-                        .font(SpotType.settingsLine)
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(.secondary)
-                        .frame(width: frame.width, height: frame.height)
-                        .background(SpotTheme.well, in: SpotRoundShape(radius: SurfaceEdge(card: entry.size).radius))
-                        .spotShown(item.isOnPanel)
+        case .spot(let spot):
+            switch item.stage {
+            case .card, .onPanel:
+                if let entry = model.entry(item.id) {
+                    let frame = CGSize(width: SpotTokens.width(columns: entry.size.columns), height: SpotTokens.height(rows: entry.size.rows))
+                    ZStack {
+                        StoreCardPreview(spot: entry.spot, face: entry.state.face, size: entry.size, scale: 1, state: entry.state)
+                            .spotShown(!item.isOnPanel)
+                        Text("On the Panel")
+                            .font(SpotType.settingsLine)
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(.secondary)
+                            .frame(width: frame.width, height: frame.height)
+                            .overlay(SpotRoundShape(radius: SurfaceEdge(card: entry.size).radius).strokeBorder(.tertiary, style: StrokeStyle(lineWidth: SpotTokens.settingsRim, dash: [SpotTokens.manageStageDash])))
+                            .spotShown(item.isOnPanel)
+                    }
+                    .contentShape(Rectangle())
+                    .modifier(ManageItemDrag(model: model, id: item.id))
+                    .modifier(ManageStageWell())
                 }
-                .contentShape(Rectangle())
-                .modifier(ManageItemDrag(model: model, id: item.id))
+            case .searchField(let place):
+                SettingsPlacePicture(place: place, spot: spot, isOn: true, theme: model.settingsBook.looks.first(where: \.isUsed), wallpaper: wallpaper, exampleSize: CGSize(width: SpotTokens.settingsPlaceWindowIcon, height: SpotTokens.settingsPlaceWindowIcon)) {
+                    EmptyView()
+                }
+                .clipShape(SpotRoundShape(radius: SpotTokens.pageTileRadius))
             }
         case .store(let spot):
             if let store = model.arrangeStore, let page = store.page, page.id == item.id {
                 StorePreview(store: store, model: model, page: page, isHero: true)
-                    .fixedSize()
                     .contentShape(Rectangle())
                     .modifier(ManageItemDrag(model: model, id: item.id))
             } else if let samples = item.samples {
                 StoreCardPreview(spot: spot, face: samples.face, size: samples.size, scale: 1)
+                    .modifier(ManageStageWell())
             }
         case .page, .account, .row:
             EmptyView()
@@ -61,37 +76,40 @@ struct ManageHero: PageView {
             Text(item.title)
                 .font(SpotType.settingsHero)
                 .foregroundStyle(.primary)
-            if !item.line.isEmpty {
-                Text(item.line)
-                    .font(SpotType.settingsPageLine)
-                    .foregroundStyle(.secondary)
-            }
             let byline = item.byline(from: model.arrangeStore?.page)
             if !byline.isEmpty {
                 Text(byline)
                     .font(SpotType.settingsLine)
                     .foregroundStyle(.secondary)
             }
-            if let offer = item.offer {
-                Button { model.takeOffer() } label: {
-                    ZStack {
-                        Text(offer.title)
-                            .spotShown(offer != .installing)
-                        ProgressView()
-                            .controlSize(.small)
-                            .spotShown(offer == .installing)
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                .disabled(offer == .installing)
-                .accessibilityLabel(offer.title)
-                .padding(.top, SpotTokens.settingsHeroGap)
+            if case .searchField = item.stage {
+                Text("Works from the search field")
+                    .font(SpotType.settingsLine)
+                    .foregroundStyle(.secondary)
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(minWidth: SpotTokens.manageHeroWords, idealWidth: SpotTokens.manageHeroWords, maxWidth: .infinity, alignment: .leading)
+        .fixedSize()
         .textCase(nil)
+    }
+
+    @ViewBuilder
+    private var button: some View {
+        if let offer = item.offer {
+            Button { model.takeOffer() } label: {
+                ZStack {
+                    Text(offer.title)
+                        .spotShown(offer != .installing)
+                    ProgressView()
+                        .controlSize(.small)
+                        .spotShown(offer == .installing)
+                }
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .disabled(offer == .installing)
+            .accessibilityLabel(offer.title)
+            .fixedSize()
+        }
     }
 }

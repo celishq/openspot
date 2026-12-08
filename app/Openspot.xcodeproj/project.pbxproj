@@ -772,6 +772,7 @@
 		79F616B4C46E845B3F002B8D /* LibraryPaneTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE8CD09BD70DFEBC5F2BFD90 /* LibraryPaneTools.swift */; };
 		79FEB6A48049618F7C8A5570 /* MacPower.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3535933F82560309A3FEA1D0 /* MacPower.swift */; };
 		7A34DD4D778405539CCB810D /* Author.swift in Sources */ = {isa = PBXBuildFile; fileRef = B128DD9B7B4ED288F0DA9773 /* Author.swift */; };
+		7A3832BDEEA3343767235FB9 /* ManageStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B4CCB044CD254E0FE6DBBD9 /* ManageStage.swift */; };
 		7A6A3691DB211A13464776ED /* CommandKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EA16E7FBF760B94A4204F90 /* CommandKind.swift */; };
 		7A6B3B82F1299402F710426B /* SettingsBasis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22EBF887273AF76027CF55A3 /* SettingsBasis.swift */; };
 		7AA2214F64958E7E66F8655D /* SearchPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DC7E9429E5009094897507C /* SearchPrompt.swift */; };
@@ -798,6 +799,7 @@
 		7E76A066DF75DCA9DA57384D /* CommandAnswer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AC6F4428AD7655F8FA05AEF /* CommandAnswer.swift */; };
 		7E8492030F6B4DC1C629992B /* ReadSources+Tab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E1BBD7D0920E7CBF2679F1F /* ReadSources+Tab.swift */; };
 		7EB43CC7BEB8695711D9A0AB /* SpotsModel+RecordingKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C829B348A8CEF56553C5C4B /* SpotsModel+RecordingKeys.swift */; };
+		7EB9B7203C1AAB837F892DF3 /* ManageStageWell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B821902D0039B9FCA5CE515 /* ManageStageWell.swift */; };
 		7F190E1A1F629F57AD1AEB53 /* ReadUseCallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BDB521794D320F69231F51F /* ReadUseCallTests.swift */; };
 		7F63D931454E96C26BD1DE67 /* SocketOption.swift in Sources */ = {isa = PBXBuildFile; fileRef = A275CEDDAA3CA4D1F91C7A0D /* SocketOption.swift */; };
 		7F8D0939314E083EB6E7565D /* ZBase32.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42E7623BB148DCD2407F8414 /* ZBase32.swift */; };
@@ -2160,6 +2162,7 @@
 		3AFDD9C8D6F15F5C96732D17 /* AppStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStatus.swift; sourceTree = "<group>"; };
 		3B09FC5A9A6F9E514ECA108B /* ViewTree+Height.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ViewTree+Height.swift"; sourceTree = "<group>"; };
 		3B1A0BCD6E36861296824F71 /* SpotsModel+Actions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotsModel+Actions.swift"; sourceTree = "<group>"; };
+		3B4CCB044CD254E0FE6DBBD9 /* ManageStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManageStage.swift; sourceTree = "<group>"; };
 		3B5ABCCDF10F12D181DD1F3E /* SpotIDTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotIDTests.swift; sourceTree = "<group>"; };
 		3B8CE8EB1D4514586D34FA6D /* SandboxTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SandboxTests.swift; sourceTree = "<group>"; };
 		3BD7EF5048A2B802EE8A36EE /* SpotCarriedCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotCarriedCard.swift; sourceTree = "<group>"; };
@@ -2276,6 +2279,7 @@
 		4B25D6785204BD33F593440E /* SpotSegments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotSegments.swift; sourceTree = "<group>"; };
 		4B7797FB06E2B3197FA1C7B4 /* PanelKeysTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelKeysTests.swift; sourceTree = "<group>"; };
 		4B806BDF9C8A4E7C67C09DAE /* TimelineName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineName.swift; sourceTree = "<group>"; };
+		4B821902D0039B9FCA5CE515 /* ManageStageWell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManageStageWell.swift; sourceTree = "<group>"; };
 		4BAC5EF2B6914845902A5792 /* PictureWarmup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PictureWarmup.swift; sourceTree = "<group>"; };
 		4BBDBA60AD3A92C4CF3747AB /* SpotRuns+Timeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotRuns+Timeline.swift"; sourceTree = "<group>"; };
 		4BE1AB6CC39F899575E475A7 /* SpotsModel+NewCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotsModel+NewCards.swift"; sourceTree = "<group>"; };
@@ -3601,6 +3605,7 @@
 				A213233B6A7D66BEA1F2F30D /* ManageSectionHead.swift */,
 				75C81662EDD161C4DB627E4B /* ManageSectionTitle.swift */,
 				6FF11C891BE599E0757B54C9 /* ManageSlotLight.swift */,
+				4B821902D0039B9FCA5CE515 /* ManageStageWell.swift */,
 				27A96334F4B83AF204D7FA50 /* ManageStorePage.swift */,
 				C0D9C32F79B3D43B50F9440E /* ManageTile.swift */,
 				95122E9768EBD28B50F4AF0A /* ManageTileIcon.swift */,
@@ -5365,6 +5370,7 @@
 				4FD606FA9AD964E0BE702B6E /* ManageOffer.swift */,
 				F667FEEE2B058A08D2E1CC35 /* ManagePanelAct.swift */,
 				226D44AFBBFB58820FA70CF9 /* ManageSearchTurn.swift */,
+				3B4CCB044CD254E0FE6DBBD9 /* ManageStage.swift */,
 				6B074AF8D68DAE043C3AFA52 /* ManageStop.swift */,
 				1A1263E8684EE4B917F05E05 /* MenuDemo.swift */,
 				826F8723ABEC6C2D5BDA975E /* SpotsModel+Manage.swift */,
@@ -6857,6 +6863,7 @@
 				CA1221377DCD99817A8098F9 /* ManageOffer.swift in Sources */,
 				AA2C8130231DA5499F84AE4E /* ManagePanelAct.swift in Sources */,
 				8F9728BE189051478DE1D893 /* ManageSearchTurn.swift in Sources */,
+				7A3832BDEEA3343767235FB9 /* ManageStage.swift in Sources */,
 				255A90E62D0DFF01345C2B2A /* ManageStop.swift in Sources */,
 				9A0CE0C94172F66D6AE91497 /* Manifest+Action.swift in Sources */,
 				4DA0E7F56B1CD54E03521032 /* Manifest+Binding.swift in Sources */,
@@ -7423,6 +7430,7 @@
 				5B0F98F592D8B6138FD0BC31 /* ManageSectionHead.swift in Sources */,
 				09B3627263EEB486EEA7B2CD /* ManageSectionTitle.swift in Sources */,
 				58299F957B556E613E93C042 /* ManageSlotLight.swift in Sources */,
+				7EB9B7203C1AAB837F892DF3 /* ManageStageWell.swift in Sources */,
 				68CE43F486552BA743E5B3B2 /* ManageStorePage.swift in Sources */,
 				D9614FDC6D581221F256A616 /* ManageTile.swift in Sources */,
 				9F315231CDA3E263C7C212D1 /* ManageTileIcon.swift in Sources */,

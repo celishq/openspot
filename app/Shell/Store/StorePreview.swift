@@ -50,9 +50,7 @@ struct StorePreview: View {
                 }
             }
         }
-        .padding(isHero ? 0 : SpotTokens.manageMargin)
-        .frame(maxWidth: isHero ? nil : .infinity)
-        .background(isHero ? .clear : SpotTheme.well, in: SpotRoundShape(radius: SpotTokens.pageTileRadius))
+        .modifier(ManageStageWell())
     }
 
     private func title(_ size: SampleSize) -> String {

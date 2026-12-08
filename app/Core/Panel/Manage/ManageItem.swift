@@ -50,6 +50,13 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
         }
     }
 
+    public var stage: ManageStage {
+        guard case .spot(let spot) = kind else { return .card }
+        if isOnPanel { return .onPanel }
+        if isOffPanel { return .card }
+        return .searchField(spot.uses.contains(.attachment) ? .attachment : .search)
+    }
+
     public func byline(from page: StorePage?) -> String {
         let page = page?.id == id ? page : nil
         return [author ?? page?.authors.first?.name, page?.version].compactMap { $0 }.joined(separator: " · ")

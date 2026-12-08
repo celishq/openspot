@@ -90,6 +90,20 @@ final class ManageInspectorTests: PanelCase {
         XCTAssertEqual(item.byline(from: nil), "Tony")
     }
 
+    func testTheHeroStagesTheCardItsPanelNoteOrTheSearchFieldOfASpotThatCannotGoOnThePanel() {
+        var answers = Spot(id: "sum", name: "Sum", url: folder)
+        var item = ManageItem(id: "sum", kind: .spot(answers), title: "Sum", line: "")
+        XCTAssertEqual(item.stage, .searchField(.search))
+        answers.uses = [.attachment]
+        XCTAssertEqual(ManageItem(id: "sum", kind: .spot(answers), title: "Sum", line: "").stage, .searchField(.attachment))
+        item.isOffPanel = true
+        XCTAssertEqual(item.stage, .card)
+        item.isOffPanel = false
+        item.isOnPanel = true
+        XCTAssertEqual(item.stage, .onPanel)
+        XCTAssertEqual(ManageItem(id: "clock", kind: .store(answers), title: "Clock", line: "").stage, .card)
+    }
+
     func testARowShowsAtMostOneMarkWithNeedsYouBeforeAnUpdateBeforeARun() async throws {
         try await arrange()
         model.pick("clock")

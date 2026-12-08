@@ -7,7 +7,7 @@ opens the Library at the first spot of the Store.
 
 1. Scroll to Store, at the end of the list. It holds the spots of Openspot, which ship with the app, then those of each
    folder or GitHub link you added, when you don't have them yet.
-2. Click a spot. Its details show its card in each size and sample, with its name and Get beside it, then a few lines
+2. Click a spot. Its details show its card in each size and sample, with its name and Get under it, then a few lines
    on what it does, what it can do, and who made and signed it.
 3. Click Get. Openspot copies the spot at once, because its page is the review, and Get turns into Add to Panel or
    Remove from Panel. Or drag the spot, or its card, onto the panel: it installs the same way and lands on the slot under
