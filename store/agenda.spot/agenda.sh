@@ -153,15 +153,10 @@ list() {
       when = dated($7); span = dated($9)
       start("box")
       printf " flex-row items-center gap-2\n\n"
-      if ($3 == "e") {
-        printf "box=row%d-mark\nparent=row%d\nclass=w-3 shrink-0 self-stretch items-center\n\n", rows, rows
-        printf "text=row%d-bar\nparent=row%d-mark\nclass=w-1 grow rounded-full bg-current\n%s\n", rows, rows, ($6 == "" ? "" : "color=" $6 "\n")
-        printf "text=row%d-title\nparent=row%d\nvalue=%s\nclass=grow truncate\n\n", rows, rows, $5
-      } else {
-        printf "box=row%d-mark\nparent=row%d\nclass=w-3 shrink-0 items-center\n\n", rows, rows
-        printf "text=row%d-dot\nparent=row%d-mark\nclass=size-3 rounded-full border border-current\n%s\n", rows, rows, ($6 == "" ? "" : "color=" $6 "\n")
-        printf "text=row%d-title\nparent=row%d\nvalue=%s\nclass=grow truncate\n\n", rows, rows, $5
-      }
+      event = $3 == "e"
+      printf "box=row%d-mark\nparent=row%d\nclass=w-3 shrink-0 items-center%s\n\n", rows, rows, (event ? " self-stretch" : "")
+      printf "text=row%d-%s\nparent=row%d-mark\nclass=%s\n%s\n", rows, (event ? "bar" : "dot"), rows, (event ? "w-1 grow rounded-full bg-current" : "size-3 rounded-full border border-current"), ($6 == "" ? "" : "color=" $6 "\n")
+      printf "text=row%d-title\nparent=row%d\nvalue=%s\nclass=grow truncate\n\n", rows, rows, $5
       look = $7 == "Now" ? "font-semibold bg-bad rounded-full px-1.5" : $7 == "Late" ? "text-bad" : "text-secondary"
       if ($8 != "") printf "button=join:%s\nparent=row%d\nicon=video\nclass=hidden strip:flex large:flex shrink-0 rounded-full\n\n", $8, rows
       if (when != "") printf "text=row%d-time\nparent=row%d\nvalue=%s\nclass=shrink-0 font-detail tabular-nums %s%s\n\n", rows, rows, when, look, ($7 == "All day" && $1 == today ? " hidden strip:flex large:flex" : span != when ? " strip:hidden large:hidden" : "")
