@@ -45,8 +45,13 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
         switch kind {
         case .store where !isInstalled: .get
         case .spot where hasUpdate: .update
-        case .page, .account, .row, .spot, .store: nil
+        case .spot: fix.map(ManageOffer.allow)
+        case .page, .account, .row, .store: nil
         }
+    }
+
+    public var opensAbout: Bool {
+        if case .store = kind { true } else { false }
     }
 
     public var mark: ManageMark? {

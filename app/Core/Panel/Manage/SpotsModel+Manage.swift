@@ -18,9 +18,9 @@ extension SpotsModel {
         }
     }
 
-    public func show(tab: ManageTab) {
+    public func toggleAbout() {
         asOnePress {
-            guard manage.show(tab) else { return }
+            guard manage.toggleAbout() else { return }
             showPicked()
         }
     }
@@ -114,7 +114,7 @@ extension SpotsModel {
         asOnePress {
             arrange()
             guard arranging == .full else { return }
-            manage.open(picking: id, tab: .about)
+            manage.open(picking: id, showsAbout: true)
             showPicked()
         }
     }
@@ -149,6 +149,8 @@ extension SpotsModel {
             switch manage.pickedItem?.offer {
             case .get: getPicked()
             case .update: updatePicked()
+            case .allow:
+                if let id = manage.picked { fix(id) }
             case nil: break
             }
         }
@@ -304,8 +306,10 @@ extension SpotsModel {
         case .page(let section): if Self.section(of: settingsBook.page) != section { settingsBook.land(.page(.top(section))) }
         case .account: settingsBook.land(.account)
         case .row(let row): settingsBook.reveal(row)
-        case .spot where manage.tab == .settings: settingsBook.land(.spotOf(item.id))
-        case .spot, .store: showAbout(item.id)
+        case .spot:
+            settingsBook.land(.spotOf(item.id))
+            if manage.isAboutOpen { showAbout(item.id) }
+        case .store: showAbout(item.id)
         }
     }
 

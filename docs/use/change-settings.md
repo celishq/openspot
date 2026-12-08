@@ -9,8 +9,9 @@ that spot.
 
 The list at the left starts with Account, then Openspot's own General, Keyboard, Appearance, Privacy and Context Menu,
 then lists your spots. Choose a row, and the details in the middle show its settings. A
-search keeps each of these first rows that it matches. A spot's name and its Open button sit in the toolbar. Under it, a gear shows its Settings and an info icon its About, which shows what the spot does, its
-samples, its Information and who signed it. The search at the top of the list finds your spots, the spots of the Store and each row of
+search keeps each of these first rows that it matches. A spot's name, Add to Panel and ⋯ sit in the toolbar. Its details start with its name, one line and its main
+button, such as Allow…, and end with About, folded, which shows what the spot does, its samples, its Information and
+who signed it. The search at the top of the list finds your spots, the spots of the Store and each row of
 Settings:
 
 | Page            | Holds                                                                                          |
@@ -45,7 +46,7 @@ Settings:
 A spot runs with every use it declares, or not at all. Needs You, near the top of the list of the Library window, lists each spot that
 can't run, with one line about what it lacks.
 
-1. Click Allow… next to the spot, or press its card in the panel. Openspot shows what the spot needs and why.
+1. Choose the spot and click Allow… at the top of its details, or press its card in the panel. Openspot shows what the spot needs and why.
 2. Click Allow. The panel hides, and macOS shows its question or its switch.
 3. Turn the permission on. The panel comes back at the next permission, which waits for you to click Allow.
 

@@ -24,7 +24,7 @@ enum SpotArrangePicture {
             }
             if let view = scene.view { model.show(layout: view) }
             if let grouping = scene.grouping { model.show(grouping: grouping) }
-            if scene.showsStore { model.show(tab: .about) }
+            if scene.showsStore, !model.manage.isAboutOpen { model.toggleAbout() }
             if scene.hidesPane { model.showPane(false) }
             if scene.isSmallest { model.keepColumns(list: SpotTokens.manageContentMin) }
             let content = PagePicture.still(LibraryView(model: model).environment(\.spotIsShown, true))

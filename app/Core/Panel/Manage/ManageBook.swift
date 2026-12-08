@@ -9,7 +9,7 @@ public final class ManageBook {
     public private(set) var marked: [String] = []
     public private(set) var chosen: Set<String> = []
     public private(set) var choice = ManageChoice()
-    public private(set) var tab = ManageTab.settings
+    public private(set) var isAboutOpen = false
     public let light = ManageLight()
     @ObservationIgnored var hasListFocus = false
     @ObservationIgnored var menuRow: CGRect?
@@ -172,12 +172,11 @@ public final class ManageBook {
         settle()
     }
 
-    func open(picking id: String? = nil, tab nextTab: ManageTab = .settings) {
+    func open(picking id: String? = nil, showsAbout: Bool = false) {
         let last = stop
-        if nextTab != tab { tab = nextTab }
         if !query.isEmpty { query = "" }
         if found != .none { found = .none }
-        let shown = nextTab == .about ? id : nil
+        let shown = showsAbout ? id : nil
         if shown != opened { opened = shown }
         visit(from: last)
         regroup()
@@ -187,6 +186,8 @@ public final class ManageBook {
         mark([])
         if let id, listStart != .row(id) { listStart = .row(id) }
         settle()
+        let about = pickedItem.map { $0.opensAbout || showsAbout && $0.spot != nil } ?? false
+        if about != isAboutOpen { isAboutOpen = about }
     }
 
     @discardableResult
@@ -248,9 +249,9 @@ public final class ManageBook {
     }
 
     @discardableResult
-    func show(_ next: ManageTab) -> Bool {
-        guard next != tab, pickedItem?.isYours == true else { return false }
-        tab = next
+    func toggleAbout() -> Bool {
+        guard pickedItem?.spot != nil else { return false }
+        isAboutOpen.toggle()
         return true
     }
 
@@ -266,7 +267,6 @@ public final class ManageBook {
             return false
         }
         picked = id
-        if tab != .settings { tab = .settings }
         settle()
         return true
     }
@@ -299,7 +299,6 @@ public final class ManageBook {
         let last = stop
         if opened != id { opened = id }
         if picked != id { picked = id }
-        if tab != .settings { tab = .settings }
         visit(from: last)
         settle()
         return true
@@ -337,7 +336,7 @@ public final class ManageBook {
     }
 
     private var stop: ManageStop {
-        ManageStop(opened: opened, tab: tab)
+        ManageStop(opened: opened, isAboutOpen: isAboutOpen)
     }
 
     private func visit(from last: ManageStop) {
@@ -348,7 +347,6 @@ public final class ManageBook {
     }
 
     private func go(to next: ManageStop) {
-        if next.tab != tab { tab = next.tab }
         if next.opened != opened { opened = next.opened }
         if !query.isEmpty { query = "" }
         if found != .none { found = .none }
@@ -357,6 +355,7 @@ public final class ManageBook {
         anchor = picked
         mark([])
         settle()
+        if next.isAboutOpen != isAboutOpen { isAboutOpen = next.isAboutOpen }
         takeTrail()
     }
 
@@ -426,6 +425,7 @@ public final class ManageBook {
             moved = true
         }
         let item = list.first { $0.id == picked }
+        if item?.id != pickedItem?.id, item?.opensAbout != isAboutOpen { isAboutOpen = item?.opensAbout ?? false }
         if item != pickedItem { pickedItem = item }
         let nextChosen = marked.isEmpty ? Set(picked.map { [$0] } ?? []) : Set(marked)
         if nextChosen != chosen { chosen = nextChosen }

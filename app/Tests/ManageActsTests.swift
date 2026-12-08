@@ -93,14 +93,14 @@ final class ManageActsTests: PanelCase {
         XCTAssertFalse(model.hasSpot("beta"))
     }
 
-    func testCommandOneAndTwoShowSettingsAndAboutAndCommandDeleteMovesThePickedSpotToTheTrash() async throws {
+    func testCommandOneAndTwoShowTheListAndTheGridAndCommandDeleteMovesThePickedSpotToTheTrash() async throws {
         try await arrange()
         model.pick("beta")
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "2", isCommand: true)))
-        XCTAssertEqual(manage.tab, .about)
+        XCTAssertEqual(manage.shownLayout, .icon)
         XCTAssertTrue(model.handleKey(ActionKey(name: "1", isCommand: true)))
-        XCTAssertEqual(manage.tab, .settings)
+        XCTAssertEqual(manage.shownLayout, .list)
         XCTAssertTrue(model.handleKey(ActionKey(name: "backspace", isCommand: true)))
         XCTAssertFalse(model.hasSpot("beta"))
     }
@@ -175,6 +175,23 @@ final class ManageActsTests: PanelCase {
         XCTAssertEqual(frame.rect.minY, SpotTokens.manageToolbar - 40 + SpotTokens.placeGap)
         XCTAssertEqual(frame.rect.maxX, click.x)
         XCTAssertTrue(try XCTUnwrap(manage.bounds).contains(frame.rect))
+    }
+
+    func testTheLibrarysMenuOfASpotEndsWithShowInStoreAndResetToDefaultsWhichTheCardsMenuOnThePanelLacks() async throws {
+        try await arrange()
+        manage.keep(row: "beta", at: CGRect(x: 10, y: 200, width: 260, height: 44))
+        manage.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
+        model.pick("beta")
+
+        model.showPickedMenu(at: CGPoint(x: 100, y: -10))
+
+        let titles = try XCTUnwrap(model.menu).rows.map(\.title)
+        XCTAssertEqual(Array(titles.suffix(2)), ["Show in Store", "Reset to Defaults"])
+        let entry = try XCTUnwrap(model.entries.first { $0.id == "beta" })
+        model.closeMenu()
+        model.endArranging(moving: false)
+        let card = try XCTUnwrap(model.actionMenu(on: SpotsModel.Target(entry: entry, item: nil)))
+        XCTAssertFalse(card.rows.map(\.title).contains("Reset to Defaults"))
     }
 
     func testCommandKAfterARightClickOpensTheMenuFromTheRowAgain() async throws {

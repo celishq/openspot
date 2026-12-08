@@ -23,17 +23,17 @@ final class ManageBookTests: PanelCase {
         XCTAssertFalse(manage.isEmpty)
     }
 
-    func testAReopenShowsThePickTheTabAndTheScrollItWasLeftAtAndAnOpenForASpotPicksIt() async throws {
+    func testAReopenShowsThePickItsAboutAndTheScrollItWasLeftAtAndAnOpenForASpotPicksIt() async throws {
         try await arrange()
         model.pick("beta")
-        model.show(tab: .about)
+        model.toggleAbout()
         manage.keep(listOffset: 120)
 
         model.endArranging(moving: false)
         model.arrange()
 
         XCTAssertEqual(manage.picked, "beta")
-        XCTAssertEqual(manage.tab, .about)
+        XCTAssertTrue(manage.isAboutOpen)
         XCTAssertEqual(manage.listStart, .offset(120))
         model.endArranging(moving: false)
         model.openPage(ofSpot: "alpha")
@@ -101,10 +101,10 @@ final class ManageBookTests: PanelCase {
         XCTAssertEqual(manage.picked, "beta")
         XCTAssertEqual(manage.pickedItem?.title, "Beta")
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
-        model.show(tab: .about)
-        XCTAssertEqual(manage.tab, .about)
+        model.toggleAbout()
+        XCTAssertTrue(manage.isAboutOpen)
         model.pick("alpha")
-        XCTAssertEqual(manage.tab, .settings)
+        XCTAssertFalse(manage.isAboutOpen)
     }
 
     func testTheAccountIsARowOfTheList() async throws {
@@ -138,7 +138,7 @@ final class ManageBookTests: PanelCase {
 
         XCTAssertEqual(model.arranging, .full)
         XCTAssertEqual(manage.picked, "beta")
-        XCTAssertEqual(manage.tab, .settings)
+        XCTAssertFalse(manage.isAboutOpen)
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
     }
 

@@ -59,6 +59,8 @@ final class ManageInspectorTests: PanelCase {
         model.pick("beta")
         var item = try XCTUnwrap(manage.pickedItem)
         XCTAssertNil(item.offer)
+        item.fix = "Allow…"
+        XCTAssertEqual(item.offer, .allow("Allow…"))
         item.hasUpdate = true
         XCTAssertEqual(item.offer, .update)
         model.pick("openspot:general")
@@ -93,17 +95,23 @@ final class ManageInspectorTests: PanelCase {
         XCTAssertNil(fact("Size"))
     }
 
-    func testASingleClickOnASpotShowsItsSettingsAndAboutTabs() async throws {
+    func testASpotShowsItsSettingsWithItsAboutFoldedAndAStoreSpotShowsItsAboutOpen() async throws {
         try await arrange()
 
         model.pick("beta")
 
-        XCTAssertEqual(ManageTab.allCases.map(\.title), ["Settings", "About"])
         XCTAssertNil(manage.opened)
-        XCTAssertEqual(manage.tab, .settings)
-        model.show(tab: .about)
-        XCTAssertEqual(manage.tab, .about)
+        XCTAssertFalse(manage.isAboutOpen)
+        model.toggleAbout()
+        XCTAssertTrue(manage.isAboutOpen)
+        XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
         try await wait("the store page of beta", until: { model.arrangeStore?.page?.id == "beta" })
+        model.pick("clock")
+        XCTAssertTrue(manage.isAboutOpen)
+        model.pick("openspot:general")
+        XCTAssertFalse(manage.isAboutOpen)
+        model.toggleAbout()
+        XCTAssertFalse(manage.isAboutOpen)
     }
 
     func testADoubleClickOpensTheFullPageAndBackReturnsToTheList() async throws {

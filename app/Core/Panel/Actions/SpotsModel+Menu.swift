@@ -145,8 +145,14 @@ extension SpotsModel {
             showsOpen: !isOpenList || target.item != nil,
             extras: extras(on: target),
             offered: offered(on: target, answers: &answers, asks: asks),
+            trailing: libraryActions(on: target),
             locked: Set(locks[target.entry.spot.id]?.actions.keys.map(\.self) ?? [])
         )
+    }
+
+    private func libraryActions(on target: Target) -> [CommandAction] {
+        guard arranging == .full, manage.menuRow != nil, openSheetID == nil, target.item == nil, manage.installed.contains(where: { $0.id == target.entry.id }) else { return [] }
+        return [.showInStore, .reset]
     }
 
     func extras(on target: Target) -> [CommandAction] {

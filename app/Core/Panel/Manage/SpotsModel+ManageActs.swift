@@ -122,8 +122,8 @@ extension SpotsModel {
             KeyRow("k", command: true, act: { [self] _ in manage.hasListFocus && manage.pickedItem?.spot != nil ? openPickedMenu() : nil }),
             KeyRow(" ", act: { [self] _ in switchPicked() }),
             KeyRow("p", command: true, shift: true, does: { [self] _ in toggleInspector() }),
-            KeyRow("1", command: true, act: { [self] _ in showTab(.settings) }),
-            KeyRow("2", command: true, act: { [self] _ in showTab(.about) }),
+            KeyRow("1", command: true, act: { [self] _ in showLayout(.list) }),
+            KeyRow("2", command: true, act: { [self] _ in showLayout(.icon) }),
             KeyRow("backspace", command: true, act: { [self] _ in manage.hasListFocus && manage.choice.trashes ? trashPicked() : nil }),
         ]
     }
@@ -133,9 +133,8 @@ extension SpotsModel {
         return true
     }
 
-    private func showTab(_ tab: ManageTab) -> Bool? {
-        guard manage.pickedItem?.isYours == true else { return nil }
-        show(tab: tab)
+    private func showLayout(_ layout: ManageLayout) -> Bool {
+        show(layout: layout)
         return true
     }
 

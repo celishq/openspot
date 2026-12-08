@@ -2,19 +2,20 @@ import AppKit
 import OpenspotCore
 import SwiftUI
 
-extension StoreView {
-    @ViewBuilder
-    func spotPage(_ page: StorePage) -> some View {
+struct StoreAbout: PageView {
+    let store: Store
+    let model: SpotsModel?
+    let page: StorePage
+    @State private var areFilesFolded = true
+    @State private var allSigners: String?
+
+    var body: some View {
         Section {} header: {
             VStack(alignment: .leading, spacing: SpotTokens.settingsHeadingGap) {
                 let picked = model?.manage.pickedItem.flatMap { $0.id == page.id ? $0 : nil }
                 if picked?.hasPreview ?? true {
                     StorePreview(store: store, model: model, page: page)
                         .padding(.horizontal, -SpotTokens.pageTileBleed)
-                }
-                if let model, let item = picked, let offer = item.offer {
-                    Button(offer.title) { model.takeOffer() }
-                        .buttonStyle(.borderedProminent)
                 }
                 if let summary = page.summary {
                     Text(summary)

@@ -27,7 +27,8 @@ opens the Library at the first spot of the Store.
 
 ## Manage a spot you have
 
-- Choose it in the list. Open, in the toolbar, opens its sheet, and ⋯ opens its menu. The info icon shows its About.
+- Choose it in the list. Its details show its settings, and About, at the end, unfolds to show its store page. In the
+  toolbar, Add to Panel or Remove from Panel moves it, and ⋯ opens its menu, with Show in Store and Reset to Defaults.
 - Updates, near the top of the list, lists each spot whose newer version waits for your yes. Update names only what the new
   version adds, and Update All updates each one.
 - Revert… appears under Information in its About when you've edited the spot. It asks before it moves your copy to the Trash.

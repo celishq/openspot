@@ -1,22 +1,18 @@
 import OpenspotCore
 import SwiftUI
 
-struct StoreView: PageView {
+struct StoreView: View {
     let store: Store
     let model: SpotsModel?
-    @State var areFilesFolded = true
-    @State var allSigners: String?
 
     var body: some View {
         if let page = store.page {
             Form {
-                spotPage(page)
+                StoreAbout(store: store, model: model, page: page)
+                    .id(page.id)
             }
             .formStyle(.grouped)
             .contentMargins(.horizontal, SpotTokens.pageMargin - SpotTokens.pageFormInset, for: .scrollContent)
-            .onChange(of: store.page?.id) {
-                areFilesFolded = true
-            }
         }
     }
 }

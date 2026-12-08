@@ -39,10 +39,6 @@ struct ManageTrailToolbar: ToolbarContent {
             }
             if item.isYours {
                 ToolbarItem(placement: .automatic) {
-                    ManageTabBar(model: model)
-                        .toolbarItemLeast()
-                }
-                ToolbarItem(placement: .automatic) {
                     Button { model.showPickedMenu(at: SpotSheetWindow.click(NSApp.currentEvent, origin: model.manage.panelOrigin)) } label: { Label("Actions", systemImage: "ellipsis.circle") }
                         .toolbarItemLeast()
                         .help("Actions")

@@ -18,7 +18,7 @@ Choose which spots sit on the panel, where the panel opens, and where else a spo
 - The 4 / 6 / 8 switch, in the same toolbar, sets the number of columns. The panel has 7 rows.
 - While the Library is open, the panel key brings the window to the front.
 - The list ends with the Store's spots you don't have yet.
-- In the list, `↑` and `↓` move, `⌘F` finds, `⌘1` shows a spot's Settings and `⌘2` its About, Space adds it to the
+- In the list, `↑` and `↓` move, `⌘F` finds, `⌘1` shows the list and `⌘2` the grid, Space adds it to the
   panel or takes it off, and `⌘⌫` moves it to the Trash.
 
 ## Make a quick change

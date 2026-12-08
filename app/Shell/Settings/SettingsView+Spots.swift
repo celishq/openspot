@@ -4,8 +4,12 @@ import SwiftUI
 extension SettingsView {
     func spotPage(of standing: SpotStanding) -> some View {
         Group {
-            if inspected == nil {
-                title(.card, SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsCompactTile), standing.title, standing.detail) {}
+            if let inspected {
+                ManageHeader(model: model, item: inspected)
+            } else {
+                title(.card, SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsCompactTile), standing.title, standing.detail) {
+                    fix(standing)
+                }
             }
             if let banner = standing.banner {
                 self.banner(standing, banner.title, banner.line)
@@ -23,13 +27,8 @@ extension SettingsView {
                     lines(standing.accesses.compactMap(book.access.access)) { accessLine($0) }
                 }
             }
-            bare {
-                HStack {
-                    Button("Show in Store") { model.openStorePage(standing.id) }
-                    Spacer(minLength: 0)
-                    Button("Reset to Defaults") { act { await $0.reset(spot: standing.id) } }
-                        .help("Restore the original settings of \(standing.title). Press ⌘Z to undo.")
-                }
+            if inspected != nil {
+                ManageAbout(model: model, id: standing.id)
             }
         }
     }
@@ -43,7 +42,6 @@ extension SettingsView {
                     .frame(width: SpotTokens.settingsRowTile)
                 titled(title, line)
                 Spacer(minLength: SpotTokens.settingsTrailingGap)
-                fix(standing)
             }
         }
     }

@@ -135,6 +135,11 @@ extension SpotsModel {
             runChipFix()
         } else if action.kind == .settings {
             openSettings(at: .spotOf(target.entry.id))
+        } else if action.kind == .showInStore {
+            openStorePage(target.entry.id)
+        } else if action.kind == .reset {
+            let book = settingsBook
+            Task { await book.reset(spot: target.entry.id) }
         } else if action == .peek {
             togglePeek()
         } else if case .act(let act, _) = action.kind {

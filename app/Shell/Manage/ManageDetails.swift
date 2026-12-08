@@ -6,43 +6,20 @@ struct ManageDetails: View {
     let drawsGlass: Bool
 
     var body: some View {
-        let manage = model.manage
-        if let item = manage.pickedItem {
-            switch item.kind {
-            case .page, .account, .row:
-                settings(item)
-            case .spot:
-                if manage.tab == .settings {
-                    settings(item)
-                } else {
-                    about(item.id)
+        if let item = model.manage.pickedItem {
+            Group {
+                switch item.kind {
+                case .page, .account, .row, .spot:
+                    SettingsView(model: model, inspected: item)
+                case .store:
+                    ManageStorePage(model: model, item: item)
                 }
-            case .store:
-                about(item.id)
             }
+            .contentMargins(.top, SpotTokens.manageContentTop, for: .scrollContent)
+            .environment(\.spotDrawsGlass, drawsGlass)
         } else {
             Text("No spot picked")
                 .foregroundStyle(.secondary)
-        }
-    }
-
-    private func top(_ page: some View) -> some View {
-        page.contentMargins(.top, SpotTokens.manageContentTop, for: .scrollContent)
-    }
-
-    private func settings(_ item: ManageItem) -> some View {
-        top(SettingsView(model: model, inspected: item))
-            .environment(\.spotDrawsGlass, drawsGlass)
-    }
-
-    @ViewBuilder
-    private func about(_ id: String) -> some View {
-        if let store = model.arrangeStore, store.page?.id == id {
-            top(StoreView(store: store, model: model))
-                .environment(\.spotDrawsGlass, drawsGlass)
-        } else {
-            ProgressView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }

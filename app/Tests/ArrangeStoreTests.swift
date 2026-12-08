@@ -85,7 +85,7 @@ final class ArrangeStoreTests: PanelCase {
         model.tap("alpha")
 
         XCTAssertEqual(model.manage.picked, "alpha")
-        XCTAssertEqual(model.manage.tab, .settings)
+        XCTAssertFalse(model.manage.isAboutOpen)
         XCTAssertEqual(model.arranging, .full)
     }
 
@@ -128,16 +128,17 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertEqual(model.manage.query, "clock")
     }
 
-    func testTheTabsOfYourSpotsPageSwitchBetweenSettingsAndStore() async throws {
+    func testShowInStoreOpensTheAboutOfYourSpotUnderItsSettings() async throws {
         try await arrange()
-
+        try await wait("the store lists its spots", until: { !listed.isEmpty })
         model.openPage(ofSpot: "alpha")
-        model.show(tab: .about)
+        XCTAssertFalse(model.manage.isAboutOpen)
 
-        XCTAssertEqual(model.manage.tab, .about)
-        model.show(tab: .settings)
-        XCTAssertEqual(model.manage.tab, .settings)
+        model.openStorePage("alpha")
+
+        XCTAssertTrue(model.manage.isAboutOpen)
         XCTAssertEqual(model.settingsBook.page, .spotOf("alpha"))
+        try await wait("the store page of alpha", until: { model.arrangeStore?.page?.id == "alpha" })
     }
 
     func testTheLibraryStaysOpenWithItsPageWhileSystemSettingsIsInFront() async throws {
