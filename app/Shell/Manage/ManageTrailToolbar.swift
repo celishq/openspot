@@ -20,6 +20,7 @@ struct ManageTrailToolbar: ToolbarContent {
                 .help("Forward")
         }
         if let item = manage.pickedItem {
+            ToolbarSpacer(.fixed, placement: .navigation)
             ToolbarItem(placement: .navigation) {
                 HStack(spacing: SpotTokens.settingsGroupGap) {
                     ManageItemIcon(model: model, item: item, side: SpotTokens.manageListIcon)
