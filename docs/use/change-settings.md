@@ -8,9 +8,12 @@ you return to Openspot, or when the permission is turned on.
 To open Settings, press `⌘,` in the panel, or search for Settings and press Return. On a card, `⌘,` opens Settings at
 that spot.
 
-In the sidebar, Openspot lists the pages of Openspot, All lists your spots, and Account, at the bottom, holds your account.
-Choose one of your spots to open its page at the Settings tab. About shows what the spot does, its samples and who signed
-it. The search at the top of the window finds your spots, the spots of the Store and each row of Settings:
+Installed, in the sidebar, lists your spots and Openspot's own: General, Keyboard, Appearance, Privacy, Context Menu and
+Account. Your account at the bottom of the sidebar chooses Account. Choose any of them, and the inspector at the right
+shows its card, its Information and its settings. Press `⌘⇧P` to hide the inspector. To see a page that's too wide for
+the inspector, such as the keyboard map, double-click the row or click Open Page; Back returns to the list. A spot's
+page has a Settings tab and an About tab, which shows what the spot does, its samples and who signed it. The search at
+the top of the window finds your spots, the spots of the Store and each row of Settings:
 
 | Page            | Holds                                                                                          |
 | --------------- | ---------------------------------------------------------------------------------------------- |

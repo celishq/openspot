@@ -64,30 +64,6 @@ struct SettingsView: PageView {
         book.isSearching ? "search/\(book.query)" : book.page.place
     }
 
-    private var accountRow: some View {
-        let account = book.account
-        return HStack(spacing: SpotTokens.settingsGroupGap) {
-            SettingsAvatar(side: SpotTokens.settingsAccountTile, key: account?.signedIn == true ? account?.id : nil, chop: book.author?.chop ?? .plain)
-            VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
-                Text(account?.signedIn == true ? account?.handle.map { "@\(AccountHandle($0)?.name ?? $0)" } ?? "Account" : "Sign In")
-                    .fontWeight(.medium)
-                    .lineLimit(1)
-                Text("Account")
-                    .font(SpotType.settingsLine)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-        }
-        .padding(.vertical, SpotTokens.settingsAccountPadding / 2)
-    }
-
-    private var chosen: Binding<SettingsPage?> {
-        Binding(
-            get: { book.query.isEmpty ? book.mark : nil },
-            set: { if let page = $0 { book.go(page) } }
-        )
-    }
-
     @ViewBuilder
     private var content: some View {
         if let inspected, case .store(let spot) = inspected.kind {

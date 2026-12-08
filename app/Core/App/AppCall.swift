@@ -13,7 +13,7 @@ enum AppCall: NounCall {
         },
         CommandVerb("quit", "", "Ends the running app.", rule: CallRule(use: .app, used: "quit Openspot", inShow: .changes("ends Openspot"))) { $0.none ? Self.quit : nil },
         CommandVerb("forget", "", "Moves the settings, spots, data and caches of Openspot to the Trash, removes its account key and the secrets of its spots from the Keychain, after Touch ID or your password, then quits. The app stays. Only Openspot's own spots can run it.", rule: CallRule(use: .account, used: "forgot everything", inShow: .changes("forgets everything"), flags: .reachesKey)) { $0.none ? Self.forget : nil },
-        CommandVerb("settings", "[--at <where>]", "Opens Arrange with the Manage window at Settings, at a place when one is given: access, access/<id>, spot/<id>, row/<spot>/<key>, keys, look, account, general, context-menu, developer or search/<words>.", rule: CallRule(inShow: .changes("opens a window"), flags: .needsApp)) { words in
+        CommandVerb("settings", "[--at <where>]", "Opens Arrange with the Manage window at General under Installed, or at a place when one is given: access, access/<id>, spot/<id>, row/<spot>/<key>, keys, look, account, general, context-menu, developer or search/<words>.", rule: CallRule(inShow: .changes("opens a window"), flags: .needsApp)) { words in
             guard let fit = words.fit, fit.rest.isEmpty else { return nil }
             return Self.settings(at: fit.value("--at"))
         },

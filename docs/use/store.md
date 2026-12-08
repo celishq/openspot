@@ -4,11 +4,12 @@ The Store shows the spots you can install. It's under Openspot Store in the side
 beside the panel in Arrange.
 
 To open it, press the Store card, choose "Look in the Store" at the end of a search, or run `openspot store open`. Each
-opens Arrange at Discover.
+opens Arrange at Openspot Store.
 
-1. Choose Discover in the sidebar. It holds the spots of Openspot, which ship with the app, then those of each folder or
+1. Choose Openspot Store in the sidebar. It holds the spots of Openspot, which ship with the app, then those of each folder or
    GitHub link you added.
-2. Click a spot. Its page shows its card, its readme, and what it uses, runs by itself and can also do.
+2. Click a spot. The inspector at the right shows its card, where it comes from and who signed it. Double-click the spot,
+   or click Open Page, for its page: its readme, and what it uses, runs by itself and can also do.
 3. Click Get. Openspot copies the spot at once, because its page is the review. Or drag the spot onto the panel: it
    installs the same way and lands on the slot under the pointer.
 
@@ -17,8 +18,9 @@ opens Arrange at Discover.
 - A store shows each spot as the card of its first sample, or as its icon if it draws no card.
 - The search at the top of the window takes a spot's name or what you want to do, such as "keep my Mac awake". It
   searches your spots, the Store and each row of Settings.
-- The list or grid switch shows the spots as rows or as tiles. A tile opens its page in place, and Back returns to the
-  tiles.
+- The view switch shows the spots as icons, as a list with columns, or as a gallery of one large card above a strip of
+  the others. Each place keeps its own view. Group By sorts them by Location or by On the Panel.
+- A double-click opens a spot's page in place, and Back returns to the spots.
 - Above a spot's card, the size switch shows it at each size it draws, from 1×1 to 4×2, and as its open sheet. Clicking
   the card also opens the sheet.
 - The sample menu, or ‹ and ›, shows the spot's other samples. Samples hold made-up data, and showing them runs none of
@@ -27,7 +29,7 @@ opens Arrange at Discover.
 
 ## Manage a spot you have
 
-- Choose it in All, then About. Its page says Installed, or Comes with Openspot. Open opens its sheet. The ⋯ menu holds
+- Choose it in Installed, double-click it, then choose About. Its page says Installed, or Comes with Openspot. Open opens its sheet. The ⋯ menu holds
   Settings, Show in Finder and Remove.
 - Updates, in the sidebar, lists each spot whose newer version waits for your yes. Update names only what the new
   version adds, and Update All updates each one.
