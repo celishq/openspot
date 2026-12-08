@@ -7,7 +7,7 @@ struct ManageAbout: PageView {
 
     var body: some View {
         let isOpen = model.manage.isAboutOpen
-        disclosed("About", isOpen: Binding(get: { isOpen }, set: { _ in model.toggleAbout() })) {
+        disclosed("Information", isOpen: Binding(get: { isOpen }, set: { _ in model.toggleAbout() })) {
             if isOpen, model.arrangeStore?.page?.id != id {
                 ProgressView()
                     .frame(maxWidth: .infinity)

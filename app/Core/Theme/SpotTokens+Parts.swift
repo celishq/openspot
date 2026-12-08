@@ -54,7 +54,7 @@ extension SpotTokens {
     public static let manageHeadTop: CGFloat = 14
     public static let manageContentTop: CGFloat = 50
     public static let manageHeroGap: CGFloat = 20
-    public static let manageHeroWords: CGFloat = 200
+    public static let manageHeroWords: CGFloat = 140
     public static let manageHeroSeen = 0.01
     public static let manageScreenful = 16
     public static let manageRowRadius: CGFloat = 8

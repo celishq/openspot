@@ -9,9 +9,10 @@ that spot.
 
 The list at the left starts with Account, then Openspot's own General, Keyboard, Appearance, Privacy and Context Menu,
 then lists your spots. Choose a row, and the details in the middle show its settings. A
-search keeps each of these first rows that it matches. A spot's name, Add to Panel and ⋯ sit in the toolbar. Its details start with its name, one line and its main
-button, such as Allow…, and end with About, folded, which shows what the spot does, its samples, its Information and
-who signed it. The search at the top of the list finds your spots, the spots of the Store and each row of
+search keeps each of these first rows that it matches. A spot's details start with its card, which you can drag onto
+the panel, beside its name, one line, its author and its main button, such as Add to Panel or Allow…. They end with
+Information, folded, which shows what the spot does, what it can do, its facts and who signed it. The toolbar holds Back,
+Forward and ⋯, and names the spot once you scroll past its card. The search at the top of the list finds your spots, the spots of the Store and each row of
 Settings:
 
 | Page            | Holds                                                                                          |

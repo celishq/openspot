@@ -7,10 +7,11 @@ opens the Library at the first spot of the Store.
 
 1. Scroll to Store, at the end of the list. It holds the spots of Openspot, which ship with the app, then those of each
    folder or GitHub link you added, when you don't have them yet.
-2. Click a spot. The details show its About: its card in each size and sample, a few lines on what it does, what it
-   uses and runs by itself, and who made and signed it.
-3. Click Get. Openspot copies the spot at once, because its page is the review. Or drag the spot onto the panel: it
-   installs the same way and lands on the slot under the pointer.
+2. Click a spot. Its details show its card in each size and sample, with its name and Get beside it, then a few lines
+   on what it does, what it can do, and who made and signed it.
+3. Click Get. Openspot copies the spot at once, because its page is the review, and Get turns into Add to Panel or
+   Remove from Panel. Or drag the spot, or its card, onto the panel: it installs the same way and lands on the slot under
+   the pointer.
 
 ## Browse a store
 
@@ -27,11 +28,12 @@ opens the Library at the first spot of the Store.
 
 ## Manage a spot you have
 
-- Choose it in the list. Its details show its settings, and About, at the end, unfolds to show its store page. In the
-  toolbar, Add to Panel or Remove from Panel moves it, and ⋯ opens its menu, with Show in Store and Reset to Defaults.
+- Choose it in the list. Its details start with its card and its main button, Add to Panel or Remove from Panel, then
+  show its settings, and Information, at the end, unfolds to show its store page. In the toolbar, ⋯ opens its menu, with
+  Show in Store and Reset to Defaults.
 - Updates, near the top of the list, lists each spot whose newer version waits for your yes. Update names only what the new
   version adds, and Update All updates each one.
-- Revert… appears under Information in its About when you've edited the spot. It asks before it moves your copy to the Trash.
+- Revert… appears under Information when you've edited the spot. It asks before it moves your copy to the Trash.
 - Copy Link copies the link to an `openspot.sh` page for the spot. It's in the ⋯ menu of a spot from the Openspot store,
   or from a GitHub link to one `.spot` folder. The page opens the spot in Openspot, or offers the download on a Mac
   without it.

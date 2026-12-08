@@ -10,21 +10,20 @@ struct StoreAbout: PageView {
     @State private var allSigners: String?
 
     var body: some View {
-        Section {} header: {
-            VStack(alignment: .leading, spacing: SpotTokens.settingsHeadingGap) {
-                if model?.manage.pickedItem?.id != page.id {
-                    StorePreview(store: store, model: model, page: page)
-                        .padding(.horizontal, -SpotTokens.pageTileBleed)
-                }
-                if let summary = page.summary {
-                    Text(summary)
-                        .font(SpotType.settingsLine)
-                        .lineLimit(3)
-                }
+        if model?.manage.pickedItem?.id != page.id {
+            bare {
+                StorePreview(store: store, model: model, page: page)
+                    .padding(.horizontal, -SpotTokens.pageTileBleed)
+                    .padding(.bottom, SpotTokens.settingsHeadingGap)
             }
-            .padding(.bottom, SpotTokens.settingsHeadingGap)
-            .foregroundStyle(.primary)
-            .textCase(nil)
+        }
+        if let summary = page.summary {
+            bare {
+                Text(summary)
+                    .font(SpotType.settingsPageLine)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, SpotTokens.settingsHeadingGap)
+            }
         }
         if let warning = page.warning {
             Section {
@@ -36,6 +35,9 @@ struct StoreAbout: PageView {
             group("What It Can Do") {
                 ForEach(page.trust.filter { !$0.isFiles }, id: \.title) { line in
                     HStack(alignment: line.isUses ? .center : .firstTextBaseline, spacing: SpotTokens.settingsValueGap) {
+                        Image(systemName: line.symbol)
+                            .foregroundStyle(.secondary)
+                            .frame(width: SpotTokens.storeMarkerWidth)
                         Text(line.title)
                             .foregroundStyle(.secondary)
                             .frame(width: SpotTokens.storeTrustTitleWidth, alignment: .leading)
