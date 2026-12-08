@@ -1,25 +1,15 @@
 import Foundation
 
 public enum ManagePlace: String, CaseIterable, Sendable {
-    case running, needsYou, updates, installed, store
+    case installed, running, needsYou, updates, store
 
     public var title: String {
         switch self {
         case .running: "Running"
         case .needsYou: "Needs You"
         case .updates: "Updates"
-        case .installed: "Installed"
-        case .store: "Openspot Store"
-        }
-    }
-
-    public var symbol: String {
-        switch self {
-        case .running: "circle.fill"
-        case .needsYou: "exclamationmark"
-        case .updates: "arrow.clockwise"
-        case .installed: "square.grid.2x2"
-        case .store: "bag"
+        case .installed: "All"
+        case .store: "Store"
         }
     }
 

@@ -16,6 +16,11 @@ final class PagePreviewTests: PanelCase {
         model.open(place: .installed)
     }
 
+    private func show(_ section: SettingsPage.Section) {
+        model.pick("openspot:settings")
+        model.showSettings(section)
+    }
+
     private func look(_ name: String) -> ListedTheme {
         var choices = ThemeValues()
         choices[ThemeKey(section: "look", key: "glass")] = .string("clear")
@@ -27,7 +32,7 @@ final class PagePreviewTests: PanelCase {
         let placements = model.placements
         let config = configText
 
-        model.pick(SettingsPage.Section.contextMenu.rawValue)
+        show(.contextMenu)
 
         XCTAssertEqual(model.menuDemo?.type, .file)
         XCTAssertEqual(model.menuDemo?.menu.shown.map(\.title), ["Cut", "Trim", "Play"])
@@ -40,7 +45,7 @@ final class PagePreviewTests: PanelCase {
         model.showDemo(of: .link)
         XCTAssertEqual(model.menuDemo?.menu.shown.map(\.title), ["Keep"])
 
-        model.pick(SettingsPage.Section.general.rawValue)
+        show(.general)
 
         XCTAssertNil(model.menuDemo)
         XCTAssertEqual(model.placements, placements)
@@ -52,7 +57,7 @@ final class PagePreviewTests: PanelCase {
 
     func testEndingArrangeRemovesTheDemoCard() async throws {
         try await arrange()
-        model.pick(SettingsPage.Section.contextMenu.rawValue)
+        show(.contextMenu)
         XCTAssertNotNil(model.menuDemo)
 
         model.endArranging()
@@ -68,14 +73,14 @@ final class PagePreviewTests: PanelCase {
         model.preview(dracula)
         XCTAssertNotEqual(host.paints.last, dracula.colours)
 
-        model.pick(SettingsPage.Section.look.rawValue)
+        show(.look)
         model.preview(dracula)
         XCTAssertEqual(host.paints.last, dracula.colours)
         model.preview(nil)
         XCTAssertEqual(host.paints.last, model.takenTheme.colours)
 
         model.preview(dracula)
-        model.pick(SettingsPage.Section.general.rawValue)
+        show(.general)
         XCTAssertEqual(host.paints.last, model.takenTheme.colours)
         XCTAssertEqual(configText, config)
     }

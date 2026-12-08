@@ -7,12 +7,11 @@ When a page opens macOS System Settings, for a permission, the Library stays ope
 To open Settings, press `⌘,` in the panel, or search for Settings and press Return. On a card, `⌘,` opens Settings at
 that spot.
 
-Installed, in the sidebar, lists your spots and Openspot's own: General, Keyboard, Appearance, Privacy, Context Menu and
-Account. Your account at the bottom of the sidebar chooses Account. Choose any of them, and the inspector at the right
-shows its card, its Information and its settings. Press `⌘⇧P` to hide the inspector. To see a page that's too wide for
-the inspector, such as the keyboard map, double-click the row or click Open Page; Back returns to the list. A spot's
-page has a Settings tab and an About tab, which shows what the spot does, its samples and who signed it. The search at
-the top of the window finds your spots, the spots of the Store and each row of Settings:
+The list at the left starts with Account and Settings, then lists your spots. Choose a row, and the details in the middle
+show its card, its Information and its settings. Settings, Openspot's own, has a switch for General, Keyboard,
+Appearance, Privacy and Context Menu. A spot has a Settings tab and a Store tab, which shows what the spot does, its
+samples and who signed it. The search at the top of the list finds your spots, the spots of the Store and each row of
+Settings:
 
 | Page            | Holds                                                                                          |
 | --------------- | ---------------------------------------------------------------------------------------------- |
@@ -34,7 +33,7 @@ the top of the window finds your spots, the spots of the Store and each row of S
 
 ## Find a setting
 
-- To find a row in any section, type in the search field at the top of the Library window. Click a result to open its page.
+- To find a row in any section, type in the search field at the top of the list. Click a result to open its page.
 - The panel's search finds each row too. Press Return on one to open Settings at that row.
 - `openspot app settings --at <where>` opens Settings at a place, such as `access/screen`, `spot/notes` or `keys`.
 - `openspot setting list` prints each row. `openspot setting set` changes the same values: a spot's `menubar`, `window`,
@@ -43,7 +42,7 @@ the top of the window finds your spots, the spots of the Store and each row of S
 
 ## Let a spot use what it needs
 
-A spot runs with every use it declares, or not at all. Needs you, in the sidebar of the Library window, lists each spot that
+A spot runs with every use it declares, or not at all. Needs You, above the list of the Library window, lists each spot that
 can't run, with one line about what it lacks.
 
 1. Click Allow… next to the spot, or press its card in the panel. Openspot shows what the spot needs and why.

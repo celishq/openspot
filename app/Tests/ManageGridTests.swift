@@ -59,11 +59,11 @@ final class ManageGridTests: PanelCase {
 
         model.show(grouping: .location)
 
-        XCTAssertEqual(manage.groups.map(\.title), ["Your Spots", "Openspot"])
+        XCTAssertEqual(manage.groups.map(\.title), ["", "Your Spots", "Openspot Store"])
         XCTAssertEqual(manage.items.map(\.id), manage.groups.flatMap { $0.items.map(\.id) })
         model.open(place: .store)
         XCTAssertEqual(manage.grouping, .none)
-        XCTAssertEqual(manage.groups.map(\.title), [""])
+        XCTAssertEqual(manage.groups.map(\.id), ["pinned", ""])
         model.open(place: .installed)
         XCTAssertEqual(manage.grouping, .location)
     }
@@ -75,9 +75,9 @@ final class ManageGridTests: PanelCase {
 
         model.show(grouping: .panel)
 
-        XCTAssertEqual(manage.groups.map(\.title), ["On the Panel", "Off the Panel"])
-        XCTAssertTrue(manage.groups[1].items.contains { $0.id == "beta" })
-        XCTAssertFalse(manage.groups[0].items.contains { $0.id == "beta" })
+        XCTAssertEqual(manage.groups.map(\.title), ["", "On the Panel", "Off the Panel", "Openspot Store"])
+        XCTAssertTrue(manage.groups[2].items.contains { $0.id == "beta" })
+        XCTAssertFalse(manage.groups[1].items.contains { $0.id == "beta" })
     }
 
     func testBackAndForwardWalkThePlacesAndPagesYouVisited() async throws {
@@ -132,11 +132,11 @@ final class ManageGridTests: PanelCase {
         model.searchManage("clock")
 
         XCTAssertEqual(manage.shownLayout, .list)
-        XCTAssertEqual(manage.groups.map(\.title), ["Your Spots", "Openspot Store", "Settings"])
+        XCTAssertEqual(manage.groups.map(\.title), ["", "Your Spots", "Openspot Store", "Settings"])
         XCTAssertEqual(manage.found.yours.map(\.id), ["clockwork"])
         XCTAssertEqual(manage.found.store.map(\.id), ["clock"])
         XCTAssertEqual(manage.found.settings.map(\.id), ["clockwork/hands"])
-        XCTAssertEqual(manage.items.map(\.id), ["clockwork", "clock", "clockwork/hands"])
+        XCTAssertEqual(manage.items.map(\.id), ["account", "openspot:settings", "clockwork", "clock", "clockwork/hands"])
         XCTAssertEqual(manage.picked, "clockwork")
     }
 
@@ -152,14 +152,42 @@ final class ManageGridTests: PanelCase {
         XCTAssertEqual(model.settingsBook.target, "clockwork/hands")
     }
 
+    func testAllListsYourSpotsThenTheStoreSpotsYouDoNotHave() async throws {
+        try await arrange()
+
+        XCTAssertEqual(manage.groups.last?.title, "Openspot Store")
+        XCTAssertEqual(manage.groups.last?.items.map(\.id), ["clock", "paste"])
+        XCTAssertEqual(manage.groups.dropFirst().first?.items.first?.id, "alpha")
+        model.show(grouping: .location)
+        XCTAssertEqual(manage.groups.map(\.title), ["", "Your Spots", "Openspot Store"])
+    }
+
+    func testAFilterShowsOnlyItsSpotsUnderThePinnedRowsAndASearchFindsOnlyWithinIt() async throws {
+        takeCalls()
+        try await arrange()
+        await model.settingsBook.read()
+
+        model.open(place: .store)
+
+        XCTAssertEqual(manage.items.map(\.id), ["account", "openspot:settings", "clock", "paste"])
+        XCTAssertEqual(manage.picked, "clock")
+        model.searchManage("pas")
+        XCTAssertEqual(manage.items.map(\.id), ["account", "openspot:settings", "paste"])
+        XCTAssertEqual(manage.picked, "paste")
+        model.searchManage("clockwork")
+        XCTAssertEqual(manage.items.map(\.id), ["account", "openspot:settings"])
+        XCTAssertTrue(manage.isEmpty)
+    }
+
     func testEscClearsTheSearchAndStaysInArrange() async throws {
         try await arrange()
+        let all = manage.items.map(\.id)
         model.searchManage("beta")
 
         XCTAssertTrue(model.handleKey(escape))
 
         XCTAssertEqual(manage.query, "")
-        XCTAssertEqual(manage.items.map(\.id), manage.items(of: .installed).map(\.id))
+        XCTAssertEqual(manage.items.map(\.id), all)
         XCTAssertEqual(model.arranging, .full)
     }
 }

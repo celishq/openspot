@@ -17,7 +17,7 @@ Choose which spots sit on the panel, where the panel opens, and where else a spo
 - Pack, under the panel, moves each card up into the gaps. `⌘Z` takes back your last change.
 - The 4 / 6 / 8 switch sets the number of columns. The panel has 7 rows.
 - While the Library is open, the panel key brings the window to the front.
-- Openspot Store, in the sidebar, lists the spots you can get.
+- All lists your spots, then the Store's spots you don't have yet. Store, above the list, shows only the Store.
 
 ## Make a quick change
 

@@ -16,11 +16,9 @@ struct LibraryView: View {
         let manage = model.manage
         let columns = manage.columns
         NavigationSplitView {
-            ManageSidebar(model: model)
-                .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(sidebar: $0) }
-                .navigationSplitViewColumnWidth(min: SpotTokens.manageSidebarMin, ideal: columns.sidebar, max: SpotTokens.manageSidebarMax)
-        } content: {
             ManageView(model: model, drawsGlass: drawsGlass)
+                .toolbar(removing: .sidebarToggle)
+                .searchable(text: Binding(get: { manage.query }, set: { model.searchManage($0) }), placement: .sidebar)
                 .toolbar { ManageViewToolbar(model: model, title: title, subtitle: subtitle) }
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(list: $0) }
                 .navigationSplitViewColumnWidth(min: SpotTokens.manageContentMin, ideal: columns.list(in: SpotTokens.libraryWindowSize.width))
@@ -39,14 +37,14 @@ struct LibraryView: View {
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
                 .toolbar {
                     if manage.isPaneShown {
-                        ToolbarItem(placement: .primaryAction) { LibraryPaneToggle(model: model) }
+                        ToolbarSpacer(.flexible)
+                        ToolbarItem { LibraryPaneToggle(model: model) }
                     }
                 }
                 .inspectorColumnWidth(min: SpotTokens.libraryPaneWidth, ideal: manage.paneWidth, max: SpotTokens.libraryPaneMax)
         }
         .toolbar { ManageToolbar(model: model) }
         .navigationTitle(title)
-        .searchable(text: Binding(get: { manage.query }, set: { model.searchManage($0) }), placement: .toolbar)
         .environment(\.spotDrawsGlass, false)
         .overlay(alignment: .topLeading) { LibraryLayers(model: model) }
         .id(SpotLoadedTheme.shared.layout)
@@ -83,7 +81,7 @@ struct LibraryView: View {
         let manage = model.manage
         if manage.isSearching { return "Results" }
         if manage.opened != nil, let item = manage.pickedItem { return item.title }
-        return manage.place.title
+        return manage.place == .installed ? "Library" : manage.place.title
     }
 }
 

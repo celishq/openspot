@@ -1,25 +1,24 @@
 # Get spots in the Store
 
-The Store shows the spots you can install. It's under Openspot Store in the sidebar of the Library window.
+The Store shows the spots you can install. It's under Store, above the list of the Library window.
 
 To open it, press the Store card, choose "Look in the Store" at the end of a search, or run `openspot store open`. Each
-opens the Library at Openspot Store.
+opens the Library at the Store.
 
-1. Choose Openspot Store in the sidebar. It holds the spots of Openspot, which ship with the app, then those of each folder or
-   GitHub link you added.
-2. Click a spot. The inspector at the right shows its card, where it comes from and who signed it. Double-click the spot,
-   or click Open Page, for its page: its readme, and what it uses, runs by itself and can also do.
+1. Choose Store above the list. It holds the spots of Openspot, which ship with the app, then those of each folder or
+   GitHub link you added. All lists them too, after your spots, when you don't have them yet.
+2. Click a spot. The details show its page: its card, where it comes from, who signed it, its readme, and what it uses,
+   runs by itself and can also do.
 3. Click Get. Openspot copies the spot at once, because its page is the review. Or drag the spot onto the panel: it
    installs the same way and lands on the slot under the pointer.
 
 ## Browse a store
 
 - A store shows each spot as the card of its first sample, or as its icon if it draws no card.
-- The search at the top of the window takes a spot's name or what you want to do, such as "keep my Mac awake". It
-  searches your spots, the Store and each row of Settings.
-- The view switch shows the spots as icons, as a list with columns, or as a gallery of one large card above a strip of
-  the others. Each place keeps its own view. Group By sorts them by Location or by On the Panel.
-- A double-click opens a spot's page in place, and Back returns to the spots.
+- The search at the top of the list takes a spot's name or what you want to do, such as "keep my Mac awake". It
+  searches the spots that the list shows, and in All each row of Settings too.
+- The view switch shows the spots as icons or as a list with columns. All, Store and each other choice above the list
+  keep their own view. Group By sorts them by Location or by On the Panel.
 - Above a spot's card, the size switch shows it at each size it draws, from 1×1 to 4×2, and as its open sheet. Clicking
   the card also opens the sheet.
 - The sample menu, or ‹ and ›, shows the spot's other samples. Samples hold made-up data, and showing them runs none of
@@ -28,9 +27,9 @@ opens the Library at Openspot Store.
 
 ## Manage a spot you have
 
-- Choose it in Installed, double-click it, then choose About. Its page says Installed, or Comes with Openspot. Open opens its sheet. The ⋯ menu holds
+- Choose it in All, then choose its Store tab. Its page says Installed, or Comes with Openspot. Open opens its sheet. The ⋯ menu holds
   Settings, Show in Finder and Remove.
-- Updates, in the sidebar, lists each spot whose newer version waits for your yes. Update names only what the new
+- Updates, above the list, lists each spot whose newer version waits for your yes. Update names only what the new
   version adds, and Update All updates each one.
 - Revert… appears in the menu when you've edited the spot. It asks before it moves your copy to the Trash.
 - Copy Link copies the link to an `openspot.sh` page for the spot. It's in the ⋯ menu of a spot from the Openspot store,

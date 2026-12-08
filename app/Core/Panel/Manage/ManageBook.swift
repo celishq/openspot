@@ -30,6 +30,7 @@ public final class ManageBook {
     public private(set) var found = ManageFound.none
     public private(set) var groups: [ManageGroup] = []
     public private(set) var items: [ManageItem] = []
+    public private(set) var isEmpty = true
     public private(set) var canGoBack = false
     public private(set) var canGoForward = false
     private var layouts: [ManagePlace: ManageLayout] = [:]
@@ -39,6 +40,8 @@ public final class ManageBook {
     @ObservationIgnored private var forward: [ManageStop] = []
     @ObservationIgnored private var yours = SearchList<ManageItem>()
     @ObservationIgnored private var offered = SearchList<ManageItem>()
+    @ObservationIgnored private var catalogue = SearchList<ManageItem>()
+    @ObservationIgnored private var pinned: [ManageItem] = []
 
     public init() {}
 
@@ -120,11 +123,15 @@ public final class ManageBook {
     }
 
     @discardableResult
-    func take(_ next: [ManagePlace: [ManageItem]]) -> Bool {
-        if next != lists {
+    func take(_ next: [ManagePlace: [ManageItem]], pinned nextPinned: [ManageItem] = []) -> Bool {
+        if next != lists || nextPinned != pinned {
             if next[.installed] != lists[.installed] { yours = SearchList((next[.installed] ?? []).filter { $0.spot != nil }, text: { Self.text(of: $0) }) }
-            if next[.store] != lists[.store] { offered = SearchList((next[.store] ?? []).filter { !$0.isInstalled }, text: { Self.text(of: $0) }) }
+            if next[.store] != lists[.store] {
+                offered = SearchList((next[.store] ?? []).filter { !$0.isInstalled }, text: { Self.text(of: $0) })
+                catalogue = SearchList(next[.store] ?? [], text: { Self.text(of: $0) })
+            }
             lists = next
+            pinned = nextPinned
             regroup()
         }
         let shown = Self.places(of: next)
@@ -145,8 +152,7 @@ public final class ManageBook {
         if shown != opened { opened = shown }
         visit(from: last)
         regroup()
-        let list = items
-        let chosen = id ?? list.first?.id
+        let chosen = id ?? firstListed
         if chosen != picked { picked = chosen }
         anchor = chosen
         mark([])
@@ -311,13 +317,21 @@ public final class ManageBook {
         if canGoForward == forward.isEmpty { canGoForward = !forward.isEmpty }
     }
 
+    private var firstListed: String? {
+        let ids = Set(pinned.map(\.id))
+        return (items.first { !ids.contains($0.id) } ?? items.first)?.id
+    }
+
     private func regroup() {
-        let next = isSearching
-            ? [ManageGroup(title: ManageLocation.yours.title, items: found.yours), ManageGroup(title: ManageLocation.store.title, items: found.store), ManageGroup(title: "Settings", items: found.settings)].filter { !$0.items.isEmpty }
-            : grouping.groups(of: items(of: place))
+        let listed = isSearching
+            ? [ManageGroup(title: ManageLocation.yours.title, items: found.yours), ManageGroup(title: ManageLocation.store.title, items: found.store), ManageGroup(title: "Settings", items: found.settings)]
+            : grouping.groups(of: items(of: place)) + (place == .installed ? [ManageGroup(title: ManageLocation.store.title, items: items(of: .store).filter { !$0.isInstalled })] : [])
+        let shown = listed.filter { !$0.items.isEmpty }
+        let next = (pinned.isEmpty ? [] : [ManageGroup(id: "pinned", title: "", items: pinned)]) + shown
         if next != groups { groups = next }
         let flat = next.flatMap(\.items)
         if flat != items { items = flat }
+        if shown.isEmpty != isEmpty { isEmpty = shown.isEmpty }
     }
 
     func toggleInspector() {
@@ -332,14 +346,22 @@ public final class ManageBook {
         let next: ManageFound
         if isSearching {
             let words = SearchQuery(text: text)
-            let settings = rows.map { ManageItem(id: $0.item, kind: .row($0), title: $0.title, line: $0.name) }
-            next = ManageFound(yours: yours.matching(words), store: offered.matching(words), settings: settings)
+            switch place {
+            case .installed:
+                let settings = rows.map { ManageItem(id: $0.item, kind: .row($0), title: $0.title, line: $0.name) }
+                next = ManageFound(yours: yours.matching(words), store: offered.matching(words), settings: settings)
+            case .store:
+                next = ManageFound(yours: [], store: catalogue.matching(words), settings: [])
+            case .running, .needsYou, .updates:
+                let ids = Set(items(of: place).map(\.id))
+                next = ManageFound(yours: yours.matching(words).filter { ids.contains($0.id) }, store: [], settings: [])
+            }
         } else {
             next = .none
         }
         if next != found { found = next }
         regroup()
-        let first = items.first?.id
+        let first = firstListed
         if first != picked { picked = first }
         settle()
         return true

@@ -9,7 +9,13 @@ struct ManageDetails: View {
         let manage = model.manage
         if let item = manage.pickedItem {
             switch item.kind {
-            case .page, .account, .row:
+            case .page:
+                VStack(spacing: 0) {
+                    SpotSegments("Section", selection: Binding(get: { model.settingsSection }, set: { model.showSettings($0) }), options: SettingsPage.Section.allCases.filter { $0 != .attention }.map { ($0.title, $0) })
+                        .frame(height: SpotTokens.pageHeader)
+                    settings(item)
+                }
+            case .account, .row:
                 settings(item)
             case .spot:
                 VStack(spacing: 0) {

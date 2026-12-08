@@ -185,8 +185,7 @@ extension SpotsModel {
         arrangeStore?.dismissAsk()
     }
 
-    public func keepColumns(sidebar: CGFloat? = nil, list: CGFloat? = nil, pane: CGFloat? = nil) {
-        if let sidebar, sidebar > 0 { manage.columns.sidebar = sidebar }
+    public func keepColumns(list: CGFloat? = nil, pane: CGFloat? = nil) {
         if let list, list > 0 { manage.columns.list = list }
         if let pane, pane > 0 { manage.columns.pane = pane }
     }
@@ -228,8 +227,7 @@ extension SpotsModel {
         guard arranging == .full else { return }
         switch settingsBook.page {
         case .top(.attention): manage.open(.needsYou)
-        case .top(let section): manage.open(.installed, picking: section.rawValue)
-        case .accessOf: manage.open(.installed, picking: SettingsPage.Section.access.rawValue)
+        case .top, .accessOf: manage.open(.installed, picking: Self.settingsItem)
         case .account: manage.open(.installed, picking: Self.accountItem)
         case .spotOf(let id): manage.open(.installed, picking: id)
         }
@@ -267,14 +265,14 @@ extension SpotsModel {
             item.samples = card.samples
             return item
         }
-        let pages = SettingsPage.Section.allCases.filter { $0 != .attention }.map { ManageItem(id: $0.rawValue, kind: .page($0), title: $0.title, line: $0.summary) }
+        let settings = ManageItem(id: Self.settingsItem, kind: .page(.general), title: "Settings", line: "Openspot’s own settings")
         let moved = manage.take([
             .running: yours.filter(\.isRunning),
             .needsYou: yours.filter(\.needsYou),
             .updates: yours.filter(\.hasUpdate),
-            .installed: yours + pages + [accountItem],
+            .installed: yours,
             .store: offered,
-        ])
+        ], pinned: [accountItem, settings])
         if moved { showPicked() }
     }
 
@@ -283,7 +281,7 @@ extension SpotsModel {
         guard arranging == .full else { return }
         guard let item = manage.pickedItem else { return }
         switch item.kind {
-        case .page(let section): settingsBook.land(.page(.top(section)))
+        case .page: if Self.section(of: settingsBook.page) == nil { settingsBook.land(.general) }
         case .account: settingsBook.land(.account)
         case .row(let row): settingsBook.reveal(row)
         case .spot where manage.tab == .settings: settingsBook.land(.spotOf(item.id))
@@ -292,6 +290,27 @@ extension SpotsModel {
     }
 
     static let accountItem = "account"
+    static let settingsItem = "openspot:settings"
+
+    public var settingsSection: SettingsPage.Section {
+        Self.section(of: settingsBook.page) ?? .general
+    }
+
+    public func showSettings(_ section: SettingsPage.Section) {
+        asOnePress {
+            guard manage.picked == Self.settingsItem, section != settingsSection else { return }
+            settingsBook.land(.page(.top(section)))
+            takePagePreview()
+        }
+    }
+
+    private static func section(of page: SettingsPage) -> SettingsPage.Section? {
+        switch page {
+        case .top(let section) where section != .attention: section
+        case .accessOf: .access
+        default: nil
+        }
+    }
 
     private var accountItem: ManageItem {
         let account = settingsBook.account?.signedIn == true ? settingsBook.account : nil

@@ -26,7 +26,7 @@ struct ManageGrid: View {
             .padding(SpotTokens.manageTileGap)
         }
         .overlay {
-            if manage.items.isEmpty {
+            if manage.isEmpty {
                 Text(manage.place == .store ? "Loading the store…" : "No spots here")
                     .foregroundStyle(.secondary)
             }

@@ -8,7 +8,7 @@ struct ManageViewToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         let manage = model.manage
-        ToolbarItemGroup(placement: .navigation) {
+        ToolbarItemGroup(placement: .automatic) {
             Button { model.goBack() } label: { Label("Back", systemImage: "chevron.left") }
                 .disabled(!manage.canGoBack)
                 .keyboardShortcut("[", modifiers: .command)
@@ -18,7 +18,7 @@ struct ManageViewToolbar: ToolbarContent {
                 .keyboardShortcut("]", modifiers: .command)
                 .help("Forward")
         }
-        ToolbarItem(placement: .navigation) {
+        ToolbarItem(placement: .automatic) {
             VStack(alignment: .leading) {
                 Text(title)
                     .font(.headline)
@@ -31,7 +31,7 @@ struct ManageViewToolbar: ToolbarContent {
             .lineLimit(1)
         }
         .sharedBackgroundVisibility(.hidden)
-        ToolbarItemGroup(placement: .navigation) {
+        ToolbarItemGroup(placement: .automatic) {
             if !manage.isSearching {
                 Picker("View", selection: Binding(get: { manage.layout }, set: { model.show(layout: $0) })) {
                     ForEach(ManageLayout.allCases, id: \.self) { layout in

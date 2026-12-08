@@ -19,8 +19,8 @@ extension SpotsModel {
     }
 
     var shownPage: SettingsPage.Section? {
-        guard arranging == .full, case .page(let section)? = manage.pickedItem?.kind else { return nil }
-        return section
+        guard arranging == .full, case .page? = manage.pickedItem?.kind else { return nil }
+        return settingsSection
     }
 
     func takePagePreview() {

@@ -6,7 +6,8 @@ struct ManageView: View {
     let drawsGlass: Bool
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
+            ManageFilter(model: model)
             switch model.manage.shownLayout {
             case .icon:
                 ManageGrid(model: model)

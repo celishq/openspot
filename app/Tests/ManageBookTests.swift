@@ -25,14 +25,32 @@ final class ManageBookTests: PanelCase {
         XCTAssertEqual(Array(ids(of: .installed).prefix(2)), ["alpha", "beta"])
         XCTAssertEqual(manage.picked, "alpha")
         XCTAssertEqual(model.settingsBook.page, .spotOf("alpha"))
+        XCTAssertFalse(manage.isEmpty)
     }
 
-    func testInstalledListsOpenspotsOwnSpotsAfterYours() async throws {
+    func testTheAccountAndOpenspotsSettingsArePinnedAboveEveryGroupAndFilter() async throws {
         try await arrange()
 
-        XCTAssertEqual(Array(ids(of: .installed).suffix(6)), ["general", "keyboard", "look", "access", "context-menu", "account"])
-        model.pick("general")
+        XCTAssertEqual(Array(manage.items.map(\.id).prefix(3)), ["account", "openspot:settings", "alpha"])
+        XCTAssertFalse(ids(of: .installed).contains("account"))
+        model.show(grouping: .location)
+        XCTAssertEqual(manage.groups.first?.items.map(\.id), ["account", "openspot:settings"])
+        model.open(place: .store)
+        XCTAssertEqual(manage.items.map(\.id), ["account", "openspot:settings"])
+        XCTAssertTrue(manage.isEmpty)
+    }
+
+    func testOpenspotsSettingsIsOneRowWhoseDetailsSwitchItsSections() async throws {
+        try await arrange()
+
+        model.pick("openspot:settings")
+
         XCTAssertEqual(model.settingsBook.page, .general)
+        XCTAssertEqual(model.settingsSection, .general)
+        model.showSettings(.keyboard)
+        XCTAssertEqual(model.settingsBook.page, .top(.keyboard))
+        XCTAssertEqual(model.settingsSection, .keyboard)
+        XCTAssertEqual(manage.picked, "openspot:settings")
     }
 
     func testASmartPlaceShowsOnlyWhenItHoldsASpot() async throws {
@@ -72,7 +90,8 @@ final class ManageBookTests: PanelCase {
 
         XCTAssertEqual(model.arranging, .full)
         XCTAssertEqual(manage.place, .installed)
-        XCTAssertEqual(manage.picked, "general")
+        XCTAssertEqual(manage.picked, "openspot:settings")
+        XCTAssertEqual(model.settingsBook.page, .general)
     }
 
     func testCommandCommaOnACardOpensManageAtItsRowAtSettings() async throws {

@@ -30,7 +30,7 @@ struct ManageList: View {
         }
         .onGeometryChange(for: Int.self, of: { ManageColumns.count(in: $0.size.width) }) { columns = $0 }
         .overlay {
-            if manage.items.isEmpty {
+            if manage.isEmpty {
                 Text(manage.isSearching ? "No results" : manage.place == .store ? "Loading the store…" : "No spots here")
                     .foregroundStyle(.secondary)
             }

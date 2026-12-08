@@ -56,7 +56,7 @@ final class ManageInspectorTests: PanelCase {
     func testAnOpenspotSpotShowsItsPageAndLivesInOpenspot() async throws {
         try await arrange()
 
-        model.pick("general")
+        model.pick("openspot:settings")
 
         XCTAssertEqual(model.settingsBook.page, .general)
         XCTAssertEqual(fact("Location"), "Openspot")

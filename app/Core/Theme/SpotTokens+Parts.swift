@@ -32,15 +32,12 @@ extension SpotTokens {
     public static let arrangeButton: CGFloat = 34
     public static let arrangeButtonPadding: CGFloat = 16
     public static let manageMargin: CGFloat = 24
-    public static let manageSidebar: CGFloat = 200
-    public static let manageSidebarMin: CGFloat = 160
-    public static let manageSidebarMax: CGFloat = 320
     public static let manageContentMin: CGFloat = 400
     public static var libraryPaneWidth: CGFloat { panelWidth + 2 * manageMargin }
     public static var libraryPaneMax: CGFloat { 2 * libraryPaneWidth }
     public static var libraryPanelSize: CGSize { CGSize(width: panelWidth, height: windowHeight - 2 * halo) }
     public static var libraryWindowMinSize: CGSize {
-        CGSize(width: libraryPaneWidth + manageSidebar + manageContentMin + manageInspector, height: settingsWindowMinSize.height)
+        CGSize(width: libraryPaneWidth + manageContentMin + manageInspector, height: settingsWindowMinSize.height)
     }
     public static var libraryWindowSize: CGSize {
         CGSize(width: libraryWindowMinSize.width + manageContentMin, height: manageToolbar + libraryPanelSize.height + 2 * manageMargin)
@@ -60,7 +57,6 @@ extension SpotTokens {
     public static let manageGalleryThumb: CGFloat = 150
     public static let manageGalleryScale: CGFloat = 2
     public static let manageDot: CGFloat = 7
-    public static let manageAvatar: CGFloat = 32
     public static let manageHeadTop: CGFloat = 14
     public static let manageRowRadius: CGFloat = 8
     public static let scrollFadeDistance = 24.0

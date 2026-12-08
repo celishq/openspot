@@ -3,11 +3,11 @@ import XCTest
 
 @MainActor
 final class LibraryColumnsTests: PanelCase {
-    func testTheInspectorTakesTwoFifthsOfTheWindowAndTheListTheRest() {
+    func testTheDetailsTakeTwoFifthsOfTheWindowAndTheListTheRest() {
         let columns = LibraryColumns()
 
         XCTAssertEqual(columns.inspector(in: 1600), 640, accuracy: 0.5)
-        XCTAssertEqual(columns.list(in: 1600), 1600 - columns.sidebar - 640 - columns.pane, accuracy: 0.5)
+        XCTAssertEqual(columns.list(in: 1600), 1600 - 640 - columns.pane, accuracy: 0.5)
         XCTAssertGreaterThan(columns.inspector(in: 1600), columns.list(in: 1600))
     }
 
@@ -25,7 +25,7 @@ final class LibraryColumnsTests: PanelCase {
         model.arrange()
 
         XCTAssertTrue(model.manage.isPaneShown)
-        model.keepColumns(sidebar: 240, list: 410, pane: 380)
+        model.keepColumns(list: 410, pane: 380)
         model.togglePane()
         XCTAssertFalse(model.manage.isPaneShown)
         model.endArranging(moving: false)
@@ -33,7 +33,7 @@ final class LibraryColumnsTests: PanelCase {
         await model.reload()
         model.arrange()
 
-        XCTAssertEqual(model.manage.columns, LibraryColumns(sidebar: 240, list: 410, pane: 380, isPaneShown: false))
+        XCTAssertEqual(model.manage.columns, LibraryColumns(list: 410, pane: 380, isPaneShown: false))
         XCTAssertFalse(model.manage.isPaneShown)
     }
 
