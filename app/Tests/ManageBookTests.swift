@@ -71,6 +71,11 @@ final class ManageBookTests: PanelCase {
         XCTAssertEqual(manage.places, [.installed, .store])
     }
 
+    func testTheFilterBarListsAllAndStoreFirstEachWithItsOwnIcon() {
+        XCTAssertEqual(ManagePlace.allCases, [.installed, .store, .running, .needsYou, .updates])
+        XCTAssertEqual(Set(ManagePlace.allCases.map(\.symbol)).count, ManagePlace.allCases.count)
+    }
+
     func testAClickPicksARowAndItsPageAndAPointerNeverDoes() async throws {
         try await arrange()
 

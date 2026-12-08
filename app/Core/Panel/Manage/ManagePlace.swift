@@ -1,7 +1,7 @@
 import Foundation
 
 public enum ManagePlace: String, CaseIterable, Sendable {
-    case installed, running, needsYou, updates, store
+    case installed, store, running, needsYou, updates
 
     public var title: String {
         switch self {
@@ -10,6 +10,16 @@ public enum ManagePlace: String, CaseIterable, Sendable {
         case .updates: "Updates"
         case .installed: "All"
         case .store: "Store"
+        }
+    }
+
+    public var symbol: String {
+        switch self {
+        case .installed: "square.grid.2x2"
+        case .store: "bag"
+        case .running: "play.circle"
+        case .needsYou: "exclamationmark.triangle"
+        case .updates: "arrow.down.circle"
         }
     }
 
