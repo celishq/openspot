@@ -8,12 +8,8 @@ struct ManageViewToolbar: ToolbarContent {
         let manage = model.manage
         ToolbarSpacer(.flexible)
         ToolbarItemGroup(placement: .automatic) {
-            HStack(spacing: 0) {
-                ForEach(ManageLayout.allCases, id: \.self) { layout in
-                    ManageIconButton(title: layout.title, symbol: layout.symbol, isOn: layout == manage.shownLayout) {
-                        model.show(layout: layout)
-                    }
-                }
+            ManageSwitch(title: "View", options: ManageLayout.allCases.map { ($0.title, $0.symbol, $0) }, selection: manage.shownLayout) {
+                model.show(layout: $0)
             }
             .toolbarItemLeast()
             .disabled(manage.isSearching)

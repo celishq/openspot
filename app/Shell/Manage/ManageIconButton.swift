@@ -13,7 +13,7 @@ struct ManageIconButton: View {
                 .labelStyle(.iconOnly)
                 .font(SpotType.manageSwitchIcon)
                 .symbolVariant(.none)
-                .foregroundStyle(isOn ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                .foregroundStyle(.primary)
                 .frame(width: SpotTokens.manageSwitchWidth, height: SpotTokens.manageFilterIcon)
                 .background(isOn ? SpotTheme.ink.opacity(SpotTheme.fill) : .clear, in: Capsule())
                 .contentShape(Capsule())

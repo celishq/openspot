@@ -7,10 +7,8 @@ struct LibraryPaneTools: View {
     var body: some View {
         let columns = model.panel.columns
         HStack(spacing: 0) {
-            ForEach(PanelLayout.widths, id: \.self) { width in
-                ManageIconButton(title: "\(width) Columns", symbol: "\(width).circle", isOn: width == columns) {
-                    model.set(columns: width)
-                }
+            ManageSwitch(title: "Columns", options: PanelLayout.widths.map { ("\($0) Columns", "\($0).circle", $0) }, selection: columns) {
+                model.set(columns: $0)
             }
             ManageIconButton(title: "Pack", symbol: "square.grid.2x2", isOn: false) {
                 model.packPanel()
