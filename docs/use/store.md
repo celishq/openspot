@@ -1,38 +1,35 @@
 # Get spots in the Store
 
-The Store shows the spots you can install. It's the right side of Arrange, and a spot's page opens over it.
+The Store shows the spots you can install. It's under Openspot Store in the sidebar of the Manage window, which opens
+beside the panel in Arrange.
 
 To open it, press the Store card, choose "Look in the Store" at the end of a search, or run `openspot store open`. Each
-opens Arrange.
+opens Arrange at Discover.
 
-1. Choose a place in the sidebar. My spots holds each spot you have, under Updates, Yours and Comes with Openspot. Under
-   Stores are Openspot, with the spots that ship with the app, then each folder or GitHub link you added.
+1. Choose Discover in the sidebar. It holds the spots of Openspot, which ship with the app, then those of each folder or
+   GitHub link you added.
 2. Click a spot. Its page shows its card, its readme, and what it uses, runs by itself and can also do.
-3. Click Install. Openspot copies the spot at once, because its page is the review.
+3. Click Get. Openspot copies the spot at once, because its page is the review.
 
 ## Browse a store
 
 - A store shows each spot as the card of its first sample, or as its icon if it draws no card.
-- A store's search takes a spot's name or what you want to do, such as "keep my Mac awake". If nothing matches, it names
-  each other store that has a match.
-- The search at the top of the sidebar shows only the matching spots of the chosen place. Back and Forward step through
-  the places and pages you opened, as in Settings.
+- The search at the top of the window takes a spot's name or what you want to do, such as "keep my Mac awake". It
+  searches your spots, the Store and each row of Settings.
+- The list or grid switch shows the spots as rows or as tiles. A tile opens its page in place, and Back returns to the
+  tiles.
 - Above a spot's card, the size switch shows it at each size it draws, from 1×1 to 4×2, and as its open sheet. Clicking
   the card also opens the sheet.
 - The sample menu, or ‹ and ›, shows the spot's other samples. Samples hold made-up data, and showing them runs none of
   the spot's code.
 - Show Files lists the spot's files. Click one to show it in Finder.
 
-## Install from a card
-
-Clicking Install on a card, or dragging a spot onto My spots, opens the spot's page over the list. Nothing is copied
-until you click Install there. While you drag, My spots says Drop to install.
-
 ## Manage a spot you have
 
-- Its page says Installed, or Comes with Openspot. Open opens its sheet. The ⋯ menu holds Settings, Show in Finder and
-  Remove. A spot in My spots has the same menu.
-- Update appears when a newer version waits for your yes. It names only what the new version adds.
+- Choose it in All, then About. Its page says Installed, or Comes with Openspot. Open opens its sheet. The ⋯ menu holds
+  Settings, Show in Finder and Remove.
+- Updates, in the sidebar, lists each spot whose newer version waits for your yes. Update names only what the new
+  version adds, and Update All updates each one.
 - Revert… appears in the menu when you've edited the spot. It asks before it moves your copy to the Trash.
 - Copy Link copies the link to an `openspot.sh` page for the spot. It's in the ⋯ menu of a spot from the Openspot store,
   or from a GitHub link to one `.spot` folder. The page opens the spot in Openspot, or offers the download on a Mac
@@ -47,7 +44,7 @@ The Store shows only the spots of Openspot. To get spots from anywhere else, use
    You can drag a folder into the field.
 3. Press Find Spots (`⌘⏎`). Import lists every `.spot` folder in it, at any depth, or only those under the folder the
    link names.
-4. Press Return on a spot to open its page over Arrange, where Install is the review. Or press Install All
+4. Press Return on a spot to open its page in the Manage window, where Install is the review. Or press Install All
    (`⇧⌘⏎`) to install each one at once.
 
 - Openspot installs only a spot that someone signed. A spot Install All couldn't install stays in the list.

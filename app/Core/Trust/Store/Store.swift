@@ -11,19 +11,14 @@ public final class Store {
     public private(set) var cards: [StoreCard] = []
     public private(set) var offered: [StoreCard] = []
     public private(set) var updates: [StoreCard] = []
-    public private(set) var groups: [StoreGroup] = []
-    public private(set) var elsewhere: [StorePlace] = []
     public private(set) var page: StorePage? {
         didSet {
             guard page == nil else { return }
             if shown != nil { shown = nil }
-            if isModal { isModal = false }
         }
     }
-    public private(set) var isModal = false
     public private(set) var ask: StoreAsk?
     public private(set) var shown: SampleChoice?
-    public internal(set) var trail = PageTrail(StoreStop(place: .mine, spot: nil))
     @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var orders: [StorePlace: [String]] = [:]
     @ObservationIgnored private var opening: String?
@@ -69,9 +64,7 @@ public final class Store {
         if shelves[place] == nil {
             place = .mine
             page = nil
-            trail.replace(stop)
         }
-        trail.keep { shelves[$0.place] != nil }
         match()
         list()
         check()
@@ -91,7 +84,6 @@ public final class Store {
 
     public func show(_ id: String?, search text: String?) async -> Bool {
         await read()
-        defer { arrive() }
         if let text {
             query = text
             move(to: places(matching: SearchQuery(text: text)).first ?? .mine)
@@ -129,13 +121,11 @@ public final class Store {
         move(to: .source(source))
         match()
         await load(id)
-        arrive()
         return page?.id == id
     }
 
     public func choose(_ next: StorePlace) {
         move(to: next)
-        arrive()
     }
 
     func move(to next: StorePlace) {
@@ -151,20 +141,10 @@ public final class Store {
         query = text
         if page != nil { page = nil }
         match()
-        arrive()
     }
 
-    public func open(_ id: String, isModal modal: Bool = false) async {
+    public func open(_ id: String) async {
         await load(id)
-        guard page?.id == id else { return }
-        if isModal != modal { isModal = modal }
-        if !modal { arrive() }
-    }
-
-    public func closeModal() {
-        guard isModal else { return }
-        opening = nil
-        page = nil
     }
 
     func load(_ id: String) async {
@@ -197,12 +177,6 @@ public final class Store {
         if choice != shown { shown = choice }
     }
 
-    public func closePage() {
-        opening = nil
-        if page != nil { page = nil }
-        arrive()
-    }
-
     public func installPage() async {
         guard let page else { return }
         let id = page.id
@@ -212,7 +186,7 @@ public final class Store {
             toast("\(review.name) changed after you opened its page, so Openspot added nothing. Read it again.")
         case .success(let review?) where review.clashes: ask = .clash(review)
         case .success(let review?):
-            if await act(landing: review.install.landing(nil), { try await review.install.run(nil, isConfirmed: true) }) { closeModal() }
+            await act(landing: review.install.landing(nil)) { try await review.install.run(nil, isConfirmed: true) }
         case .success(nil): toast("\(id) is one of your spots already.")
         case .failure(let error): toast(.failure(SpotsModel.reason(error)))
         }
@@ -246,7 +220,7 @@ public final class Store {
         case .clash(let review):
             guard let clash else { return }
             self.ask = nil
-            if await act(landing: review.install.landing(clash), { try await review.install.run(clash, isConfirmed: true) }) { closeModal() }
+            await act(landing: review.install.landing(clash)) { try await review.install.run(clash, isConfirmed: true) }
         case .update(let change):
             self.ask = nil
             await act { try await update.run(change.id, isConfirmed: true, reviewed: change.reviewed) }
@@ -335,10 +309,6 @@ public final class Store {
         let search = SearchQuery(text: query)
         let next = shelves[place]?.matching(search) ?? []
         if next != cards { cards = next }
-        let found = next.isEmpty && !search.text.isEmpty ? places(matching: search).filter { $0 != place } : []
-        if found != elsewhere { elsewhere = found }
-        let grouped = StoreGroup.of(next, at: place)
-        if grouped != groups { groups = grouped }
     }
 
     private func places(matching search: SearchQuery) -> [StorePlace] {

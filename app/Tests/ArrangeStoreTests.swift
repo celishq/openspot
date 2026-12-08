@@ -50,14 +50,12 @@ final class ArrangeStoreTests: PanelCase {
         let store = try XCTUnwrap(model.arrangeStore)
         try await wait("the store lists its spots", until: { listed.count == 2 })
 
-        await store.open("clock", isModal: true)
-        XCTAssertTrue(store.isModal)
+        await store.open("clock")
         await store.installPage()
 
         try await wait("clock lands first on the panel", until: {
             model.visible.firstIndex { $0.id == "clock" }.map { model.placements[$0].cell } == PanelCell(row: 0, column: 0)
         })
-        XCTAssertFalse(store.isModal)
     }
 
     func testSettingsOpensInManageOverArrange() async throws {
@@ -109,6 +107,16 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertTrue(opened)
         XCTAssertEqual(model.manage.place, .discover)
         XCTAssertEqual(model.manage.picked, "clock")
+    }
+
+    func testShowStoreWithWordsPutsThemInTheSearchOfManage() async throws {
+        try await arrange()
+
+        let opened = await model.showStore(nil, search: "clock")
+
+        XCTAssertTrue(opened)
+        XCTAssertEqual(model.manage.place, .discover)
+        XCTAssertEqual(model.manage.query, "clock")
     }
 
     func testTheTabsOfYourSpotsPageSwitchBetweenSettingsAndAbout() async throws {

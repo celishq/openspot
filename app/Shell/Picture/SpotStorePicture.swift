@@ -16,19 +16,18 @@ enum SpotStorePicture {
                 }
                 store.choose(chosen)
             }
-            if let spot = scene.spot {
-                await store.open(spot, isModal: scene.isModal)
-                guard let page = store.page else { fail("\(name(of: store.place)) has no spot \(spot).") }
-                if let sample = scene.sample {
-                    guard let found = page.samples.all.first(where: { $0.isNamed(sample) }) else { fail("\(spot) has no sample \(sample).") }
-                    store.show(sample: found.id)
-                }
-                if scene.isSheet {
-                    store.show(size: .sheet)
-                    guard store.shown?.size == .sheet else { fail("This sample of \(spot) has no sheet.") }
-                }
+            let spot = scene.spot
+            await store.open(spot)
+            guard let page = store.page else { fail("\(name(of: store.place)) has no spot \(spot).") }
+            if let sample = scene.sample {
+                guard let found = page.samples.all.first(where: { $0.isNamed(sample) }) else { fail("\(spot) has no sample \(sample).") }
+                store.show(sample: found.id)
             }
-            draw(StoreView(store: store, model: model, drawsModal: scene.isModal), to: path, isLight: scene.isLight)
+            if scene.isSheet {
+                store.show(size: .sheet)
+                guard store.shown?.size == .sheet else { fail("This sample of \(spot) has no sheet.") }
+            }
+            draw(StoreView(store: store, model: model).frame(width: SpotTokens.storeModalSize.width, height: SpotTokens.storeModalSize.height), to: path, isLight: scene.isLight)
         }
         NSApplication.shared.run()
         exit(0)

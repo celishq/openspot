@@ -39,7 +39,7 @@ struct ManageDetails: View {
     @ViewBuilder
     private func about(_ id: String) -> some View {
         if let store = model.arrangeStore, store.page?.id == id {
-            StoreView(store: store, model: model, drawsModal: true, fills: true)
+            StoreView(store: store, model: model)
         } else {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

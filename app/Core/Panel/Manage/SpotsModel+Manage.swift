@@ -125,6 +125,7 @@ extension SpotsModel {
         guard await store.show(id, search: text) else { return false }
         guard let id else {
             open(place: .discover)
+            if let text { searchManage(text) }
             return true
         }
         openStorePage(id)

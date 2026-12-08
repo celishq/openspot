@@ -5,7 +5,7 @@ public enum RenderCall: NounCall {
     case card(SpotSize, String)
     case spot(id: String, size: SpotSize?, sample: String? = nil, path: String, isLight: Bool = false)
     case panel(String, scene: PanelScene = PanelScene())
-    case store(String, scene: StoreScene = StoreScene())
+    case store(String, scene: StoreScene)
     case settings(at: String?, path: String, isLight: Bool, isSmallest: Bool = false)
     case playground(at: PlaygroundPlace?, path: String, isLight: Bool)
 
@@ -33,13 +33,10 @@ public enum RenderCall: NounCall {
             let scene = PanelScene(arranging: arranging, search: fit.value("--search"), isLight: fit.has("--light"))
             return Self.panel(fit.rest[0], scene: scene)
         },
-        CommandVerb("store", "[--place <name>] [--spot <id>] [--sample <id>] [--sheet] [--modal] [--light] <file.png>", "Draws the window of the Store, dark or light, at My spots, or at the place --place names, such as Openspot, with the page of --spot open, at the sample that --sample names and as its sheet with --sheet, or alone as the modal that Install on its card opens with --modal.", rule: rule) { words in
-            guard let fit = words.fit, fit.rest.count == 1, fit.value("--spot") != nil || !(fit.has("--sheet") || fit.has("--modal") || fit.value("--sample") != nil) else { return nil }
-            let scene = StoreScene(
-                place: fit.value("--place"), spot: fit.value("--spot"), sample: fit.value("--sample"), isSheet: fit.has("--sheet"), isModal: fit.has("--modal"),
-                isLight: fit.has("--light")
-            )
-            return Self.store(fit.rest[0], scene: scene)
+        CommandVerb("store", "[--place <name>] [--sample <id>] [--sheet] [--light] <id> <file.png>", "Draws the page of a spot of the Store as the Manage window shows it, dark or light, at My spots or at the place --place names, such as Openspot, at the sample that --sample names and as its sheet with --sheet.", rule: rule) { words in
+            guard let fit = words.fit, fit.rest.count == 2 else { return nil }
+            let scene = StoreScene(spot: fit.rest[0], place: fit.value("--place"), sample: fit.value("--sample"), isSheet: fit.has("--sheet"), isLight: fit.has("--light"))
+            return Self.store(fit.rest[1], scene: scene)
         },
         CommandVerb("settings", "[--at <where>] [--light] [--smallest] <file.png>", "Draws the Settings window, opened at a place as `app settings --at` opens it, dark or light; with --smallest, at its smallest size with its widest sidebar.", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
