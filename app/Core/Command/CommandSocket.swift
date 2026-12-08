@@ -69,6 +69,9 @@ public final class CommandSocket: @unchecked Sendable {
             return link.end(fault(strangerCode, "Openspot cannot tell which process sent this call.", id: asked.id))
         }
         let request = api.request(asked, from: peer, caller: caller)
+        if request.link != nil, request.isFromGroup {
+            return link.end(fault(strangerCode, "Openspot takes this link only from a process of its run, while the run lasts.", id: asked.id))
+        }
         let output = CommandOutput { text, isError in link.notify(isError ? "stderr" : "stdout", text: text) }
         guard let work = api.work(for: request, input: { await link.stdin() }, isSandboxed: SpotCallers.isSandboxedApart(peer), output: output) else {
             return link.end(fault(aloneCode, "Run this call in a process of its own.", id: request.id))

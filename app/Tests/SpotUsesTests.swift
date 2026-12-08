@@ -154,8 +154,8 @@ final class SpotUsesTests: SpotRunsCase {
         XCTAssertEqual(toasts, [])
     }
 
-    func testASpotThatClosesItsChannelIsStillKnownByItsProcessGroup() async throws {
-        try script(toml: "", "OPENSPOT_CONFIG='\(config.path)' /bin/bash -c \"exec 11>&-; '\(client.path)' setting list\" > /dev/null; echo done >> '\(path("done"))'")
+    func testASpotThatDropsItsLinkIsStillKnownByItsProcessGroup() async throws {
+        try script(toml: "", "OPENSPOT_CONFIG='\(config.path)' /bin/bash -c \"unset OPENSPOT_LINK; '\(client.path)' setting list\" > /dev/null; echo done >> '\(path("done"))'")
         _ = try scanned()
 
         try await press()

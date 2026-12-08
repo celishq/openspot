@@ -59,8 +59,7 @@ func run(_ path: String, _ arguments: [String], in folder: URL? = nil, limit: Ti
     return process.terminationStatus == 0 ? text : nil
 }
 
-/// Runs the `openspot` command and tells whether it worked. It starts with posix_spawn, which keeps file descriptor 11
-/// open, since that is how Openspot knows which spot calls it, and `Process` closes it.
+/// Runs the `openspot` command and tells whether it worked.
 func openspot(_ arguments: [String]) -> Bool {
     var pid: pid_t = 0
     var actions: posix_spawn_file_actions_t?

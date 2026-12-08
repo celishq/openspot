@@ -3,7 +3,7 @@ import Foundation
 enum RunCall: NounCall {
     case run(binding: String, action: String, inputs: [TextBlock.Field], out: String?, stdin: String?)
 
-    static let channelOnly = "runs only in a run of a spot, through the channel that Openspot gives it on descriptor 11."
+    static let channelOnly = "runs only in a run of a spot, through the link that Openspot gives it."
     private static let outWord = "--out"
     private static let stdinWord = "--stdin"
 
@@ -54,7 +54,7 @@ enum RunCall: NounCall {
 
     func work(in context: CallContext) -> CommandAPI.Work? {
         guard case .run(let name, let action, let inputs, let out, let stdin) = self else { return nil }
-        guard let runs = context.runs, let caller = context.request.caller, context.channel != nil else {
+        guard let runs = context.runs, let caller = context.request.caller, context.linked != nil else {
             return { CommandAnswer(errors: "`openspot run` \(Self.channelOnly)\n", code: 2) }
         }
         let spot = caller.spot

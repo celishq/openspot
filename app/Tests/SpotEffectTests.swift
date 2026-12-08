@@ -34,7 +34,7 @@ final class SpotEffectTests: PanelCase {
           upload) "$os" notify --id up --action again Uploading ;;
           wrong) "$os" notify --id up --action nothing Uploading ;;
           drop) "$os" notify --remove up ;;
-          late) trap '"$os" notify Late; echo "late $?" >> "$codes"; exit 0' TERM; echo up >> "$codes"; sleep 30 & wait ;;
+          late) echo up >> "$codes"; \(releaseWait(steps: nil)); "$os" notify Late; echo "late $?" >> "$codes"; exit 0 ;;
         esac
         echo "$1 $?" >> "$codes"
         """)
@@ -172,6 +172,7 @@ final class SpotEffectTests: PanelCase {
         let call = try XCTUnwrap(run.calls.first { $0.handler == "late" })
 
         run.stop(call)
+        openGate()
 
         try await wait("the late toast to end") { self.log("codes").contains("late 0") }
         XCTAssertEqual(host.confirms, [])

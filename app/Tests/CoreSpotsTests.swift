@@ -83,7 +83,7 @@ final class CoreSpotsTests: XCTestCase {
     }
 
     func testAFaultInACoreSpotIsRefused() throws {
-        try write("bad.sh", in: core, toml: "stay = 'yes'")
+        try write("bad.sh", in: core, toml: "detail = { a = 1 }")
 
         XCTAssertEqual(try SpotsFolder(url: folder, core: core).scan().refused.map(\.file), ["bad"])
     }

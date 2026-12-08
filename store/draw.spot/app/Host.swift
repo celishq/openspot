@@ -87,7 +87,7 @@ final class Host: @unchecked Sendable {
         if let ended { DispatchQueue.main.async { ended() } }
     }
 
-    /// Starts `openspot serve` with `posix_spawn`, so that the link of the run reaches it. Gives the lines that it prints,
+    /// Starts `openspot serve`. Gives the lines that it prints,
     /// or nil when it cannot start.
     private func serve() -> Lines? {
         var fromServe: [Int32] = [-1, -1]

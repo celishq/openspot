@@ -108,7 +108,7 @@ final class BindingsTests: SpotRunsCase {
         XCTAssertEqual(log("picker-log"), [])
     }
 
-    func testAProcessWithNoChannelAndNoLinkCannotRunOrEmit() async throws {
+    func testAProcessWithNoLinkCannotRunOrEmit() async throws {
         let config = try temporaryFolder()
         let socket = try XCTUnwrap(CommandSocket(folder: config, api: try XCTUnwrap(runs.api)))
         defer { socket.close() }
@@ -116,8 +116,8 @@ final class BindingsTests: SpotRunsCase {
         try script("asker", toml: "\(TestSpot.command)\n[bindings]\npicker = { spot = 'picker' }\n[events.asked]\nwhen = 'text'", log: "asker-log", """
         export OPENSPOT_CONFIG='\(config.path)'
         unset OPENSPOT_LINK
-        '\(client.path)' run picker.pick when=now 11>&- 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'
-        '\(client.path)' emit asked when=now 11>&- 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'
+        '\(client.path)' run picker.pick when=now 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'
+        '\(client.path)' emit asked when=now 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'
         """)
         _ = try scanned()
 
@@ -126,8 +126,8 @@ final class BindingsTests: SpotRunsCase {
         try await wait("both calls") { self.log("done").count == 2 }
         XCTAssertEqual(log("done"), ["2", "2"])
         XCTAssertEqual(log("errors"), [
-            "`openspot run` runs only in a run of a spot, through the channel that Openspot gives it on descriptor 11.",
-            "`openspot emit` runs only in a run of a spot, through the channel that Openspot gives it on descriptor 11."
+            "`openspot run` runs only in a run of a spot, through the link that Openspot gives it.",
+            "`openspot emit` runs only in a run of a spot, through the link that Openspot gives it."
         ])
         XCTAssertEqual(log("picker-log"), [])
     }

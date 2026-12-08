@@ -191,9 +191,9 @@ final class AttachmentReadTests: AttachmentCase {
         try await wait("the value of the second read") { self.shown == ["keep", "Settings"] }
     }
 
-    func testANewReadStopsTheReadItReplacesAndOnlyItsValueLands() async throws {
+    func testAReadThatANewReadReplacesWorksOnAndOnlyTheNewValueLands() async throws {
         try taker(takes: "'url'")
-        try pickSource(waits: true, runs: "\(cli) attachment add \(add)")
+        try pickSource(runs: "n=$(wc -l < '\(path("tab-log"))' | tr -d ' '); \(releaseWait(steps: nil)); [ $n = 2 ] || while [ ! -f '\(path("done"))' ]; do sleep 0.02; done; \(cli) attachment add url=https://example.com/$n")
         await open()
         XCTAssertTrue(model.handleKey(tab))
         try await wait("the start of the read") { self.log("tab-log") == ["pick"] }
@@ -201,10 +201,9 @@ final class AttachmentReadTests: AttachmentCase {
         model.runs.pickAttachment("tab", over: "com.apple.Safari") { _ in }
 
         try await wait("the start of the second read") { self.log("tab-log") == ["pick", "pick"] }
-        try await wait("the end of the replaced read") { self.model.runs.usage.counts["tab"]?.runs == 1 }
         openGate()
-        try await wait("the value of the second read") { self.shown == ["keep", "Settings"] }
-        try await wait("the end of the second read") { self.log("done") == ["0"] }
+        try await wait("the end of both reads") { self.log("done") == ["0", "0"] }
+        XCTAssertEqual(chips.map(\.value?.payload), [.url("https://example.com/2")])
     }
 
     func testARefusedReadOffersItsFixAsARowAndReturnOpensTheAccessInSettings() async throws {

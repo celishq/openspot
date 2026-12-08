@@ -19,7 +19,7 @@ enum EmitCall: NounCall {
 
     func work(in context: CallContext) -> CommandAPI.Work? {
         guard case .emit(let name, let given) = self else { return nil }
-        guard let runs = context.runs, let spot = context.channel else {
+        guard let runs = context.runs, let spot = context.linked else {
             return { CommandAnswer(errors: "`openspot emit` \(RunCall.channelOnly)\n", code: 2) }
         }
         guard let event = spot.events.first(where: { $0.name == name }) else {

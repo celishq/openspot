@@ -30,6 +30,18 @@ actor Tally {
 
 func run() -> Never {
     let arguments = CommandLine.arguments
+    if arguments.count > 2, arguments[1] == "process" {
+        let child = Process()
+        child.executableURL = URL(fileURLWithPath: arguments[2])
+        child.arguments = Array(arguments.dropFirst(3))
+        do {
+            try child.run()
+        } catch {
+            exit(2)
+        }
+        child.waitUntilExit()
+        exit(child.terminationStatus)
+    }
     let environment = ProcessInfo.processInfo.environment
     guard arguments.count == 3, let folder = environment["STANDIN_FOLDER"] else { exit(2) }
     let capability = Capability(

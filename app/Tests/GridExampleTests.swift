@@ -10,7 +10,6 @@ final class GridExampleTests: RepoSpotsCase {
         \(Self.note(to: folder))
         final class Grid {
             private var picked: ((Pick?) -> Void)?
-            func warm() { note("warm") }
             func show(picked: @escaping (Pick?) -> Void) {
                 note("show")
                 let given = ProcessInfo.processInfo.environment["GRID_PICK"] ?? ""
@@ -153,20 +152,6 @@ final class GridExampleTests: RepoSpotsCase {
 
         XCTAssertEqual(notes(in: folder), "show\nhide\n")
         XCTAssertEqual(calls(in: folder), "")
-    }
-
-    func testOnlyAShowOfAnOpenOfThePanelWarmsThePanel() async throws {
-        let folder = try temporaryFolder()
-        let (script, frames) = try await grid(in: folder)
-        defer { script.stop() }
-
-        script.send(text: "call=1\narg=show\n\n")
-        try await wait("the end of the plain read") { frames.ends == ["1"] }
-        XCTAssertEqual(notes(in: folder), "")
-        script.send(text: "call=2\narg=show\ninput.openspot.event=openspot.panel.open\n\n")
-        try await wait("the end of the read") { frames.ends == ["1", "2"] }
-
-        XCTAssertEqual(notes(in: folder), "warm\n")
     }
 
     func testTheEndOfStdinEndsTheSpotWhileThePanelShows() async throws {

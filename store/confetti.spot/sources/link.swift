@@ -65,7 +65,7 @@ enum Link {
         if !isOpen { DispatchQueue.main.async(execute: end) }
     }
 
-    /// Starts `openspot serve` with `posix_spawn`, so that the link of the run reaches it. Gives the lines that it prints,
+    /// Starts `openspot serve`. Gives the lines that it prints,
     /// or nil when it cannot start.
     private static func serve() -> Lines? {
         var fromServe: [Int32] = [-1, -1]

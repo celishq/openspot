@@ -313,7 +313,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
     }
 
     func testASecondPressOfARunningCardRunsItAgain() async throws {
-        try script(body: "\(untilRelease)\necho $$ >> '\(path("went-on"))'")
+        try script(body: "\(untilRelease)\necho $1 >> '\(path("went-on"))'")
         let sheet = try sheet()
         let menu = try XCTUnwrap(ActionMenu(spot: sheet.spot, item: nil))
         let row = try XCTUnwrap(menu.rows.first)
@@ -331,7 +331,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         XCTAssertEqual(sheet.calls.filter { $0.handler == ScriptEntry.press.name }.count, 2)
         openGate()
         try await allEnded()
-        XCTAssertEqual(log("went-on").count, 2)
+        XCTAssertEqual(log("went-on").filter { $0 == ScriptEntry.press.name }.count, 2)
     }
 
     func testEachPressOfAPartRunsAgain() async throws {

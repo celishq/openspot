@@ -11,7 +11,7 @@ enum ServeCall: NounCall {
     ])
 
     func work(in context: CallContext) -> CommandAPI.Work? {
-        guard let runs = context.runs, let spot = context.channel, let caller = context.request.caller else {
+        guard let runs = context.runs, let spot = context.linked, let caller = context.request.caller else {
             return { CommandAnswer(errors: "`openspot serve` \(RunCall.channelOnly)\n", code: 2) }
         }
         let output = context.output

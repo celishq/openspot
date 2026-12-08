@@ -50,7 +50,6 @@ public final class ScriptProcess: @unchecked Sendable {
     private var unended: String?
     private var reader = SheetFrames()
     var fix: @Sendable () -> URL? = { nil }
-    var channel: RunChannel?
     var link: String?
     private var detached = false
 
@@ -73,7 +72,7 @@ public final class ScriptProcess: @unchecked Sendable {
     }
 
     static let locale = "en_US.UTF-8"
-    static let linkVariable = "OPENSPOT_LINK"
+    static let linkVariable = RunLink.variable
 
     public static func environment(base: [String: String], app: String, dataName: String? = nil) -> [String: String] {
         let contents = URL(fileURLWithPath: app).deletingLastPathComponent().deletingLastPathComponent()
@@ -410,13 +409,6 @@ public final class ScriptProcess: @unchecked Sendable {
         }
         posix_spawn_file_actions_adddup2(&actions, output.fileDescriptor, STDOUT_FILENO)
         posix_spawn_file_actions_adddup2(&actions, errors.fileDescriptor, STDERR_FILENO)
-        if let child = channel?.childEnd {
-            if child == ChannelDescriptor.number {
-                posix_spawn_file_actions_addinherit_np(&actions, child)
-            } else {
-                posix_spawn_file_actions_adddup2(&actions, child, ChannelDescriptor.number)
-            }
-        }
         if let folder { posix_spawn_file_actions_addchdir(&actions, folder.path) }
         var attributes: posix_spawnattr_t?
         posix_spawnattr_init(&attributes)
