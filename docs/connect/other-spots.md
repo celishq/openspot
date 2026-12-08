@@ -3,9 +3,9 @@
 Focus asks Reminders when to start your next session. When you finish a session, Streak hears of it and counts your
 minutes.
 
-Spots talk in two ways. An action is a call that waits for its answer. It may ask people, with a form or a view. An
-event is news that waits for nothing. Either way, your spot reaches only the spots it binds in `[bindings]`, and people
-approve each binding when they add your spot. Here Focus calls an action of Reminders, then sends an event that Streak hears:
+Spots talk in [two ways](../../SPOTS.md#two-ways-to-talk): an action waits for its answer, and an event waits for
+nothing. An action may ask people, with a form or a view. Either way, your spot reaches only the spots it binds in
+`[bindings]`, and people approve each binding when they add your spot. Here Focus calls an action of Reminders, then sends an event that Streak hears:
 
 ```text
   Openspot                            Focus                    Reminders                 Streak
@@ -89,8 +89,8 @@ In JavaScript, `env.picker.pick()` runs the same action.
 ## Tell other spots what happened
 
 Use an event when other spots may want to react, and your spot shouldn't wait for them. `[events.finished]` declares
-Focus's event and the type of each value, which `openspot emit` [checks](../reference/commands.md#how-a-command-ends). In
-JavaScript, `env.emit()` sends an event.
+Focus's event and the type of each value, which `openspot emit` checks; see
+[How a command ends](../reference/commands.md#how-a-command-ends). In JavaScript, `env.emit()` sends an event.
 
 A spot that listens binds Focus, and names the event in `[on]` as `<binding>.<event>`. Streak listens in
 `streak.spot/spot.toml`:

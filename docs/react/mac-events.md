@@ -75,7 +75,7 @@ the values that match:
 ## Hear Calendar and Reminders
 
 `openspot.calendar.change` and `openspot.reminders.change` say only that something changed. So read what you need with
-`openspot calendar events` or `openspot reminders due`, as [its guide](../../app/Help/calendar.md) shows.
+`openspot calendar events` or `openspot reminders due`, as [the guide of calendar](../../app/Help/calendar.md) shows.
 [When each word comes](../reference/protocol.md#when-each-word-comes) says when they come.
 
 ## What a reaction may do

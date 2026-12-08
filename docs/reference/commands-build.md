@@ -70,10 +70,10 @@ Runs the `build` of a spot's `spot.toml` when a file of its folder is newer than
 
 `openspot spot run <id> [call] [--dry-run] [value]...`
 
-Calls one handler of a spot as the app would, with its inputs checked and its bindings live, and prints its frame and
+Runs one word of a spot as the app would, with its inputs checked and its bindings live, and prints its frame and
 values. Needs `spots`.
 
-- Each word after the handler is an input, `<name>=<value>`.
+- Each argument after the word is an input, `<name>=<value>`.
 - `--dry-run` runs an action with `dry-run = true` as a read, which prints what it would do and changes nothing.
 
 ## spot actions

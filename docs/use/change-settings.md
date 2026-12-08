@@ -31,7 +31,7 @@ To find a row in any page, type in the search field at the top of the sidebar, t
 
 - The panel's search finds each row too. To open Settings at a row, press Return on it.
 - In Terminal, `openspot app settings --at <where>` opens Settings at a place, and `openspot setting list` prints each
-  row; see [the openspot command](../reference/commands-panel.md#app-settings).
+  row; see [app settings](../reference/commands-panel.md#app-settings).
 - `openspot setting set` changes the same values: a spot's `menubar`, `window`, `open`, `float` and `key.<action>`, and
   `attachment`, which [Show beside the search field](hand-to-a-spot.md#show-beside-the-search-field) sets.
 

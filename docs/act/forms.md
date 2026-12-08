@@ -1,6 +1,6 @@
 # Ask for details in a form
 
-A form asks people for what an action needs, such as the text of a note, before the action runs.
+Notes asks you for the text of a note in a form, before it adds the note.
 
 Your spot gets a form in one of two ways. When you declare the inputs of an action in `spot.toml`, Openspot draws the
 form for you. When the form depends on an item, such as Rename on a file, your script prints it.
@@ -108,6 +108,6 @@ learns it.
 
 ## See also
 
-- [Run an action by name](actions.md) has every key of an action.
+- [Run an action by name](actions.md) declares an action and its inputs.
 - [Settings people choose](../remember/settings.md) keeps a value from one run to the next.
 - [Fields](../reference/blocks.md#fields) gives the keys of a form.

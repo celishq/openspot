@@ -43,7 +43,7 @@ esac
 When you press 2026-11-23, it's on your clipboard, and a notification says Copied 2026-11-23.
 
 `clipboard copy` works only in an act, such as `press`. In a read, such as `show`, it fails.
-[Words Openspot calls](../reference/protocol.md#the-words) gives the mode of each word.
+[The words](../reference/protocol.md#the-words) gives the mode of each word.
 
 ## Tell people
 

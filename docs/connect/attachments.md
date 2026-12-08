@@ -3,9 +3,8 @@
 Page Title copies the title of the page you read. To use it, open the panel over Safari, press Tab, and pick Copy
 title.
 
-People open the panel over the app they work in. A source spot puts what they work on, such as the front tab, in the
-field as an attachment. Then Tab lists each spot and action that takes it, and Return hands it to one. An action of
-your spot takes it; [Put what people work on in the field](a-source.md) makes a source that gives it.
+A [source spot](a-source.md) puts what people work on, such as the front tab, in the field as an attachment. Then Tab
+lists each spot and action that takes it, and Return hands it to one. An action of your spot takes it.
 
 ## Take a value
 

@@ -10,7 +10,7 @@ your spot already shows into the search, so nothing runs at each key.
 ## Answer each query
 
 Use `search` when the answer depends on the exact text, such as a number to convert. Hex's `hex.spot/spot.toml` turns on
-`search`, and a command that the next section uses:
+`search`, and the command of [Offer a slash command](#offer-a-slash-command):
 
 ```toml
 main = "hex.sh"

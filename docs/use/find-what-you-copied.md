@@ -76,7 +76,7 @@ sign on a card, or its failure message.
 
 - Failures show only under `spot:<id>` or `tag:failure`. To copy one, press Return.
 - A failure that repeats stays one entry.
-- To fix the spot, press `⌘K` on a failure. Its menu copies a prompt that asks AI to fix the spot, or edits the spot.
+- To fix the spot, press `⌘K` on a failure. Its menu copies a prompt that asks your coding agent to fix the spot, or edits the spot.
 
 ## Change the Timeline
 
