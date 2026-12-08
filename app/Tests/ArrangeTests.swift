@@ -58,10 +58,30 @@ final class ArrangeTests: PanelCase {
 
         model.endArranging()
         XCTAssertEqual(host.docks, [true, false])
-        XCTAssertEqual(host.arranged, [true, false])
+        try await wait("the panel lands", until: { host.arranged == [true, false] })
         XCTAssertTrue(model.isShown)
         XCTAssertFalse(model.focusLibrary())
         XCTAssertEqual(host.libraryFocuses, 1)
+    }
+
+    func testClosingTheLibraryShowsThePanelAtItsPaneForAFrameAndThenMovesItHome() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        model.arrange()
+        XCTAssertTrue(model.isPanelInLibrary)
+        XCTAssertTrue(model.isPanelOverPane)
+        host.motions = []
+
+        model.endArranging()
+        XCTAssertFalse(model.isPanelInLibrary)
+        XCTAssertNil(model.arranging)
+        XCTAssertTrue(model.isPanelOverPane)
+        XCTAssertEqual(host.docks, [true, false])
+        XCTAssertEqual(host.arranged, [true])
+
+        try await wait("the panel moves home", until: { !model.isPanelOverPane })
+        XCTAssertEqual(host.motions.last, .move)
+        XCTAssertEqual(host.arranged, [true, false])
     }
 
     func testThePanelMovesIntoTheLibraryAndLandsInItsPaneOnlyWhenTheMoveEnds() async throws {
@@ -80,6 +100,9 @@ final class ArrangeTests: PanelCase {
         model.endArranging()
         XCTAssertFalse(model.isPanelInLibrary)
         XCTAssertEqual(host.docks, [true, false])
+        XCTAssertEqual(host.arranged, [true])
+        host.heldEnds = []
+        try await wait("the panel starts home", until: { host.heldEnds?.isEmpty == false })
         XCTAssertEqual(host.arranged, [true])
         host.heldEnds?.forEach { $0() }
         XCTAssertEqual(host.arranged, [true, false])

@@ -309,6 +309,7 @@ public final class SpotsModel {
     }
     public var isArranging: Bool { arranging != nil }
     public internal(set) var isPanelInLibrary = false
+    public internal(set) var isPanelOverPane = false
     public var showsBackdrop: Bool { arranging != .full }
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
