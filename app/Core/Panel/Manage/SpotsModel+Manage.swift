@@ -31,6 +31,13 @@ extension SpotsModel {
         }
     }
 
+    public func show(tab: ManageTab) {
+        asOnePress {
+            guard manage.show(tab) else { return }
+            showPicked()
+        }
+    }
+
     public func show(grouping: ManageGrouping) {
         asOnePress {
             guard manage.show(grouping) else { return }
@@ -114,7 +121,7 @@ extension SpotsModel {
         asOnePress {
             arrange()
             guard arranging == .full else { return }
-            manage.open(picking: id, showsAbout: true)
+            manage.open(picking: id, showsAbout: true, in: .store)
             showPicked()
         }
     }
@@ -187,7 +194,7 @@ extension SpotsModel {
     private func openStore() {
         asOnePress {
             guard arranging == .full else { return }
-            manage.open(picking: manage.store.first { !$0.isInstalled }?.id)
+            manage.open(picking: manage.store.first { !$0.isInstalled }?.id, in: .store)
             showPicked()
         }
     }

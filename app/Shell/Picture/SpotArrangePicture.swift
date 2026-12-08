@@ -18,6 +18,10 @@ enum SpotArrangePicture {
             model.selected = -1
             model.arrange()
             await model.settingsBook.read()
+            if let tab = scene.tab {
+                for _ in 0..<50 where model.manage.store.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+                model.show(tab: tab)
+            }
             if let at = scene.at {
                 let ids = at == "none" ? [] : at.split(separator: ",").map(String.init)
                 for _ in 0..<50 where !ids.allSatisfy({ id in model.manage.items.contains { $0.id == id } }) { try? await Task.sleep(for: .milliseconds(100)) }

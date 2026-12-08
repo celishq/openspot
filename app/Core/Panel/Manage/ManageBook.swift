@@ -44,6 +44,9 @@ public final class ManageBook {
     public private(set) var canGoForward = false
     public private(set) var layout = ManageLayout.list
     public private(set) var grouping = ManageGrouping.panel
+    public private(set) var tab = ManageTab.library
+    public private(set) var updateCount = 0
+    @ObservationIgnored private var kept: [ManageTab: ManageTabState] = [:]
     @ObservationIgnored private var folded: Set<String> = []
     public private(set) var installed: [ManageItem] = []
     public private(set) var store: [ManageItem] = []
@@ -191,7 +194,7 @@ public final class ManageBook {
         if !query.isEmpty { query = "" }
         if found != .none { found = .none }
         regroup()
-        if !wasOpen || !items.contains(where: { $0.id == picked }) { picked = firstListed }
+        if !wasOpen || !items.isEmpty && !items.contains(where: { $0.id == picked }) { picked = firstListed }
         wasOpen = true
         anchor = picked
         mark([])
@@ -200,8 +203,36 @@ public final class ManageBook {
         settle()
     }
 
-    func open(picking id: String? = nil, showsAbout: Bool = false) {
+    @discardableResult
+    func show(_ next: ManageTab) -> Bool {
+        guard next != tab else { return false }
         let last = stop
+        turn(to: next)
+        visit(from: last)
+        return true
+    }
+
+    private func turn(to next: ManageTab) {
+        kept[tab] = ManageTabState(picked: picked, opened: opened, isAboutOpen: isAboutOpen, listOffset: listOffset, folded: folded)
+        let state = kept[next] ?? ManageTabState()
+        tab = next
+        folded = state.folded
+        listOffset = state.listOffset
+        if state.opened != opened { opened = state.opened }
+        regroup()
+        let chosen = state.picked.flatMap { id in items.contains { $0.id == id } ? id : nil } ?? firstListed
+        if chosen != picked { picked = chosen }
+        anchor = picked
+        mark([])
+        let start = state.listOffset.map(ManageListStart.offset) ?? .top
+        if start != listStart { listStart = start }
+        settle()
+        if picked == state.picked, state.isAboutOpen != isAboutOpen { isAboutOpen = state.isAboutOpen }
+    }
+
+    func open(picking id: String? = nil, showsAbout: Bool = false, in home: ManageTab = .library) {
+        let last = stop
+        if home != tab { turn(to: home) }
         if !query.isEmpty { query = "" }
         if found != .none { found = .none }
         let shown = showsAbout ? id : nil
@@ -373,7 +404,7 @@ public final class ManageBook {
     }
 
     private var stop: ManageStop {
-        ManageStop(opened: opened, isAboutOpen: isAboutOpen)
+        ManageStop(tab: tab, opened: opened, isAboutOpen: isAboutOpen)
     }
 
     private func visit(from last: ManageStop) {
@@ -384,6 +415,7 @@ public final class ManageBook {
     }
 
     private func go(to next: ManageStop) {
+        if next.tab != tab { turn(to: next.tab) }
         if next.opened != opened { opened = next.opened }
         if !query.isEmpty { query = "" }
         if found != .none { found = .none }
@@ -407,19 +439,29 @@ public final class ManageBook {
     }
 
     private func regroup() {
-        let listed = isSearching
-            ? [ManageGroup(title: ManageLocation.yours.title, items: found.yours), ManageGroup(title: ManageLocation.store.title, items: found.store), ManageGroup(title: "Settings", items: found.settings)]
-            : [
+        let listed: [ManageGroup]
+        switch (tab, isSearching) {
+        case (.library, true):
+            listed = [ManageGroup(title: ManageLocation.yours.title, items: found.yours), ManageGroup(title: "Settings", items: found.settings)]
+        case (.library, false):
+            listed = [
                 ManageGroup(title: "Needs You", items: installed.filter(\.needsYou), isCounted: true),
                 ManageGroup(title: "Updates", items: installed.filter { $0.hasUpdate && !$0.needsYou }, isCounted: true),
             ] + grouping.groups(of: installed.filter { !$0.needsYou && !$0.hasUpdate }) + [ManageGroup(title: "Store", items: store.filter { !$0.isInstalled })]
+        case (.store, true):
+            listed = [ManageGroup(title: ManageLocation.store.title, items: found.store)]
+        case (.store, false):
+            listed = [ManageGroup(title: "Store", items: store.filter { !$0.isInstalled })]
+        }
         let shown = listed.filter { !$0.items.isEmpty }
-        let shownPins = isSearching ? found.pinned : pinned
+        let shownPins = tab != .library ? [] : isSearching ? found.pinned : pinned
         let next = ((shownPins.isEmpty ? [] : [ManageGroup(id: "pinned", title: "Openspot", items: shownPins)]) + shown).map { group in
             var group = group
-            group.isFolded = !group.title.isEmpty && folded.contains(group.id) != (group.id == "Store" && installed.count > SpotTokens.manageScreenful)
+            group.isFolded = !group.title.isEmpty && folded.contains(group.id) != (tab == .library && group.id == "Store" && installed.count > SpotTokens.manageScreenful)
             return group
         }
+        let updates = installed.filter(\.hasUpdate).count
+        if updates != updateCount { updateCount = updates }
         if next != groups { groups = next }
         let nextOverview = ManageOverview(installed: installed, store: store)
         if nextOverview != overview { overview = nextOverview }

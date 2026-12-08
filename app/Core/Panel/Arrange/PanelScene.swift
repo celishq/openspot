@@ -6,6 +6,7 @@ public struct PanelScene: Equatable, Sendable {
     public let isLight: Bool
     public let at: String?
     public let showsStore: Bool
+    public let tab: ManageTab?
     public let view: ManageLayout?
     public let grouping: ManageGrouping?
     public let hidesPane: Bool
@@ -15,12 +16,13 @@ public struct PanelScene: Equatable, Sendable {
     public let dragged: String?
     public let dragAt: CGPoint?
 
-    public init(arranging: ArrangeMode? = nil, search: String? = nil, isLight: Bool = false, at: String? = nil, showsStore: Bool = false, view: ManageLayout? = nil, grouping: ManageGrouping? = nil, hidesPane: Bool = false, menuAt: CGPoint? = nil, actionsAt: CGPoint? = nil, isSmallest: Bool = false, dragged: String? = nil, dragAt: CGPoint? = nil) {
+    public init(arranging: ArrangeMode? = nil, search: String? = nil, isLight: Bool = false, at: String? = nil, showsStore: Bool = false, tab: ManageTab? = nil, view: ManageLayout? = nil, grouping: ManageGrouping? = nil, hidesPane: Bool = false, menuAt: CGPoint? = nil, actionsAt: CGPoint? = nil, isSmallest: Bool = false, dragged: String? = nil, dragAt: CGPoint? = nil) {
         self.arranging = arranging
         self.search = search
         self.isLight = isLight
         self.at = at
         self.showsStore = showsStore
+        self.tab = tab
         self.view = view
         self.grouping = grouping
         self.hidesPane = hidesPane

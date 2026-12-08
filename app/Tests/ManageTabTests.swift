@@ -1,0 +1,71 @@
+import XCTest
+@testable import OpenspotCore
+
+@MainActor
+final class ManageTabTests: PanelCase {
+    private var manage: ManageBook {
+        model.manage
+    }
+
+    private var shop: URL {
+        folder.appendingPathComponent("store", isDirectory: true)
+    }
+
+    override var environment: [String: String] {
+        super.environment.merging(["OPENSPOT_STORE": shop.path]) { _, new in new }
+    }
+
+    override func setUpFolder() throws {
+        try "#!/bin/sh\necho one\n".writeScript(to: shop.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\ndetail = 'Tells the time'")
+        try "#!/bin/sh\necho one\n".writeScript(to: shop.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'")
+    }
+
+    private func arrange() async throws {
+        try script("alpha", toml: "title = 'Alpha'", "")
+        try script("beta", toml: "title = 'Beta'", "")
+        await model.reload()
+        model.arrange()
+        try await wait("Discover lists the store", until: { manage.store.count == 2 })
+    }
+
+    func testEachTabKeepsItsPickScrollAndFoldsAcrossASwitchAndAReopen() async throws {
+        try await arrange()
+        model.pick("beta")
+        manage.keep(listOffset: 80)
+
+        model.show(tab: .store)
+
+        XCTAssertEqual(manage.tab, .store)
+        XCTAssertEqual(manage.listStart, .top)
+        XCTAssertTrue(manage.items.allSatisfy { $0.opensAbout })
+        model.pick("paste")
+        manage.keep(listOffset: 40)
+        model.show(tab: .library)
+        XCTAssertEqual(manage.picked, "beta")
+        XCTAssertEqual(manage.listStart, .offset(80))
+        model.show(tab: .store)
+        XCTAssertEqual(manage.picked, "paste")
+        XCTAssertEqual(manage.listStart, .offset(40))
+        model.endArranging(moving: false)
+        model.arrange()
+        XCTAssertEqual(manage.tab, .store)
+        XCTAssertEqual(manage.picked, "paste")
+        XCTAssertEqual(manage.listStart, .offset(40))
+    }
+
+    func testBackReturnsToTheTabYouLeftAndAStorePageOpensInTheStoreTab() async throws {
+        try await arrange()
+        model.pick("beta")
+
+        model.show(tab: .store)
+        model.goBack()
+
+        XCTAssertEqual(manage.tab, .library)
+        XCTAssertEqual(manage.picked, "beta")
+        model.openStorePage("clock")
+        XCTAssertEqual(manage.tab, .store)
+        XCTAssertEqual(manage.picked, "clock")
+        model.openPage(ofSpot: "alpha")
+        XCTAssertEqual(manage.tab, .library)
+    }
+}

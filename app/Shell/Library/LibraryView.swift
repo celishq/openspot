@@ -12,6 +12,7 @@ struct LibraryView: View {
         let columns = manage.columns
         NavigationSplitView {
             ManageView(model: model, drawsGlass: drawsGlass)
+                .safeAreaInset(edge: .top, spacing: 0) { ManageTabBar(model: model) }
                 .toolbar(removing: .sidebarToggle)
                 .searchable(text: Binding(get: { manage.query }, set: { model.searchManage($0) }), placement: .sidebar)
                 .searchFocused($isSearching)
