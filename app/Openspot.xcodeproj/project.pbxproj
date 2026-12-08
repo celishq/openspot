@@ -182,6 +182,7 @@
 		180CB7E917D2541952951C66 /* CommandAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B4422A75ACB9599BFDFEDC5 /* CommandAPI.swift */; };
 		182846FA3E14C822B50CF780 /* SettingsEntryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC77A27B0B961FCB1AA8E85E /* SettingsEntryTests.swift */; };
 		182982FBE9FE9FCD8A343E6C /* SpotTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F5A90D4CD855B63E40BB0F1 /* SpotTokens.swift */; };
+		184F5B6FA7CD4DA504665CBE /* ManageTrailToolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA5D35EC02269425F1BFBC31 /* ManageTrailToolbar.swift */; };
 		188DA828A7BB2490589D4706 /* SpotReminderStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 212290B63B7D0AE43BF65CD5 /* SpotReminderStore.swift */; };
 		190C5EDD64FC0AD98A99ECF4 /* SpotBackdropTint.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC94094CA0EA510AFD342ECB /* SpotBackdropTint.swift */; };
 		1924BF1BCC7F35086666F3B8 /* SpotFileDrag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6715B969005F6E10EAD1B1CD /* SpotFileDrag.swift */; };
@@ -3002,6 +3003,7 @@
 		BA01D9CBEF5A41FE27FA12EC /* PhraseField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhraseField.swift; sourceTree = "<group>"; };
 		BA30B4D7D22143B47BCEA8BD /* CalculatorSpotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorSpotTests.swift; sourceTree = "<group>"; };
 		BA45CAB0FD877804CE6AEE96 /* AccountPhraseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountPhraseTests.swift; sourceTree = "<group>"; };
+		BA5D35EC02269425F1BFBC31 /* ManageTrailToolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManageTrailToolbar.swift; sourceTree = "<group>"; };
 		BA6B0D4E912ED2F8DDF8428A /* CoreSpotsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreSpotsTests.swift; sourceTree = "<group>"; };
 		BAA4FB00AE08161E54BA06D5 /* SpotKeyLayouts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotKeyLayouts.swift; sourceTree = "<group>"; };
 		BAADDABB94F32957CB30CEAE /* SpotClash.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotClash.swift; sourceTree = "<group>"; };
@@ -3573,6 +3575,7 @@
 				95122E9768EBD28B50F4AF0A /* ManageTileIcon.swift */,
 				417FECD439273432F25F5626 /* ManageTilePreview.swift */,
 				DBD679E7D8FFF0E990DC4691 /* ManageToolbar.swift */,
+				BA5D35EC02269425F1BFBC31 /* ManageTrailToolbar.swift */,
 				5F3D9F5B5DF2F56A66C780F2 /* ManageView.swift */,
 				260622B0B034043C3EDF2549 /* ManageViewToolbar.swift */,
 			);
@@ -7376,6 +7379,7 @@
 				9F315231CDA3E263C7C212D1 /* ManageTileIcon.swift in Sources */,
 				AB14257DEC65B7B1EFBA308F /* ManageTilePreview.swift in Sources */,
 				9C6F66234CA58FADCC65C792 /* ManageToolbar.swift in Sources */,
+				184F5B6FA7CD4DA504665CBE /* ManageTrailToolbar.swift in Sources */,
 				8510093B600C4C7DAF69BD5B /* ManageView.swift in Sources */,
 				017C2667DEFB1B08E03F5E36 /* ManageViewToolbar.swift in Sources */,
 				05665A7744C3FE7C347D8447 /* MarkFill.swift in Sources */,

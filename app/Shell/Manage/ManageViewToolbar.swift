@@ -6,16 +6,7 @@ struct ManageViewToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         let manage = model.manage
-        ToolbarItemGroup(placement: .automatic) {
-            Button { model.goBack() } label: { Label("Back", systemImage: "chevron.left") }
-                .disabled(!manage.canGoBack)
-                .keyboardShortcut("[", modifiers: .command)
-                .help("Back")
-            Button { model.goForward() } label: { Label("Forward", systemImage: "chevron.right") }
-                .disabled(!manage.canGoForward)
-                .keyboardShortcut("]", modifiers: .command)
-                .help("Forward")
-        }
+        ToolbarSpacer(.flexible)
         ToolbarItemGroup(placement: .automatic) {
             if !manage.isSearching {
                 Picker("View", selection: Binding(get: { manage.layout }, set: { model.show(layout: $0) })) {

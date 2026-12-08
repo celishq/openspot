@@ -26,6 +26,7 @@ struct LibraryView: View {
             ManageInspector(model: model, drawsGlass: drawsGlass)
                 .frame(minWidth: SpotTokens.manageInspector)
                 .toolbar {
+                    ManageTrailToolbar(model: model)
                     if !manage.isPaneShown {
                         ToolbarSpacer(.flexible)
                         ToolbarItem { LibraryPaneToggle(model: model) }
