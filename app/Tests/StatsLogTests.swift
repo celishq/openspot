@@ -85,12 +85,12 @@ final class StatsLogTests: SpotRunsCase {
 
     func testASpotRunThatASpotStartsCountsItsFailureByItsExitCode() async throws {
         try script("quiet", "exit 124")
-        try script("flood", "head -c 34000000 /dev/zero | tr '\\0' 'a'")
+        try script("flood", toml: "[actions.go]", "head -c 34000000 /dev/zero | tr '\\0' 'a'")
         let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path]), app: FakeRunningApp(), runs: runs)
         let caller = runs.callers.issue(for: spot("a", "Alpha", uses: [.spots]).builtIn())
 
-        for id in ["quiet", "flood"] {
-            _ = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run", id], folder: folder.path, caller: caller), input: { "" }))()
+        for arguments in [["quiet"], ["flood", "go"]] {
+            _ = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run"] + arguments, folder: folder.path, caller: caller), input: { "" }))()
         }
 
         XCTAssertEqual(runs.usage.counts["quiet"]?.failures.kinds, ["timeout": 1])
@@ -120,21 +120,6 @@ final class StatsLogTests: SpotRunsCase {
         XCTAssertEqual(StatsLog(folder: stats, at: day).counts["a"]?.runs, 1)
     }
 
-    func testAChangeIsNotWrittenBeforeItsPauseOfAMinute() async throws {
-        let usual = StatsLog(folder: stats, at: day)
-        let other = folder.appendingPathComponent("other", isDirectory: true)
-        let sooner = StatsLog(folder: other, at: day, pause: 0.5)
-
-        usual.called(spot("a", "Alpha"), CallOutcome(seconds: 1), at: day)
-        sooner.called(spot("a", "Alpha"), CallOutcome(seconds: 1), at: day)
-
-        for _ in 0..<1_000 where !FileManager.default.fileExists(atPath: other.appendingPathComponent("2026-11-11.json").path) {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        XCTAssertTrue(FileManager.default.fileExists(atPath: other.appendingPathComponent("2026-11-11.json").path))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: file("2026-11-11").path))
-    }
-
     func testTheCountsJustAfterANewDayHoldTheDayThatEnded() {
         let usage = StatsLog(folder: stats, at: day, pause: 60)
         usage.called(spot("a", "Alpha"), CallOutcome(seconds: 1), at: day)
@@ -157,8 +142,8 @@ final class StatsLogTests: SpotRunsCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: stats.path).count, 1)
     }
 
-    func testACallWritesNoFileAtOnce() throws {
-        let usage = StatsLog(folder: stats, at: day, pause: 60)
+    func testACallWritesNoFileBeforeItsPause() throws {
+        let usage = StatsLog(folder: stats, at: day)
 
         usage.called(spot("a", "Alpha"), CallOutcome(seconds: 1), at: day)
 

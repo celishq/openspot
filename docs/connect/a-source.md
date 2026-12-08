@@ -1,8 +1,8 @@
 # Put what people work on in the field
 
 An attachment comes from a source: a spot that reads what people work on in the app in front, and puts it beside the
-search field. Openspot comes with sources for the browser tab, the selection, the clipboard and files, and you can write
-one for any other app.
+search field. Openspot comes with sources for the app in front, the clipboard and new files, and you can write one for any
+other app.
 
 The examples on this page come from Clock Tab, a source that puts the time in the field when you open the panel over
 Clock.

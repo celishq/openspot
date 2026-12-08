@@ -26,8 +26,7 @@ class RepoSpotsCase: XCTestCase {
     }
 
     func built(_ name: String) async throws -> (folder: URL, program: URL) {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-\(name)-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let folder = try temporaryFolder(named: "openspot-\(name)-\(UUID().uuidString)")
         let program = folder.appendingPathComponent(name)
         _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: ["-o", program.path, source(of: name).appendingPathComponent("\(name).swift").path], base: TestEnvironment.values)
         return (folder, program)
@@ -42,41 +41,17 @@ class RepoSpotsCase: XCTestCase {
     }
 
     func runSpot(_ script: URL, _ arguments: [String], input: String = "", environment: [String: String]) throws -> (code: Int32, output: String, errors: String) {
-        let process = Process()
-        let out = Pipe()
-        let errors = Pipe()
-        let stdin = Pipe()
-        process.executableURL = script
-        process.arguments = arguments
-        process.environment = environment
-        process.standardInput = stdin
-        process.standardOutput = out
-        process.standardError = errors
-        try process.run()
-        stdin.fileHandleForWriting.write(Data(input.utf8))
-        try stdin.fileHandleForWriting.close()
-        let output = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        let said = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        process.waitUntilExit()
-        return (process.terminationStatus, output, said)
+        try script.run(arguments, environment: environment, input: input)
     }
 
     func windowCall(_ slot: String) throws -> String {
         let folder = try temporaryFolder()
         try "#!/bin/sh\nprintf '%s\\n' \"$@\"\n".writeScript(to: folder.appendingPathComponent("openspot"))
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = [try XCTUnwrap(try scan.scripts.first { $0.name == "Windows" }).url.path, slot]
-        process.environment = ["PATH": "\(folder.path):/usr/bin:/bin"]
-        let output = Pipe()
-        process.standardOutput = output
-        try process.run()
-        process.waitUntilExit()
-        return String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        return try URL(fileURLWithPath: "/bin/sh").run([try XCTUnwrap(try scan.scripts.first { $0.name == "Windows" }).url.path, slot], environment: ["PATH": "\(folder.path):/usr/bin:/bin"]).output
     }
 
     func withPrivateHome(_ more: [String: String] = [:], settings: [String: String] = [:], _ body: (URL) async throws -> Void) async throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-home-\(UUID().uuidString)")
+        let folder = try temporaryFolder()
         let tools = folder.appendingPathComponent("tools")
         try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
         for (name, script) in [
@@ -92,7 +67,6 @@ class RepoSpotsCase: XCTestCase {
             let tool = tools.appendingPathComponent(name)
             try "#!/bin/sh\n\(script)\n".writeScript(to: tool)
         }
-        defer { try? FileManager.default.removeItem(at: folder) }
         let home: [String: String] = [
             "HOME": folder.path,
             "TMPDIR": folder.path + "/",
@@ -290,10 +264,10 @@ class RepoSpotsCase: XCTestCase {
         }
         runs.panelOpened()
         run.open {}
-        for _ in 0..<6000 where run.panel == nil { try await Task.sleep(for: .milliseconds(10)) }
+        try await wait("the parts") { run.panel != nil }
         let first = options()
         FileManager.default.createFile(atPath: release.path, contents: Data())
-        for _ in 0..<6000 where options() < 2 { try await Task.sleep(for: .milliseconds(10)) }
+        try await wait("both languages") { options() >= 2 }
         return (first, options())
     }
 }

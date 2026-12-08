@@ -8,14 +8,12 @@ final class SpotDropTests: XCTestCase {
     private let clock = FakeClock()
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot drop \(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        folder = try temporaryFolder(named: "openspot drop \(UUID().uuidString)")
         runs = SpotRuns(clock: RunClock(now: { [clock] in clock.time }))
     }
 
     override func tearDown() async throws {
         runs.quit()
-        try? FileManager.default.removeItem(at: folder)
     }
 
     private func path(_ name: String) -> String {
@@ -60,10 +58,6 @@ final class SpotDropTests: XCTestCase {
         "n=0; while [ ! -f '\(path("release"))' ] && [ $n -lt 1500 ]; do sleep 0.02; n=$((n + 1)); done"
     }
 
-    private func pause(_ seconds: Double = 0.15) async throws {
-        try await Task.sleep(for: .seconds(seconds))
-    }
-
     private func command(drop: [String]) -> Spot {
         var spot = Spot(id: "a", name: "A", url: folder)
         let takes = drop.map { "\"\($0)\"" }.joined(separator: ", ")
@@ -71,59 +65,33 @@ final class SpotDropTests: XCTestCase {
         return spot
     }
 
-    func testACardTakesOnlyFilesWhoseExtensionItsDropLists() {
-        let card = command(drop: ["mov", "mkv"])
-
-        XCTAssertTrue(card.takes(paths: [file("a.mov")]))
-        XCTAssertTrue(card.takes(paths: [file("a.mov"), file("b.mkv")]))
-        XCTAssertFalse(card.takes(paths: [file("a.txt")]))
-        XCTAssertFalse(card.takes(paths: [file("mov")]))
-    }
-
-    func testOneFileThatDoesNotFitRefusesTheWholeMix() {
-        let card = command(drop: ["mov"])
-
-        XCTAssertFalse(card.takes(paths: [file("a.mov"), file("b.txt")]))
-        XCTAssertFalse(card.takes(paths: [file("b.txt"), file("a.mov")]))
-    }
-
-    func testAnExtensionMatchesInAnyCase() {
-        XCTAssertTrue(command(drop: ["mov"]).takes(paths: [file("A.MOV")]))
-        XCTAssertTrue(command(drop: ["MOV"]).takes(paths: [file("a.mov")]))
-        XCTAssertTrue(command(drop: ["FOLDER"]).takesFolders)
-    }
-
-    func testAFolderFitsOnlyTheWordFolderAndAStar() throws {
+    func testACardTakesAMixOfPathsOnlyWhenItsDropTakesEachOne() throws {
         let plain = try directory("plain")
         let named = try directory("clip.mov")
+        let cases: [(name: String, drop: [String], paths: [String], takes: Bool)] = [
+            ("a listed extension", ["mov", "mkv"], [file("a.mov")], true),
+            ("two listed extensions", ["mov", "mkv"], [file("a.mov"), file("b.mkv")], true),
+            ("an unlisted extension", ["mov", "mkv"], [file("a.txt")], false),
+            ("a file named like the extension", ["mov", "mkv"], [file("mov")], false),
+            ("a mix with an unfit file last", ["mov"], [file("a.mov"), file("b.txt")], false),
+            ("a mix with an unfit file first", ["mov"], [file("b.txt"), file("a.mov")], false),
+            ("an upper-case file", ["mov"], [file("A.MOV")], true),
+            ("an upper-case extension", ["MOV"], [file("a.mov")], true),
+            ("folders for the word folder", ["folder"], [plain, named], true),
+            ("a plain folder for an extension", ["mov"], [plain], false),
+            ("a folder named with the extension", ["mov"], [named], false),
+            ("a file ending in .folder", ["folder"], [file("a.folder")], false),
+            ("a file for the word folder", ["folder"], [file("a.mov")], false),
+            ("each file and folder for a star", ["*"], [file("a.mov"), file("no-extension"), plain], true),
+            ("a file for a card with no drop", [], [file("a.mov")], false),
+            ("no paths", ["*"], [], false),
+            ("a missing file", ["*"], [path("gone.mov")], false),
+            ("spaces and a leading dash", ["mov"], [file("a b c.mov"), file("-rf.mov"), file("--.mov")], true)
+        ]
 
-        XCTAssertTrue(command(drop: ["folder"]).takes(paths: [plain, named]))
-        XCTAssertFalse(command(drop: ["mov"]).takes(paths: [plain]))
-        XCTAssertFalse(command(drop: ["mov"]).takes(paths: [named]))
-    }
-
-    func testTheWordFolderIsNotAnExtension() {
-        XCTAssertFalse(command(drop: ["folder"]).takes(paths: [file("a.folder")]))
-        XCTAssertFalse(command(drop: ["folder"]).takes(paths: [file("a.mov")]))
-    }
-
-    func testAStarTakesEachFileAndEachFolder() throws {
-        let card = command(drop: ["*"])
-
-        XCTAssertTrue(card.takes(paths: [file("a.mov"), file("no-extension"), try directory("plain")]))
-    }
-
-    func testACardWithNoDropTakesNothing() {
-        XCTAssertFalse(command(drop: []).takes(paths: [file("a.mov")]))
-    }
-
-    func testNoFilesAndAMissingFileAreNotTaken() {
-        XCTAssertFalse(command(drop: ["*"]).takes(paths: []))
-        XCTAssertFalse(command(drop: ["*"]).takes(paths: [path("gone.mov")]))
-    }
-
-    func testAPathWithSpacesAndALeadingDashIsTaken() {
-        XCTAssertTrue(command(drop: ["mov"]).takes(paths: [file("a b c.mov"), file("-rf.mov"), file("--.mov")]))
+        for (name, drop, paths, takes) in cases {
+            XCTAssertEqual(command(drop: drop).takes(paths: paths), takes, name)
+        }
     }
 
     func testAChoiceOffersWhatTheDropTakes() {
@@ -135,6 +103,7 @@ final class SpotDropTests: XCTestCase {
         XCTAssertTrue(command(drop: ["*"]).takesFolders)
         XCTAssertFalse(command(drop: []).takesFiles)
         XCTAssertFalse(command(drop: []).takesFolders)
+        XCTAssertTrue(command(drop: ["FOLDER"]).takesFolders)
     }
 
     func testAHeaderWithDropScansToACardThatTakesItsFiles() throws {
@@ -201,7 +170,6 @@ final class SpotDropTests: XCTestCase {
 
         XCTAssertTrue(runs.takesDrag("movies"))
 
-        try await pause()
         XCTAssertEqual(runs.byID["movies"]?.calls.count, 0)
         XCTAssertTrue(frames.frames.isEmpty)
     }
@@ -220,20 +188,19 @@ final class SpotDropTests: XCTestCase {
         XCTAssertEqual(log(), ["drop " + paths.joined(separator: " ")])
     }
 
-    func testAStarTakesFilesAndNoUrlOrText() {
-        let card = command(drop: ["*"])
+    func testACardTakesAThingOfFilesByItsDropAndNoUrlOrText() {
+        let cases: [(name: String, drop: [String], thing: Thing, takes: Bool)] = [
+            ("a url for a star", ["*"], Thing(url: "https://example.com"), false),
+            ("a text for a star", ["*"], Thing(text: "hola"), false),
+            ("a file for a star", ["*"], Thing(files: FileKinds.Disk().read([file("a.mov")])), true),
+            ("a listed extension", ["mov"], Thing(files: FileKinds.Disk().read([file("a.mov")])), true),
+            ("an unlisted extension", ["mov"], Thing(files: FileKinds.Disk().read([file("a.txt")])), false),
+            ("a url for an extension", ["mov"], Thing(url: "https://example.com"), false)
+        ]
 
-        XCTAssertFalse(card.takes(Thing(url: "https://example.com")))
-        XCTAssertFalse(card.takes(Thing(text: "hola")))
-        XCTAssertTrue(card.takes(Thing(files: FileKinds.Disk().read([file("a.mov")]))))
-    }
-
-    func testFilesAreTakenByTheirExtensionsAsADragIs() {
-        let card = command(drop: ["mov"])
-
-        XCTAssertTrue(card.takes(Thing(files: FileKinds.Disk().read([file("a.mov")]))))
-        XCTAssertFalse(card.takes(Thing(files: FileKinds.Disk().read([file("a.txt")]))))
-        XCTAssertFalse(card.takes(Thing(url: "https://example.com")))
+        for (name, drop, thing, takes) in cases {
+            XCTAssertEqual(command(drop: drop).takes(thing), takes, name)
+        }
     }
 
     func testADropThatTheCardDoesNotTakeRunsNothing() async throws {
@@ -242,7 +209,6 @@ final class SpotDropTests: XCTestCase {
         XCTAssertFalse(sheet.drop(paths: [file("a.mov"), file("b.txt")]))
         XCTAssertFalse(sheet.drop(paths: []))
 
-        try await pause()
         XCTAssertEqual(log(), [])
         XCTAssertTrue(sheet.calls.isEmpty)
     }
@@ -266,7 +232,6 @@ final class SpotDropTests: XCTestCase {
         let file = file("a.mov")
 
         XCTAssertTrue(sheet.drop(paths: [file]))
-        try await pause()
 
         XCTAssertEqual(log(), ["show", "work"])
         XCTAssertEqual(sheet.calls.map(\.handler), ["work"])
@@ -294,7 +259,7 @@ final class SpotDropTests: XCTestCase {
         XCTAssertTrue(sheet.drop(paths: [first]))
         try await wait("the first drop") { self.log() == ["drop \(first)"] }
         XCTAssertTrue(sheet.drop(paths: [second]))
-        try await pause(0.1)
+        XCTAssertEqual(sheet.calls.count, 1)
         XCTAssertEqual(log(), ["drop \(first)"])
 
         clock.advance(by: 1)
@@ -343,7 +308,6 @@ final class SpotDropTests: XCTestCase {
         XCTAssertTrue(sheet.drop(paths: [first]))
         XCTAssertTrue(sheet.drop(paths: [second]))
         try await wait("the first drop") { self.log() == ["drop \(first)"] }
-        try await pause()
         XCTAssertEqual(self.log(), ["drop \(first)"])
         XCTAssertEqual(sheet.calls.count, 1)
 
@@ -371,7 +335,7 @@ final class SpotDropTests: XCTestCase {
         XCTAssertTrue(sheet.drop(paths: [file("a.mov")]))
 
         runs.quit()
-        try await pause(0.25)
+        try await allEnded()
 
         XCTAssertEqual(log(), ["show", "work"])
     }

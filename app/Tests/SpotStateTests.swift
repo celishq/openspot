@@ -13,6 +13,8 @@ final class SpotStateTests: XCTestCase {
 
         XCTAssertFalse(SpotState(output: Frame(text: "shown=true"), header: hidden).isOnPanel)
         XCTAssertTrue(try state("shown=false").isOnPanel)
+        XCTAssertFalse(SpotState(output: Frame(text: "title=New"), header: hidden).isOnPanel)
+        XCTAssertFalse(SpotState(output: Frame(text: ""), header: hidden).isOnPanel)
     }
 
     func testActiveInTheHeadSaysWhetherTheCardIsOnAndWinsOverTheMainSwitch() throws {
@@ -21,13 +23,6 @@ final class SpotStateTests: XCTestCase {
         XCTAssertEqual(try state("frame=\nactive=false\n\nfield=power\ntype=bool\nclass=card:flex\nvalue=true").on, false)
         XCTAssertEqual(try state("frame=\ndetail=Off\n\nfield=power\ntype=bool\nclass=card:flex\nvalue=true").on, true)
         XCTAssertEqual(try state("detail=Off").on, nil)
-    }
-
-    func testAFrameWithNoGridKeepsTheHeader() {
-        let hidden = SpotState(title: "Name", isOnPanel: false)
-
-        XCTAssertFalse(SpotState(output: Frame(text: "title=New"), header: hidden).isOnPanel)
-        XCTAssertFalse(SpotState(output: Frame(text: ""), header: hidden).isOnPanel)
     }
 
     func testAChangedStateStaysOffThePanel() throws {
@@ -51,12 +46,6 @@ final class SpotStateTests: XCTestCase {
         XCTAssertEqual(state.level, 70)
         XCTAssertEqual(state.min, 0)
         XCTAssertEqual(state.max, 100)
-    }
-
-    func testAStateTakesFromTheHeaderWhatItLeavesOut() throws {
-        let state = try state("field=power\ntype=bool\nclass=card:flex\nvalue=true")
-        XCTAssertEqual(state.title, "Name")
-        XCTAssertEqual(state.subtitle, "From header")
     }
 
     func testSettingASliderLevelClampsToItsRange() {

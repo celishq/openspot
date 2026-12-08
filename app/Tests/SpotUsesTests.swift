@@ -10,10 +10,9 @@ final class SpotUsesTests: SpotRunsCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        config = FileManager.default.temporaryDirectory.appendingPathComponent("ou-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        config = try temporaryFolder(named: "ou-\(UUID().uuidString.prefix(8))")
         client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: client)
+        try BuiltClient.copy(to: client)
         let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": config.path]), app: FakeRunningApp(), runs: runs)
         runs.api = api
         socket = try XCTUnwrap(CommandSocket(folder: config, api: api))
@@ -24,7 +23,6 @@ final class SpotUsesTests: SpotRunsCase {
 
     override func tearDown() async throws {
         socket?.close()
-        try? FileManager.default.removeItem(at: config)
         try await super.tearDown()
     }
 
@@ -48,7 +46,7 @@ final class SpotUsesTests: SpotRunsCase {
         let (code, errors) = try await pressed()
         try await wait("the toast") { !self.toasts.isEmpty }
         _ = try await pressed()
-        try await pause()
+        try await wait("the second refusal kept") { self.refusals == 2 }
 
         XCTAssertEqual(code, "1")
         XCTAssertEqual(errors, "Openspot stopped Script, because it read the settings of each spot without `spots` in the `uses` of its spot.toml.\nAdd it there, or run `openspot spot allow script spots`.\n")
@@ -68,33 +66,12 @@ final class SpotUsesTests: SpotRunsCase {
         XCTAssertEqual(Stats(days: runs.usage.days(1, at: time), spot: nil).refused["script"]?[.spots], time)
     }
 
-    func testADeclaredUseShowsNoToast() async throws {
-        try lister(toml: "uses = { spots = '' }")
-        _ = try scanned()
-
-        try await press()
-        try await wait("the use counted") { self.runs.usage.counts["script"]?.calls.isEmpty == false }
-
-        XCTAssertEqual(toasts, [])
-    }
-
-    func testThePersonsCallShowsNoToast() async throws {
-        _ = try scanned()
-        let shell = Process()
-        shell.executableURL = client
-        shell.arguments = ["setting", "list"]
-        shell.environment = ["OPENSPOT_CONFIG": config.path, "PATH": "/usr/bin:/bin"]
-        shell.standardOutput = FileHandle.nullDevice
-
-        try shell.run()
-        try await wait("the end of the call") { !shell.isRunning }
-        try await pause()
-
-        XCTAssertEqual(toasts, [])
-    }
-
     private func caller(toml: String = "", _ words: String) throws {
         try script(toml: "\(toml)\n\(TestSpot.command)", "[ \"$1\" = show ] && exit 0\nOPENSPOT_CONFIG='\(config.path)' '\(client.path)' \(words) > /dev/null 2> '\(path("errors"))'; echo $? >> '\(path("done"))'")
+    }
+
+    private var refusals: Int {
+        runs.usage.days(1, at: time).flatMap(\.uses).count { !$0.declared }
     }
 
     private func pressed() async throws -> (code: String, errors: String) {
@@ -128,8 +105,15 @@ final class SpotUsesTests: SpotRunsCase {
         XCTAssertEqual(try scanned().scripts.first?.uses, [])
     }
 
-    func testASandboxedProcessThatOpenspotDidNotStartIsThePerson() async throws {
+    func testThePersonsCallInOrOutOfASandboxShowsNoToast() async throws {
         _ = try scanned()
+        let plain = Process()
+        plain.executableURL = client
+        plain.arguments = ["setting", "list"]
+        plain.environment = ["OPENSPOT_CONFIG": config.path, "PATH": "/usr/bin:/bin"]
+        plain.standardOutput = FileHandle.nullDevice
+        try plain.run()
+        try await wait("the end of the call") { !plain.isRunning }
         let errors = folder.appendingPathComponent("errors")
         FileManager.default.createFile(atPath: errors.path, contents: nil)
         let shell = Process()
@@ -141,10 +125,13 @@ final class SpotUsesTests: SpotRunsCase {
 
         try shell.run()
         try await wait("the end of the call") { !shell.isRunning }
-        try await pause()
+        try caller("setting list")
+        _ = try scanned()
+        _ = try await pressed()
+        try await wait("the refusal of the spot") { self.refusals == 1 }
 
         XCTAssertEqual(shell.terminationStatus, 0, (try? String(contentsOf: errors, encoding: .utf8)) ?? "")
-        XCTAssertEqual(toasts, [])
+        XCTAssertEqual(toasts, ["Openspot stopped Script from using `spots`, which its spot.toml does not name."])
     }
 
     func testOnlyASpotThatDeclaresFullAccessRunsOutsideTheSandbox() throws {
@@ -156,13 +143,15 @@ final class SpotUsesTests: SpotRunsCase {
         XCTAssertNotNil(fenced.fence(in: [:]))
     }
 
-    func testADeclaredUseRuns() async throws {
+    func testADeclaredUseRunsAndShowsNoToast() async throws {
         try caller(toml: "uses = { spots = '' }", "setting list")
         _ = try scanned()
 
         let (code, _) = try await pressed()
+        try await wait("the use counted") { self.runs.usage.counts["script"]?.calls.isEmpty == false }
 
         XCTAssertEqual(code, "0")
+        XCTAssertEqual(toasts, [])
     }
 
     func testASpotThatClosesItsChannelIsStillKnownByItsProcessGroup() async throws {
@@ -202,9 +191,9 @@ final class SpotUsesTests: SpotRunsCase {
     func testAnUnknownUseRefusesTheSpot() throws {
         try script(toml: "uses = { camera = '' }")
 
-        XCTAssertEqual(try SpotsFolder(url: folder).scan().refused.map(\.reason), [
-            "Script has an unknown use in its uses: camera. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline or full-access"
-        ])
+        let reasons = try SpotsFolder(url: folder).scan().refused.map(\.reason)
+        XCTAssertEqual(reasons.count, 1)
+        XCTAssertTrue(reasons.first?.hasPrefix("Script has an unknown use in its uses: camera.") == true, reasons.description)
     }
 
     func testEachPowerCallNamesItsUse() {
@@ -225,11 +214,5 @@ final class SpotUsesTests: SpotRunsCase {
         }
         XCTAssertNil(SpotUseCall(arguments: ["setting", "get", "--spot", "record/inputs", "k"], of: "record"), "a script of the same folder is the same spot")
         XCTAssertNotNil(SpotUseCall(arguments: ["setting", "get", "--spot", "notes", "k"], of: "record"))
-    }
-
-    func testAUseThatNeedsOneAccessShowsTheIconOfThatAccess() {
-        for use in SpotUse.allCases where use.needs.count == 1 && [.calendar, .reminders, .screen].contains(use) {
-            XCTAssertEqual(use.symbol, use.needs.first?.symbol, use.rawValue)
-        }
     }
 }

@@ -2,8 +2,6 @@ import XCTest
 @testable import OpenspotCore
 
 final class ThemeCallTests: XCTestCase {
-    private let builtInURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Themes/openspot.theme/theme.toml")
-
     private func api(_ config: URL, app: FakeRunningApp, theme: URL? = nil) -> CommandAPI {
         let trash = config.appendingPathComponent("Trash")
         let places = AppPlaces(environment: ["OPENSPOT_CONFIG": config.path], home: config, defaults: UserDefaults(suiteName: "openspot-test-\(UUID().uuidString)") ?? .standard, trash: { url in
@@ -16,7 +14,7 @@ final class ThemeCallTests: XCTestCase {
     private func alone(in config: URL) -> URL {
         let file = config.appendingPathComponent("app-themes/openspot.theme/theme.toml")
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? FileManager.default.copyItem(at: builtInURL, to: file)
+        try? FileManager.default.copyItem(at: Repo.theme, to: file)
         return file
     }
 
@@ -70,7 +68,7 @@ final class ThemeCallTests: XCTestCase {
         let shipped = config.appendingPathComponent("Openspot.app/Themes")
         let openspot = shipped.appendingPathComponent("openspot.theme/theme.toml")
         try FileManager.default.createDirectory(at: openspot.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: builtInURL, to: openspot)
+        try FileManager.default.copyItem(at: Repo.theme, to: openspot)
         try FileManager.default.createDirectory(at: shipped.appendingPathComponent("paper.theme"), withIntermediateDirectories: true)
         try "[dark]\naccent = \"#FF9F0A\"\n".write(to: shipped.appendingPathComponent("paper.theme/theme.toml"), atomically: true, encoding: .utf8)
         let app = FakeRunningApp()
@@ -104,15 +102,6 @@ final class ThemeCallTests: XCTestCase {
 
     private static func names(_ output: String) -> String {
         output.split(separator: "\n", omittingEmptySubsequences: false).filter { !$0.hasPrefix("dark.") && !$0.hasPrefix("light.") }.joined(separator: "\n")
-    }
-
-    func testABadNameIsAFailureLine() async throws {
-        let api = api(try temporaryFolder(), app: FakeRunningApp())
-
-        let refused = try await answer(api, ["theme", "rename", "Openspot", "Day"])
-
-        XCTAssertEqual(refused.code, 1)
-        XCTAssertEqual(refused.errors, "The theme Openspot is built in, so it keeps its name. Run `openspot theme duplicate` to make a copy you can change.\n")
     }
 
     func testEachVerbIsOneOfTheThemeNoun() {

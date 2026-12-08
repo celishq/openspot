@@ -6,12 +6,7 @@ final class TerminalRunTests: XCTestCase {
     private var folder: URL!
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-terminal-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDown() async throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder()
     }
 
     private func spot(_ name: String, toml: String = "", _ body: String) throws -> Spot {
@@ -45,21 +40,16 @@ final class TerminalRunTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: ran.path))
     }
 
-    func testARunThatFailsWithNoStderrSaysTheReasonOfItsError() async throws {
+    func testARunThatFailsWithNoStderrSaysTheReasonOfItsErrorAndAnInlineOneExitsWithOne() async throws {
         let spot = try spot("quiet", "exit 124")
+        try "export default { press() { throw new Error(\"\") } }\n".writeInline(to: folder.spotFile("thrown", extension: "js"), toml: "")
+        let thrown = try XCTUnwrap(SpotsFolder(url: folder).scan().scripts.first { $0.id == "thrown" })
 
         let end = await TerminalRun(spot: spot, handler: nil, input: nil).start { _ in }
+        let inline = await TerminalRun(spot: thrown, handler: "press", input: nil).start { _ in }
 
         XCTAssertEqual(end, TerminalRun.End(code: 124, errors: "It stopped with code 124.\n"))
-    }
-
-    func testAnInlineRunThatFailsSaysTheReasonOfItsErrorAndExitsWithOne() async throws {
-        try "export default { press() { throw new Error(\"\") } }\n".writeInline(to: folder.spotFile("thrown", extension: "js"), toml: "")
-        let spot = try XCTUnwrap(SpotsFolder(url: folder).scan().scripts.first { $0.id == "thrown" })
-
-        let end = await TerminalRun(spot: spot, handler: "press", input: nil).start { _ in }
-
-        XCTAssertEqual(end, TerminalRun.End(code: 1, errors: "It stopped with code 1.\n"))
+        XCTAssertEqual(inline, TerminalRun.End(code: 1, errors: "It stopped with code 1.\n"))
     }
 
     func testARunReturnsAllOfALongStderr() async throws {
@@ -82,22 +72,13 @@ final class TerminalRunTests: XCTestCase {
 
     func testARunWithNoCallShowsASpotWithASheetAndPressesOneWithActionsAndNoEvents() async throws {
         let reads = try spot("reads", "\(TestSpot.event)\necho \"$1 $ev\"")
-        let opens = try spot("opens", toml: "[actions.left]\ntitle = 'Left'", "echo \"$1\"")
+        let opens = try spot("opens", toml: "[actions.left]\ntitle = 'Left'", "echo \"$1 $(cat)\"")
         var said: [String] = []
 
         _ = await TerminalRun(spot: reads, handler: nil, input: nil).start { said.append($0) }
         _ = await TerminalRun(spot: opens, handler: nil, input: nil).start { said.append($0) }
 
-        XCTAssertEqual(said, ["show openspot.sheet.open\n", "press\n"])
-    }
-
-    func testARunWithNoCallOfASpotWithNoSheetCallsPressWithNoItem() async throws {
-        let opens = try spot("opens", toml: "[actions.left]\ntitle = 'Left'", "echo \"$1 $(cat)\"")
-        var said: [String] = []
-
-        _ = await TerminalRun(spot: opens, handler: nil, input: nil).start { said.append($0) }
-
-        XCTAssertEqual(said, ["press \n"])
+        XCTAssertEqual(said, ["show openspot.sheet.open\n", "press \n"])
     }
 
     func testARunOfAStayingScriptEndsWithTheFrameThatEndsItsCall() async throws {

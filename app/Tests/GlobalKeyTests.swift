@@ -66,8 +66,7 @@ final class GlobalKeyTests: XCTestCase {
     }
 
     func testAKeyWithNoCommandFloatsItsSpotAndKeepsNoCommandLine() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-keys-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
+        let folder = try temporaryFolder()
         let file = ConfigFile(url: folder.appendingPathComponent("config.toml"))
         let config = Config(text: "[[keys]]\nspot = \"shelf\"\nkey = \"ctrl+option+s\"\n\n[[keys]]\ncommand = \"left\"\nkey = \"ctrl+option+left\"\n")
 
@@ -98,8 +97,7 @@ final class GlobalKeyTests: XCTestCase {
     }
 
     func testAShakeIsAKeyThatTheFileKeeps() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-keys-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
+        let folder = try temporaryFolder()
         let file = ConfigFile(url: folder.appendingPathComponent("config.toml"))
         let config = Config(text: "[[keys]]\nspot = \"shelf\"\nkey = \"shake\"\n")
 
@@ -131,8 +129,7 @@ final class GlobalKeyTests: XCTestCase {
     }
 
     func testSavingThePanelKeepsTheKeys() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-keys-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
+        let folder = try temporaryFolder()
         let file = ConfigFile(url: folder.appendingPathComponent("config.toml"))
         let key = GlobalKey(spot: "windows", command: "left", shortcut: try XCTUnwrap(Shortcut(text: "ctrl+option+left")))
         try file.set("panel-key", to: "option+space")

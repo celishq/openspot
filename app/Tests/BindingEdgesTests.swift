@@ -8,8 +8,7 @@ final class BindingEdgesTests: SpotRunsCase {
     override func setUp() async throws {
         try await super.setUp()
         client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: client)
+        try BuiltClient.copy(to: client)
         takeCalls()
     }
 
@@ -111,36 +110,9 @@ final class BindingEdgesTests: SpotRunsCase {
         try await wait("the answer to the text typed during the wait") { self.log("blocks").contains("input.openspot.query=y") && !sheet.isAnswering }
     }
 
-    func testARunToAStayingSpotOutlastsTheTimeLimitOfAShow() async throws {
-        shortLimit()
-        try script("picker", toml: "stay = true\n[actions.slow]\noutputs.v = 'text'", log: "picker-log", """
-        while IFS= read -r line; do
-          case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac
-          [ -n "$line" ] && continue
-          case "$arg" in
-            slow) touch '\(path("waiting"))'; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'end=%s\\n\\nout=\\nv=late\\n---\\n' "$call" ;;
-            *) printf 'end=%s\\n\\ntext=s\\nvalue=S\\n---\\n' "$call" ;;
-          esac
-        done
-        """)
-        try script("asker", toml: "\(TestSpot.command)\n[bindings]\npicker = { spot = 'picker' }", log: "asker-log", """
-        '\(client.path)' run picker.slow --out v > '\(path("out"))' 2> '\(path("errors"))'; echo $? >> '\(path("done"))'
-        """)
-        _ = try scanned()
-
-        try XCTUnwrap(runs.byID["asker"]).pressCard()
-        try await wait("the slow run") { self.exists("waiting") }
-        clock.advance(by: 3)
-        FileManager.default.createFile(atPath: path("gate"), contents: nil)
-
-        try await wait("the end of the run") { self.log("done").count == 1 }
-        XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
-        XCTAssertEqual(log("out"), ["late"])
-    }
-
     func testASearchOfAStayingSpotAndOfAnInlineSpotThatWaitsInARunOutlastsTheTimeLimit() async throws {
         shortLimit()
-        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && sleep 4 && printf 'out=\\nv=late\\n'")
+        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && { touch '\(path("waiting"))'; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'out=\\nv=late\\n'; }")
         try script("stayer", toml: "stay = true\n[on]\nsearch = true\n[bindings]\npicker = { spot = 'picker' }", log: "stayer-log", """
         while IFS= read -r line; do
           case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac
@@ -158,6 +130,9 @@ final class BindingEdgesTests: SpotRunsCase {
         runs.panelOpened()
 
         spotRuns.forEach { $0.answer("x") }
+        try await wait("the slow runs") { self.log("picker-log").count == 2 }
+        clock.advance(by: 3)
+        FileManager.default.createFile(atPath: path("gate"), contents: nil)
 
         try await wait("the answers after the runs") { spotRuns.allSatisfy { $0.answers.map(\.title) == ["late"] } }
         XCTAssertEqual(log("errors"), [])
@@ -178,10 +153,6 @@ final class BindingEdgesTests: SpotRunsCase {
 
         XCTAssertEqual(answer.code, 0, answer.errors)
         XCTAssertEqual(answer.output, "out=\nsaid=now-later\n")
-        let refused = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run", "asker", "go", "count=3"], folder: folder.path), input: { "" }))
-        let wrong = await refused()
-        XCTAssertEqual(wrong.code, 2)
-        XCTAssertEqual(wrong.errors, "go has no input count. Its inputs are: when.\n")
     }
 
     func testSpotRunChecksTheInputsOfADeclaredActionByTheirTypesAndPassesAnUndeclaredHandlerAsGiven() async throws {
@@ -197,11 +168,14 @@ final class BindingEdgesTests: SpotRunsCase {
         let wrong = try await answer(["add", "count=many"])
         let missing = try await answer(["add"])
         let other = try await answer(["tally", "count=many"])
+        let undeclared = try await answer(["add", "count=3", "colour=red"])
 
         XCTAssertEqual(wrong.code, 2)
         XCTAssertEqual(wrong.errors, "add cannot run: count takes a number, and got many.\n")
         XCTAssertEqual(missing.code, 2)
         XCTAssertEqual(missing.errors, "add needs count, which is a number.\n")
+        XCTAssertEqual(undeclared.code, 2)
+        XCTAssertEqual(undeclared.errors, "add has no input colour. Its inputs are: count.\n")
         XCTAssertEqual(other.code, 0, other.errors)
         XCTAssertEqual(other.output, "said=tally input.count=many \n")
     }

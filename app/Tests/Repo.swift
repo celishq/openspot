@@ -4,6 +4,7 @@ import Foundation
 enum Repo {
     static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     static let spotFolders = ["core", "store", "examples"]
+    static let theme = root.appendingPathComponent("app/Themes/openspot.theme/theme.toml")
 
     static func spot(_ name: String) -> URL {
         spotFolders.map { root.appendingPathComponent("\($0)/\(name).spot") }.first { FileManager.default.fileExists(atPath: $0.path) }

@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-class SpotRunsCase: XCTestCase {
+class SpotRunsCase: XCTestCase, FolderCase {
     var folder: URL!
     var runs: SpotRuns!
     let clock = FakeClock(isReal: true)
@@ -13,8 +13,7 @@ class SpotRunsCase: XCTestCase {
     var menuBar: Set<String> = []
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-runs-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        folder = try temporaryFolder()
         runs = runs(environment: ProcessInfo.processInfo.environment)
     }
 
@@ -24,11 +23,6 @@ class SpotRunsCase: XCTestCase {
 
     override func tearDown() async throws {
         runs.quit()
-        try? FileManager.default.removeItem(at: folder)
-    }
-
-    func path(_ name: String) -> String {
-        folder.appendingPathComponent(name).path
     }
 
     func exists(_ name: String) -> Bool {
@@ -36,7 +30,7 @@ class SpotRunsCase: XCTestCase {
     }
 
     func log(_ name: String = "log") -> [String] {
-        ((try? String(contentsOfFile: path(name), encoding: .utf8)) ?? "").split(separator: "\n", omittingEmptySubsequences: false).dropLast().map(String.init)
+        lines(of: name, keepsBlank: true)
     }
 
     @discardableResult
@@ -86,15 +80,7 @@ class SpotRunsCase: XCTestCase {
     }
 
     var untilRelease: String {
-        "n=0; while [ ! -f '\(path("release"))' ] && [ $n -lt 1500 ]; do sleep 0.02; n=$((n + 1)); done"
-    }
-
-    func openGate() {
-        FileManager.default.createFile(atPath: path("release"), contents: Data())
-    }
-
-    func pause(_ seconds: Double = 0.2) async throws {
-        try await Task.sleep(for: .seconds(seconds))
+        releaseWait(steps: 1500)
     }
 
     @discardableResult

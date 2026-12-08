@@ -16,8 +16,8 @@ public final class SpotsModel {
 
     static let searchLimit = 8
     public static let dragWatchPause: Duration = .milliseconds(16)
-    private static let loadLimit: Duration = .seconds(2)
-    private static let loadPause: Duration = .milliseconds(20)
+    private static let loadLimit: TimeInterval = 2
+    private static let loadPause: TimeInterval = 0.02
     public static let dropPause: Duration = .milliseconds(300)
 
     public private(set) var fieldSheet: String? {
@@ -53,9 +53,9 @@ public final class SpotsModel {
             guard query != oldValue else { return }
             noteQuery()
             if query.trimmingCharacters(in: .whitespaces).isEmpty { noteMiss() }
-            selected = 0
             askAnswers()
             showVisible()
+            selected = firstCard
         }
     }
     public internal(set) var visible: [Entry] = []
@@ -167,6 +167,7 @@ public final class SpotsModel {
     public var reviewed: ReviewSpot?
     @ObservationIgnored var shareSetup: ShareSetup?
     @ObservationIgnored public internal(set) var sharedSpot: SharedSpot?
+    @ObservationIgnored var sharing: Set<String> = []
     public var isFirstLaunch = false
     public var isShown = false {
         didSet {
@@ -627,7 +628,7 @@ public final class SpotsModel {
             settingsBook.readRows()
             finishPick()
             resumePark()
-            selected = 0
+            selected = firstCard
             openAttachment()
             askAnswers()
             host.nextFrame { [weak self] in
@@ -656,9 +657,11 @@ public final class SpotsModel {
     }
 
     public func waitForShows() async {
-        let end = ContinuousClock.now + Self.loadLimit
-        while runs.isShowing, ContinuousClock.now < end {
-            try? await Task.sleep(for: Self.loadPause)
+        let due = runs.clock.now().addingTimeInterval(Self.loadLimit)
+        while runs.isShowing {
+            let left = due.timeIntervalSince(runs.clock.now())
+            guard left > 0 else { return }
+            try? await runs.clock.sleep(.seconds(min(left, Self.loadPause)), nil)
         }
     }
 

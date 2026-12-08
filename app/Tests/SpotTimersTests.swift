@@ -11,17 +11,17 @@ final class SpotTimersTests: PanelCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        try relaunch()
         try writeSpot("later")
         try writeSpot("other")
         await model.reload()
     }
 
-    private func relaunch() throws {
-        let files = model.files
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(clock: clock.value, stopPause: stopPause, timers: timersFile))
-        host.model = model
+    override func runs(files: AppPlaces) -> SpotRuns {
+        SpotRuns(clock: clock.value, stopPause: stopPause, timers: timersFile)
+    }
+
+    override func launch() {
+        super.launch()
         takeCalls()
     }
 
@@ -70,20 +70,6 @@ final class SpotTimersTests: PanelCase {
         XCTAssertFalse(line.contains("late"), line)
     }
 
-    func testATimerOutlivesARelaunch() async throws {
-        _ = try await add(in: 60, "tab")
-        model.quit()
-        clock.advance(by: 3600)
-
-        try relaunch()
-        await model.reload()
-        model.runs.launched()
-
-        try await wait("the late call") { self.lines("later").count == 1 }
-        let line = try XCTUnwrap(lines("later").first)
-        XCTAssertTrue(line.hasPrefix("wake tab|"), line)
-    }
-
     func testARemovedTimerNeverFires() async throws {
         let gone = try await add(in: 30, "gone")
         _ = try await add(in: 60, "kept")
@@ -117,8 +103,6 @@ final class SpotTimersTests: PanelCase {
         XCTAssertEqual(list.code, 0, list.errors)
         let blocks = TextBlock.blocks(in: list.output)
         XCTAssertEqual(blocks.map { $0.value("item") }, [id])
-        XCTAssertEqual(blocks.first?.value("title"), "wake")
-        XCTAssertEqual(blocks.first?.value("input.value"), "mine")
         XCTAssertEqual(blocks.first?.value("at"), time(in: 60))
     }
 

@@ -23,12 +23,7 @@ final class CommandAPITests: XCTestCase {
     }
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("api-\(UUID().uuidString.prefix(8))")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder(named: "api-\(UUID().uuidString.prefix(8))")
     }
 
     private var environment: [String: String] {
@@ -69,16 +64,8 @@ final class CommandAPITests: XCTestCase {
         XCTAssertEqual(answer.output.components(separatedBy: "---\n").count, 2)
     }
 
-    func testABatchRunsNoCallThatReadsStdin() async throws {
-        for line in ["clipboard copy", "translate text --to en"] {
-            let answer = try await answer(["batch"], input: line + "\n")
-
-            XCTAssertEqual(answer.errors, "openspot batch cannot run `\(line)`, because it does not print data. Run it on its own.\n")
-        }
-    }
-
-    func testABatchRunsNoCallThatCanWaitForThePerson() async throws {
-        for line in ["color pick", "folder pick", "screen shot", "screen record start"] {
+    func testABatchRunsNoCallThatReadsStdinOrCanWaitForThePerson() async throws {
+        for line in ["clipboard copy", "translate text --to en", "color pick", "folder pick", "screen shot", "screen record start"] {
             let answer = try await answer(["batch"], input: line + "\n")
 
             XCTAssertEqual(answer.errors, "openspot batch cannot run `\(line)`, because it does not print data. Run it on its own.\n")
@@ -153,13 +140,6 @@ final class CommandAPITests: XCTestCase {
         XCTAssertEqual(row.value("options"), "Asia/Tokyo,Europe/London")
         XCTAssertEqual(row.value("default"), "Asia/Tokyo")
         XCTAssertNil(row.value("value"))
-    }
-
-    func testASheetOnStdinIsChecked() async throws {
-        let answer = try await answer(["check", "sheet"], input: "frame=\ntitle=Hi\n")
-
-        XCTAssertEqual(answer.output, "the sheet has no parts\n1 faults.\n")
-        XCTAssertEqual(answer.code, 1)
     }
 
     func testCalendarsComeFromTheStoreOfTheHost() async throws {

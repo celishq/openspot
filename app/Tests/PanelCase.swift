@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-class PanelCase: XCTestCase {
+class PanelCase: XCTestCase, FolderCase {
     var folder: URL!
     var defaults: UserDefaults!
     var suite = ""
@@ -17,36 +17,86 @@ class PanelCase: XCTestCase {
         nil
     }
 
+    var folderName: String {
+        "openspot-panel-case-\(UUID().uuidString)"
+    }
+
+    var runClock: RunClock {
+        RunClock()
+    }
+
+    var configDisk: any ConfigDisk {
+        LocalDisk()
+    }
+
+    var defaultConfig: URL? {
+        Bundle.main.url(forResource: "defaults", withExtension: "toml")
+    }
+
+    var trash: @Sendable (URL) throws -> Void {
+        AppPlaces.systemTrash
+    }
+
+    var environment: [String: String] {
+        ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": configFolder.path, "OPENSPOT_CORE": core.path]
+    }
+
+    var runEnvironment: [String: String] {
+        TestEnvironment.values.merging(["OPENSPOT_CONFIG": configFolder.path]) { _, new in new }
+    }
+
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-panel-case-\(UUID().uuidString)")
+        folder = try temporaryFolder(named: folderName)
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
         suite = "openspot-panel-case-\(UUID().uuidString)"
         defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        let host = FakeHost()
-        self.host = host
-        let environment = ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path, "OPENSPOT_CORE": core.path]
-        let files = AppPlaces(
-            environment: environment,
-            home: folder,
-            defaults: defaults
-        )
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(environment: TestEnvironment.values.merging(["OPENSPOT_CONFIG": environment["OPENSPOT_CONFIG"] ?? ""]) { _, new in new }, opening: SheetOpening(motionLength: motionLength), stopPause: stopPause, prepare: { await host.prepare($0, glyphs: $1) }, timeline: files.timeline))
+        host = FakeHost()
+        try setUpFolder()
+        launch()
+    }
+
+    func setUpFolder() throws {}
+
+    func places() -> AppPlaces {
+        AppPlaces(environment: environment, home: folder, defaults: defaults, trash: trash, defaultConfig: defaultConfig, disk: configDisk)
+    }
+
+    func runs(files: AppPlaces) -> SpotRuns {
+        let host = host!
+        return SpotRuns(environment: runEnvironment, opening: SheetOpening(motionLength: motionLength), clock: runClock, stopPause: stopPause, prepare: { await host.prepare($0, glyphs: $1) }, timeline: files.timeline)
+    }
+
+    func launch() {
+        let files = places()
+        model = SpotsModel(host: host, files: files, runs: runs(files: files))
         host.model = model
+    }
+
+    func relaunch() {
+        model.quit()
+        launch()
     }
 
     override func tearDown() async throws {
         model.quit()
         SpotTokens.take(SpotTokens.layout.with(columns: SpotTokens.columns))
         defaults.removePersistentDomain(forName: suite)
-        try? FileManager.default.removeItem(at: folder)
     }
 
-    func takeCalls() {
-        model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
+    func log(_ name: String) -> [String] {
+        lines(of: name, keepsBlank: false)
+    }
+
+    func takeCalls(mac: Mac = Mac()) {
+        model.runs.api = CommandAPI(mac: mac, places: model.files, app: ModelApp(model: model), runs: model.runs)
     }
 
     var spots: URL {
         folder.appendingPathComponent("spots", isDirectory: true)
+    }
+
+    var configFolder: URL {
+        folder.appendingPathComponent("config", isDirectory: true)
     }
 
     var core: URL {

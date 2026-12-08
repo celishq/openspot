@@ -94,6 +94,7 @@ final class ManifestTypesTests: XCTestCase {
         XCTAssertEqual(spot.actions.map(\.id), ["snooze", "wake", "go"])
         XCTAssertEqual(spot.commands.map(\.id), ["snooze", "go"])
         XCTAssertEqual(spot.commands.first?.title, "Snooze Tab")
+        XCTAssertEqual(try loaded(toml: "stay = false").spot?.mode, .once)
     }
 
     func testAWrongTypeFailsTheLoadWithALineThatNamesTheKey() throws {
@@ -178,9 +179,5 @@ final class ManifestTypesTests: XCTestCase {
             XCTAssertEqual(loaded.refused, [], toml)
             XCTAssertEqual(loaded.spot?.unknownKeys, keys, toml)
         }
-    }
-
-    func testStayFalseRunsAProcessPerCall() throws {
-        XCTAssertEqual(try loaded(toml: "stay = false").spot?.mode, .once)
     }
 }

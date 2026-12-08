@@ -6,12 +6,7 @@ final class SpotTablesTests: XCTestCase {
     private var folder: URL!
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-tables-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDown() async throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder()
     }
 
     private func fault(of toml: String) -> String? {
@@ -126,8 +121,10 @@ final class SpotTablesTests: XCTestCase {
         )
     }
 
-    func testFilesIsNoUse() {
-        XCTAssertEqual(fault(of: "title = 'T'\nuses = { files = '' }"), "T has an unknown use in its uses: files. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline or full-access")
+    func testFilesAndAgentAreNoUse() {
+        for use in ["files", "agent"] {
+            XCTAssertEqual(fault(of: "title = 'T'\nuses = { \(use) = '' }"), "T has an unknown use in its uses: \(use). Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline or full-access", use)
+        }
     }
 
     func testARowHoldsKeysOfItsOwnUnderDataWhichACheckDoesNotReport() async throws {
@@ -196,101 +193,7 @@ final class SpotTablesTests: XCTestCase {
     }
 
     func testEachShippedExampleAndEachFrameOfTheDocsHoldsOnlyKeysOfTheTables() throws {
-        let tiles = """
-        frame=
-        class=gap-inner
-
-        field=tone
-        type=choice
-        title=Skin tone
-        value=none
-
-        option=none
-        parent=tone
-        title=Yellow
-
-        option=light
-        parent=tone
-        title=Light
-
-        box=a
-        role=list
-        class=grid grid-cols-7
-
-        button=open
-        parent=a
-        title=Copy
-
-        item=grin
-        parent=a
-        title=Grinning face
-        icon=😀
-
-        item=joy
-        parent=a
-        title=Tears of joy
-        icon=😂
-
-        item=love
-        parent=a
-        title=Heart eyes
-        icon=😍
-
-        item=think
-        parent=a
-        title=Thinking face
-        icon=🤔
-
-        item=party
-        parent=a
-        title=Party face
-        icon=🥳
-
-        item=cool
-        parent=a
-        title=Sunglasses
-        icon=😎
-
-        item=wave
-        parent=a
-        title=Waving hand
-        icon=👋
-
-        item=dog
-        parent=a
-        title=Dog face
-        icon=🐶
-
-        item=fox
-        parent=a
-        title=Fox
-        icon=🦊
-
-        item=flower
-        parent=a
-        title=Cherry blossom
-        icon=🌸
-
-        item=fire
-        parent=a
-        title=Fire
-        icon=🔥
-
-        item=pizza
-        parent=a
-        title=Pizza
-        icon=🍕
-
-        item=rocket
-        parent=a
-        title=Rocket
-        icon=🚀
-
-        item=heart
-        parent=a
-        title=Red heart
-        icon=❤️
-        """
+        let tiles = "frame=\nclass=gap-inner\n\nfield=tone\ntype=choice\ntitle=Skin tone\nvalue=none\n\noption=none\nparent=tone\ntitle=Yellow\n\nbox=a\nrole=list\nclass=grid grid-cols-7\n\nbutton=open\nparent=a\ntitle=Copy\n\nitem=grin\nparent=a\ntitle=Grinning face\nicon=😀\n"
         XCTAssertEqual(FrameCheck(text: tiles).partFaults, [])
         for example in PlaygroundFrames(folder: Repo.root.appendingPathComponent("app/Frames")).read(as: .example) {
             XCTAssertEqual(FrameCheck(text: example.text).partFaults, [], example.title)
@@ -352,7 +255,4 @@ final class SpotTablesTests: XCTestCase {
         XCTAssertEqual(faults, ["Mine has account in its uses, which only a spot of Openspot takes. Remove it"])
     }
 
-    func testAgentIsNoLongerAUseSinceFullAccessTakesItsPlace() {
-        XCTAssertEqual(fault(of: "title = 'T'\nuses = { agent = '' }"), "T has an unknown use in its uses: agent. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline or full-access")
-    }
 }

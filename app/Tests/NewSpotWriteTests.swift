@@ -6,11 +6,7 @@ final class NewSpotWriteTests: XCTestCase {
     private var folder: URL!
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-starter-\(UUID().uuidString)")
-    }
-
-    override func tearDown() async throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder().appendingPathComponent("starter")
     }
 
     func testEachStarterLoadsAndPassesTheCheck() async throws {

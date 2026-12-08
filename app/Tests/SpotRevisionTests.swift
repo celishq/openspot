@@ -65,7 +65,7 @@ final class SpotRevisionTests: XCTestCase {
 
     func testASignedSpotTakesTheDateOfItsLastRelease() throws {
         let files = [SpotPackage.File(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]
-        let words = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init)
+        let words = DemoAccount.alice.words
         let package = try SpotPackage(naming: files)
         let proof = try package.signed(spot: "c1", over: nil, by: AccountChain.derive(from: words, through: 0), key: AccountKey(words: words), handle: nil, at: try date("2026-11-03T12:00:00Z"))
         try package.proving(proof, blob: { _ in nil }).write(to: root)

@@ -3,54 +3,18 @@ import os
 @testable import OpenspotCore
 
 final class CommandSocketTests: XCTestCase {
-    private struct SlowApp: RunningApp {
-        let folder: URL
-
-        func configChanged(_ change: ConfigChange, to config: KeptConfig) async {}
-        func spotsChanged() async {}
-        func status() async -> (update: String?, calls: Int, isFirstLaunch: Bool) { (nil, 0, false) }
-        func checkUpdate() async -> Bool { true }
-        func installUpdate() async -> Bool { true }
-        func allows(_ reason: String) async -> Bool { false }
-        func quit() async {}
-        func forget() async {}
-        func apply(_ theme: Theme) async {}
-        func open(_ page: FlowSheet) async -> Bool { true }
-        func push(_ id: String, route: String?, title: String?, replace: Bool) async -> Bool { true }
-        func pop(_ id: String, all: Bool) async -> Bool { true }
-        func openSession(_ id: String) async -> Bool { true }
-        func stepSession(by steps: Int) async -> Bool { true }
-        func review(_ id: String) async -> Bool { true }
-        func act(_ act: CardAct, on id: String) async -> Bool { true }
-        func choose(for id: String) async -> Bool { true }
-        func arrange() async {}
-        func reveal(_ id: String) async -> Bool { true }
-        func playground(at place: PlaygroundPlace?) async -> Bool { true }
-
-        func changeSetting(_ key: String, of spot: String) async -> Bool {
-            FileManager.default.createFile(atPath: folder.appendingPathComponent("started").path, contents: nil)
-            defer { FileManager.default.createFile(atPath: folder.appendingPathComponent("ended").path, contents: nil) }
-            do {
-                try await Task.sleep(for: .seconds(30))
-                FileManager.default.createFile(atPath: folder.appendingPathComponent("far").path, contents: nil)
-            } catch {}
-            return true
-        }
-    }
-
     private var folder: URL!
     private var socket: CommandSocket?
     private var clock: CommandSocket?
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("os-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        folder = try temporaryFolder(named: "os-\(UUID().uuidString.prefix(8))")
         socket = CommandSocket(folder: folder, api: CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.appendingPathComponent("spots").path])))
     }
 
     override func tearDownWithError() throws {
         socket?.close()
         clock?.close()
-        try? FileManager.default.removeItem(at: folder)
     }
 
     private func connect() -> SocketConnection {
@@ -82,20 +46,17 @@ final class CommandSocketTests: XCTestCase {
         (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown") + "\n"
     }
 
-    func testACallStreamsItsOutputThenItsCode() throws {
+    func testACallStreamsItsOutputOrItsStderrThenItsCode() throws {
         let answer = try ask(["version"])
 
         XCTAssertEqual(answer.reply["id"] as? Int, 7)
         XCTAssertEqual(answer.stdout, version)
         XCTAssertEqual(answer.stderr, "")
         XCTAssertEqual(answer.code, 0)
-    }
 
-    func testAFailedCallKeepsItsStderrAndCode() throws {
-        let answer = try ask(["calc", "2+2"])
-
-        XCTAssertTrue(answer.stderr.hasPrefix("openspot cannot do this: calc 2+2"))
-        XCTAssertEqual(answer.code, 2)
+        let failed = try ask(["calc", "2+2"])
+        XCTAssertTrue(failed.stderr.hasPrefix("openspot cannot do this: calc 2+2"))
+        XCTAssertEqual(failed.code, 2)
     }
 
     func testACallThatRunsAloneGetsAnError() throws {

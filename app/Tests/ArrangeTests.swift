@@ -163,14 +163,12 @@ final class ArrangeTests: PanelCase {
         await model.reload()
         model.arrange()
         XCTAssertGreaterThan(model.visible.count, 8)
+        let ways = ["right": (1, 0), "down": (0, 1), "left": (-1, 0), "up": (0, -1)]
         for start in [0, model.visible.count - 1] {
             for name in ["right", "down", "left", "up"] {
-                model.selected = start
-                var far: Int
-                repeat {
-                    far = model.selected
-                    _ = model.handleKey(ActionKey(name: name))
-                } while model.selected != far
+                let (dx, dy) = ways[name]!
+                var far = start
+                while let next = model.panel.neighbour(of: far, in: model.placements, dx: dx, dy: dy) { far = next }
                 model.selected = start
 
                 XCTAssertTrue(model.handleKey(ActionKey(name: name, isCommand: true)))
@@ -301,29 +299,19 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(place(of: "b")?.cell, cell)
     }
 
-    func testACardDraggedOffThePanelInArrangeGoesOffThePanel() async throws {
+    func testACardDroppedOutsideThePanelFliesIntoItsShelfSlotNotBackToThePanel() async throws {
         try await arrangeWithOff([], on: ["a", "b"])
         let away = CGSize(width: -900, height: 40)
         let home = try XCTUnwrap(place(of: "a")).rect.origin
         let panel = SpotTokens.panelOrigin()
-
         model.dragSpot("a", by: away)
         XCTAssertEqual(model.lift.origin, CGPoint(x: panel.x + home.x + away.width, y: panel.y + home.y + away.height))
-        model.dropSpot(by: away)
-
-        XCTAssertEqual(order, ["b"])
-        XCTAssertEqual(shelf, ["a"])
-    }
-
-    func testACardDroppedOutsideThePanelFliesIntoItsShelfSlotNotBackToThePanel() async throws {
-        try await arrangeWithOff([], on: ["a", "b"])
-        let away = CGSize(width: -900, height: 40)
-        model.dragSpot("a", by: away)
         host.heldEnds = []
 
         model.dropSpot(by: away)
 
         XCTAssertEqual(order, ["b"])
+        XCTAssertEqual(shelf, ["a"])
         XCTAssertEqual(model.landing, "a")
         XCTAssertEqual(model.lift.origin, model.shelf.origin(of: "a"))
 
@@ -366,6 +354,8 @@ final class ArrangeTests: PanelCase {
         XCTAssertNil(model.pin)
         XCTAssertEqual(model.landing, "zeta")
         XCTAssertEqual(model.lift.origin, alpha)
+        XCTAssertEqual(model.shelf.origin(of: "zeta"), alpha)
+        XCTAssertNotEqual(model.shelf.origin(of: "alpha"), alpha)
 
         host.heldEnds?.forEach { $0() }
 
@@ -432,20 +422,6 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(model.shelf.origin(of: "alpha"), alpha)
         XCTAssertLessThan(b.y, alpha.y + 600)
         XCTAssertGreaterThan(b.y, alpha.y)
-    }
-
-    func testAShelfSpotDroppedOnTheShelfMovesToTheSlotUnderIt() async throws {
-        try await arrangeWithOff(["alpha", "mango", "zeta"], on: ["a"])
-        let alpha = try XCTUnwrap(model.shelf.origin(of: "alpha"))
-        let zeta = try XCTUnwrap(model.shelf.origin(of: "zeta"))
-        let move = CGSize(width: alpha.x - zeta.x, height: alpha.y - zeta.y)
-
-        model.dragShelfSpot("zeta", by: move)
-        model.dropShelfSpot(by: move)
-
-        XCTAssertNil(model.pin)
-        XCTAssertEqual(model.shelf.origin(of: "zeta"), alpha)
-        XCTAssertNotEqual(model.shelf.origin(of: "alpha"), alpha)
     }
 
     func testAShelfCardResizesInItsSlotAndKeepsTheSizeOnThePanel() async throws {
@@ -530,16 +506,10 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(model.top("new"), .placed(off: []))
         XCTAssertEqual(Set(order), ["b", "new"])
         XCTAssertEqual(place(of: "new").map { PanelCell(row: $0.row, column: $0.column) }, PanelCell(row: 0, column: 0))
-    }
-
-    func testASpotTakenOffByItsMinusComesBackOnTop() async throws {
-        try await spots(["a", "b"])
-        model.takeOffPanel("a")
-        XCTAssertEqual(order, ["b"])
 
         XCTAssertEqual(model.top("a"), .placed(off: []))
-
-        XCTAssertEqual(order, ["a", "b"])
+        XCTAssertEqual(order.first, "a")
+        XCTAssertEqual(Set(order), ["a", "b", "new"])
         XCTAssertEqual(model.shelf.offPanel.map(\.id), [])
         XCTAssertEqual(model.top("nope"), .unknown)
     }

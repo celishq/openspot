@@ -8,23 +8,9 @@ final class SpotUpdateTests: XCTestCase {
     override func setUpWithError() throws {
         root = try temporaryFolder()
         try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
-        places = places(builtIn: source)
+        places = .test(in: root, store: source)
         try "#!/bin/sh\necho one\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
         try "#!/bin/sh\npbcopy\n".writeScript(to: source.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = { clipboard = '' }")
-    }
-
-    private func places(builtIn: URL) -> AppPlaces {
-        let trash = trash
-        return AppPlaces(
-            environment: [
-                "OPENSPOT_CONFIG": root.appendingPathComponent("config").path, "OPENSPOT_SPOTS": spots.path, "OPENSPOT_CORE": root.appendingPathComponent("core").path,
-                "OPENSPOT_STORE": builtIn.path
-            ],
-            home: root,
-            defaults: UserDefaults(suiteName: "openspot-update-\(UUID().uuidString)") ?? .standard,
-            trash: { url in try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(UUID().uuidString + "-" + url.lastPathComponent)) },
-            defaultConfig: nil
-        )
     }
 
     private var spots: URL { root.appendingPathComponent("spots", isDirectory: true) }
@@ -39,14 +25,6 @@ final class SpotUpdateTests: XCTestCase {
     private func installed(_ id: String) async throws {
         let answer = try await call(["store", "get", id, "--yes"])
         XCTAssertEqual(answer.code, 0, answer.errors)
-    }
-
-    private func release(_ id: String, _ body: String, toml: String, in store: URL? = nil) throws {
-        let folder = (store ?? source).appendingPathComponent("\(id).spot")
-        try write(body, to: folder.appendingPathComponent("\(id).sh"))
-        try toml.naming(main: "\(id).sh").write(to: folder.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
-        let later = try XCTUnwrap(ISO8601DateFormatter().date(from: "2031-11-25T12:00:00Z"))
-        try FileManager.default.setAttributes([.modificationDate: later], ofItemAtPath: folder.appendingPathComponent("spot.toml").path)
     }
 
     private func write(_ body: String, to file: URL) throws {
@@ -70,7 +48,7 @@ final class SpotUpdateTests: XCTestCase {
 
     func testStoreListTakesTheNewerVersionOfAnUntouchedCopy() async throws {
         try await installed("clock")
-        try release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
+        try source.release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
 
         let row = try await listed("clock")
 
@@ -85,8 +63,8 @@ final class SpotUpdateTests: XCTestCase {
         let moved = root.appendingPathComponent("Other.app/store", isDirectory: true)
         try FileManager.default.createDirectory(at: moved.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.moveItem(at: source, to: moved)
-        places = places(builtIn: moved)
-        try release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n", in: moved)
+        places = .test(in: root, store: moved)
+        try moved.release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
 
         let answer = try await call(["store", "update", "clock"])
 
@@ -94,48 +72,28 @@ final class SpotUpdateTests: XCTestCase {
         XCTAssertEqual(try text("clock.spot/clock.sh"), "#!/bin/sh\necho two\n")
     }
 
-    func testStoreUpdateTakesTheNewerVersionOfOneSpot() async throws {
+    func testStoreUpdateTakesTheNewerVersionOfOneSpotKeepsItsAddedDayAndTrashesTheOldCopyWithThePersonsTests() async throws {
         try await installed("clock")
         let same = try await call(["store", "update", "clock"])
         XCTAssertEqual(same.output, "Clock is up to date.\n")
-        try release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
-
-        let answer = try await call(["store", "update", "clock"])
-
-        XCTAssertEqual(answer.output, "Updated Clock to its version of 25 Nov 2031.\n")
-        XCTAssertEqual(try text("clock.spot/clock.sh"), "#!/bin/sh\necho two\n")
-    }
-
-    func testAnUpdateKeepsTheDayTheSpotWasAdded() async throws {
-        try await installed("clock")
         let folder = spots.appendingPathComponent("clock.spot", isDirectory: true)
         try folder.take(added: String.past)
-        try release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("tests"), withIntermediateDirectories: true)
+        try "mine".write(to: folder.appendingPathComponent("tests/mine.txt"), atomically: true, encoding: .utf8)
+        try source.release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
 
         let answer = try await call(["store", "update", "clock"])
 
-        XCTAssertEqual(answer.code, 0, answer.errors)
+        XCTAssertEqual(answer.output, "Updated Clock to its version of 25 Nov 2031.\n", answer.errors)
         XCTAssertEqual(try text("clock.spot/clock.sh"), "#!/bin/sh\necho two\n")
         XCTAssertEqual(try URL(fileURLWithPath: folder.path).resourceValues(forKeys: [.addedToDirectoryDateKey]).addedToDirectoryDate, String.past)
-    }
-
-    func testAnUpdateMovesTheOldCopyWithThePersonsTestsToTheTrash() async throws {
-        try await installed("clock")
-        try FileManager.default.createDirectory(at: spots.appendingPathComponent("clock.spot/tests"), withIntermediateDirectories: true)
-        try "mine".write(to: spots.appendingPathComponent("clock.spot/tests/mine.txt"), atomically: true, encoding: .utf8)
-        try release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
-
-        let answer = try await call(["store", "update", "clock"])
-
-        XCTAssertEqual(answer.code, 0, answer.errors)
-        XCTAssertEqual(try text("clock.spot/clock.sh"), "#!/bin/sh\necho two\n")
         let trashed = try XCTUnwrap(try FileManager.default.contentsOfDirectory(atPath: trash.path).first)
         XCTAssertEqual(try String(contentsOf: trash.appendingPathComponent(trashed).appendingPathComponent("tests/mine.txt"), encoding: .utf8), "mine")
     }
 
     func testAnUpdateThatAsksForANewUseWaitsForAYesAndNamesOnlyTheNewPower() async throws {
         try await installed("paste")
-        try release("paste", "#!/bin/sh\npbcopy\n", toml: "title = 'Paste'\nuses = { clipboard = '', network = '' }\n")
+        try source.release("paste", "#!/bin/sh\npbcopy\n", toml: "title = 'Paste'\nuses = { clipboard = '', network = '' }\n")
 
         let row = try await listed("paste")
         XCTAssertEqual(row?.value("copy"), "update")
@@ -155,7 +113,7 @@ final class SpotUpdateTests: XCTestCase {
     func testAnEditedCopyIsAForkThatTakesNoUpdate() async throws {
         try await installed("clock")
         try write("#!/bin/sh\necho mine\n", to: spots.appendingPathComponent("clock.spot/clock.sh"))
-        try release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
+        try source.release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
 
         let row = try await listed("clock")
         let refused = try await call(["store", "update", "clock"])
@@ -171,7 +129,7 @@ final class SpotUpdateTests: XCTestCase {
         let clean = try await call(["store", "revert", "clock"])
         XCTAssertEqual(clean.output, "Clock has no edit to revert.\n")
         try write("#!/bin/sh\necho mine\n", to: spots.appendingPathComponent("clock.spot/clock.sh"))
-        try release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
+        try source.release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
         let data = root.appendingPathComponent("config/data/clock/kept")
         try FileManager.default.createDirectory(at: data.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "kept".write(to: data, atomically: true, encoding: .utf8)
@@ -190,7 +148,7 @@ final class SpotUpdateTests: XCTestCase {
         try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'My clock'")
         let kept = try await call(["store", "get", "clock", "--keep-both"])
         XCTAssertEqual(kept.code, 0, kept.errors)
-        try release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
+        try source.release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
 
         let answer = try await call(["store", "update", "clock-2"])
 

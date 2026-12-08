@@ -58,6 +58,7 @@ final class FakeHost: SpotsHost {
         focusTakes += 1
     }
     var heldDuringAsks: [Bool] = []
+    var sheetsDuringAsks: [String?] = []
 
     func present() {
         presents += 1
@@ -75,6 +76,7 @@ final class FakeHost: SpotsHost {
 
     func allows(_ reason: String) async -> Bool {
         heldDuringAsks.append(model?.holdsFocus ?? false)
+        sheetsDuringAsks.append(model?.openSheetID)
         asked.append(reason)
         return allowsActs
     }
@@ -188,15 +190,11 @@ final class FakeHost: SpotsHost {
         windows.append(entry.id)
     }
 
-    var focusedWindows: [String] = []
-
     func showSettings() {
         settingsOpens += 1
     }
 
-    func focusWindow(_ id: String) {
-        focusedWindows.append(id)
-    }
+    func focusWindow(_ id: String) {}
 
     func copy(_ file: URL) {}
 
@@ -213,7 +211,6 @@ final class FakeHost: SpotsHost {
     private(set) var disagreements = 0
     private(set) var hintWrites: [(motion: PanelMotion?, depth: Int)] = []
     private(set) var hiddenWrites: [(motion: PanelMotion?, depth: Int, query: String?)] = []
-    private(set) var placementWrites: [(motion: PanelMotion?, depth: Int)] = []
     private(set) var menuFootWrites: [(motion: PanelMotion?, depth: Int)] = []
     private(set) var fieldDropWrites: [(motion: PanelMotion?, depth: Int)] = []
 
@@ -234,14 +231,12 @@ final class FakeHost: SpotsHost {
         let hint = model.map { ($0.panelHint, $0.sheetHint) }
         let hidden = model?.isAttachmentHidden
         let query = model?.query
-        let placements = model?.placements
         let menuFoot = model?.menuContentHeight
         let showsDrop = model?.incomingDrop.showsField
         changeDepth += 1
         body()
         changeDepth -= 1
         if let hidden, hidden != model?.isAttachmentHidden { hiddenWrites.append((motion, changeDepth, query)) }
-        if let model, placements != model.placements { placementWrites.append((motion, changeDepth)) }
         if let model, menuFoot != model.menuContentHeight { menuFootWrites.append((motion, changeDepth)) }
         if let model, showsDrop != model.incomingDrop.showsField { fieldDropWrites.append((motion, changeDepth)) }
         if let model, let hint, hint != (model.panelHint, model.sheetHint) { hintWrites.append((motion, changeDepth)) }

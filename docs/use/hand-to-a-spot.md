@@ -2,9 +2,9 @@
 
 When you open the panel, what you're working on shows as attachments to the right of the search field.
 
-The attachments come from four spots: Selection, Browser Tab, Clipboard and Files. For example, the files you selected
-in Finder show as one attachment, and a screenshot you just took shows as another. Nothing happens to them until you
-press Tab.
+The attachments come from three spots: Active App, Clipboard and Files. Active App shows the app in front, and Tab
+reads what you work on there: the files you selected in Finder, the text you selected, or else your browser's front
+tab. Files shows a new download or screenshot. Nothing happens to them until you press Tab.
 
 To hand an attachment to a spot, press Tab, choose an action, and press Return.
 
@@ -67,9 +67,9 @@ link = ["openspot/things.url", "openspot/things.link", "*"]
 
 ## Read another browser
 
-Your browser may not be on Browser Tab's list yet. Browser Tab reads Safari, Safari Technology Preview, Google Chrome,
-Google Chrome Canary, Arc, Brave, Microsoft Edge, Vivaldi and Opera. To read another browser, add its bundle ID and its
-family, `chromium` or `safari`, to `~/.config/openspot/config.toml`:
+Your browser may not be on Active App's list yet. Active App reads the tabs of Safari, Safari Technology Preview,
+Google Chrome, Google Chrome Canary, Arc, Brave, Microsoft Edge, Vivaldi and Opera. To read another browser, add its
+bundle ID and its family, `chromium` or `safari`, to `~/.config/openspot/config.toml`:
 
 ```toml
 [browsers]

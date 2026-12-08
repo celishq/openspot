@@ -3,22 +3,14 @@ import XCTest
 
 @MainActor
 final class SpotsModelConfigTests: PanelCase {
-    private var disk: FakeDisk!
+    private let disk = FakeDisk()
+
+    override var configDisk: any ConfigDisk {
+        disk
+    }
 
     override func setUp() async throws {
         try await super.setUp()
-        model.quit()
-        let host = FakeHost()
-        self.host = host
-        disk = FakeDisk()
-        let files = AppPlaces(
-            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path],
-            home: folder,
-            defaults: defaults,
-            disk: disk
-        )
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(stopPause: 0.2, prepare: { await host.prepare($0, glyphs: $1) }))
-        host.model = model
         for name in ["a", "b", "c"] { try script(name, toml: "title = '\(name)'", ":") }
         await model.reload()
     }

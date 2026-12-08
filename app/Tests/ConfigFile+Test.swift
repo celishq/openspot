@@ -36,8 +36,4 @@ extension SpotChoices {
     var pinned: Set<String> {
         Set(choices.filter { $0.isOnPanel == true }.map(\.id))
     }
-
-    var unpinned: Set<String> {
-        Set(choices.filter { $0.isOnPanel == false }.map(\.id))
-    }
 }

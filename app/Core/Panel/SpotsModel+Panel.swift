@@ -57,7 +57,12 @@ extension SpotsModel {
             target = next
             if !toEdge { break }
         }
+        if !toEdge, target == selected, let far = panel.wrapped(of: target, in: placements, dx: dx, dy: dy) { target = far }
         if target != selected { selected = target }
+    }
+
+    var firstCard: Int {
+        panel.first(in: placements) ?? 0
     }
 
     public var selectedIsSlider: Bool {

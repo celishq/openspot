@@ -14,21 +14,16 @@ final class RemindersPanelTests: AttachmentCase {
         folder.appendingPathComponent("tools", isDirectory: true)
     }
 
+    override func runs(files: AppPlaces) -> SpotRuns {
+        let environment = ProcessInfo.processInfo.environment.merging(["PATH": "\(tools.path):/usr/bin:/bin"]) { _, new in new }
+        return SpotRuns(environment: environment, stopPause: stopPause, timers: folder.appendingPathComponent("config/timers.json"), timeline: files.timeline)
+    }
+
     override func setUp() async throws {
         try await super.setUp()
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: Repo.spot("reminders"), to: core.appendingPathComponent("reminders.spot"))
-        try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: tools.appendingPathComponent("openspot"))
-        let files = AppPlaces(
-            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path, "OPENSPOT_CORE": core.path],
-            home: folder,
-            defaults: defaults
-        )
-        model.quit()
-        let environment = ProcessInfo.processInfo.environment.merging(["PATH": "\(tools.path):/usr/bin:/bin"]) { _, new in new }
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(environment: environment, stopPause: stopPause, timers: folder.appendingPathComponent("config/timers.json"), timeline: files.timeline))
-        host.model = model
+        try BuiltClient.copy(to: tools.appendingPathComponent("openspot"))
         reads.set(front: "com.apple.Safari", installed: ["com.apple.Safari"], answers: ["return {URL of front_tab": ["https://example.com/a", "Example page"], "close front_tab": ["true"]])
         use(FakeReminderStore(lists: [family], defaultList: family))
     }

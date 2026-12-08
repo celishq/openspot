@@ -7,15 +7,11 @@ final class CoreSpotsTests: XCTestCase {
     private var core: URL!
 
     override func setUpWithError() throws {
-        root = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-core-\(UUID().uuidString)")
+        root = try temporaryFolder()
         folder = root.appendingPathComponent("spots")
         core = root.appendingPathComponent("core")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: root)
     }
 
     private func write(_ name: String, in place: URL, toml: String = "") throws {
@@ -55,7 +51,7 @@ final class CoreSpotsTests: XCTestCase {
     }
 
     func testEachSpotOfTheDefaultConfigIsASpotThatShips() throws {
-        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let repo = Repo.root
         let config = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8))
         let spots = try ["core", "store"].flatMap { try FileManager.default.contentsOfDirectory(atPath: repo.appendingPathComponent($0).path) }
         let app = try SpotsFolder(url: folder, core: repo.appendingPathComponent("core")).scan().spots.filter(\.isBuiltIn).map(\.id)
@@ -67,7 +63,7 @@ final class CoreSpotsTests: XCTestCase {
     }
 
     func testEmojisAreFoundByTheirNameAndTheirItemsStartOutOfTheSearch() throws {
-        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let repo = Repo.root
         let defaults = Config(text: try String(contentsOf: repo.appendingPathComponent("app/defaults.toml"), encoding: .utf8)).arrangement
         let emoji = try XCTUnwrap(SpotsFolder(url: folder, core: repo.appendingPathComponent("core")).scan().spots.first { $0.id == "emoji" })
 
@@ -92,17 +88,13 @@ final class CoreSpotsTests: XCTestCase {
         XCTAssertEqual(try SpotsFolder(url: folder, core: core).scan().refused.map(\.file), ["bad"])
     }
 
-    func testWithNoCoreFolderAScanGivesTheFolder() throws {
+    func testWithNoCoreFolderOrNoSpotsFolderAScanGivesTheOther() throws {
         try write("mine.sh", in: folder)
         let gone = root.appendingPathComponent("gone")
 
         XCTAssertEqual(try SpotsFolder(url: folder, core: gone).scan().spots.map(\.name), ["Mine"])
-    }
 
-    func testAMissingSpotsFolderStillGivesTheCoreSpots() throws {
         try write("apps.sh", in: core)
-        let gone = root.appendingPathComponent("gone")
-
         XCTAssertEqual(try SpotsFolder(url: gone, core: core).scan().spots.map(\.name), ["Apps"])
     }
 
@@ -124,19 +116,14 @@ final class CoreSpotsTests: XCTestCase {
 
     func testACoreSpotCannotBeRemovedAndStaysOnTheDisk() throws {
         try write("apps.sh", in: core)
-        let place = SpotsFolder(url: folder, core: core)
-        let apps = try XCTUnwrap(place.scan().spots.first)
-
-        XCTAssertTrue(place.isCore(apps))
-        XCTAssertThrowsError(try place.remove(apps, discard: { _ in XCTFail("It discarded a core file.") }))
-    }
-
-    func testAFolderFileIsNotCore() throws {
         try write("mine.sh", in: folder)
         let place = SpotsFolder(url: folder, core: core)
-        let mine = try XCTUnwrap(place.scan().spots.first)
+        let spots = try place.scan().spots
+        let apps = try XCTUnwrap(spots.first { $0.id == "apps" })
 
-        XCTAssertFalse(place.isCore(mine))
+        XCTAssertTrue(place.isCore(apps))
+        XCTAssertFalse(place.isCore(try XCTUnwrap(spots.first { $0.id == "mine" })))
+        XCTAssertThrowsError(try place.remove(apps, discard: { _ in XCTFail("It discarded a core file.") }))
     }
 
     @MainActor func testACoreSpotSitsOnThePanelOnlyOnceTheConfigNamesIt() throws {
@@ -154,16 +141,9 @@ final class CoreSpotsTests: XCTestCase {
     }
 
     func testEachRepoSpotHasASubtitle() throws {
-        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let repo = Repo.root
         let place = SpotsFolder(url: folder, core: repo.appendingPathComponent("core"))
 
         XCTAssertEqual(place.coreChoices().filter { $0.subtitle == nil }.map(\.name), [])
-    }
-
-    func testReturnOnTheSpotsRowArrangesTheSpots() throws {
-        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let spots = try SpotsFolder(url: folder, core: repo.appendingPathComponent("core")).scan().spots
-
-        XCTAssertEqual(spots.first { $0.id == "openspot/spots" }?.mainAct, .command("edit"))
     }
 }

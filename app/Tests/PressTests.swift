@@ -102,21 +102,24 @@ final class PressTests: PanelCase {
         XCTAssertEqual(takes, [1, 1])
     }
 
-    func testAPressOfAFloatingCardWorksAStaleHintOutOnceByTheEndOfThePress() async throws {
-        try await showPanel("notes")
+    func testEachPressOfThePanelWorksAStaleHintOutOnceByTheEndOfThePress() async throws {
+        try await showPanel("notes", "mail")
+        let presses: [(name: String, inArrange: Bool, press: () -> Void)] = [
+            ("a press of a floating card", false, { self.model.pressFloatCard("notes") }),
+            ("a landing", false, { self.model.land("notes") }),
+            ("a change of the columns", true, { self.model.set(columns: 6) }),
+            ("taking a spot off the panel", true, { self.model.takeOffPanel("notes") })
+        ]
 
-        let takes = await takes(stale: true) { model.pressFloatCard("notes") }
+        for test in presses {
+            if test.inArrange, !model.isArranging { model.arrange() }
+            let takes = await takes(stale: true, of: test.press)
 
-        XCTAssertEqual(takes, [1, 1])
-    }
-
-    func testALandingWorksAStaleHintOutOnceByTheEndOfThePress() async throws {
-        try await showPanel("notes")
-
-        let takes = await takes(stale: true) { model.land("notes") }
-
+            XCTAssertEqual(takes, [1, 1], test.name)
+        }
         XCTAssertEqual(host.landings, ["notes"])
-        XCTAssertEqual(takes, [1, 1])
+        XCTAssertEqual(model.panel, PanelLayout(columns: 6))
+        XCTAssertFalse(model.visible.contains { $0.id == "notes" && $0.isOnPanel })
     }
 
     func testADragOutWorksAStaleHintOutOnceByTheEndOfThePress() async throws {
@@ -125,26 +128,6 @@ final class PressTests: PanelCase {
 
         let takes = await takes(stale: true) { model.dragOut([item], of: "list") }
 
-        XCTAssertEqual(takes, [1, 1])
-    }
-
-    func testChangingTheColumnsWorksAStaleHintOutOnceByTheEndOfThePress() async throws {
-        try await showPanel("notes")
-        model.arrange()
-
-        let takes = await takes(stale: true) { model.set(columns: 6) }
-
-        XCTAssertEqual(model.panel, PanelLayout(columns: 6))
-        XCTAssertEqual(takes, [1, 1])
-    }
-
-    func testTakingASpotOffThePanelWorksAStaleHintOutOnceByTheEndOfThePress() async throws {
-        try await showPanel("notes", "mail")
-        model.arrange()
-
-        let takes = await takes(stale: true) { model.takeOffPanel("notes") }
-
-        XCTAssertFalse(model.visible.contains { $0.id == "notes" && $0.isOnPanel })
         XCTAssertEqual(takes, [1, 1])
     }
 

@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 final class AccountKeyTests: XCTestCase {
-    private let phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    private let phrase = DemoAccount.alice.phrase
     private let npub = "npub1kw0ssrn7axra3q43gkfvvwyfkgz5zptj0r5dwsvz7mk3fgfzvkcs2yk5uf"
 
     private let vectors = """

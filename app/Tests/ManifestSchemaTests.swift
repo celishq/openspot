@@ -51,34 +51,10 @@ final class ManifestSchemaTests: XCTestCase {
         XCTAssertEqual(options["openmetrics"]?["type"] as? String, "boolean")
     }
 
-    func testSpotActionsListsEachActionOfASpotAndEachCommandOfItsUses() async throws {
+    func testSpotActionsListsEachDeclaredActionInItsOrderAndEachCommandOfItsUses() async throws {
         try "#!/bin/sh\n".writeScript(to: root.appendingPathComponent("spots").spotFile("snooze"), toml: """
         uses = { timer = "" }
 
-        [actions.snooze]
-        title = "Snooze Tab"
-        inputs.url = { type = "url", required = true }
-        outputs.until = "date"
-        """)
-
-        let answer = try await answer(["spot", "actions", "snooze"])
-
-        XCTAssertEqual(answer.code, 0, answer.errors)
-        let spots = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(answer.output.utf8)) as? [[String: Any]])
-        let spot = try XCTUnwrap(spots.first)
-        XCTAssertEqual(spot["spot"] as? String, "snooze")
-        let action = try XCTUnwrap((spot["actions"] as? [[String: Any]])?.first)
-        XCTAssertEqual(action["name"] as? String, "snooze")
-        XCTAssertEqual((action["inputs"] as? [String: Any])?["required"] as? [String], ["url"])
-        XCTAssertEqual((((action["inputs"] as? [String: Any])?["properties"] as? [String: Any])?["url"] as? [String: Any])?["format"] as? String, "uri")
-        XCTAssertNotNil(((action["outputs"] as? [String: Any])?["properties"] as? [String: Any])?["until"])
-        let commands = try XCTUnwrap(spot["commands"] as? [[String: Any]])
-        XCTAssertTrue(commands.contains { $0["name"] as? String == "timer add" }, "\(commands.map { $0["name"] ?? "" })")
-        XCTAssertFalse(commands.contains { ($0["name"] as? String)?.hasPrefix("clipboard") == true })
-    }
-
-    func testSpotActionsPrintsOnlyTheDeclaredActionsInTheirOrder() async throws {
-        try "#!/bin/sh\n".writeScript(to: root.appendingPathComponent("spots").spotFile("snooze"), toml: """
         [actions.snooze]
         title = "Snooze Tab"
         inputs.url = { type = "url", required = true }
@@ -87,74 +63,40 @@ final class ManifestSchemaTests: XCTestCase {
         [actions.clear]
         inputs.all = "bool"
         """)
+        try "#!/bin/sh\n".writeScript(to: root.appendingPathComponent("spots").spotFile("plain"), toml: "[actions.go]\ntitle = 'Go'")
 
-        let answer = try await answer(["spot", "actions", "snooze"])
+        let listed = try await answer(["spot", "actions", "snooze"])
+        let plain = try await answer(["spot", "actions", "plain"])
 
-        XCTAssertEqual(answer.code, 0, answer.errors)
-        XCTAssertEqual(answer.output, """
-        [
-          {
-            "actions" : [
-              {
-                "inputs" : {
-                  "properties" : {
-                    "url" : {
-                      "format" : "uri",
-                      "type" : "string"
-                    }
-                  },
-                  "required" : [
-                    "url"
-                  ],
-                  "type" : "object"
-                },
-                "name" : "snooze",
-                "outputs" : {
-                  "properties" : {
-                    "until" : {
-                      "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}",
-                      "type" : "string"
-                    }
-                  },
-                  "required" : [
-
-                  ],
-                  "type" : "object"
-                },
-                "title" : "Snooze Tab"
-              },
-              {
-                "inputs" : {
-                  "properties" : {
-                    "all" : {
-                      "type" : "boolean"
-                    }
-                  },
-                  "required" : [
-
-                  ],
-                  "type" : "object"
-                },
-                "name" : "clear",
-                "outputs" : {
-                  "properties" : {
-
-                  },
-                  "required" : [
-
-                  ],
-                  "type" : "object"
-                }
-              }
-            ],
-            "commands" : [
-
-            ],
-            "spot" : "snooze"
-          }
-        ]
-
-        """)
+        XCTAssertEqual(listed.code, 0, listed.errors)
+        let spots = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(listed.output.utf8)) as? [[String: Any]])
+        XCTAssertEqual(spots.count, 1)
+        let spot = try XCTUnwrap(spots.first)
+        XCTAssertEqual(spot["spot"] as? String, "snooze")
+        let actions = try XCTUnwrap(spot["actions"] as? [[String: Any]])
+        XCTAssertEqual(actions.map { $0["name"] as? String }, ["snooze", "clear"])
+        XCTAssertEqual(actions.map { $0["title"] as? String }, ["Snooze Tab", nil])
+        let snooze = try XCTUnwrap(actions.first)
+        let inputs = try XCTUnwrap(snooze["inputs"] as? [String: Any])
+        XCTAssertEqual(inputs["type"] as? String, "object")
+        XCTAssertEqual(inputs["required"] as? [String], ["url"])
+        let url = try XCTUnwrap((inputs["properties"] as? [String: Any])?["url"] as? [String: Any])
+        XCTAssertEqual(url["format"] as? String, "uri")
+        XCTAssertEqual(url["type"] as? String, "string")
+        let outputs = try XCTUnwrap(snooze["outputs"] as? [String: Any])
+        XCTAssertEqual(outputs["required"] as? [String], [])
+        let until = try XCTUnwrap((outputs["properties"] as? [String: Any])?["until"] as? [String: Any])
+        XCTAssertEqual(until["type"] as? String, "string")
+        XCTAssertEqual(until["pattern"] as? String, "^[0-9]{4}-[0-9]{2}-[0-9]{2}")
+        let clear = try XCTUnwrap(actions.last?["inputs"] as? [String: Any])
+        XCTAssertEqual(clear["required"] as? [String], [])
+        XCTAssertEqual(((clear["properties"] as? [String: Any])?["all"] as? [String: Any])?["type"] as? String, "boolean")
+        XCTAssertEqual(((actions.last?["outputs"] as? [String: Any])?["properties"] as? [String: Any])?.count, 0)
+        let commands = try XCTUnwrap(spot["commands"] as? [[String: Any]])
+        XCTAssertTrue(commands.contains { $0["name"] as? String == "timer add" }, "\(commands.map { $0["name"] ?? "" })")
+        XCTAssertFalse(commands.contains { ($0["name"] as? String)?.hasPrefix("clipboard") == true })
+        let bare = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(plain.output.utf8)) as? [[String: Any]])
+        XCTAssertEqual((bare.first?["commands"] as? [Any])?.count, 0)
     }
 
     func testSpotActionsFailsForASpotThatDoesNotLoad() async throws {

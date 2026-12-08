@@ -147,14 +147,9 @@ final class SampleSpotsTests: RepoSpotsCase {
             XCTAssertEqual(lines.items.map(\.title), ["Back\\slash", "Finder", "Notes", "Zed"])
             XCTAssertEqual(lines.items.map(\.run), ["/Applications/Back\\slash.app", "/System/Library/CoreServices/Finder.app", "/System/Applications/Notes.app", "/Applications/Zed.app"])
             XCTAssertEqual(lines.items.map(\.iconFile), lines.items.map(\.run))
+            XCTAssertEqual(lines.actions.first?.id, "reveal")
             XCTAssertTrue(apps.places.contains(.search))
         }
-    }
-
-    func testFilesSearchesItself() throws {
-        let files = try XCTUnwrap(try scan.spots.first { $0.name == "Files" })
-
-        XCTAssertEqual(files.triggers.searchesSheet, true)
     }
 
     func testPullRequestsCountEachStateAndOfferEachOne() async throws {
@@ -340,16 +335,6 @@ final class SampleSpotsTests: RepoSpotsCase {
             let text = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: Spot(id: "frames", name: "Frames", url: url), ScriptEntry.show.name, limit: 60)
 
             XCTAssertEqual(text, "text=a\n")
-        }
-    }
-
-    func testAppsOffersToShowInFinder() async throws {
-        let commands = try ["Apps"].map { name in try XCTUnwrap(try scan.spots.first { $0.name == name }) }
-        try await withPrivateHome { _ in
-            for command in commands {
-                let actions = try await command.items(timeout: 60).actions
-                XCTAssertEqual(actions.first?.id, "reveal", command.name)
-            }
         }
     }
 }

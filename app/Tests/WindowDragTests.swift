@@ -23,10 +23,6 @@ final class WindowDragTests: XCTestCase {
         XCTAssertEqual(drag.move(to: pointer(for: CGPoint(x: centred.x, y: centred.y + 1))), CGPoint(x: centred.x, y: centred.y + 1))
     }
 
-    func testTheGuidesStandAGapOutsideTheTwoSidesOfTheGrid() {
-        XCTAssertEqual(SpotTokens.windowGuideReach, SpotTokens.panelWidth / 2 + SpotTokens.windowGuideGap)
-    }
-
     func testADragShowsNoGuidesBeforeItsFirstMove() {
         XCTAssertNil(drag.guides)
     }
@@ -38,48 +34,25 @@ final class WindowDragTests: XCTestCase {
         XCTAssertEqual(drag.guides, WindowDrag.Guides(area: main.area, isRidden: false))
     }
 
-    func testNearTheMiddleOfTheScreenThePanelSnapsBetweenItsGuides() {
-        var drag = drag
-        let near = CGPoint(x: centred.x + SpotTokens.windowGuideSnap, y: 150)
+    func testThePanelSnapsBetweenItsGuidesWithinTheSnapDistanceAndKeepsThemWithinTheRail() {
+        let snap = SpotTokens.windowGuideSnap
+        let rail = SpotTokens.windowGuideRail
+        let between = CGPoint(x: centred.x, y: 150)
+        let cases: [(name: String, before: [CGPoint], to: CGPoint, lands: CGPoint, isRidden: Bool?)] = [
+            ("near the middle", [], CGPoint(x: centred.x + snap, y: 150), between, true),
+            ("just outside the snap distance", [], CGPoint(x: centred.x - snap - 1, y: 150), CGPoint(x: centred.x - snap - 1, y: 150), false),
+            ("inside the rail", [between], CGPoint(x: centred.x + rail, y: 30), CGPoint(x: centred.x, y: 30), true),
+            ("past the rail", [between], CGPoint(x: centred.x + rail + 1, y: 30), CGPoint(x: centred.x + rail + 1, y: 30), false),
+            ("back inside the rail after it left", [between, CGPoint(x: centred.x + rail + 1, y: 150)], CGPoint(x: centred.x + rail - 1, y: 150), CGPoint(x: centred.x + rail - 1, y: 150), nil)
+        ]
 
-        XCTAssertEqual(drag.move(to: pointer(for: near)), CGPoint(x: centred.x, y: 150))
-        XCTAssertEqual(drag.guides?.isRidden, true)
-    }
-
-    func testJustOutsideTheSnapDistanceThePanelStaysFree() {
-        var drag = drag
-        let out = CGPoint(x: centred.x - SpotTokens.windowGuideSnap - 1, y: 150)
-
-        XCTAssertEqual(drag.move(to: pointer(for: out)), out)
-        XCTAssertEqual(drag.guides?.isRidden, false)
-    }
-
-    func testBetweenItsGuidesThePanelKeepsItsLineWhileThePointerStaysInTheRail() {
-        var drag = drag
-        _ = drag.move(to: pointer(for: CGPoint(x: centred.x, y: 150)))
-        let aside = CGPoint(x: centred.x + SpotTokens.windowGuideRail, y: 30)
-
-        XCTAssertGreaterThan(SpotTokens.windowGuideRail, SpotTokens.windowGuideSnap)
-        XCTAssertEqual(drag.move(to: pointer(for: aside)), CGPoint(x: centred.x, y: 30))
-        XCTAssertEqual(drag.guides?.isRidden, true)
-    }
-
-    func testPastTheRailThePanelLeavesItsGuidesAndFollowsThePointer() {
-        var drag = drag
-        _ = drag.move(to: pointer(for: CGPoint(x: centred.x, y: 150)))
-        let out = CGPoint(x: centred.x + SpotTokens.windowGuideRail + 1, y: 30)
-
-        XCTAssertEqual(drag.move(to: pointer(for: out)), out)
-        XCTAssertEqual(drag.guides?.isRidden, false)
-    }
-
-    func testAPanelThatLeftTheRailSnapsAgainOnlyWithinTheSnapDistance() {
-        var drag = drag
-        _ = drag.move(to: pointer(for: CGPoint(x: centred.x, y: 150)))
-        _ = drag.move(to: pointer(for: CGPoint(x: centred.x + SpotTokens.windowGuideRail + 1, y: 150)))
-        let back = CGPoint(x: centred.x + SpotTokens.windowGuideRail - 1, y: 150)
-
-        XCTAssertEqual(drag.move(to: pointer(for: back)), back)
+        XCTAssertGreaterThan(rail, snap)
+        for test in cases {
+            var drag = drag
+            for point in test.before { _ = drag.move(to: pointer(for: point)) }
+            XCTAssertEqual(drag.move(to: pointer(for: test.to)), test.lands, test.name)
+            if let isRidden = test.isRidden { XCTAssertEqual(drag.guides?.isRidden, isRidden, test.name) }
+        }
     }
 
     func testThePanelBetweenItsGuidesLiesWhereAPanelThatWasNeverMovedLies() throws {

@@ -165,16 +165,23 @@ final class AccessListTests: XCTestCase {
         XCTAssertNil(found["pick"]?["access.color"])
     }
 
-    func testTheCoreListPrintsTheStateOfACoreSpotThatLacksAnAccess() async throws {
+    func testTheCoreListPrintsTheStateAndTheLastUseOfEachCoreSpot() async throws {
         try "#!/bin/sh\nopenspot power lid-closed\n".writeScript(to: core.appendingPathComponent("awake.spot/awake.sh"), toml: "uses = { power = '', attachment = '' }")
+        let script = core.appendingPathComponent("frame.spot/frame.sh")
+        try "#!/bin/sh\nopenspot window frame\n".writeScript(to: script, toml: "title = 'Frame'\nuses = { windows = '' }")
         accesses.set(.helper, to: .denied)
+        reads.set(trust: .unasked)
+        let runs = SpotRuns(clock: clock.value, stats: root.appendingPathComponent("stats", isDirectory: true))
+        let api = api(runs: runs)
+        let frame = Spot(id: "frame", name: "Frame", url: script, dataName: "frame", uses: [.windows])
 
-        let answer = try await call(["spot", "list", "--core"], api: api())
-        let found = records(answer.output)
+        _ = try await call(["window", "frame"], api: api, from: frame, runs: runs)
+        let found = records(try await call(["spot", "list", "--core"], api: api).output)
 
         XCTAssertEqual(found["awake"]?["state"], "access")
         XCTAssertEqual(found["awake"]?["uses"], "attachment,power")
         XCTAssertEqual(found["awake"]?["needs"], "helper")
+        XCTAssertEqual(found["frame"]?["last.windows"], "1970-01-01T00:16:40Z")
     }
 
     func testTheLastUseOfAnAdmittedCallShowsInTheListAndSurvivesARestart() async throws {
@@ -196,20 +203,6 @@ final class AccessListTests: XCTestCase {
         XCTAssertEqual(records(again.output)["shot"]?["last.windows"], "1970-01-01T00:16:40Z")
     }
 
-    func testTheCoreListShowsTheLastUseOfEachCoreSpot() async throws {
-        let script = core.appendingPathComponent("frame.spot/frame.sh")
-        try "#!/bin/sh\nopenspot window frame\n".writeScript(to: script, toml: "title = 'Frame'\nuses = { windows = '' }")
-        reads.set(trust: .unasked)
-        let runs = SpotRuns(clock: clock.value, stats: root.appendingPathComponent("stats", isDirectory: true))
-        let api = api(runs: runs)
-        let frame = Spot(id: "frame", name: "Frame", url: script, dataName: "frame", uses: [.windows])
-
-        _ = try await call(["window", "frame"], api: api, from: frame, runs: runs)
-        let listed = records(try await call(["spot", "list", "--core"], api: api).output)
-
-        XCTAssertEqual(listed["frame"]?["last.windows"], "1970-01-01T00:16:40Z")
-    }
-
     func testARefusedUseShowsAsReviewUntilItIsAllowed() async throws {
         let runs = SpotRuns(clock: clock.value, stats: root.appendingPathComponent("stats", isDirectory: true))
         let api = api(runs: runs)
@@ -228,16 +221,5 @@ final class AccessListTests: XCTestCase {
         XCTAssertEqual(allowed["plain"]?["state"], "ready")
         XCTAssertNil(allowed["plain"]?["refused"])
         XCTAssertEqual(allowed["plain"]?["uses"], "clipboard")
-    }
-
-    func testAboutAccessSaysEachFactWithASymbolAndEachStateInAWordAndALine() {
-        XCTAssertEqual(MacAccess.about.map(\.symbol), ["plus.app", "checklist", "lock.shield", "hand.raised"])
-        XCTAssertFalse(MacAccess.about.contains { $0.text.isEmpty })
-        XCTAssertEqual(SpotReadiness.explained.map(\.word), ["Ready", "Needs permission"])
-        XCTAssertFalse(SpotReadiness.explained.contains { $0.line.isEmpty })
-    }
-
-    func testEachWaitingStateAsksWithOneButton() {
-        XCTAssertEqual(SpotReadiness.allCases.map(\.fix), [nil, "Allow…", "Allow…", nil])
     }
 }

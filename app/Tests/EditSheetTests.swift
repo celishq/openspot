@@ -9,7 +9,6 @@ final class EditSheetTests: PanelCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        let core = folder.appendingPathComponent("core", isDirectory: true)
         let app = core.appendingPathComponent("openspot.spot")
         try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
         try "[scripts.new]\ntitle = 'New spot'\nedits = 'spots'\n\n[scripts.new.on]\n\"openspot.sheet.open\" = true\n".write(to: app.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
@@ -20,14 +19,6 @@ final class EditSheetTests: PanelCase {
           done) while [ ! -f '\(release.path)' ]; do sleep 0.01; done ;;
         esac
         """.writeScript(to: app.appendingPathComponent("new.sh"))
-        let files = AppPlaces(
-            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path, "OPENSPOT_CORE": core.path],
-            home: folder,
-            defaults: defaults
-        )
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(stopPause: stopPause))
-        host.model = model
     }
 
     func testAPressThatAnswersWithNoViewClosesThePanelWhenItsCallEnds() async throws {

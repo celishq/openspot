@@ -36,19 +36,21 @@ extension SpotsModel {
         Task { _ = await app?.restart() }
     }
 
-    func grant(_ entry: Entry, for action: String? = nil) {
+    func grant(_ entry: Entry, for action: String? = nil, inWindow: Bool = false) {
         let steps = locks[entry.spot.id]?.steps(for: action) ?? []
         guard !steps.isEmpty else {
             _ = openSettings(at: .spotOf(entry.spot.id))
             return
         }
-        _ = start(AccessGrant(entry.spot, id: entry.spot.id, steps: steps, opens: action == nil ? entry.id : nil), from: entry.id)
+        var walk = AccessGrant(entry.spot, id: entry.spot.id, steps: steps, opens: action == nil ? entry.id : nil)
+        walk.inWindow = inWindow
+        _ = start(walk, from: entry.id)
     }
 
     func grantAfterInstall(_ entry: Entry) {
         readLocks { [weak self] in
             guard let self, locks[entry.spot.id]?.own.isEmpty == false else { return }
-            asOnePress { grant(entry) }
+            asOnePress { grant(entry, inWindow: true) }
         }
     }
 
@@ -64,7 +66,7 @@ extension SpotsModel {
         grantWatch?.cancel()
         let ask = runs.accessSheet
         var next = next
-        next.inSettings = grant?.inSettings == true
+        next.inWindow = next.inWindow || grant?.inWindow == true
             || ask.map { !runs.floating.contains($0) && openSheetID != $0 } == true && settingsBook.isOpen && isPanelHidden
         grant = next.step == nil ? nil : next
         keepGrant()
@@ -150,7 +152,7 @@ extension SpotsModel {
     }
 
     private var grantPlace: GrantPlace {
-        grant?.inSettings == true ? .alert : runs.accessSheet.map(runs.floating.contains) == true ? .floating : .panel
+        grant?.inWindow == true ? .alert : runs.accessSheet.map(runs.floating.contains) == true ? .floating : .panel
     }
 
     private func askStep() {

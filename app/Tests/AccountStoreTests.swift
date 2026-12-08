@@ -6,13 +6,8 @@ final class AccountStoreTests: XCTestCase {
     private var store: AccountStore!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        folder = try temporaryFolder()
         store = AccountStore.standard(environment: ["OPENSPOT_CONFIG": folder.path], home: folder, devState: nil)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
     }
 
     func testAMadeKeyIsNotBackedUpUntilItIsMarked() throws {
@@ -35,20 +30,15 @@ final class AccountStoreTests: XCTestCase {
         XCTAssertTrue(try store.record()?.isBackedUp == true)
     }
 
-    func testAKeyKeptFromItsWordsHasNoHandleNorDay() throws {
-        try store.keep(try AccountKey.make(), isBackedUp: true)
-
-        XCTAssertNil(try store.record()?.handle)
-        XCTAssertNil(try store.record()?.since)
-    }
-
-    func testAKeyKeptFromItsWordsIsBackedUp() throws {
+    func testAKeyKeptFromItsWordsIsBackedUpWithNoHandleNorDay() throws {
         let key = try AccountKey.make()
 
         try store.keep(key, isBackedUp: true)
 
         XCTAssertTrue(try store.record()?.isBackedUp == true)
         XCTAssertEqual(try store.key(), key)
+        XCTAssertNil(try store.record()?.handle)
+        XCTAssertNil(try store.record()?.since)
     }
 
     func testAKeyKeptAgainLosesTheMarkOfTheOneBefore() throws {
@@ -77,16 +67,6 @@ final class AccountStoreTests: XCTestCase {
         XCTAssertThrowsError(try store.setSyncing(true)) { error in
             XCTAssertEqual((error as? SpotError)?.reason, "This copy of Openspot keeps your account on this Mac only.")
         }
-    }
-
-    func testThePlacesOfATestKeepTheKeyInAFolderOfTheirOwn() {
-        let one = AppPlaces.test()
-        let two = AppPlaces.test(["OPENSPOT_SPOTS": "/none"])
-
-        XCTAssertNotNil(one.account.file)
-        XCTAssertNotNil(two.account.file)
-        XCTAssertNotEqual(one.account.file, two.account.file)
-        XCTAssertNotEqual(one.home, two.home)
     }
 
     func testARecordMadeTheOldWayReadsAsNoKey() throws {

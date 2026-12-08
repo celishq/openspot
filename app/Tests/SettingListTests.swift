@@ -11,16 +11,10 @@ final class SettingListTests: XCTestCase {
         let section: String
     }
 
-    private let builtInURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Themes/openspot.theme/theme.toml")
     private var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("setting-list-\(UUID().uuidString.prefix(8))")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder(named: "setting-list-\(UUID().uuidString.prefix(8))")
     }
 
     private var environment: [String: String] {
@@ -146,7 +140,7 @@ final class SettingListTests: XCTestCase {
         try writeWeather()
 
         let window = try await answer(["setting", "set", "--spot", "weather", "window", "true"])
-        let theme = try await answer(["setting", "set", "--spot", "openspot", "theme", ThemeFolder.builtInName], mac: Mac(theme: builtInURL))
+        let theme = try await answer(["setting", "set", "--spot", "openspot", "theme", ThemeFolder.builtInName], mac: Mac(theme: Repo.theme))
 
         let rows = try await rows(["--spot", "weather"])
 

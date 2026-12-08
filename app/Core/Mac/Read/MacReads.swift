@@ -9,4 +9,5 @@ public protocol MacReads: Sendable {
     func run(_ script: String) async -> [String]?
     func accessibility(asks: Bool) -> AccessStatus
     func selectedText(of bundleID: String) async -> String?
+    func canCopy(in bundleID: String) async -> Bool
 }

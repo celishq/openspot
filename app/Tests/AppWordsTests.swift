@@ -9,28 +9,17 @@ final class AppWordsTests: XCTestCase {
         try "#!/bin/sh\n\(body)\n".writeScript(to: url, toml: toml)
     }
 
-    func testOnlyASpotOfTheAppTakesTheKeyEdits() throws {
+    func testOnlyASpotOfTheAppTakesTheKeysEditsAndStarts() throws {
         let folder = try temporaryFolder()
-        try write(folder.appendingPathComponent("core/openspot.spot/change.sh"), toml: "title = 'Change'\nedits = 'spots'")
-        try write(folder.appendingPathComponent("mine/change.spot/change.sh"), toml: "title = 'Mine'\nedits = 'spots'")
+        try write(folder.appendingPathComponent("core/openspot.spot/change.sh"), toml: "title = 'Change'\nedits = 'spots'\nstarts = 'first-launch'")
+        try write(folder.appendingPathComponent("mine/change.spot/change.sh"), toml: "title = 'Mine'\nedits = 'spots'\nstarts = 'first-launch'")
 
         let scan = try SpotsFolder(url: folder.appendingPathComponent("mine"), core: folder.appendingPathComponent("core")).scan()
 
         XCTAssertEqual(scan.spots.map(\.id), ["change", "openspot/change"])
         XCTAssertEqual(scan.spots.map(\.editsSpots), [false, true])
-        XCTAssertEqual(scan.spots.map(\.unknownKeys), [["edits"], []])
-    }
-
-    func testOnlyASpotOfTheAppTakesTheKeyStarts() throws {
-        let folder = try temporaryFolder()
-        try write(folder.appendingPathComponent("core/openspot.spot/welcome.sh"), toml: "title = 'Welcome'\nstarts = 'first-launch'")
-        try write(folder.appendingPathComponent("mine/hello.spot/hello.sh"), toml: "title = 'Mine'\nstarts = 'first-launch'")
-
-        let scan = try SpotsFolder(url: folder.appendingPathComponent("mine"), core: folder.appendingPathComponent("core")).scan()
-
-        XCTAssertEqual(scan.spots.map(\.id), ["hello", "openspot/welcome"])
         XCTAssertEqual(scan.spots.map(\.starts), [nil, .firstLaunch])
-        XCTAssertEqual(scan.spots.map(\.unknownKeys), [["starts"], []])
+        XCTAssertEqual(scan.spots.map(\.unknownKeys), [["edits", "starts"], []])
     }
 
     func testOnlyAnActionOfASpotOfTheAppIsOfferedToEveryCardWithItsKeyAndItsClose() throws {

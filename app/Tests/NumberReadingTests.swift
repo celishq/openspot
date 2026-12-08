@@ -21,8 +21,27 @@ final class NumberReadingTests: XCTestCase {
         XCTAssertEqual(try part("number=at\nvalue=14:30\n").number?.text, "14:30")
     }
 
-    func testANumberWithNoMaxHasNoFill() throws {
-        XCTAssertNil(try part("number=cups\nvalue=3\n").number?.fill)
+    func testAFillAndATrendStayBetweenEmptyAndFull() throws {
+        let fills: [(name: String, text: String, fill: Double?)] = [
+            ("no max has no fill", "number=cups\nvalue=3\n", nil),
+            ("over the max is full", "number=n\nvalue=2\nmax=1\n", 1),
+            ("under zero is empty", "number=n\nvalue=-1\nmax=1\n", 0)
+        ]
+        let trends: [(name: String, text: String, points: [Double?])] = [
+            ("scales from zero to its highest", "number=s\nvariant=series\nvalue=10\nvalue=20\nvalue=40\n", [0.25, 0.5, 1]),
+            ("equal points are full", "number=s\nvariant=series\nvalue=7\nvalue=7\n", [1, 1]),
+            ("zero points are empty", "number=s\nvariant=series\nvalue=0\nvalue=0\n", [0, 0]),
+            ("a top value scales to it", "number=s\nvariant=series\nvalue=25\nvalue=50\nmax=100\n", [0.25, 0.5]),
+            ("a point above the top stays full", "number=s\nvariant=series\nvalue=50\nvalue=200\nmax=100\n", [0.5, 1]),
+            ("a dash is a gap", "number=cpu\nvariant=series\nvalue=2\nvalue=-\nvalue=4\n", [0.5, nil, 1])
+        ]
+
+        for (name, text, fill) in fills {
+            XCTAssertEqual(try part(text).number?.fill, fill, name)
+        }
+        for (name, text, points) in trends {
+            XCTAssertEqual(try part(text).number?.scaledPoints, points, name)
+        }
     }
 
     func testASeriesHoldsItsPointsOnOneLineAndShowsItsLast() throws {
@@ -34,10 +53,6 @@ final class NumberReadingTests: XCTestCase {
         XCTAssertNil(cpu.fill)
         XCTAssertEqual(cpu.scaledPoints, [0.12, 0.18, 0.25])
         XCTAssertEqual(cpu.look, .stat)
-    }
-
-    func testADashInASeriesIsAGap() throws {
-        XCTAssertEqual(try part("number=cpu\nvariant=series\nvalue=2\nvalue=-\nvalue=4\n").number?.scaledPoints, [0.5, nil, 1])
     }
 
     func testAGraphIsNoKind() {
@@ -119,17 +134,12 @@ final class NumberReadingTests: XCTestCase {
         XCTAssertEqual(try part("number=cups\nvalue=3\n").number?.parts.map(\.share), [0])
     }
 
-    func testAColourIsANameOfTheThemeOrAHexAndAnyOtherIsAFault() throws {
+    func testAColourIsANameOfTheThemeOrAHexAndARingOrABarWithNoMaxOrAnUnknownTypeAreFaults() throws {
         func faults(_ text: String) throws -> [String] { BlockKind.faults(in: try XCTUnwrap(TextBlock.blocks(in: text).first)) }
 
         XCTAssertEqual(try faults("number=n\nvalue=1\nvalue=2\nvariant=ring\ncolor=accent\ncolor=#ff9f0a\n"), [])
-        XCTAssertEqual(try faults("text=t\ncolor=good\n"), [])
         XCTAssertEqual(try faults("number=n\nvalue=1\nvalue=2\nvariant=ring\ncolor=accent\ncolor=pink\n"), ["the part n needs a color as #rrggbb or accent, good, warn or bad: pink"])
-    }
-
-    func testARingOrABarWithNoMaxAndAnUnknownTypeAreFaults() throws {
-        func faults(_ text: String) throws -> [String] { BlockKind.faults(in: try XCTUnwrap(TextBlock.blocks(in: text).first)) }
-
+        XCTAssertEqual(try faults("text=t\ncolor=good\n"), [])
         XCTAssertEqual(try faults("number=n\nvalue=1\nvariant=ring\n"), ["the number n has variant=ring, which needs a max"])
         XCTAssertEqual(try faults("number=n\nvalue=1\nmax=2\nvariant=bar\n"), [])
         XCTAssertEqual(try faults("number=n\nvalue=1\nvariant=pie\n"), ["the number n has an unknown variant: pie. Use ring, bar, list or series"])
@@ -178,24 +188,19 @@ final class NumberReadingTests: XCTestCase {
         XCTAssertEqual(frame.items.map { $0.number?.look }, [.stat, .ring])
     }
 
-    func testARingOrABarIsAGaugeInTheMenuBarAndAPlainNumberIsItsText() throws {
+    func testARingOrABarIsAGaugeASeriesATrendAndAPlainNumberItsTextInTheMenuBar() throws {
         let value = try XCTUnwrap(MetricValue(output: Frame(text: "number=battery\ntitle=Battery\nvalue=84\nmax=100\nunit=%\nvariant=ring\n")))
         let bar = try XCTUnwrap(MetricValue(output: Frame(text: "number=battery\ntitle=Battery\nvalue=84\nmax=100\nunit=%\nvariant=bar\n")))
         let plain = try XCTUnwrap(MetricValue(output: Frame(text: "number=battery\ntitle=Battery\nvalue=84\nmax=100\nunit=%\n")))
+        let series = try XCTUnwrap(MetricValue(output: Frame(text: "number=cpu\nvariant=series\nmax=100\nunit=%\nvalue=12\nvalue=25\n")))
 
         XCTAssertEqual(bar.kind, .gauge)
         XCTAssertEqual(plain.kind, .value)
-
         XCTAssertEqual(value.kind, .gauge)
         XCTAssertEqual(value.title, "84%")
         XCTAssertEqual(value.number?.fill, 0.84)
-    }
-
-    func testASeriesIsATrendInTheMenuBar() throws {
-        let value = try XCTUnwrap(MetricValue(output: Frame(text: "number=cpu\nvariant=series\nmax=100\nunit=%\nvalue=12\nvalue=25\n")))
-
-        XCTAssertEqual(value.kind, .trend)
-        XCTAssertEqual(value.title, "25%")
-        XCTAssertEqual(value.number?.scaledPoints, [0.12, 0.25])
+        XCTAssertEqual(series.kind, .trend)
+        XCTAssertEqual(series.title, "25%")
+        XCTAssertEqual(series.number?.scaledPoints, [0.12, 0.25])
     }
 }

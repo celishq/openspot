@@ -3,17 +3,13 @@ import XCTest
 
 final class HandleRegistryTests: XCTestCase {
     private let domain = "registry.test"
-    private let phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    private let phrase = DemoAccount.alice.phrase
     private var folder: URL!
 
-    override func setUp() {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    override func setUpWithError() throws {
+        folder = try temporaryFolder().appendingPathComponent("registry", isDirectory: true)
         FakeWeb.answers.withLock { $0 = $0.filter { !$0.key.contains(domain) } }
         FakeWeb.asked.withLock { $0 = $0.filter { $0.url?.host() != domain } }
-    }
-
-    override func tearDown() {
-        try? FileManager.default.removeItem(at: folder)
     }
 
     private var registry: HandleRegistry {
@@ -209,6 +205,17 @@ final class HandleRegistryTests: XCTestCase {
 
         XCTAssertEqual(key.index, 0)
         XCTAssertEqual(try store.record()?.handle, "old@\(domain)")
+    }
+
+    func testASignInWithATypedHandleThatTheRegistryLacksKeepsItUnclaimedThenAQuietClaimReservesIt() async throws {
+        answer("account=\(try chain(through: 0).id)", 404)
+
+        _ = try await account.signIn(AccountPhrase(phrase), handle: "tony")
+
+        XCTAssertEqual(try store.record()?.isClaimed, false)
+        claims(200)
+        try await account.claim(quietly: true)
+        XCTAssertEqual(try store.record()?.isClaimed, true)
     }
 
     func testReservePostsAProfileOfTheNameAndSaysWhenItIsTaken() async throws {

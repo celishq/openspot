@@ -9,7 +9,7 @@ Safari, press Tab, and pick Copy title.
 ## Take a value
 
 Use an action that takes an attachment when your spot works on what people have in front of them. Page Title takes the
-front tab, which Browser Tab attaches. Its `page-title.spot/spot.toml` declares an action with one required `url`
+front tab, which Active App attaches. Its `page-title.spot/spot.toml` declares an action with one required `url`
 input:
 
 ```toml
@@ -41,7 +41,7 @@ esac
 
 ## How it takes it
 
-Page Title never names Browser Tab, the source that attaches the tab. Openspot matches the two by the kind of value: an
+Page Title never names Active App, the source that attaches the tab. Openspot matches the two by the kind of value: an
 action shows under the attachment when it has a `title` and one required input of the attachment's kind:
 
 - `url` for a link

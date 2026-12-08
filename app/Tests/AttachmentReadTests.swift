@@ -6,6 +6,11 @@ final class AttachmentReadTests: AttachmentCase {
     private let tab = ActionKey(name: "tab")
     private let reads = FakeReads()
     private let add = "url=https://example.com/a title=A"
+    private var attachLimit: TimeInterval?
+
+    override func runs(files: AppPlaces) -> SpotRuns {
+        attachLimit.map { SpotRuns(attachLimit: $0, stopPause: stopPause) } ?? super.runs(files: files)
+    }
 
     private var shown: [String] {
         actions
@@ -16,17 +21,8 @@ final class AttachmentReadTests: AttachmentCase {
     }
 
     private func refuseSafari() throws {
-        let core = folder.appendingPathComponent("core", isDirectory: true)
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
-        let files = AppPlaces(
-            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path, "OPENSPOT_CORE": core.path],
-            home: folder,
-            defaults: defaults
-        )
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(stopPause: stopPause))
-        host.model = model
-        model.runs.api = CommandAPI(mac: Mac(reads: reads), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        takeCalls(mac: Mac(reads: reads))
         reads.set(front: "com.apple.Safari", access: ["com.apple.Safari": .denied])
         try taker(takes: "'url'")
         try pickSource(runs: "\(cli) browser tab com.apple.Safari || exit")
@@ -73,7 +69,7 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertEqual(chips.map(\.state), [.loading])
         XCTAssertEqual(model.attachments.selectedChip?.spot, "tab")
         XCTAssertNil(model.menu)
-        unblock()
+        openGate()
         try await wait("the menu of the value") { self.actions == ["keep", "Settings"] }
         XCTAssertEqual(model.menu?.head?.label, "A")
         try await wait("the end of the read") { !self.isReading }
@@ -94,6 +90,7 @@ final class AttachmentReadTests: AttachmentCase {
         pressReturn()
 
         XCTAssertEqual(model.menu?.head?.label, "Nothing to attach from Safari")
+        XCTAssertEqual(model.menu?.rows, [])
         XCTAssertEqual(shown, [])
         XCTAssertTrue(model.attachments.isOn)
         XCTAssertEqual(log("keep-drops"), [])
@@ -124,9 +121,8 @@ final class AttachmentReadTests: AttachmentCase {
     }
 
     func testAReadWithNoAnswerFailsAtTheLimitAndTheNextTabReadsAgain() async throws {
-        model.quit()
-        model = SpotsModel(host: host, files: model.files, runs: SpotRuns(attachLimit: 0.5, stopPause: stopPause))
-        host.model = model
+        attachLimit = 0.5
+        relaunch()
         takeCalls()
         try taker(takes: "'url'")
         try pickSource(waits: true, runs: "\(cli) attachment add \(add)")
@@ -172,7 +168,7 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertFalse(model.attachments.isOn)
         XCTAssertEqual(chips.map(\.state), [.unread])
         try await wait("the stop of the read") { !self.isReading }
-        unblock()
+        openGate()
         XCTAssertEqual(log("done"), [])
         XCTAssertEqual(chips.map(\.state), [.unread])
         XCTAssertTrue(model.hint.hasPrefix("⇥ Attach"))
@@ -191,7 +187,7 @@ final class AttachmentReadTests: AttachmentCase {
         try await wait("the end of the stopped read") { self.model.runs.usage.counts["tab"]?.runs == 1 }
         XCTAssertEqual(chips.map(\.state), [.loading])
         try await wait("the start of the second read") { self.log("tab-log") == ["pick", "pick"] }
-        unblock()
+        openGate()
         try await wait("the value of the second read") { self.shown == ["keep", "Settings"] }
     }
 
@@ -206,7 +202,7 @@ final class AttachmentReadTests: AttachmentCase {
 
         try await wait("the start of the second read") { self.log("tab-log") == ["pick", "pick"] }
         try await wait("the end of the replaced read") { self.model.runs.usage.counts["tab"]?.runs == 1 }
-        unblock()
+        openGate()
         try await wait("the value of the second read") { self.shown == ["keep", "Settings"] }
         try await wait("the end of the second read") { self.log("done") == ["0"] }
     }
@@ -235,7 +231,7 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertNil(model.menu)
     }
 
-    func testTheMenuOfAReadChipEndsWithSettingsWhichCommandCommaOpens() async throws {
+    func testTheMenuOfAReadChipEndsWithSettingsWhichOpensTheSettingsOfItsSource() async throws {
         try taker(takes: "'url'")
         try source(adds: add)
         await open()
@@ -244,19 +240,6 @@ final class AttachmentReadTests: AttachmentCase {
 
         XCTAssertEqual(shown, ["keep", "Settings"])
         XCTAssertEqual(model.hint, "⏎ keep   ⇥ Next   ⌘, Settings   Esc Leave")
-        XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
-
-        XCTAssertEqual(host.settingsOpens, 1)
-        XCTAssertEqual(model.settingsBook.page, .spotOf("tab"))
-    }
-
-    func testTheSettingsRowOfAChipOpensTheSettingsOfItsSource() async throws {
-        try taker(takes: "'url'")
-        try source(adds: add)
-        await open()
-        try await wait("the value of the chip") { self.chips.first?.value != nil }
-        XCTAssertTrue(model.handleKey(tab))
-
         try pressAction("Settings")
 
         XCTAssertEqual(host.settingsOpens, 1)
@@ -276,7 +259,7 @@ final class AttachmentReadTests: AttachmentCase {
 
         XCTAssertEqual(chips.map(\.state), [.unread])
         try await wait("the stop of the read") { !self.isReading }
-        unblock()
+        openGate()
         XCTAssertTrue(model.handleKey(tab))
         try await wait("the value of the second read") { self.shown == ["keep", "Settings"] }
         XCTAssertEqual(log("tab-log"), ["pick", "pick"])
@@ -303,18 +286,6 @@ final class AttachmentReadTests: AttachmentCase {
         model.search("")
         XCTAssertFalse(model.isAttachmentHidden)
         XCTAssertEqual(log("tab-log"), [])
-    }
-
-    func testTheMenuOfAnEmptyChipHoldsNoAction() async throws {
-        try taker(takes: "'url'")
-        try pickSource(runs: "true")
-        await open()
-
-        XCTAssertTrue(model.handleKey(tab))
-        try await wait("the empty chip") { if case .empty = self.chips.first?.state { true } else { false } }
-
-        XCTAssertEqual(model.menu?.rows, [])
-        XCTAssertEqual(model.menu?.head?.label, "Nothing to attach from Safari")
     }
 
     func testAttachmentAddTakesTheRecordOfReadOnStdinAndIgnoresItsOtherKeys() async throws {

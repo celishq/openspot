@@ -5,15 +5,11 @@ final class SpotCatalogTests: XCTestCase {
     private var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-store-list-\(UUID().uuidString)")
+        folder = try temporaryFolder()
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("timer.spot/timer.sh"), toml: "detail = 'Counts down'")
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("apps.spot/apps.sh"), toml: "title = 'Apps'")
         try "#!/bin/sh\n".writeScript(to: spots.appendingPathComponent("mine.spot/mine.sh"), toml: "title = 'Mine'")
         try "#!/bin/sh\n".writeScript(to: store.appendingPathComponent("shared.spot/shared.sh"), toml: "title = 'Shared'\ndetail = 'From a friend'")
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
     }
 
     private var core: URL { folder.appendingPathComponent("core", isDirectory: true) }

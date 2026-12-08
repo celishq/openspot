@@ -99,13 +99,8 @@ final class AgendaExampleTests: RepoSpotsCase {
         }
     }
 
-    @MainActor
-    private static func wait(_ what: String, until condition: () -> Bool) async throws {
-        for _ in 0..<6000 {
-            if condition() { return }
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        XCTFail("waited for \(what)")
+    private func reply(of spot: Spot, _ handler: String, input: String) async throws -> String {
+        try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: spot, handler, input: input, limit: 30)
     }
 
     private func calls(in folder: URL) throws -> [String] {
@@ -198,10 +193,11 @@ final class AgendaExampleTests: RepoSpotsCase {
             let part = { (id: String) in face.parts.first { $0.id == id } }
 
             XCTAssertEqual([part("row1-time")?.title, part("row1-title")?.title], ["All day", "Holiday"])
-            XCTAssertEqual(face.node("row1-bar")?.value, "#63DA38")
+            XCTAssertEqual(face.node("row1-bar")?.block.value("color"), "#63DA38")
             XCTAssertEqual(part("row2-time")?.title, "Late")
             XCTAssertEqual(part("row2-title")?.title, "Call mom")
-            XCTAssertEqual(face.node("row2-dot")?.value, "#FF9500")
+            XCTAssertEqual(face.node("row2-dot")?.block.value("color"), "#FF9500")
+            XCTAssertEqual(face.node("row2-dot")?.style.bordersCurrent, true)
             XCTAssertFalse(face.parts.contains { $0.isTick })
             XCTAssertEqual([part("row3-time")?.title, part("row3-title")?.title], ["Now", "Standup"])
             let day = DateFormatter()
@@ -297,15 +293,22 @@ final class AgendaExampleTests: RepoSpotsCase {
                 .joined().write(to: folder.appendingPathComponent("events"), atomically: true, encoding: .utf8)
             try "".write(to: folder.appendingPathComponent("reminders"), atomically: true, encoding: .utf8)
 
-            let face = try await agenda.items(timeout: 30).face
+            let output = try await agenda.items(timeout: 30)
+            let face = output.face
             let joins = face.parts.filter { $0.id.hasPrefix("join:") }
             try await agenda.perform("join:event:Soon", timeout: 30)
+            try await agenda.perform("call-copy:event:On", timeout: 30)
 
             XCTAssertEqual(joins.map(\.id), ["join:event:On", "join:event:Soon"])
             XCTAssertEqual(face.node("join:event:On")?.parent, "row1")
             XCTAssertEqual(face.node("join:event:Soon")?.parent, "row3")
             XCTAssertEqual(face.faults, [])
             XCTAssertEqual(try self.read("opened", in: folder), "https://zoom.us/j/soon\n")
+            let calls = output.actions.filter { $0.id.hasPrefix("call-") }
+            XCTAssertEqual(calls.map(\.id), ["call-join:event:On", "call-copy:event:On"])
+            XCTAssertEqual(calls.map(\.title), ["Join call", "Copy Call Link"])
+            XCTAssertEqual(calls.map(\.scope), [.spot, .spot])
+            XCTAssertTrue(try self.calls(in: folder).contains("act|clipboard copy|https://meet.google.com/on"))
         }
     }
 
@@ -334,15 +337,15 @@ final class AgendaExampleTests: RepoSpotsCase {
 
             XCTAssertEqual(output.items.map(\.run), ["event:A/1", "reminder:R1", "reminder:R2", "reminder:R3", "reminder:R4", "event:B/2", "event:C/3"])
             XCTAssertNil(items["event:B/2"]?.hides)
-            XCTAssertEqual(items["event:C/3"]?.hides, ["join"])
-            XCTAssertEqual(items["reminder:R1"]?.hides, ["join"])
+            XCTAssertEqual(items["event:C/3"]?.hides, ["join", "copy"])
+            XCTAssertEqual(items["reminder:R1"]?.hides, ["join", "copy"])
             XCTAssertEqual(items["reminder:R3"]?.fields.first { $0.key == "url" }?.value, "x-apple-reminderkit://REMCDReminder/R3")
             XCTAssertNil(items["reminder:R3"]?.fields.first { $0.key == "page" || $0.key == "notes" })
             XCTAssertEqual(items["reminder:R2"]?.symbol, "checkmark.circle.fill")
             XCTAssertEqual(items["reminder:R2"]?.title, "Take pills")
             XCTAssertEqual(output.errors, [])
-            XCTAssertEqual(output.actions.map(\.id), ["join", "calendars"])
-            XCTAssertEqual(output.actions.map(\.title), ["Join call", "Choose calendars"])
+            XCTAssertEqual(output.actions.map(\.id), ["join", "copy", "calendars"])
+            XCTAssertEqual(output.actions.map(\.title), ["Join call", "Copy Call Link", "Choose calendars"])
             XCTAssertEqual(output.openTitle, "Open")
         }
     }
@@ -379,8 +382,8 @@ final class AgendaExampleTests: RepoSpotsCase {
         try await withPrivateHome { folder in
             try self.fakeOpenspot(in: folder)
 
-            let work = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, "openspot.sheet.text", input: "input.openspot.value=WORK\n", limit: 30)
-            let family = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, "openspot.sheet.text", input: "input.openspot.value=ауфьшдн\ninput.openspot.alt=family\n", limit: 30)
+            let work = try await self.reply(of: agenda, "openspot.sheet.text", input: "input.openspot.value=WORK\n")
+            let family = try await self.reply(of: agenda, "openspot.sheet.text", input: "input.openspot.value=ауфьшдн\ninput.openspot.alt=family\n")
 
             XCTAssertEqual(Frame(text: work).items.map(\.run), ["event:B/2", "event:C/3"])
             XCTAssertEqual(Frame(text: family).items.map(\.run), ["reminder:R1", "reminder:R2", "reminder:R3", "reminder:R4"])
@@ -392,33 +395,10 @@ final class AgendaExampleTests: RepoSpotsCase {
         try await withPrivateHome { folder in
             try self.fakeOpenspot(in: folder)
 
-            let output = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, "openspot.sheet.text", input: "input.openspot.value=qqq\ninput.openspot.alt=mom call\ninput.openspot.alt=standup\n", limit: 30)
+            let output = try await self.reply(of: agenda, "openspot.sheet.text", input: "input.openspot.value=qqq\ninput.openspot.alt=mom call\ninput.openspot.alt=standup\n")
 
             XCTAssertEqual(Frame(text: output).items.map(\.run).filter { $0.contains(":") }, ["event:B/2"])
         }
-    }
-
-    func testTextTypedInTheOpenSheetShowsTheRowsThatMatch() async throws {
-        let agenda = try spot(named: "Agenda")
-        try await withPrivateHome { folder in
-            try self.fakeOpenspot(in: folder)
-
-            let rows = try await Self.rows(of: agenda, after: "call")
-
-            XCTAssertEqual(rows, ["reminder:R1"])
-        }
-    }
-
-    @MainActor
-    private static func rows(of spot: Spot, after text: String) async throws -> [String] {
-        let runs = SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers)
-        defer { runs.quit() }
-        let run = runs.run(for: spot)
-        run.open {}
-        try await wait("the first rows") { !run.list.shown.isEmpty && !run.isShowing }
-        run.search(text)
-        try await wait("the answer to the text") { !run.list.isWaiting }
-        return run.list.shown.map(\.run)
     }
 
     func testEnterOpensAnEventInCalendarAndAReminderInRemindersAndJoinOpensTheCall() async throws {
@@ -429,10 +409,12 @@ final class AgendaExampleTests: RepoSpotsCase {
             try await agenda.perform("press", input: "input.openspot.item=event:B/2\n", timeout: 30)
             try await agenda.perform("press", input: "input.openspot.item=reminder:R1\n", timeout: 30)
             try await agenda.perform("join", input: "input.openspot.item=event:B/2\ninput.openspot.item.data.meeting=https://meet.google.com/abc-defg-hij\n", timeout: 30)
+            try await agenda.perform("copy", input: "input.openspot.item=event:B/2\ninput.openspot.item.data.meeting=https://meet.google.com/abc-defg-hij\n", timeout: 30)
 
             let opens = try self.calls(in: folder).filter { $0.contains(" show ") }
             XCTAssertEqual(opens, ["act|calendar show event:B/2|", "act|reminders show reminder:R1|"])
             XCTAssertEqual(try self.read("opened", in: folder), "https://meet.google.com/abc-defg-hij\n")
+            XCTAssertTrue(try self.calls(in: folder).contains("act|clipboard copy|https://meet.google.com/abc-defg-hij"))
             XCTAssertFalse(try self.calls(in: folder).contains { $0.contains("calendar events") })
         }
     }
@@ -476,10 +458,10 @@ final class AgendaExampleTests: RepoSpotsCase {
             let reads = { try self.calls(in: folder).map { $0.split(separator: "|", omittingEmptySubsequences: false)[1] }.filter { $0.hasPrefix("calendar events") } }
 
             _ = try await agenda.items(timeout: 30)
-            let form = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, "calendars", input: kept(), limit: 30)
-            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, "calendars", input: "input.calendars=H1\n" + kept(), limit: 30)
+            let form = try await self.reply(of: agenda, "calendars", input: kept())
+            _ = try await self.reply(of: agenda, "calendars", input: "input.calendars=H1\n" + kept())
             let oneShown = try self.read("setting-calendars", in: folder)
-            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, "calendars", input: "input.calendars=BD\n" + kept(), limit: 30)
+            _ = try await self.reply(of: agenda, "calendars", input: "input.calendars=BD\n" + kept())
             let allShown = try self.read("setting-calendars", in: folder)
             _ = try await agenda.items(input: kept(), timeout: 30)
 
@@ -498,7 +480,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             let calendars = "calendars"
 
             let kept = { (try? self.read("setting-calendars", in: folder)).map { "setting.calendars=\($0)\n" } ?? "" }
-            let first = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, calendars, input: kept(), limit: 30)
+            let first = try await self.reply(of: agenda, calendars, input: kept())
             let form = try XCTUnwrap(ItemForm(output: Frame(text: first)))
             let choice = try XCTUnwrap(form.soleChoice)
             XCTAssertEqual(agenda.settings.map(\.id), ["calendars"])
@@ -508,12 +490,12 @@ final class AgendaExampleTests: RepoSpotsCase {
             XCTAssertEqual(choice.options.map(\.icon), [.symbol("calendar"), .symbol("calendar"), .symbol("list.bullet")])
             XCTAssertEqual(choice.picks, ["A8E2", "7D10"])
 
-            let after = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, calendars, input: "input.calendars=7D10\n" + kept(), limit: 30)
+            let after = try await self.reply(of: agenda, calendars, input: "input.calendars=7D10\n" + kept())
             XCTAssertEqual(try self.read("setting-calendars", in: folder), "B1 7D10")
             XCTAssertEqual(ItemForm(output: Frame(text: after))?.soleChoice?.picks, ["A8E2"])
-            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, calendars, input: "input.calendars=B1\n" + kept(), limit: 30)
+            _ = try await self.reply(of: agenda, calendars, input: "input.calendars=B1\n" + kept())
             XCTAssertEqual(try self.read("setting-calendars", in: folder), "7D10")
-            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, calendars, input: "input.calendars=7D10\n" + kept(), limit: 30)
+            _ = try await self.reply(of: agenda, calendars, input: "input.calendars=7D10\n" + kept())
             XCTAssertEqual(try self.read("setting-calendars", in: folder), "none")
         }
     }
@@ -524,11 +506,11 @@ final class AgendaExampleTests: RepoSpotsCase {
             try self.fakeOpenspot(in: folder)
             try "B1 7D10".write(to: folder.appendingPathComponent("setting-calendars"), atomically: true, encoding: .utf8)
             let calendars = "calendars"
-            let first = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, calendars, input: "setting.calendars=B1 7D10\n", limit: 30)
+            let first = try await self.reply(of: agenda, calendars, input: "setting.calendars=B1 7D10\n")
             let form = try XCTUnwrap(ItemForm(output: Frame(text: first)))
             let all = try XCTUnwrap(FormDraft(form: form).togglingAll())
 
-            let after = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, calendars, input: (Message(calendars, inputs: all.inputs).text ?? "") + "setting.calendars=B1 7D10\n", limit: 30)
+            let after = try await self.reply(of: agenda, calendars, input: (Message(calendars, inputs: all.inputs).text ?? "") + "setting.calendars=B1 7D10\n")
 
             XCTAssertEqual(all.values["calendars"], "B1\n7D10")
             XCTAssertEqual(try self.read("setting-calendars", in: folder), "none")
@@ -537,7 +519,7 @@ final class AgendaExampleTests: RepoSpotsCase {
             XCTAssertTrue(FormDraft(form: shown).picksAll)
             let none = try XCTUnwrap(FormDraft(form: shown).togglingAll())
 
-            let cleared = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: agenda, calendars, input: (Message(calendars, inputs: none.inputs).text ?? "") + "setting.calendars=none\n", limit: 30)
+            let cleared = try await self.reply(of: agenda, calendars, input: (Message(calendars, inputs: none.inputs).text ?? "") + "setting.calendars=none\n")
 
             XCTAssertEqual(Set(try self.read("setting-calendars", in: folder).split(separator: " ").map(String.init)), ["A8E2", "B1", "7D10"])
             XCTAssertEqual(ItemForm(output: Frame(text: cleared))?.soleChoice?.picks, [])

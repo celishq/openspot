@@ -5,13 +5,7 @@ final class SpotsFolderTests: XCTestCase {
     private var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory
-            .appendingPathComponent("openspot-tests-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder()
     }
 
     @discardableResult
@@ -119,13 +113,21 @@ final class SpotsFolderTests: XCTestCase {
         XCTAssertFalse(spots.reads("/elsewhere/tool.sh"))
     }
 
-    func testADebugBuildKeepsItsStateInItsOwnFolder() {
+    func testTheConfigAndTheSpotsFolderComeFromTheEnvironmentTheDebugStateOrTheHome() {
         let home = URL(fileURLWithPath: "/Users/a")
 
         XCTAssertEqual(SpotsFolder.config(environment: [:], home: home, devState: "/repo/app/../.temp/openspot").path, "/repo/.temp/openspot")
         XCTAssertEqual(SpotsFolder.config(environment: [:], home: home, devState: "").path, "/Users/a/.config/openspot")
         XCTAssertEqual(SpotsFolder.config(environment: [:], home: home, devState: nil).path, "/Users/a/.config/openspot")
         XCTAssertEqual(SpotsFolder.config(environment: ["OPENSPOT_CONFIG": "/x"], home: home, devState: "/repo").path, "/x")
+        let spots: [(environment: [String: String], path: String)] = [
+            (["OPENSPOT_CONFIG": "/tmp/debug"], "/tmp/debug/spots"),
+            (["OPENSPOT_CONFIG": "/tmp/debug", "OPENSPOT_SPOTS": "/tmp/own"], "/tmp/own"),
+            ([:], "/home/.config/openspot/spots")
+        ]
+        for (environment, path) in spots {
+            XCTAssertEqual(SpotsFolder.standard(environment: environment, home: URL(fileURLWithPath: "/home")).url.path, path, "\(environment)")
+        }
     }
 
     func testAScriptNamedAfterItsSpotFolderHasTheFolderNameAsItsID() throws {
@@ -187,9 +189,10 @@ final class SpotsFolderTests: XCTestCase {
 
     func testRemoveTakesTheWholeSpotFolderOfItsOnlySpot() throws {
         try write("weather.spot/weather.sh")
+        try write("two.sh")
         try "Shows the weather.".write(to: folder.appendingPathComponent("weather.spot/readme.md"), atomically: true, encoding: .utf8)
         var discarded: [String] = []
-        let command = try XCTUnwrap(try scan.spots.first)
+        let command = try XCTUnwrap(try scan.spots.first { $0.id == "weather" })
 
         try SpotsFolder(url: folder).remove(command) { url in
             discarded.append(url.lastPathComponent)
@@ -197,20 +200,6 @@ final class SpotsFolderTests: XCTestCase {
         }
 
         XCTAssertEqual(discarded, ["weather.spot"])
-    }
-
-    func testRemoveTakesOnlyTheFileOfTheSpot() throws {
-        try write("one.sh")
-        try write("two.sh")
-        var discarded: [String] = []
-        let command = try XCTUnwrap(try scan.spots.first { $0.id == "one" })
-
-        try SpotsFolder(url: folder).remove(command) { url in
-            discarded.append(url.lastPathComponent)
-            try FileManager.default.removeItem(at: url)
-        }
-
-        XCTAssertEqual(discarded, ["one.spot"])
         XCTAssertEqual(try scan.spots.map(\.id), ["two"])
     }
 
@@ -360,15 +349,6 @@ final class SpotsFolderTests: XCTestCase {
         XCTAssertEqual(try scan.spots.map { $0.actions.compactMap(\.files) }, [[DropKinds(["mov", "mkv", "folder"])], []])
     }
 
-    func testANumberInAListOfMomentsMakesTheSpotAMetric() throws {
-        try write("a.sh", toml: "[on]\n\"openspot.panel.open\" = true\nevery = 30")
-
-        let scan = try scan
-
-        XCTAssertEqual(scan.spots.map(\.id), ["a"])
-        XCTAssertEqual(scan.metrics.map(\.triggers.every), [30])
-    }
-
     func testASpotThatOffersSearchAndCardHasACard() throws {
         try write("a.sh", toml: "places = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true")
 
@@ -386,26 +366,20 @@ final class SpotsFolderTests: XCTestCase {
 
     func testANumberAsTheReadIsAMetric() throws {
         try write("cups.sh", toml: "title = 'Cups'\nicon = 'cup.and.saucer'\n\n[on]\nevery = 30")
+        try write("pulls.sh", toml: "[on]\n\"openspot.panel.open\" = true\nevery = 120")
 
         let scan = try scan
-        let metric = try XCTUnwrap(scan.metrics.first)
+        let metric = try XCTUnwrap(scan.metrics.first { $0.id == "cups" })
 
-        XCTAssertEqual(scan.spots.map(\.id), ["cups"])
+        XCTAssertEqual(Set(scan.spots.map(\.id)), ["cups", "pulls"])
+        XCTAssertEqual(Set(scan.metrics.map(\.id)), ["cups", "pulls"])
+        XCTAssertEqual(scan.spots.map(\.kind), [.list, .list])
+        XCTAssertEqual(scan.spots.first { $0.id == "cups" }?.showsState, false)
+        XCTAssertEqual(scan.metrics.first { $0.id == "pulls" }?.triggers.every, 120)
         XCTAssertEqual(metric.id, "cups")
         XCTAssertEqual(metric.name, "Cups")
         XCTAssertEqual(metric.symbol, "cup.and.saucer")
         XCTAssertEqual(metric.triggers.every, 30)
-    }
-
-    func testAMetricIsAlsoAList() throws {
-        try write("pulls.sh", toml: "[on]\nevery = 120")
-
-        let scan = try scan
-
-        XCTAssertEqual(scan.metrics.map(\.id), ["pulls"])
-        XCTAssertEqual(scan.spots.map(\.id), ["pulls"])
-        XCTAssertEqual(scan.spots.first?.kind, .list)
-        XCTAssertEqual(scan.spots.first?.showsState, false)
     }
 
     func testTheNewestFileComesFirstAndTheFolderSetsTheRest() throws {
@@ -460,24 +434,6 @@ final class SpotsFolderTests: XCTestCase {
         _ = try scan
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: marker.path))
-    }
-
-    func testAConfigPathHoldsTheSpotsFolder() {
-        let folder = SpotsFolder.standard(environment: ["OPENSPOT_CONFIG": "/tmp/debug"], home: URL(fileURLWithPath: "/home"))
-
-        XCTAssertEqual(folder.url.path, "/tmp/debug/spots")
-    }
-
-    func testASpotsPathBeatsAConfigPath() {
-        let folder = SpotsFolder.standard(environment: ["OPENSPOT_CONFIG": "/tmp/debug", "OPENSPOT_SPOTS": "/tmp/own"], home: URL(fileURLWithPath: "/home"))
-
-        XCTAssertEqual(folder.url.path, "/tmp/own")
-    }
-
-    func testWithNoPathTheHomeHoldsTheSpotsFolder() {
-        let folder = SpotsFolder.standard(environment: [:], home: URL(fileURLWithPath: "/home"))
-
-        XCTAssertEqual(folder.url.path, "/home/.config/openspot/spots")
     }
 
 

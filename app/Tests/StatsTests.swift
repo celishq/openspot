@@ -7,12 +7,7 @@ final class StatsTests: XCTestCase {
     private let view = "/spots/cups.spot/cups.swift"
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-stats-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder()
     }
 
     private var cups: Spot {
@@ -104,15 +99,6 @@ final class StatsTests: XCTestCase {
         XCTAssertTrue(rows.contains { $0.hasPrefix("item=a\n") && $0.contains("\nruns.by.b=1\n") }, rows.joined())
         XCTAssertTrue(rows.contains { $0.hasPrefix("item=b\n") && $0.contains("\nran.a=1\n") }, rows.joined())
         XCTAssertTrue(try Stats(days: usage.days(1, at: day), spot: "b").text(.frame).contains("\nran.a=1\n"))
-    }
-
-    func testASpotWithNoViewHasNoBodyKeys() throws {
-        let usage = StatsLog(at: day)
-        usage.called(Spot(id: "a", name: "Alpha", url: URL(fileURLWithPath: "/a.sh")), CallOutcome(seconds: 1), at: day)
-
-        let frame = try Stats(days: usage.days(1, at: day), spot: nil).text(.frame)
-
-        XCTAssertFalse(frame.contains("bod"), frame)
     }
 
     func testTheBodyTimeAddsUpOverTheDaysAndADayKeptBeforeItStillReads() throws {

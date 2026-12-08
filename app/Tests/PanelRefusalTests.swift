@@ -5,12 +5,12 @@ import XCTest
 final class PanelRefusalTests: PanelCase {
     private var clock = FakeClock()
 
+    override var runClock: RunClock {
+        clock.value
+    }
+
     override func setUp() async throws {
         try await super.setUp()
-        let files = model.files
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(clock: clock.value, stopPause: stopPause))
-        host.model = model
         let started = folder.appendingPathComponent("started").path
         let go = folder.appendingPathComponent("go").path
         try script("tabs", toml: "title = 'Tabs'", """

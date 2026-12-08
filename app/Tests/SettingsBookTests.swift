@@ -266,24 +266,6 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.query, "screen")
     }
 
-    func testSettingsOpensOnGeneralWithTheSectionsInTheirOrder() {
-        XCTAssertEqual(SettingsBook().page, .general)
-        XCTAssertEqual(SettingsPage.Section.allCases, [.attention, .general, .keyboard, .look, .access, .contextMenu])
-        XCTAssertEqual(SettingsPage.Section.look.title, "Appearance")
-        XCTAssertEqual(SettingsPlace(place: "appearance"), .look)
-        XCTAssertEqual(SettingsPlace(place: "context-menu"), .page(.top(.contextMenu)))
-        XCTAssertEqual(SettingsPage.Section.access.title, "Privacy")
-        XCTAssertEqual(SettingsPlace(place: "privacy"), .access)
-        XCTAssertEqual(SettingsPlace(place: "access"), .access)
-    }
-
-    func testASpotPageShowsItsOwnSettingsThenWhereItShowsThenItsKeys() async throws {
-        try script("cups", toml: "title = 'Cups'\nplaces = ['card', 'menubar']\n[settings]\nsize = { type = 'text' }", "")
-        await read()
-
-        XCTAssertEqual(book.rows.groups(of: "cups").map(\.id), [SettingRows.ownGroup, SettingRows.placesGroup, SettingRows.keysGroup])
-    }
-
     func testTheKeysOfOpenspotAreOnTheKeyboardPageAndItsDeveloperRowsOnGeneral() async throws {
         await read()
 
@@ -334,6 +316,12 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(places.map { SettingsPlace(place: $0.place) }, places)
         XCTAssertNil(SettingsPlace(place: "access/nothing"))
         XCTAssertNil(SettingsPlace(place: "nowhere"))
+        XCTAssertNil(SettingsPlace(place: "search-order"))
+        XCTAssertEqual(SettingsPlace(place: "appearance"), .look)
+        XCTAssertEqual(SettingsPlace(place: "context-menu"), .page(.top(.contextMenu)))
+        XCTAssertEqual(SettingsPlace(place: "privacy"), .access)
+        XCTAssertEqual(SettingsPlace(place: "access"), .access)
+        XCTAssertEqual(SettingsBook().page, .general)
     }
 
     func testBackAndForwardWalkThePagesSeen() async throws {
@@ -399,20 +387,11 @@ final class SettingsBookTests: PanelCase {
         await book.set(try row("cups/size"), to: "small")
         book.undo.undo()
 
+        XCTAssertEqual(book.note?.words, "Undid Size")
         try await wait("the undo puts back large") { book.value(of: (try? row("cups/size"))!) == .text("large") }
         book.undo.redo()
-        try await wait("the redo takes small again") { book.value(of: (try? row("cups/size"))!) == .text("small") }
-    }
-
-    func testAnUndoAndARedoSayWhatTheyChanged() async throws {
-        try script("cups", toml: "title = 'Cups'\n[settings]\nsize = { type = 'text' }", "")
-        await read()
-
-        await book.set(try row("cups/size"), to: "small")
-        book.undo.undo()
-        XCTAssertEqual(book.note?.words, "Undid Size")
-        book.undo.redo()
         XCTAssertEqual(book.note?.words, "Redid Size")
+        try await wait("the redo takes small again") { book.value(of: (try? row("cups/size"))!) == .text("small") }
     }
 
     func testAKeyThatTwoTakeCountsEachTimeItIsSetSoItsFieldCanShake() async throws {
@@ -453,10 +432,6 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.page, .spotOf("cups"))
         XCTAssertEqual(book.target, "cups/size")
         XCTAssertEqual(book.query, "")
-    }
-
-    func testSettingsHasNoPageOfItsOwnForTheSearch() {
-        XCTAssertNil(SettingsPlace(place: "search-order"))
     }
 
     func testATextSettingWithAnActionOfItsNameIsARowThatTheSpotsOwnFormChanges() async throws {
@@ -663,14 +638,8 @@ final class SettingsBookTests: PanelCase {
 
         XCTAssertTrue(prompt.contains("its theme Dracula"), prompt)
         XCTAssertTrue(prompt.hasSuffix("<request>\nwarm sunset colours\n</request>"), prompt)
-    }
-
-    func testAThemePromptWithNoWordsAsksForThemAndCopiesNothing() async throws {
-        await read()
-
-        let asked = await book.themePrompt(words: "")
-
-        XCTAssertNil(asked)
+        let empty = await book.themePrompt(words: "")
+        XCTAssertNil(empty)
     }
 
     func testAFailedActSaysWhyInAToast() async throws {

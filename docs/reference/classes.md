@@ -116,6 +116,7 @@ The classes come in five families:
 | `backdrop-blur`                                           | yes          | A blur of what's behind.                               |
 | `opacity-<p>`                                             | yes          | An opacity of `<p>` percent.                           |
 | `border`                                                  | yes          | A line around the block.                               |
+| `border-current`                                          | yes          | The `border` in the block's `color`, else its words' colour. |
 | `overflow-hidden`                                         | yes          | Cuts what reaches past its edge.                       |
 | `overflow-y-auto`                                         | yes          | A box whose blocks scroll up and down.                 |
 | `rounded-card`, `rounded-inner`                           | none         | A card's corner, and a part's inside it.               |

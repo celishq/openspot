@@ -4,10 +4,6 @@ import XCTest
 @MainActor
 class BuiltInCase: XCTestCase {
     final class MacSettings: @unchecked Sendable {
-        var isOn = false
-        var login: LoginItem?
-        var link: CommandLink?
-        var elevated: [String] = []
         var copied: [String] = []
         var opened: [URL] = []
         var files: [String] = []
@@ -58,24 +54,6 @@ class BuiltInCase: XCTestCase {
         return { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
     }
 
-    var opensAtLogin: Bool {
-        mac.isOn
-    }
-
-    var linkFile: URL {
-        root.appendingPathComponent("bin/openspot")
-    }
-
-    func offerLogin() {
-        let mac = mac
-        mac.login = LoginItem(isOn: { mac.isOn }, set: { mac.isOn = $0 })
-    }
-
-    func offerLink() {
-        let mac = mac
-        mac.link = CommandLink(link: linkFile, target: root.appendingPathComponent("Openspot.app/Contents/Helpers/openspot"), elevated: { mac.elevated.append($0) })
-    }
-
     nonisolated override func invokeTest() {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("bi-\(UUID().uuidString.prefix(8))")
         let environment = ProcessInfo.processInfo.environment.merging([
@@ -99,9 +77,8 @@ class BuiltInCase: XCTestCase {
         for folder in [spots!, core!, tools!, root.appendingPathComponent("home")] {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         }
-        let built = Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot")
-        try FileManager.default.copyItem(at: built, to: tools.appendingPathComponent("openspot"))
-        socket = CommandSocket(folder: root, api: CommandAPI(mac: Mac(calendar: FakeCalendar(), reminders: FakeReminders(), clipboard: clipboard, reads: reads, accesses: accesses, login: { [mac] in mac.login }, link: { [mac] in mac.link }, guide: guide, theme: repoSpots.deletingLastPathComponent().appendingPathComponent("app/Themes/openspot.theme/theme.toml"), openText: { [mac] in mac.opened.append($0) }, openFiles: { [mac] in mac.files.append("open " + $0.map(\.path).joined(separator: " ")) }, revealFiles: { [mac] in mac.files.append("reveal " + $0.map(\.path).joined(separator: " ")) }), places: .test(TestEnvironment.values), app: app, runs: runs))
+        try BuiltClient.copy(to: tools.appendingPathComponent("openspot"))
+        socket = CommandSocket(folder: root, api: CommandAPI(mac: Mac(calendar: FakeCalendar(), reminders: FakeReminders(), clipboard: clipboard, reads: reads, accesses: accesses, guide: guide, theme: repoSpots.deletingLastPathComponent().appendingPathComponent("app/Themes/openspot.theme/theme.toml"), openText: { [mac] in mac.opened.append($0) }, openFiles: { [mac] in mac.files.append("open " + $0.map(\.path).joined(separator: " ")) }, revealFiles: { [mac] in mac.files.append("reveal " + $0.map(\.path).joined(separator: " ")) }), places: .test(TestEnvironment.values), app: app, runs: runs))
     }
 
     override func tearDown() async throws {

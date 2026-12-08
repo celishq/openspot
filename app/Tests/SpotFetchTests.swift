@@ -75,28 +75,20 @@ final class SpotFetchTests: SpotRunsCase {
         XCTAssertEqual(asked?.value(forHTTPHeaderField: "X-Key"), "k1")
     }
 
-    func testAnAnswerOver32MegabytesFailsAsLimit() async throws {
+    func testAnAnswerIsReadUpToItsLimitAndAFetchOverItOrOffTheWebFailsWithItsCause() async throws {
         answer("https://fetch.test/big", body: String(repeating: "a", count: Fetch.mostLimit + 1))
-        let sheet = try fetching("""
-        await env.fetch("https://fetch.test/big")
-        return `item=${text}\\ntitle=read\\n`
-        """)
-
-        let title = try await titled(sheet, "big")
-
-        XCTAssertEqual(title, "limit")
-    }
-
-    func testASpotReadsAnAnswerOverTheOldLimitOfTwoMegabytes() async throws {
         answer("https://fetch.test/page", body: String(repeating: "a", count: 3 << 20))
-        let sheet = try fetching(uses: "uses = { network = '' }\n", """
-        const body = await (await env.fetch("https://fetch.test/page")).text()
+        let sheet = try fetching("""
+        const url = text === "file" ? "file:///etc/hosts" : `https://fetch.test/${text}`
+        const body = await (await env.fetch(url)).text()
         return `item=${text}\\ntitle=${body.length}\\n`
         """)
+        let cases = [("big", "limit"), ("file", "unavailable"), ("page", String(3 << 20))]
 
-        let title = try await titled(sheet, "page")
-
-        XCTAssertEqual(title, String(3 << 20))
+        for (text, title) in cases {
+            let shown = try await titled(sheet, text)
+            XCTAssertEqual(shown, title, text)
+        }
     }
 
     func testAnAnswerThatNeverComesFailsAsTimeoutAfterTheWait() async throws {

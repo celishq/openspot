@@ -8,8 +8,7 @@ final class BindingsTests: SpotRunsCase {
     override func setUp() async throws {
         try await super.setUp()
         client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: client)
+        try BuiltClient.copy(to: client)
         takeCalls()
     }
 
@@ -109,11 +108,20 @@ final class BindingsTests: SpotRunsCase {
         XCTAssertEqual(log("picker-log"), [])
     }
 
-    func testARunThatWaitsInsideTheCommandOutlastsTheTimeLimitOfItsShow() async throws {
+    func testARunToAStayingSpotThatWaitsInsideTheCommandOutlastsTheTimeLimitOfItsShow() async throws {
         runs.quit()
         runs = SpotRuns(environment: ProcessInfo.processInfo.environment, showLimit: 2, clock: clock.value, stopPause: 0.2)
         takeCalls()
-        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "if [ \"$1\" = slow ]; then touch '\(path("waiting"))'; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'out=\\nv=late\\n'; fi")
+        try script("picker", toml: "stay = true\n[actions.slow]\noutputs.v = 'text'", log: "picker-log", """
+        while IFS= read -r line; do
+          case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac
+          [ -n "$line" ] && continue
+          case "$arg" in
+            slow) touch '\(path("waiting"))'; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'end=%s\\n\\nout=\\nv=late\\n---\\n' "$call" ;;
+            *) printf 'end=%s\\n\\ntext=s\\nvalue=S\\n---\\n' "$call" ;;
+          esac
+        done
+        """)
         try script("asker", toml: "[bindings]\npicker = { spot = 'picker' }\n[on]\n'openspot.panel.open' = true", log: "asker-log", """
         v=$('\(client.path)' run picker.slow --out v 2> '\(path("errors"))'); echo $? >> '\(path("done"))'
         printf 'text=v\\nvalue=%s\\n' "$v"

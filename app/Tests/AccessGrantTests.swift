@@ -2,20 +2,16 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class AccessGrantTests: XCTestCase {
-    private var folder: URL!
-    private var defaults: UserDefaults!
-    private var suite = ""
-    private var host: FakeHost!
-    private var model: SpotsModel!
-    private var clock: FakeClock!
+final class AccessGrantTests: PanelCase {
+    private var clock = FakeClock()
     private var accesses: FakeAccesses!
 
+    override var runClock: RunClock {
+        clock.value
+    }
+
     override func setUp() async throws {
-        folder = try temporaryFolder()
-        suite = "openspot-grant-\(UUID().uuidString)"
-        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
+        try await super.setUp()
         try "#!/bin/sh\necho ran >> '\(folder.appendingPathComponent("runs").path)'\nopenspot calendar events\nopenspot screen shot\n".writeScript(to: spots.spotFile("standup"), toml: "title = 'Standup'\nuses = { calendar = 'Reads the meeting you are in.', screen = '' }")
         try "#!/bin/sh\nopenspot calendar events\n".writeScript(to: spots.spotFile("agenda"), toml: "title = 'Agenda'\nuses = { calendar = '' }")
         try "#!/bin/sh\necho hi\n".writeScript(to: spots.spotFile("plain"), toml: "title = 'Plain'")
@@ -26,31 +22,12 @@ final class AccessGrantTests: XCTestCase {
 
     override func tearDown() async throws {
         model.endGrant()
-        model.quit()
-        defaults.removePersistentDomain(forName: suite)
-        try? FileManager.default.removeItem(at: folder)
+        try await super.tearDown()
     }
 
     private func start() async throws {
-        host = FakeHost()
-        clock = FakeClock()
-        let files = AppPlaces(
-            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path, "OPENSPOT_CORE": core.path],
-            home: folder,
-            defaults: defaults
-        )
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(clock: clock.value, stopPause: 0.2))
-        host.model = model
-        model.runs.api = CommandAPI(mac: Mac(accesses: accesses), places: files, app: ModelApp(model: model), runs: model.runs)
+        takeCalls(mac: Mac(accesses: accesses))
         await model.reload()
-    }
-
-    private var spots: URL {
-        folder.appendingPathComponent("spots", isDirectory: true)
-    }
-
-    private var core: URL {
-        folder.appendingPathComponent("core", isDirectory: true)
     }
 
     private var isAtStandup: Bool {
@@ -141,14 +118,6 @@ final class AccessGrantTests: XCTestCase {
         XCTAssertEqual(answer.output, "item=grant\nspot=standup\ntitle=Standup\nask=Standup would like to access your calendars and record your screen\nstep=screen\nallow=Quit & Reopen\n\nitem=calendars\ntitle=Calendars\nicon=calendar\ncolor=#ff3b30\nstate=done\nplace=\(MacAccess.calendars.place)\nwhy=Reads the meeting you are in.\n\nitem=screen\ntitle=Screen Recording\nicon=record.circle\ncolor=#a64ff0\nstate=now\nplace=Privacy & Security › Screen & System Audio Recording\nhow=Turn on Openspot in System Settings › Privacy & Security › Screen & System Audio Recording.\nwhy=\(MacAccess.screen.purpose)\n")
     }
 
-    func testTheStepSaysWhyInTheSpotsOwnWords() async throws {
-        _ = try await call(["access", "grant", "standup"])
-
-        let answer = try await call(["access", "grant"])
-
-        XCTAssertTrue(answer.output.contains("\nwhy=Reads the meeting you are in.\n"), answer.output)
-    }
-
     func testAChangeOfAnAccessReachesAHiddenSpotOnlyWhenItKeepsTheTimeline() async throws {
         let heard = folder.appendingPathComponent("heard")
         try "#!/bin/sh\n\(TestSpot.event)\necho \"ear $ev $val\" >> '\(heard.path)'\n".writeScript(to: spots.spotFile("ear"), toml: "title = 'Ear'\n\n[on]\n\"openspot.access.change\" = true")
@@ -235,7 +204,9 @@ final class AccessGrantTests: XCTestCase {
         try await wait("the screen step") { self.model.grant?.step == .screen }
         XCTAssertEqual(defaults.stringArray(forKey: SpotsModel.grantKey), ["standup", "calendars", "screen"])
 
-        model.quit()
+        clock = FakeClock()
+        host = FakeHost()
+        relaunch()
         try await start()
         await model.resumeGrant()
 
@@ -251,22 +222,15 @@ final class AccessGrantTests: XCTestCase {
 
     func testACardWhoseSpotNeedsAccessIsMarkedAndItsPressOpensTheAskInsteadOfARun() async throws {
         try await wait("the marks") { self.waiting == ["standup", "agenda"] }
-
-        model.press("standup")
-
-        try await wait("the ask") { self.model.openSheetID == self.ask && self.model.grant?.spot == "standup" }
-        XCTAssertEqual(host.settingsOpens, 0)
-        XCTAssertFalse(ran)
-    }
-
-    func testThePressOfAMarkedCardReadsNoAccessOfMacOS() async throws {
-        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
         let reads = accesses.reads.count
 
         model.press("standup")
 
         XCTAssertEqual(model.grant?.spot, "standup")
         XCTAssertEqual(accesses.reads.count, reads)
+        try await wait("the ask") { self.model.openSheetID == self.ask && self.model.grant?.spot == "standup" }
+        XCTAssertEqual(host.settingsOpens, 0)
+        XCTAssertFalse(ran)
     }
 
     func testThePressOfAMarkedCardOpensTheAskAndItsSettingsActionOpensSettingsAtTheSpot() async throws {
@@ -535,10 +499,12 @@ final class AccessGrantTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: shot.path))
     }
 
-    func testAnInstallOfASpotThatLacksAnAccessOpensItsAsk() async throws {
+    func testAnInstallOfASpotThatLacksAnAccessAsksInAnAlertAndNotThePanel() async throws {
         model.showInstalled("agenda")
 
-        try await wait("the ask") { self.model.openSheetID == self.ask && self.model.grant?.spot == "agenda" }
+        try await wait("the ask") { self.model.grant?.spot == "agenda" && !self.host.alerts.isEmpty }
+        XCTAssertEqual(host.shows, 0)
+        XCTAssertNotEqual(model.openSheetID, ask)
     }
 
     func testAnInstallOfASpotThatLacksNothingAsksNothing() async throws {

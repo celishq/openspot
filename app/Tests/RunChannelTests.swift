@@ -9,20 +9,11 @@ final class RunChannelTests: SpotRunsCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        config = FileManager.default.temporaryDirectory.appendingPathComponent("rc-\(UUID().uuidString.prefix(8))", isDirectory: true)
-        elsewhere = FileManager.default.temporaryDirectory.appendingPathComponent("rc-\(UUID().uuidString.prefix(8))", isDirectory: true)
-        try FileManager.default.createDirectory(at: config, withIntermediateDirectories: true)
-        try FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
+        config = try temporaryFolder(named: "rc-\(UUID().uuidString.prefix(8))")
+        elsewhere = try temporaryFolder(named: "rc-\(UUID().uuidString.prefix(8))")
         client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: client)
+        try BuiltClient.copy(to: client)
         runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": config.path]), app: FakeRunningApp(), runs: runs)
-    }
-
-    override func tearDown() async throws {
-        try? FileManager.default.removeItem(at: config)
-        try? FileManager.default.removeItem(at: elsewhere)
-        try await super.tearDown()
     }
 
     private var tone: String? {

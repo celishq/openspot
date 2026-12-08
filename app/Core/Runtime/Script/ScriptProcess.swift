@@ -28,6 +28,7 @@ public final class ScriptProcess: @unchecked Sendable {
     private let folder: URL?
     private let stopPause: TimeInterval
     private let clock: RunClock
+    private let stopClock: RunClock
     private let input = Pipe()
     private let output = Pipe()
     private let errorOutput = Pipe()
@@ -58,9 +59,10 @@ public final class ScriptProcess: @unchecked Sendable {
     var link: String?
     var limitsWhole = false
 
-    public init(url: URL, name: String? = nil, arguments: [String] = [], mode: Mode = .once(input: nil), limit: TimeInterval? = nil, stopPause: TimeInterval = 2, dataName: String? = nil, variables: [String: String] = [:], withheld: Set<String> = [], errorLimit: Int? = 64 * 1024, sandbox: Sandbox? = nil, base: [String: String]? = nil, folder: URL? = nil, clock: RunClock = RunClock()) {
+    public init(url: URL, name: String? = nil, arguments: [String] = [], mode: Mode = .once(input: nil), limit: TimeInterval? = nil, stopPause: TimeInterval = 2, dataName: String? = nil, variables: [String: String] = [:], withheld: Set<String> = [], errorLimit: Int? = 64 * 1024, sandbox: Sandbox? = nil, base: [String: String]? = nil, folder: URL? = nil, clock: RunClock = RunClock(), stopClock: RunClock = RunClock()) {
         self.name = name
         self.clock = clock
+        self.stopClock = stopClock
         self.base = base
         self.folder = folder
         self.sandbox = sandbox
@@ -206,7 +208,7 @@ public final class ScriptProcess: @unchecked Sendable {
 
     public func end() {
         closeInput()
-        DispatchQueue.global().asyncAfter(deadline: .now() + stopPause) { [self] in
+        stopClock.after(stopPause) { [self] in
             if lock.withLock({ ended && !stopped }) {
                 stopGroup()
             } else {
@@ -306,7 +308,7 @@ public final class ScriptProcess: @unchecked Sendable {
             return stops
         }
         deliver(SIGTERM)
-        DispatchQueue.global().asyncAfter(deadline: .now() + stopPause) { [self] in killLate(stop) }
+        stopClock.after(stopPause) { [self] in killLate(stop) }
     }
 
     private func killLate(_ stop: Int) {

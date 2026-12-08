@@ -33,10 +33,14 @@ struct NodeLook: ViewModifier {
                 if drawsFill, let fill = style.fill { shape.fill(Self.colour(fill, current: colour, onSolid: isOnSolid)) }
             }
             .overlay {
-                if style.hasBorder { shape.strokeBorder(SpotTheme.ink(onSolid: isOnSolid).opacity(SpotTheme.track), lineWidth: SpotTokens.nodeBorder) }
+                if style.hasBorder { shape.strokeBorder(border, lineWidth: SpotTokens.nodeBorder) }
             }
             .modifier(NodeClip(shape: shape, clips: style.clips))
             .opacity(style.opacity ?? 1)
+    }
+
+    private var border: SpotColor {
+        if style.bordersCurrent { Self.colour(.current(1), current: colour, onSolid: isOnSolid) } else { SpotTheme.ink(onSolid: isOnSolid).opacity(SpotTheme.track) }
     }
 
     private var shape: SpotRoundShape {

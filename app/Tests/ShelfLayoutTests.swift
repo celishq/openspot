@@ -9,20 +9,16 @@ final class ShelfLayoutTests: XCTestCase {
         CGRect(x: x, y: 200, width: 400, height: 500)
     }
 
-    private func fit(_ room: CGFloat) -> Int {
-        Int(((room - 2 * margin + SpotTokens.columnGap) / (SpotTokens.cell + SpotTokens.columnGap)).rounded(.down))
-    }
-
     func testEachSideFillsItsOwnRoomUpToThePanel() {
         let layout = ShelfLayout(screen: screen, panel: panel(x: 300), sizes: [])
 
-        XCTAssertEqual(layout[.left].columns, fit(300))
-        XCTAssertEqual(layout[.right].columns, fit(1440 - 700))
         XCTAssertGreaterThan(layout[.right].columns, layout[.left].columns)
         XCTAssertEqual(layout[.left].x + SpotTokens.width(columns: layout[.left].columns), 300 - margin)
         XCTAssertGreaterThanOrEqual(layout[.left].x, margin)
         XCTAssertEqual(layout[.right].x, 700 + margin)
         XCTAssertLessThanOrEqual(layout[.right].x + SpotTokens.width(columns: layout[.right].columns), 1440 - margin)
+        XCTAssertLessThan(layout[.left].x - margin, SpotTokens.cell + SpotTokens.columnGap)
+        XCTAssertLessThan(1440 - margin - layout[.right].x - SpotTokens.width(columns: layout[.right].columns), SpotTokens.cell + SpotTokens.columnGap)
     }
 
     func testEachCardKeepsItsOwnSizeWithinItsSide() {

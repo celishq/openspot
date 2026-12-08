@@ -3,12 +3,13 @@ import XCTest
 
 @MainActor
 final class InlineWaitsTests: PanelCase {
+    override func runs(files: AppPlaces) -> SpotRuns {
+        let host = host!
+        return SpotRuns(showLimit: 0.3, stopPause: stopPause, prepare: { await host.prepare($0, glyphs: $1) })
+    }
+
     override func setUp() async throws {
         try await super.setUp()
-        model.quit()
-        let host = host!
-        model = SpotsModel(host: host, files: model.files, runs: SpotRuns(showLimit: 0.3, stopPause: stopPause, prepare: { await host.prepare($0, glyphs: $1) }))
-        host.model = model
         takeCalls()
         try script("picker", toml: "title = 'Picker'\n[actions.pick]\noutputs.until = 'text'", """
         case "$1" in
@@ -31,14 +32,6 @@ final class InlineWaitsTests: PanelCase {
         }
         """.writeInline(to: url, toml: "title = 'Asker'\n[bindings]\npicker = { spot = 'picker' }\nlogger = { spot = 'logger' }")
         await model.reload()
-    }
-
-    private func path(_ name: String) -> String {
-        folder.appendingPathComponent(name).path
-    }
-
-    private func log(_ name: String) -> [String] {
-        ((try? String(contentsOfFile: path(name), encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
     }
 
     func testAHandlerThatAwaitsAPushedViewPastItsLimitEndsWellAndItsSpotAnswersMeanwhile() async throws {

@@ -45,4 +45,19 @@ final class ActionKeyTests: XCTestCase {
         XCTAssertEqual(ActionKey(text: "cmd+shift+n")?.text, Shortcut(text: "shift+cmd+n")?.text)
         XCTAssertEqual(ActionKey(label: "⇧⌘N"), ActionKey(text: "cmd+shift+n"))
     }
+
+    func testReadsTheLabelThatItWrites() {
+        XCTAssertEqual(ActionKey(label: "⇧⌘N"), ActionKey(name: "n", isCommand: true, isShift: true))
+        XCTAssertEqual(ActionKey(label: "⌘⏎"), ActionKey(name: "return", isCommand: true))
+        XCTAssertEqual(ActionKey(label: "⏎"), ActionKey(name: "return"))
+        XCTAssertEqual(ActionKey(label: "↩"), ActionKey(name: "return"))
+        XCTAssertEqual(ActionKey(label: "⌘⌫"), ActionKey(name: "backspace", isCommand: true))
+        XCTAssertEqual(ActionKey(label: "Esc"), ActionKey(name: "escape"))
+        XCTAssertEqual(ActionKey(label: "⌘K"), ActionKey(name: "k", isCommand: true))
+        XCTAssertNil(ActionKey(label: "⇧"))
+        for text in ["cmd+shift+n", "cmd+return", "escape", "cmd+backspace", "s"] {
+            let key = ActionKey(text: text)
+            XCTAssertEqual(key.flatMap { ActionKey(label: $0.label) }, key, text)
+        }
+    }
 }

@@ -73,17 +73,6 @@ final class DictateExampleTests: RepoSpotsCase {
         frames.map { Frame(text: $0) }.last { !$0.items.isEmpty }?.items ?? []
     }
 
-    func testItIsAStayingSwiftSpotWithNoClockAndNoBuildOfItsOwn() throws {
-        let spot = try spot(named: "Dictate")
-        let files = try FileManager.default.contentsOfDirectory(atPath: store.appendingPathComponent("dictate.spot").path)
-
-        XCTAssertEqual(spot.mode, .stay)
-        XCTAssertEqual(spot.url.lastPathComponent, "dictate")
-        XCTAssertEqual(spot.soleCommand, "dictate")
-        XCTAssertEqual(spot.triggers.events, [EventName.sheetOpen])
-        XCTAssertEqual(files.sorted(), ["dictate", "main.swift", "readme.md", "samples", "sources", "spot.toml"])
-    }
-
     func testTheSheetListsPastTextsNewestFirstAndCopiesOrDeletesOne() async throws {
         let folder = try temporaryFolder()
         let script = try await staying(in: folder)

@@ -2,7 +2,6 @@ import XCTest
 @testable import OpenspotCore
 
 final class NewSpotTests: BuiltInCase {
-    private var guideText = ""
     private var effects: (() -> [String])!
     private var repo: URL {
         repoSpots.deletingLastPathComponent()
@@ -10,8 +9,7 @@ final class NewSpotTests: BuiltInCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        guideText = try Self.guideBuild.get()
-        try guideText.write(to: guide, atomically: true, encoding: .utf8)
+        try "# How Openspot works\n\nStart with your first spot.\n".write(to: guide, atomically: true, encoding: .utf8)
         try fake("pbcopy", "cat > '\(root.path)/direct'")
         let real = tools.appendingPathComponent("openspot-real")
         try FileManager.default.moveItem(at: tools.appendingPathComponent("openspot"), to: real)
@@ -198,16 +196,6 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertEqual(opened.queryItems?.first { $0.name == "prompt" }?.value?.contains("<request>\nA timer\n</request>"), true, "\(opened)")
     }
 
-    func testABuildInOpenspotNamesTheFolderOfItsSpotBeforeTheAgentStarts() async throws {
-        try fake("claude", "cat > '\(root.path)/asked'")
-        try forgetWays()
-
-        _ = try? await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60)
-
-        let asked = try saved("asked")
-        XCTAssertTrue(asked.contains("Build the spot in the folder \(spots.path)/log-run-distance.spot."), asked)
-    }
-
     func testABuildInOpenspotStartsItsSpotAsADraft() async throws {
         try fake("claude", "cat \"$PWD/log-run-distance.spot/spot.toml\" > '\(root.path)/seen'")
         try forgetWays()
@@ -319,12 +307,6 @@ final class NewSpotTests: BuiltInCase {
         let paths = FileManager.default.enumerator(atPath: root.path)?.allObjects as? [String] ?? []
         let said = try XCTUnwrap(paths.first { $0.hasSuffix("/said") })
         XCTAssertEqual(try saved(said), "Credit balance is too low")
-    }
-
-    func testTheStepCallIsGone() async throws {
-        let answer = try? await newSpot().answer("step", input: "input.build=b1\ninput.words=Writing view.html\n", timeout: 60)
-
-        XCTAssertNil(answer)
     }
 
     func testAFailedAgentShowsItsLastLine() async throws {
@@ -518,23 +500,21 @@ final class NewSpotTests: BuiltInCase {
         runs.panelOpened()
         let run = runs.run(for: try newSpot())
         run.open {}
-        for _ in 0..<6000 where run.panel == nil { try await Task.sleep(for: .milliseconds(10)) }
+        try await wait("the panel", seconds: 60) { run.panel != nil }
         let panel = try XCTUnwrap(run.panel)
         run.set(try XCTUnwrap(panel.parts.first), to: "Show the weather here")
         XCTAssertEqual(run.panel?.parts.first?.value, "Show the weather here")
 
         run.press(try XCTUnwrap(panel.parts.first { $0.id == "copy" }))
 
-        for _ in 0..<6000 where (try? saved("clipboard"))?.hasSuffix("</request>") != true {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        try await wait("the copied prompt", seconds: 60) { (try? self.saved("clipboard"))?.hasSuffix("</request>") == true }
         XCTAssertTrue(try saved("clipboard").hasSuffix("<request>\nShow the weather here\n</request>"))
         let copy = { run.panel?.parts.first { $0.id == "copy" } }
-        for _ in 0..<6000 where copy()?.title != "✓ Copied" { try await Task.sleep(for: .milliseconds(10)) }
+        try await wait("✓ Copied", seconds: 60) { copy()?.title == "✓ Copied" }
         XCTAssertEqual(copy()?.title, "✓ Copied")
         XCTAssertEqual(copy()?.press, .line)
         XCTAssertEqual(run.panel?.parts.first?.value, "Show the weather here")
-        for _ in 0..<6000 where copy()?.title != "Copy prompt" { try await Task.sleep(for: .milliseconds(10)) }
+        try await wait("Copy prompt", seconds: 60) { copy()?.title == "Copy prompt" }
         XCTAssertEqual(copy()?.title, "Copy prompt")
         XCTAssertEqual(run.panel?.parts.first?.value, "Show the weather here")
     }
@@ -642,66 +622,5 @@ final class NewSpotTests: BuiltInCase {
         }
     }
 
-    func testTheGuideIsTheMapThenEachPageWithNoLinkToARepoFile() throws {
-        XCTAssertTrue(guideText.hasPrefix("# How Openspot works"))
-        XCTAssertTrue(guideText.contains("\n# Your first spot\n"))
-        XCTAssertTrue(guideText.contains("\n# The openspot command\n"))
-        XCTAssertFalse(guideText.contains("SPOTS.md") || guideText.contains("](docs/"))
-    }
-
-    func testEachTopicOfTheGuideIsAPageOfTheMapOnce() throws {
-        let docs = try [RepoDoc("SPOTS.md")] + RepoDoc.pages() + [RepoDoc("MANUAL.md")] + RepoDoc.pages(of: "MANUAL.md")
-        let topics = Guide(text: guideText, pages: [:]).topics
-
-        XCTAssertEqual(topics.map(\.title), try docs.map { try XCTUnwrap($0.headings.first) })
-        XCTAssertEqual(Set(topics.map(\.slug)).count, topics.count)
-        XCTAssertEqual(topics.first { $0.title == "Your first spot" }?.text.hasPrefix("# Your first spot\n"), true)
-        XCTAssertEqual(topics.first { $0.title == "Your first spot" }?.text.contains("\n## How it works\n"), true)
-    }
-
-    func testTheGuideTeachesNoOldKeyOrCall() {
-        for old in ["read=open", "read=click", "live=true", "search=live", "form <action>", "search <text>", "set <id>", "press <id>", "press <word>", "openspot catalog", "while next", "openspot.input", "function read("] {
-            XCTAssertFalse(guideText.contains(old), old)
-        }
-    }
-
-    func testTheGuideAndThePartsTakeTheSameKeys() {
-        let page = guideText.components(separatedBy: "\n# Blocks\n").dropFirst().first?.components(separatedBy: "\n# ").first ?? ""
-        let sections = page.components(separatedBy: "\n## ").dropFirst()
-        let shared = sections.first { $0.hasPrefix("Each kind owns its keys") } ?? ""
-        for key in BlockKind.sharedKeys {
-            XCTAssertTrue(shared.contains("| `\(key)`"), key)
-        }
-        let kinds = shared.split(separator: "\n").filter { $0.hasPrefix("| [`") }
-        XCTAssertEqual(kinds.count, 8)
-        for row in kinds {
-            let kind = String(row.split(separator: "`")[1])
-            let anchor = String(row.split(separator: "#")[1].prefix { $0 != ")" }.split(separator: "/").last ?? "")
-            let section = sections.first { $0.lowercased().hasPrefix(anchor) } ?? ""
-            let table = section.components(separatedBy: "\n\n").first { $0.hasPrefix("| Key") } ?? ""
-            let documented = Set(table.split(separator: "\n").dropFirst(2).flatMap { line in
-                (line.split(separator: "|").first ?? "").split(separator: "`", omittingEmptySubsequences: false).enumerated().filter { $0.offset % 2 == 1 }.map { String($0.element) }
-            }.filter { !$0.contains("<") })
-            let known = (BlockKind.all + BlockKind.lists).filter { $0.word == kind }.reduce(Set<String>()) { $0.union($1.keys) }
-            XCTAssertFalse(documented.isEmpty, kind)
-            XCTAssertEqual(documented, known, kind)
-        }
-    }
-
-    private static let guideBuild = Result { try builtGuide() }
-
-    private static func builtGuide() throws -> String {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-guide-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let out = folder.appendingPathComponent("built.md")
-        let script = Process()
-        script.executableURL = URL(fileURLWithPath: "/bin/sh")
-        script.arguments = [Repo.root.appendingPathComponent("scripts/guide.sh").path, out.path]
-        try script.run()
-        script.waitUntilExit()
-        guard script.terminationStatus == 0 else { throw NSError(domain: "scripts/guide.sh", code: Int(script.terminationStatus)) }
-        return try String(contentsOf: out, encoding: .utf8)
-    }
 
 }

@@ -118,8 +118,7 @@ final class SpotChoicesTests: XCTestCase {
     }
 
     func testTheConfigKeepsTheSpotsThatThePersonPutInTheMenuBar() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-arrangement-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
+        let folder = try temporaryFolder()
         let file = ConfigFile(url: folder.appendingPathComponent("config.toml"))
         try file.write(SpotChoices(choices: [choice("apps", size: .small)]))
 
@@ -158,8 +157,7 @@ final class SpotChoicesTests: XCTestCase {
     }
 
     func testAFileKeepsItsKeyAndItsChoicesThroughEachWrite() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-arrangement-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
+        let folder = try temporaryFolder()
         let file = ConfigFile(url: folder.appendingPathComponent("config.toml"))
         let arrangement = SpotChoices(choices: [choice("b", size: .large, isOnPanel: false), choice("a")])
 

@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 final class SignedRunTests: XCTestCase {
-    private let aliceWords = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    private let aliceWords = DemoAccount.alice.phrase
     private let bobWords = "legal winner thank year wave sausage worth useful legal winner thank yellow"
     private let carolWords = "letter advice cage absurd amount doctor acoustic avoid letter advice cage above"
     private let start = Date(timeIntervalSince1970: 1_793_000_000)

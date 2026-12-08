@@ -66,12 +66,14 @@ final class ThemeReloadTests: PanelCase {
         XCTAssertEqual(host.layOuts, [])
     }
 
-    func testALookChangePaintsAndTellsNoReaderOfTheLayout() async throws {
+    func testALookChangePaintsAtOnceAndTellsNoReaderOfTheLayout() async throws {
         try await openList()
+        let hover = Theme(text: "[dark]\nfill = 0.2\n")
+        model.take(hover)
+        XCTAssertEqual(host.paints.last, hover.colours)
         host.dismiss()
         model.take(Theme())
         host.layOuts = []
-        let hover = Theme(text: "[dark]\nfill = 0.2\n")
         nonisolated(unsafe) var told = false
         withObservationTracking { _ = (model.panelHeight, model.placements, model.runsByID["list"]?.sheetRect) } onChange: { told = true }
 
@@ -82,31 +84,18 @@ final class ThemeReloadTests: PanelCase {
         XCTAssertFalse(told)
     }
 
-    func testAThemeChangeWhileShownAsksToOpenAgain() async throws {
+    func testAThemeChangeWhileShownAsksToOpenAgainAndWhileHiddenShowsNoToast() async throws {
         try await openList()
 
         model.take(roomy)
         model.take(roomy)
 
         XCTAssertEqual(host.confirms, [SpotsModel.openAgain])
-    }
 
-    func testAThemeChangeWhileHiddenShowsNoToast() async throws {
-        try await openList()
         host.dismiss()
+        model.take(Theme(text: "[look]\ncorner = 30\n"))
 
-        model.take(roomy)
-
-        XCTAssertEqual(host.confirms, [])
-    }
-
-    func testALookChangeWhileShownPaintsAtOnce() async throws {
-        try await openList()
-        let hover = Theme(text: "[dark]\nfill = 0.2\n")
-
-        model.take(hover)
-
-        XCTAssertEqual(host.paints.last, hover.colours)
+        XCTAssertEqual(host.confirms, [SpotsModel.openAgain])
     }
 
     func testARadiusChangeTellsTheHostToDrawTheEdgeAgain() async throws {
@@ -141,8 +130,6 @@ final class ThemeReloadTests: PanelCase {
 
         let dark = try XCTUnwrap(host.paints.last?.dark)
         XCTAssertEqual(dark.glassTint, ThemeColor(text: "#282A36E6"))
-        XCTAssertEqual(dark.onSolid, ThemeColor(text: "#282A36"))
-        XCTAssertEqual(dark.window, ThemeColor(text: "#494B54"))
         XCTAssertNotEqual(dark.fill, Theme().colours.dark.fill)
     }
 

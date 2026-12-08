@@ -11,18 +11,18 @@ final class TimerActionTests: PanelCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        try relaunch()
         try script("snooze", toml: "uses = { timer = '' }\n[actions.wake]\ninputs.url = { type = 'url', required = true }\ninputs.size = { type = 'choice', options = ['s', 'm'], default = 'm' }\n[actions.back]\ninputs.value = { type = 'attachment', required = true }\ninputs.title = 'text'", """
         printf '%s|%s\\n' "$*" "$(grep '^input\\.' | tr '\\n' ' ')" >> '\(folder.appendingPathComponent("calls").path)'
         """)
         await model.reload()
     }
 
-    private func relaunch() throws {
-        let files = model.files
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(clock: clock.value, stopPause: stopPause, timers: timersFile))
-        host.model = model
+    override func runs(files: AppPlaces) -> SpotRuns {
+        SpotRuns(clock: clock.value, stopPause: stopPause, timers: timersFile)
+    }
+
+    override func launch() {
+        super.launch()
         takeCalls()
     }
 
@@ -79,7 +79,7 @@ final class TimerActionTests: PanelCase {
         model.quit()
         clock.advance(by: 120)
 
-        try relaunch()
+        launch()
         await model.reload()
         model.runs.launched()
 
@@ -114,7 +114,7 @@ final class TimerActionTests: PanelCase {
         model.quit()
         clock.advance(by: 120)
 
-        try relaunch()
+        launch()
         var answer = ""
         model.runs.onCall = { record in if record.spot == "inline", record.arguments == ["wake"] { answer = record.frames.joined() } }
         await model.reload()

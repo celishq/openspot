@@ -75,14 +75,16 @@ final class CallLogTests: SpotRunsCase {
         try await wait("the record") { self.log.text(of: "script").contains("The sensor is gone.") }
     }
 
-    func testTheLogKeepsItsNewestCallsWithinItsLimit() async throws {
+    func testTheLogKeepsItsNewestCallsWithinItsLimitAndItsFileWithinTwiceIt() async throws {
         let small = CallLog(folder: folder.appendingPathComponent("small"), limit: 2_000)
         for number in 0..<40 {
             small.write(CallLog.Record(spot: "big", arguments: ["run", "\(number)"], input: nil, frames: [String(repeating: "x", count: 100)], errors: "", end: .ended, started: time, seconds: 0.1))
         }
 
         let text = small.text(of: "big")
+        let file = try Data(contentsOf: folder.appendingPathComponent("small/big.log"))
 
+        XCTAssertLessThanOrEqual(file.count, 4_000)
         XCTAssertLessThanOrEqual(text.utf8.count, 2_000)
         XCTAssertTrue(text.contains("run 39"))
         XCTAssertFalse(text.contains("run 0\n"))
@@ -110,20 +112,5 @@ final class CallLogTests: SpotRunsCase {
         small.write(CallLog.Record(spot: "cut", arguments: ["show"], input: nil, frames: [String(repeating: "a", count: 10), String(repeating: "b", count: 500)], errors: "", end: .ended, started: time, seconds: 0.1))
 
         XCTAssertTrue(small.text(of: "cut").contains("stdout:\n…" + String(repeating: "b", count: 500)))
-    }
-
-    func testTheLogKeepsItsNewestCallsWhenItsFileHoldsMore() throws {
-        let small = CallLog(folder: folder.appendingPathComponent("small"), limit: 2_000)
-        for number in 0..<25 {
-            small.write(CallLog.Record(spot: "big", arguments: ["run", "\(number)"], input: nil, frames: [String(repeating: "x", count: 100)], errors: "", end: .ended, started: time, seconds: 0.1))
-        }
-
-        let text = small.text(of: "big")
-        let file = try Data(contentsOf: folder.appendingPathComponent("small/big.log"))
-
-        XCTAssertLessThanOrEqual(file.count, 4_000)
-        XCTAssertLessThanOrEqual(text.utf8.count, 2_000)
-        XCTAssertTrue(text.contains("run 24"))
-        XCTAssertTrue(text.hasPrefix(CallLog.recordMark))
     }
 }

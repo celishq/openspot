@@ -7,15 +7,19 @@ final class EmptySearchTests: PanelCase {
         model.runs.usage.days(1, at: Date()).first?.searches ?? [:]
     }
 
+    private func open() async {
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+    }
+
     private func search(_ text: String) {
         model.query = text
     }
 
     func testASearchThatFoundNothingCountsByItsFoldedTextWhenItIsClearedOrThePanelHides() async throws {
         try script("coffee", toml: "title = 'Coffee'", "true")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await open()
 
         search("Tímezone")
         search("")
@@ -42,9 +46,7 @@ final class EmptySearchTests: PanelCase {
 
     func testASearchThatFoundASpotOrIsShortCountsNothing() async throws {
         try script("coffee", toml: "title = 'Coffee'", "true")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await open()
 
         search("coffee")
         search("")
@@ -56,9 +58,7 @@ final class EmptySearchTests: PanelCase {
     }
 
     func testTheSameSearchHiddenThenClearedCountsOnce() async throws {
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await open()
 
         search("timezone")
         model.panelDidHide()
@@ -68,9 +68,7 @@ final class EmptySearchTests: PanelCase {
     }
 
     func testASearchClearedOneLetterAtATimeCountsItsLongestText() async throws {
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await open()
 
         for end in (1..."timezone".count).reversed() { search(String("timezone".prefix(end))) }
         search("")
@@ -79,9 +77,7 @@ final class EmptySearchTests: PanelCase {
     }
 
     func testEnteringEditSpotsCountsNoSearch() async throws {
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        await open()
 
         search("timezone")
         model.arrange()

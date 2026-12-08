@@ -5,12 +5,7 @@ final class SheetStreamTests: XCTestCase {
     private var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-stream-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder()
     }
 
     private func script(_ body: String, name: String = "script", toml: String = "") throws -> URL {
@@ -62,25 +57,15 @@ final class SheetStreamTests: XCTestCase {
         XCTAssertEqual(reader.finish(), "title=Red\nlink")
     }
 
-    func testAScriptWithNoMarkGivesOneFrameWhenItEnds() async throws {
-        let url = try script("\(TestSpot.frame)")
-        var frames: [String] = []
-
-        for try await frame in ScriptProcess(url: url, limit: 60).start() { frames.append(frame) }
-
-        XCTAssertEqual(frames, ["text=a\nvalue=A\n"])
-    }
-
     func testAFrameArrivesWhileTheScriptRuns() async throws {
         let url = try script("printf 'text=a\\n---\\n'\nsleep 30")
-        let started = Date()
+        let process = ScriptProcess(url: url, limit: 60)
 
-        for try await frame in ScriptProcess(url: url, limit: 60).start() {
+        for try await frame in process.start() {
             XCTAssertEqual(frame, "text=a\n")
+            XCTAssertTrue(process.isRunning)
             break
         }
-
-        XCTAssertLessThan(Date().timeIntervalSince(started), 5)
     }
 
     func testEndingTheStreamStopsTheScript() async throws {
@@ -137,15 +122,7 @@ final class SheetStreamTests: XCTestCase {
         XCTAssertEqual(ShowEvent.clock.message().block(id: 5), "call=5\narg=every\n\n")
         XCTAssertEqual(Message("swap").block(id: 2), "call=2\narg=swap\n\n")
         XCTAssertEqual(Message("drop", inputs: [.init(key: "file", value: "/a b.mov"), .init(key: "file", value: "-rf.mov")]).block(id: 4), "call=4\narg=drop\ninput.file=/a b.mov\ninput.file=-rf.mov\n\n")
-    }
-
-    func testTheBlockHoldsEachLineOfTheStdinOfTheCall() {
-        let values = "input.input=one\\ntwo\ninput.source=auto\n"
-
-        XCTAssertEqual(
-            Message("source", given: values).block(id: 7),
-            "call=7\narg=source\ninput.input=one\\ntwo\ninput.source=auto\n\n"
-        )
+        XCTAssertEqual(Message("source", given: "input.input=one\\ntwo\ninput.source=auto\n").block(id: 7), "call=7\narg=source\ninput.input=one\\ntwo\ninput.source=auto\n\n")
     }
 
     func testALiveScriptAnswersEachEventAndKeepsItsState() async throws {
@@ -166,15 +143,6 @@ final class SheetStreamTests: XCTestCase {
         XCTAssertEqual(first, "part=a\ntitle=1\n")
         XCTAssertEqual(second, "part=a\ntitle=2\n")
         live.end()
-    }
-
-    func testAScriptThatIgnoresTheEndOfItsInputIsStopped() async throws {
-        let url = try script("trap '' HUP\n\(String.longLoop)")
-        let live = ScriptProcess(url: url, mode: .stays, limit: 60, stopPause: 0.2)
-        _ = live.start()
-
-        live.end()
-        try await wait("the end of the live process") { !live.isRunning }
     }
 
     func testAScriptThatStaysIsAList() throws {

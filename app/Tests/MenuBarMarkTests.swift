@@ -37,13 +37,17 @@ final class MenuBarMarkTests: XCTestCase {
         XCTAssertNil(mark(MetricValue(title: "0", isHidden: true)))
     }
 
-    func testAFailedReadKeepsTheMarkAndDimsIt() {
+    func testAFailedReadKeepsTheMarkAndItsValueAndDimsItUntilTheNextValue() {
         var reading = MetricReading(label: "L", value: MetricValue(title: "3"))
         XCTAssertEqual(MenuBarMark(reading: reading)?.isStale, false)
 
         reading.markStale()
 
         XCTAssertEqual(MenuBarMark(reading: reading)?.isStale, true)
+        XCTAssertEqual(reading.value?.title, "3")
+        XCTAssertTrue(reading.isStale)
+        reading.take(MetricValue(title: "4"))
+        XCTAssertFalse(reading.isStale)
     }
 
     func testTheSummaryNamesTheMetricAndItsValue() {

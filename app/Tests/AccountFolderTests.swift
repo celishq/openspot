@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 final class AccountFolderTests: XCTestCase {
-    private let words = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init)
+    private let words = DemoAccount.alice.words
 
     override func setUp() {
         FakeWeb.answers.withLock { $0 = [:] }

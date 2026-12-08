@@ -53,29 +53,23 @@ final class ViewTreePartsTests: XCTestCase {
         XCTAssertEqual(Frame(text: "text=a\nvalue=A\n").search, .local)
     }
 
-    func testASearchFieldOverRowsInSectionsAloneShowsTheSearchFieldRow() throws {
-        let output = Frame(text: "field=find\nvariant=search\n\nbox=list\nrole=list\n\ntext=heading\nparent=list\nvalue=B\n\nbox=b\nparent=list\n\nitem=a\nparent=b\ntitle=A\n")
-        let sheet = try XCTUnwrap(SheetParts(output: output))
+    func testASearchFieldOverRowsInSectionsOrBesideOnlyAListShowsTheSheetsOwnSearchRow() throws {
+        let sections = Frame(text: "field=find\nvariant=search\n\nbox=list\nrole=list\n\ntext=heading\nparent=list\nvalue=B\n\nbox=b\nparent=list\n\nitem=a\nparent=b\ntitle=A\n")
+        let list = Frame(text: "frame=\n\nfield=search\nvariant=search\n\nbox=items\nrole=list\n\nitem=a\nparent=items\ntitle=A\n\nbutton=edit\nparent=items\ntitle=Edit\n")
 
-        XCTAssertEqual(output.search, .local)
-        XCTAssertFalse(sheet.placesSearch)
-        XCTAssertTrue(sheet.top.hasField)
-        XCTAssertEqual(output.items.map(\.section), ["B"])
+        for (name, output) in [("rows in sections", sections), ("only a list", list)] {
+            let sheet = try XCTUnwrap(SheetParts(output: output), name)
+            XCTAssertEqual(output.search, .local, name)
+            XCTAssertFalse(sheet.placesSearch, name)
+            XCTAssertTrue(sheet.top.hasField, name)
+        }
+        XCTAssertEqual(sections.items.map(\.section), ["B"])
     }
 
     func testASearchFieldsPlaceholderGivesTheWordsAfterSearch() {
         XCTAssertEqual(Frame(text: "field=find\nvariant=search\nplaceholder=Search or type minutes\n\nitem=a\ntitle=A\n").searchPrompt, "or type minutes")
         XCTAssertEqual(Frame(text: "field=find\nvariant=search\nplaceholder=processes\n\nitem=a\ntitle=A\n").searchPrompt, "processes")
         XCTAssertNil(Frame(text: "field=find\nvariant=search\n\nitem=a\ntitle=A\n").searchPrompt)
-    }
-
-    func testASearchFieldBesideOnlyAListShowsTheSheetsOwnSearchRow() throws {
-        let output = Frame(text: "frame=\n\nfield=search\nvariant=search\n\nbox=items\nrole=list\n\nitem=a\nparent=items\ntitle=A\n\nbutton=edit\nparent=items\ntitle=Edit\n")
-        let sheet = try XCTUnwrap(SheetParts(output: output))
-
-        XCTAssertEqual(output.search, .local)
-        XCTAssertFalse(sheet.placesSearch)
-        XCTAssertTrue(sheet.top.hasField)
     }
 
     func testASearchFieldWithNoItemsShowsTheSearchInItsPlace() throws {
@@ -103,10 +97,11 @@ final class ViewTreePartsTests: XCTestCase {
     }
 
     func testAMultilineFieldTakesTheFreeHeightAndGrowWorksOnANode() {
-        let tree = Frame(text: "frame=\nclass=gap-2\n\nfield=note\nvariant=multiline\n\nfield=short\nvariant=multiline\nclass=h-20\n\nfield=name\n\ntext=a\nvalue=A\nclass=grow\n").tree
+        let tree = Frame(text: "frame=\nclass=gap-2\n\nfield=note\nvariant=multiline\n\nfield=short\nvariant=multiline\nclass=h-20\n\nfield=placed\nvariant=multiline\nclass=absolute inset-0\n\nfield=name\n\ntext=a\nvalue=A\nclass=grow\n").tree
 
         XCTAssertEqual(tree.node("note")?.style.grows, true)
         XCTAssertNil(tree.node("short")?.style.grows)
+        XCTAssertNil(tree.node("placed")?.style.grows)
         XCTAssertNil(tree.node("name")?.style.grows)
         XCTAssertEqual(tree.node("a")?.style.grows, true)
     }

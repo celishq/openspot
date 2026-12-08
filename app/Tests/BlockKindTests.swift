@@ -41,7 +41,10 @@ final class BlockKindTests: XCTestCase {
             ("frame=\nclass=gap-inner\n\nnumber=battery\nvalue=84\nmax=100\nlook=bar\n", ["the part battery has an unknown key: look"]),
             ("frame=\nclass=gap-inner\n\nbox=head\nclass=flex-row\nglow=1\n\ntext=name\nparent=head\nvalue=Home\n", ["the part head has an unknown key: glow"]),
             ("box=list\nrole=list\nglow=1\n\nitem=a\nparent=list\ntitle=A\n", ["the part list has an unknown key: glow"]),
-            ("frame=\nhotkeys=true\n\nitem=a\ntitle=A\n", ["the root has an unknown key: hotkeys"])
+            ("frame=\nhotkeys=true\n\nitem=a\ntitle=A\n", ["the root has an unknown key: hotkeys"]),
+            ("frame=\nmain=gone\n\nbutton=go\ntitle=Go\n", ["the root has an unknown key: main"]),
+            ("frame=\ngrid.wide=a\n\nitem=a\ntitle=A\n", ["the root has an unknown key: grid.wide"]),
+            ("frame=\ngrid=a\n\nitem=a\ntitle=A\n", ["the root has an unknown key: grid"])
         ]
         for (text, faults) in cases {
             XCTAssertEqual(FrameCheck(text: text).partFaults, faults, text)

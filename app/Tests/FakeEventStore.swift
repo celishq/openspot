@@ -2,19 +2,13 @@ import Foundation
 @testable import OpenspotCore
 
 final class FakeEventStore: EventStore {
-    struct Range: Equatable {
-        let start: Date
-        let end: Date
-        let hidden: [String]
-    }
-
     private let allEvents: [Event]
     private let allCalendars: [CalendarList]
     private let calendar: CalendarList?
     private var state: CalendarAccess
     private let answer: CalendarAccess
     private(set) var asks = 0
-    private(set) var ranges: [Range] = []
+    private(set) var ranges: [AskedRange] = []
     private(set) var added: [Event] = []
 
     init(events: [Event] = [], calendars: [CalendarList] = [], defaultCalendar: CalendarList? = nil, access: CalendarAccess = .allowed, answer: CalendarAccess = .allowed) {
@@ -36,7 +30,7 @@ final class FakeEventStore: EventStore {
     }
 
     func events(from start: Date, to end: Date, hiding hidden: [String]) -> [Event] {
-        ranges.append(Range(start: start, end: end, hidden: hidden))
+        ranges.append(AskedRange(start: start, end: end, hidden: hidden))
         return allEvents.filter { $0.start < end && $0.end > start }
     }
 

@@ -85,6 +85,29 @@ public struct PanelLayout: Equatable, Sendable {
             .index
     }
 
+    public func wrapped(of index: Int, in placements: [SpotPlacement], dx: Int, dy: Int) -> Int? {
+        guard let here = placements.first(where: { $0.index == index }) else { return nil }
+        let isVertical = dy != 0
+        let lane = placements.filter { spot in
+            isVertical
+                ? spot.column < here.column + here.size.columns && here.column < spot.column + spot.size.columns
+                : spot.row < here.row + here.size.rows && here.row < spot.row + spot.size.rows
+        }
+        func start(_ spot: SpotPlacement) -> Int {
+            if isVertical { return dy > 0 ? spot.row : -(spot.row + spot.size.rows) }
+            return dx > 0 ? spot.column : -(spot.column + spot.size.columns)
+        }
+        func offset(_ spot: SpotPlacement) -> Int {
+            isVertical ? abs(spot.column - here.column) : abs(spot.row - here.row)
+        }
+        let far = lane.min { (start($0), offset($0), $0.index) < (start($1), offset($1), $1.index) }?.index
+        return far == index ? nil : far
+    }
+
+    public func first(in placements: [SpotPlacement]) -> Int? {
+        placements.min { ($0.row, $0.column) < ($1.row, $1.column) }?.index
+    }
+
     public func moved(_ index: Int, to cell: PanelCell, size: SpotSize, in placements: [SpotPlacement]) -> [SpotPlacement]? {
         var spots = placements.map { PanelSpot(size: $0.size, cell: $0.cell) }
         guard spots.indices.contains(index) else { return nil }

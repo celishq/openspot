@@ -39,7 +39,7 @@ final class PowerCallTests: XCTestCase {
     private let acts = Acts()
 
     override func setUpWithError() throws {
-        client = try TestClient(beside: Bundle(for: Self.self))
+        client = try TestClient()
     }
 
     override func tearDownWithError() throws {
@@ -83,16 +83,11 @@ final class PowerCallTests: XCTestCase {
         serve()
 
         let answer = try run(["power", "readings"])
+        let json = try run(["power", "readings", "--json"])
 
         XCTAssertEqual(answer.output, "item=power\nwatts=1.29\ncpu-watts=1.23\ngpu-watts=0.06\nane-watts=0.00\nthermal-pressure=nominal\n")
         XCTAssertEqual(answer.code, 0)
+        XCTAssertEqual(json.output, "{\"ane-watts\":0,\"cpu-watts\":1.234,\"gpu-watts\":0.0564,\"thermal-pressure\":\"nominal\",\"watts\":1.2904}\n")
     }
 
-    func testReadingsPrintJSONWithTheSameFields() throws {
-        serve()
-
-        let answer = try run(["power", "readings", "--json"])
-
-        XCTAssertEqual(answer.output, "{\"ane-watts\":0,\"cpu-watts\":1.234,\"gpu-watts\":0.0564,\"thermal-pressure\":\"nominal\",\"watts\":1.2904}\n")
-    }
 }
