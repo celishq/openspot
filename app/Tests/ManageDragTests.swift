@@ -112,4 +112,16 @@ final class ManageDragTests: PanelCase {
         XCTAssertNil(model.carry)
         XCTAssertNil(place(of: "wide"))
     }
+
+    func testPointingARowDuringADragKeepsTheLightOfTheDrag() async throws {
+        try await arrange()
+        let cell = try freeCell
+        model.dragItem("wide", to: point(at: cell))
+        let cells = model.manage.light.cells
+
+        model.pointRow("alpha", isIn: true)
+
+        XCTAssertEqual(model.manage.light.spot, "wide")
+        XCTAssertEqual(model.manage.light.cells, cells)
+    }
 }

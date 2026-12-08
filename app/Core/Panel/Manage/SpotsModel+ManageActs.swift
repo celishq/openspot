@@ -66,7 +66,7 @@ extension SpotsModel {
 
     public func pointRow(_ id: String, isIn: Bool) {
         asOnePress {
-            guard arranging == .full else { return }
+            guard arranging == .full, manage.drag == nil else { return }
             guard isIn else {
                 if manage.light.spot == id { manage.light.point(nil) }
                 return

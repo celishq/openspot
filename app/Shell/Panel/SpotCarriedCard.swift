@@ -9,7 +9,7 @@ struct SpotCarriedCard: View {
         ZStack(alignment: .topLeading) {
             if let carry = model.carry {
                 card(of: carry)
-                    .environment(\.spotDrawsGlass, carry.isOverPanel)
+                    .transformEnvironment(\.spotDrawsGlass) { if !carry.isOverPanel { $0 = false } }
                     .modifier(SpotLiftedCard(isLifted: model.landing != carry.entry.id, isSolid: true, size: carry.size))
                 .transition(.asymmetric(insertion: .scale(scale: 1 / MotionTokens.liftedScale), removal: .opacity))
             }
