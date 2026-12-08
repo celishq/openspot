@@ -1,10 +1,9 @@
 # Run every minute or on a schedule
 
-Stand-up counts down to your 9:30 stand-up, and reminds you at 9:25.
+A spot can run without anyone pressing it: every minute to keep its card fresh, at set times such as each weekday at
+9:25, or once, at a time it picks.
 
-A spot can run on its own, with no press from people, in one of three ways. `every` keeps what its card shows up to
-date. `schedule` runs it at set times, whether it shows or not. A timer runs one of its actions once, at a time your
-spot picks.
+The examples on this page come from Stand-up, a spot that counts down to your 9:30 stand-up and reminds you at 9:25.
 
 ## Keep the card up to date
 

@@ -1,9 +1,10 @@
 # Lay out a sheet
 
-Wi-Fi shows your network in one row: its icon, its name and speed, and a Forget button at the end.
+When a list isn't the right shape, such as a status row with an icon, two lines of words and a button, you lay out the
+blocks yourself. A `box` groups blocks, and `class` sets how each one looks and where it sits.
 
-A list can't draw that row, so Wi-Fi lays out its blocks itself, with two tools. A `box` holds other blocks, and
-`class` sets how each block looks and where it sits.
+The examples on this page come from Wi-Fi, a spot that shows your network in one row: its icon, its name and speed, and
+a Forget button at the end.
 
 ## Put blocks in a row
 

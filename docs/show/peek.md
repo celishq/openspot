@@ -1,12 +1,9 @@
 # Peek at an item
 
-Swatches lists colours. When you press `⌘P` on one, a peek beside the sheet shows the whole colour, like Quick Look in
-Finder.
+A peek is a quick look at the selected item, like Quick Look in Finder. People press `⌘P`, and the whole value shows
+beside the sheet. Openspot draws a peek for each item, and your spot can draw its own.
 
-A peek is a quick look at the selected item, card or attachment. To hide it, people press `⌘P` again or Esc.
-
-Openspot draws a peek for each item from its value. When that isn't enough, your spot prints a peek of its own, with
-actions of its own.
+The examples on this page come from Swatches, a spot that lists colours and shows each one at full size in its peek.
 
 ## Use the peek Openspot draws
 

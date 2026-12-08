@@ -1,9 +1,11 @@
 # Write it in JavaScript
 
-Tip shows three totals as you type `tip 42`, with a 15, 20 and 25% tip, and copies the one you press.
+Most spots are scripts that Openspot starts for each answer. A spot in JavaScript is one file that runs inside Openspot
+instead, so it answers in the same keystroke. It fits a spot that answers each key, such as a calculator in search. A
+script that starts a program or reads files is better in shell.
 
-A spot in JavaScript is one file that runs inside Openspot, so it answers in the same keystroke. Use it for a spot that
-answers on each key, such as a calculator in search. A script that starts a program or reads files is better in shell.
+The examples on this page come from Tip, a spot that shows three totals as you type `tip 42` and copies the one you
+press.
 
 ## Answer each word with a function
 

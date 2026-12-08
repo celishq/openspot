@@ -1,10 +1,10 @@
 # Keep a copy that goes old
 
-Quote answers `quote` in the panel's search with a line it keeps for a day. Once the line is a day old, Quote gets a new
-one in the background.
+Some values take a while to get but don't change often, such as a page from the web. A cache keeps a copy, so your spot
+answers at once, and gets a fresh copy in the background once the old one is too old.
 
-A cache keeps such a copy of a value your spot fetches. Your spot reads it, names a filler that fills it when it gets
-old, and keeps each new value.
+The examples on this page come from Quote, a spot that answers `quote` in the panel's search with a line it gets once a
+day.
 
 ## Read a cache
 

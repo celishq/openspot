@@ -1,11 +1,10 @@
 # Keep your own data
 
-Water counts the glasses you drink today, and starts over each day. The count lasts when you restart your Mac or
-update Water.
+Your spot keeps what it makes, such as a count or a list, in a folder of its own. What's there lasts through a restart of
+your Mac and an update of your spot. A choice people make belongs in a [setting](settings.md) instead, and a copy you
+can fetch again in a [cache](cache.md).
 
-Your spot keeps what must last in its data folder, which Openspot makes before the first run. Write anything your spot
-makes there, such as a count or a list. A choice people make goes in a [setting](settings.md), and a copy you can fetch
-again goes in a [cache](cache.md).
+The examples on this page come from Water, a spot that counts the glasses of water you drink today.
 
 ## Keep a value
 

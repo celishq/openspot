@@ -1,7 +1,7 @@
 # Your first spot
 
-Your first spot is Ports. It lists the programs that listen on a port, like a server you forgot on :3000, and stops
-the one you press.
+A spot is a small program that Openspot shows on its panel. Your first one is Ports. It lists the programs that listen
+on a port, like a server you forgot on :3000, and stops the one you press.
 
 Ports is two small files: a few lines of settings and a short shell script. It's small on purpose. It shows the one idea
 every spot is built on: Openspot asks, and your spot answers with a few lines of text.

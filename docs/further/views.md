@@ -1,10 +1,10 @@
 # Draw your own view
 
-Cups this week draws a bar for each day's cups of coffee, in your accent colour, with a cup that pulses. Classes can't
-draw bars like these, so a small SwiftUI file draws them.
+Classes cover most looks. When they can't draw what you need, such as bars of your own, a small SwiftUI file can. A view
+runs inside Openspot, so a crash in it quits Openspot. Use one only when classes can't do the job.
 
-Use a view only for a look that [classes](../reference/classes.md) can't give, such as bars of your own. A view runs
-inside Openspot, so only Swift draws one, and a crash in it quits Openspot.
+The examples on this page come from Cups this week, a spot that draws a bar for each day's cups of coffee, in your accent
+colour, with a cup that pulses.
 
 ## Draw a block in SwiftUI
 

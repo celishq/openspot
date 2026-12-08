@@ -1,10 +1,10 @@
 # Fetch from the web
 
-Joke answers `joke` in the panel's search with a joke from the web.
+A spot can fetch from the web, such as a forecast or exchange rates, once it says it uses the network. A spot in
+JavaScript fetches with `env.fetch`, a shell spot with `curl`, and a [compiled spot](../further/swift.md) with its
+language's own client, such as `URLSession`.
 
-A spot can fetch from the web once it names `network` in `[uses]`. A spot in JavaScript fetches with `env.fetch`. A
-shell spot uses `curl`, and a [compiled spot](../further/swift.md) its language's own client, such as `URLSession`.
-Without `network`, each of them fails to reach the web.
+The examples on this page come from Joke, a spot that answers `joke` in the panel's search with a joke from the web.
 
 ## Fetch in JavaScript
 

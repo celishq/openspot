@@ -1,9 +1,9 @@
 # Answer when the Mac changes
 
-Power shows whether your Mac runs on power or on battery. When you pull the cable, it changes at once.
+Some things your spot shows change on their own, such as the power source or your calendar. Your spot can run each time
+one changes, so it's right when people look, without checking again and again.
 
-Power doesn't wait for you to open the panel. It names an event in `[on]`, and each time the event comes, Openspot runs
-it with the event's name as the word. Such a run is a reaction, and it may do less than a run that people start.
+The examples on this page come from Power, a spot that shows whether your Mac runs on power or on battery.
 
 ## Run when an event comes
 
@@ -80,9 +80,10 @@ Not every event brings its new value, as the power source does. `openspot.calend
 
 ## What a reaction may do
 
-A reaction can come while you're busy with something else, such as when you pull the cable. So a reaction may open a
-view, a form or a sheet only when something people did, such as a press, started its chain. In a reaction to the Mac, a timer or a
-schedule, a command that would open one fails. To reach people there, use the
+A run for an event is a reaction, and it can come while you're busy with something else, such as when you pull the
+cable. So a reaction may open a view, a form or a sheet only when something people did, such as a press, started its
+chain. In a reaction to the Mac, a timer or a schedule, a command that would open one fails. To reach people there,
+use the
 [`notify` command](../connect/the-mac.md#tell-people):
 
 ```text

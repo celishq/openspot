@@ -1,9 +1,8 @@
 # Share your spot
 
-You share Ports from [Your first spot](../first-spot.md) as one signed file, and a friend opens it to add Ports.
+Once your spot works, you can give it to others: as one signed file to a friend, or in a store that anyone can add.
 
-You can share a spot in two ways. Share gives you a `.spot` file to send to a friend. Publish writes your spot into a
-store, such as a public GitHub repository, where anyone who adds that store finds it.
+The examples on this page share Ports, the spot of [Your first spot](../first-spot.md).
 
 ## Write its page
 

@@ -1,10 +1,10 @@
 # Build a compiled spot
 
-Uptime is one item that says how long your Mac has been on, such as "Up for 52 hours". It's a small Swift program.
+A spot can be a compiled program, such as one in Swift or Rust, when a script is too slow or you need a library of that
+language. Openspot runs it as it runs a script, and `spot.toml` names the command that builds it.
 
-A spot can be a program in any language that compiles, such as Swift or Rust. Openspot runs it as it runs a script.
-The word comes as its first argument, and the inputs come on stdin. Openspot compiles no language itself, so
-`spot.toml` names the command that builds your program.
+The examples on this page come from Uptime, a small Swift program that says how long your Mac has been on, such as "Up
+for 52 hours".
 
 ## Build a Swift program
 

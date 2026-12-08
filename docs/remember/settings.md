@@ -1,9 +1,9 @@
 # Settings people choose
 
-Team clock shows the time in the city you pick in its Settings. Openspot keeps your pick from one run to the next.
+A setting is a choice people make once, such as their city or an API key, and your spot reads on each run. Declare it,
+and Openspot draws its row in Settings and keeps the value.
 
-Your spot gets a setting in one of two ways. When you declare it in `spot.toml`, Openspot draws its row and sends its
-value on each run. When a row isn't enough, such as when people pick a folder, your script asks and keeps the answer.
+The examples on this page come from Team clock, a spot that shows the time in the city you pick.
 
 ## Declare a setting
 

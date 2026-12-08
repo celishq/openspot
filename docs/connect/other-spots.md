@@ -1,7 +1,10 @@
 # Talk to other spots
 
-Focus asks Reminders when to start your next session. When you finish a session, Streak hears of it and counts your
-minutes.
+Your spot doesn't have to do everything itself. It can call an action of another spot and use the answer, or tell other
+spots what happened and let them react.
+
+The examples on this page come from three spots. Focus asks Reminders when to start your next session, and when a
+session ends, Streak counts your minutes.
 
 Spots talk in [two ways](../../SPOTS.md#two-ways-to-talk): an action waits for its answer, and an event waits for
 nothing. An action may ask people, with a form or a view. Either way, your spot reaches only the spots it binds in

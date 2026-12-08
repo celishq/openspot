@@ -1,9 +1,9 @@
 # Show a value on the card
 
-Disk shows the free space on your Mac on its card, so you see it each time you open the panel.
+Your spot's card is what people see each time they open the panel, before they press anything. It's the place for one
+value worth a glance, such as the free space on a disk or the minutes to a meeting.
 
-The card shows a line of words under your spot's title by default. A block with a `card:` class can show in its place,
-such as a ring. The same value can also show in the menu bar.
+The examples on this page come from Disk, a spot that shows the free space on your Mac on its card.
 
 ## Show a line on the card
 

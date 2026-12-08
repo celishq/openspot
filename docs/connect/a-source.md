@@ -1,10 +1,11 @@
 # Put what people work on in the field
 
-When you open the panel over Clock, Clock Tab puts the time in the panel's field. Then Tab lists each spot and action
-that takes the time, and Return hands it to one.
+An attachment comes from a source: a spot that reads what people work on in the app in front, and puts it beside the
+search field. Openspot comes with sources for the browser tab, the selection, the clipboard and files, and you can write
+one for any other app.
 
-People open the panel over the app they work in. A source spot puts what they work on, such as the front tab, in the
-field as an attachment. [Attach what people work on](attachments.md) builds an action that takes it.
+The examples on this page come from Clock Tab, a source that puts the time in the field when you open the panel over
+Clock.
 
 ## Give a value
 

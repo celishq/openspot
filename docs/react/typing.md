@@ -1,11 +1,10 @@
 # Answer as people type
 
-Hex turns `0xff` into 255 as you type it in the panel's search. When you type `/hex 255` and press Return, a
-notification says 255 is 0xff.
+People type in the panel's search, and your spot can answer in three ways: with an answer it works out from the text,
+with a slash command, or with the items it already shows.
 
-A spot answers what people type in one of three ways. `search` runs your spot with each query, for an answer only it can
-work out. `command` offers a slash command, such as `/hex`, that runs when people press Return. `places` puts the items
-your spot already shows into the search, so nothing runs at each key.
+The examples on this page come from Hex, a spot that turns `0xff` into 255 as you type it, and answers `/hex 255` with a
+notification that says 255 is 0xff.
 
 ## Answer each query
 

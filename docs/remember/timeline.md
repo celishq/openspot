@@ -1,10 +1,9 @@
 # Keep a timeline
 
-Moods keeps how you feel through the day. When you press Good, it keeps the mood with its time, and lists your last
-moods under Good and Tired.
+The timeline keeps things with the time they happened, such as each copy you make or each mood you log. People look back
+on it in the Timeline, and your spot can list its own entries.
 
-The timeline keeps each thing your spot adds, such as a mood or a copy, as an entry with its time. Your spot adds
-entries, lists them, and can keep each event as it comes.
+The examples on this page come from Moods, a spot that keeps how you feel through the day.
 
 ## Add an entry
 

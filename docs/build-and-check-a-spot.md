@@ -1,10 +1,10 @@
 # Build and check a spot
 
-Weather shows the weather in your city, such as Sunny, 21° in Kyiv. You, or a coding agent, can build it from the
-terminal, one `openspot` command for each step.
+You, or a coding agent, can build a whole spot from the terminal, with one `openspot` command for each step. The steps
+make a loop: start from a spot that works, run it, look at it and check it, then go around again after each change.
+Once it does what you want, show it in the Store and hand it over.
 
-The steps make a loop. You start from a spot that works, run it, look at it, and check it, then go around again after
-each change. Once it does what you want, you show it in the Store and hand it over.
+The examples on this page build Weather, a spot that shows the weather in your city, such as Sunny, 21° in Kyiv.
 
 ## Choose how to build it
 

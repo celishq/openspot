@@ -1,9 +1,9 @@
 # Ask for details in a form
 
-Notes asks you for the text of a note in a form, before it adds the note.
+Some actions can't run without a value from people, such as the text of a new note or the new name of a file. A form
+asks for it before the action runs.
 
-Your spot gets a form in one of two ways. When you declare the inputs of an action in `spot.toml`, Openspot draws the
-form for you. When the form depends on an item, such as Rename on a file, your script prints it.
+The examples on this page come from Notes, a spot that asks for the text of a note before it adds it.
 
 ## Ask before an action runs
 

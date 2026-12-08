@@ -1,12 +1,10 @@
 # Keep your spot running
 
-CPU trend draws a chart of the CPU over the last minutes. It keeps its points in memory, so the chart grows while the
-panel is open and is still there when you open it again.
+Most spots start fresh for each answer and forget everything between runs. A spot that stays starts once and keeps
+running, so it can hold things in memory, or pay for a slow start only once.
 
-Most spots start fresh for each word. A spot with `stay = true` starts once and stays running, so
-it keeps what it holds in memory from one word to the next. Use `stay` when your spot remembers something between words,
-or when it's slow to start, so it pays that cost once. The shell helper runs a staying script for you. A program in
-another language reads each word from stdin itself.
+The examples on this page come from CPU trend, a spot that draws a chart of the CPU over the last minutes. The chart
+grows while the panel is open, and is still there when you open it again.
 
 ## Keep a value in memory
 

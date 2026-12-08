@@ -1,10 +1,9 @@
 # Use the Mac: clipboard, screen, timers
 
-Dates lists today's date in three forms, and copies the one you press.
+Your spot reaches the Mac, such as the clipboard, the screen or a timer, through the `openspot` command. It's the same
+command you run in Terminal, so you can try each call by hand.
 
-Your spot asks the Mac for things with the `openspot` command, such as `clipboard copy`. The command is on the `PATH`
-of every run. It works the same in Terminal, so you can try each call by hand. Each family of its commands needs a use,
-which your spot names in `[uses]`.
+The examples on this page come from Dates, a spot that lists today's date in three forms and copies the one you press.
 
 ## Change the Mac from an action
 

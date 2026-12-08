@@ -1,10 +1,10 @@
 # Show a list
 
-Downloads lists your ten newest downloads. Its items open a file, `⌘O` shows one in Finder, and `⌘⌫` moves one to the
-Trash and keeps the list open.
+A list is the sheet most spots show: a row for each file, task or message. People search it, move through it with
+the arrow keys, and press a row to act on it. Your spot prints the rows, and Openspot draws, searches and selects them.
 
-Your spot prints each item as a block. When people press an item, Openspot runs your spot's `press`. A button adds
-another action to each item, and an item can also open a list of its own.
+The examples on this page come from Downloads, a spot that lists your ten newest downloads. Press one to open it, `⌘O`
+to show it in Finder, or `⌘⌫` to move it to the Trash.
 
 ## Print the items
 

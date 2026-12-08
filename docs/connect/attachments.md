@@ -1,10 +1,10 @@
 # Attach what people work on
 
-Page Title copies the title of the page you read. To use it, open the panel over Safari, press Tab, and pick Copy
-title.
+When people open the panel, what they work on, such as the page they read or the files they selected, shows beside the
+search field as an attachment. Your spot can act on it, so people don't have to copy and paste between apps.
 
-A [source spot](a-source.md) puts what people work on, such as the front tab, in the field as an attachment. Then Tab
-lists each spot and action that takes it, and Return hands it to one. Your spot takes it with an action.
+The examples on this page come from Page Title, a spot that copies the title of the page you read. Open the panel over
+Safari, press Tab, and pick Copy title.
 
 ## Take a value
 
