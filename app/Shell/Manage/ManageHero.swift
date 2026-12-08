@@ -22,6 +22,12 @@ struct ManageHero: PageView {
                         button
                     }
                 }
+                if let note = item.note {
+                    Text(note)
+                        .font(SpotType.settingsLine)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .padding(.bottom, SpotTokens.settingsHeadingGap)
             .onScrollVisibilityChange(threshold: SpotTokens.manageHeroSeen) { [manage = model.manage] isSeen in manage.see(hero: isSeen) }
@@ -80,11 +86,6 @@ struct ManageHero: PageView {
             let byline = item.byline(from: model.arrangeStore?.page)
             if !byline.isEmpty {
                 Text(byline)
-                    .font(SpotType.settingsLine)
-                    .foregroundStyle(.secondary)
-            }
-            if case .searchField = item.stage {
-                Text("Works from the search field")
                     .font(SpotType.settingsLine)
                     .foregroundStyle(.secondary)
             }

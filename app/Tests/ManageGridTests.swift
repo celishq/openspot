@@ -80,6 +80,10 @@ final class ManageGridTests: PanelCase {
         let sum = try XCTUnwrap(manage.items.first { $0.id == "sum" })
         XCTAssertTrue(sum.isInSearch)
         XCTAssertNil(sum.panelAct)
+        XCTAssertEqual(manage.groups[3].note, "These spots work from the search field. They have no card for the panel.")
+        XCTAssertNil(manage.groups[2].note)
+        XCTAssertEqual(sum.note, "Works from the search field. It has no card for the panel.")
+        XCTAssertNil(manage.items.first { $0.id == "beta" }?.note)
         model.dragItem("sum", to: .zero)
         XCTAssertNil(model.carry)
     }

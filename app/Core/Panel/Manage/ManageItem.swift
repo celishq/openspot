@@ -64,6 +64,10 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
         if case .searchField = stage { true } else { false }
     }
 
+    public var note: String? {
+        isInSearch ? "Works from the search field. It has no card for the panel." : nil
+    }
+
     public func byline(from page: StorePage?) -> String {
         let page = page?.id == id ? page : nil
         return [author ?? page?.authors.first?.name, version ?? page?.version].compactMap { $0 }.joined(separator: " · ")

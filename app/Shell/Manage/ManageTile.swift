@@ -39,6 +39,7 @@ struct ManageTile: View {
             model.manage.keep(row: item.id, at: rect)
         }
         .onDisappear { [model, item] in model.manage.keep(row: item.id, at: nil) }
+        .help(item.note ?? "")
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(item.title)
     }

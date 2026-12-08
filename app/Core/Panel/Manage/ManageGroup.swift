@@ -16,4 +16,8 @@ public struct ManageGroup: Identifiable, Equatable, Sendable {
         self.items = items
         count = isCounted ? items.count : nil
     }
+
+    public var note: String? {
+        title == Self.inSearch ? "These spots work from the search field. They have no card for the panel." : nil
+    }
 }
