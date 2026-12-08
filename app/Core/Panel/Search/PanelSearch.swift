@@ -45,11 +45,8 @@ struct PanelSearch: Sendable {
                 let hides = hidden.indices.contains(index) ? hidden[index] : []
                 let matches = hides.isEmpty ? ranked : ranked.filter { !hides.contains(list.all[$0.offset].run) }
                 let places = Dictionary(held.enumerated().filter { $1.list == index && list.all.indices.contains($1.offset) && list.all[$1.offset].run == $1.run && list.all[$1.offset].title == $1.title }.map { ($1.offset, $0) }, uniquingKeysWith: min)
-                let staying = places.isEmpty ? [] : matches.filter { places[$0.offset] != nil }
-                let rest = places.isEmpty ? matches : matches.filter { places[$0.offset] == nil }
-                let fresh = count > 0 ? SearchQuery.best(rest, count: count) : []
-                let ranks = (staying + fresh).map { SearchRank(list: index, match: $0, place: places[$0.offset]) }
-                return staying.isEmpty ? ranks : Array(ranks.sorted().prefix(count))
+                let ranks = matches.map { SearchRank(list: index, match: $0, place: places[$0.offset]) }
+                return count > 0 ? SearchQuery.best(ranks, count: count) : []
             }
             .sorted()
             .prefix(limit)
