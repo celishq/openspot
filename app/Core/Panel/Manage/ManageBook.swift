@@ -89,6 +89,7 @@ public final class ManageBook {
     func showPane(_ isShown: Bool) {
         columns.isPaneShown = isShown
         if isShown != isPaneShown { isPaneShown = isShown }
+        if !isShown { light.hover(false) }
     }
 
     public func keep(panelOrigin origin: CGPoint) {

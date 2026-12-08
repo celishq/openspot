@@ -215,6 +215,10 @@ extension SpotsModel {
         }
     }
 
+    public func pointPane(_ isOver: Bool) {
+        manage.light.hover(isOver && arranging == .full && manage.isPaneShown)
+    }
+
     public func showPane(_ isShown: Bool) {
         manage.showPane(isShown)
     }

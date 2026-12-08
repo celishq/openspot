@@ -80,6 +80,7 @@ struct LibraryView: View {
             .frame(maxWidth: .infinity)
         }
         .background { LibraryPaneGround(wallpaper: wallpaper).ignoresSafeArea() }
+        .onHover { [model] in model.pointPane($0) }
     }
 
     private var title: String {

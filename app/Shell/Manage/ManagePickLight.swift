@@ -6,7 +6,7 @@ struct ManagePickLight: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if let card = light.picked {
+            if let card = light.ring {
                 let rect = card.rect
                 SpotTheme.accent.ring(of: SpotRoundShape(SurfaceEdge(card: card.size)), width: SpotTokens.ring)
                     .frame(width: rect.width, height: rect.height)

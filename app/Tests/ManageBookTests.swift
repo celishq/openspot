@@ -183,4 +183,28 @@ final class ManageBookTests: PanelCase {
         XCTAssertNil(manage.light.picked)
         XCTAssertEqual(manage.light.landing, [])
     }
+
+    func testThePickedRingAndItsLandingHideWhileThePointerIsOverThePaneAndComeBackWhenItLeavesOrThePaneHides() async throws {
+        try await arrange()
+        model.pick("beta")
+        XCTAssertNotNil(manage.light.ring)
+
+        model.pointPane(true)
+        XCTAssertNil(manage.light.ring)
+        model.removePickedFromPanel()
+        XCTAssertNil(manage.light.landingRect)
+        model.addPickedToPanel()
+
+        model.pointPane(false)
+        XCTAssertNotNil(manage.light.ring)
+        XCTAssertEqual(manage.light.ring, manage.light.picked)
+        model.pointPane(true)
+        model.togglePane()
+        model.togglePane()
+        XCTAssertNotNil(manage.light.ring)
+        model.pointPane(true)
+        model.endArranging(moving: false)
+        model.arrange()
+        XCTAssertNotNil(manage.light.ring)
+    }
 }
