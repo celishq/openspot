@@ -50,7 +50,7 @@ final class ArrangeHoldTests: PanelCase {
         model.hold([])
 
         XCTAssertTrue(model.arranging == .full)
-        XCTAssertTrue(model.hint.hasPrefix("1 spot is off the panel. Press Space on its row to pin it."))
+        XCTAssertTrue(model.hint.hasPrefix("1 spot is off the panel. Pick one and press Space to put it on the panel."))
     }
 
     func testAHeldCommandOverTheSearchFieldArrangesOnlyWithNoTextAndNoKey() async throws {
