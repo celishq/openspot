@@ -15,6 +15,10 @@ final class LibraryColumnsTests: PanelCase {
         XCTAssertEqual(SpotTokens.libraryWindowMinSize.width, SpotTokens.libraryPaneWidth + SpotTokens.manageContentMin + SpotTokens.manageInspector)
     }
 
+    func testTheNarrowestDetailsHoldTheWidestCardAtItsRealSize() {
+        XCTAssertGreaterThanOrEqual(SpotTokens.manageInspector, SpotTokens.panelWidth + 2 * (SpotTokens.pageFormInset + SpotTokens.pageTileBleed))
+    }
+
     func testThePanelSitsInThePaneAtTheRightEdgeUnderTheToolbar() {
         let columns = LibraryColumns()
         let origin = columns.panelOrigin(in: 1600, top: 52)

@@ -91,7 +91,7 @@ struct ManageHero: PageView {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
-        .frame(minWidth: SpotTokens.manageHeroWords, alignment: .leading)
+        .frame(minWidth: SpotTokens.manageHeroWords, idealWidth: SpotTokens.manageHeroWords, maxWidth: .infinity, alignment: .leading)
         .textCase(nil)
     }
 }

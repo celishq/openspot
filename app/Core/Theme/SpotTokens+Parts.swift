@@ -44,7 +44,8 @@ extension SpotTokens {
     public static var libraryWindowSize: CGSize {
         CGSize(width: libraryWindowMinSize.width + manageContentMin, height: manageToolbar + libraryPanelSize.height + 2 * manageMargin)
     }
-    public static let manageInspector: CGFloat = 320
+    public static let manageInspectorLeast: CGFloat = 320
+    public static var manageInspector: CGFloat { max(manageInspectorLeast, panelWidth + 2 * (pageFormInset + pageTileBleed)) }
     public static let libraryInspectorShare: CGFloat = 0.4
     public static let manageToolbar: CGFloat = 52
     public static let manageRowPadding: CGFloat = 8
