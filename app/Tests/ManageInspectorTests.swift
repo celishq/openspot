@@ -41,12 +41,12 @@ final class ManageInspectorTests: PanelCase {
         XCTAssertEqual(fact("Location"), "Your Spots")
     }
 
-    func testAStoreSpotShowsItsPageToGetItWithItsLocation() async throws {
+    func testAStoreSpotShowsItsPageToGetItWithNoLocation() async throws {
         try await arrange()
 
         model.pick("clock")
 
-        XCTAssertEqual(fact("Location"), "Openspot Store")
+        XCTAssertEqual(manage.pickedItem?.facts, [])
         XCTAssertNil(fact("On the Panel"))
         try await wait("the page of clock", until: { model.arrangeStore?.page?.id == "clock" })
     }

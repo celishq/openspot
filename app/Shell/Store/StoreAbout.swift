@@ -57,56 +57,19 @@ struct StoreAbout: PageView {
             }
         }
         group("Information") {
-            lines((model?.manage.pickedItem.flatMap { $0.id == page.id ? $0.facts : nil } ?? []) + page.facts) { fact in
+            lines(page.facts + (model?.manage.pickedItem.flatMap { $0.id == page.id ? $0.facts : nil } ?? [])) { fact in
                 LabeledContent(fact.name) {
                     Text(fact.value)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }
+            signers
             if page.button == .edited {
                 HStack {
                     Spacer(minLength: 0)
                     Button("Revert…") { Task { await store.revert(page.id) } }
                 }
-            }
-        }
-        if !page.runs.isEmpty {
-            Section {} header: {
-                let showsAll = allSigners == page.id
-                VStack(alignment: .leading, spacing: SpotTokens.chopGap) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("Signed By").font(SpotType.settingsGroup)
-                        Spacer(minLength: SpotTokens.settingsValueGap)
-                        if page.releases.count > 1 {
-                            Button(showsAll ? "Show Less" : "Show All") { allSigners = showsAll ? nil : page.id }
-                                .buttonStyle(.link)
-                                .foregroundStyle(SpotTheme.accent)
-                        }
-                    }
-                    ChopBarrelCard(runs: page.runs, releases: page.releases, showsAll: showsAll)
-                        .id(page.id)
-                        .padding(.horizontal, -SpotTokens.pageTileBleed)
-                    Text(page.runs.count > 1 ? "Each chop signed a run of versions. Click one, drag, or press ↑ or ↓ to see who signed which. A handle is the signer's own word, and the key proves who signed." : "A handle is the signer's own word, and the key proves who signed.")
-                        .font(SpotType.settingsLine)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.bottom, SpotTokens.settingsHeadingGap)
-                .foregroundStyle(.primary)
-                .textCase(nil)
-            }
-        } else {
-            Section {} header: {
-                VStack(alignment: .leading, spacing: SpotTokens.chopGap) {
-                    Text("Signed By").font(SpotType.settingsGroup)
-                    Text("Unsigned · no one vouches for this spot.")
-                        .font(SpotType.settingsLine)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.bottom, SpotTokens.settingsHeadingGap)
-                .foregroundStyle(.primary)
-                .textCase(nil)
             }
         }
         if !page.files.isEmpty {
@@ -121,6 +84,30 @@ struct StoreAbout: PageView {
                         .foregroundStyle(.secondary)
                 }
                 .help("Show in Finder")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var signers: some View {
+        let showsAll = allSigners == page.id
+        HStack(alignment: .firstTextBaseline) {
+            Text(page.signedLine)
+            Spacer(minLength: SpotTokens.settingsValueGap)
+            if !page.runs.isEmpty {
+                Button(showsAll ? "Hide Signers" : "Show Signers") { allSigners = showsAll ? nil : page.id }
+                    .buttonStyle(.link)
+                    .foregroundStyle(SpotTheme.accent)
+            }
+        }
+        if showsAll, !page.runs.isEmpty {
+            VStack(alignment: .leading, spacing: SpotTokens.chopGap) {
+                ChopBarrelCard(runs: page.runs, releases: page.releases, showsAll: true)
+                    .id(page.id)
+                Text(page.runs.count > 1 ? "Each chop signed a run of versions. Click one, drag, or press ↑ or ↓ to see who signed which. A handle is the signer's own word, and the key proves who signed." : "A handle is the signer's own word, and the key proves who signed.")
+                    .font(SpotType.settingsLine)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

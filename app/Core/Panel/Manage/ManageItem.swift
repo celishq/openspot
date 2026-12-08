@@ -81,6 +81,6 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
     }
 
     public var facts: [ManageFact] {
-        [ManageFact(name: "Location", value: location.title)]
+        opensAbout ? [] : [ManageFact(name: "Location", value: location.title)]
     }
 }

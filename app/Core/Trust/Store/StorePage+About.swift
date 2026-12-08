@@ -16,9 +16,12 @@ extension StorePage {
     public var facts: [ManageFact] {
         var facts = [ManageFact(name: "Author", value: authors.first?.name ?? "No one")]
         if let version { facts.append(ManageFact(name: "Version", value: version)) }
-        facts.append(ManageFact(name: "Size", value: samples.size.name.capitalized))
         if let updated { facts.append(ManageFact(name: "Updated", value: updated.hasPrefix("Updated ") ? String(updated.dropFirst("Updated ".count)) : updated)) }
-        facts.append(ManageFact(name: "Signature", value: button == .edited ? "Edited, updates paused" : signer.map { "Signed by \($0)" } ?? "Unsigned"))
         return facts
+    }
+
+    public var signedLine: String {
+        if button == .edited { return "Edited by you, so updates wait" }
+        return signer.map { "Signed by \($0)" } ?? "Not signed: no one vouches for this spot"
     }
 }

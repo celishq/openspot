@@ -45,8 +45,8 @@ final class ArrangeStoreTests: PanelCase {
 
         let page = try XCTUnwrap(store.page)
         XCTAssertEqual(page.summary, "Tells the time")
-        XCTAssertEqual(page.facts.map(\.name), ["Author", "Size", "Updated", "Signature"])
-        XCTAssertEqual(page.facts.last?.value, "Unsigned")
+        XCTAssertEqual(page.facts.map(\.name), ["Author", "Updated"])
+        XCTAssertEqual(page.signedLine, "Not signed: no one vouches for this spot")
     }
 
     func testTheStoreGoesWhenArrangeEnds() async throws {
