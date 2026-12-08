@@ -3,13 +3,11 @@ import Foundation
 public enum ManageLayout: String, CaseIterable, Sendable {
     case icon
     case list
-    case gallery
 
     public var title: String {
         switch self {
-        case .icon: "Icons"
+        case .icon: "Grid"
         case .list: "List"
-        case .gallery: "Gallery"
         }
     }
 
@@ -17,7 +15,6 @@ public enum ManageLayout: String, CaseIterable, Sendable {
         switch self {
         case .icon: "square.grid.2x2"
         case .list: "list.bullet"
-        case .gallery: "squares.below.rectangle"
         }
     }
 }

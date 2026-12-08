@@ -13,8 +13,6 @@ struct ManageView: View {
                 ManageGrid(model: model)
             case .list:
                 ManageList(model: model)
-            case .gallery:
-                ManageGallery(model: model)
             }
         }
         .environment(\.spotDrawsGlass, drawsGlass)

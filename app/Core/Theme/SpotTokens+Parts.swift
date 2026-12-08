@@ -53,9 +53,6 @@ extension SpotTokens {
     public static let manageLocationColumn: CGFloat = 110
     public static let manageShortColumn: CGFloat = 64
     public static let manageNameMin: CGFloat = 140
-    public static let manageGalleryStrip: CGFloat = 120
-    public static let manageGalleryThumb: CGFloat = 150
-    public static let manageGalleryScale: CGFloat = 2
     public static let manageDot: CGFloat = 7
     public static let manageHeadTop: CGFloat = 14
     public static let manageRowRadius: CGFloat = 8

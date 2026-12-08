@@ -4,7 +4,6 @@ import SwiftUI
 struct ManageItemStage: View {
     let model: SpotsModel
     let item: ManageItem
-    var limit: CGFloat = 1
 
     var body: some View {
         GeometryReader { box in
@@ -28,10 +27,10 @@ struct ManageItemStage: View {
     private func preview(in box: CGSize) -> some View {
         switch item.kind {
         case .spot(let spot):
-            ManageTilePreview(model: model, id: item.id, spot: spot, box: box, limit: limit)
+            ManageTilePreview(model: model, id: item.id, spot: spot, box: box)
         case .store(let spot):
             if let samples = item.samples, samples.drawsCard {
-                StoreCardPreview(spot: spot, face: samples.face, size: samples.size, scale: ManageTile.scale(of: samples.size, in: box, limit: limit))
+                StoreCardPreview(spot: spot, face: samples.face, size: samples.size, scale: ManageTile.scale(of: samples.size, in: box))
             } else {
                 ManageTileIcon(spot: spot)
             }

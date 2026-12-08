@@ -42,9 +42,9 @@ struct ManageTile: View {
         .accessibilityLabel(item.title)
     }
 
-    static func scale(of size: SpotSize, in box: CGSize, limit: CGFloat = 1) -> CGFloat {
+    static func scale(of size: SpotSize, in box: CGSize) -> CGFloat {
         let room = 2 * SpotTokens.storeTilePadding
-        return min(limit, (box.width - room) / SpotTokens.width(columns: size.columns), (box.height - room) / SpotTokens.height(rows: size.rows))
+        return min(1, (box.width - room) / SpotTokens.width(columns: size.columns), (box.height - room) / SpotTokens.height(rows: size.rows))
     }
 
     @ViewBuilder

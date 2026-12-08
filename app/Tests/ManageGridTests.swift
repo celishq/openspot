@@ -41,7 +41,7 @@ final class ManageGridTests: PanelCase {
     func testTheViewIsKeptPerPlaceUntilTheAppQuits() async throws {
         try await arrange()
 
-        model.show(layout: .gallery)
+        model.show(layout: .icon)
         model.open(place: .store)
         model.show(layout: .list)
         model.open(place: .running)
@@ -50,7 +50,7 @@ final class ManageGridTests: PanelCase {
         model.endArranging(moving: false)
         model.arrange()
         XCTAssertEqual(manage.place, .installed)
-        XCTAssertEqual(manage.layout, .gallery)
+        XCTAssertEqual(manage.layout, .icon)
         XCTAssertEqual(manage.layout(of: .store), .list)
     }
 
