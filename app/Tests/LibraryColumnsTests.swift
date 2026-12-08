@@ -11,6 +11,15 @@ final class LibraryColumnsTests: PanelCase {
         XCTAssertGreaterThan(columns.inspector(in: 1600), columns.list(in: 1600))
     }
 
+    func testEachColumnHasAMostWidthAndTheDetailsStayTheWidest() {
+        XCTAssertGreaterThan(SpotTokens.manageContentMax, SpotTokens.manageContentMin)
+        XCTAssertGreaterThan(SpotTokens.libraryPaneMax, SpotTokens.libraryPaneWidth)
+        XCTAssertGreaterThan(SpotTokens.manageInspectorMax, SpotTokens.manageContentMax)
+        XCTAssertGreaterThan(SpotTokens.manageInspectorMax, SpotTokens.libraryPaneMax)
+        XCTAssertEqual(SpotTokens.libraryWindowMaxWidth, SpotTokens.manageContentMax + SpotTokens.manageInspectorMax + SpotTokens.libraryPaneMax)
+        XCTAssertEqual(LibraryColumns().list(in: 4000), SpotTokens.manageContentMax)
+    }
+
     func testTheWindowKeepsTheLeastRoomOfEachColumn() {
         XCTAssertEqual(SpotTokens.libraryWindowMinSize.width, SpotTokens.libraryPaneWidth + SpotTokens.manageContentMin + SpotTokens.manageInspector)
     }

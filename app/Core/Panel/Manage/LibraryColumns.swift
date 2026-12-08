@@ -12,7 +12,7 @@ public struct LibraryColumns: Equatable, Codable, Sendable {
     }
 
     public func list(in width: CGFloat) -> CGFloat {
-        list ?? max(SpotTokens.manageContentMin, width - width * SpotTokens.libraryInspectorShare - (isPaneShown ? pane : 0))
+        list ?? min(SpotTokens.manageContentMax, max(SpotTokens.manageContentMin, width - width * SpotTokens.libraryInspectorShare - (isPaneShown ? pane : 0)))
     }
 
     public func inspector(in width: CGFloat) -> CGFloat {

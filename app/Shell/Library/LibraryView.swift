@@ -17,10 +17,10 @@ struct LibraryView: View {
                 .searchFocused($isSearching)
                 .toolbar { ManageViewToolbar(model: model) }
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(list: $0) }
-                .navigationSplitViewColumnWidth(min: SpotTokens.manageContentMin, ideal: columns.list(in: SpotTokens.libraryWindowSize.width))
+                .navigationSplitViewColumnWidth(min: SpotTokens.manageContentMin, ideal: columns.list(in: SpotTokens.libraryWindowSize.width), max: SpotTokens.manageContentMax)
         } detail: {
             ManageInspector(model: model, drawsGlass: drawsGlass)
-                .frame(minWidth: SpotTokens.manageInspector)
+                .navigationSplitViewColumnWidth(min: SpotTokens.manageInspector, ideal: columns.inspector(in: SpotTokens.libraryWindowSize.width), max: SpotTokens.manageInspectorMax)
                 .toolbar {
                     ManageTrailToolbar(model: model)
                     if !manage.isPaneShown {

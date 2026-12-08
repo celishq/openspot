@@ -14,6 +14,7 @@ extension SpotSheetWindow {
             content: content
         )
         window.titleVisibility = .hidden
+        window.contentMaxSize = NSSize(width: SpotTokens.libraryWindowMaxWidth, height: .greatestFiniteMagnitude)
         window.isOpaque = true
         window.backgroundColor = .windowBackgroundColor
         window.isMovableByWindowBackground = false
