@@ -50,6 +50,19 @@ final class LibraryColumnsTests: PanelCase {
         XCTAssertFalse(model.manage.isPaneShown)
     }
 
+    func testThePanelHoldsFocusWhileTheLibraryOpensWithItsPaneHidden() async throws {
+        try script("a", toml: "title = 'A'", "")
+        await model.reload()
+        model.arrange()
+        model.togglePane()
+        model.endArranging()
+
+        model.arrange()
+
+        XCTAssertFalse(model.manage.isPaneShown)
+        XCTAssertEqual(host.heldDuringArranges, [true, true])
+    }
+
     func testAStepOfThePaneDividerTellsOnlyTheReaderOfThePanelOriginAndOnlyWhenItMoves() async throws {
         try script("a", toml: "title = 'A'", "")
         await model.reload()

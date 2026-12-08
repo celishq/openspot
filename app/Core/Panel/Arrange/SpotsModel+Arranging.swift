@@ -29,7 +29,9 @@ extension SpotsModel {
             leaveMenu()
             missedSearch.drop()
             if mode == .full {
+                isOpeningLibrary = true
                 host.arrange(true)
+                isOpeningLibrary = false
                 openArrangeStore()
             }
             change(.move, {

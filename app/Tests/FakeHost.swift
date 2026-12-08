@@ -213,8 +213,11 @@ final class FakeHost: SpotsHost {
         changeDepth > 0
     }
 
+    var heldDuringArranges: [Bool] = []
+
     func arrange(_ isOn: Bool) {
         arranged.append(isOn)
+        if isOn { heldDuringArranges.append(model?.holdsFocus ?? false) }
     }
 
     var docks: [Bool] = []
