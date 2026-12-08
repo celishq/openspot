@@ -30,10 +30,13 @@ enum SpotArrangePicture {
             if let grouping = scene.grouping { model.show(grouping: grouping) }
             if scene.showsStore { model.show(tab: .about) }
             if scene.hidesPane { model.showPane(false) }
+            if scene.isSmallest { model.keepColumns(list: model.manage.listMin) }
             let seed = URL(fileURLWithPath: path).lastPathComponent
             let wallpaper = SpotWallpaper.picture(seed: seed, size: SpotTokens.libraryWindowSize).flatMap { $0.softened(sigma: SpotTokens.settingsStageBlur) }
             let content = PagePicture.still(LibraryView(model: model, wallpaper: wallpaper).environment(\.spotIsShown, true))
-            PagePicture.save(SpotSheetWindow.make(library: model, remembers: false, content: content), to: path, isLight: scene.isLight, flattensGlass: true)
+            let window = SpotSheetWindow.make(library: model, remembers: false, content: content)
+            if scene.isSmallest { window.setContentSize(SpotTokens.libraryWindowMinSize) }
+            PagePicture.save(window, to: path, isLight: scene.isLight, flattensGlass: true)
             if let search = scene.search {
                 try? await Task.sleep(for: .milliseconds(500))
                 model.searchManage(search)

@@ -52,6 +52,10 @@ public final class ManageBook {
         lists[place] ?? []
     }
 
+    public var listMin: CGFloat {
+        SpotTokens.manageListMin(icons: places.count)
+    }
+
     public var isSearching: Bool {
         !query.isEmpty
     }

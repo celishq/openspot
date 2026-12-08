@@ -11,6 +11,19 @@ final class LibraryColumnsTests: PanelCase {
         XCTAssertGreaterThan(columns.inspector(in: 1600), columns.list(in: 1600))
     }
 
+    func testTheListTakesRoomForEachIconOfItsSourceSwitch() {
+        let manage = ManageBook()
+        let spot = ManageItem(id: "a", kind: .account, title: "A", line: "")
+        manage.take([.installed: [spot]])
+        let narrow = manage.listMin
+
+        manage.take([.installed: [spot], .running: [spot], .needsYou: [spot], .updates: [spot]])
+
+        XCTAssertEqual(manage.listMin - narrow, 3 * SpotTokens.manageFilterIcon)
+        XCTAssertLessThan(narrow, 400)
+        XCTAssertEqual(manage.listMin, SpotTokens.manageContentMin)
+    }
+
     func testThePanelSitsInThePaneAtTheRightEdgeUnderTheToolbar() {
         let columns = LibraryColumns()
         let origin = columns.panelOrigin(in: 1600, top: 52)

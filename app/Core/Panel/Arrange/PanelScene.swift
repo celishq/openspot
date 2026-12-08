@@ -10,8 +10,9 @@ public struct PanelScene: Equatable, Sendable {
     public let grouping: ManageGrouping?
     public let hidesPane: Bool
     public let menuAt: CGPoint?
+    public let isSmallest: Bool
 
-    public init(arranging: ArrangeMode? = nil, search: String? = nil, isLight: Bool = false, at: String? = nil, showsStore: Bool = false, view: ManageLayout? = nil, grouping: ManageGrouping? = nil, hidesPane: Bool = false, menuAt: CGPoint? = nil) {
+    public init(arranging: ArrangeMode? = nil, search: String? = nil, isLight: Bool = false, at: String? = nil, showsStore: Bool = false, view: ManageLayout? = nil, grouping: ManageGrouping? = nil, hidesPane: Bool = false, menuAt: CGPoint? = nil, isSmallest: Bool = false) {
         self.arranging = arranging
         self.search = search
         self.isLight = isLight
@@ -21,5 +22,6 @@ public struct PanelScene: Equatable, Sendable {
         self.grouping = grouping
         self.hidesPane = hidesPane
         self.menuAt = menuAt
+        self.isSmallest = isSmallest
     }
 }
