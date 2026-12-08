@@ -8,6 +8,7 @@ public final class ManageLight {
     public private(set) var cells: [PanelCell] = []
     public private(set) var picked: SpotPlacement?
     public private(set) var landing: [PanelCell] = []
+    public private(set) var changed: SpotPlacement?
 
     public var landingRect: CGRect? {
         guard let first = landing.first else { return nil }
@@ -17,6 +18,10 @@ public final class ManageLight {
     func point(_ next: String?, cells nextCells: [PanelCell] = []) {
         if next != spot { spot = next }
         if nextCells != cells { cells = nextCells }
+    }
+
+    func flash(_ card: SpotPlacement?) {
+        if card != changed { changed = card }
     }
 
     func pick(_ card: SpotPlacement?, landing nextLanding: [PanelCell] = []) {

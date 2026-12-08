@@ -47,6 +47,13 @@ extension SpotsModel {
         return turn
     }
 
+    func lightChange(of id: String) {
+        guard arranging == .full, let index = visible.firstIndex(where: { $0.id == id }), let card = placements.first(where: { $0.index == index }) else { return }
+        change(.fade, { manage.light.flash(card) }, completion: { [self] in
+            change(.fade) { manage.light.flash(nil) }
+        })
+    }
+
     public func trashChosen() {
         asOnePress {
             guard manage.choice.trashes else { return }

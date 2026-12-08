@@ -579,6 +579,7 @@ public final class SpotsModel {
                 break
             }
         }
+        if case .value(let spot, _) = change { lightChange(of: spot) }
         if case .value(let spot, let caller) = change {
             if caller != spot, let run = runsByID[spot], run.isWanted { run.show(need: .change) }
         }
