@@ -42,7 +42,6 @@ struct LibraryView: View {
                     if manage.isPaneShown {
                         ToolbarSpacer(.flexible)
                         ToolbarItem { LibraryPaneTools(model: model) }
-                        ToolbarItem { LibraryPaneToggle(model: model) }
                     }
                 }
                 .inspectorColumnWidth(min: SpotTokens.libraryPaneWidth, ideal: manage.paneWidth, max: SpotTokens.libraryPaneMax)

@@ -15,6 +15,7 @@ struct LibraryPaneTools: View {
             ManageIconButton(title: "Pack", symbol: "square.grid.2x2", isOn: false) {
                 model.packPanel()
             }
+            LibraryPaneToggle(model: model)
         }
         .toolbarItemLeast()
     }

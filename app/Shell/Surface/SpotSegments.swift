@@ -6,13 +6,15 @@ struct SpotSegments<Value: Hashable>: NSViewRepresentable {
     let titles: [String]
     let values: [Value]
     let symbols: [String]
+    let isTabs: Bool
     @Binding var selection: Value
 
-    init(_ label: String, selection: Binding<Value>, options: [(title: String, value: Value)], symbols: [String] = []) {
+    init(_ label: String, selection: Binding<Value>, options: [(title: String, value: Value)], symbols: [String] = [], isTabs: Bool = true) {
         self.label = label
         titles = options.map(\.title)
         values = options.map(\.value)
         self.symbols = symbols
+        self.isTabs = isTabs
         _selection = selection
     }
 
@@ -23,7 +25,7 @@ struct SpotSegments<Value: Hashable>: NSViewRepresentable {
     func makeNSView(context: Context) -> NSSegmentedControl {
         let control = SpotSegmentedControl(labels: titles, trackingMode: .selectOne, target: context.coordinator, action: #selector(Pick.pick(_:)))
         control.borderShape = .capsule
-        if #available(macOS 27.0, *) {
+        if #available(macOS 27.0, *), isTabs {
             control.role = .tabs
         }
         for axis in [NSLayoutConstraint.Orientation.horizontal, .vertical] {
