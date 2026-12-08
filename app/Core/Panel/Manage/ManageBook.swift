@@ -21,6 +21,7 @@ public final class ManageBook {
     @ObservationIgnored private var rows: [String: CGRect] = [:]
     @ObservationIgnored private var keptBounds: CGRect?
     @ObservationIgnored public private(set) var panelOrigin = CGPoint.zero
+    @ObservationIgnored public internal(set) var columns = LibraryColumns()
     public private(set) var opened: String?
     public private(set) var hidesInspector = false
     public private(set) var query = ""

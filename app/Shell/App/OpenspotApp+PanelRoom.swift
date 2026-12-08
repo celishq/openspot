@@ -26,7 +26,7 @@ extension OpenspotApp: PanelRoom {
             model.endArranging()
         }
         library = window
-        panel?.fly(to: window.libraryPanelFrame(at: SpotTokens.libraryPanelOrigin(windowWidth: window.contentLayoutRect.width)))
+        panel?.fly(to: window.libraryPanelFrame(at: model.manage.columns.panelOrigin(in: window.contentLayoutRect.width, top: window.frame.height - window.contentLayoutRect.maxY)))
         window.show()
         panel?.orderFrontRegardless()
     }

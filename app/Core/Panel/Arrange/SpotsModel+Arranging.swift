@@ -12,6 +12,7 @@ extension SpotsModel {
             guard arranging != .full else { return }
             if openSheetID != nil { closeSheet(moving: false) }
             showWindow()
+            readColumns()
             begin(.full)
         }
     }
@@ -101,6 +102,7 @@ extension SpotsModel {
             let wasFull = arranging == .full
             let goesHomeLater = wasFull && isPanelInLibrary && moving
             if wasFull {
+                saveColumns()
                 if isPanelInLibrary { isPanelInLibrary = false }
                 host.dock(false)
             }

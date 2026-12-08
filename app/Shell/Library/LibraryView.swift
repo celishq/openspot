@@ -6,23 +6,33 @@ struct LibraryView: View {
     let model: SpotsModel
     @State var wallpaper: CGImage?
     @State private var panelOrigin = CGPoint.zero
+    @State private var columns: LibraryColumns
     @Environment(\.spotDrawsGlass) private var drawsGlass
+
+    init(model: SpotsModel, wallpaper: CGImage? = nil) {
+        self.model = model
+        _wallpaper = State(initialValue: wallpaper)
+        _columns = State(initialValue: model.manage.columns)
+    }
 
     var body: some View {
         let manage = model.manage
         NavigationSplitView {
             ManageSidebar(model: model)
-                .navigationSplitViewColumnWidth(min: SpotTokens.manageSidebarMin, ideal: SpotTokens.manageSidebar, max: SpotTokens.manageSidebarMax)
+                .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(sidebar: $0) }
+                .navigationSplitViewColumnWidth(min: SpotTokens.manageSidebarMin, ideal: columns.sidebar, max: SpotTokens.manageSidebarMax)
         } content: {
             ManageView(model: model, drawsGlass: drawsGlass)
-                .navigationSplitViewColumnWidth(min: SpotTokens.manageContentMin, ideal: SpotTokens.manageContentMin)
+                .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(list: $0) }
+                .navigationSplitViewColumnWidth(min: SpotTokens.manageContentMin, ideal: columns.list(in: SpotTokens.libraryWindowSize.width))
         } detail: {
             ManageInspector(model: model, drawsGlass: drawsGlass)
                 .frame(minWidth: SpotTokens.manageInspector)
         }
         .inspector(isPresented: .constant(true)) {
             pane
-                .inspectorColumnWidth(min: SpotTokens.libraryPaneWidth, ideal: SpotTokens.libraryPaneWidth, max: SpotTokens.libraryPaneMax)
+                .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
+                .inspectorColumnWidth(min: SpotTokens.libraryPaneWidth, ideal: columns.pane, max: SpotTokens.libraryPaneMax)
         }
         .toolbar { ManageToolbar(model: model) }
         .navigationTitle(title)

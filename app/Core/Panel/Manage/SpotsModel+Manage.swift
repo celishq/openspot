@@ -185,6 +185,24 @@ extension SpotsModel {
         arrangeStore?.dismissAsk()
     }
 
+    public func keepColumns(sidebar: CGFloat? = nil, list: CGFloat? = nil, pane: CGFloat? = nil) {
+        if let sidebar, sidebar > 0 { manage.columns.sidebar = sidebar }
+        if let list, list > 0 { manage.columns.list = list }
+        if let pane, pane > 0 { manage.columns.pane = pane }
+    }
+
+    func readColumns() {
+        guard let data = files.defaults.data(forKey: Self.columnsKey), let columns = try? JSONDecoder().decode(LibraryColumns.self, from: data) else { return }
+        manage.columns = columns
+    }
+
+    func saveColumns() {
+        guard let data = try? JSONEncoder().encode(manage.columns) else { return }
+        files.defaults.set(data, forKey: Self.columnsKey)
+    }
+
+    private static let columnsKey = "libraryColumns"
+
     func openManage() {
         if !settingsBook.isOpen { settingsBook.open(at: nil) }
         takeManageItems()

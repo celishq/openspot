@@ -39,9 +39,6 @@ extension SpotTokens {
     public static var libraryPaneWidth: CGFloat { panelWidth + 2 * manageMargin }
     public static var libraryPaneMax: CGFloat { 2 * libraryPaneWidth }
     public static var libraryPanelSize: CGSize { CGSize(width: panelWidth, height: windowHeight - 2 * halo) }
-    public static func libraryPanelOrigin(windowWidth: CGFloat) -> CGPoint {
-        CGPoint(x: windowWidth - libraryPaneWidth + manageMargin - halo, y: manageToolbar + manageMargin - halo)
-    }
     public static var libraryWindowMinSize: CGSize {
         CGSize(width: libraryPaneWidth + manageSidebar + manageContentMin + manageInspector, height: settingsWindowMinSize.height)
     }
