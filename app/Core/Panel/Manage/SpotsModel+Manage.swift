@@ -206,6 +206,7 @@ extension SpotsModel {
     }
 
     func showPicked() {
+        defer { takePagePreview() }
         guard arranging == .full else { return }
         if manage.place == .account { return settingsBook.land(.account) }
         guard let item = manage.pickedItem else { return }

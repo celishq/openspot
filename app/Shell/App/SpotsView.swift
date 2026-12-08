@@ -82,6 +82,7 @@ struct SpotsView: View {
         .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)
         .overlayPreferenceValue(SpotMenuAnchor.self, alignment: .topLeading) { item in
             SpotMenuLayer(model: model, item: item, fieldIsInSheet: fieldIsInSheet)
+            SpotMenuDemoLayer(model: model)
             SpotPeekLayer(model: model, item: item)
         }
         .background(alignment: .topLeading) { SpotBackdrop(model: model, motion: motion) }

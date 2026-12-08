@@ -3,7 +3,9 @@ import Foundation
 extension SpotsModel {
     func takeContextMenuOrders() {
         let next = contextMenuTypes().map { ContextMenuOrder(type: $0, actions: contextMenuActions(of: $0), sharedWith: sharedOrder(of: $0), isOwn: ownsOrder(of: $0)) }
-        if next != contextMenuOrders { contextMenuOrders = next }
+        guard next != contextMenuOrders else { return }
+        contextMenuOrders = next
+        takeDemoMenu()
     }
 
     public func contextMenuTypes() -> [Thing.ContentType] {
