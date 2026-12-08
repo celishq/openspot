@@ -1,8 +1,13 @@
-# A value on the card
+# Show a value on the card
 
-You'll build Disk. It shows the free space on your Mac right on its card, so you see it each time you open the panel.
+Your spot's card is what people see each time they open the panel, before they press anything. It's the place for one
+value worth a glance, such as the free space on a disk or the minutes to a meeting.
 
-## The spot
+The examples on this page come from Disk, a spot that shows the free space on your Mac on its card.
+
+## Show a line on the card
+
+Use a line when the value reads best as words. Disk shows the free space under its title.
 
 `disk.spot/spot.toml`:
 
@@ -31,22 +36,26 @@ esac
 <!-- card: wide -->
 ![The Disk card: the disk icon, Disk, and 256Gi free under it](../images/show-a-value.png)
 
-The card shows Disk, with the free space under it.
+The first block, `frame=`, is the frame's head. Its `detail` is the line under your spot's title on the card.
+[The head](../reference/blocks.md#the-head) lists every key of the head.
 
-## How it works
+## Keep the value fresh
 
-`[on]` runs your script on its own: `show` each time the panel opens, and `every` every 300 seconds. See
-[Run every minute or on a schedule](../react/on-a-schedule.md).
+A value on the card goes stale unless your spot runs again. Disk's `[on]` table runs it on its own:
 
-The first block, `frame=`, is the frame's head, not an item. It holds what the card shows. The card always shows your
-spot's icon and title. A `detail` in the head replaces the line under the title, and a `title` replaces the title. See
-[The head](../reference/blocks.md#the-head).
+```toml
+[on]
+"openspot.panel.open" = true
+every = 300
+```
 
-Pressing the card is the same as pressing Return. If the card shows a `type=bool` field, pressing it flips the field.
+It runs `show` each time the panel opens, and `every` every 300 seconds. [`[on]`](../reference/spot-toml.md#on) lists
+each key.
 
 ## Show a block on the card
 
-To draw a block on the card in place of the line, give it a class with the `card:` prefix:
+Free space reads well as words. How full the disk is reads better as a picture, such as a ring at 58%. For a value like
+that, print a block and give it a class with the `card:` prefix:
 
 ```ini
 frame=
@@ -60,22 +69,34 @@ variant=ring
 class=card:flex menubar:flex
 ```
 
-The card shows a ring, 58% full. Without `variant`, it shows `58%` as words. If the card shows several blocks, the
-frame's first block leads.
+The card shows a ring, 58% full. [Numbers](../reference/blocks.md#numbers) lists every key of a number.
 
-People choose each card's size in Arrange: `small` (one cell, the default), `wide` (two side by side), `square` (two
-by two), `strip` (four in a row) or `large` (four by two). Each size is also a prefix, so
-`class=hidden square:flex large:flex` shows a ring only on a square or large card. See [Prefixes](../reference/classes.md#prefixes).
+## Show a block at one size
 
-## The menu bar
+People choose each card's size in Arrange, and each [size](../reference/spot-toml.md#size) is also a prefix. To show a
+ring only on a square or large card, write:
 
-Add `"menubar"` to [`places`](../reference/spot-toml.md#keys), and people can turn on Show in the menu bar in your
-spot's Settings. The menu bar shows your spot's icon, or each block with `menubar:flex`, like the number above. A ring
-shows as a small ring, a `variant=series` as its last 8 bars, and an item as its title after a dot of its `color`.
+```ini
+class=hidden square:flex large:flex
+```
 
-To answer in the panel's search, see [Answer as people type](../react/typing.md).
+[Prefixes](../reference/classes.md#prefixes) lists every prefix.
 
-## Next
+## Show it in the menu bar
+
+Use the menu bar when people want the value in sight while they work. Add `"menubar"` to
+[`places`](../reference/spot-toml.md#places):
+
+```toml
+places = ["card", "menubar"]
+```
+
+People can then turn on Show in the menu bar in your spot's Settings. The menu bar shows each block with
+`menubar:flex`, like the ring above. [Prefixes](../reference/classes.md#prefixes) says how each block shows there.
+
+## See also
 
 - [Lay out a sheet](a-layout.md) places blocks on the card and the sheet.
 - [Run every minute or on a schedule](../react/on-a-schedule.md) keeps the value fresh.
+- [Answer as people type](../react/typing.md) shows your items in the panel's search.
+- [Selected blocks](../reference/blocks.md#selected-blocks) says what a press of the card runs.

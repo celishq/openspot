@@ -1,11 +1,16 @@
 # Write it in JavaScript
 
-You'll build Tip: type `tip 42` in the panel, and three totals show as you type, with a 15, 20 and 25% tip. Press one
-to copy it.
+Most spots are scripts that Openspot starts for each answer. A spot in JavaScript is one file that runs inside Openspot
+instead, so it answers in the same keystroke. It fits a spot that answers each key, such as a calculator in search. A
+script that starts a program or reads files is better in shell.
 
-## Make the folder
+The examples on this page come from Tip, a spot that shows three totals as you type `tip 42` and copies the one you
+press.
 
-`tip.spot/spot.toml`:
+## Answer each word with a function
+
+Tip answers two words: `search` as you type, and `press` when you pick a total. A `.js` spot is an object that
+`export default` gives. Each word is a function of it, and its return value is the answer. Name the file in `spot.toml`:
 
 ```toml
 main = "tip.js"
@@ -19,7 +24,7 @@ clipboard = "Copies the total you pick."
 search = true
 ```
 
-`tip.spot/tip.js`:
+`tip.js`:
 
 ```js
 export default {
@@ -38,61 +43,46 @@ export default {
 }
 ```
 
-Type `tip 42`, and the items 48.30, 50.40 and 52.50 show in the same keystroke. Don't make `tip.js` executable.
+When you type `tip 42`, the items 48.30, 50.40 and 52.50 show in the same keystroke.
 
-## How it works
+A function gets the inputs by name, such as `input["openspot.query"]`. `search` returns an array, so each object is an
+item. [Inputs](../reference/javascript-api.md#inputs) says how each type arrives, and
+[Return values](../reference/javascript-api.md#return-values) what each answer shows.
 
-Openspot runs a `.js` spot inside the app, so it answers at once, and Openspot asks it on each key. Each word is a
-function of the object that `export default` gives, and its return value is its answer.
+## Run an openspot command
 
-A function gets the inputs by name, such as `input["openspot.query"]`. A number, a `bool` or a list arrives as a
-number, a boolean or an array.
+A return value only answers the word. To act on the Mac as well, a function calls Openspot. Use this to copy, notify,
+fetch or reach anything else that a script reaches with an `openspot` command. A function gets `env` as its second
+argument, and each command is a method of it:
 
-The second argument, `env`, runs Openspot's commands. Each call waits, gives back what the command printed, and throws
-when it fails. A command needs its use, as in a script.
+```js norun
+async press(input, env) {
+  await env.notify("Uploading 3 files.", { id: "upload" })
+}
+```
 
-`openspot.call(words, stdin)` runs a command and answers at once with `{ stdout, stderr, code }`. Use it for an answer
-in the same keystroke, or for a command that reads stdin, such as `clipboard copy`.
+Each call waits, and throws when the command fails. To answer in the same keystroke, as Tip's `press` does, call
+[`openspot.call`](../reference/javascript-api.md#openspotcall) instead. [env](../reference/javascript-api.md#env) lists each
+member, such as `env.fetch` and `env.settings`.
 
-`openspot.blocks(text)` reads what a command printed as one object per block. Each value is unescaped, and a repeated
-key, such as `file`, becomes a list.
+## Check it in your editor
 
-## What a function returns
+Your editor can catch a mistake before Openspot ever runs the file. To have your editor check each function, write the
+types beside `tip.js`:
 
-| It returns              | Openspot shows                                                       |
-| ----------------------- | -------------------------------------------------------------------- |
-| An array of objects     | One block for each object, with its keys as lines, such as `item`.  |
-| A string                | The lines in it, as a script prints them.                            |
-| Another object          | The action's outputs, as an `out=` block: each key is one output.    |
-| Nothing                 | Nothing. The panel closes after a press.                             |
+```sh
+openspot types tip
+```
 
-A function that throws fails with its message, as a script that prints `error=` does.
+This writes `openspot.d.ts`. Then put `/** @satisfies {import("./openspot").Handlers} */` before `export default`.
 
-## What `env` holds
+## Know what it can't do
 
-| Name                              | Is                                                                            |
-| --------------------------------- | ----------------------------------------------------------------------------- |
-| `env.<noun>.<verb>(...)`          | An `openspot` command: its words in order, then an object of its inputs, then its flags, such as `env.timer.add(t, "remind", { words: "Stand-up" })`. A verb of two words is in camelCase, such as `env.screen.recordStop()`. |
-| `env.notify(words, flags)`        | `openspot notify`, such as `env.notify("Uploading 3 files.", { id: "upload" })`. It also takes an array of blocks, which draws a frame. |
-| `env.<binding>.<action>(inputs)`  | An action of a spot you bind. It gives back its `out=` block as an object, or `null` when people close it. |
-| `env.emit(event, values)`         | `openspot emit`: sends one of your spot's events.                             |
-| `env.fetch(url, options)`         | The web, as a browser's `fetch`; see [Fetch from the web](../connect/the-web.md). |
-| `env.cache.get(name)`, `env.cache.set(name, value)` | Your spot's cache, at once and with no `await`; see [Keep a copy that goes old](../remember/cache.md). |
-| `env.open(id)`                    | `openspot spot open`: opens the panel on a spot.                              |
-| `env.words(id, words, detail, { parent, class })`, `env.group(id, title, parent)`, `env.item(block, press)` | The blocks of words over a detail, of a group of a list, and of an item with its `button=press`, as [the shell helper](../reference/protocol.md#the-shell-helper) prints them; spread them into your answer. |
-| `env.locale`, `env.currency`      | The language and region of the Mac, such as `en-US`, and its currency, such as `USD`. |
-| `env.settings`                    | Your spot's settings, by name.                                                |
+Running inside Openspot is what lets Tip answer in the same keystroke. It's also why its reach is narrow.
+A spot in JavaScript reaches files, programs and the web only through `env` and `openspot.call`.
+[Limits](../reference/javascript-api.md#limits) lists what it can't do, and how long a call may run.
 
-## What it can't do
+## See also
 
-A JavaScript spot is one file. It can't `import`, read files or start a program, except through an `openspot` command.
-It reaches the network only with `env.fetch`. By default, `show` gets 10 seconds of running code, and each other word
-60 seconds. Time spent in an `await` doesn't count.
-
-`openspot types tip` writes `openspot.d.ts` beside `tip.js`. Put `/** @satisfies {import("./openspot").Handlers} */`
-before `export default`, and your editor checks each function.
-
-## Next
-
-- [Build a compiled spot](swift.md)
-- [Use another spot](../connect/other-spots.md)
+- [Build a compiled spot](swift.md) writes a spot in Swift or Rust.
+- [Talk to other spots](../connect/other-spots.md) calls the actions of a spot you bind.

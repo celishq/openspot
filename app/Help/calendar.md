@@ -15,7 +15,7 @@ calendar = "Reads your events of today."
 "openspot.panel.open" = true
 ```
 
-```text
+```sh norun
 #!/bin/sh
 . "$OPENSPOT_SH"
 case "$1" in

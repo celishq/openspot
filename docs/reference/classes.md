@@ -1,9 +1,45 @@
 # Classes
 
-`class=` lays out and styles a block with the names of Tailwind CSS. Each size and colour comes from the theme people
-choose. The Tailwind column says yes for a class Tailwind has, none for one of Openspot's own, such as `text-primary`,
-or Tailwind's name for it. Openspot skips a class that isn't listed, such as `w-[120px]`, and `openspot check spots`
-names it.
+A class sets how a block looks or where it shows, such as `class=flex-row gap-inner`.
+[Lay out a sheet](../show/a-layout.md) puts them to use.
+
+A row that uses a class of each family:
+
+```ini
+frame=
+class=gap-inner
+
+box=row
+class=flex-row items-center gap-inner p-inner bg-tile rounded-inner
+
+picture=art
+class=size-10 text-accent
+value=music.note
+
+text=song
+class=grow font-title truncate
+value=Night drive
+
+text=time
+class=font-detail tabular-nums card:hidden
+value=2:14 / 3:40
+```
+
+The classes come in five families:
+
+| Family                                               | Sets                                     |
+| ---------------------------------------------------- | ---------------------------------------- |
+| [Layout](#layout)                                    | Rows, columns, grids and layers.         |
+| [Space and size](#space-and-size)                    | The space in and between blocks, and their size. |
+| [Words](#words)                                      | Fonts, weights, colours and motion.      |
+| [Fills, edges and corners](#fills-edges-and-corners) | Fills, lines, blur and corners.          |
+| [Prefixes](#prefixes)                                | A class for one place or state.          |
+
+- The names are those of Tailwind CSS.
+- Each size and colour comes from the theme people choose.
+- The Tailwind column says yes for a class Tailwind has, none for one of Openspot's own, such as `text-primary`, or
+  Tailwind's name for it.
+- Openspot skips a class that isn't listed, such as `w-[120px]`, and `openspot check spots` names it.
 
 ## Layout
 
@@ -22,66 +58,81 @@ names it.
 | `shrink-0`                                                | yes          | Never shrinks.                                         |
 | `aspect-square`                                           | yes          | As wide as it's high.                                  |
 
+- `<n>` is a count from 1 to 12.
+
 ## Space and size
 
 | Class                                                     | Tailwind     | Is                                                     |
 | --------------------------------------------------------- | ------------ | ------------------------------------------------------ |
 | `p-<s>`, `px-<s>`, `py-<s>`, `pt-<s>`, `pr-<s>`, `pb-<s>`, `pl-<s>` | yes | The space inside a block.                      |
 | `gap-<s>`, `gap-x-<s>`, `gap-y-<s>`                       | yes          | The space between the blocks of a box.                 |
-| `gap-inner`, `gap-section`, `p-inner`, `p-section`        | none         | Openspot's gaps: inside a section, and between sections. |
+| `gap-inner`, `p-inner`                                    | none         | Openspot's space inside a section.                     |
+| `gap-section`, `p-section`                                | none         | Openspot's space between sections.                     |
 | `w-<z>`, `h-<z>`, `size-<z>`                              | yes          | The width, the height, or both.                        |
 | `min-w-<z>`, `max-w-<z>`                                  | yes          | The least and the most width.                          |
-| `min-h-<z>`                                               | yes          | The least height, kept when its box lacks room.  |
+| `min-h-<z>`                                               | yes          | The least height.                                      |
 
-`<s>` is a step of Tailwind's scale, each 4 points: `0`, `0.5`, `1`, `1.5`, `2`, `2.5`, `3`, `3.5`, `4` to `12`, then
-`14`, `16`, `20` and on by 4 to `64`, then `72`, `80` and `96`. `<z>` is a step, `full`, `px` for one line, or a share:
-`1/2`, `1/3`, `2/3`, `1/4` or `3/4`. `<n>` is a count from 1 to 12.
+- `<s>` is a step of Tailwind's scale, each 4 points: `0`, `0.5`, `1`, `1.5`, `2`, `2.5`, `3`, `3.5`, `4` to `12`,
+  then `14`, `16`, `20` and on by 4 to `64`, then `72`, `80` and `96`.
+- `<z>` is a step, `full`, `px` for one line, or a share: `1/2`, `1/3`, `2/3`, `1/4` or `3/4`.
+- A block keeps its `min-h-<z>` when its box lacks room.
 
 ## Words
 
 | Class                                                     | Tailwind     | Is                                                     |
 | --------------------------------------------------------- | ------------ | ------------------------------------------------------ |
-| `font-title`, `font-detail`, `font-value`, `font-number`, `font-section`, `font-heading`, `font-subheading` | none | Openspot's fonts: a title, a second line, a value, a big number, a section head, a sheet's heading and its subheading. |
+| `font-title`                                              | none         | Openspot's font of a title.                            |
+| `font-detail`                                             | none         | Openspot's font of a second line.                      |
+| `font-value`                                              | none         | Openspot's font of a value.                            |
+| `font-number`                                             | none         | Openspot's font of a big number.                       |
+| `font-section`                                            | none         | Openspot's font of a section head.                     |
+| `font-heading`, `font-subheading`                         | none         | Openspot's fonts of a sheet's heading and subheading.  |
 | `font-medium`, `font-semibold`, `font-bold`               | yes          | The weight of the words.                               |
 | `text-left`, `text-center`, `text-right`                  | yes          | Where the words sit.                                   |
 | `truncate`                                                | yes          | Words cut at one line.                                 |
 | `uppercase`                                               | yes          | Words in capitals.                                     |
 | `line-clamp-<n>`                                          | yes          | Words cut at `<n>` lines.                              |
 | `tabular-nums`                                            | yes          | Digits of one width.                                   |
-| `animate-pulse`                                           | none         | An icon breathes, layer by layer, while the spot shows. |
-| `animate-layout`                                          | none         | On the frame: blocks a new frame adds or drops fade, and the rest slide. |
+| `animate-pulse`                                           | none         | An icon breathes while the spot shows.                 |
+| `animate-layout`                                          | none         | On the frame: blocks fade in and out, and the rest slide. |
 | `sr-only`                                                 | yes          | Words that don't show, but VoiceOver reads.            |
 | `text-primary`, `text-secondary`                          | none         | The colour of words, and of a second line.             |
 | `text-accent`, `text-good`, `text-warn`, `text-bad`       | none         | Words in that colour.                                  |
+
+- `animate-pulse` breathes the icon layer by layer.
+- With `animate-layout`, the blocks that a new frame adds or drops fade.
 
 ## Fills, edges and corners
 
 | Class                                                     | Tailwind     | Is                                                     |
 | --------------------------------------------------------- | ------------ | ------------------------------------------------------ |
 | `bg-tile`                                                 | none         | A tile, the fill of a grouped part.                    |
-| `bg-inset`                                                | none         | The darker fill of a part that holds a thing. |
+| `bg-inset`                                                | none         | The darker fill of a part that holds a thing.          |
 | `bg-track`                                                | none         | The fill of an empty bar, or of a symbol's circle on a card. |
-| `bg-accent`                                               | none         | The main button's fill. Words on it, and on `bg-good`, `bg-warn` or `bg-bad`, are white unless a `text-` class says. |
+| `bg-accent`                                               | none         | The main button's fill.                                |
 | `bg-good`, `bg-warn`, `bg-bad`                            | none         | A fill of `good`, `warn` or `bad`.                     |
 | `bg-transparent`                                          | yes          | No fill.                                               |
-| `bg-current`, `bg-current/<p>`                            | yes          | A fill of the block's `color`, else its words' colour, at `<p>` percent in steps of 5. |
+| `bg-current`, `bg-current/<p>`                            | yes          | A fill of the block's `color`, at `<p>` percent.       |
 | `backdrop-blur`                                           | yes          | A blur of what's behind.                               |
-| `opacity-<p>`                                             | yes          | An opacity, `<p>` percent in steps of 5.               |
+| `opacity-<p>`                                             | yes          | An opacity of `<p>` percent.                           |
 | `border`                                                  | yes          | A line around the block.                               |
 | `border-current`                                          | yes          | The `border` in the block's `color`, else its words' colour. |
 | `overflow-hidden`                                         | yes          | Cuts what reaches past its edge.                       |
-| `overflow-y-auto`                                         | yes          | A box whose blocks scroll up and down when they need more height. |
-| `rounded-card`, `rounded-inner`                           | none         | A card's corner, and a part's inside it.         |
-| `rounded-tile`                                            | none         | An icon tile's corner, as in Settings, at any size. |
+| `overflow-y-auto`                                         | yes          | A box whose blocks scroll up and down.                 |
+| `rounded-card`, `rounded-inner`                           | none         | A card's corner, and a part's inside it.               |
+| `rounded-tile`                                            | none         | An icon tile's corner, as in Settings, at any size.    |
 | `rounded-full`, `rounded-none`                            | yes          | A round end, and a square corner.                      |
 
-`rounded-full` on a button makes a chip, or a round button of its `icon` when it has no `title`. A field's look, such as
-`slider`, is its [`variant`](blocks.md#fields), not a class.
+- Words on `bg-accent`, `bg-good`, `bg-warn` or `bg-bad` are white unless a `text-` class says.
+- `bg-current` takes the colour of the words when the block has no `color`.
+- `<p>` goes in steps of 5.
+- `overflow-y-auto` scrolls only when the blocks need more height.
+- `rounded-full` on a button makes a chip, or a round button of its `icon` when it has no `title`.
+- A field's look, such as `slider`, is its [`variant`](blocks.md#fields), not a class.
 
 ## Prefixes
 
-A prefix applies a class only in a place or a state, such as `card:hidden` or `hover:bg-accent`. Prefixes combine, as in
-`card:hover:bg-tile`. A class with more prefixes wins over one with fewer.
+A prefix applies a class only in a place or a state, such as `card:hidden` or `hover:bg-accent`.
 
 | Prefix                                           | Tailwind            | Applies                                          |
 | ------------------------------------------------ | ------------------- | ------------------------------------------------ |
@@ -91,4 +142,9 @@ A prefix applies a class only in a place or a state, such as `card:hidden` or `h
 | `pressed:`                                       | `active:`           | While it's pressed.                              |
 | `selected:`                                      | `aria-selected:`    | While it, or the block it's in, is selected.     |
 | `focus:`                                         | yes                 | While it has the keys.                           |
-| `dark:`, `light:`                                | `dark:`, none       | In the Mac's dark or light look.        |
+| `dark:`, `light:`                                | `dark:`, none       | In the Mac's dark or light look.                 |
+
+- Prefixes combine, as in `card:hover:bg-tile`.
+- With no block of `menubar:flex`, the menu bar shows the spot's icon. There, a ring shows as a small ring, a
+  `variant=series` as its last 8 bars, and an item as its title after a dot of its `color`.
+- A class with more prefixes wins over one with fewer.

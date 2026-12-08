@@ -1,362 +1,640 @@
 # spot.toml
 
-`spot.toml` names your spot and says what it adds: its actions, its events and what it may reach. For your editor,
-`openspot schema` prints its JSON Schema. [Versions](protocol.md#versions) says what Openspot does with an unknown key.
+`spot.toml` describes your spot: its program, its name, what it may use, and what it offers.
+[Your first spot](../first-spot.md) writes one.
+
+A spot that uses most parts of the file looks like this:
+
+```toml
+main = "water.sh"
+title = "Water"
+icon = "drop"
+
+[uses]
+timer = "Reminds you to drink."
+
+[settings]
+goal = { type = "number", default = 8, title = "Glasses a day" }
+
+[actions.drink]
+title = "Drink a glass"
+inputs.glasses = { type = "number", default = 1 }
+outputs.total = "number"
+
+[on]
+every = 60
+```
+
+The file has these parts:
+
+| Part                              | Holds                                     |
+| --------------------------------- | ----------------------------------------- |
+| [Keys](#keys)                     | The program, the name and the look.       |
+| [`[uses]`](#uses)                 | The commands of Openspot it may call.     |
+| [`[settings]`](#settings)         | The choices people make for it.           |
+| [`[actions.<id>]`](#actionsid)    | What it does when people ask.             |
+| [`[bindings]`](#bindings)         | The other spots it calls or hears.        |
+| [`[events.<name>]`](#eventsname)  | The events it sends.                      |
+| [`[on]`](#on)                     | When it runs on its own.                  |
+
+To check the file in your editor, point it at the JSON Schema that `openspot schema` prints. Openspot skips a key it
+doesn't know; see [Versions](protocol.md#versions).
 
 ## The folder
 
-A spot is a folder in `~/.config/openspot/spots`, such as `ports.spot`. Its id is the [`id`](#keys) key, or else the
-folder's name without `.spot`. It holds `spot.toml` and the program that `main` names. It may hold `readme.md`, the
-Store's page about it, and `samples/`; see [Show it in the Store](../build-and-check-a-spot.md#show-it-in-the-store).
+A spot is a folder in `~/.config/openspot/spots`, such as `ports.spot`. It holds `spot.toml` and the program that
+`main` names.
 
-By default, the folder holds 64 MB at most, and a share 25 MB. A share sends every file except hidden ones and `tests/`;
-see [Share your spot](../further/share.md). People choose where a spot shows; see
-[Choose where a spot shows](../use/the-panel.md#choose-where-a-spot-shows).
+It may also hold:
+
+- [`readme.md`](#readmemd), the spot's page in the Store.
+- [`samples/`](#samples), the pictures of that page.
+
+The spot's id is its [`id`](#id) key, or else the folder's name without `.spot`.
+
+Each part has a limit:
+
+- `spot.toml` holds 64 KB at most.
+- The folder holds 64 MB at most.
+- A share holds 25 MB at most. It sends every file except hidden ones and `tests/`; see
+  [Share your spot](../further/share.md).
+
+### readme.md
+
+Markdown. Default: none.
+
+The page people read in the Store and before they add the spot. [Write its page](../further/share.md#write-its-page)
+shows one.
+
+- It takes headings, **bold**, _italics_, `code`, links, lists, quotes, code blocks, tables and rules.
+- An image line shows an image or a video, from the folder or the web.
+- A first heading that repeats the spot's name is left out.
+- People can select the words, and Copy takes the whole readme as you wrote it.
+- The Store shows [`detail`](#detail) under the name, and the samples beside the page.
+
+### samples/
+
+Frame files. Default: none.
+
+The frames the Store draws for the spot, with made-up data, such as `samples/1-sunny-morning.frame`. See
+[Show it in the Store](../build-and-check-a-spot.md#show-it-in-the-store).
+
+- It holds 2 to 4 samples.
+- The number orders them, and the words after it are the caption.
+- The Store shows the first as the card.
+- Openspot draws a sample and runs none of the spot's code.
 
 ## Keys
 
-These keys go at the top level, before the first table. A key you leave out takes its default, which follows its type.
+These keys go at the top of the file, before the first table. Only `main` is required.
 
-| Key        | Is                                                                                    |
-| ---------- | ------------------------------------------------------------------------------------- |
-| `protocol` | number, `1`: the protocol version. Openspot refuses a newer major version and asks people to update. |
-| `main`     | text, required: the program that runs, such as `"ports.sh"`; see [The program](#the-program). |
-| `build`    | text: the command line that makes `main`, such as `"make"`; see [The program](#the-program). |
-| `title`    | text, the folder's name: the spot's name.                                             |
-| `icon`     | text: an SF Symbol, an emoji, an image file of the folder, or `#rrggbb`, drawn as a square. |
-| `detail`   | text: the line under the title.                                                       |
-| `size`     | text, `"small"`: the card's first size, `"wide"`, `"square"`, `"strip"` or `"large"`. People change it in Arrange. |
-| `keywords` | [text]: more words that find the spot in the panel's search.                          |
-| `places`   | [text], `["card"]`: the [places](../../SPOTS.md#places) people can turn on; see [Places](#places). |
-| `stay`     | bool, `false`: the program keeps running and gets each word on stdin. Not for a `.js` spot. |
-| `files`    | [text]: the only folders it writes to outside its data folder; see [Write only to some folders](../remember/settings.md#write-only-to-some-folders). |
-| `state`    | text: `"draft"` while you build it; see [Drafts](#drafts).                            |
-| `views`    | [text]: SwiftUI files that draw its own kinds of block. `["week.swift"]` makes `week`. |
-| `id`       | text, the folder's name: written on the first share, kept through a rename; see [The .spot file](spot-file.md). |
+### main
 
-A name you give, such as of an action, a binding, an event or a view, has no dot and isn't a
-[reserved word](#reserved-words). Your spot calls commands through its [`[uses]`](#uses).
+Text. Required.
 
-### Places
+The program that runs, such as `"ports.sh"`. See [The program](#the-program).
 
-- `"card"` gives the spot a card, which stays off the panel until people add it in Arrange. A spot with no `"card"`
-  isn't in Arrange, and search finds it by name only when it has an action with a `title`.
-- `"search"` adds the items of `show` to the search; see [Answer as people type](../react/typing.md). With `"search"`
-  alone, search shows its items and not the spot.
-- A spot has no card, whatever `places` says, when it hears no event, runs no `every`, and either answers only through
-  `search = true` or shows each action with a `title` only in the `⌘K` menus of other spots.
-- `"menubar"` starts off until people turn it on.
-- People can take the spot out of each place in Settings, and show its sheet in the panel, a window or a float.
+### title
 
-### Drafts
+Text. Default: the folder's name.
 
-A spot with `state = "draft"` loads for `openspot check`, `openspot render` and `openspot spot run`. It shows nowhere,
-runs nothing on its own, and `spot open` refuses it. Remove the key when the spot works.
+The spot's name, on its card and in the search.
+
+### icon
+
+Text. Default: none.
+
+An SF Symbol, an emoji, an image file of the folder, or a colour as `#rrggbb`. Openspot draws it as a square.
+
+### detail
+
+Text. Default: none.
+
+The line under the title.
+
+### size
+
+Text. Default: `"wide"`.
+
+The card's first size. People change it in Arrange.
+
+- `"small"` is one cell.
+- `"wide"` is two cells side by side.
+- `"square"` is two by two.
+- `"strip"` is four in a row.
+- `"large"` is four by two.
+
+### keywords
+
+List of text. Default: none.
+
+More words that find the spot in the panel's search.
+
+### places
+
+List of text. Default: `["card"]`.
+
+The places people can turn on. Each place is one of these:
+
+- `"card"` gives the spot a card. The card stays off the panel until people add it in Arrange.
+- `"search"` puts the items of `show` in the panel's search; see [Answer as people type](../react/typing.md). With
+  `"search"` alone, the search shows the items but not the spot.
+- `"menubar"` puts the spot in the menu bar. It starts off until people turn it on.
+
+People can take the spot out of each place in Settings. They also choose where its sheet shows: in the panel, in a
+window, or in a float. [Places](../../SPOTS.md#places) shows every place a spot can show in.
+
+A spot with no `"card"` isn't in Arrange. The search then finds it by name only when it has an action with a `title`.
+
+A spot also has no card, whatever `places` says, when all of these are true:
+
+- It hears no event.
+- It runs no `every`.
+- It answers only through `search = true`, or shows each titled action only in the `⌘K` menus of other spots.
+
+### stay
+
+Bool. Default: `false`.
+
+`true` keeps the program running, and it gets each word on stdin; see [Keep your spot running](../further/staying.md).
+A `.js` spot can't stay, and neither can a spot with `files`.
+
+### files
+
+List of text. Default: none.
+
+The only folders the spot writes to outside its data folder. Each starts with `/` or `~`. See
+[Write only to some folders](../remember/settings.md#write-only-to-some-folders). Your spot gets each folder as a
+`setting.files=` line.
+
+### build
+
+Text. Default: none.
+
+The command line that makes `main`, such as `"make"`. See [The program](#the-program).
+
+### views
+
+List of text. Default: none.
+
+The SwiftUI files that draw your own kinds of block. `["week.swift"]` makes the kind `week`. See
+[Draw your own view](../further/views.md).
+
+- Openspot builds a view with Apple's Command Line Tools the first time it shows, and again when it changes.
+- A view that fails to build shows its block's title and detail. The fault goes to `openspot check` and the spot's log.
+
+### state
+
+Text. Default: none.
+
+`"draft"` while you build the spot. A draft loads for `openspot check`, `openspot render` and `openspot spot run`, but
+it shows nowhere and runs nothing on its own. `openspot spot open` refuses it. Remove the key when the spot works.
+
+### id
+
+Text. Default: the folder's name.
+
+Openspot writes it on the first share. It stays the same when you rename the folder; see [The .spot file](spot-file.md).
+
+### protocol
+
+Number. Default: `1`.
+
+The version of the protocol the spot speaks. Openspot refuses a newer major version and asks people to update.
+
+### Names
+
+A name you give, such as of an action, a binding, an event, a setting or a view, holds no dot and no space. It can't
+be a [reserved word](#reserved-words).
 
 ## The program
 
-A `.js` file runs inside the app; see [Write it in JavaScript](../further/javascript.md). Any other program runs as the
-Mac runs it: a script with `#!`, or a binary. Openspot compiles no language. A compiled spot names the command that
-makes its program in `build`, and `/bin/sh` runs it in the folder:
+`main` names the program, and Openspot runs it in one of two ways:
+
+- A `.js` file runs inside Openspot; see [Write it in JavaScript](../further/javascript.md).
+- Any other program runs as the Mac runs it: a script with `#!`, or a binary.
+
+Openspot compiles no language. A compiled spot names the command that makes its program in `build`:
 
 ```toml
 main = "ports"
 build = "make"
 ```
 
-`openspot spot build` and `openspot check spots` run `build` when a file of the folder is newer than the program. A load
-never runs it, so build after each change:
+`/bin/sh` runs that command in the spot's folder. `openspot spot build` and `openspot check spots` run it when a file of
+the folder is newer than the program. A load never runs it, so build after each change:
 
 ```sh
 openspot spot build ports
 ```
 
-A share ships the built program, so a Mac with no developer tools runs it. It must be a universal binary, for Apple
-silicon and Intel, or the share fails. A share also holds the source of the program and of each view;
-`openspot check spots` fails without it. A fork runs the same `build`. Openspot builds each view itself.
+A share ships the built program, so a Mac with no developer tools runs it. Keep these in mind:
+
+- The program must be a universal binary, for Apple silicon and Intel, or the share fails.
+- A share also holds the source of the program and of each view. `openspot check spots` fails without it.
+- A fork runs the same `build`.
+- Openspot builds each view itself.
 
 ## [uses]
 
-A use lets your spot call some of Openspot's [commands](commands.md). Each key is one use, and its value says why, in
-your words:
+`[uses]` lists the [commands](commands.md) of Openspot that your spot may call. Each key is one use, and its value says
+why, in your words:
 
-```text
+```toml
 [uses]
 timer = "Reminds you at the time you pick."
 ```
 
-People see your uses when they add your spot. `openspot check spots` fails on an unknown use, and the app refuses a spot
-that lists one.
+People see each use and its words when they add your spot. Openspot also shows the words when it asks people for the
+macOS permission that the use needs.
 
-| Use          | Lets your spot                                                                   |
-| ------------ | -------------------------------------------------------------------------------- |
-| `app`        | Quit or update Openspot, or change its theme, its keys or the menu bar.          |
-| `spots`      | Add, remove, change or run other spots, read their logs and their timelines, and read or change their settings.        |
-| `screen`     | Take a screenshot or a recording.                                                |
-| `windows`    | Read and move the windows of other apps.                                         |
-| `color`      | Pick a colour on the screen.                                                     |
-| `clipboard`  | Copy and read the clipboard.                                                     |
-| `paste`      | Type the clipboard into the front app.                                           |
-| `calendar`   | Read and add calendar entries.                                                   |
-| `reminders`  | Read, add and tick reminders.                                                    |
-| `power`      | Keep the Mac awake with its lid closed.                                          |
-| `timer`      | Add, list and remove its timers.                                                 |
-| `timeline`   | Keep and read its [timeline](../remember/timeline.md), and hear its events while the panel is closed. Only people can pause it or set how long it keeps. |
-| `attachment` | Put an attachment in the panel's field; see [Attach what people work on](../connect/attachments.md). |
-| `context`    | Read the front tab, the files selected in Finder and the selected text.          |
-| `browser`    | Open a page, and close a browser's front tab.                                    |
-| `network`    | Reach the network, such as with `env.fetch`, which reads 32 MB at most by default. |
-| `full-access` | Run outside the sandbox: read and change your files, reach the network and control your other apps, such as with `osascript`. |
+| Use           | Lets your spot                                                 |
+| ------------- | -------------------------------------------------------------- |
+| `app`         | Quit or update Openspot, and change its theme, keys or menu bar. |
+| `spots`       | Add, remove, change and run other spots, and read their logs, timelines and settings. |
+| `screen`      | Take a screenshot or a recording.                              |
+| `windows`     | Read and move the windows of other apps.                       |
+| `color`       | Pick a colour on the screen.                                   |
+| `clipboard`   | Copy to and read the clipboard.                                |
+| `paste`       | Type the clipboard into the front app.                         |
+| `calendar`    | Read and add calendar entries.                                 |
+| `reminders`   | Read, add and tick reminders.                                  |
+| `power`       | Keep the Mac awake with its lid closed.                        |
+| `timer`       | Add, list and remove its timers.                               |
+| `timeline`    | Keep and read its [timeline](../remember/timeline.md).         |
+| `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). |
+| `context`     | Read the front tab, the files selected in Finder, and the selected text. |
+| `browser`     | Open a page, and close a browser's front tab.                  |
+| `network`     | Reach the network.                                             |
+| `full-access` | Run outside the sandbox.                                       |
 
-A program of the Mac, such as `open <url>`, needs no use. See [The commands of each use](#the-commands-of-each-use),
-[What macOS gives Openspot](../../TRUST.md#what-macos-gives-openspot) for the permission each use needs, and
-[The sandbox](../../TRUST.md#the-sandbox) for what `network` and `files` hold.
+A program of the Mac, such as `open <url>`, needs no use. [The permissions each call needs](#the-permissions-each-call-needs)
+lists what macOS asks for, and [The sandbox](../../TRUST.md#the-sandbox) says what `network` and `files` open.
 
 ### The commands of each use
 
-| Use         | The calls that need it |
-| ----------- | ---------------------- |
-| `app`       | `app quit`, `app restart`, each call of `theme` but `theme list`, `update check`, `update install`, `setting set` of `menubar`, `window`, `open`, `float`, `key.<action>` or of the spot `openspot`, and each call of `panel` but `panel state` and `panel wait` |
-| `spots`     | `spot add`, `spot remove`, `spot allow`, `spot edit`, `spot prompt`, `spot share`, `spot delete`, `spot new`, `spot run`, `spot log`, `access grant`, `store list`, `store get`, `store update`, `store revert`, `store add`, `store remove`, `store folders`, `setting list`, and `setting get`, `set` or `change` of another spot |
-| `screen`    | `screen sources`, `screen shot` and `screen record`                                                                                                             |
-| `windows`   | `window frame` and `window move`                                                                                                                                |
-| `color`     | `color pick`                                                                                                                                                    |
-| `clipboard` | `clipboard copy` and `clipboard read`                                                                                                                           |
-| `paste`     | `clipboard paste`                                                                                                                                               |
-| `calendar`  | each call of `calendar`                                                                                                                                         |
-| `reminders` | each call of `reminders`                                                                                                                                        |
-| `power`     | `power lid-closed`                                                                                                                                              |
-| `timeline`  | each call of `timeline` but `keep`, `pause` and `resume`, which only you can make; `timeline list` of another spot's timeline, or of every timeline, needs `spots` instead. A spot with it runs on the events of its `[on]` also while the panel is closed. |
-| `timer`     | each call of `timer`                                                                                                                                            |
-| `attachment` | `attachment add`. A spot with it runs when the panel opens and puts a value in the panel's field. It stays off the panel unless it has a sheet.                                             |
-| `context`   | `front app`, `browser tab`, `browser tabs`, `selection read`, `access list` and `access ask`. A read from `show` never asks macOS for permission, and fails when Openspot doesn't have it yet.                                             |
-| `browser`   | `browser open` and `browser close`. Each asks macOS for the Automation permission for the browser, as a read of its tabs does.                                             |
-| `network`   | No call. The spot reaches the network. A fetch reads up to 32 MB.                                    |
-| `full-access` | No call. The spot runs outside the sandbox, with each permission you gave Openspot. The Store warns before you install it. |
-| `account`   | `account new`, `account sign-out`, `account sync` and `app forget`. Only a spot of `core/openspot.spot` can have it; see [The account](../../TRUST.md#the-account). |
+Each use opens these calls of the `openspot` command:
 
-- A call whose use the manifest doesn't name fails. Openspot tells people once a day for each spot and use, and the spot
-  shows Needs permission in Settings until they allow it; see
-  [Let a spot use what it was refused](../../TRUST.md#let-a-spot-use-what-it-was-refused). `openspot check spots` can't
-  report such a call, because only a run shows it. `openspot spot stats` lists each one.
-- Each `action=` of a button of a [peek](../show/peek.md) is one `openspot` command. It runs in Openspot under the uses
-  of the spot whose sheet shows it, and starts no shell. A peek that the Timeline keeps still shows its spot's words
-  after that spot is gone, but drops each button that would run the spot.
-- Only your own processes can reach the API.
-- Only its own spot reads a secret setting, with `setting get`, and only its row in Settings changes it. For another
-  spot or Terminal, `setting get` prints `•••`, `setting list` prints `set`, and `setting set` fails. Openspot keeps a
-  secret in the Keychain, under the spot's id and the setting's key, never in the config, and removes it with the spot.
+- `app`: `app quit` and `app restart`; `update check` and `update install`; each call of `theme` but `theme list`;
+  `panel open`, `close`, `reset`, `type`, `key` and `press`; and `setting set` of `menubar`, `window`, `open`, `float`,
+  `key.<action>` or of the spot `openspot`.
+- `spots`: `spot add`, `remove`, `allow`, `edit`, `prompt`, `share`, `delete`, `new`, `build`, `run`, `log` and
+  `publish`; `access grant`; `store list`, `get`, `update`, `revert`, `add`, `remove` and `folders`; `setting list`;
+  and `setting get`, `set` or `change` of another spot. It also opens `timeline list` of another spot, or of every spot.
+- `screen`: `screen sources`, `screen shot` and `screen record`.
+- `windows`: `window frame` and `window move`.
+- `color`: `color pick`.
+- `clipboard`: `clipboard copy` and `clipboard read`.
+- `paste`: `clipboard paste`.
+- `calendar`: each call of `calendar`.
+- `reminders`: each call of `reminders`.
+- `power`: `power lid-closed`.
+- `timer`: each call of `timer`.
+- `timeline`: each call of `timeline` on its own timeline, but `keep`, `pause` and `resume`, which only people make.
+- `attachment`: `attachment add`.
+- `context`: `front app`, `browser tab`, `browser tabs`, `selection read`, `access list` and `access ask`.
+- `browser`: `browser open` and `browser close`.
+- `network` and `full-access` open no call.
 
-### How Openspot knows the caller
+Some uses also change when your spot runs or what it reaches:
 
-Openspot knows which spot makes each `openspot` call by [the link](protocol.md#the-link) on file descriptor 11, not by
-the process's variables. Each process the spot starts inherits it, so leave fd 11 open. From Swift, use `posix_spawn`,
-since Foundation's `Process` closes it. An app the spot opens doesn't get the link, which ends with the spot's process.
-A process that closed fd 11 is still known by the process group Openspot started it in, but can't use `openspot run` or
-`openspot emit`. A call that runs in its own process, such as one the running app hands back, has only the rights of the
-spot's process.
+- With `timeline`, your spot hears the events of its `[on]` also while the panel is closed.
+- With `attachment`, your spot runs when the panel opens, to put a value in the field. It stays off the panel unless it
+  has a sheet.
+- A read of `context` from `show` never asks macOS for permission. It fails while Openspot doesn't have it yet.
+- `browser open` and `browser close` ask macOS for the Automation permission of the browser, as a read of its tabs
+  does.
+- `network` reaches the network. A fetch reads 32 MB at most.
+- `full-access` runs the spot outside the sandbox, with each permission people gave Openspot. The Store warns people
+  before they install such a spot.
 
-### Descriptions
+### The permissions each call needs
 
-The value of a use is its description. Openspot shows it, in place of a line about macOS, when it asks people for the
-macOS permission the use needs.
+| Permission        | The calls that need it                                   | The calls that may need it              |
+| ----------------- | -------------------------------------------------------- | --------------------------------------- |
+| Accessibility     | `clipboard paste`, `window frame` and `window move`      | `selection read`, for the selected text |
+| Automation        | `browser tab` and `browser tabs`                         | `selection read`, for Finder, and `calendar show` |
+| Screen Recording  | `screen shot` and `screen record start`                  |                                         |
+| Calendars         | `calendar events`, `calendar calendars` and `calendar add` |                                       |
+| Reminders         | `reminders due`, `reminders lists`, `reminders add` and `reminders done` |                         |
+| Camera            |                                                          | `screen record start` with the camera   |
+| Microphone        |                                                          | `screen record start` with the microphone |
+| Input Monitoring  |                                                          | `screen record start` that records keys and clicks |
+| Keep-awake helper | `power lid-closed`                                       |                                         |
+
+A spot needs a permission when a call of one of its own uses needs it. For example, `paste` needs Accessibility. When a
+call only may need a permission, Openspot asks for it at the first use, and it never stops the spot.
+
+### account
+
+No call prints or takes the 12 words. Only Openspot's own spots can make, sign out or sync the account, or forget
+everything: `account new`, `account sign-out`, `account sync` and `app forget` answer only a spot of
+`core/openspot.spot` that names `account` in its uses. Openspot removes `account` from the uses of any other spot, and
+`openspot check spots` reports it. The calls of such a spot stay out of the call log and the playground.
+
+### A call with no use
+
+A call whose use `spot.toml` doesn't name fails. Openspot tells people once a day for each spot and use. Until they
+allow it, the spot shows Needs permission in Settings; see
+[Let a spot use what it was refused](../../TRUST.md#let-a-spot-use-what-it-was-refused).
+
+`openspot check spots` can't find such a call, because only a run shows it. `openspot spot stats` lists each one.
+
+`openspot check spots` fails on a use it doesn't know, and the app refuses a spot that lists one.
+
+### Who may call
+
+Only your own processes can reach the API. Openspot knows which spot makes each call by [the link](protocol.md#the-link),
+not by the variables of the process.
+
+A button of a [peek](../show/peek.md) runs its `action=` as one `openspot` command, with the uses of the spot whose
+sheet shows it. It starts no shell. When the Timeline keeps a peek, it still shows its spot's words after that spot is
+gone, but it drops each button that would run the spot.
+
+A secret setting is read only by its own spot, with `setting get`, and changed only from its row in Settings:
+
+- For another spot or Terminal, `setting get` prints `•••`, `setting list` prints `set`, and `setting set` fails.
+- Openspot keeps the secret in the Keychain, under the spot's id and the setting's key, never in the config.
+- It removes the secret with the spot.
 
 ## Types
 
-Each setting, input, output, value of an event and [field](blocks.md#fields) takes one of these types.
+Each setting, input, output, value of an event and [field](blocks.md#fields) takes one of these types:
 
-| Type         | A value is                                                          |
-| ------------ | ------------------------------------------------------------------- |
-| `text`       | Any text.                                                           |
-| `number`     | A number, such as `4` or `2.5`.                                     |
-| `url`        | An address with a scheme, such as `https://example.com`.            |
-| `date`       | An ISO 8601 day or time, such as `2026-11-22T09:00:00Z`.            |
-| `duration`   | A number of seconds, 0 or more.                                     |
-| `bool`       | `true` or `false`.                                                  |
-| `choice`     | One of its `options`. `[choice]` takes several.                     |
-| `file`       | A path that starts with `/`.                                        |
-| `secret`     | Words kept in the Keychain. Its form asks for 8 characters or more. |
-| `shortcut`   | A key with modifiers that people record, such as `cmd+shift+k`.     |
-| `attachment` | A link, words or files, for an input; see [Take any kind](../connect/attachments.md#take-any-kind). |
-| `[<type>]`   | A list, such as `[file]`: one line for each value, with the key repeated. |
+| Type         | A value is                                         |
+| ------------ | -------------------------------------------------- |
+| `text`       | Any text.                                          |
+| `number`     | A number, such as `4` or `2.5`.                    |
+| `url`        | An address with a scheme, such as `https://example.com`. |
+| `date`       | An ISO 8601 day or time, such as `2026-11-22T09:00:00Z`. |
+| `duration`   | A number of seconds, 0 or more.                    |
+| `bool`       | `true` or `false`.                                 |
+| `choice`     | One of its `options`.                              |
+| `file`       | A path that starts with `/`.                       |
+| `secret`     | Words kept in the Keychain, 8 characters or more.  |
+| `shortcut`   | A key with modifiers, such as `cmd+shift+k`.       |
+| `attachment` | A link, words or files; see [Take any kind](../connect/attachments.md#take-any-kind). |
+
+A type in brackets is a list, such as `[file]` or `[choice]`. Each value is one line, with the key repeated.
 
 ## [settings]
 
-Each setting is one choice people make in your spot's Settings. Declare it as `name = "<type>"`, or as `name = { ... }`
-with these keys. A setting takes no [reserved name](#reserved-words).
+Each setting is one choice people make in your spot's Settings. Write it as a type alone or as a table:
 
-| Key           | Is                                          |
-| ------------- | ------------------------------------------- |
-| `type`        | Its type. Required.                         |
-| `title`       | The words of its row, the name capitalised by default. |
-| `description` | What it's for.                              |
-| `icon`        | The icon of its row.                        |
-| `default`     | The value until people choose one.          |
-| `options`     | The values of a `choice`.                   |
+```toml
+[settings]
+city = "text"
+goal = { type = "number", default = 8, title = "Glasses a day" }
+```
+
+A setting's table takes these keys:
+
+| Key           | Is                                                          |
+| ------------- | ----------------------------------------------------------- |
+| `type`        | Required. One of the [types](#types), but not `attachment`. |
+| `title`       | The words of its row. Default: its name, capitalised.       |
+| `description` | What it's for.                                              |
+| `icon`        | The icon of its row.                                        |
+| `default`     | Its value until people choose one. Not for a list.          |
+| `options`     | The values of a `choice`. A `choice` needs one at least.    |
+
+A setting's name holds no space and isn't a [reserved word](#reserved-words). A setting with neither a value nor a
+`default` sends no line.
 
 ## [actions.\<id\>]
 
-One table for each call your spot answers. Openspot runs `<program> <id>` with its inputs. The caller waits for the
-outputs, a failure, or exit code 4 when people close what it shows. An action with no keys is one line:
+Each action is one table, named by its id. When something runs it, Openspot runs `<program> <id>` with its inputs.
+The caller waits for the outputs, a failure, or exit code 4 when people close what the action shows.
+
+An action with no keys is one line:
 
 ```toml
 [actions.trash]
 ```
 
-Each word a press runs is declared here: the `action=` of a button, a field or an item, the id of a button or a field with
-no `action=`, and each `spot.send` of a view. `openspot check spots` fails on an undeclared one. `press` needs no table.
+Each word that a press runs needs a table here, or `openspot check spots` fails:
 
-| Key              | Is                                                                          |
-| ---------------- | --------------------------------------------------------------------------- |
-| `title`          | The words people run it by. With none, only a button, a view, a timer or another spot runs it. |
-| `detail`         | A line under the title, in the ⌘K menu, the search and `openspot spot actions`. |
-| `icon`           | Its icon, the spot's by default.                                            |
-| `dry-run`        | `true` runs it first as a read; see [Dry-run](#dry-run).                    |
-| `confirm`        | What the toast says while the action waits; see [Confirm](#confirm).        |
-| `close`          | `false` keeps the panel open after it runs.                                 |
-| `takes`          | The kinds of file a `[file]` input takes, such as `["png"]`, `["folder"]` or `["*"]`; see [How it takes it](../connect/attachments.md#how-it-takes-it). |
-| `offers`         | `["attachments"]` shows it only for an attachment; see [Offer an action](../connect/attachments.md#offer-an-action). |
-| `uses`           | The [uses](#uses) only this action needs, such as `{ paste = "Types the date." }`. |
-| `inputs.<name>`  | A value it takes, a type or an [input](#an-input) table.                    |
-| `outputs.<name>` | A value it gives back, as a key of its [`out=` answer](protocol.md#the-answer). |
+- the `action=` of a button, a field or an item;
+- the id of a button or a field with no `action=`;
+- each `spot.send` of a view.
 
-- The one action of a spot with a sheet runs on Return only when it closes the panel.
-- The spot opens without the permissions of an action's own `uses`, and only that action waits for it.
+`press` needs no table.
 
-### Confirm
+### title
 
-A press of an action or a button with `confirm` shows a toast of the words, such as `Deleting the link.`, and a ring
-that empties over the Time to undo people set, 10 seconds by default. Then the action runs. A click on the toast, or the
-fix key `⌥⌘O`, undoes the press. Write the words as what will happen. A run by `openspot spot run` or by another spot
-doesn't wait, and a quit during the wait drops the run.
+Text. Default: none.
 
-### Dry-run
+The words people run the action by. An action with no title runs only from a button, a view, a timer or another spot.
 
-An action with `dry-run = true` first runs as a read, with `input.openspot.dry-run=true`, and prints what it would do.
-People see it, and Return runs the action for real. An agent asks with `--dry-run`:
+### detail
+
+Text. Default: none.
+
+A line under the title, in the `⌘K` menu, the search and `openspot spot actions`.
+
+### icon
+
+Text. Default: the spot's icon.
+
+### inputs.\<name\>
+
+A type or an [input](#an-input) table. Default: none.
+
+A value the action takes. [Ask for details in a form](../act/forms.md) shows how people fill it in.
+
+### outputs.\<name\>
+
+A type or an [input](#an-input) table. Default: none.
+
+A value the action gives back, as a key of its [`out=` answer](protocol.md#the-answer).
+
+### close
+
+Bool. Default: `true`.
+
+`false` keeps the panel open after the action runs.
+
+### confirm
+
+Text. Default: none.
+
+The words of a toast that waits before the action runs. A press shows a toast of its words, such as `Deleting the link.`, and a
+ring that empties over the Time to undo people set, 10 seconds by default. Then the action runs.
+
+To undo the press, people click the toast or press `⌥⌘O`. Write the words as what will happen.
+
+A run by `openspot spot run` or by another spot doesn't wait. A quit during the wait drops the run.
+
+### dry-run
+
+Bool. Default: `false`.
+
+`true` runs the action first as a read, with `input.openspot.dry-run=true`, and prints what it would do.
+People see it, and Return runs the action for real. An agent asks for a dry run with `--dry-run`:
 
 ```sh
 openspot spot run cleanup purge --dry-run
 ```
 
-Give it only to an act that can't be undone, such as `rm`. An act that can be undone, such as a move to the Trash, just
-happens and names what it moved.
+Give it only to an act that can't be undone, such as `rm`. An act that can be undone, such as a move to the Trash,
+just happens and names what it moved.
+
+### takes
+
+List of text. Default: none.
+
+The kinds of file that a `[file]` input takes, such as `["png"]`, `["folder"]` or `["*"]`. See
+[How it takes it](../connect/attachments.md#how-it-takes-it).
+
+### offers
+
+List of text. Default: none.
+
+`["attachments"]` shows the action only for an attachment. See [Offer an action](../connect/attachments.md#offer-an-action).
+
+The actions under an attachment come in this order, five at most:
+
+1. Openspot's own actions for the value's type, in the order people keep; see
+   [Hand what you work on to a spot](../use/hand-to-a-spot.md).
+2. The actions whose `pattern` matches.
+3. The rest.
+
+### uses
+
+Table. Default: none.
+
+The [uses](#uses) that only this action needs, such as `{ paste = "Types the date." }`. The spot opens without them,
+and only this action waits for people to allow them.
+
+### A spot with no sheet
+
+A spot with no sheet and one titled action runs that action when people press its card. A spot whose only answers are
+titled actions or `search` gets a sheet only when `[on]` names an event or `every`, or `places` holds `"search"`.
+
+### Return on a sheet
+
+When a spot has a sheet and one action, Return runs that action only when it closes the panel.
 
 ## An input
 
-An input, an output or a value of an event takes a type alone, such as `url = "url"`, or a table with these keys.
+An input, an output, or a value of an event takes a type alone, such as `url = "url"`, or a table with these keys:
 
-| Key           | Is                                                              |
-| ------------- | --------------------------------------------------------------- |
-| `type`        | Its type. Required.                                             |
-| `required`    | `true`: it can't be empty.                                      |
-| `default`     | Its value when it's given none. Not for a list.                 |
-| `description` | What it is. A form shows it as the placeholder.                 |
-| `options`     | The values of a `choice`.                                       |
-| `pattern`     | A regular expression each value of a `url` or a `text` matches. |
+| Key           | Is                                                            |
+| ------------- | ------------------------------------------------------------- |
+| `type`        | Required. One of the [types](#types).                         |
+| `required`    | `true` when it can't be empty. Default: `false`.              |
+| `default`     | Its value when it's given none. Not for a list.               |
+| `description` | What it is. A form shows it as the placeholder.               |
+| `options`     | The values of a `choice`. A `choice` needs one at least.      |
+| `pattern`     | A regular expression that each value matches. Only for `url` and `text`. |
 
 ## [bindings]
 
-`name = { spot = "<id>" }` names one spot that your spot calls or hears, such as `picker = { spot = "reminders" }`. Your
-spot runs `<binding>.<action>` and hears `<binding>.<event>` only of a spot it binds. A spot bound as `history`
-opens on `⌘Y` in place of the Timeline, such as `history = { spot = "clipboard-history" }`. A name holds no space and no dot,
-and is no [reserved word](#reserved-words), or `openspot check spots` fails. See
+A binding names one spot that your spot calls or hears:
+
+```toml
+[bindings]
+picker = { spot = "reminders" }
+```
+
+`spot` is the other spot's [`id`](#id), such as `reminders`, or `openspot/timeline` for a spot of the app. Your spot then
+runs `picker.<action>` and hears `picker.<event>`. It reaches no spot it doesn't bind. See
 [Talk to other spots](../connect/other-spots.md).
+
+A spot bound as `history` opens on `⌘Y` in place of the Timeline, such as
+`history = { spot = "clipboard-history" }`.
+
+A binding's name holds no space and no dot, and isn't a [reserved word](#reserved-words). Otherwise
+`openspot check spots` fails.
 
 ## [events.\<name\>]
 
-One table for each event your spot sends with `openspot emit`. Each key is one value of the event, with its type or an
-[input](#an-input) table. A name holds no space and no dot.
+Each table is one event your spot sends with `openspot emit`:
+
+```toml
+[events.streak]
+days = "number"
+```
+
+Each key is one value of the event, with a type or an [input](#an-input) table. The event's name holds no space and no
+dot.
 
 ## [on]
 
-`[on]` says when Openspot runs your spot on its own. Each key is off by default. It runs the word of the same name in
-[Words Openspot calls](#words-openspot-calls), or `show` where that table says so.
+`[on]` says when Openspot runs your spot on its own. Each key is off until you set it:
 
-- `"openspot.<event>" = true` hears an event of Openspot. A regex in place of `true`, such as
-  `"openspot.power.change" = "^battery$"`, runs only when the event's value matches.
-- `"<binding>.<event>" = true` hears an event of a spot you bind.
-- `every = 60` runs again and again while the spot shows, each so many seconds.
-- `schedule = ["0 9 * * 1-5"]` runs at each cron line, shown or not.
-- `command = ["hex"]` runs when people type `/hex` in the panel's search.
-- `search = true` runs as people type in the panel's search, with `input.openspot.query`. Your spot prints items, or
-  exits with nothing; see [Answer as people type](../react/typing.md).
+```toml
+[on]
+every = 60
+"openspot.power.change" = true
+```
+
+Each key runs the word of the same name, or `show` where [When each word comes](protocol.md#when-each-word-comes) says
+so.
+
+| Key                            | Runs                                                       |
+| ------------------------------ | ---------------------------------------------------------- |
+| `every = 60`                   | Again and again while the spot shows, each so many seconds. |
+| `schedule = ["0 9 * * 1-5"]`   | At each cron line, shown or not.                           |
+| `command = ["hex"]`            | When people type `/hex` in the panel's search.             |
+| `search = true`                | As people type in the panel's search; see [Answer as people type](../react/typing.md). |
+| `"openspot.<event>" = true`    | When Openspot sends the event.                             |
+| `"<binding>.<event>" = true`   | When a spot you bind sends the event.                      |
+
+Each word of `command` starts with a letter, and holds only letters, digits, `-` and `_`. The run gets it as
+`input.openspot.name`, as written here, also after people rename the command. A run that prints nothing closes the
+panel as it ends.
+
+Some events take a value in place of `true`:
+
+- A regex, such as `"openspot.power.change" = "^battery$"`, runs only when the event's value matches.
 - `"openspot.attachment.pick"` takes a regex of the front app's bundle ID, or `"browsers"`; see
-  [Give a value](../connect/attachments.md#give-a-value).
-- `"openspot.cache.<name>"` takes an age, such as `"1d"`; see [Keep a copy that goes old](../remember/cache.md).
-- `"openspot.calendar.change"` and `"openspot.reminders.change"` take `{ days = 30 }`, the days ahead your spot reads,
-  as `--days` of `openspot calendar events`, where day 1 is today. `true` reaches 14 days. Openspot watches the most
-  days that any spot names.
+  [Give a value](../connect/a-source.md#give-a-value).
+- `"openspot.cache.<name>"` takes an age, a number with `s`, `m`, `h` or `d`, such as `"1d"`; see [Keep a copy that goes old](../remember/cache.md).
+- `"openspot.calendar.change"` and `"openspot.reminders.change"` take `{ days = 30 }`, how many days ahead your spot
+  reads, where day 1 is today. `true` means 14 days. Openspot watches the most days that any spot names.
 
 ## Words Openspot calls
 
-Openspot runs your program with a word, such as `ports.sh press`, in one of two modes. A read prints a frame and changes
-nothing, and [a command that changes the Mac](../../app/Help/commands.md#the-commands-that-fail-in-a-read) fails in it.
-An act may change the Mac, and the Timeline keeps it. An event that runs `show` is a read, and one with its own handler
-is an act. [What each word gets](protocol.md#what-each-word-gets) lists each word's inputs.
+Openspot sends these events. [The words](protocol.md#the-words) says when each word comes, its mode and its inputs.
 
-| Word | Mode, and when it comes |
-| ---- | ----------------------- |
-| `show` | read: when Openspot needs what the spot shows, and on each event that runs it. |
-| `openspot.panel.open` | read: runs `show` at each open of the panel, and once at start. |
-| `openspot.sheet.open` | read: runs `show` at each open of your sheet. |
-| `openspot.spot.want` | read: runs `show` when a card or the search first shows your spot in an open. |
-| `search` | read: as people type in the panel's search. |
-| `every` | read: each `every` seconds while your spot shows. |
-| `openspot.sheet.text` | read: at each change of your sheet's search text. |
-| `openspot.sheet.more` | read: when people scroll near the end of your sheet's list. |
-| `openspot.cache.<name>` | read: when a read finds the cache missing or old. |
-| `openspot.attachment.pick` | read: when Tab first picks your source's attachment in an open. |
-| `<action>`, dry-run | read: before an action with `dry-run = true` runs for real. |
-| `press` | act: at a press of a selected block with no `action=`. |
-| `drag` | act: when people drag out items that have a `file`. |
-| `command` | act: at `/<word>` in the panel's search. |
-| `schedule` | act: at each cron line. |
-| `<action>` | act: when people, a button, a field, an item, a view, a timer or another spot run it. |
-| `openspot.setting.change` | act: at `openspot setting change <name>`, for a setting not `secret` and with no `options`. |
-| `openspot.clipboard.change` | act: the clipboard changes. |
-| `openspot.app.front` | act: another app comes to the front. |
-| `openspot.app.update` | act: openspot has downloaded an update. |
-| `openspot.app.launch` | act: once when Openspot starts. |
-| `openspot.access.change` | act: a macOS permission turns on or off, once Openspot has read it before. |
-| `openspot.spot.install` | act: once after an install; see [After an install](#after-an-install). |
-| `openspot.screen.wake` | act: the screen wakes. |
-| `openspot.system.load` | act: every 5 seconds by default. |
-| `openspot.power.change` | act: the power source or the battery's percent changes. |
-| `openspot.disk.mount` | act: a disk mounts. |
-| `openspot.device.connect` | act: a USB device connects. |
-| `openspot.calendar.change` | act: a calendar entry from yesterday through your days changes. |
-| `openspot.reminders.change` | act: a reminder due through your days, or done since yesterday, changes. |
-| `<binding>.<event>` | act: a spot you bind sends the event. |
-
-An event of the Mac reaches your spot only while it shows. `openspot.app.launch`, `openspot.app.update`,
-`openspot.spot.install`, an event of a spot you bind, and every event for a spot with the use `timeline` always come.
-
-A reaction may call the actions of a spot it binds, run the commands its uses allow, and write its own data. It opens a
-sheet or a form only when an act of a person started its chain, such as an install or a press in another spot. A
-reaction to the Mac, a timer or a schedule runs the [`notify` command](commands.md#a-notification) instead; see
-[What a reaction may do](../react/mac-events.md#what-a-reaction-may-do).
-
-### After an install
-
-`openspot.spot.install` comes once when people install your spot from the Store, a `.spot` file or an `openspot://`
-link, after Openspot puts it on top of the panel and selects its card. `openspot spot add`, New spot and the spots of a
-first launch don't send it. A sheet or a window opens only when the handler runs `openspot spot open`, with any id. A
-sheet or a form already open in the panel stays, and then the panel doesn't open on your spot. See
-[Set up after an install](../remember/settings.md#set-up-after-an-install).
+| Word                        |
+| --------------------------- |
+| `openspot.panel.open`       |
+| `openspot.sheet.open`       |
+| `openspot.spot.want`        |
+| `openspot.sheet.text`       |
+| `openspot.sheet.more`       |
+| `openspot.attachment.pick`  |
+| `openspot.setting.change`   |
+| `openspot.clipboard.change` |
+| `openspot.app.front`        |
+| `openspot.app.update`       |
+| `openspot.app.launch`       |
+| `openspot.access.change`    |
+| `openspot.spot.install`     |
+| `openspot.screen.wake`      |
+| `openspot.system.load`      |
+| `openspot.power.change`     |
+| `openspot.disk.mount`       |
+| `openspot.device.connect`   |
+| `openspot.calendar.change`  |
+| `openspot.reminders.change` |
 
 ## Reserved words
 
-Your spot's actions, bindings, events and settings take none of these words, or `openspot check spots` fails.
+Your spot's actions, bindings, events and settings can't take these words, or `openspot check spots` fails:
 
-| Kind          | Words                                                                                  |
-| ------------- | -------------------------------------------------------------------------------------- |
-| Handler words | `show`, `press`, `search`, `every`, `schedule`, `drag`, `command`: the only words of Openspot without a dot. |
-| Prefix        | `openspot`: each other word Openspot calls starts with `openspot.`, and a later version adds words only there. |
-| Keys          | `openspot`, which holds each input Openspot adds, and `data`, which holds your keys on an item. |
-| Setting names | `icon`, `menubar`, `attachment`, `menu`, `open`, `float`, `search`, `panel`, `tray`, `window`, `files`, any `key.<action>`, and each of Openspot's own settings, such as `slow`. |
+- **Words without a dot:** `show`, `press`, `search`, `every`, `schedule`, `drag` and `command`. They're the only
+  words of Openspot without one.
+- **The prefix `openspot`:** each other word Openspot calls starts with `openspot.`, and a later version adds words only
+  there.
+- **Keys of the input:** `openspot`, which holds each input Openspot adds, and `data`, which holds your keys on an item.
+- **Names of settings:** `icon`, `menubar`, `attachment`, `menu`, `open`, `float`, `search`, `panel`, `tray`, `window`,
+  `files`, any `key.<action>`, and each of Openspot's own settings, such as `slow`.
 
 ## The app's own keys
 
-`edits`, `starts`, `[scripts.<name>]`, and `offers`, `shortcut` and `when` in an action, work only in Openspot's own
-spots, except `offers = ["attachments"]`; see [The app's own words](../../core/AGENTS.md#the-apps-own-words).
+A few keys work only in Openspot's own spots: `edits`, `starts` and `[scripts.<name>]`, and `offers`, `shortcut` and
+`when` in an action. `offers = ["attachments"]` is the one exception that any spot may use. See
+[The app's own words](../../core/AGENTS.md#the-apps-own-words).

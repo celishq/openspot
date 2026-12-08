@@ -1,19 +1,21 @@
 # Keep your own data
 
-You'll build Water, which counts the glasses you drink today. Press the item to add one. The count lasts through a
-restart and an update of the spot, and starts over each day.
+Your spot keeps what it makes, such as a count or a list, in a folder of its own. What's there lasts through a restart of
+your Mac and an update of your spot. A choice people make belongs in a [setting](settings.md) instead, and a copy you
+can fetch again in a [cache](cache.md).
 
-## Make the spot
+The examples on this page come from Water, a spot that counts the glasses of water you drink today.
 
-`water.spot/spot.toml`:
+## Keep a value
+
+Use the data folder for a value that must last through a restart and an update of your spot. Water keeps the count in
+`$OPENSPOT_DATA/glasses`:
 
 ```toml
 main = "water.sh"
 title = "Water"
 icon = "drop"
 ```
-
-`water.spot/water.sh`:
 
 ```sh
 #!/bin/sh
@@ -31,33 +33,34 @@ esac
 ```
 ![Water's sheet, with Glasses today: 3 and Press to add one.](../images/water-today.png)
 
-Open Water. It shows Glasses today: 0. Press the item, and it shows Glasses today: 1.
+`OPENSPOT_DATA` is your spot's own folder, here `~/.config/openspot/data/water`. When you open Water, it shows
+Glasses today: 0. When you press the item, `press` adds one glass, and it shows Glasses today: 1. `close=false` keeps
+the panel open after the press, and Openspot runs `show` again with the new count.
 
-## How it works
+## Write a file whole
 
-`OPENSPOT_DATA` is your spot's own folder, here `~/.config/openspot/data/water`, made before the first run. Keep
-anything that must last there.
+Openspot can stop a run at any moment, and a stop in the middle of a write leaves half a file. That's why Water's
+`press` writes `glasses.new` first, then moves it over `glasses`. A move is whole or not at all, so the count is always
+either the old one or the new one.
 
-`close=false` keeps the panel open after the press, and Openspot runs `show` again.
+The [shell helper](../reference/protocol.md#the-shell-helper) does the same in one line:
 
-Openspot can stop a run at any moment, and a stop in the middle of a write leaves half a file. So write a new file
-beside the old one, then move it into place, as `press` does. A move is whole or not at all. `openspot_keep` of
-the [shell helper](../reference/protocol.md#the-shell-helper) does the same in one line:
-
-```text
+```sh norun
 . "$OPENSPOT_SH"
 openspot_keep "$OPENSPOT_DATA/glasses" "$(date +%F)=1"
 ```
 
-## What lasts
+## Know what lasts
 
-The data folder sits outside your spot's folder, so updating or removing the spot leaves the data alone. Never keep
-data in the spot's own folder.
+The data folder sits outside your spot's folder, so updating or removing the spot leaves the data alone. Never
+keep data in the spot's own folder.
 
-Your spot writes only to its data folder, the temp folders and the folders that
-[Write only to some folders](settings.md#write-only-to-some-folders) names. People see those folders when they add it.
+Outside its data folder, your spot writes only where [The sandbox](../../TRUST.md#the-sandbox) lets it, such as the
+folders that [Write only to some folders](settings.md#write-only-to-some-folders) names. People see those folders
+when they add your spot.
 
-## Next
+## See also
 
-- [Settings people choose](settings.md), for a choice people make
-- [Keep a copy that goes old](cache.md), for data you fetch again
+- [Settings people choose](settings.md) keeps a choice people make.
+- [Keep a copy that goes old](cache.md) keeps data you fetch again.
+- [Keep a timeline](timeline.md) keeps each thing with its time.

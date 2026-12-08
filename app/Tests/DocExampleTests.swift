@@ -40,13 +40,13 @@ final class DocExampleTests: RepoSpotsCase {
                     if fence.language == "swift", !fence.text.hasPrefix("#!") {
                         let spot = fences[..<index].lastIndex { runnable.contains($0.language) && ($0.language != "swift" || $0.text.hasPrefix("#!")) }
                         let named = spot.flatMap { $0 > 0 && fences[$0 - 1].language == "toml" ? try? described(fences[$0 - 1].text, of: fences[$0].language) : nil }
-                        XCTAssertNotNil(named?.views.first, "\(place) is Swift that no view of the spot.toml before the example above it names. Make it a view, or put it in a text fence.")
+                        XCTAssertNotNil(named?.views.first, "\(place) is Swift that no view of the spot.toml before the example above it names. Make it a view, or mark it norun after its language.")
                         continue
                     }
                     let isSpot = fence.text.hasPrefix("#!") || fence.language == "js"
                     if !isSpot {
                         let lines = fence.text.split(separator: "\n").filter { !$0.isEmpty }
-                        XCTAssertTrue(fence.language == "sh" && lines.allSatisfy { $0.hasPrefix("openspot ") }, "\(place) is neither a spot nor openspot commands. Put it in a text fence.")
+                        XCTAssertTrue(fence.language == "sh" && lines.allSatisfy { $0.hasPrefix("openspot ") }, "\(place) is neither a spot nor openspot commands. Mark it norun after its language.")
                         continue
                     }
                     guard let before else {

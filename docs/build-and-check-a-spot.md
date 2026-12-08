@@ -1,11 +1,14 @@
 # Build and check a spot
 
-You, or a coding agent, can build a whole spot from the terminal. Each step, from start to hand-off, is one `openspot`
-command.
+You, or a coding agent, can build a whole spot from the terminal, with one `openspot` command for each step. The steps
+make a loop: start from a spot that works, run it, look at it and check it, then go around again after each change.
+Once it does what you want, show it in the Store and hand it over.
+
+The examples on this page build Weather, a spot that shows the weather in your city, such as Sunny, 21° in Kyiv.
 
 ## Choose how to build it
 
-Take the simplest way that does what your spot needs. Move to the next only when the one before can't.
+Take the simplest way that does what your spot needs. Move to the next only when the one before can't:
 
 | Way | Take it when | It costs |
 | --- | --- | --- |
@@ -19,55 +22,58 @@ When you take a way past the shell script, say why in your answer.
 
 ## Look up what you need
 
-```text
+Use the guide when you need a key, a block or a page of these docs in the terminal. To see its map, run:
+
+```sh
 openspot guide
 ```
 
-It prints the map of the guide, with the address and size of each part.
-
-- `openspot guide <address>` prints one part.
-- `openspot guide <word>` prints the row of a key, a block, a class or a command.
-- `--find <words>` prints each part that holds the words.
+To print the row of a key, a block, a class or a command, run `openspot guide <word>`.
 
 ## Start from a spot that works
 
-```text
+An empty folder is the slowest start. Start each new spot from a kind that works instead. To make one, run:
+
+```sh
 openspot spot new "Weather" --from list
 ```
 
-It writes `weather.spot`, with the id `weather`, and prints the file to change. Pick the kind closest to what your spot
-shows: `button`, `list`, `number` or `form`. Before you write much, read a spot that does something close, like one
-that comes with Openspot.
+It writes `weather.spot`, with the id `weather`, and prints the file to change. The kinds are `button`, `list`,
+`number` and `form`, so pick the one closest to what your spot shows. Before you write much, read a spot that does
+something close, like one that comes with Openspot.
 
 ## Run each call
 
-```text
+Once you've changed the file, run each word your spot answers, as the panel calls it:
+
+```sh
 openspot spot run weather show
 openspot spot run weather press openspot.item=kyiv
 ```
 
-Each run calls your spot as the panel does, and prints what it printed. Try each word your spot answers.
-
-Give each input as `<name>=<value>`. Put `openspot.` before an input that Openspot adds. `--dry-run` runs an action as
-a [dry-run](reference/spot-toml.md#dry-run). A compiled spot needs `spot build` after each edit. See
-[Build it while you develop](further/swift.md#build-it-while-you-develop).
+Each run prints what your spot printed. [What each word gets](reference/protocol.md#what-each-word-gets) lists the
+inputs you can give. To run an action as a [dry-run](reference/spot-toml.md#dry-run), add `--dry-run`. A compiled
+spot needs `openspot spot build` after each edit; see [Build a compiled spot](further/swift.md).
 
 ## Look at it
 
-```text
+A run can print the right lines and still look wrong. To draw the card and the sheet, run:
+
+```sh
 openspot render spot weather --card wide card.png
 openspot render spot weather sheet.png
 ```
 
-They draw the card and the sheet. Open them, since a run can print the right lines and still look wrong.
+Then open each picture.
 
 ## Show it in the Store
 
-The Store shows your spot by its samples. A sample is a frame your spot could print, with made-up data, in a file like
-`samples/1-sunny-morning.frame`. Openspot draws samples and runs none of your code.
+The Store shows your spot by its samples. A sample is a frame your spot could print, with made-up data, in a file such
+as `samples/1-sunny-morning.frame`. [`samples/`](reference/spot-toml.md#samples) says how many to save and how the
+Store orders them.
 
-Save 2 to 4 samples, each a moment that shows what your spot does, like a warning or a quiet hour. The number orders
-them, and the words after it are the caption. The Store shows the first as the card. A sample holds blocks:
+Save each sample as a moment that shows what your spot does, like a warning or a quiet hour. Start from what
+`spot run` prints, with made-up data:
 
 ```ini
 item=kyiv
@@ -75,9 +81,9 @@ title=Kyiv
 detail=Sunny, 21°
 ```
 
-Start from what `spot run` prints, with made-up data. Look at each sample as a sheet, and as a card at each size:
+To look at a sample as a sheet, and as a card at each size, run:
 
-```text
+```sh
 openspot render spot weather --sample 1-sunny-morning sample.png
 openspot render spot weather --sample 1-sunny-morning --card wide sample.png
 ```
@@ -85,29 +91,42 @@ openspot render spot weather --sample 1-sunny-morning --card wide sample.png
 To draw the Store page of an added spot, run
 `openspot render store --spot weather --sample 1-sunny-morning --sheet store.png`.
 
-## When a call fails
+## Find why a call fails
 
-```text
+When a call fails, its card shows a warning sign. To see the last calls, each with its stdin, stdout, stderr and exit
+code, run:
+
+```sh
 openspot spot log weather
 ```
 
-It prints the last calls, each with its stdin, stdout, stderr and exit code. The Timeline keeps each failed call under
-`spot:weather tag:failure`. Click the warning sign on the card to open it.
+To open the failed calls in the Timeline, click the warning sign on the card.
 
 ## Check it
 
-```text
+A spot can run and look right and still hold a mistake, such as a use it forgot to declare. Check each spot before
+you hand it over. To load and run each spot of a folder once, run:
+
+```sh
 openspot check spots --json ~/.config/openspot/spots
 ```
 
-It loads and runs each spot in the folder once, and prints a fault for each mistake, like an unknown key, a button
-whose action `[actions]` doesn't declare, or an `openspot` call whose use `uses` doesn't list. Fix each one until it prints `[]`.
+It prints a fault for each mistake, like an unknown key, a button whose action `[actions]` doesn't declare, or an
+`openspot` call whose use `uses` doesn't list. Fix each one until it prints `[]`.
 
 ## Hand it over
 
-```text
+When your spot passes its check, open the panel with its card selected:
+
+```sh
 openspot spot open weather --select
 ```
 
-It opens the panel with your spot selected. Then tell people what your spot runs on their Mac: each command it starts,
-each file it reads or writes, and each site it fetches.
+Then tell people what your spot runs on their Mac: each command it starts, each file it reads or writes, and each site
+it fetches.
+
+## See also
+
+- [Your first spot](first-spot.md) builds a whole spot by hand.
+- [The `openspot` command](reference/commands.md) lists every command and flag.
+- [Share your spot](further/share.md) sends it to a friend as one file.
