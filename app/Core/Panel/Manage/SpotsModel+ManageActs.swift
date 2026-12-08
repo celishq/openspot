@@ -65,7 +65,15 @@ extension SpotsModel {
     public func trashChosen() {
         asOnePress {
             guard manage.choice.trashes else { return }
-            for item in manage.chosenItems { _ = act(.delete, on: item.id) }
+            for item in manage.chosenItems where item.canRemove { _ = act(.delete, on: item.id) }
+        }
+    }
+
+    public func updateChosen() {
+        asOnePress {
+            guard let store = arrangeStore, manage.choice.updates else { return }
+            let ids = manage.chosenItems.filter(\.hasUpdate).map(\.id)
+            Task { await store.update(ids) }
         }
     }
 

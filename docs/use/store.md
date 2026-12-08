@@ -33,6 +33,8 @@ opens the Library at the first spot of the Store.
   Show in Store and Reset to Defaults.
 - Updates, near the top of the list, lists each spot whose newer version waits for your yes. Update names only what the new
   version adds, and Update All updates each one.
+- To act on several spots at once, ⌘-click or ⇧-click their rows. The details then offer Add to Panel, Remove from Panel,
+  Update and Move to Trash, each when it fits at least one of them.
 - Click an empty part of the list to choose no spot. The details then show each spot that needs you, with Allow…, the
   updates, with Update All, and a few spots from the Store, with Get.
 - Revert… appears under Information when you've edited the spot. It asks before it moves your copy to the Trash.

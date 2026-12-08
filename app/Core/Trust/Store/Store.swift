@@ -197,6 +197,15 @@ public final class Store {
         await ask(id, as: StoreAsk.update)
     }
 
+    public func update(_ ids: [String]) async {
+        let update = SpotUpdate(places: places, clock: clock)
+        _ = await act {
+            var said = ""
+            for id in ids { said += try await update.run(id, isConfirmed: false) }
+            return said
+        }
+    }
+
     public func updateAll() async {
         let update = SpotUpdate(places: places, clock: clock)
         _ = await act { try await update.run(nil, isConfirmed: false) }

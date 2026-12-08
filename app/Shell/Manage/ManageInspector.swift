@@ -7,7 +7,9 @@ struct ManageInspector: View {
 
     var body: some View {
         Group {
-            if model.manage.pickedItem != nil {
+            if model.manage.choice.count > 1 {
+                ManageChoicePage(model: model)
+            } else if model.manage.pickedItem != nil {
                 ManageDetails(model: model, drawsGlass: drawsGlass)
             } else {
                 ManageOverviewPage(model: model)

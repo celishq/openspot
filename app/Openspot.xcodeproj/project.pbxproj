@@ -788,6 +788,7 @@
 		7BFFB5A7041FCB167A58F083 /* ReservedSetting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ED1CEE7919F87226DEB6A38 /* ReservedSetting.swift */; };
 		7C7EA029AFF32159F4988448 /* SampleSpotsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 785FF3F1BFAA45B0EFB3E7DA /* SampleSpotsTests.swift */; };
 		7C7EB67A676CFDE118A5990C /* TimelineSpan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FCDA8444DB29E1DB6C75957 /* TimelineSpan.swift */; };
+		7C834CDCF1CDA29A3B668CE7 /* ManageChoicePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1D9C63F108AB7EEABDABE4E /* ManageChoicePage.swift */; };
 		7C98775A7ACB76594D518FAE /* GitHubLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59BD1AB464BB96015E071F6F /* GitHubLink.swift */; };
 		7CC2FC53DC39F084D747BF0F /* SpotCall+Work.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF85721DE6AFDF8B04A9703E /* SpotCall+Work.swift */; };
 		7D0ACB6FD3AE48667C5D66FD /* FakeCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB1B6EACD42FEEF9CE73B8B8 /* FakeCalendar.swift */; };
@@ -3176,6 +3177,7 @@
 		D105963DD8FBB6CA84AD55E1 /* AccountCallsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountCallsTests.swift; sourceTree = "<group>"; };
 		D154AFB2E0FFA031EB607D55 /* ConfigFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigFile.swift; sourceTree = "<group>"; };
 		D1B1D6134081BD977932D4CB /* CaptureFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureFile.swift; sourceTree = "<group>"; };
+		D1D9C63F108AB7EEABDABE4E /* ManageChoicePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManageChoicePage.swift; sourceTree = "<group>"; };
 		D1ECAD46FC3E632E94DD725E /* String+Placed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "String+Placed.swift"; sourceTree = "<group>"; };
 		D1F3977158CACDBC7FCFA61A /* SpotsFolder+Choices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotsFolder+Choices.swift"; sourceTree = "<group>"; };
 		D226CD2AD159F64D65F4037D /* SpotLoadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotLoadTests.swift; sourceTree = "<group>"; };
@@ -3592,6 +3594,7 @@
 			children = (
 				6E3BE89E3399E2148550CCE4 /* ManageAbout.swift */,
 				67E6F3EE08F5F3489DF476DF /* ManageAccountIcon.swift */,
+				D1D9C63F108AB7EEABDABE4E /* ManageChoicePage.swift */,
 				9DD7B6D451858C45517CC829 /* ManageDetails.swift */,
 				33B993930135F26B16E311CB /* ManageGrid.swift */,
 				7F3F8E5F8F4FE142D04003CC /* ManageHero.swift */,
@@ -7422,6 +7425,7 @@
 				D562CD252B027EE6B2BC87EC /* MacSource.swift in Sources */,
 				C1606C6EC423153EF1760B9A /* ManageAbout.swift in Sources */,
 				3C88748E2398197F662FC626 /* ManageAccountIcon.swift in Sources */,
+				7C834CDCF1CDA29A3B668CE7 /* ManageChoicePage.swift in Sources */,
 				79248E53EB4AA137E9D22467 /* ManageDetails.swift in Sources */,
 				C40AF3D0B4CE45DBF1A558D1 /* ManageGrid.swift in Sources */,
 				8F55F007177D7B5A9B65D79C /* ManageHero.swift in Sources */,

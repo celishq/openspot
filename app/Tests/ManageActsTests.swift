@@ -65,7 +65,7 @@ final class ManageActsTests: PanelCase {
         XCTAssertEqual(manage.picked, "beta")
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
         model.choose([])
-        XCTAssertEqual(manage.chosen, ["beta"])
+        XCTAssertEqual(manage.chosen, [])
     }
 
     func testManyPickedSpotsLeaveAndJoinThePanelAtOnce() async throws {
@@ -105,16 +105,44 @@ final class ManageActsTests: PanelCase {
         XCTAssertFalse(model.hasSpot("beta"))
     }
 
-    func testASpotThatComesWithOpenspotCannotBeMovedToTheTrash() async throws {
+    func testASpotThatComesWithOpenspotStaysWhenTheChoiceMovesTheRestToTheTrash() async throws {
         try "#!/bin/sh\necho\n".writeScript(to: core.spotFile("cups"), toml: "title = 'Cups'")
         try await arrange()
         try XCTUnwrap(manage.installed.first { $0.id == "cups" })
 
         model.pick("cups")
+        XCTAssertFalse(manage.choice.trashes)
         model.togglePick("alpha")
 
         XCTAssertEqual(manage.choice.count, 2)
-        XCTAssertFalse(manage.choice.trashes)
+        XCTAssertTrue(manage.choice.trashes)
+        model.trashChosen()
+        XCTAssertFalse(model.hasSpot("alpha"))
+        XCTAssertTrue(model.hasSpot("cups"))
+    }
+
+    func testEachActionOfManyPickedSpotsAppliesWhenItFitsAtLeastOne() {
+        let url = URL(fileURLWithPath: "/tmp")
+        func item(_ id: String) -> ManageItem {
+            ManageItem(id: id, kind: .spot(Spot(id: id, name: id, url: url)), title: id, line: "")
+        }
+        var old = item("old")
+        old.hasUpdate = true
+        old.isOnPanel = true
+        var off = item("off")
+        off.isOffPanel = true
+        off.canRemove = true
+
+        let choice = ManageChoice([old, off, item("plain")])
+
+        XCTAssertEqual(choice.count, 3)
+        XCTAssertTrue(choice.adds)
+        XCTAssertTrue(choice.removes)
+        XCTAssertTrue(choice.updates)
+        XCTAssertTrue(choice.trashes)
+        XCTAssertEqual(ManageChoice([item("plain"), item("calm")]), ManageChoice([item("plain"), item("calm")]))
+        XCTAssertFalse(ManageChoice([item("plain"), item("calm")]).updates)
+        XCTAssertFalse(ManageChoice([item("plain"), item("calm")]).trashes)
     }
 
     func testARightClickOnARowOpensTheMenuOfItsCardGrownFromTheRow() async throws {
