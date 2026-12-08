@@ -15,7 +15,6 @@ struct ManageDetails: View {
                     ManageStorePage(model: model, item: item)
                 }
             }
-            .contentMargins(.top, SpotTokens.manageContentTop, for: .scrollContent)
             .environment(\.spotDrawsGlass, drawsGlass)
         } else {
             Text("No spot picked")
