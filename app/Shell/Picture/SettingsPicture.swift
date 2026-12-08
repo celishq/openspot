@@ -23,12 +23,7 @@ enum SettingsPicture {
     }
 
     private static func draw(model: SpotsModel, isLight: Bool, isSmallest: Bool, to path: String) {
-        let size = isSmallest ? SpotTokens.settingsWindowMinSize : SpotTokens.settingsWindowSize
-        let window = SpotSheetWindow.make(settings: model, size: size, content: PagePicture.still(SettingsView(model: model)))
-        if isSmallest {
-            window.contentView?.layoutSubtreeIfNeeded()
-            window.contentView?.firstSplitView?.setPosition(SpotTokens.settingsSidebarMax, ofDividerAt: 0)
-        }
-        PagePicture.save(window, to: path, isLight: isLight)
+        let size = isSmallest ? CGSize(width: SpotTokens.settingsPageMinWidth, height: SpotTokens.settingsWindowMinSize.height) : SpotTokens.settingsWindowSize
+        PagePicture.save(SpotSheetWindow.make(settings: model, size: size, content: PagePicture.still(SettingsView(model: model))), to: path, isLight: isLight)
     }
 }

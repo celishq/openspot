@@ -19,7 +19,6 @@ public final class SettingsBook {
     public private(set) var trail = PageTrail(SettingsStop(page: .general, mark: .general))
     public private(set) var found = SettingsIndex.Found.none
     public private(set) var shownSpots: [SpotStanding] = []
-    @ObservationIgnored private var lastSpot: String?
     public private(set) var query = "" {
         didSet { if query != oldValue { match() } }
     }
@@ -207,27 +206,12 @@ public final class SettingsBook {
         take(rows: rows.all)
     }
 
-    public var tabs: [SettingsTab] {
-        [.account] + SettingsPage.Section.allCases.filter { $0 != .attention || !spots.waiting.isEmpty }.map { .section($0) } + (shownSpots.isEmpty ? [] : [.spots])
-    }
-
-    public func go(tab: SettingsTab) {
-        switch tab {
-        case .account: go(.account)
-        case .section(let section): go(.top(section))
-        case .spots:
-            guard let id = shownSpots.first(where: { $0.id == lastSpot })?.id ?? shownSpots.first?.id else { return }
-            go(.spotOf(id))
-        }
-    }
-
     public func go(_ next: SettingsPage) {
         guard next != page || !query.isEmpty else { return }
         let remembers = query.isEmpty
         query = ""
         recording = nil
         target = nil
-        if case .spotOf(let id) = next { lastSpot = id }
         trail.go(trail.now.value.going(to: next), remembers: remembers)
     }
 

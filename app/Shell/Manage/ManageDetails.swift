@@ -7,11 +7,11 @@ struct ManageDetails: View {
     var body: some View {
         let manage = model.manage
         if manage.place == .account {
-            SettingsView(model: model, hasSidebar: false)
+            SettingsView(model: model)
         } else if let item = manage.pickedItem {
             switch item.kind {
             case .page, .row:
-                SettingsView(model: model, hasSidebar: false)
+                SettingsView(model: model)
             case .spot:
                 VStack(spacing: 0) {
                     Picker("Page", selection: Binding(get: { manage.tab }, set: { model.show(tab: $0) })) {
@@ -22,7 +22,7 @@ struct ManageDetails: View {
                     .fixedSize()
                     .frame(height: SpotTokens.pageHeader)
                     if manage.tab == .settings {
-                        SettingsView(model: model, hasSidebar: false)
+                        SettingsView(model: model)
                     } else {
                         about(item.id)
                     }

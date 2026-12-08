@@ -38,7 +38,7 @@ public enum RenderCall: NounCall {
             let scene = StoreScene(spot: fit.rest[0], place: fit.value("--place"), sample: fit.value("--sample"), isSheet: fit.has("--sheet"), isLight: fit.has("--light"))
             return Self.store(fit.rest[1], scene: scene)
         },
-        CommandVerb("settings", "[--at <where>] [--light] [--smallest] <file.png>", "Draws the Settings window, opened at a place as `app settings --at` opens it, dark or light; with --smallest, at its smallest size with its widest sidebar.", rule: rule) { words in
+        CommandVerb("settings", "[--at <where>] [--light] [--smallest] <file.png>", "Draws a page of Settings as the Manage window shows it, opened at a place as `app settings --at` opens it, dark or light; with --smallest, at its smallest width.", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.settings(at: fit.value("--at"), path: fit.rest[0], isLight: fit.has("--light"), isSmallest: fit.has("--smallest"))
         },

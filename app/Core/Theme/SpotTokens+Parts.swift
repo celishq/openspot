@@ -273,12 +273,6 @@ extension SpotTokens {
     public static let playgroundEditorInset = CGSize(width: 8, height: 12)
     public static let settingsWindowMinSize = CGSize(width: settingsSidebarMax + settingsPageMinWidth, height: 460)
     public static let settingsSidebarMin: CGFloat = 180
-    public static let settingsTabBar: CGFloat = 64
-    public static let settingsTabGap: CGFloat = 2
-    public static let settingsTabPadding: CGFloat = 6
-    public static let settingsTabSymbol: CGFloat = 22
-    public static let settingsTabSearch: CGFloat = 180
-    public static var settingsTabBadgeOffset: CGSize { CGSize(width: settingsBadge / 2, height: -settingsBadge / 4) }
     public static let settingsSidebarIdeal: CGFloat = 220
     public static let settingsSidebarMax: CGFloat = 240
     public static let settingsPageMinWidth: CGFloat = 440

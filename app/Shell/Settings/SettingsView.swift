@@ -4,7 +4,6 @@ import SwiftUI
 
 struct SettingsView: PageView {
     let model: SpotsModel
-    var hasSidebar = true
     @Environment(\.colorScheme) var colorScheme
     @State var isFolded = true
     @State var isAboutShown = false
@@ -24,17 +23,9 @@ struct SettingsView: PageView {
         model.settingsBook
     }
 
-    @State var scroll = PageScroll()
-    @FocusState var isSearching: Bool
 
     var body: some View {
-        Group {
-            if hasSidebar {
-                tabbed
-            } else {
-                window
-            }
-        }
+        window
         .overlay(alignment: .bottom) { SettingsNoteView(book: book) }
         .task {
             guard let screen = NSScreen.main else { return }
@@ -51,60 +42,6 @@ struct SettingsView: PageView {
         .pageSheet(isPresented: Binding(get: { step != nil }, set: { if !$0 { step = nil } })) { SettingsAccountSheet(book: book, step: $step) }
     }
 
-    private var tabbed: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: SpotTokens.settingsTabGap) {
-                ForEach(book.tabs, id: \.self) { tab in
-                    SettingsTabButton(tab: tab, isChosen: book.query.isEmpty && book.page.tab == tab, count: tab == .section(.attention) ? book.spots.waiting.count : 0) {
-                        book.go(tab: tab)
-                    }
-                }
-                Spacer(minLength: SpotTokens.settingsTabGap)
-                PageSearchField(query: Binding(get: { book.query }, set: { book.search($0) }), isSearching: $isSearching, submit: { book.openFirst() })
-                    .frame(width: SpotTokens.settingsTabSearch)
-            }
-            .padding(.horizontal, SpotTokens.pageMargin)
-            .frame(height: SpotTokens.settingsTabBar)
-            Divider()
-            HStack(spacing: 0) {
-                if book.query.isEmpty, book.page.tab == .spots {
-                    spotList
-                        .frame(width: SpotTokens.settingsSidebarIdeal)
-                    Divider()
-                }
-                PageForm(scroll: scroll, page: shown, visit: book.trail.now.visit, target: book.target) { content }
-            }
-        }
-        .background {
-            Group {
-                Button("Find") { isSearching = true }
-                    .keyboardShortcut("f", modifiers: .command)
-                Button("Back") { book.goBack() }
-                    .keyboardShortcut("[", modifiers: .command)
-                    .disabled(book.trail.back.isEmpty)
-                Button("Forward") { book.goForward() }
-                    .keyboardShortcut("]", modifiers: .command)
-                    .disabled(book.trail.forward.isEmpty)
-            }
-            .hidden()
-        }
-    }
-
-    private var spotList: some View {
-        List(selection: chosen) {
-            ForEach(book.shownSpots) { standing in
-                PageSidebarRow(title: standing.title) {
-                    SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsSectionTile)
-                } trailing: {
-                    SettingsSpotMark(readiness: standing.readiness)
-                }
-                .tag(SettingsPage.spotOf(standing.id))
-            }
-        }
-        .listStyle(.sidebar)
-        .tint(SpotTheme.settingsSelection)
-    }
-
     private var window: some View {
         PageWindow(
             title: book.title,
@@ -115,7 +52,7 @@ struct SettingsView: PageView {
             back: book.trail.back.isEmpty ? nil : { book.goBack() },
             forward: book.trail.forward.isEmpty ? nil : { book.goForward() },
             submit: { book.openFirst() },
-            hasSidebar: hasSidebar
+            hasSidebar: false
         ) {
             EmptyView()
         } content: {

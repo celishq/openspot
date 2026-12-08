@@ -2,7 +2,6 @@ import SwiftUI
 
 extension SpotType {
     static let settingsBadge = Font.system(size: 11, weight: .semibold)
-    static let settingsTabSymbol = Font.system(size: 18)
     static let settingsChevron = Font.system(size: 11, weight: .semibold)
     static let settingsCap = Font.system(size: 11, weight: .medium)
     static let settingsLine = Font.system(size: 11)

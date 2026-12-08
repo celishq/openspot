@@ -1,22 +1,21 @@
 # Change Settings
 
-Settings holds every setting of Openspot and of your spots. It opens over Arrange, in the middle of the screen, and it
-doesn't move or resize. Press Esc or click outside it to close it, and you're back in Arrange.
+Settings holds every setting of Openspot and of your spots. It's in the Manage window, which opens beside the panel in
+Arrange. Press Esc to finish Arrange.
 When a page opens macOS System Settings, for a permission, Arrange steps aside. It comes back on the same page when
 you return to Openspot, or when the permission is turned on.
 
 To open Settings, press `⌘,` in the panel, or search for Settings and press Return. On a card, `⌘,` opens Settings at
 that spot.
 
-In Arrange, click one of your spots to open its page at the Settings tab, or a store card to open it at About. About shows
-what the spot does, its samples and who signed it, with Install for a spot you don't have yet.
-
-The tabs across the top hold your account, the pages of Openspot, and Spots, which lists your spots beside the settings of the one you pick. Search is at the end of the tabs, and `⌘F` goes to it:
+In the sidebar, Openspot lists the pages of Openspot, All lists your spots, and Account, at the bottom, holds your account.
+Choose one of your spots to open its page at the Settings tab. About shows what the spot does, its samples and who signed
+it. The search at the top of the window finds your spots, the spots of the Store and each row of Settings:
 
 | Page            | Holds                                                                                          |
 | --------------- | ---------------------------------------------------------------------------------------------- |
 | Account         | The account that signs what you share; see [The account](../../TRUST.md#the-account).         |
-| Needs Attention | Each spot that can't run yet, with Allow…. It shows only when something waits.                 |
+| Needs you       | Each spot that can't run yet, with Allow…. It shows only when something waits.                 |
 | General         | Open at login, Use openspot in Terminal, and Developer, folded: slow motion and handle registries. |
 | Keyboard        | Every shortcut of Openspot and your spots, on a map. A shortcut that two of them use shows in red. |
 | Appearance      | The themes, on your wallpaper. Click a theme to use it.                                        |
@@ -33,7 +32,7 @@ The tabs across the top hold your account, the pages of Openspot, and Spots, whi
 
 ## Find a setting
 
-- To find a row in any section, type in the search field at the top of the sidebar. Click a result to open its page.
+- To find a row in any section, type in the search field at the top of the Manage window. Click a result to open its page.
 - The panel's search finds each row too. Press Return on one to open Settings at that row.
 - `openspot app settings --at <where>` opens Settings at a place, such as `access/screen`, `spot/notes` or `keys`.
 - `openspot setting list` prints each row. `openspot setting set` changes the same values: a spot's `menubar`, `window`,
@@ -42,8 +41,8 @@ The tabs across the top hold your account, the pages of Openspot, and Spots, whi
 
 ## Let a spot use what it needs
 
-A spot runs with every use it declares, or not at all. The Needs Attention page of Settings lists each spot that can't run,
-with one line about what it lacks.
+A spot runs with every use it declares, or not at all. Needs you, in the sidebar of the Manage window, lists each spot that
+can't run, with one line about what it lacks.
 
 1. Click Allow… next to the spot, or press its card in the panel. Openspot shows what the spot needs and why.
 2. Click Allow. The panel hides, and macOS shows its question or its switch.
