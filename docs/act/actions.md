@@ -43,8 +43,9 @@ keeps one more glass. People find the action by its `title`, and agents also rea
 
 ## Take inputs and give outputs
 
-Each input comes on stdin as `input.<name>=`. Nobody typed a number here, so `water.sh` gets the `default`,
-`input.glasses=1`. [Types](../reference/spot-toml.md#types) lists every type.
+`drink` takes one input, `glasses`, and gives one output, `total`. Each input comes on stdin as `input.<name>=`. Nobody
+typed a number here, so `water.sh` gets the `default`, `input.glasses=1`. [Types](../reference/spot-toml.md#types) lists
+every type.
 
 Your script gives its outputs in an [`out=` block](../reference/protocol.md#the-answer), such as `total=3`.
 
@@ -53,7 +54,8 @@ When an input is `required` and has no `default`, Openspot asks people for it in
 
 ## Run it from your sheet
 
-A button runs the action of its id, so this button runs Drink a glass:
+People who have Water's sheet open can press Drink a glass there, with no typing. A button runs the action of its id, so
+this button runs Drink a glass:
 
 ```ini
 button=drink

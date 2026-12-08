@@ -41,9 +41,9 @@ such as `input.note=Call the bank`. stdin can be read only once, so the script k
 
 ## Choose the row of each input
 
-The type of an input decides its row, such as a switch for a `bool` or a menu of its `options` for a `choice`.
-[Fields](../reference/blocks.md#fields) gives the row of each type, and [An input](../reference/spot-toml.md#an-input)
-every key of an input, such as `description`.
+Add note's three inputs get three different rows. The type of an input decides its row, such as a switch for a `bool` or
+a menu of its `options` for a `choice`. [Fields](../reference/blocks.md#fields) gives the row of each type, and
+[An input](../reference/spot-toml.md#an-input) every key of an input, such as `description`.
 
 ## Ask from an item
 
@@ -85,7 +85,8 @@ action, and Esc goes back to the list. [Open another list](../show/a-list.md#ope
 
 ## Reject a value
 
-To reject a value, print `error=` and a message. The form stays open and shows it:
+`required` catches an empty field, but not a wrong value, such as a name that's taken. To reject a value, print `error=`
+and a message. The form stays open and shows it:
 
 ```ini
 error=A name can't be empty

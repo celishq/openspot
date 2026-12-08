@@ -7,8 +7,8 @@ answers on each key, such as a calculator in search. A script that starts a prog
 
 ## Answer each word with a function
 
-A `.js` spot is an object that `export default` gives. Each word is a function of it, and its return value is the
-answer. Name the file in `spot.toml`:
+Tip answers two words: `search` as you type, and `press` when you pick a total. A `.js` spot is an object that
+`export default` gives. Each word is a function of it, and its return value is the answer. Name the file in `spot.toml`:
 
 ```toml
 main = "tip.js"
@@ -49,8 +49,9 @@ item. [Inputs](../reference/javascript-api.md#inputs) says how each type arrives
 
 ## Run an openspot command
 
-Use this to copy, notify, fetch or reach anything else that a script reaches with an `openspot` command. A function
-gets `env` as its second argument, and each command is a method of it:
+A return value only answers the word. To act on the Mac as well, a function calls Openspot. Use this to copy, notify,
+fetch or reach anything else that a script reaches with an `openspot` command. A function gets `env` as its second
+argument, and each command is a method of it:
 
 ```js norun
 async press(input, env) {
@@ -64,7 +65,8 @@ member, such as `env.fetch` and `env.settings`.
 
 ## Check it in your editor
 
-To have your editor check each function, write the types beside `tip.js`:
+Your editor can catch a mistake before Openspot ever runs the file. To have your editor check each function, write the
+types beside `tip.js`:
 
 ```sh
 openspot types tip
@@ -74,6 +76,7 @@ This writes `openspot.d.ts`. Then put `/** @satisfies {import("./openspot").Hand
 
 ## Know what it can't do
 
+Running inside Openspot is what lets Tip answer in the same keystroke. It's also why its reach is narrow.
 A spot in JavaScript reaches files, programs and the web only through `env` and `openspot.call`.
 [Limits](../reference/javascript-api.md#limits) lists what it can't do, and how long a call may run.
 

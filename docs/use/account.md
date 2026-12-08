@@ -4,13 +4,15 @@ Your account signs what you share. It comes from 12 words, which always give the
 
 ## Make an account
 
-Your first share makes the account, in the panel. The sheet shows the stamp of the new account and asks for a handle,
-such as `alice`. To keep the account, press Create Account and Share.
+You don't need an account until you share a spot. Your first share makes the account, in the panel. The sheet shows the
+stamp of the new account and asks for a handle, such as `alice`. To keep the account, press Create Account and Share.
 
 - While you type, Openspot tells you whether another account already holds the handle.
 - If the handle registry doesn't answer, Openspot keeps your account and claims the handle at a later launch.
 
 ## Keep your words safe
+
+With the 12 words, you can sign in to your account on any Mac. So can anyone else who has them.
 
 Settings › Account shows, checks and takes the 12 words. It asks for Touch ID or your Mac's password before each act on
 the key. An unlock lasts 5 minutes, and only for the act it was asked for. A Mac with neither a password nor Touch ID

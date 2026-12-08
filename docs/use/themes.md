@@ -39,8 +39,8 @@ openspot theme reload
 
 ## The keys of a theme
 
-A theme has three sections. `[dark]` and `[light]` each hold the colours for one appearance of the Mac, and `[look]`
-holds the choices for both:
+The Dracula file changes 11 values. A theme has three sections. `[dark]` and `[light]` each hold the colours for one
+appearance of the Mac, and `[look]` holds the choices for both:
 
 | Key                   | Section             | `Openspot`               | Is                                                       |
 | --------------------- | ------------------- | ------------------------ | -------------------------------------------------------- |

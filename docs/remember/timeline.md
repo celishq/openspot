@@ -44,12 +44,13 @@ then shows under the two moods. The sheet lists the last five.
 
 ## Keep a peek with an entry
 
-A [peek](../show/peek.md) on stdin after the value is kept with the entry, and `timeline list` prints it again;
-[timeline add](../reference/commands-keep.md#timeline-add) says what it keeps.
+An entry can hold more than its text. A [peek](../show/peek.md) on stdin after the value is kept with the entry, and
+`timeline list` prints it again; [timeline add](../reference/commands-keep.md#timeline-add) says what it keeps.
 
 ## List your entries
 
-`openspot timeline list` prints your spot's entries, newest first, as items:
+Moods reads its entries back to show your last moods. `openspot timeline list` prints your spot's entries, newest first,
+as items:
 
 ```sh
 openspot timeline list --limit 5
@@ -66,9 +67,9 @@ copy of. To take an entry out, run `openspot timeline forget <id>`, and to bring
 
 ## Keep each event
 
-A spot with the use `timeline` [gets every event](../reference/protocol.md#when-an-event-reaches-your-spot) of its
-`[on]`, even while the panel is closed. So it can keep each one as it comes. The Clipboard spot keeps each copy this
-way:
+Moods adds an entry when people press. A spot can also add one on its own. A spot with the use `timeline`
+[gets every event](../reference/protocol.md#when-an-event-reaches-your-spot) of its `[on]`, even while the panel is
+closed. So it can keep each one as it comes. The Clipboard spot keeps each copy this way:
 
 ```sh norun
 openspot.clipboard.change) openspot clipboard read --blocks | openspot timeline add >/dev/null ;;

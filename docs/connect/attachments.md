@@ -41,6 +41,8 @@ esac
 
 ## How it takes it
 
+Page Title never names Browser Tab. Openspot matches them by the kind of the input.
+
 An action shows under the attachment when it has a `title` and one required input of the attachment's kind:
 
 - `url` for a link
@@ -59,15 +61,18 @@ the item's own actions. Tab on a search item hands its value too.
 
 ## Take files
 
-Files reach a spot only through an action whose input has the type `[file]`. The action gets one `input.<name>=` line
-for each file. An attachment, Tab and a drop on your card all run it. When several actions take a drop, the `⌘K` menu
-opens with only those and the files as an attachment, and Return runs the first.
+People hand files from more places than the field, such as a drop on your card. Files reach a spot only through an
+action whose input has the type `[file]`. The action gets one `input.<name>=` line for each file. An attachment, Tab and
+a drop on your card all run it. When several actions take a drop, the `⌘K` menu opens with only those and the files as
+an attachment, and Return runs the first.
 
 ## Offer an action
 
-Use `offers = ["attachments"]` for an action that makes sense only on an attachment. The action then shows only for an
-attachment, not in the search, the `⌘K` menu or the keys. To show it only for some values, give its input a
-[`pattern`](../reference/spot-toml.md#an-input). [`offers`](../reference/spot-toml.md#offers) gives the order of the actions.
+Page Title has `offers = ["attachments"]`, since Copy title means nothing without a page. Use `offers = ["attachments"]`
+for an action that makes sense only on an attachment. The action then shows only for an attachment, not in the search,
+the `⌘K` menu or the keys. To show it only for some values, give its input a
+[`pattern`](../reference/spot-toml.md#an-input). [`offers`](../reference/spot-toml.md#offers) gives the order of the
+actions.
 
 People can take your spot's actions out of these menus with its
 [Context Menu switch](../use/the-panel.md#choose-where-a-spot-shows), or with
@@ -75,8 +80,9 @@ People can take your spot's actions out of these menus with its
 
 ## Take any kind
 
-Use an input of type `attachment` when your action works on a link, words or files alike. An input named `page` comes as
-`input.page.url=`, `input.page.text=`, or `input.page.file=` once for each file. A timer of the action takes the same:
+Copy title needs a link. Some actions take whatever people hand them, such as one that keeps it. Use an input of type
+`attachment` when your action works on a link, words or files alike. An input named `page` comes as `input.page.url=`,
+`input.page.text=`, or `input.page.file=` once for each file. A timer of the action takes the same:
 
 ```sh
 openspot timer add <time> keep page.url=https://example.com
@@ -84,8 +90,8 @@ openspot timer add <time> keep page.url=https://example.com
 
 ## Open your sheet on the value
 
-Use `close = false` on the action when people should choose before it runs. Return then opens your sheet on the value
-instead of running the action.
+Copy title runs at once, since it has nothing to ask. Use `close = false` on the action when people should choose before
+it runs. Return then opens your sheet on the value instead of running the action.
 
 - Until the sheet closes, each of its calls gets the value as the action would, and the attachment's app as
   `input.openspot.app=`.

@@ -43,14 +43,15 @@ what its answer holds.
 
 ## Handle a failed fetch
 
-When a fetch fails, the promise rejects with an error whose `cause` says why, such as `offline`.
-[env.fetch](../reference/javascript-api.md#envfetch) lists each cause and limit. Show each as an item of your own, such as
-No exchange rates when the Mac is offline.
+Joke already shows No joke today when the web answers with an error. A fetch can also fail before any answer comes. When
+a fetch fails, the promise rejects with an error whose `cause` says why, such as `offline`.
+[env.fetch](../reference/javascript-api.md#envfetch) lists each cause and limit. Show each as an item of your own, such
+as No exchange rates when the Mac is offline.
 
 ## Keep the search quick
 
-A fetch lands after the key, so a search that fetches at each key feels slow. Keep what you fetch in
-[a cache](../remember/cache.md), and fetch it in the cache's filler.
+Joke fetches only when the query is exactly `joke`. A fetch lands after the key, so a search that fetches at each key
+feels slow. Keep what you fetch in [a cache](../remember/cache.md), and fetch it in the cache's filler.
 
 ## See also
 

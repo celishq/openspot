@@ -49,6 +49,8 @@ openspot panel top standup
 
 ## Run at set times
 
+The countdown helps only while you look at the panel. The reminder at 9:25 must come even when you don't.
+
 Use `schedule` when the work must happen at a time, even with the panel closed, such as a reminder. Each entry is a cron
 line of minute, hour, day, month and weekday. So Stand-up's `"25 9 * * 1-5"` runs `standup.sh schedule` at 9:25 from
 Monday to Friday, and a notification says Stand-up in 5 minutes. The run gets the line that came due; see
@@ -61,6 +63,8 @@ When you put a spot in your spots folder yourself, Openspot asks you to allow it
 [A spot that had no review](../../TRUST.md#a-spot-that-had-no-review).
 
 ## Run once, at a time
+
+A cron line fits a time that repeats, such as each weekday at 9:25. Some times come up only once.
 
 Use a timer when the time comes from people or from data, such as an hour from now. Any run of your spot can add one.
 The timer runs an [action](../act/actions.md) of your spot at that time, even after a restart. It needs `timer` in

@@ -54,7 +54,8 @@ each key.
 
 ## Show a block on the card
 
-Use a block when the value reads better as a picture, such as a ring. Give the block a class with the `card:` prefix:
+Disk could also show how much of the disk is used, such as 58%. Use a block when the value reads better as a picture,
+such as a ring. Give the block a class with the `card:` prefix:
 
 ```ini
 frame=

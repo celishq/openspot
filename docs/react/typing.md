@@ -52,12 +52,15 @@ A `search` run is a [read](../reference/protocol.md#the-words). People choose in
 
 ## Keep each answer quick
 
-A spot that answers at each key works best in [JavaScript](../further/javascript.md) or as one that
-[stays](../further/staying.md), since Openspot asks any other program only once typing pauses; see
+A `search` run comes while people are still typing, so its answer races the next key. A spot that answers at each key
+works best in [JavaScript](../further/javascript.md) or as one that [stays](../further/staying.md), since Openspot asks
+any other program only once typing pauses; see
 [How often search comes](../reference/protocol.md#how-often-search-comes). When its source is slow, read a small file of
 [its cache](../remember/cache.md) instead.
 
 ## Offer a slash command
+
+Search only shows an answer. To do something with the line people type, offer a command.
 
 Use `command` for an act that takes a line of text, such as `/hex 255`. Hex's `command = ["hex"]` offers `/hex` in the
 search. When people press Return, Openspot runs `hex.sh command` with the word and the rest of the line, which may be
@@ -77,6 +80,8 @@ The run's [first block](../reference/protocol.md#the-answer) decides what follow
 While people type the command, the items of your spot's `search` show above its item. Return on one of them presses it.
 
 ## Put your items in the search
+
+Hex must run to know its answer. Many spots already show theirs on their card.
 
 Use `places` when the items your spot shows are the answers, such as a list of bookmarks. Add `search` to the places of
 your spot:

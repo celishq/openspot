@@ -21,7 +21,8 @@ Arrange shows every spot you have around the panel, so you can choose what sits 
 
 ## Make a quick change
 
-To change the panel without Arrange, hold `⌘` and move the pointer over the panel. When you release `⌘`, you're done.
+For one card, Arrange is more than you need. To change the panel without Arrange, hold `⌘` and move the pointer over the
+panel. When you release `⌘`, you're done.
 
 - To move a card, drag it. To take it off, click its −.
 - To fill a free slot, click its +, and choose a spot that's off the panel. Type to narrow the list, then press Return.
@@ -44,8 +45,9 @@ Your spots start off the panel, so new ones don't crowd it. Search still finds e
 
 ## Move the panel
 
-To move the panel, drag it by the empty space between the cards, by the search field while it's empty, or by the dots
-above the field. The dots show while the pointer is over a part of the field that moves the panel.
+When the panel covers what you're looking at, move it. To move the panel, drag it by the empty space between the cards,
+by the search field while it's empty, or by the dots above the field. The dots show while the pointer is over a part of
+the field that moves the panel.
 
 While you drag, two dashed lines mark where the panel's sides would be if it were centered. Near the middle, the panel
 snaps between them and the lines light up. It stays there until you move the pointer well away.
@@ -54,8 +56,9 @@ The panel then opens at its new place. To center it again, search for Reset Pane
 
 ## Choose where a spot shows
 
-A spot can also show in the menu bar, in a window or in a float, if it offers that place. To choose, open the spot's
-page in Settings and turn on the place under Where It Shows.
+Some spots are more useful outside the panel, such as a timer you want in sight while you work. A spot can also show in
+the menu bar, in a window or in a float, if it offers that place. To choose, open the spot's page in Settings and turn
+on the place under Where It Shows.
 
 - A float shows the spot in a small window at the pointer. A shortcut or a shake opens it, and it stays while you work
   in other apps.
@@ -65,8 +68,8 @@ page in Settings and turn on the place under Where It Shows.
 
 ## Order the search
 
-A match in an item's title shows above a match in its subtitle or keywords. Among matches of the same kind, items from a
-spot higher in the search order show first.
+When several spots match what you type, you choose which comes first. A match in an item's title shows above a match in
+its subtitle or keywords. Among matches of the same kind, items from a spot higher in the search order show first.
 
 Links and Snippets start at the top, Spots among the rest, and Openspot's own Settings at the bottom. Spots finds your
 spots by name. A spot that shows only in search, such as System Settings, shows its items but not itself.
@@ -88,8 +91,9 @@ The spot's Settings list each hidden item under Hidden from Search, where Show i
 
 ## Rename a slash command
 
-To rename or remove a slash command, edit `~/.config/openspot/config.toml`. The same file can keep a spot out of search,
-or put its items in. Here `/note` becomes `/n`, Notes leaves the search, and the emoji show in it:
+A slash command you type often can be shorter. To rename or remove a slash command, edit
+`~/.config/openspot/config.toml`. The same file can keep a spot out of search, or put its items in. Here `/note` becomes
+`/n`, Notes leaves the search, and the emoji show in it:
 
 ```toml
 [[spots]]

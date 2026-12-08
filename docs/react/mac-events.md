@@ -50,9 +50,9 @@ comes, and [What each word gets](../reference/protocol.md#what-each-word-gets) l
 
 ## Catch up when the panel opens
 
-Use `openspot.panel.open` when your spot may miss a change while it doesn't show. `"openspot.panel.open" = true` runs
-`show` each time the panel opens, with `input.openspot.event=openspot.panel.open`. So Power is right even after a change
-it missed.
+Power's card is only as fresh as its last run. Use `openspot.panel.open` when your spot may miss a change while it
+doesn't show. `"openspot.panel.open" = true` runs `show` each time the panel opens, with
+`input.openspot.event=openspot.panel.open`. So Power is right even after a change it missed.
 
 A sheet works the same way. To run `show` at each open of your sheet, not only
 [when the last run is old](../reference/protocol.md#when-each-word-comes), add the event to `[on]`:
@@ -64,8 +64,8 @@ A sheet works the same way. To run `show` at each open of your sheet, not only
 
 ## Run only for some values
 
-To skip the values your spot doesn't need, give a regular expression in place of `true`. Your spot then runs only for
-the values that match:
+Power wants every change. A spot that warns only on battery doesn't. To skip the values your spot doesn't need, give a
+regular expression in place of `true`. Your spot then runs only for the values that match:
 
 ```toml
 [on]
@@ -74,14 +74,16 @@ the values that match:
 
 ## Hear Calendar and Reminders
 
-`openspot.calendar.change` and `openspot.reminders.change` say only that something changed. So read what you need with
-`openspot calendar events` or `openspot reminders due`, as [the guide of calendar](../../app/Help/calendar.md) shows.
+Not every event brings its new value, as the power source does. `openspot.calendar.change` and
+`openspot.reminders.change` say only that something changed. So read what you need with `openspot calendar events` or
+`openspot reminders due`, as [the guide of calendar](../../app/Help/calendar.md) shows.
 [When each word comes](../reference/protocol.md#when-each-word-comes) says when they come.
 
 ## What a reaction may do
 
-A reaction may open a view, a form or a sheet only when something people did, such as a press, started its chain. In a reaction to the Mac,
-a timer or a schedule, a command that would open one fails. To reach people there, use the
+Power's reaction comes when you pull the cable, not when you look at the panel. A reaction may open a view, a form or a
+sheet only when something people did, such as a press, started its chain. In a reaction to the Mac, a timer or a
+schedule, a command that would open one fails. To reach people there, use the
 [`notify` command](../connect/the-mac.md#tell-people):
 
 ```text

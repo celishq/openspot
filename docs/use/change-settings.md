@@ -27,7 +27,8 @@ The sidebar lists your account, then the pages of Openspot, then a page for each
 
 ## Find a setting
 
-To find a row in any page, type in the search field at the top of the sidebar, then click a result to open its page.
+With a page for each of your spots, the sidebar grows long. To find a row in any page, type in the search field at the
+top of the sidebar, then click a result to open its page.
 
 - The panel's search finds each row too. To open Settings at a row, press Return on it.
 - In Terminal, `openspot app settings --at <where>` opens Settings at a place, and `openspot setting list` prints each
@@ -37,8 +38,8 @@ To find a row in any page, type in the search field at the top of the sidebar, t
 
 ## Let a spot use what it needs
 
-A spot runs with every permission it asks for, or not at all. Needs Attention lists each spot that can't run, with one
-line about what it lacks.
+Some spots need a permission from macOS before they can run, such as Screen Recording. A spot runs with every permission
+it asks for, or not at all. Needs Attention lists each spot that can't run, with one line about what it lacks.
 
 1. Click Allow… next to the spot, or press its card in the panel. Openspot shows what the spot needs and why.
 2. Click Allow. The panel hides, and macOS shows its question or its switch.
@@ -57,7 +58,8 @@ Allow… also allows what a spot tried but didn't ask for, such as the network. 
 
 ## Start over
 
-Forget everything erases all that Openspot keeps, and quits the app.
+Use this before you pass your Mac on, or to set Openspot up again from the start. Forget everything erases all that
+Openspot keeps, and quits the app.
 
 1. Search for Forget everything and press Return. The sheet lists what goes. To keep everything, press Esc.
 2. Click Forget everything. It waits behind a toast that you can undo.

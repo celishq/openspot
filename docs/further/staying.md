@@ -49,7 +49,8 @@ between them, and every 5 seconds the chart gains a bar. When you open the panel
 
 ## Try it in Terminal
 
-The same script still works without `stay`, so you can run one word of it:
+You can try CPU trend before it ever runs in the panel. The same script still works without `stay`, so you can run one
+word of it:
 
 ```sh
 openspot spot run cpu-trend show
@@ -57,14 +58,16 @@ openspot spot run cpu-trend show
 
 ## Know when it runs
 
-Your script runs only while your spot shows. When Openspot closes its stdin, end the script and each program it
-started. [When a stay runs](../reference/protocol.md#when-a-stay-runs) says when Openspot starts and ends it.
+A script that stays running still costs your Mac while it waits. Your script runs only while your spot shows. When
+Openspot closes its stdin, end the script and each program it started.
+[When a stay runs](../reference/protocol.md#when-a-stay-runs) says when Openspot starts and ends it.
 
 To keep it running from when Openspot starts until it quits, add `"openspot.app.launch" = true` to `[on]`.
 
 ## Without the helper
 
-Use this when your program isn't a shell script. It reads each word as one block on stdin:
+The shell helper hides how each word reaches CPU trend. Use this when your program isn't a shell script. It reads each
+word as one block on stdin:
 
 ```ini
 call=7

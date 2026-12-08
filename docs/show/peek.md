@@ -69,7 +69,8 @@ people can select takes a peek this way; see [Selected blocks](../reference/bloc
 
 ## Add actions to a peek
 
-A `button` in a peek becomes an action in the item's `⌘K` menu. On Red, `⌘K` offers Copy RGB, Paste HEX and Rename:
+Once people see a colour, they want to copy it or paste it. A `button` in a peek becomes an action in the item's `⌘K`
+menu. On Red, `⌘K` offers Copy RGB, Paste HEX and Rename:
 
 ```ini
 button=red-paste
@@ -84,7 +85,8 @@ Each `action=` line runs in order, as [Items](../reference/blocks.md#items) says
 
 ## Open the peek with the sheet
 
-To show the peek of the selected item as soon as the sheet opens, give the list `peek=true`:
+People open Swatches to look at colours, so `⌘P` on each one is a key too many. To show the peek of the selected item as
+soon as the sheet opens, give the list `peek=true`:
 
 ```ini
 box=colors

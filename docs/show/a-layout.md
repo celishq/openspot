@@ -40,7 +40,7 @@ The box `head` holds each block whose `parent` is `head`, in the order you print
 
 ## Place and size the blocks
 
-`class` lays out a block with the names of Tailwind CSS. The row of Wi-Fi takes three:
+A box only groups its blocks. `class` lays out a block with the names of Tailwind CSS. The row of Wi-Fi takes three:
 
 ```ini
 box=head
@@ -67,8 +67,8 @@ Openspot's own sheets.
 
 ## Style a block for one place or mode
 
-A prefix limits a class to one place or state. To give the chip the accent colour in dark mode and hide it on the card,
-write:
+So far, the chip looks the same everywhere it shows. A prefix limits a class to one place or state. To give the chip the
+accent colour in dark mode and hide it on the card, write:
 
 ```ini
 class=rounded-full dark:bg-accent card:hidden
@@ -78,8 +78,8 @@ class=rounded-full dark:bg-accent card:hidden
 
 ## Put a list beside other blocks
 
-A list can sit among other blocks, such as under a row. A `box` with `role=list` is the list, and its children can still be
-searched and pressed:
+The row shows the network you're on. The others fit in a list under it. A list can sit among other blocks, such as under
+a row. A `box` with `role=list` is the list, and its children can still be searched and pressed:
 
 ```ini
 box=networks

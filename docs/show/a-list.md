@@ -57,8 +57,9 @@ To print a value that may hold a new line, such as a file name, see [Lines](../r
 
 ## Know which item was pressed
 
-When people press an item, Openspot runs `press` and sends the item's id on stdin. A key that starts with `data.`, such
-as `data.path`, is the item's own, and it comes back too:
+Downloads opens the file people press, so its `press` must know which one. When people press an item, Openspot runs
+`press` and sends the item's id on stdin. A key that starts with `data.`, such as `data.path`, is the item's own, and it
+comes back too:
 
 ```ini
 input.openspot.item=Report.pdf
@@ -86,7 +87,8 @@ of a button.
 
 ## Keep the panel open
 
-After a press, the panel closes. To keep it open, give the button `close=false`:
+After a press, the panel closes. That's in the way when people trash several downloads in a row. To keep it open,
+give the button `close=false`:
 
 ```ini
 button=trash

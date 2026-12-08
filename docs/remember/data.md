@@ -39,8 +39,9 @@ Glasses today: 0. When you press the item, `press` adds one glass, and it shows 
 
 ## Write a file whole
 
-Openspot can stop a run at any moment, and a stop in the middle of a write leaves half a file. To write safely, write a
-new file beside the old one, then move it into place, as `press` does. A move is whole or not at all.
+Water's `press` writes `glasses.new` first, not `glasses`. Openspot can stop a run at any moment, and a stop in the
+middle of a write leaves half a file. To write safely, write a new file beside the old one, then move it into place, as
+`press` does. A move is whole or not at all.
 
 The [shell helper](../reference/protocol.md#the-shell-helper) does the same in one line:
 

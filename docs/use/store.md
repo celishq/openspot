@@ -13,8 +13,8 @@ added follows it.
 2. Click a spot. Its page shows its card, its readme, and what it uses, runs by itself and can also do.
 3. Click Install.
 
-Openspot copies the spot at once, because its page is the review. [The review before an
-add](../../TRUST.md#the-review-before-an-add) says what the page shows.
+Openspot copies the spot at once, because its page is the review.
+[The review before an add](../../TRUST.md#the-review-before-an-add) says what the page shows.
 
 ### Install from a card
 
@@ -33,7 +33,8 @@ Your spot's data stays either way.
 
 ## Browse a store
 
-A store shows each spot as the card of its first sample, or as its icon if it draws no card.
+You rarely know the name of a spot you haven't seen. A store shows each spot as the card of its first sample, or as its
+icon if it draws no card.
 
 - To search a store, type a spot's name or what you want to do, such as "keep my Mac awake". When nothing matches, the
   Store names each other store that has a match.
@@ -47,9 +48,9 @@ A store shows each spot as the card of its first sample, or as its icon if it dr
 
 ## Manage a spot you have
 
-My spots holds each spot you have, under Updates, Yours and Comes with Openspot. A spot's page says Installed, or Comes
-with Openspot, and Open opens its sheet. Its ⋯ menu holds Settings, Show in Finder and Remove, as does the spot in My
-spots.
+Once a spot is yours, the Store is also where you look after it. My spots holds each spot you have, under Updates, Yours
+and Comes with Openspot. A spot's page says Installed, or Comes with Openspot, and Open opens its sheet. Its ⋯ menu
+holds Settings, Show in Finder and Remove, as does the spot in My spots.
 
 ### Update a spot
 
@@ -71,6 +72,8 @@ folder, has Copy Link.
 
 ## Add a store
 
+The Openspot store isn't the only one. A friend or a team can keep their spots in a GitHub repository.
+
 To add a store, click Add Store… and paste a link to a public GitHub repository, such as
 `github.com/celishq/openspot/tree/main/examples`.
 
@@ -80,6 +83,8 @@ To add a store, click Add Store… and paste a link to a public GitHub repositor
 - A spot with a view that its store didn't build needs the Command Line Tools. On a Mac without them, its page says so.
 
 ## Open the Store from a link
+
+A link takes someone straight to a spot, or to a search in the Store.
 
 | Link                                | Opens                                                        |
 | ----------------------------------- | ------------------------------------------------------------ |

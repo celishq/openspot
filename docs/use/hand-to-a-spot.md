@@ -37,16 +37,17 @@ A file in Files, the Timeline or the search gets the same actions in its `⌘K` 
 
 ## Show beside the search field
 
-Each spot that gives attachments has a page in Settings. To hide or show its attachment, use the Search Field switch
-under Where It Shows on that page. Permissions, on the same page, shows whether macOS lets Openspot read what the spot
-needs.
+You may not want some attachments at all, such as each new download. Each spot that gives attachments has a page in
+Settings. To hide or show its attachment, use the Search Field switch under Where It Shows on that page. Permissions, on
+the same page, shows whether macOS lets Openspot read what the spot needs.
 
 To open that page, press `⌘,` on an attachment. On an attachment that Openspot isn't allowed to read yet, Return opens it
 too.
 
 ## Put an action first
 
-You can choose which action Return runs for each type, such as every image.
+When you always do the same thing with a kind of file, you shouldn't have to pick it each time. You can choose which
+action Return runs for each type, such as every image.
 
 - To run the selected action and put it first, hold `⌥` and press Return. While you hold `⌥`, the action reads Always first.
   Next time, Return runs it.
@@ -66,9 +67,9 @@ link = ["openspot/things.url", "openspot/things.link", "*"]
 
 ## Read another browser
 
-Browser Tab reads Safari, Safari Technology Preview, Google Chrome, Google Chrome Canary, Arc, Brave, Microsoft Edge,
-Vivaldi and Opera. To read another browser, add its bundle ID and its family, `chromium` or `safari`, to
-`~/.config/openspot/config.toml`:
+Your browser may not be on Browser Tab's list yet. Browser Tab reads Safari, Safari Technology Preview, Google Chrome,
+Google Chrome Canary, Arc, Brave, Microsoft Edge, Vivaldi and Opera. To read another browser, add its bundle ID and its
+family, `chromium` or `safari`, to `~/.config/openspot/config.toml`:
 
 ```toml
 [browsers]

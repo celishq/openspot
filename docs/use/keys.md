@@ -27,7 +27,8 @@ command do the same.
 
 ## Open the menu of actions
 
-To see every action of a card or an item, press `⌘K`, right-click it, or force click it.
+Return does only the main action, and the rest wait in a menu. To see every action of a card or an item, press `⌘K`,
+right-click it, or force click it.
 
 A card's menu starts with the spot's own actions. Settings, Edit and Change Icon come next, and Move to Trash is last.
 
@@ -49,8 +50,9 @@ To change how long the toast waits, choose 5, 10, 20 or 30 seconds in Settings �
 
 ## Come back to where you were
 
-The panel keeps your place when you click outside it. When you open it again within 90 seconds, you're back on the same
-sheet of the same spot, with your text selected so you can type over it. After 90 seconds, it opens on an empty search.
+You often leave the panel to copy something from another app, then come back to finish. The panel keeps your place when
+you click outside it. When you open it again within 90 seconds, you're back on the same sheet of the same spot, with
+your text selected so you can type over it. After 90 seconds, it opens on an empty search.
 
 To change that time, choose 30 seconds, 90 seconds, 5 minutes or 1 hour in Settings › General › Keep your place.
 

@@ -47,8 +47,8 @@ When you press 2026-11-23, it's on your clipboard, and a notification says Copie
 
 ## Tell people
 
-Use `openspot notify` to reach people even when the panel is closed, such as from a schedule. It works in a read too.
-It takes words:
+Dates tells you what it copied with a notification. Use `openspot notify` to reach people even when the panel is closed,
+such as from a schedule. It works in a read too. It takes words:
 
 ```sh
 openspot notify "Copied the date"
@@ -59,7 +59,8 @@ It also takes a frame on stdin, with the same lines that `show` prints.
 
 ## Find the command you need
 
-Each use lets your spot run one family of commands, such as `clipboard` or `timer`;
+Dates needs only the clipboard. Your spot may need the screen or a timer instead. Each use lets your spot run one family
+of commands, such as `clipboard` or `timer`;
 [The commands of each use](../reference/spot-toml.md#the-commands-of-each-use) lists them. To see the verbs of a family,
 run `openspot help` with its name:
 
@@ -71,15 +72,16 @@ openspot help screen
 
 ## Ask for a permission of macOS
 
-Some commands also need a permission that macOS gives Openspot, such as Accessibility for `clipboard paste`. People
-allow it in Settings. [The permissions each call needs](../reference/spot-toml.md#the-permissions-each-call-needs)
-lists them all.
+A use isn't always enough. Some commands also need a permission that macOS gives Openspot, such as Accessibility for
+`clipboard paste`. People allow it in Settings.
+[The permissions each call needs](../reference/spot-toml.md#the-permissions-each-call-needs) lists them all.
 
 ## Know what your spot can't reach
 
-Without the use `network`, your spot can't reach the network. It writes only to its [data folder](../remember/data.md),
-the temp folders and the folders of [`files`](../remember/settings.md#write-only-to-some-folders).
-[The sandbox](../../TRUST.md#the-sandbox) says what else it holds.
+Uses also mark what your spot can't do. Without the use `network`, your spot can't reach the network. It writes only to
+its [data folder](../remember/data.md), the temp folders and the folders of
+[`files`](../remember/settings.md#write-only-to-some-folders). [The sandbox](../../TRUST.md#the-sandbox) says what else
+it holds.
 
 ## See also
 

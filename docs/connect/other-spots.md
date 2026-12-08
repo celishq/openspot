@@ -88,9 +88,10 @@ In JavaScript, `env.picker.pick()` runs the same action.
 
 ## Tell other spots what happened
 
-Use an event when other spots may want to react, and your spot shouldn't wait for them. `[events.finished]` declares
-Focus's event and the type of each value, which `openspot emit` checks; see
-[How a command ends](../reference/commands.md#how-a-command-ends). In JavaScript, `env.emit()` sends an event.
+Focus doesn't need to know who counts its minutes, or wait while they do. Use an event when other spots may want to
+react, and your spot shouldn't wait for them. `[events.finished]` declares Focus's event and the type of each value,
+which `openspot emit` checks; see [How a command ends](../reference/commands.md#how-a-command-ends). In JavaScript,
+`env.emit()` sends an event.
 
 A spot that listens binds Focus, and names the event in `[on]` as `<binding>.<event>`. Streak listens in
 `streak.spot/spot.toml`:

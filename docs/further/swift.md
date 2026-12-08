@@ -43,8 +43,9 @@ openspot spot run uptime show
 
 ## Build it while you develop
 
-Loading a spot never runs `build`, so the panel never waits on a compiler. After each edit, run `spot build` before you
-run the spot again. An agent that writes a compiled spot works the same way:
+A script picks up your edit at its next run. A program doesn't, until you build it again. Loading a spot never runs
+`build`, so the panel never waits on a compiler. After each edit, run `spot build` before you run the spot again. An
+agent that writes a compiled spot works the same way:
 
 ```text
 edit uptime.swift  ─▶  openspot spot build uptime  ─▶  openspot spot run uptime show  ─▶  edit again
@@ -52,7 +53,8 @@ edit uptime.swift  ─▶  openspot spot build uptime  ─▶  openspot spot run
 
 ## Build a Rust program
 
-Only `spot.toml` and the source change. Cargo builds for each CPU, and `lipo` joins them:
+Uptime could just as well be written in Rust. Only `spot.toml` and the source change. Cargo builds for each CPU, and
+`lipo` joins them:
 
 ```toml
 build = "cargo build --release --target aarch64-apple-darwin && cargo build --release --target x86_64-apple-darwin && lipo -create target/aarch64-apple-darwin/release/uptime target/x86_64-apple-darwin/release/uptime -output uptime"
@@ -60,8 +62,9 @@ build = "cargo build --release --target aarch64-apple-darwin && cargo build --re
 
 ## Call openspot from a program
 
-Your program runs `openspot` commands as a script does. Some process tools, such as Swift's `Process`, close the link
-that those commands take. [The link](../reference/protocol.md#the-link) says how to keep it.
+Uptime only prints its answer. To do more, your program runs `openspot` commands as a script does. Some process tools,
+such as Swift's `Process`, close the link that those commands take. [The link](../reference/protocol.md#the-link) says
+how to keep it.
 
 ## See also
 

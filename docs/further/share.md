@@ -7,7 +7,8 @@ store, such as a public GitHub repository, where anyone who adds that store find
 
 ## Write its page
 
-People read `readme.md` in the spot's folder in the Store and before they add your spot. Ports could say:
+The first thing a friend sees of Ports is its page, not its code. People read `readme.md` in the spot's folder in the
+Store and before they add your spot. Ports could say:
 
 ```md
 Lists the programs that listen on a port. Press a row to stop it.
@@ -52,9 +53,9 @@ A spot copied into the store by hand doesn't install; see
 
 ## Add a shared spot
 
-To add a shared spot, your friend double-clicks `Ports.spot`, drops it on the panel, or pastes it with `⌘V`. The Store
-opens at its page. It shows your readme, the trust lines, and under Signed By your chop, your name and your versions,
-with each other signer below.
+On the other side, your friend has `Ports.spot` in a message. To add a shared spot, your friend double-clicks
+`Ports.spot`, drops it on the panel, or pastes it with `⌘V`. The Store opens at its page. It shows your readme, the
+trust lines, and under Signed By your chop, your name and your versions, with each other signer below.
 
 The page is [the review](../../TRUST.md#the-review-before-an-add). Install adds the file as they saw it. A `.zip` of
 the spot, as a messenger may send it, opens the same way; see [The layout](../reference/spot-file.md#the-layout).
@@ -68,6 +69,7 @@ openspot spot add https://github.com/owner/spots/tree/main/clock.spot
 
 ## Update and fork a spot
 
+You'll keep changing Ports after your friend has it, and each share of a change is its next version.
 When people add a new version of a spot they have, it updates. An update that adds a use waits for their yes;
 [Updates](../../TRUST.md#updates) says what else waits. People see the day of each version, never a hash.
 
