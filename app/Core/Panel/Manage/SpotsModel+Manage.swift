@@ -39,26 +39,34 @@ extension SpotsModel {
         }
     }
 
-    public func openTile(_ id: String) {
+    public func openItem(_ id: String) {
         asOnePress {
-            guard manage.openTile(id) else { return }
+            manage.hasListFocus = true
+            guard manage.openItem(id) else { return }
             showPicked()
         }
     }
 
-    public func closeTile() {
+    public func closeItem() {
         asOnePress {
-            guard manage.closeTile() else { return }
+            guard manage.closeItem() else { return }
+            showPicked()
+        }
+    }
+
+    public func toggleInspector() {
+        asOnePress {
+            guard arranging == .full else { return }
+            manage.toggleInspector()
         }
     }
 
     public func getTile(_ id: String) {
         asOnePress {
-            guard manage.openTile(id) || manage.opened == id else { return }
-            showPicked()
-            guard let store = arrangeStore else { return }
+            if manage.pick(id) { showPicked() }
+            guard manage.picked == id, let store = arrangeStore else { return }
             Task {
-                guard await store.show(id, search: nil), manage.opened == id else { return }
+                guard await store.show(id, search: nil), manage.picked == id else { return }
                 getPicked()
             }
         }
@@ -180,11 +188,15 @@ extension SpotsModel {
         let placed = Set(laidPanel().spots.map(\.id))
         let waiting = Dictionary(settingsBook.spots.waiting.map { ($0.id, $0.fix) }) { first, _ in first }
         let updates = Set(arrangeStore?.updates.map(\.id) ?? [])
+        let signers = arrangeStore?.signers ?? [:]
         let yours = entries
             .filter { $0.item == nil && [.mine, .core].contains(origin(of: $0.spot)) }
             .sorted { $0.spot.comesBefore($1.spot) }
             .map { entry in
                 var item = ManageItem(id: entry.id, kind: .spot(entry.spot), title: entry.spot.name, line: entry.spot.subtitle ?? entry.state.subtitle ?? "")
+                item.location = origin(of: entry.spot) == .core ? .openspot : .yours
+                item.size = entry.size
+                item.author = signers[entry.id]
                 item.isRunning = entry.isActive
                 item.needsYou = waiting[entry.id] != nil
                 item.isOnPanel = placed.contains(entry.id)
@@ -196,6 +208,8 @@ extension SpotsModel {
             }
         let offered = (arrangeStore?.offered ?? []).map { card in
             var item = ManageItem(id: card.id, kind: .store(card.spot), title: card.spot.name, line: card.spot.subtitle ?? "")
+            item.location = .store
+            item.size = card.samples.size
             item.isInstalled = card.mark != nil
             item.author = card.author
             item.samples = card.samples

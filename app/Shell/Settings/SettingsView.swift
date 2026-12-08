@@ -4,6 +4,7 @@ import SwiftUI
 
 struct SettingsView: PageView {
     let model: SpotsModel
+    var inspected: ManageItem?
     @Environment(\.colorScheme) var colorScheme
     @State var isFolded = true
     @State var isAboutShown = false
@@ -50,7 +51,8 @@ struct SettingsView: PageView {
             back: book.trail.back.isEmpty ? nil : { book.goBack() },
             forward: book.trail.forward.isEmpty ? nil : { book.goForward() },
             submit: { book.openFirst() },
-            hasSidebar: false
+            hasSidebar: false,
+            hasToolbar: inspected == nil
         ) {
             EmptyView()
         } content: {
@@ -88,9 +90,14 @@ struct SettingsView: PageView {
 
     @ViewBuilder
     private var content: some View {
-        if book.isSearching {
+        if let inspected, case .store(let spot) = inspected.kind {
+            storeInspector(inspected, spot)
+        } else if book.isSearching {
             results
         } else {
+            if let inspected, inspected.spot == nil {
+                appHead(inspected)
+            }
             switch book.page {
             case .top(.access): accessPage
             case .top(.attention): Group { title(of: .attention); needsYou }

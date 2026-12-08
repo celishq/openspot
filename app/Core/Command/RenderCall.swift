@@ -26,11 +26,11 @@ public enum RenderCall: NounCall {
             guard size != .some(nil) else { return nil }
             return Self.spot(id: fit.rest[0], size: size ?? nil, sample: fit.value("--sample"), path: fit.rest[1], isLight: fit.has("--light"))
         },
-        CommandVerb("panel", "[--arrange] [--search <text>] [--hold] [--light] <file.png>", "Draws the panel with each installed spot on it, dark or light; with --arrange, Arrange over the screen with the words of --search in the search of the Manage window; with --hold, the panel while ⌘ is held; with only --search, what the search finds.", rule: rule) { words in
+        CommandVerb("panel", "[--arrange] [--at <place/id>] [--open] [--search <text>] [--hold] [--light] <file.png>", "Draws the panel with each installed spot on it, dark or light; with --arrange, Arrange over the screen with the words of --search in the search of the Manage window, at the place and the spot that --at names, such as store/clock, and that spot's page with --open; with --hold, the panel while ⌘ is held; with only --search, what the search finds.", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             guard !(fit.has("--arrange") && fit.has("--hold")) else { return nil }
             let arranging: ArrangeMode? = fit.has("--arrange") ? .full : fit.has("--hold") ? .quick : nil
-            let scene = PanelScene(arranging: arranging, search: fit.value("--search"), isLight: fit.has("--light"))
+            let scene = PanelScene(arranging: arranging, search: fit.value("--search"), isLight: fit.has("--light"), at: fit.value("--at"), isOpen: fit.has("--open"))
             return Self.panel(fit.rest[0], scene: scene)
         },
         CommandVerb("store", "[--place <name>] [--sample <id>] [--sheet] [--light] <id> <file.png>", "Draws the page of a spot of the Store as the Manage window shows it, dark or light, at My spots or at the place --place names, such as Openspot, at the sample that --sample names and as its sheet with --sheet.", rule: rule) { words in

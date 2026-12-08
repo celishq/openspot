@@ -10,7 +10,7 @@ struct ManageGrid: View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: SpotTokens.manageTile), spacing: SpotTokens.manageTileGap, alignment: .top)], spacing: SpotTokens.manageTileGap) {
                 ForEach(manage.items) { item in
-                    ManageTile(model: model, item: item, origin: origin)
+                    ManageTile(model: model, item: item, isPicked: manage.chosen.contains(item.id), origin: origin)
                 }
             }
             .padding(SpotTokens.manageTileGap)

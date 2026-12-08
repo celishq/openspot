@@ -28,7 +28,7 @@ struct ManageRow: View {
         .padding(SpotTokens.manageRowPadding)
         .background(isPicked ? SpotTheme.settingsSelection : .clear, in: SpotRoundShape(radius: SpotTokens.manageRowRadius))
         .contentShape(Rectangle())
-        .onTapGesture { click() }
+        .onTapGesture { Self.click(item.id, in: model) }
         .modifier(ManageItemDrag(model: model, id: item.id, origin: origin))
         .modifier(SpotPointerMove(at: { [model, item] in model.pointRow(item.id, isIn: $0 != nil) }))
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model, item, origin] rect in
@@ -39,14 +39,16 @@ struct ManageRow: View {
         .accessibilityLabel(item.title)
     }
 
-    private func click() {
+    static func click(_ id: String, in model: SpotsModel) {
         let flags = NSEvent.modifierFlags
         if flags.contains(.command) {
-            model.togglePick(item.id)
+            model.togglePick(id)
         } else if flags.contains(.shift) {
-            model.extendPick(to: item.id)
+            model.extendPick(to: id)
+        } else if (NSApp.currentEvent?.clickCount ?? 1) > 1 {
+            model.openItem(id)
         } else {
-            model.pick(item.id)
+            model.pick(id)
         }
     }
 

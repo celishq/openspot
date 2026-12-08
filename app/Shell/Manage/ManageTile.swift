@@ -4,6 +4,7 @@ import SwiftUI
 struct ManageTile: View {
     let model: SpotsModel
     let item: ManageItem
+    let isPicked: Bool
     let origin: CGPoint
 
     var body: some View {
@@ -37,8 +38,9 @@ struct ManageTile: View {
         .background(SpotTheme.manageTileFace, in: shape)
         .clipShape(shape)
         .overlay(shape.strokeBorder(SpotTheme.ink.opacity(SpotTheme.settingsRim), lineWidth: SpotTokens.settingsRim))
+        .overlay(shape.strokeBorder(isPicked ? SpotTheme.settingsSelection : .clear, lineWidth: SpotTokens.manageTileRing))
         .contentShape(shape)
-        .onTapGesture { model.openTile(item.id) }
+        .onTapGesture { ManageRow.click(item.id, in: model) }
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(item.title)
     }

@@ -39,7 +39,7 @@ extension SpotTokens {
     public static var arrangePanelLeft: CGFloat { manageMargin - halo }
     public static var manageLeft: CGFloat { 2 * manageMargin + panelWidth }
     public static let manageSidebar: CGFloat = 200
-    public static let manageList: CGFloat = 270
+    public static let manageInspector: CGFloat = 320
     public static let manageToolbar: CGFloat = 52
     public static let manageRowPadding: CGFloat = 8
     public static let manageRowGap: CGFloat = 2
@@ -417,6 +417,7 @@ extension SpotTokens {
     public static let manageStageIcon: CGFloat = 64
     public static let manageTile: CGFloat = 190
     public static let manageTileGap: CGFloat = 12
+    public static let manageTileRing: CGFloat = 2
     public static let manageSearch: CGFloat = 200
     public static let storeActionWidth: CGFloat = 84
     public static let pageTileBleed: CGFloat = 10

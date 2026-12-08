@@ -11,6 +11,9 @@ enum SpotArrangePicture {
     static func run(path: String, scene: PanelScene) -> Never {
         SpotPicture.start(isLight: scene.isLight)
         let model = SpotsModel(host: SpotQuietHost.shared, runs: SpotRuns())
+        var mac = SpotMac().mac
+        mac.reads = SpotReads(frontApp: { nil })
+        model.runs.api = CommandAPI(mac: mac, places: model.files, runs: model.runs)
         Task { @MainActor in
             await model.reload()
             model.panelWillShow()
@@ -18,6 +21,16 @@ enum SpotArrangePicture {
             await model.waitForShows()
             model.selected = -1
             model.arrange()
+            await model.settingsBook.read()
+            if let at = scene.at {
+                let parts = at.split(separator: "/", maxSplits: 1).map(String.init)
+                if let place = ManagePlace(rawValue: parts[0]) {
+                    for _ in 0..<50 where model.manage.items(of: place).isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+                    model.open(place: place)
+                }
+                if parts.count > 1 { model.pick(parts[1]) }
+            }
+            if scene.isOpen, let id = model.manage.picked { model.openItem(id) }
             if let search = scene.search { model.searchManage(search) }
             let origin = CGPoint(x: SpotTokens.arrangePanelLeft, y: windowTop)
             let seed = URL(fileURLWithPath: path).lastPathComponent

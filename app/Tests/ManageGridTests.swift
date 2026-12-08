@@ -56,12 +56,12 @@ final class ManageGridTests: PanelCase {
         try await arrange()
         model.show(layout: .grid)
 
-        model.openTile("beta")
+        model.openItem("beta")
 
         XCTAssertEqual(manage.opened, "beta")
         XCTAssertEqual(manage.picked, "beta")
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
-        model.closeTile()
+        model.closeItem()
         XCTAssertNil(manage.opened)
         XCTAssertTrue(manage.isGrid)
     }
@@ -70,7 +70,7 @@ final class ManageGridTests: PanelCase {
         try await arrange()
         model.open(place: .store)
 
-        model.openTile("clock")
+        model.openItem("clock")
 
         XCTAssertEqual(manage.opened, "clock")
         try await wait("the page of clock", until: { model.arrangeStore?.page?.id == "clock" })

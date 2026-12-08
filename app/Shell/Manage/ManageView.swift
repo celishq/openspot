@@ -7,6 +7,7 @@ struct ManageView: View {
     @Environment(\.spotDrawsGlass) private var drawsGlass
 
     var body: some View {
+        let manage = model.manage
         HStack(spacing: 0) {
             ManageSidebar(model: model)
                 .frame(width: SpotTokens.manageSidebar)
@@ -15,25 +16,28 @@ struct ManageView: View {
                 ManageToolbar(model: model)
                     .frame(height: SpotTokens.manageToolbar)
                 Divider()
-                if model.manage.isGrid {
+                HStack(spacing: 0) {
                     ZStack {
-                        ManageGrid(model: model, origin: origin)
-                            .environment(\.spotDrawsGlass, drawsGlass)
-                            .spotShown(model.manage.opened == nil)
-                            .allowsHitTesting(model.manage.opened == nil)
-                        if model.manage.opened != nil {
+                        Group {
+                            if manage.isGrid {
+                                ManageGrid(model: model, origin: origin)
+                                    .environment(\.spotDrawsGlass, drawsGlass)
+                            } else {
+                                ManageList(model: model, origin: origin)
+                            }
+                        }
+                        .spotShown(manage.opened == nil)
+                        .allowsHitTesting(manage.opened == nil)
+                        if manage.opened != nil {
                             ManageDetails(model: model, drawsGlass: drawsGlass)
                                 .background(SpotTheme.window)
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    HStack(spacing: 0) {
-                        ManageList(model: model, origin: origin)
-                            .frame(width: SpotTokens.manageList)
+                    if manage.showsInspector {
                         Divider()
-                        ManageDetails(model: model, drawsGlass: drawsGlass)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        ManageInspector(model: model, drawsGlass: drawsGlass)
+                            .frame(width: SpotTokens.manageInspector)
                     }
                 }
             }

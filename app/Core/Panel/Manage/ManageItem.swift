@@ -13,6 +13,8 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
     public let kind: Kind
     public let title: String
     public let line: String
+    public var location = ManageLocation.openspot
+    public var size: SpotSize?
     public var isRunning = false
     public var needsYou = false
     public var isOffPanel = false
@@ -33,5 +35,16 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
 
     public var isYours: Bool {
         if case .spot = kind { true } else { false }
+    }
+
+    public var facts: [ManageFact] {
+        var facts = [ManageFact(name: "Location", value: location.title)]
+        if let size { facts.append(ManageFact(name: "Size", value: size.name.capitalized)) }
+        if spot != nil { facts.append(ManageFact(name: "Signed by", value: author ?? "No one")) }
+        if isYours {
+            facts.append(ManageFact(name: "On the Panel", value: isOnPanel ? "Yes" : "No"))
+            facts.append(ManageFact(name: "Running", value: isRunning ? "Yes" : "No"))
+        }
+        return facts
     }
 }

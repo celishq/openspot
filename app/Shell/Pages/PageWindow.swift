@@ -10,6 +10,7 @@ struct PageWindow<Sidebar: View, Detail: View>: View {
     @ViewBuilder let sidebar: () -> Sidebar
     @ViewBuilder let detail: (PageScroll) -> Detail
     var hasSidebar = true
+    var hasToolbar = true
     @State private var scroll = PageScroll()
     @FocusState private var isSearching: Bool
 
@@ -26,21 +27,23 @@ struct PageWindow<Sidebar: View, Detail: View>: View {
                 Divider()
             }
             VStack(spacing: 0) {
-                HStack(spacing: SpotTokens.pageToolbarTitleGap) {
-                    Button { back?() } label: { Image(systemName: "chevron.left") }
-                        .disabled(back == nil)
-                        .keyboardShortcut("[", modifiers: .command)
-                        .help("Back")
-                    Button { forward?() } label: { Image(systemName: "chevron.right") }
-                        .disabled(forward == nil)
-                        .keyboardShortcut("]", modifiers: .command)
-                        .help("Forward")
-                    PageToolbarTitle(title: title)
-                    Spacer(minLength: 0)
+                if hasToolbar {
+                    HStack(spacing: SpotTokens.pageToolbarTitleGap) {
+                        Button { back?() } label: { Image(systemName: "chevron.left") }
+                            .disabled(back == nil)
+                            .keyboardShortcut("[", modifiers: .command)
+                            .help("Back")
+                        Button { forward?() } label: { Image(systemName: "chevron.right") }
+                            .disabled(forward == nil)
+                            .keyboardShortcut("]", modifiers: .command)
+                            .help("Forward")
+                        PageToolbarTitle(title: title)
+                        Spacer(minLength: 0)
+                    }
+                    .buttonStyle(.borderless)
+                    .padding(.horizontal, SpotTokens.pageMargin)
+                    .frame(height: SpotTokens.pageHeader)
                 }
-                .buttonStyle(.borderless)
-                .padding(.horizontal, SpotTokens.pageMargin)
-                .frame(height: SpotTokens.pageHeader)
                 detail(scroll)
             }
         }
@@ -63,11 +66,12 @@ extension PageWindow {
         forward: (() -> Void)?,
         submit: (() -> Void)? = nil,
         hasSidebar: Bool = true,
+        hasToolbar: Bool = true,
         @ViewBuilder sidebar: @escaping () -> Sidebar,
         @ViewBuilder content: @escaping () -> Content
     ) where Detail == PageForm<Content> {
         self.init(title: title, query: query, back: back, forward: forward, submit: submit, sidebar: sidebar, detail: { scroll in
             PageForm(scroll: scroll, page: page, visit: visit, target: target, content: content)
-        }, hasSidebar: hasSidebar)
+        }, hasSidebar: hasSidebar, hasToolbar: hasToolbar)
     }
 }

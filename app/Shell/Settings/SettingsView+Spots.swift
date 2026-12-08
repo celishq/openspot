@@ -19,6 +19,9 @@ extension SettingsView {
             if let banner = standing.banner {
                 self.banner(standing, banner.title, banner.line)
             }
+            if let inspected {
+                facts(of: inspected)
+            }
             ForEach(book.rows.groups(of: standing.id)) { rows in
                 if rows.id == SettingRows.placesGroup {
                     placesGroup(standing, rows)

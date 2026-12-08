@@ -11,6 +11,7 @@ public final class Store {
     public private(set) var cards: [StoreCard] = []
     public private(set) var offered: [StoreCard] = []
     public private(set) var updates: [StoreCard] = []
+    public private(set) var signers: [String: String] = [:]
     public private(set) var page: StorePage? {
         didSet {
             guard page == nil else { return }
@@ -302,6 +303,8 @@ public final class Store {
         let nextUpdates = shelves[.mine]?.all.filter { $0.mark == .update } ?? []
         if nextOffered != offered { offered = nextOffered }
         if nextUpdates != updates { updates = nextUpdates }
+        let nextSigners = Dictionary((shelves[.mine]?.all ?? []).compactMap { card in card.author.map { (card.id, $0) } }) { first, _ in first }
+        if nextSigners != signers { signers = nextSigners }
         listed()
     }
 

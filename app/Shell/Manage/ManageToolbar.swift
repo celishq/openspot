@@ -7,10 +7,10 @@ struct ManageToolbar: View {
 
     var body: some View {
         let manage = model.manage
-        let isOpened = manage.isGrid && manage.opened != nil
+        let isOpened = manage.opened != nil
         HStack(spacing: SpotTokens.settingsGroupGap) {
             if isOpened {
-                Button { model.closeTile() } label: { Image(systemName: "chevron.left") }
+                Button { model.closeItem() } label: { Image(systemName: "chevron.left") }
                     .help("Back")
             }
             Text(title(isOpened: isOpened))
@@ -32,9 +32,6 @@ struct ManageToolbar: View {
                 if manage.place == .updates {
                     Button("Update All") { model.updateAll() }
                 }
-                if let item = manage.pickedItem, !manage.isGrid || isOpened {
-                    acts(of: item)
-                }
             }
             if !manage.isSearching {
                 SpotSegments("View", selection: Binding(get: { manage.layout }, set: { model.show(layout: $0) }), options: ManageLayout.allCases.map { ($0.title, $0) }, symbols: ManageLayout.allCases.map(\.symbol))
@@ -51,27 +48,5 @@ struct ManageToolbar: View {
         if manage.isSearching { return "Results" }
         if isOpened, let item = manage.pickedItem { return item.title }
         return manage.place.title
-    }
-
-    @ViewBuilder
-    private func acts(of item: ManageItem) -> some View {
-        switch item.kind {
-        case .page, .account, .row:
-            EmptyView()
-        case .spot:
-            if item.hasUpdate {
-                Button("Update") { model.updatePicked() }
-            }
-            if item.isOffPanel {
-                Button("Add to Panel") { model.addPickedToPanel() }
-            } else if item.isOnPanel {
-                Button("Remove from Panel") { model.removePickedFromPanel() }
-            }
-        case .store:
-            if !item.isInstalled {
-                Button("Get") { model.getPicked() }
-                    .disabled(model.arrangeStore?.page?.id != item.id)
-            }
-        }
     }
 }

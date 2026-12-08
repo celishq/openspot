@@ -21,6 +21,11 @@ public final class ManageBook {
     @ObservationIgnored private var rows: [String: CGRect] = [:]
     @ObservationIgnored public private(set) var bounds: CGRect?
     public private(set) var opened: String?
+    public private(set) var hidesInspector = false
+
+    public var showsInspector: Bool {
+        !hidesInspector && opened == nil
+    }
     public private(set) var query = ""
     public private(set) var found = ManageFound.none
     private var layouts: [ManagePlace: ManageLayout] = [:]
@@ -90,8 +95,8 @@ public final class ManageBook {
         if nextTab != tab { tab = nextTab }
         if !query.isEmpty { query = "" }
         if found != .none { found = .none }
-        let isOpened = id != nil && layout == .grid
-        if (isOpened ? id : nil) != opened { opened = isOpened ? id : nil }
+        let shown = nextTab == .about ? id : nil
+        if shown != opened { opened = shown }
         let list = items(of: next)
         let chosen = id ?? list.first?.id
         if chosen != picked { picked = chosen }
@@ -177,8 +182,8 @@ public final class ManageBook {
     }
 
     @discardableResult
-    func openTile(_ id: String) -> Bool {
-        guard isGrid, items.contains(where: { $0.id == id }) else { return false }
+    func openItem(_ id: String) -> Bool {
+        guard items.contains(where: { $0.id == id }) else { return false }
         if opened != id { opened = id }
         if picked != id { picked = id }
         if tab != .settings { tab = .settings }
@@ -187,10 +192,14 @@ public final class ManageBook {
     }
 
     @discardableResult
-    func closeTile() -> Bool {
+    func closeItem() -> Bool {
         guard opened != nil else { return false }
         opened = nil
         return true
+    }
+
+    func toggleInspector() {
+        hidesInspector.toggle()
     }
 
     @discardableResult
