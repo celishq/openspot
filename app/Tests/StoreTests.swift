@@ -463,6 +463,38 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.page?.signer, .some(nil))
     }
 
+    func testMySpotsNameTheAccountThatSharedAnEditOfAnInstalledSpot() async throws {
+        let words = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init)
+        let editor = "legal winner thank year wave sausage worth useful legal winner thank yellow".split(separator: " ").map(String.init)
+        let account = try AccountChain.derive(from: words, through: 0)
+        let file = root.appendingPathComponent("Cups.spot")
+        let cups = try SpotPackage(naming: [
+            .init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
+            .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'".utf8))
+        ])
+        let first = try cups.signed(spot: "c1", over: nil, by: account, key: AccountKey(words: words), handle: "kolom")
+        try cups.proving(first, blob: { _ in nil }).zip(to: file)
+        _ = await store.show(source: file.path)
+        await store.installPage()
+        let script = spots.appendingPathComponent("cups.spot/cups.sh")
+        try "#!/bin/sh\necho edited\n".writeScript(to: script)
+        let edited = try SpotPackage(naming: [
+            .init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\necho edited\n".utf8)),
+            .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'".utf8))
+        ])
+        let chain = try AccountChain.derive(from: editor, through: 0)
+        try places.proofs.keep(edited.signed(spot: "c1", over: first, by: chain, key: AccountKey(words: editor), handle: "mira"))
+
+        await store.read()
+        store.choose(.mine)
+        await store.open("cups")
+
+        let name = Author(account: chain.id, handle: "mira", chop: .plain).name
+        XCTAssertEqual(store.cards.first { $0.id == "cups" }?.author, name)
+        XCTAssertEqual(store.page?.signer, name)
+        XCTAssertEqual(store.page?.authors.map(\.account), [chain.id, account.id])
+    }
+
     func testAnOpenedSpotFileNamesTheKeyThatSignedItAndAnUnsignedOneNamesNone() async throws {
         let words = DemoAccount.alice.words
         let account = try AccountChain.derive(from: words, through: 0)

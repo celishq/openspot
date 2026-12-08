@@ -120,7 +120,7 @@ extension SpotsModel {
         }
         let laid = isFixed
             ? panel.place(next.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) })
-            : panel.list(next.map { $0.role == .answer && $0.size != .strip ? $0.size : panel.row })
+            : panel.list(next.map(searchSize))
         let shown = laid.map { next[$0.index] }
         if shown != visible { visible = shown }
         if isFixed {
@@ -131,6 +131,11 @@ extension SpotsModel {
             countOffPanelSpots(placed: placed)
         }
         lay(laid.enumerated().map { $0.element.reindexed($0.offset) }, top: top)
+    }
+
+    private func searchSize(of entry: Entry) -> SpotSize {
+        if entry.role == .answer, entry.size != .strip { return entry.size }
+        return entry.item == nil && entry.size.rows == 2 ? SpotSize(columns: panel.columns, rows: 2) : panel.row
     }
 
     private func lay(_ next: [SpotPlacement], top: CGFloat) {

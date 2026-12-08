@@ -9,16 +9,14 @@ public struct SharedSpot: Equatable, Sendable {
 
     public let file: URL
     let symbol: String
-    let fileCount: Int
+    var fileCount: Int?
     var author: Author
-    var isReady: Bool
+    var isReady = false
 
-    init(file: URL, symbol: String, package: SpotPackage, author: Author, isReady: Bool = true) {
-        self.isReady = isReady
+    init(file: URL, symbol: String, author: Author) {
         self.file = file
         self.symbol = symbol
         self.author = author
-        fileCount = package.files.count
     }
 
     public var spot: Spot {
@@ -34,21 +32,21 @@ public struct SharedSpot: Equatable, Sendable {
     }
 
     private var frame: String {
-        let files = fileCount == 1 ? "1 file" : "\(fileCount) files"
+        let files = fileCount.map { $0 == 1 ? "1 file" : "\($0) files" }
         var blocks = [
             RootKey.block([.init(key: "class", value: "gap-0")]),
             TextBlock("box", "head", [("class", "gap-2 px-1.5 pt-3")]),
             TextBlock("text", "heading", [("parent", "head"), ("class", "font-heading"), ("value", isReady ? "Ready to share" : "Preparing to share")]),
             TextBlock("text", "lead", [
                 ("parent", "head"), ("class", "font-subheading text-secondary"),
-                ("value", isReady ? "Drag the file, or paste it." : "Openspot is building the file. This takes about half a minute, once.")
+                ("value", isReady ? "Drag the file, or paste it." : "Openspot is making the file. A spot with a view takes about half a minute the first time.")
             ]),
             TextBlock("box", "body", [("class", "pt-5")]),
             TextBlock("box", "pack", [("parent", "body"), ("class", "bg-inset rounded-card p-3 gap-2")]),
             TextBlock("box", "file-room", [("parent", "pack"), ("class", "py-1")]),
             TextBlock(Self.fileKind, "file", [
-                ("parent", "file-room"), ("class", "h-32"), ("title", file.lastPathComponent), ("detail", files), ("icon", symbol)
-            ] + (isReady ? [("path", file.path)] : [("working", "true")])),
+                ("parent", "file-room"), ("class", "h-32"), ("title", file.lastPathComponent), ("icon", symbol)
+            ] + (files.map { [("detail", $0)] } ?? []) + (isReady ? [("path", file.path)] : [("working", "true")])),
             TextBlock(Self.stampKind, "stamp", [
                 ("parent", "pack"), ("class", "h-28"), ("label", "signed by")
             ] + author.stamp)

@@ -36,6 +36,13 @@ final class CardFaceTests: XCTestCase {
         XCTAssertEqual(face.parts.map(\.id), ["time", "power", "date"])
     }
 
+    func testACardWiderThanFourColumnsDrawsAsTheFourColumnCardOfItsHeight() {
+        let face = Frame(text: clock).face
+
+        XCTAssertEqual(face.shown(in: Style.Variant.card(SpotSize(columns: 8, rows: 2))), face.shown(in: Style.Variant.card(.large)))
+        XCTAssertEqual(Style.Variant.card(SpotSize(columns: 6, rows: 1)), Style.Variant.card(.strip))
+    }
+
     func testTheBarLayoutNamesTheValueThatTheMenuBarShows() {
         let output = Frame(text: clock)
 

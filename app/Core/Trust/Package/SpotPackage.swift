@@ -90,6 +90,13 @@ public struct SpotPackage: Equatable, Sendable {
         try self.init(paths: [root], in: place)
     }
 
+    static func written(at folder: URL) -> SpotDigest? {
+        var total = 0
+        guard let files = try? Self.files(at: folder, path: folder.lastPathComponent, total: &total, limit: shareLimit, shares: true),
+              let package = try? SpotPackage(files: files) else { return nil }
+        return SpotDigest(package.releaseFiles).written
+    }
+
     public init(sharing spot: Spot, from scan: ScanResult) throws {
         guard spot.host == nil, !spot.isBuiltIn else { throw SpotError.fault("\(spot.name) comes with Openspot, so it cannot be shared.") }
         guard let folder = Self.folder(of: spot, in: scan) else { throw SpotError.fault("This file holds no spot.") }
@@ -118,7 +125,7 @@ public struct SpotPackage: Equatable, Sendable {
         var all = files
         for (file, path) in unbuiltViews {
             let name = URL(fileURLWithPath: file.path).lastPathComponent
-            all.append(File(path: path, isExecutable: false, contents: try await views.build(source: file.contents, named: name, kinds: SwiftBuild.kinds)))
+            all.append(File(path: path, isExecutable: false, contents: try await views.universal(source: file.contents, named: name)))
         }
         return try SpotPackage(files: all)
     }

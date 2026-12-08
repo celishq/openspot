@@ -7,7 +7,15 @@ extension SpotsModel {
     }
 
     public func share(_ entry: Entry) {
-        Task { await shareSigned(entry) }
+        startSharing(entry, unlocked: nil)
+    }
+
+    private func startSharing(_ entry: Entry, unlocked: AccountKey?) {
+        guard sharing.insert(entry.id).inserted else { return }
+        Task {
+            await shareSigned(entry, unlocked: unlocked)
+            sharing.remove(entry.id)
+        }
     }
 
     func shareSigned(_ entry: Entry, unlocked: AccountKey? = nil) async {
@@ -15,40 +23,41 @@ extension SpotsModel {
         let place = spot.url.deletingLastPathComponent()
         do {
             let owner = await accountRecord()
+            let file = try await Self.sharedPlace(named: spot.name).get()
+            var page: SharedSpot?
+            if let account = owner?.account, openSheetID != ShareSetup.id {
+                page = SharedSpot(file: file, symbol: spot.symbol, author: await author(account: account, handle: owner?.handle))
+                if let page { await showShared(page) }
+            }
             let proofs = files.proofs
             let (id, read, base) = try await Self.sharing(spot, in: folder, owner: owner?.account, proofs: proofs).get()
             var package = read
             let blob: @Sendable (String) -> Data? = { proofs.readBlob($0) ?? (try? Data(contentsOf: place.appendingPathComponent(SpotProof.folder).appendingPathComponent(SpotProof.blobsName).appendingPathComponent($0))) }
-            var shared: SharedSpot?
             if let base, SpotDigest(Array(base.last.files)).written == SpotDigest(package.releaseFiles).written {
-                let page = SharedSpot(
-                    file: try await Self.sharedPlace(named: spot.name).get(), symbol: spot.symbol, package: package,
-                    author: await author(account: base.last.account, handle: base.last.handle), isReady: !package.needsCompile
-                )
-                shared = page
-                if !page.isReady { await showShared(page) }
+                let unchanged = SharedSpot(file: file, symbol: spot.symbol, author: await author(account: base.last.account, handle: base.last.handle))
+                if unchanged != page { await showShared(unchanged) }
+                page = unchanged
                 package = try await Self.compiled(package).get()
-                if (try? base.check(package.releaseFiles)) != nil { return try await send(package.proving(base, blob: blob), in: page, of: spot) }
+                if (try? base.check(package.releaseFiles)) != nil { return try await send(package.proving(base, blob: blob), in: unchanged, of: spot) }
             }
             guard let owner else {
-                if shared?.isReady == false { closeSheet(moving: true) }
+                if page != nil { closeSheet(moving: true) }
                 return await setUpSharing(entry)
             }
             let allowed = unlocked?.publicKey == owner.key.publicKey ? unlocked : nil
             let asked = if let allowed { allowed } else { try await accountKey() }
-            guard let key = asked else { return }
+            guard let key = asked else {
+                if page != nil { closeSheet(moving: true) }
+                return
+            }
             let chain = try owner.chain(known: files.knownChains)
-            let page = SharedSpot(
-                file: try await Self.sharedPlace(named: spot.name).get(), symbol: spot.symbol, package: package,
-                author: await author(account: chain.id, handle: owner.handle), isReady: !package.needsCompile
-            )
-            shared = page
-            if !page.isReady { await showShared(page) }
+            let signing = SharedSpot(file: file, symbol: spot.symbol, author: await author(account: chain.id, handle: owner.handle))
+            if signing != page { await showShared(signing) }
             package = try await Self.compiled(package).get()
             let chop = await Self.readChop(files.chop(of: chain.id))
             let proof = try package.signed(spot: id, over: base, by: chain, key: key, handle: owner.handle, chop: chop?.hash)
             try await Self.keep(proof, blobs: package.files.filter { !SpotDigest.isBuilt($0.path) }.map(\.contents) + (chop?.blobs ?? []), in: proofs).get()
-            try await send(package.proving(proof, blob: blob), in: page, of: spot)
+            try await send(package.proving(proof, blob: blob), in: signing, of: spot)
         } catch {
             if sharedSpot?.isReady == false { closeSheet(moving: true) }
             toast(.failure("\(spot.name) was not copied. \(Self.reason(error))"))
@@ -60,8 +69,8 @@ extension SpotsModel {
         try await Self.zipped(package, to: shared.file).get()
         host.copy(shared.file)
         toast(ToastNote(words: package.notice(name: spot.name)))
-        if shared.isReady { return await showShared(shared) }
         shared.isReady = true
+        shared.fileCount = package.files.count
         if sharedSpot != nil { await showSharedAgain(shared) }
     }
 
@@ -98,7 +107,7 @@ extension SpotsModel {
 
     private func resumeSharing(_ id: String, unlocked: AccountKey?) {
         guard let entry = entries.first(where: { $0.id == id }) else { return }
-        Task { await shareSigned(entry, unlocked: unlocked) }
+        startSharing(entry, unlocked: unlocked)
     }
 
     private func showShared(_ shared: SharedSpot) async {
@@ -106,7 +115,8 @@ extension SpotsModel {
         Task.detached(priority: .utility) { await places.refreshHandle(of: shared.author.account, handle: shared.author.handle) }
         sharedSpot = shared
         await reload()
-        open(SharedSpot.id)
+        runsByID[SharedSpot.id]?.show(need: .change)
+        if openSheetID != SharedSpot.id { open(SharedSpot.id) }
     }
 
     @concurrent

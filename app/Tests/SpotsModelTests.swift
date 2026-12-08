@@ -2244,6 +2244,19 @@ final class SpotsModelTests: PanelCase {
         XCTAssertEqual(model.selectedEntry?.id, "notes")
     }
 
+    func testASearchKeepsTheHeightOfATwoRowSpotAcrossTheWholePanel() async throws {
+        try script("big", toml: "title = 'Big'\nsize = 'large'", "")
+        try script("box", toml: "title = 'Box'\nsize = 'square'", "")
+        try script("bar", toml: "title = 'Bar'\nsize = 'wide'", "")
+        model.set(columns: 6)
+        try await model.reloadOnPanel()
+
+        model.search("b")
+
+        XCTAssertEqual(Set(model.placements.map(\.size)), [SpotSize(columns: 6, rows: 2), SpotSize(columns: 6, rows: 1)])
+        XCTAssertEqual(model.placements.filter { $0.size.rows == 2 }.count, 2)
+    }
+
     func testAnAnswerThatDrawsALargeCardTakesTwoFullRowsAndAPressSendsItsValue() async throws {
         let body = #"in=$(cat); t=$(printf '%s\n' "$in" | \#(TestSpot.input("query"))); it=$(printf '%s\n' "$in" | \#(TestSpot.input("item"))); case "$1" in search) printf 'frame=\n\nnumber=answer\nclass=large:flex\ntitle=%s\nvalue=14\n' "$t" ;; press) \#(TestSpot.notify) "Picked $it" ;; esac"#
         try script("calc", toml: "title = 'Calc'\n[on]\nsearch = true", body)
