@@ -14,6 +14,7 @@ struct AccountCard<Name: View, Lines: View, Actions: View>: View {
         VStack(spacing: SpotTokens.accountChopGap) {
             if let key {
                 ChopTile(key: key, chop: chop, side: SpotTokens.accountChopSide, isOwn: true)
+                    .environment(\.spotMoves, false)
             } else {
                 SettingsAvatar(side: SpotTokens.accountChopSide)
             }
