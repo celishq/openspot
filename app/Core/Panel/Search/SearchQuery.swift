@@ -79,9 +79,11 @@ public struct SearchQuery: Equatable, Sendable {
         return kept
     }
 
-    static func isInTitle(_ rank: Int) -> Bool {
-        rank / 2 < keywordRank
+    static func tier(of rank: Int) -> Int {
+        rank / 2 <= titleStartRank ? 0 : rank / 2 < keywordRank ? 1 : 2
     }
+
+    private static let titleStartRank = 1
 
     private static let keywordRank = 5
 
