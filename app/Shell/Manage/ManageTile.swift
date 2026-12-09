@@ -20,6 +20,7 @@ struct ManageTile: View {
                     Spacer(minLength: 0)
                     marks
                         .font(SpotType.settingsCap)
+                        .fixedSize()
                 }
                 Text(item.line)
                     .font(SpotType.settingsLine)

@@ -17,6 +17,7 @@ struct ManageRow: View {
             Spacer(minLength: SpotTokens.manageRowPadding)
             if let mark = item.mark {
                 ManageRowMark(mark: mark)
+                    .fixedSize()
             }
         }
         .modifier(ManageItemDrag(model: model, id: item.id))
