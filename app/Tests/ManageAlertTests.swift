@@ -37,7 +37,7 @@ final class ManageAlertTests: XCTestCase {
         XCTAssertEqual(book.groups.map(\.title), ["Openspot", "Needs You", "Updates", "Your Spots"])
         book.show(ManageGrouping.none)
         XCTAssertEqual(book.groups.map(\.title), ["Openspot", "Needs You", "Updates", ""])
-        book.search("a", rows: [])
+        book.search("a", rows: { _ in [] })
         XCTAssertFalse(book.groups.contains { $0.count != nil })
     }
 

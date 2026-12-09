@@ -181,6 +181,7 @@ public final class SpotsModel {
     @ObservationIgnored var showLength: TimeInterval?
     @ObservationIgnored var heldArrivals: [(value: Thing, id: String, until: Date?)] = []
     @ObservationIgnored let attachmentEnd: Delay
+    @ObservationIgnored let searchFollow: Delay
     public var isWarming = false
     public var isAsking = false
 
@@ -404,6 +405,7 @@ public final class SpotsModel {
         toasts = Toasts(clock: runs.clock)
         waitLine = WaitLine(clock: runs.clock)
         attachmentEnd = Delay(clock: runs.clock)
+        searchFollow = Delay(clock: runs.clock)
         self.runs.secrets = files.secrets
         self.runs.onReport = { [weak self] id, report in self?.take(report, of: id) }
         self.runs.onScheduleAsk = { [weak self] id in self?.askSchedule(of: id) }

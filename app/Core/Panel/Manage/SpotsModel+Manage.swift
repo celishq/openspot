@@ -100,8 +100,16 @@ extension SpotsModel {
 
     public func searchManage(_ text: String) {
         asOnePress {
-            let rows = text.isEmpty ? [] : settingsBook.index.matching(text).rows
-            guard manage.search(text, rows: rows) else { return }
+            let index = settingsBook.index
+            guard manage.search(text, rows: { index.rows(matching: $0) }) else { return }
+            searchFollow.after(.seconds(MotionTokens.searchPause)) { [weak self] in self?.followSearch() }
+        }
+    }
+
+    func followSearch() {
+        asOnePress {
+            searchFollow.cancel()
+            guard manage.followSearch() else { return }
             showPicked()
         }
     }
@@ -349,6 +357,7 @@ extension SpotsModel {
 
     func showPicked() {
         defer { takePagePreview() }
+        manage.meter.pageLoads += 1
         if previewedPlace?.spot != manage.picked { endPlacePreview() }
         lightPicked()
         guard arranging == .full else { return }

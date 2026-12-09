@@ -50,6 +50,7 @@ extension SpotsModel {
             case .focus: break
             case .clear: searchManage("")
             case .close: endArranging()
+            case .follow: followSearch()
             }
         }
         return turn

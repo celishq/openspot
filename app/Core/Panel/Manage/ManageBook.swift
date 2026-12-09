@@ -57,6 +57,8 @@ public final class ManageBook {
     @ObservationIgnored private var offered = SearchList<ManageItem>()
     @ObservationIgnored private var pinned: [ManageItem] = []
     @ObservationIgnored private var pins = SearchList<ManageItem>()
+    @ObservationIgnored var meter = ManageMeter()
+    @ObservationIgnored private var followsSearch = false
 
     public init() {}
 
@@ -168,13 +170,18 @@ public final class ManageBook {
         if nextInstalled != installed || nextStore != store || nextPinned != pinned {
             if nextInstalled != installed {
                 yours = SearchList(nextInstalled.filter { $0.spot != nil }, text: { Self.text(of: $0) })
+                meter.listBuilds += 1
                 installed = nextInstalled
             }
             if nextStore != store {
                 offered = SearchList(nextStore, text: { Self.text(of: $0) })
+                meter.listBuilds += 1
                 store = nextStore
             }
-            if nextPinned != pinned { pins = SearchList(nextPinned, text: { Self.text(of: $0) }) }
+            if nextPinned != pinned {
+                pins = SearchList(nextPinned, text: { Self.text(of: $0) })
+                meter.listBuilds += 1
+            }
             pinned = nextPinned
             regroup()
         }
@@ -187,6 +194,7 @@ public final class ManageBook {
     public func searchTurn(of key: ActionKey, isTyping: Bool) -> ManageSearchTurn? {
         guard !key.isCommand, !isTyping else { return nil }
         if key.name == "escape" { return query.isEmpty ? .close : .clear }
+        if followsSearch, ["down", "up", "return"].contains(key.name) { return .follow }
         guard key.name.count == 1, let typed = key.name.first, !typed.isWhitespace, !typed.isNewline else { return nil }
         return .focus
     }
@@ -196,6 +204,7 @@ public final class ManageBook {
     }
 
     func reopen() {
+        followsSearch = false
         if !query.isEmpty { query = "" }
         if found != .none { found = .none }
         regroup()
@@ -218,6 +227,7 @@ public final class ManageBook {
     }
 
     private func turn(to next: ManageTab) {
+        followsSearch = false
         kept[tab] = ManageTabState(picked: picked, opened: opened, isAboutOpen: isAboutOpen, listOffset: listOffset, folded: folded)
         let state = kept[next] ?? ManageTabState()
         tab = next
@@ -236,6 +246,7 @@ public final class ManageBook {
     }
 
     func open(picking id: String? = nil, showsAbout: Bool = false, in home: ManageTab = .library) {
+        followsSearch = false
         let last = stop
         if home != tab { turn(to: home) }
         if !query.isEmpty { query = "" }
@@ -257,6 +268,7 @@ public final class ManageBook {
 
     @discardableResult
     func pick(_ id: String) -> Bool {
+        if items.contains(where: { $0.id == id }) { followsSearch = false }
         guard id != picked || !marked.isEmpty, items.contains(where: { $0.id == id }) else { return false }
         anchor = id
         mark([])
@@ -290,6 +302,7 @@ public final class ManageBook {
     func choose(_ ids: Set<String>) -> Bool {
         if ids.isEmpty {
             guard picked != nil || !marked.isEmpty else { return false }
+            followsSearch = false
             isCleared = true
             picked = nil
             anchor = nil
@@ -336,6 +349,7 @@ public final class ManageBook {
     }
 
     private func show(_ id: String) -> Bool {
+        followsSearch = false
         guard id != picked else {
             settle()
             return false
@@ -492,14 +506,15 @@ public final class ManageBook {
     }
 
     @discardableResult
-    func search(_ text: String, rows: [SettingRow]) -> Bool {
+    func search(_ text: String, rows: (SearchQuery) -> [SettingRow]) -> Bool {
         guard text != query else { return false }
         query = text
         if opened != nil { opened = nil }
         var next: ManageFound
         if isSearching {
             let words = SearchQuery(text: text)
-            let settings = rows.map { ManageItem(id: $0.item, kind: .row($0), title: $0.title, line: $0.name) }
+            meter.queryFolds += 1
+            let settings = rows(words).map { ManageItem(id: $0.item, kind: .row($0), title: $0.title, line: $0.name) }
             next = ManageFound(yours: yours.matching(words), store: offered.matching(words), settings: settings)
             let matched = Set(pins.matching(words).map(\.id))
             next.pinned = pinned.filter { matched.contains($0.id) }
@@ -508,8 +523,17 @@ public final class ManageBook {
         }
         if next != found { found = next }
         regroup()
+        followsSearch = true
+        settle()
+        return true
+    }
+
+    func followSearch() -> Bool {
+        guard followsSearch else { return false }
+        followsSearch = false
         let first = firstListed
-        if first != picked { picked = first }
+        guard first != picked else { return false }
+        picked = first
         settle()
         return true
     }
@@ -519,6 +543,7 @@ public final class ManageBook {
         let list = items
         var moved = false
         if picked != nil { isCleared = false }
+        if followsSearch, !list.contains(where: { $0.id == picked }) { return false }
         if !list.isEmpty, !isCleared, !list.contains(where: { $0.id == picked }) {
             picked = list.first?.id
             moved = true
