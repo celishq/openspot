@@ -52,6 +52,7 @@ extension SpotsModel {
     }
 
     public func moveSelection(dx: Int, dy: Int, toEdge: Bool = false) {
+        guard placements.contains(where: { $0.index == selected }) else { return selected = firstCard }
         var target = selected
         while let next = panel.neighbour(of: target, in: placements, dx: dx, dy: dy) {
             target = next

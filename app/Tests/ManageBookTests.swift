@@ -232,6 +232,27 @@ final class ManageBookTests: PanelCase {
         XCTAssertEqual(manage.light.landing, [])
     }
 
+    func testAPickOffThePanelLeavesTheDashedLandingAsThePanesOneMarkUntilThePointerSelectsACard() async throws {
+        try await arrange()
+        model.pick("beta")
+        XCTAssertEqual(model.visible[model.selected].id, "beta")
+
+        model.removePickedFromPanel()
+
+        XCTAssertNil(model.selectedEntry)
+        XCTAssertFalse(manage.light.landing.isEmpty)
+        model.pick("alpha")
+        XCTAssertEqual(model.selectedEntry?.id, "alpha")
+        model.pick("beta")
+        XCTAssertNil(model.selectedEntry)
+        let alpha = try XCTUnwrap(model.placements.first { model.visible[$0.index].id == "alpha" })
+        model.point(at: .panel(CGPoint(x: alpha.rect.midX, y: alpha.rect.midY)))
+        XCTAssertEqual(model.selectedEntry?.id, "alpha")
+        model.pick("beta")
+        model.moveSelection(dx: 1, dy: 0)
+        XCTAssertEqual(model.selected, model.firstCard)
+    }
+
     func testTheLandingHidesWhileThePointerIsOverThePaneAndComesBackWhenItLeavesOrThePaneHides() async throws {
         try await arrange()
         model.pick("beta")

@@ -334,8 +334,11 @@ extension SpotsModel {
             return item
         }
         let settings = Self.sections.map { ManageItem(id: Self.item(of: $0), kind: .page($0), title: $0.title, line: $0.summary) }
+        let wasOff = manage.pickedItem?.isOffPanel == true
         let moved = manage.take(installed: yours, store: offered, pinned: [accountItem] + settings)
-        if moved { showPicked() } else { lightPicked() }
+        if moved { return showPicked() }
+        lightPicked()
+        if !wasOff, manage.pickedItem?.isOffPanel == true, selected != -1 { selected = -1 }
     }
 
     func lightPicked() {
@@ -349,7 +352,9 @@ extension SpotsModel {
         lightPicked()
         guard arranging == .full else { return }
         guard let item = manage.pickedItem else { return }
-        if let card = placements.first(where: { visible.indices.contains($0.index) && visible[$0.index].id == item.id }), card.index != selected { selected = card.index }
+        let card = placements.first { visible.indices.contains($0.index) && visible[$0.index].id == item.id }
+        let next = card?.index ?? (item.isOffPanel ? -1 : selected)
+        if next != selected { selected = next }
         switch item.kind {
         case .page(let section): if Self.section(of: settingsBook.page) != section { settingsBook.land(.page(.top(section))) }
         case .account: settingsBook.land(.account)
