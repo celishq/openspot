@@ -26,7 +26,7 @@ icon = "cpu"
 
 `cpu-trend.sh`:
 
-```text
+```sh
 #!/bin/sh
 . "$OPENSPOT_SH"
 points=

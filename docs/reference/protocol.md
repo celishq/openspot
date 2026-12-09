@@ -365,7 +365,7 @@ its values in memory or pays for a slow start once. A process that does is your 
 
 While call 0 is open, your program runs the `calls` command of `openspot`:
 
-```text
+```sh
 openspot calls
 ```
 
@@ -378,7 +378,7 @@ It prints, until it ends:
 - a block `stop=<n>` when nobody wants call `n` anymore;
 - a block `event=<name>` for each event your spot hears, then the lines that stdin would hold for it.
 
-```text
+```ini
 serve=1.0
 
 call=7
@@ -422,7 +422,8 @@ end=7
 - A spot has one server at a time. The `calls` command of another process fails while one serves, so that process
   answers its first word and ends.
 - The `calls` command fails when call 0 isn't open, such as a read that Openspot stopped.
-- The calls of a server have no time limit.
+- Each later call has the limit of its word, from when it reaches your program. A frame of it, even `call=<n>` alone,
+  meets the limit, so print that first for a call that waits on people, such as one that shows a window.
 - Openspot stops a server as [How a call ends](#how-a-call-ends) says. The next word starts your program again.
 - With `"openspot.app.launch" = true` in [`[on]`](spot-toml.md#on), a server starts when Openspot starts, and serves until
   it quits.
@@ -467,7 +468,7 @@ Each way a call or a process ends, and what your program gets:
 | `show`                              | 10 seconds.                    |
 | Any other call                      | 60 seconds.                    |
 | A call that waits on people, such as a form | None.                  |
-| A later call of a server            | None.                          |
+| A later call of a server            | As its word, from when it comes. |
 
 These limits are defaults; see [Versions](#versions).
 

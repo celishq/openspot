@@ -133,7 +133,7 @@ icon = "text.badge.star"
 title = "Sum up my notes"
 ```
 
-```text
+```sh norun
 #!/bin/sh
 . "$OPENSPOT_SH"
 case "$1" in

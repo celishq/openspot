@@ -35,7 +35,7 @@ Sends one of your spot's [events](spot-toml.md#eventsname) and returns at once.
 
 ### calls
 
-```text
+```sh
 openspot calls
 ```
 
