@@ -46,8 +46,8 @@ From the Store when no spot is chosen, or run `openspot store open`. Each opens 
 
 ## Import spots from a folder or a link
 
-The Store shows only the spots of Openspot. To get spots from a folder, click Import… at the end of the Store tab and
-choose the folder. To get spots from anywhere else, use the Import spot:
+The Store shows only the spots of Openspot. To get spots from a folder, click Import… in the bar at the bottom of the Store tab's
+list and choose the folder. To get spots from anywhere else, use the Import spot:
 
 1. Search for Import and press Return.
 2. Type a folder, or a link to a public GitHub repository, such as `github.com/celishq/openspot/tree/main/examples`.

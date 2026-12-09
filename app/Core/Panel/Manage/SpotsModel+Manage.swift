@@ -214,6 +214,12 @@ extension SpotsModel {
         return manage.picked == id
     }
 
+    public func openNewSpot() {
+        asOnePress {
+            _ = open(Self.newSpot)
+        }
+    }
+
     public func importStore(from folder: URL) {
         asOnePress {
             Task { await addStore(folder) }
@@ -377,6 +383,7 @@ extension SpotsModel {
     }
 
     static let accountItem = "account"
+    static let newSpot = "openspot/new"
     static let sections: [SettingsPage.Section] = [.general, .keyboard, .look, .access, .contextMenu]
 
     static func item(of section: SettingsPage.Section) -> String {

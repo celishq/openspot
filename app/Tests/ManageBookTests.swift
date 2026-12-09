@@ -232,6 +232,16 @@ final class ManageBookTests: PanelCase {
         XCTAssertEqual(manage.light.landing, [])
     }
 
+    func testNewSpotLeavesTheLibraryForTheFormThatMakesASpot() async throws {
+        try "#!/bin/sh\nprintf 'text=t\\nvalue=Describe it\\n'\n".writeScript(to: core.appendingPathComponent("openspot.spot/new.sh"), toml: "title = 'New spot'\nplaces = []\n\n\(TestSpot.sheet)")
+        try await arrange()
+
+        model.openNewSpot()
+
+        try await wait("the form of New spot") { self.model.openSheetID == "openspot/new" }
+        XCTAssertNil(model.arranging)
+    }
+
     func testAPickOffThePanelLeavesTheDashedLandingAsThePanesOneMarkUntilThePointerSelectsACard() async throws {
         try await arrange()
         model.pick("beta")

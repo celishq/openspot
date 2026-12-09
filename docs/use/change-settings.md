@@ -8,7 +8,7 @@ To open Settings, press `⌘,` in the panel, or search for Settings and press Re
 that spot.
 
 The Library tab of the list at the left starts with Openspot, which holds Account and Openspot's own General, Keyboard,
-Appearance, Privacy and Context Menu, then lists your spots. Click Openspot to fold it. Choose a row, and the
+Appearance, Privacy and Context Menu, then lists your spots, with New Spot… in the bar at its bottom. Click Openspot to fold it. Choose a row, and the
 details in the middle show its settings. A search keeps each of these rows that it matches. A spot's details start with its card, which you can drag onto
 the panel, then its name, its author and version, and its main button, such as Add to Panel or Allow…. A spot that can't go on
 the panel, such as Clipboard, shows the search field it works from in place of its card. They end with

@@ -66,10 +66,6 @@ public final class ManageBook {
         !query.isEmpty
     }
 
-    public var showsImport: Bool {
-        tab == .store && !isSearching
-    }
-
     public var shownLayout: ManageLayout {
         isSearching ? .list : layout
     }

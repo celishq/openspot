@@ -13,6 +13,7 @@ struct ManageView: View {
             case .list:
                 ManageList(model: model)
             }
+            ManageListBar(model: model)
         }
         .environment(\.spotDrawsGlass, drawsGlass)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

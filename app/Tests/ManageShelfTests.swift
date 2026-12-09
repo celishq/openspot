@@ -29,9 +29,6 @@ final class ManageShelfTests: XCTestCase {
         XCTAssertEqual(book.groups.map { $0.items.map(\.id) }, [["a", "b", "c"], ["e", "d"], ["g"], ["f", "h"]])
         XCTAssertEqual(book.groups[3].items.map(\.mark), [.get, .installed])
         XCTAssertEqual(book.groups[2].items.first?.mark, .update)
-        XCTAssertTrue(book.showsImport)
-        book.search("f", rows: { _ in [] })
-        XCTAssertFalse(book.showsImport)
     }
 
     func testAStoreWithNoPicksAndNoDatesHoldsOneAllSection() {

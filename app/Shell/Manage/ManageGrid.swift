@@ -21,13 +21,6 @@ struct ManageGrid: View {
                         }
                     }
                 }
-                if manage.showsImport {
-                    Section {
-                    } footer: {
-                        ManageImportRow(model: model)
-                            .padding(.top, SpotTokens.manageHeadTop)
-                    }
-                }
             }
             .scrollTargetLayout()
             .padding(.vertical, SpotTokens.manageTileGap)
