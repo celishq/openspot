@@ -142,6 +142,20 @@ final class SpotServeTests: SpotRunsCase {
         try await wait("the server from launch") { sheet.server != nil && self.log("words").last == EventName.appLaunch }
     }
 
+    func testAChangeOfItsFileStartsAServerFromTheLaunchAgainAtOnce() async throws {
+        try serving(toml: "[on]\n\"openspot.app.launch\" = true")
+        let sheet = try sheet()
+        runs.launched()
+        try await wait("the server from launch") { sheet.server != nil }
+        let first = try await pid("pids")
+
+        try serving(toml: "[on]\n\"openspot.app.launch\" = true", "true")
+        _ = try scanned()
+
+        try await wait("a new server") { kill(first, 0) != 0 && self.pids().count == 2 && sheet.server != nil }
+        XCTAssertEqual(log("words"), [EventName.appLaunch, EventName.appLaunch])
+    }
+
     func testAServerHearsWhenNothingShowsItAndMayEnd() async throws {
         try serving(toml: "places = ['card']\n[on]\n\"openspot.panel.open\" = true")
         let sheet = try sheet()

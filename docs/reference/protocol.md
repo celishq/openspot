@@ -262,8 +262,9 @@ title=Done
 ---
 ```
 
-Openspot stops a process only when people press Stop in the card's `⌘K` menu, when Openspot quits, or when a run has
-printed nothing by its limit. A panel that closes and a call that ends stop nothing, and two presses run two processes.
+Openspot stops a process only when people press Stop in the card's `⌘K` menu, when the spot is removed, when Openspot
+quits, when a run has printed nothing by its limit, or, for a process that [serves more words](#serve-more-words), when
+its file changes. A panel that closes and a call that ends stop nothing, and two presses run two processes.
 After the program exits, Openspot leaves the programs it started alone. A stop sends `SIGTERM` to the process group, and
 `SIGKILL` 2 seconds later.
 
@@ -358,6 +359,8 @@ end=7
   finishes its first word and then ends.
 - The words of a server have no time limit.
 - Openspot stops the process when people stop it in the card's ⌘K menu, when its file changes and when Openspot quits.
+  After a change of its file, the next word starts it again, and a spot that hears `openspot.app.launch` starts again at
+  once.
 - A server that fails 3 times in one minute starts no more until its file changes.
 - With `"openspot.app.launch" = true` in [`[on]`](spot-toml.md#on), it starts when Openspot starts, and serves until it
   quits.
