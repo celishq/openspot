@@ -103,28 +103,31 @@ final class CallRoute {
             var isEnded = false
             var after: String?
             do {
-                for try await printed in stream {
+                frames: for try await printed in stream {
                     guard !call.isStopped || isEnded else { break }
                     let read = await runs.reading(printed, of: spot)
-                    let (taker, ended) = process == nil ? (CallOwner.first, []) : owner.take(read.marks)
                     let server = process?.server
-                    if taker == nil || taker == CallOwner.first { runs.add(printed, to: &call.frames) }
-                    if !read.isMark, let taker, taker != CallOwner.first {
-                        server?.yield(printed, to: taker)
-                    } else if !read.isMark, taker == CallOwner.first {
+                    let (taker, ended) = process == nil ? (.first, []) : owner.take(read.marks) { server?.isOpen($0) ?? false }
+                    if taker == .first || taker == .outside { runs.add(printed, to: &call.frames) }
+                    switch taker {
+                    case .served(let id) where !read.isMark:
+                        server?.yield(printed, to: id)
+                    case .first where !read.isMark:
                         let next = await FrameStream.next(printed, after: call.drawn)
                         call.drawn = next.drawn
                         let lines = await runs.intake(next.text, read: next.text == printed ? read : nil, of: spot)
-                        guard !call.isStopped else { break }
+                        guard !call.isStopped else { break frames }
                         if let run {
                             await run.take(next.text, lines, of: call)
                             if case .ask(.show) = call.purpose, lines.isPicture, !run.isWanted, !run.spot.showsAtLaunch, !call.isStopped { run.cancel(call) }
                         }
-                    } else if !read.isMark {
+                    case .outside where !read.isMark:
                         let next = await FrameStream.next(printed, after: after)
                         after = next.drawn
                         let lines = await runs.intake(next.text, read: next.text == printed ? read : nil, of: spot)
                         await run?.take(next.text, lines, after: call, order: max(call.order, server?.newest ?? 0))
+                    default:
+                        break
                     }
                     for id in ended where id != CallOwner.first { server?.close(id) }
                     guard ended.contains(CallOwner.first), !call.isStopped else { continue }

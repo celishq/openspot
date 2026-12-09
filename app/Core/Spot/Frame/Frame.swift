@@ -148,7 +148,7 @@ public struct Frame: Equatable, Sendable {
                 errors.append(block.firstLine)
             }
         }
-        marks = CallMarks(blocks: blocks, root: frame.index)
+        marks = CallMarks(blocks: blocks)
         partIDs = tree.partIDs(shownIn: Self.sheetPlaces)
         if partIDs.contains(where: { tree.node($0)?.source != nil }) {
             rows = listedRows.map { $0.fields.flatMap { [$0.key, $0.value] } }

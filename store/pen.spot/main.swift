@@ -16,7 +16,6 @@ func close() {
 }
 
 Openspot.calls { call in
-    Openspot.start(call.id)
     switch call.arguments.first {
     case "draw":
         guard overlay == nil else {

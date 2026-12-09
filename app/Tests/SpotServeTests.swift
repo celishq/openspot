@@ -125,7 +125,7 @@ final class SpotServeTests: SpotRunsCase {
           while IFS= read -r line; do
             case $line in
               call=*) id=${line#call=} ;;
-              '') [ -z "$id" ] || { printf 'call=%s\\n---\\nframe=\\ntitle=Served\\n---\\nend=%s\\n---\\n' "$id" "$id"; \(untilRelease); printf 'frame=\\ntitle=First\\n---\\nend=\\n---\\n'; id=; } ;;
+              '') [ -z "$id" ] || { printf 'call=%s\\n\\nframe=\\ntitle=Served\\n---\\nend=%s\\n---\\n' "$id" "$id"; \(untilRelease); printf 'frame=\\ntitle=First\\n---\\nend=\\n---\\n'; id=; } ;;
             esac
           done
         }
@@ -142,8 +142,8 @@ final class SpotServeTests: SpotRunsCase {
         try await wait("the end of the first word") { sheet.calls.isEmpty }
     }
 
-    func testAnAnswerThatEndsInItsRootEndsItsCall() async throws {
-        try answering("printf 'frame=\\nend=%s\\n\\nout=\\n---\\n' \"$id\"")
+    func testAnAnswerThatEndsInItsOwnFrameEndsItsCall() async throws {
+        try answering("printf 'call=%s\\n\\nout=\\n\\nend=%s\\n---\\n' \"$id\" \"$id\"")
         let sheet = try sheet()
         sheet.run(go, item: nil)
         try await wait("the server") { sheet.serving != nil && sheet.calls.isEmpty }
@@ -198,15 +198,30 @@ final class SpotServeTests: SpotRunsCase {
         XCTAssertFalse(log("errors").isEmpty)
     }
 
-    func testAnAnswerThatNamesItsCallInItsRootGoesToThatCall() async throws {
-        try answering("printf 'frame=\\ncall=%s\\ntitle=Copying\\ndetail=one\\n---\\n' \"$id\"")
+    func testAFrameTaggedWithItsCallGoesToThatCallAlone() async throws {
+        try answering("printf 'call=%s\\n\\nframe=\\ntitle=Copying\\ndetail=one\\n---\\nframe=\\ntitle=Card\\ndetail=two\\n---\\nend=%s\\n---\\n' \"$id\" \"$id\"")
+        let sheet = try sheet()
+        sheet.run(go, item: nil)
+        try await wait("the server") { sheet.serving != nil && sheet.calls.isEmpty }
+
+        sheet.run(go, item: nil)
+        let served = try XCTUnwrap(sheet.calls.first)
+
+        try await wait("the end of the served call") { sheet.calls.isEmpty }
+        XCTAssertEqual(served.status?.detail, "one")
+    }
+
+    func testAFrameOrAnEndOfAnUnknownCallIsDropped() async throws {
+        try answering("printf 'call=99\\n\\nframe=\\ntitle=Lost\\n---\\nend=99\\n---\\ncall=%s\\n\\nout=\\n\\nend=%s\\n---\\n' \"$id\" \"$id\"")
         let sheet = try sheet()
         sheet.run(go, item: nil)
         try await wait("the server") { sheet.serving != nil && sheet.calls.isEmpty }
 
         sheet.run(go, item: nil)
 
-        try await wait("the frame of the served call") { sheet.calls.first?.status?.detail == "one" }
+        try await wait("the end of the served call") { sheet.calls.isEmpty }
+        XCTAssertNotEqual(sheet.state.title, "Lost")
+        XCTAssertNotNil(sheet.serving)
     }
 
     func testAQuitOfOpenspotEndsTheServerAndItsServeCommand() async throws {

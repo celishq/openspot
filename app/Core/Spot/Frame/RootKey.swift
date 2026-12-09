@@ -12,7 +12,7 @@ public enum RootKey: String, CaseIterable, Sendable {
     static let appKeys: Set<String> = [shown.rawValue]
 
     static func isKey(_ key: String, isApp: Bool) -> Bool {
-        names.contains(key) && (isApp || !appKeys.contains(key)) || key == form
+        names.contains(key) && !marks.contains(key) && (isApp || !appKeys.contains(key)) || key == form
     }
 
     static func block(_ fields: [TextBlock.Field]) -> TextBlock {

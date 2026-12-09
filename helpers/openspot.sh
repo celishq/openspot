@@ -180,8 +180,24 @@ openspot_calls() {
     trap '/usr/bin/pkill -P $$ -f "openspot calls" 2>/dev/null' EXIT
     IFS= read -r _openspot_ready || _openspot_ready=refused
     printf '\n---\nend=\n---\n'
-    [ -n "$_openspot_ready" ] || _openspot_stops | _openspot_answer
+    [ -n "$_openspot_ready" ] || _openspot_stops | _openspot_answer | _openspot_tags
   }
+}
+
+# Starts each frame that the function prints for a later word with `call=<n>`, the tag that gives the frame to that call
+# alone (protocol: What goes out). It reads the `call=<n>` and `end=<n>` that `_openspot_answer` prints around each call,
+# and ends with the code that it prints when it ends.
+_openspot_tags() {
+  LC_ALL=C /usr/bin/awk '
+    BEGIN { fresh = 1 }
+    fresh && !skip && /^call=[0-9]+$/ { id = substr($0, 6); skip = 1; next }
+    skip && $0 == "---" { skip = 0; next }
+    $0 == "---" { print; fflush(); fresh = 1; next }
+    fresh && /^end=[0-9]+$/ { print; id = ""; fresh = 0; next }
+    fresh && /^_openspot_exit=[0-9]+$/ { exit substr($0, 16) }
+    fresh && id != "" { print "call=" id; print "" }
+    { print; fresh = 0 }
+  '
 }
 
 # Passes each line that `openspot calls` prints on, and at a block `stop=<n>` stops each program that the helper runs for
@@ -212,8 +228,10 @@ _openspot_end() {
 # answers and the call.
 _openspot_mark=999999
 
-# Answers each word that `openspot calls` prints with the function of `openspot_calls`, with the link of its call.
+# Answers each word that `openspot calls` prints with the function of `openspot_calls`, with the link of its call, and
+# ends `openspot calls` when it ends, such as when the function exits, and prints its code for `_openspot_tags`.
 _openspot_answer() {
+  trap '_openspot_code=$?; printf "\\n---\\n_openspot_exit=%s\\n" "$_openspot_code"; /usr/bin/pkill -P $$ -f "openspot calls" 2>/dev/null' EXIT
   _openspot_self=$(exec /bin/sh -c 'echo $PPID')
   while _openspot_next; do
     set --

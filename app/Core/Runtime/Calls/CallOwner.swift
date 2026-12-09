@@ -1,21 +1,32 @@
 import Foundation
 
 struct CallOwner {
+    enum Taker: Equatable {
+        case first
+        case served(Int)
+        case outside
+        case dropped
+    }
+
     static let first = 0
 
     private(set) var isFirstOpen = true
-    private var printing: Int?
 
-    mutating func take(_ marks: CallMarks) -> (owner: Int?, ended: [Int]) {
-        let wasOpen = isFirstOpen
-        if let start = marks.start.flatMap(Int.init) { printing = start }
-        var ended = marks.ends.compactMap(Int.init)
-        if marks.hasEnd, marks.ends.isEmpty { ended.append(Self.first) }
-        let owner = ended.first ?? printing ?? (isFirstOpen ? Self.first : nil)
-        for id in ended {
-            if printing == id { printing = nil }
-            if id == Self.first { isFirstOpen = false }
+    mutating func take(_ marks: CallMarks, serves: (Int) -> Bool) -> (taker: Taker, ended: [Int]) {
+        let isFirstOpen = isFirstOpen
+        func isOpen(_ id: Int) -> Bool { id == Self.first ? isFirstOpen : serves(id) }
+        let taker: Taker = switch marks.start.map(Self.number) {
+        case .some(.some(let id)) where isOpen(id): id == Self.first ? .first : .served(id)
+        case .some: .dropped
+        case nil: isFirstOpen ? .first : .outside
         }
-        return (owner == Self.first && !wasOpen ? nil : owner, ended)
+        var ended: [Int] = []
+        for id in marks.ends.compactMap(Self.number) where isOpen(id) && !ended.contains(id) { ended.append(id) }
+        if ended.contains(Self.first) { self.isFirstOpen = false }
+        return (taker, ended)
+    }
+
+    private static func number(_ text: String) -> Int? {
+        text.allSatisfy(\.isASCII) && text.allSatisfy(\.isNumber) ? Int(text) : nil
     }
 }

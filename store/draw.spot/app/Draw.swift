@@ -72,7 +72,7 @@ final class Draw: NSObject, NSApplicationDelegate {
             let changes = ["press", "new", "delete"].contains(word) || (word == "rename" && input["input.name"] != nil)
             guard !changes || holds() else { return end(id, saying: Draw.busy) }
             switch word {
-            case "show": host.send(sheet.frame(head: ["end=\(id)"]))
+            case "show": host.answer(sheet.frame(), to: id)
             case "press": open(row == "new" ? nil : row, call: id)
             case "new": open(nil, call: id)
             case "rename": rename(row, to: input["input.name"], call: id, argument: argument ?? "")
@@ -119,7 +119,7 @@ final class Draw: NSObject, NSApplicationDelegate {
         guard held == nil else { return host.send("end=\(call)") }
         held = call
         turn += 1
-        host.send(sheet.frame(head: ["call=\(call)"]))
+        host.answer(sheet.frame(), to: call, ends: false)
     }
 
     /// Asks for the new name of a board, or gives it the name that the person typed.
@@ -127,7 +127,7 @@ final class Draw: NSObject, NSApplicationDelegate {
         guard let file = name.flatMap(sheet.file(named:)) else { return end(call, saying: "This board is gone.") }
         let title = (title ?? "").replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
         guard !title.isEmpty else {
-            return host.send(Sheet.renameForm(title: Titles.shared.title(of: file), head: ["end=\(call)"]))
+            return host.answer(Sheet.renameForm(title: Titles.shared.title(of: file)), to: call)
         }
         if let open = desk?.tabs.studio(for: file) {
             open.rename(title)
@@ -152,11 +152,11 @@ final class Draw: NSObject, NSApplicationDelegate {
             }
         } catch {
             host.call(["notify", "Draw cannot move \(title) to the Trash, so it stays."])
-            return host.send(sheet.frame(head: ["end=\(call)"]))
+            return host.answer(sheet.frame(), to: call)
         }
         desk?.listChanged()
         host.call(["notify", "Moved \(title) to the Trash."])
-        host.send(sheet.frame(head: ["end=\(call)"]))
+        host.answer(sheet.frame(), to: call)
     }
 
     /// Ends a call with a toast that says why.

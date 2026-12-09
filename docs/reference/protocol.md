@@ -70,7 +70,9 @@ The protocol has these parts:
 
 ## The answer
 
-The first block of an answer starts with one of four keys, which says what the answer is.
+The first block of an answer starts with one of four keys, which says what the answer is. Before it, a frame may start
+with a block `call=<n>`, and any block may be `end=<n>`; see [What goes out](#what-goes-out). These two count only as
+the first key of a block.
 
 ### frame=
 
@@ -368,7 +370,7 @@ Your program answers on its own stdout in frames, each ended by `---`.
 
 ```ini
 call=7
----
+
 frame=
 title=CPU 12%
 ---
@@ -376,13 +378,15 @@ end=7
 ---
 ```
 
-- A frame `call=7` starts the answer to that call. Each frame after it belongs to the call until a frame `end=7`.
+- A block `call=7` at the start of a frame gives that frame to call 7, and no other frame.
+- A frame with no `call=` belongs to the first word while it's open, and else to no call.
 - `---` ends a frame. Openspot draws it, and the call goes on.
-- `end=<n>` ends the call. Its last frame is its answer, and the caller stops waiting.
-- The first word is call 0, so `end=0` ends it as `end=` does.
+- A block `end=<n>` ends the call. Its last frame is its answer, and the caller stops waiting.
+- The first word is call 0, so `end=0` ends it.
+- Openspot drops a frame or an `end=` for a call that isn't open, such as one it stopped or one that ended.
 - A call that's still open when your program or its `openspot calls` ends fails.
-- A frame outside a call, such as a new list after `end=7`, shows at once while the panel stays open.
-- After a press that closes the panel, a frame outside a call waits until the panel has closed, so the panel closes on
+- A frame of no call, such as a new list after `end=7`, shows at once while the panel stays open.
+- After a press that closes the panel, a frame of no call waits until the panel has closed, so the panel closes on
   the list it had. A list printed inside that press's call is its answer, and keeps the panel open on it.
 
 ### When a server runs

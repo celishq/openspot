@@ -259,7 +259,7 @@ final class ShellHelperTests: XCTestCase {
     """
 
     private static func pictures(_ frames: [String]) -> [[TextBlock]] {
-        frames.map { TextBlock.blocks(in: $0) }.filter { blocks in blocks.contains { !["call", "end"].contains($0.fields.first?.key ?? "") } }
+        frames.map { TextBlock.blocks(in: $0).filter { !["call", "end"].contains($0.fields.first?.key ?? "") } }.filter { !$0.isEmpty }
     }
 
     func testOneMainRunsUnchangedForTheFirstWordAndAServedWord() async throws {
@@ -292,7 +292,7 @@ final class ShellHelperTests: XCTestCase {
         var printed: [String] = []
         for try await frame in ScriptProcess(url: url, input: words, limit: 60).start() { printed.append(frame) }
 
-        XCTAssertEqual(printed.filter { $0.hasPrefix("got=") || $0.hasPrefix("over=") }, ["got=||\n\n", "got=show|Song|held\n\n", "got=go||\n\n", "over=1\n"])
+        XCTAssertEqual(printed.map(Self.untagged).filter { $0.hasPrefix("got=") || $0.hasPrefix("over=") }, ["got=||\n\n", "got=show|Song|held\n\n", "got=go||\n\n", "over=1\n"])
         XCTAssertEqual(printed.filter { $0.hasPrefix("end=") }, ["end=\n", "end=1\n", "end=2\n"])
     }
 
@@ -313,12 +313,16 @@ final class ShellHelperTests: XCTestCase {
         }
     }
 
+    private static func untagged(_ frame: String) -> String {
+        frame.range(of: #"^call=[0-9]+\n\n"#, options: .regularExpression).map { String(frame[$0.upperBound...]) } ?? frame
+    }
+
     func testServeKeepsAnEmptyFirstArgument() async throws {
         let url = try script("main() { printf 'count=%s|%s\\n' \"$#\" \"$2\"; }\nopenspot_calls main \"$@\"", stays: true)
         var printed: [String] = []
         for try await frame in ScriptProcess(url: url, input: Message("").block(id: 1), limit: 60).start() { printed.append(frame) }
 
-        XCTAssertEqual(printed.filter { $0.hasPrefix("count=") }, ["count=0|\n\n", "count=1|\n\n"])
+        XCTAssertEqual(printed.map(Self.untagged).filter { $0.hasPrefix("count=") }, ["count=0|\n\n", "count=1|\n\n"])
     }
 
     func testOnceServeReturnsTheCodeOfMain() async throws {

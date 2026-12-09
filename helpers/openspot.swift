@@ -107,14 +107,9 @@ enum Openspot {
         done.wait()
     }
 
-    /// Starts the output of a call.
-    static func start(_ id: String) {
-        write("call=\(id)\n---\n")
-    }
-
-    /// Prints a frame.
-    static func frame(_ text: String) {
-        write(text + "\n---\n")
+    /// Prints a frame, for the call of that id when one is given, or else for the first word while it is open.
+    static func frame(_ text: String, for id: String? = nil) {
+        write((id.map { "call=\($0)\n\n" } ?? "") + text + "\n---\n")
     }
 
     /// Ends a call.

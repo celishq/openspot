@@ -97,8 +97,7 @@ func release() {
 /// Shows the share of the download on the card while its call runs, in a whole sheet whose root holds the share, so that
 /// the card shows the call as running.
 func show(_ share: Double, in id: String) {
-    Openspot.start(id)
-    Openspot.frame(sheet(downloading: share))
+    Openspot.frame(sheet(downloading: share), for: id)
 }
 
 /// Shows a toast with `openspot notify`, then calls `done`.
@@ -111,7 +110,6 @@ func fetch(in id: String, saying words: String? = nil) {
     held = id
     download = Download(to: model, progress: { share in show(share, in: id) }) { end in
         download = nil
-        Openspot.start(id)
         switch end {
         case .landed: toast("Dictate is ready. Press your Dictate key to speak.", then: release)
         case .failed: toast("Openspot cannot download the speech model. Press Download again to go on from where it stopped.", then: release)
@@ -139,14 +137,12 @@ func dictate(_ id: String) {
     }
     if dictation == nil { dictation = Dictation(whisper: whisper, folder: data, heard: remember, ended: release) }
     held = id
-    Openspot.start(id)
     dictation?.start()
 }
 
 /// Answers a call with one frame, or none, and ends it.
 func answer(_ id: String, _ frame: String? = nil) {
-    Openspot.start(id)
-    if let frame { Openspot.frame(frame) }
+    if let frame { Openspot.frame(frame, for: id) }
     Openspot.end(id)
 }
 

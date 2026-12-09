@@ -64,10 +64,14 @@ final class DrawSheetTests: XCTestCase {
         XCTAssertEqual(rows(Sheet(shelf: Shelf(folder: folder), now: now).frame())[1][1], #"title=Two\nlines"#)
     }
 
-    func testTheHeadOfTheFrameHoldsTheLinesOfTheCall() {
-        let frame = Sheet(shelf: Shelf(folder: folder), now: now).frame(head: ["end=4", "call=5"])
+    func testAnAnswerTagsItsFrameWithItsCallAndEndsIt() {
+        let written = Locked("")
+        let host = Host(write: { text in written.withLock { $0 += text } }) { _ in }
 
-        XCTAssertTrue(frame.hasPrefix("frame=\nend=4\ncall=5\n\nbox=list\nrole=list\nrecents=false\n\nbutton=press\n"))
+        host.answer("frame=\ntitle=A\n", to: 4)
+        host.answer("frame=\n", to: 5, ends: false)
+
+        XCTAssertEqual(written.withLock { $0 }, "call=4\n\nframe=\ntitle=A\n\nend=4\n---\ncall=5\n\nframe=\n---\n")
     }
 
     func testEachTurnGivesTheRowsAndTheNewButtonOtherIDsAndTheSameNames() throws {
@@ -98,7 +102,7 @@ final class DrawSheetTests: XCTestCase {
     }
 
     func testTheRenameFormHoldsTheTitleOfTheBoard() {
-        XCTAssertEqual(Sheet.renameForm(title: "Flows", head: ["end=3"]), "form=rename\nend=3\ntitle=Rename board\n\nfield=name\ntitle=Name\nvalue=Flows\nrequired=true\n")
+        XCTAssertEqual(Sheet.renameForm(title: "Flows"), "form=rename\ntitle=Rename board\n\nfield=name\ntitle=Name\nvalue=Flows\nrequired=true\n")
     }
 
     func testTheSampleIsTheSheetOverSampleBoards() throws {

@@ -101,9 +101,9 @@ final class DrawProcessTests: XCTestCase {
         second.take(.ask(id: 2, arguments: ["rename", "0:flows"], input: [:]))
 
         let frames = try frames(of: "second")
-        XCTAssertTrue(frames[1].hasPrefix("frame=\nend=1\n"))
+        XCTAssertTrue(frames[1].hasPrefix("call=1\n\nframe=\n") && frames[1].hasSuffix("\nend=1\n"))
         XCTAssertTrue(frames[1].contains("item=0:flows\ntitle=Flows\n"))
-        XCTAssertTrue(frames[2].hasPrefix("form=rename\nend=2\ntitle=Rename board\n"))
+        XCTAssertTrue(frames[2].hasPrefix("call=2\n\nform=rename\ntitle=Rename board\n"))
     }
 
     func testTheBoardsAreFreeWhenTheDrawThatHeldThemEnds() throws {

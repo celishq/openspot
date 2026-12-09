@@ -63,7 +63,6 @@ func shoot(_ call: String) {
 }
 
 Openspot.calls { call in
-    Openspot.start(call.id)
     switch call.arguments.first {
     case "shoot":
         guard editing == nil else {
@@ -80,7 +79,7 @@ Openspot.calls { call in
     guard id == editing else { return }
     if let editor {
         // A frame for the call within two seconds keeps it open, so the editor and its marks stay.
-        Openspot.start(id)
+        Openspot.frame("", for: id)
         return editor.front()
     }
     editing = nil

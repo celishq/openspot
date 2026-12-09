@@ -75,7 +75,8 @@ build = "swiftc -O main.swift \"$OPENSPOT_SWIFT\" -o uptime"
 ```
 
 `Openspot.calls` hands each call to your program as a `Call`, with its `id`, its `arguments` and `value(_:)` of its inputs.
-`Openspot.start`, `Openspot.frame` and `Openspot.end` print the answer of a call, and `Openspot.openspot` runs an `openspot` command.
+`Openspot.frame(_:for:)` prints a frame of a call, `Openspot.end` ends the call, and `Openspot.openspot` runs an `openspot`
+command.
 In the handler of a call, the command carries that call's link. Later, such as when a call ends after other calls came,
 pass its id, as in `Openspot.openspot(["notify", "Saved"], for: call.id)`, until its `end`.
 

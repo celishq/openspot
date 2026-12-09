@@ -69,6 +69,10 @@ final class SpotServer {
         await withCheckedContinuation { ended.append($0) }
     }
 
+    func isOpen(_ id: Int) -> Bool {
+        pending[id] != nil
+    }
+
     func yield(_ frame: String, to id: Int) {
         pending[id]?.yield(frame)
     }

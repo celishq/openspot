@@ -63,7 +63,7 @@ func look(_ call: Call) {
     guard shelf.ids.contains(picked) else {
         var form = "form=look\ntitle=Look\n\nfield=look\ntype=choice\ntitle=Look\nvalue=\(current)\n"
         for id in shelf.ids { form += "\noption=\(id)\nparent=look\ntitle=\(Openspot.value(shelf.title(of: id)))\n" }
-        Openspot.frame(form)
+        Openspot.frame(form, for: call.id)
         return Openspot.end(call.id)
     }
     let keep = Process()
@@ -81,7 +81,6 @@ func look(_ call: Call) {
 }
 
 Openspot.calls { call in
-    Openspot.start(call.id)
     switch call.arguments.first {
     case "play": play(shelf.chosen(call.value("setting.look")), call: call.id)
     case "look": look(call)

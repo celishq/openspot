@@ -32,4 +32,9 @@ final class Host: @unchecked Sendable {
     func send(_ frame: String) {
         write(frame + (frame.hasSuffix("\n") ? "" : "\n") + "---\n")
     }
+
+    /// Prints one frame for a call, which ends it unless `ends` is false.
+    func answer(_ frame: String, to call: Int, ends: Bool = true) {
+        send("call=\(call)\n\n" + frame + (frame.hasSuffix("\n") ? "" : "\n") + (ends ? "\nend=\(call)\n" : ""))
+    }
 }

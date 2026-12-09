@@ -78,7 +78,6 @@ if arguments.first == "pick" {
 }
 
 Openspot.calls { call in
-    Openspot.start(call.id)
     switch call.arguments.first {
     case "show":
         if call.value("input.openspot.event") == "openspot.spot.want" { grid.warm() }
