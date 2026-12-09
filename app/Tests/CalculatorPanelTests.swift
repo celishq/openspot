@@ -13,7 +13,7 @@ final class CalculatorPanelTests: PanelCase {
     private func openPanel() async throws {
         let source = Repo.spot("calculator")
         try FileManager.default.copyItem(at: source, to: spots.appendingPathComponent(source.lastPathComponent))
-        model.runs.api = CommandAPI(mac: Mac(), places: model.files, runs: model.runs)
+        model.runs.api = served(CommandAPI(mac: Mac(), places: model.files, runs: model.runs))
         await model.reload()
         model.isShown = true
         model.panelWillShow()

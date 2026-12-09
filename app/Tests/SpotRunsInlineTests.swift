@@ -154,7 +154,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
     }
 
     func testOpenspotCallAsksTheAPIInTheApp() async throws {
-        runs.api = CommandAPI(mac: Mac(), places: .test(), runs: runs)
+        runs.api = served(CommandAPI(mac: Mac(), places: .test(), runs: runs))
         try inline(toml: "[on]\nsearch = true", """
         export default {
           search({ "openspot.query": text }) {

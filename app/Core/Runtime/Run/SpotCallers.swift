@@ -9,8 +9,7 @@ public final class SpotCallers: @unchecked Sendable {
     private let lock = NSLock()
     private var groups: [pid_t: SpotCaller] = [:]
     private var grants: [String: Grant] = [:]
-    private var socket: RunSocket?
-    private weak var api: CommandAPI?
+    private var place: String?
 
     private static let sandboxCheck: (@convention(c) (pid_t, UnsafePointer<CChar>?, Int32) -> Int32)? =
         dlsym(UnsafeMutableRawPointer(bitPattern: -2), "sandbox_check").map { unsafeBitCast($0, to: (@convention(c) (pid_t, UnsafePointer<CChar>?, Int32) -> Int32).self) }
@@ -25,16 +24,16 @@ public final class SpotCallers: @unchecked Sendable {
 
     public init() {}
 
-    deinit {
-        socket?.close()
-    }
-
     public func issue(for spot: Spot, reason: String? = nil, keepsFix: Bool = false) -> SpotCaller {
         SpotCaller(spot: spot, reason: reason, keepsFix: keepsFix)
     }
 
-    func serve(by api: CommandAPI) {
-        lock.withLock { self.api = api }
+    func serve(at path: String) {
+        lock.withLock { place = path }
+    }
+
+    func leave(_ path: String) {
+        lock.withLock { if place == path { place = nil } }
     }
 
     func attach(_ process: ScriptProcess, to caller: SpotCaller) {
@@ -51,10 +50,9 @@ public final class SpotCallers: @unchecked Sendable {
     private func grant(_ token: String, to caller: SpotCaller, for process: ScriptProcess) {
         let place = lock.withLock { () -> String? in
             grants[token] = Grant(caller: caller)
-            if socket == nil, let api { socket = RunSocket { CommandSocket.serve($0, caller: nil, api) } }
-            return socket?.path
+            return self.place
         }
-        process.link = place.map { token + RunLink.separator + $0 }
+        process.link = place.map { token + RunLink.separator + $0 } ?? token
         process.onStart { [self] group in
             let start = Self.start(of: group)
             lock.withLock { grants[token]?.group = (group, start) }

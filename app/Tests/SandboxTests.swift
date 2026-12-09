@@ -141,7 +141,7 @@ final class SandboxTests: SpotRunsCase {
         let places = AppPlaces.test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path, "HOME": home])
         if let folders { _ = try places.config.change { $0.set(setting: "files", of: "script", to: folders) } }
         let api = CommandAPI(mac: Mac(), places: places, app: FakeRunningApp(), runs: runs)
-        runs.api = api
+        runs.api = served(api)
         return api
     }
 

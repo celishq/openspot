@@ -46,7 +46,7 @@ class SpotRunsCase: XCTestCase, FolderCase {
     }
 
     func takeCalls() {
-        runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), app: FakeRunningApp(), runs: runs)
+        runs.api = served(CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), app: FakeRunningApp(), runs: runs))
     }
 
     func scanned() throws -> ScanResult {

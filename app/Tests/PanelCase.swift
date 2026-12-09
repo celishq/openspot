@@ -88,7 +88,7 @@ class PanelCase: XCTestCase, FolderCase {
     }
 
     func takeCalls(mac: Mac = Mac()) {
-        model.runs.api = CommandAPI(mac: mac, places: model.files, app: ModelApp(model: model), runs: model.runs)
+        model.runs.api = served(CommandAPI(mac: mac, places: model.files, app: ModelApp(model: model), runs: model.runs))
     }
 
     var spots: URL {

@@ -9,7 +9,7 @@ final class SpotCacheTests: SpotRunsCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.appendingPathComponent("config").path]), runs: runs)
+        runs.api = served(CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.appendingPathComponent("config").path]), runs: runs))
     }
 
     private func inline(toml: String, _ body: String) throws -> SpotRun {

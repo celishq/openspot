@@ -24,7 +24,6 @@ public final class CommandAPI: @unchecked Sendable {
         self.nouns = nouns
         calendar = CalendarCalls(mac: mac.calendar)
         reminders = RemindersCalls(mac: mac.reminders)
-        runs?.callers.serve(by: self)
     }
 
     public func request(_ request: CommandRequest, from peer: pid_t, caller: SpotCaller? = nil) -> CommandRequest {

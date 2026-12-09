@@ -432,7 +432,7 @@ final class TimelineSpotTests: BuiltInCase {
     }
 
     func testAKeyStartsNoProcessWhileShowInSearchIsOff() async throws {
-        runs.api = CommandAPI(mac: Mac(), places: .test(TestEnvironment.values), app: app, runs: runs)
+        runs.api = served(CommandAPI(mac: Mac(), places: .test(TestEnvironment.values), app: app, runs: runs))
         let programs = try countPrograms()
         try add(.text, "cafe latte")
         let message = ShowEvent.typed("cafe", inSheet: false).message()

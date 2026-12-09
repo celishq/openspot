@@ -13,7 +13,7 @@ final class RunLinkTests: SpotRunsCase {
         elsewhere = try temporaryFolder(named: "rc-\(UUID().uuidString.prefix(8))")
         client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
         try BuiltClient.copy(to: client)
-        runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": config.path]), app: FakeRunningApp(), runs: runs)
+        runs.api = served(CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": config.path]), app: FakeRunningApp(), runs: runs))
     }
 
     private var tone: String? {
@@ -173,7 +173,7 @@ final class RunLinkTests: SpotRunsCase {
         defer { try? FileManager.default.removeItem(at: outside) }
         let products = Bundle(for: Self.self).bundleURL.deletingLastPathComponent().path
         runs = runs(environment: ["PATH": "\(products):/usr/bin:/bin", "HOME": home, "OPENSPOT_CONFIG": config.path])
-        runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": config.path]), app: FakeRunningApp(), runs: runs)
+        runs.api = served(CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": config.path]), app: FakeRunningApp(), runs: runs))
         let socket = try XCTUnwrap(CommandSocket(folder: config, api: try XCTUnwrap(runs.api)))
         defer { socket.close() }
         try script("writer", toml: "files = ['~']", "echo a > '\(outside.path)/'\"$1\"")

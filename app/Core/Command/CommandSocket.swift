@@ -9,6 +9,7 @@ public final class CommandSocket: @unchecked Sendable {
 
     private let path: String
     private let source: any DispatchSourceRead
+    private weak var callers: SpotCallers?
 
     public convenience init?(folder: URL, api: CommandAPI) {
         self.init(folder: folder, api: api, limits: CommandConnection.Limits())
@@ -47,9 +48,12 @@ public final class CommandSocket: @unchecked Sendable {
         }
         source.setCancelHandler { Darwin.close(listener) }
         source.resume()
+        callers = api.runs?.callers
+        callers?.serve(at: path)
     }
 
     public func close() {
+        callers?.leave(path)
         source.cancel()
         unlink(path)
     }

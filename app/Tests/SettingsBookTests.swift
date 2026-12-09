@@ -28,7 +28,7 @@ final class SettingsBookTests: PanelCase {
             login.reads += 1
             return login.isOn
         }, set: { login.isOn = $0 })
-        model.runs.api = CommandAPI(mac: Mac(accesses: accesses, login: { item }, theme: Self.builtInTheme), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        model.runs.api = served(CommandAPI(mac: Mac(accesses: accesses, login: { item }, theme: Self.builtInTheme), places: model.files, app: ModelApp(model: model), runs: model.runs))
     }
 
     private func read() async {

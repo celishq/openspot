@@ -86,7 +86,7 @@ final class BindingEdgesTests: SpotRunsCase {
         """)
         _ = try scanned()
         let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path]), app: FakeRunningApp(), runs: runs)
-        runs.api = api
+        runs.api = served(api)
 
         let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run", "asker", "go", "when=now"], folder: folder.path), input: { "" }))
         let answer = await work()
@@ -128,7 +128,7 @@ final class BindingEdgesTests: SpotRunsCase {
         let places = AppPlaces.test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path])
         _ = try places.config.change { $0.set(setting: "size", of: "noter", to: "3") }
         let api = CommandAPI(mac: Mac(), places: places, app: FakeRunningApp(), runs: runs)
-        runs.api = api
+        runs.api = served(api)
 
         let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run", "noter", "go"], folder: folder.path), input: { "" }))
         let answer = await work()
