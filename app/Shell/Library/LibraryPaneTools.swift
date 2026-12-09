@@ -8,25 +8,25 @@ struct LibraryPaneTools: ToolbarContent {
         let columns = model.panel.columns
         let isShown = model.manage.isPaneShown
         ToolbarSpacer(.flexible)
-        if isShown {
-            ToolbarItem {
-                Menu {
-                    Picker("Columns", selection: Binding(get: { columns }, set: { model.set(columns: $0) })) {
-                        ForEach(PanelLayout.widths, id: \.self) { Text("\($0) Columns").tag($0) }
-                    }
-                    .pickerStyle(.inline)
-                } label: {
-                    Label("Panel", systemImage: "square.grid.3x1.below.line.grid.1x2")
+        ToolbarItem {
+            Menu {
+                Picker("Columns", selection: Binding(get: { columns }, set: { model.set(columns: $0) })) {
+                    ForEach(PanelLayout.widths, id: \.self) { Text("\($0) Columns").tag($0) }
                 }
-                .help("Panel")
-                .accessibilityLabel("Panel")
+                .pickerStyle(.inline)
+            } label: {
+                Label("Panel", systemImage: "square.grid.3x1.below.line.grid.1x2")
             }
-            ToolbarItem {
-                Button { model.packPanel() } label: { Label("Pack", systemImage: "rectangle.compress.vertical") }
-                    .help("Pack")
-                    .accessibilityLabel("Pack")
-            }
+            .help("Panel")
+            .accessibilityLabel("Panel")
         }
+        .hidden(!isShown)
+        ToolbarItem {
+            Button { model.packPanel() } label: { Label("Pack", systemImage: "rectangle.compress.vertical") }
+                .help("Pack")
+                .accessibilityLabel("Pack")
+        }
+        .hidden(!isShown)
         ToolbarSpacer(.fixed)
         ToolbarItem { LibraryPaneToggle(model: model) }
     }
