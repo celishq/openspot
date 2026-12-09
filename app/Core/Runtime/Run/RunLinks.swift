@@ -85,10 +85,7 @@ public final class RunLinks: @unchecked Sendable {
             lock.withLock { grants[token]?.group = (group, start) }
         }
         process.onExit { [self] _ in
-            lock.withLock {
-                guard grants[token]?.group.map({ kill(-$0.id, 0) != 0 }) ?? true else { return }
-                grants[token] = nil
-            }
+            lock.withLock { grants[token] = nil }
         }
     }
 
@@ -110,8 +107,8 @@ public final class RunLinks: @unchecked Sendable {
     func release(_ runLink: RunLink) {
         runLink.end()
         lock.withLock {
-            guard let group = runLink.group?.id, kill(-group, 0) != 0 else { return }
-            if groups[group] === runLink { groups[group] = nil }
+            guard let group = runLink.group?.id, groups[group] === runLink else { return }
+            groups[group] = nil
         }
     }
 

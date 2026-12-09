@@ -201,17 +201,17 @@ final class RunLinkTests: SpotRunsCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: outside.appendingPathComponent("inline").path))
     }
 
-    func testACallThatTheRunSendsAsItEndsStillReachesItsAppAsTheSpot() async throws {
+    func testACallThatAChildSendsAfterItsRunsProgramExitsIsRefused() async throws {
         let socket = try XCTUnwrap(CommandSocket(folder: elsewhere, api: try XCTUnwrap(runs.api)))
         defer { socket.close() }
-        try script(toml: TestSpot.command, "( \(call("setting set tone late")); echo $? >> '\(path("done"))' ) > /dev/null 2>&1 &")
+        try script(toml: TestSpot.command, "( while kill -0 $$ 2>/dev/null; do sleep 0.02; done; \(call("setting set tone late")); echo $? >> '\(path("done"))' ) > /dev/null 2>&1 &")
 
         _ = try scanned()
         try XCTUnwrap(runs.byID["script"]).pressCard()
 
         try await wait("the late call") { self.log("done").count == 1 }
-        XCTAssertEqual(log("done"), ["0"])
-        XCTAssertEqual(tone, "late")
+        XCTAssertNotEqual(log("done"), ["0"])
+        XCTAssertNil(tone)
     }
 
     func testABurstOfCallsFromOneRunAllReachItsApp() async throws {

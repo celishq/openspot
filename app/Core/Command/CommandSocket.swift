@@ -74,7 +74,7 @@ public final class CommandSocket: @unchecked Sendable {
         }
         let request = api.request(asked, from: peer)
         if request.link != nil, request.isFromGroup {
-            return link.end(fault(strangerCode, "Openspot takes this link only from a process of its run, while the run lasts.", id: asked.id))
+            return link.end(fault(strangerCode, "Openspot takes this link only from a process of its run, until its program exits.", id: asked.id))
         }
         let output = CommandOutput { text, isError in link.notify(isError ? "stderr" : "stdout", text: text) }
         guard let work = api.work(for: request, input: { await link.stdin() }, isSandboxed: RunLinks.isSandboxedApart(peer), output: output) else {

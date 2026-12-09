@@ -288,9 +288,10 @@ one that a program it starts runs, carries the link of its run, so Openspot know
 - The link is `OPENSPOT_LINK`, which each process your program starts inherits. Don't read or write it yourself: what it
   holds may change.
 - Openspot takes the link only from a process in the process group it started your program in, or from one that such a
-  process started, and only while a process of that group runs. So an app your spot opens can't use it.
-- A process that dropped the link is still known by the process group Openspot started it in, but it can't use
-  `openspot run`, `openspot emit` or `openspot calls`.
+  process started, and only until your program exits, even when a program it started in the background still runs.
+  So an app your spot opens can't use it.
+- While your program runs, a process that dropped the link is still known by the process group Openspot started it in,
+  but it can't use `openspot run`, `openspot emit` or `openspot calls`.
 - A call that runs in a process of its own, such as one the running app hands back, has only the rights of your spot's
   process.
 
