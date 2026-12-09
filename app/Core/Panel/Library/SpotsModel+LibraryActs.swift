@@ -40,9 +40,7 @@ extension SpotsModel {
 
     func lightChange(of id: String) {
         guard arranging == .library, let index = visible.firstIndex(where: { $0.id == id }), let card = placements.first(where: { $0.index == index }) else { return }
-        change(.fade, { library.light.flash(card) }, completion: { [self] in
-            change(.fade) { library.light.flash(nil) }
-        })
+        library.light.flash(card)
     }
 
     public func trashChosen() {

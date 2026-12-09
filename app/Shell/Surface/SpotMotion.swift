@@ -37,6 +37,13 @@ enum SpotMotion {
         }
     }
 
+    static var flash: some Keyframes<Double> {
+        KeyframeTrack {
+            LinearKeyframe(1, duration: 0)
+            CubicKeyframe(0, duration: MotionTokens.flash)
+        }
+    }
+
     static var press: Animation { spring(duration: MotionTokens.press, bounce: MotionTokens.pressBounce) }
 
     private static func spring(duration: Double, bounce: Double) -> Animation {

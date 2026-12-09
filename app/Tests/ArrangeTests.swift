@@ -484,21 +484,19 @@ final class ArrangeTests: PanelCase {
         XCTAssertFalse(model.handleKey(ActionKey(name: "z", isCommand: true)))
     }
 
-    func testASettingChangedInTheLibraryRingsItsCardOnceAndTheRingFades() async throws {
+    func testASettingChangedInTheLibraryFlashesItsCardOnceWithNoMotionThatWaitsForAnother() async throws {
         try await arrangeWithOff([], on: ["a", "b"])
         let index = try XCTUnwrap(model.visible.firstIndex { $0.id == "b" })
         let card = model.placements.first { $0.index == index }
         host.heldEnds = []
+        host.motions = []
 
         model.configChanged(.value(spot: "b", caller: nil), to: model.files.config.readKept())
 
         XCTAssertEqual(model.library.light.changed, card)
-        XCTAssertEqual(host.motions.last, .fade)
-        let ends = host.heldEnds ?? []
-        host.heldEnds = nil
-        ends.forEach { $0() }
-        XCTAssertNil(model.library.light.changed)
-        XCTAssertEqual(host.motions.last, .fade)
+        XCTAssertEqual(model.library.light.flashes, 1)
+        XCTAssertFalse(host.motions.contains(.fade))
+        XCTAssertGreaterThan(MotionTokens.flash, MotionTokens.fadeOut)
     }
 
     func testANewArrangeStartsWithNothingToUndo() async throws {
