@@ -138,6 +138,17 @@ final class RunLinkTests: SpotRunsCase {
         XCTAssertNil(tone)
     }
 
+    func testARunWhoseProcessNeverStartsKeepsNoGrant() async throws {
+        let links = RunLinks()
+        let spot = Spot(id: "gone", name: "Gone", url: folder.appendingPathComponent("gone.sh"), dataName: "gone")
+        let process = ScriptProcess(url: spot.url)
+        links.attach(process, to: links.issue(for: spot))
+
+        do { for try await _ in process.start() {} } catch {}
+
+        try await wait("the end of the grant") { links.grantCount == 0 }
+    }
+
     func testEachRunIsKnownAsItsOwnSpot() async throws {
         try script("one", toml: "[on]\n'openspot.panel.open' = true", "\(call("setting set tone one")); echo 0 >> '\(path("done"))'")
         try script("two", toml: "[on]\n'openspot.panel.open' = true", "\(call("setting set tone two")); echo 0 >> '\(path("done"))'")

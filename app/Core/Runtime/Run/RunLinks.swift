@@ -51,6 +51,10 @@ public final class RunLinks: @unchecked Sendable {
         lock.withLock { grants[token] = nil }
     }
 
+    var grantCount: Int {
+        lock.withLock { grants.count }
+    }
+
     func serve(at path: String) {
         lock.withLock { place = path }
     }
@@ -82,7 +86,7 @@ public final class RunLinks: @unchecked Sendable {
         }
         process.onExit { [self] _ in
             lock.withLock {
-                guard let group = grants[token]?.group?.id, kill(-group, 0) != 0 else { return }
+                guard grants[token]?.group.map({ kill(-$0.id, 0) != 0 }) ?? true else { return }
                 grants[token] = nil
             }
         }
