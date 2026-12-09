@@ -60,6 +60,11 @@ enum SpotArrangePicture {
                 try? await Task.sleep(for: .milliseconds(500))
                 model.previewPlace(place)
             }
+            if let cell = scene.point {
+                try? await Task.sleep(for: .milliseconds(500))
+                let rect = SpotPlacement(index: 0, row: cell.row, column: cell.column, size: .small).rect
+                model.point(at: .panel(CGPoint(x: rect.midX, y: rect.midY)))
+            }
             if let id = scene.dragged, let point = scene.dragAt {
                 try? await Task.sleep(for: .milliseconds(500))
                 drag(id, to: point, from: scene.dragFrom, in: model)

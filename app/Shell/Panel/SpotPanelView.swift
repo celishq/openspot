@@ -37,7 +37,7 @@ struct SpotPanelView: View {
         return ZStack(alignment: .topLeading) {
             if model.isArranging {
                 ZStack(alignment: .topLeading) {
-                    PanelSlots(cells: model.freeCells, isDashed: model.isPanelInLibrary)
+                    PanelSlots(cells: model.freeCells)
                     if model.isPanelInLibrary {
                         LibrarySlots(model: model)
                     }
@@ -127,23 +127,17 @@ struct SpotPanelView: View {
 
 private struct PanelSlots: View, Equatable {
     let cells: [PanelCell]
-    let isDashed: Bool
 
     var body: some View {
         let shape = SpotRoundShape(SurfaceEdge(card: .small))
         ZStack(alignment: .topLeading) {
             ForEach(cells, id: \.self) { cell in
                 let rect = SpotPlacement(index: 0, row: cell.row, column: cell.column, size: .small).rect
-                Group {
-                    if isDashed {
-                        SpotTheme.ink.opacity(SpotTheme.secondary).dashedRing(of: shape, width: SpotTokens.librarySlotRing, dash: SpotTokens.librarySlotDash)
-                    } else {
-                        shape.fill(SpotTheme.ink.opacity(SpotTheme.track))
-                    }
-                }
-                .frame(width: rect.width, height: rect.height)
-                .allowsHitTesting(false)
-                .offset(x: rect.minX, y: rect.minY)
+                shape
+                    .fill(SpotTheme.ink.opacity(SpotTheme.track))
+                    .frame(width: rect.width, height: rect.height)
+                    .allowsHitTesting(false)
+                    .offset(x: rect.minX, y: rect.minY)
             }
         }
     }

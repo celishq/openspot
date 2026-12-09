@@ -135,7 +135,7 @@ Draws the sheet of an installed spot, or with `--card` its card, in the dark app
 
 ## render panel
 
-`openspot render panel [--arrange] [--at <id>] [--view <view>] [--group <grouping>] [--store-tab] [--tab <tab>] [--hide-pane] [--hide-list] [--signers] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--smallest] [--search <query>] [--hold] [--light] <file.png>`
+`openspot render panel [--arrange] [--at <id>] [--view <view>] [--group <grouping>] [--store-tab] [--tab <tab>] [--hide-pane] [--hide-list] [--signers] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--point <row,column>] [--smallest] [--search <query>] [--hold] [--light] <file.png>`
 
 Draws the panel with each installed spot on it, dark or light.
 
@@ -153,6 +153,7 @@ Draws the panel with each installed spot on it, dark or light.
   - `--drag` picks up a spot from the pane or the list, or from a tile at the point of the window that `--from` names,
     and holds it at its point of the window.
   - `--fold` folds the sections it names, such as `Featured,New`.
+  - `--point` puts the pointer on the empty slot of the pane at a row and a column, such as `3,1`.
   - `--place` puts the pointer on the row of Open It that it names, such as `search` or `search-items`, and
     draws its preview.
 

@@ -20,8 +20,9 @@ public struct PanelScene: Equatable, Sendable {
     public let place: SpotPlace?
     public let folded: [String]
     public let dragFrom: CGPoint?
+    public let point: PanelCell?
 
-    public init(arranging: ArrangeMode? = nil, search: String? = nil, isLight: Bool = false, at: String? = nil, showsStore: Bool = false, tab: ManageTab? = nil, view: ManageLayout? = nil, grouping: ManageGrouping? = nil, hidesPane: Bool = false, hidesList: Bool = false, showsSigners: Bool = false, menuAt: CGPoint? = nil, actionsAt: CGPoint? = nil, isSmallest: Bool = false, dragged: String? = nil, dragAt: CGPoint? = nil, place: SpotPlace? = nil, folded: [String] = [], dragFrom: CGPoint? = nil) {
+    public init(arranging: ArrangeMode? = nil, search: String? = nil, isLight: Bool = false, at: String? = nil, showsStore: Bool = false, tab: ManageTab? = nil, view: ManageLayout? = nil, grouping: ManageGrouping? = nil, hidesPane: Bool = false, hidesList: Bool = false, showsSigners: Bool = false, menuAt: CGPoint? = nil, actionsAt: CGPoint? = nil, isSmallest: Bool = false, dragged: String? = nil, dragAt: CGPoint? = nil, place: SpotPlace? = nil, folded: [String] = [], dragFrom: CGPoint? = nil, point: PanelCell? = nil) {
         self.arranging = arranging
         self.search = search
         self.isLight = isLight
@@ -41,5 +42,6 @@ public struct PanelScene: Equatable, Sendable {
         self.place = place
         self.folded = folded
         self.dragFrom = dragFrom
+        self.point = point
     }
 }

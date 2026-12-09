@@ -6,7 +6,7 @@ struct SpotDashShape<Edge: InsettableShape>: Shape {
     let dash: CGFloat
 
     func path(in rect: CGRect) -> Path {
-        edge.inset(by: width / 2).path(in: rect).strokedPath(StrokeStyle(lineWidth: width, dash: [dash]))
+        edge.inset(by: width / 2).path(in: rect).strokedPath(StrokeStyle(lineWidth: width, lineCap: .round, dash: [dash, dash * 2]))
     }
 }
 

@@ -429,9 +429,9 @@ extension SpotTokens {
     public static let manageTileLeast: CGFloat = 124
     public static let manageTileGap: CGFloat = 12
     public static let manageTileRing: CGFloat = 2
-    public static let librarySlotRing: CGFloat = 1.5
-    public static let librarySlotDash: CGFloat = 5
-    public static let librarySlotOfferWidth: CGFloat = 240
+    public static let librarySlotRing: CGFloat = 1
+    public static let librarySlotDash: CGFloat = 2
+    public static let librarySlotInset: CGFloat = 4
     public static let librarySlotOfferHeight: CGFloat = 260
     public static let storeActionWidth: CGFloat = 84
     public static let pageTileBleed: CGFloat = 10

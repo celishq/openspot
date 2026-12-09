@@ -91,6 +91,8 @@ final class CommandLineCallTests: XCTestCase {
             (["render", "panel", "--arrange", "--fold", "Featured,New", "a.png"], .panel("a.png", scene: PanelScene(arranging: .full, folded: ["Featured", "New"]))),
             (["render", "panel", "--arrange", "--drag", "clock,200,300", "--from", "180,290", "a.png"], .panel("a.png", scene: PanelScene(arranging: .full, dragged: "clock", dragAt: CGPoint(x: 200, y: 300), dragFrom: CGPoint(x: 180, y: 290)))),
             (["render", "panel", "--arrange", "--drag", "clock", "a.png"], nil),
+            (["render", "panel", "--arrange", "--point", "3,1", "a.png"], .panel("a.png", scene: PanelScene(arranging: .full, point: PanelCell(row: 3, column: 1)))),
+            (["render", "panel", "--arrange", "--point", "3", "a.png"], nil),
             (["render", "panel", "--arrange", "--smallest", "a.png"], .panel("a.png", scene: PanelScene(arranging: .full, isSmallest: true))),
             (["render", "panel", "--arrange", "--hold", "a.png"], nil),
             (["render", "store", "a.png"], nil),
