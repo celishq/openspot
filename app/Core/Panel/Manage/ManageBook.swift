@@ -25,7 +25,6 @@ public final class ManageBook {
     public private(set) var panelOrigin = CGPoint.zero
     @ObservationIgnored private var window = CGSize.zero
     public private(set) var hidesOnDrop = false
-    public private(set) var isOverDrop = false
     @ObservationIgnored public private(set) var columns = LibraryColumns()
     @ObservationIgnored private var paneMotion: Int?
     @ObservationIgnored private var paneMotions = 0
@@ -149,9 +148,8 @@ public final class ManageBook {
         if isShown != isListShown { isListShown = isShown }
     }
 
-    func drag(isOut: Bool) {
+    func showHideDrop() {
         if !hidesOnDrop { hidesOnDrop = true }
-        if isOut != isOverDrop { isOverDrop = isOut }
     }
 
     public func dropArea(in content: CGSize) -> CGRect {
@@ -166,7 +164,6 @@ public final class ManageBook {
 
     func endDrag() {
         if hidesOnDrop { hidesOnDrop = false }
-        if isOverDrop { isOverDrop = false }
     }
 
     public var bounds: CGRect? {

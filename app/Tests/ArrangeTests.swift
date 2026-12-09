@@ -285,21 +285,21 @@ final class ArrangeTests: PanelCase {
 
         model.dragSpot("a", by: CGSize(width: 2, height: 0))
         XCTAssertTrue(model.manage.hidesOnDrop)
-        XCTAssertFalse(model.manage.isOverDrop)
+        XCTAssertFalse(model.isOverHideDrop)
         let area = model.manage.dropArea(in: CGSize(width: 1200, height: 700))
         XCTAssertEqual(area.maxX, 1200 - model.manage.paneWidth - SpotTokens.manageRowPadding)
         XCTAssertEqual(area.minY, SpotTokens.manageRowPadding)
         model.dragSpot("a", by: onList)
-        XCTAssertTrue(model.manage.isOverDrop)
+        XCTAssertTrue(model.isOverHideDrop)
         model.dragSpot("a", by: .zero)
         XCTAssertTrue(model.manage.hidesOnDrop)
-        XCTAssertFalse(model.manage.isOverDrop)
+        XCTAssertFalse(model.isOverHideDrop)
         model.dragSpot("a", by: onDetails)
-        XCTAssertTrue(model.manage.isOverDrop)
+        XCTAssertTrue(model.isOverHideDrop)
         model.dropSpot(by: onDetails)
 
         XCTAssertFalse(model.manage.hidesOnDrop)
-        XCTAssertFalse(model.manage.isOverDrop)
+        XCTAssertFalse(model.isOverHideDrop)
         XCTAssertTrue(offPanel.contains("a"))
     }
 

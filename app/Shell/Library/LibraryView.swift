@@ -45,7 +45,7 @@ struct LibraryView: View {
         .environment(\.spotDrawsGlass, false)
         .overlay {
             GeometryReader { box in
-                ManageHideDrop(manage: manage, size: box.size)
+                ManageHideDrop(model: model, size: box.size)
                 LibraryDropCover(model: model, size: box.size)
             }
         }

@@ -23,7 +23,7 @@ extension SpotsModel {
         if lift.origin != corner { lift.origin = corner }
         let isOver = drag.holds(movedBy: translation)
         if carry?.isOverPanel != isOver { carry?.isOverPanel = isOver }
-        if arranging == .full { manage.drag(isOut: !isOver) }
+        if arranging == .full { manage.showHideDrop() }
         let target = drag.holds(movedBy: translation) ? drag.cell(movedBy: moved) : drag.home
         follow(target, of: drag)
     }
@@ -43,6 +43,10 @@ extension SpotsModel {
             self?.dragLanding = nil
             land()
         }
+    }
+
+    public var isOverHideDrop: Bool {
+        manage.hidesOnDrop && carry?.isOverPanel == false
     }
 
     public func dropSpot(by translation: CGSize) {
