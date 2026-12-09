@@ -32,6 +32,7 @@ public final class CommandAPI: @unchecked Sendable {
         let linked = request.link.flatMap { runs.links.link($0, peer: peer) }
         request.runLink = linked ?? runs.links.link(of: peer)
         request.isFromGroup = linked == nil
+        request.peer = peer
         return request
     }
 

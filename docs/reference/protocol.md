@@ -263,7 +263,8 @@ title=Done
 ---
 ```
 
-Openspot stops a process when people press Stop in the card's `⌘K` menu, when the spot is removed, when Openspot quits,
+Openspot stops a process when people press Stop in the card's `⌘K` menu, when the spot is removed, when Openspot quits
+or crashes,
 when a run has printed nothing by its limit, and, for a process that [serves later calls](#serve-later-calls), when its
 file changes. It also stops a read, such as `show` or a search, before its `end=` when nobody wants its
 answer anymore: a newer read of the same kind replaces it, or the panel closes. An action keeps running when the panel

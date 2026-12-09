@@ -71,6 +71,9 @@ targets:
       - target: OpenspotPower
         link: false
         embed: false
+      - target: OpenspotSentry
+        link: false
+        embed: false
     info:
       path: Shell/Info.plist
       properties:
@@ -125,6 +128,11 @@ targets:
           mkdir -p "$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers"
           rm -f "$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers/openspot"
           cp "$BUILT_PRODUCTS_DIR/openspot" "$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers/openspot"
+      - name: Copy the sentry
+        basedOnDependencyAnalysis: false
+        script: |
+          rm -f "$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH/openspot-sentry"
+          cp "$BUILT_PRODUCTS_DIR/openspot-sentry" "$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH/openspot-sentry"
       - name: Copy the power helper and its launch daemon
         basedOnDependencyAnalysis: false
         script: |
@@ -245,6 +253,17 @@ targets:
       configs:
         Debug:
           PRODUCT_BUNDLE_IDENTIFIER: openspot.celis.ai.dev.power
+  OpenspotSentry:
+    type: tool
+    platform: macOS
+    sources:
+      - path: Sentry
+      - path: Shared/ProcessStart.swift
+    settings:
+      base:
+        PRODUCT_NAME: openspot-sentry
+        PRODUCT_BUNDLE_IDENTIFIER: openspot.celis.ai.sentry
+        SKIP_INSTALL: YES
   OpenspotViews:
     type: tool
     platform: macOS
@@ -287,6 +306,9 @@ targets:
       - package: secp256k1
         product: P256K
       - target: OpenspotStandIn
+        link: false
+        embed: false
+      - target: OpenspotSentry
         link: false
         embed: false
       - target: OpenspotClient

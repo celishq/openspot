@@ -77,6 +77,7 @@ public final class SpotRuns {
         return search
     }
     @ObservationIgnored private(set) var processes: [ScriptProcess] = []
+    @ObservationIgnored public var sentry: Sentry?
     @ObservationIgnored var served: (spot: String, text: String, frame: Frame)?
     @ObservationIgnored var loaded: [String: (stamp: FileStamp?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: FileStamp] = [:]
@@ -290,6 +291,7 @@ public final class SpotRuns {
         live.forEach { $0.leave() }
         let deadline = Date().addingTimeInterval(stopPause)
         live.forEach { $0.finish(by: deadline) }
+        sentry?.end()
         loaded.keys.forEach { dropScript(of: $0) }
         usage.flush()
     }
@@ -405,6 +407,7 @@ public final class SpotRuns {
         runLink.attach(call)
         let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
         track(process, of: spot.id, runLink: runLink)
+        if let sentry { guarded(process, by: sentry) }
         process.fix = { runLink.takeFix() }
         let stream = process.start()
         keep(process)
@@ -456,6 +459,13 @@ public final class SpotRuns {
     private func track(_ process: ScriptProcess, of spot: String, runLink: RunLink) {
         usage.track(process, of: spot)
         links.attach(process, to: runLink)
+    }
+
+    private func guarded(_ process: ScriptProcess, by sentry: Sentry) {
+        process.onStart { [weak process] group in
+            sentry.keep(group)
+            process?.onExit { _ in sentry.drop(group) }
+        }
     }
 
     private func keep(_ process: ScriptProcess) {

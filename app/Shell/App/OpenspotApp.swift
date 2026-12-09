@@ -65,6 +65,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
     private var startsAgain = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        model.runs.sentry = Bundle.main.executableURL.flatMap { Sentry(program: $0.deletingLastPathComponent().appendingPathComponent("openspot-sentry")) }
         toast = ToastPanel.make(toasts: model.toasts)
         let theme = ThemeFolder.standard(environment: model.files.environment, builtIn: mac.mac.theme).read()
         model.take(theme)

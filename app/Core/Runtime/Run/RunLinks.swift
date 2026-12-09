@@ -81,7 +81,7 @@ public final class RunLinks: @unchecked Sendable {
         }
         process.link = place.map { token + LinkValue.separator + $0 } ?? token
         process.onStart { [self] group in
-            let start = Self.start(of: group)
+            let start = ProcessStart.of(group)
             lock.withLock { grants[token]?.group = (group, start) }
         }
         process.onExit { [self] _ in
@@ -90,7 +90,7 @@ public final class RunLinks: @unchecked Sendable {
     }
 
     func enter(_ group: pid_t, runLink: RunLink) {
-        let start = Self.start(of: group)
+        let start = ProcessStart.of(group)
         lock.withLock {
             for (other, held) in groups where held.hasEnded && kill(-other, 0) != 0 {
                 groups[other] = nil
@@ -117,7 +117,7 @@ public final class RunLinks: @unchecked Sendable {
         guard group > 0 else { return nil }
         return lock.withLock {
             guard let runLink = groups[group] else { return nil }
-            guard kill(group, 0) != 0 || Self.start(of: group) == runLink.group?.start else {
+            guard kill(group, 0) != 0 || ProcessStart.of(group) == runLink.group?.start else {
                 groups[group] = nil
                 return nil
             }
@@ -129,7 +129,7 @@ public final class RunLinks: @unchecked Sendable {
         let token = LinkValue.token(of: value)
         return lock.withLock {
             guard let grant = grants[token], let held = grant.group, Self.descends(peer, from: held.id) else { return nil }
-            guard kill(held.id, 0) != 0 || Self.start(of: held.id) == held.start else {
+            guard kill(held.id, 0) != 0 || ProcessStart.of(held.id) == held.start else {
                 grants[token] = nil
                 return nil
             }
@@ -147,13 +147,5 @@ public final class RunLinks: @unchecked Sendable {
             current = pid_t(info.pbi_ppid)
         }
         return false
-    }
-
-    private static func start(of id: pid_t) -> UInt64 {
-        var info = rusage_info_v2()
-        let result = withUnsafeMutablePointer(to: &info) {
-            $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(id, RUSAGE_INFO_V2, $0) }
-        }
-        return result == 0 ? info.ri_proc_start_abstime : 0
     }
 }

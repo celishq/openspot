@@ -22,6 +22,7 @@ public struct CommandRequest: Equatable, Sendable {
     public let folder: String
     public var runLink: RunLink?
     public var isFromGroup = false
+    public var peer: pid_t = 0
     public let isPiped: Bool
     public var link: String?
 

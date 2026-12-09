@@ -42,6 +42,20 @@ func run() -> Never {
         child.waitUntilExit()
         exit(child.terminationStatus)
     }
+    if arguments.count > 3, arguments[1] == "sentry" {
+        guard let sentry = Sentry(program: URL(fileURLWithPath: arguments[2])) else { exit(2) }
+        let script = ScriptProcess(url: URL(fileURLWithPath: arguments[3]))
+        let ends = arguments.count > 4
+        script.onStart { group in
+            sentry.keep(group)
+            if ends { sentry.end() }
+            print(group, sentry.pid)
+            fflush(stdout)
+            if ends { exit(0) }
+        }
+        let frames = script.start()
+        withExtendedLifetime(frames) { dispatchMain() }
+    }
     let environment = ProcessInfo.processInfo.environment
     guard arguments.count == 3, let folder = environment["STANDIN_FOLDER"] else { exit(2) }
     let capability = Capability(

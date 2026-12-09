@@ -225,7 +225,7 @@ public final class ScriptProcess: @unchecked Sendable {
         return ProcessTime(of: id) ?? .zero
     }
 
-    func onStart(_ handler: @escaping @Sendable (pid_t) -> Void) {
+    public func onStart(_ handler: @escaping @Sendable (pid_t) -> Void) {
         lock.withLock { startHandlers.append(handler) }
     }
 

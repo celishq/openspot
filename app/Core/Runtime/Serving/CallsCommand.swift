@@ -14,9 +14,9 @@ enum CallsCommand: NounCommand {
         guard let spot = context.linked, let runLink = context.request.runLink, let runs = runLink.runs ?? context.runs else {
             return { CommandAnswer(errors: "`openspot calls` runs only in a run of a spot.\n", code: 2) }
         }
-        let output = context.output
+        let (output, peer) = (context.output, context.request.peer)
         return {
-            await runs.serve(spot.id, by: runLink, calls: { output.print($0) })
+            await runs.serve(spot.id, by: runLink, peer: peer, calls: { output.print($0) })
         }
     }
 }
