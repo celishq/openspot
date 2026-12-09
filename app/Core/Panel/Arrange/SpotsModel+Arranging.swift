@@ -40,7 +40,7 @@ extension SpotsModel {
                 isOpeningLibrary = true
                 host.arrange(true)
                 isOpeningLibrary = false
-                host.nextFrame { [self] in moveIntoLibrary() }
+                moveIntoLibrary()
             }
             hideAttachments()
         }
