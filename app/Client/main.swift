@@ -2,7 +2,7 @@ import Darwin
 
 let startWaitSeconds = getenv("OPENSPOT_START_WAIT").flatMap { Double(String(cString: $0)) } ?? 10
 nonisolated(unsafe) var connection: Int32 = -1
-let strangerCode = -32001.0
+let strangerCode = Double(StrangerCode.value)
 
 func runAlone(_ app: AppBundle) -> Never {
     let program = app.readProgram()

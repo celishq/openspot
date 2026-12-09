@@ -4,7 +4,6 @@ public final class CommandSocket: @unchecked Sendable {
     public static let name = SocketPath.name
     static let unreadableCode = -32700
     static let aloneCode = -32000
-    static let strangerCode = -32001
     private static let queueLength: Int32 = 64
 
     private let path: String
@@ -70,11 +69,11 @@ public final class CommandSocket: @unchecked Sendable {
             return link.end(fault(unreadableCode, "Openspot cannot read this request.", id: nil))
         }
         guard let peer else {
-            return link.end(fault(strangerCode, "Openspot cannot tell which process sent this call.", id: asked.id))
+            return link.end(fault(StrangerCode.value, "Openspot cannot tell which process sent this call.", id: asked.id))
         }
         let request = api.request(asked, from: peer)
         if request.link != nil, request.isFromGroup {
-            return link.end(fault(strangerCode, "Openspot takes this link only from a process of its run, until its program exits.", id: asked.id))
+            return link.end(fault(StrangerCode.value, "Openspot takes this link only from a process of its run, until its program exits.", id: asked.id))
         }
         let output = CommandOutput { text, isError in link.notify(isError ? "stderr" : "stdout", text: text) }
         guard let work = api.work(for: request, input: { await link.stdin() }, isSandboxed: RunLinks.isSandboxedApart(peer), output: output) else {
