@@ -149,9 +149,9 @@ final class FormDraftTests: XCTestCase {
     }
 
     func testAnOptionKeepsEachColonOfItsTitleBeforeItsIcon() throws {
-        let form = try XCTUnwrap(ItemForm(output: Frame(text: "form=\ntitle=A\n\nfield=c\ntype=choice\ntitle=A\n\noption=a\nparent=c\ntitle=Team: Design\nicon=calendar\n\noption=b\nparent=c\ntitle=B\n\noption=c\nparent=c\n")))
+        let form = try XCTUnwrap(ItemForm(output: Frame(text: "form=\ntitle=A\n\nfield=c\ntype=choice\ntitle=A\n\noption=a\nparent=c\ntitle=Team: Design\nicon=calendar\n\noption=b\nparent=c\ntitle=B\n\noption=d\nparent=c\n")))
 
-        XCTAssertEqual(form.fields[0].options, [.init(id: "a", title: "Team: Design", icon: "calendar"), .init(id: "b", title: "B"), .init(id: "c", title: "c")])
+        XCTAssertEqual(form.fields[0].options, [.init(id: "a", title: "Team: Design", icon: "calendar"), .init(id: "b", title: "B"), .init(id: "d", title: "d")])
     }
 
     func testAFormWithAChoiceAndAFieldKeepsItsControls() throws {

@@ -119,9 +119,9 @@ final class FrameTests: XCTestCase {
     }
 
     func testReportsARowWithNoIdAndABlockThatSaysNothing() {
-        let output = Frame(text: "item=\ndetail=x\n\nnot an item\n\nitem=1\ntitle=Kept\n")
+        let output = Frame(text: "item=\ndetail=x\n\nnot=an item\n\nitem=1\ntitle=Kept\n")
 
-        XCTAssertEqual(output.errors, ["item=", "not an item"])
+        XCTAssertEqual(output.errors, ["item=", "not=an item"])
         XCTAssertEqual(output.items.map(\.title), ["Kept"])
     }
 

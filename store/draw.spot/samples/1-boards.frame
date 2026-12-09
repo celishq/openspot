@@ -7,12 +7,6 @@ recents=false
 button=press
 title=Open
 
-button=0:add
-action=new
-title=New board
-shortcut=cmd+n
-scope=spot
-
 button=rename
 title=Rename
 shortcut=cmd+r

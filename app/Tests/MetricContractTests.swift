@@ -32,7 +32,7 @@ final class MetricContractTests: XCTestCase {
     }
 
     func testAMetricThatPrintsNonsenseFails() async throws {
-        try power("echo nonsense")
+        try power("echo nonsense=yes")
         let metric = try XCTUnwrap(try scan.metrics.first)
 
         do {
@@ -62,7 +62,7 @@ final class MetricContractTests: XCTestCase {
     }
 
     func testTheCheckReportsARefusedHeaderAndABadMetric() async throws {
-        try power("echo nonsense")
+        try power("echo nonsense=yes")
         try script("broken.sh", "#!/bin/sh\n", toml: "stay = 'huge'")
 
         let faults = await SpotCheck(folder: SpotsFolder(url: folder)).faults()
@@ -79,11 +79,12 @@ final class MetricContractTests: XCTestCase {
     }
 
     func testTheCheckFaultsAPartOrAnActionCalledShow() async throws {
-        try script("tools.sh", "#!/bin/sh\nprintf 'button=show\\ntitle=A\\n\\nitem=a\\ntitle=A\\n\\nitem=show\\ntitle=B\\n'\n", toml: "")
+        try script("tools.sh", "#!/bin/sh\nprintf 'button=show\\ntitle=A\\n\\nitem=a\\ntitle=A\\n'\n", toml: "")
+        try script("list.sh", "#!/bin/sh\nprintf 'item=a\\ntitle=A\\n\\nitem=show\\ntitle=B\\n'\n", toml: "")
 
         let faults = await SpotCheck(folder: SpotsFolder(url: folder)).faults()
 
-        XCTAssertEqual(faults, ["tools: an action cannot be called show", "tools: an item cannot be called show", "tools: the button show runs show, which tools does not declare. Add [actions.show] to its spot.toml"])
+        XCTAssertEqual(faults.sorted(), ["list: an item cannot be called show", "tools: an action cannot be called show", "tools: the button show runs show, which tools does not declare. Add [actions.show] to its spot.toml"])
     }
 
     func testTheCheckDoesNotRunAScriptWithCommandsAndNoEvents() async throws {

@@ -16,26 +16,25 @@ final class TextBlockTests: XCTestCase {
         XCTAssertLessThan(reads, 3 * blocks.count)
     }
 
-    func testABlankLineOrALineOfWhiteSpaceEndsABlock() {
-        for text in ["title=One\n\n\ntitle=Two\n", "title=One\n \t\u{00A0}\r\ntitle=Two"] {
-            XCTAssertEqual(TextBlock.blocks(in: text).map { $0.value("title") }, ["One", "Two"], text)
-        }
+    func testOnlyAnEmptyLineEndsABlock() {
+        XCTAssertEqual(TextBlock.blocks(in: "title=One\n\n\ntitle=Two\n").map { $0.value("title") }, ["One", "Two"])
+        XCTAssertEqual(TextBlock.blocks(in: "title=One\n \t\u{00A0}\r\ntitle=Two").map { $0.values("title") }, [["One", "Two"]])
     }
 
     func testALineReadsItsValue() {
         let cases: [(name: String, text: String, key: String, value: String?)] = [
-            ("a backslash at the end stays", "a=one\\", "a", "one\\"),
-            ("a lone backslash stays", "a=\\", "a", "\\"),
-            ("a backslash that escapes nothing stays", "a=\\t", "a", "\\t"),
+            ("a line that ends in a backslash is skipped", "a=one\\", "a", nil),
+            ("a line of a lone backslash is skipped", "a=\\", "a", nil),
+            ("a line with a backslash that escapes nothing is skipped", "a=\\t", "a", nil),
             ("the characters around an escape stay", #"é=ñ\n日本\\語"#, "é", "ñ\n日本\\語"),
             ("a line splits at its first equals", "run=a=b", "run", "a=b"),
             ("an empty value counts as no value", "detail=\ntitle=One", "detail", nil),
-            ("the escapes give a new line and a backslash", #"text=one\ntwo\\n\t"#, "text", "one\ntwo\\n\\t"),
+            ("the escapes give a new line, a backslash and a carriage return", #"text=one\ntwo\\n\r"#, "text", "one\ntwo\\n\r"),
             ("a carriage return ends a line too", "title=One\r\ndetail=Two\r\n", "title", "One")
         ]
 
         for test in cases {
-            XCTAssertEqual(TextBlock.blocks(in: test.text)[0].value(test.key), test.value, test.name)
+            XCTAssertEqual(TextBlock.blocks(in: test.text).first?.value(test.key), test.value, test.name)
         }
     }
 

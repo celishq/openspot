@@ -70,15 +70,14 @@ final class DrawSheetTests: XCTestCase {
         XCTAssertTrue(frame.hasPrefix("frame=\nend=4\ncall=5\n\nbox=list\nrole=list\nrecents=false\n\nbutton=press\n"))
     }
 
-    func testEachTurnGivesTheRowsAndTheNewButtonOtherIDsAndTheSameNames() throws {
+    func testEachTurnGivesTheRowsOtherIDsAndTheSameNames() throws {
         try board("flows", title: "Flows", age: 60)
         let shelf = Shelf(folder: folder)
 
         let first = Sheet(shelf: shelf, turn: 0, now: now).frame()
         let second = Sheet(shelf: shelf, turn: 1, now: now).frame()
 
-        XCTAssertTrue(first.contains("button=0:add\n"))
-        XCTAssertTrue(second.contains("button=1:add\n"))
+        XCTAssertTrue(first.contains("item=0:new\n"))
         XCTAssertEqual(rows(second).map { $0[0] }, ["item=1:new", "item=1:flows"])
         XCTAssertEqual(Sheet.name(in: "1:flows"), "flows")
         XCTAssertEqual(Sheet.name(in: "12:Work/a:b"), "Work/a:b")

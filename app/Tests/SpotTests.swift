@@ -84,7 +84,7 @@ final class SpotTests: XCTestCase {
     }
 
     func testOutputThatIsNotAStateFails() async throws {
-        let command = try writeCommand(kind: .toggle, triggers: .panel, "echo nonsense")
+        let command = try writeCommand(kind: .toggle, triggers: .panel, "echo nonsense=yes")
 
         do {
             _ = try await command.state(timeout: 60)
