@@ -24,7 +24,7 @@ public final class LibraryBook {
     @ObservationIgnored private var paneMotions = 0
     public private(set) var isPaneShown = true
     public private(set) var isListShown = true
-    public private(set) var paneWidth = SpotTokens.libraryPaneWidth
+    public private(set) var paneWidth = LibraryColumns.paneWidths.lowerBound
     @ObservationIgnored public private(set) var listStart = LibraryListStart.top
     public private(set) var listGoes = 0
     @ObservationIgnored private var listOffset: CGFloat?

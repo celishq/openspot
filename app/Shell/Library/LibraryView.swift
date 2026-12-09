@@ -10,6 +10,7 @@ struct LibraryView: View {
     var body: some View {
         let library = model.library
         let columns = library.columns
+        let panes = LibraryColumns.paneWidths
         NavigationSplitView(columnVisibility: Binding(get: { library.isListShown ? .all : .detailOnly }, set: { [model] in model.showList($0 != .detailOnly) })) {
             LibraryListColumn(model: model, drawsGlass: drawsGlass)
                 .searchable(text: Binding(get: { library.query }, set: { model.searchLibrary($0) }), placement: .sidebar)
@@ -30,7 +31,7 @@ struct LibraryView: View {
             pane
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
                 .toolbar { LibraryPaneTools(model: model) }
-                .inspectorColumnWidth(min: SpotTokens.libraryPaneWidth, ideal: library.paneWidth, max: SpotTokens.libraryPaneMax)
+                .inspectorColumnWidth(min: panes.lowerBound, ideal: library.paneWidth, max: panes.upperBound)
         }
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] rect in
             model.library.keep(bounds: rect)

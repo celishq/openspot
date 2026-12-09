@@ -11,21 +11,38 @@ final class LibraryColumnsTests: PanelCase {
         XCTAssertGreaterThan(columns.inspector(in: 1600), columns.list(in: 1600))
     }
 
-    func testEachColumnHasAMostWidthAndTheDetailsStayTheWidest() {
+    func testThePaneFitsThePanelOfTheChosenColumnsAndTheWindowIsTheSumOfTheLeastOfEachColumn() {
+        for (columns, pane, window) in [(4, 337.0, 986.0), (6, 487.0, 1136.0), (8, 637.0, 1286.0)] {
+            let panes = LibraryColumns.paneWidths(columns: columns)
+            let windows = LibraryColumns.windowWidths(columns: columns)
+
+            XCTAssertEqual(panes.lowerBound, pane, accuracy: 0.5, "\(columns)")
+            XCTAssertEqual(panes.lowerBound, SpotTokens.width(columns: columns) + 2 * SpotTokens.libraryMargin, accuracy: 0.5, "\(columns)")
+            XCTAssertEqual(panes.upperBound, panes.lowerBound + SpotTokens.libraryPaneRoom, accuracy: 0.5, "\(columns)")
+            XCTAssertEqual(windows.lowerBound, window, accuracy: 0.5, "\(columns)")
+            XCTAssertEqual(windows.lowerBound, panes.lowerBound + SpotTokens.libraryContentMin + SpotTokens.libraryInspector, accuracy: 0.5, "\(columns)")
+            XCTAssertEqual(windows.upperBound, panes.upperBound + SpotTokens.libraryContentMax + SpotTokens.libraryInspectorMax, accuracy: 0.5, "\(columns)")
+        }
+    }
+
+    func testAWindowTooNarrowForTheChosenColumnsGrowsToTheirLeastAndAWideOneStays() {
+        XCTAssertEqual(LibraryColumns.fit(window: 1000, columns: 8), 1286, accuracy: 0.5)
+        XCTAssertEqual(LibraryColumns.fit(window: 1400, columns: 8), 1400)
+        XCTAssertEqual(LibraryColumns.fit(window: 1400, columns: 4), 1400)
+        XCTAssertEqual(LibraryColumns.fit(window: 9000, columns: 4), LibraryColumns.windowWidths(columns: 4).upperBound)
+    }
+
+    func testTheListAndTheDetailsKeepTheirOwnLeastWidthsWhateverTheColumns() {
+        XCTAssertEqual(SpotTokens.libraryContentMin, 300, accuracy: 0.5)
+        XCTAssertEqual(SpotTokens.libraryInspector, SpotTokens.width(columns: 4) + 2 * (SpotTokens.pageFormInset + SpotTokens.pageTileBleed), accuracy: 0.5)
         XCTAssertGreaterThan(SpotTokens.libraryContentMax, SpotTokens.libraryContentMin)
-        XCTAssertGreaterThan(SpotTokens.libraryPaneMax, SpotTokens.libraryPaneWidth)
         XCTAssertGreaterThan(SpotTokens.libraryInspectorMax, SpotTokens.libraryContentMax)
-        XCTAssertGreaterThan(SpotTokens.libraryInspectorMax, SpotTokens.libraryPaneMax)
-        XCTAssertEqual(SpotTokens.libraryWindowMaxWidth, SpotTokens.libraryContentMax + SpotTokens.libraryInspectorMax + SpotTokens.libraryPaneMax)
         XCTAssertEqual(LibraryColumns().list(in: 4000), SpotTokens.libraryContentMax)
     }
 
-    func testTheWindowKeepsTheLeastRoomOfEachColumn() {
-        XCTAssertEqual(SpotTokens.libraryWindowMinSize.width, SpotTokens.libraryPaneWidth + SpotTokens.libraryContentMin + SpotTokens.libraryInspector)
-    }
-
     func testTheNarrowestDetailsHoldTheWidestCardAtItsRealSize() {
-        XCTAssertGreaterThanOrEqual(SpotTokens.libraryInspector, SpotTokens.panelWidth + 2 * (SpotTokens.pageFormInset + SpotTokens.pageTileBleed))
+        let widest = SpotSize.all.map(\.columns).max() ?? 0
+        XCTAssertGreaterThanOrEqual(SpotTokens.libraryInspector, SpotTokens.width(columns: widest) + 2 * (SpotTokens.pageFormInset + SpotTokens.pageTileBleed))
     }
 
     func testTheColumnWidthsAndTheHiddenPaneLastFromOneLibraryToTheNext() async throws {
@@ -148,6 +165,6 @@ final class LibraryColumnsTests: PanelCase {
         model.set(columns: 4)
 
         XCTAssertLessThan(model.library.paneWidth, wide)
-        XCTAssertEqual(model.library.paneWidth, SpotTokens.libraryPaneWidth, accuracy: 0.5)
+        XCTAssertEqual(model.library.paneWidth, LibraryColumns.paneWidths(columns: 4).lowerBound, accuracy: 0.5)
     }
 }
