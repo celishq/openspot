@@ -30,7 +30,7 @@ final class SpotMenuBar: NSObject {
         }
         for (id, mark) in marks {
             if let item = shown[id] { item.draw(mark, pulses: id == previewed) } else { shown[id] = makeItem(id: id, mark: mark, pulses: id == previewed) }
-            shown[id]?.item.button?.highlight(open.contains(id))
+            shown[id]?.item.button?.highlight(open.contains(id) || id == previewed)
         }
         openspotItem.show(running: running)
     }
