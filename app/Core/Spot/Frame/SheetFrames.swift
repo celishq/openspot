@@ -1,7 +1,7 @@
 import Foundation
 
 public struct SheetFrames: Sendable {
-    public static let mark = "---"
+    public static let mark = SpotLines.frameEnd
 
     private enum Escape: Sendable {
         case none
@@ -17,6 +17,7 @@ public struct SheetFrames: Sendable {
     private var line = Data()
     private var frame = ""
     private var escape = Escape.none
+    private var hasStarted = false
     public private(set) var isOverLimit = false
 
     public init(limit: Int = Self.limit) {
@@ -24,6 +25,8 @@ public struct SheetFrames: Sendable {
     }
 
     public mutating func read(_ data: Data) -> [String] {
+        let data = hasStarted ? data : SpotLines.droppingMark(data)
+        hasStarted = true
         guard escape == .none else { return readEscaped(data) }
         return data.withUnsafeBytes { raw -> [String]? in
             guard let base = raw.baseAddress else { return [] }
@@ -46,7 +49,7 @@ public struct SheetFrames: Sendable {
         let text = String(decoding: line, as: UTF8.self)
         line.removeAll(keepingCapacity: true)
         if isOverLimit { return }
-        if text == Self.mark {
+        if SpotLines.role(of: text) == .end {
             frames.append(frame)
             frame = ""
         } else if frame.utf8.count + text.utf8.count >= limit {

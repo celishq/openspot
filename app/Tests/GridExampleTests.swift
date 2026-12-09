@@ -105,7 +105,7 @@ final class GridExampleTests: RepoSpotsCase {
 
     func testAMoveWithoutAccessibilityOpensItsSettingsAndShowsNoFailure() async throws {
         let folder = try temporaryFolder()
-        let refused = "echo link=\(Self.link)\necho 'Openspot cannot move the window.' >&2\nexit 1"
+        let refused = "echo help=\(Self.link)\necho 'Openspot cannot move the window.' >&2\nexit 1"
         let (script, frames) = try await grid(in: folder, pick: "0 0 2 5", openspot: refused)
         defer { script.stop() }
 

@@ -123,7 +123,7 @@ public final class Playground {
         if let shown = pages[trail.now.value], shown != page { page = shown }
         let next = edits[trail.now.value] ?? page.text
         let check = FrameCheck(text: next)
-        let nextFaults = next.isEmpty ? [] : FrameFault.faults(check.sheetFaults, in: next).sorted { ($0.line ?? .max) < ($1.line ?? .max) }
+        let nextFaults = next.isEmpty ? [] : FrameFault.faults(check.lineFaults + check.sheetFaults, in: next).sorted { ($0.line ?? .max) < ($1.line ?? .max) }
         if next != text { text = next }
         if check.output != output { output = check.output }
         if nextFaults != faults { faults = nextFaults }

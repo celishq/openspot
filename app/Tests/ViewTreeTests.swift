@@ -117,15 +117,12 @@ final class ViewTreeTests: XCTestCase {
         }
     }
 
-    func testALaterBlockWithTheIdOfANodeAndAnotherKindReplacesItInItsPlace() throws {
+    func testALaterBlockWithTheIdOfANodeAndAnotherKindIsSkipped() throws {
         for tree in [patched("field=name\ntype=bool\ntitle=Wi-Fi\n", after: wifi), Frame(text: wifi + "\n\nfield=name\ntype=bool\ntitle=Wi-Fi\n").tree] {
             let name = try XCTUnwrap(tree.node("name"))
-            XCTAssertEqual(name.kind, .toggle)
-            XCTAssertEqual(name.title, "Wi-Fi")
-            XCTAssertNil(name.tone)
-            XCTAssertNil(name.style.grows)
+            XCTAssertEqual(name.kind, .text)
+            XCTAssertEqual(name.value, "Home")
             XCTAssertEqual(tree.node("head")?.children, ["wifi", "name", "forget"])
-            XCTAssertTrue(tree.faults.isEmpty)
         }
     }
 
@@ -323,13 +320,13 @@ final class ViewTreeTests: XCTestCase {
 
 
     func testALaterFrameChangesABlockOfItsOwnKindAndAnOptionStaysWithItsChoice() {
-        let base = "frame=\nclass=gap-inner\n\npicture=wifi\nvalue=wifi\n\nfield=net\ntype=choice\nvalue=wifi\n\noption=wifi\nparent=net\ntitle=Wi-Fi\n\ntext=note\nvalue=Note\n"
+        let base = "frame=\nclass=gap-inner\n\npicture=signal\nvalue=wifi\n\nfield=net\ntype=choice\nvalue=wifi\n\noption=wifi\nparent=net\ntitle=Wi-Fi\n\ntext=note\nvalue=Note\n"
         let patch = "field=net\ntype=choice\nvalue=lan\n\noption=lan\nparent=net\ntitle=Ethernet\n\noption=wifi\nparent=net\ntitle=Wireless\n"
 
         let output = Frame(text: FrameStream(patch, after: FrameStream(base, after: nil).drawn).text)
 
-        XCTAssertEqual(output.tree.children, ["wifi", "net", "note"])
-        XCTAssertEqual(output.tree.node("wifi")?.kind, .picture)
+        XCTAssertEqual(output.tree.children, ["signal", "net", "note"])
+        XCTAssertEqual(output.tree.node("signal")?.kind, .picture)
         XCTAssertEqual(output.parts.first { $0.id == "net" }?.control, .menu([.init(id: "lan", title: "Ethernet"), .init(id: "wifi", title: "Wireless")], value: "lan"))
         XCTAssertEqual(output.errors, [])
         let renamed = Frame(text: FrameStream("option=wifi\nparent=net\ntitle=Air\n", after: FrameStream(base, after: nil).drawn).text)

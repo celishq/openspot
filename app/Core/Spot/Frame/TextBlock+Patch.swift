@@ -2,11 +2,18 @@ import Foundation
 
 extension TextBlock {
     static func patching(_ base: [TextBlock], with blocks: [TextBlock], id: (TextBlock) -> String?) -> [TextBlock] {
+        var skipped: [TextBlock] = []
+        return patching(base, with: blocks, skipped: &skipped, id: id)
+    }
+
+    static func patching(_ base: [TextBlock], with blocks: [TextBlock], skipped: inout [TextBlock], id: (TextBlock) -> String?) -> [TextBlock] {
         var merged = base
         var places = firstPlaces(of: merged, id: id)
         for block in blocks {
             let key = id(block)
-            if let key, let index = places[key] {
+            if let key, let index = places[key], merged[index].fields.first?.key != block.fields.first?.key {
+                skipped.append(block)
+            } else if let key, let index = places[key] {
                 merged[index] = merged[index].patched(by: block)
                 if id(merged[index]) != key { places = firstPlaces(of: merged, id: id) }
             } else {

@@ -8,7 +8,7 @@ final class LinksSpotTests: RepoSpotsCase {
         let folder = try temporaryFolder()
         let tools = folder.appendingPathComponent("tools")
         try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
-        let accessibility = "link=x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility\n"
+        let accessibility = "help=x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility\n"
         let refusal = "Openspot cannot move the window. Allow it in Accessibility, then press the key again."
         try "#!/bin/sh\nprintf '\(accessibility)'\necho '\(refusal)' >&2\nexit 1\n".writeScript(to: tools.appendingPathComponent("openspot"))
 

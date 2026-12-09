@@ -309,7 +309,7 @@ final class AttachmentSourceTests: AttachmentCase {
         try taker(takes: "'text'")
         try script("copy", toml: "title = 'copy'\nuses = { attachment = '' }\n\n[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
-          show) echo "link=\(pane)"; echo "\(refusal)" >&2; exit 1 ;;
+          show) echo "help=\(pane)"; echo "\(refusal)" >&2; exit 1 ;;
         esac
         """)
 

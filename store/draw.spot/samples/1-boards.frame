@@ -7,7 +7,7 @@ recents=false
 button=press
 title=Open
 
-button=0:new
+button=0:add
 action=new
 title=New board
 shortcut=cmd+n

@@ -26,7 +26,7 @@ case "$1" in
     case $?:$tab in
       0:?*) printf '%s\n' "$tab" | openspot attachment add ;;
       0:*) ;;
-      *link=*) openspot browser tab "$app" ;;
+      *help=*) openspot browser tab "$app" ;;
       *) [ "$read" -eq 0 ] || openspot selection read "$app" ;;
     esac
     ;;

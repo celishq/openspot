@@ -61,7 +61,7 @@ extension SpotRun {
     }
 
     private func refusal(of lines: Frame, in call: OpenCall) -> SpotError? {
-        if let message = lines.root?.value(RootKey.error) { return .failed(1, message) }
+        if let message = lines.root?.value(RootKey.error) { return .failed(1, message, fix: lines.root?.value(RootKey.help).flatMap(URL.init(string:))) }
         let outputs = lines.outputs
         guard lines.isOut, let action = try? spot.action(call.request.handler), let fault = action.fault(in: outputs) else { return nil }
         return .fault(fault)

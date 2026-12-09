@@ -32,7 +32,8 @@ extension Spot {
     }
 
     func sheetFaults(timeout: TimeInterval) async throws -> [String] {
-        FrameCheck(text: try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: self, ScriptEntry.show.name, limit: timeout)).sheetFaults
+        let check = FrameCheck(text: try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: self, ScriptEntry.show.name, limit: timeout))
+        return check.lineFaults + check.sheetFaults
     }
 
     private func message(_ action: CommandAction, item: SpotItem?, inputs: [TextBlock.Field] = []) -> Message {

@@ -88,7 +88,14 @@ public struct Frame: Equatable, Sendable {
 
     public init(text: String, kinds: [BlockKind] = BlockKind.all) {
         FrameParses.meter?.add()
-        self.init(grouped: Self.grouping(TextBlock.blocks(in: text)), kinds: kinds)
+        let lines = SpotLines(text)
+        self.init(lines: lines, grouped: Self.grouping(lines.blocks), kinds: kinds)
+    }
+
+    init(lines: SpotLines, grouped: [TextBlock], kinds: [BlockKind]) {
+        self.init(grouped: grouped, kinds: kinds)
+        ends = lines.end.map { [$0] } ?? []
+        start = lines.call
     }
 
     @concurrent static func reading(_ text: String, kinds: [BlockKind] = BlockKind.all) async -> Frame {
@@ -145,9 +152,6 @@ public struct Frame: Equatable, Sendable {
                 }
             } else if index == frame.index {
                 root = block
-                take(marks: block)
-            } else if RootKey.isMark(block) {
-                take(marks: block)
             } else {
                 errors.append(block.firstLine)
             }
@@ -271,11 +275,6 @@ public struct Frame: Equatable, Sendable {
         if case .toggle? = control?.control { return .toggle }
         if control != nil { return .slider }
         return .list
-    }
-
-    private mutating func take(marks block: TextBlock) {
-        if let end = block.value(RootKey.end) { ends.append(end) }
-        start = block.value(RootKey.call) ?? start
     }
 
     private mutating func take(action id: String, _ block: TextBlock) {

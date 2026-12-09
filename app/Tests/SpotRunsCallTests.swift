@@ -113,7 +113,7 @@ final class SpotRunsCallTests: SpotRunsCase {
     }
 
     func testAFailedCallThatPrintsALinkTellsThePersonWithItsFix() async throws {
-        try script(toml: TestSpot.command, "printf 'link=x-apple.systempreferences:pane\\n'\necho 'Allow it.' >&2\nexit 1")
+        try script(toml: TestSpot.command, "printf 'help=x-apple.systempreferences:pane\\n'\necho 'Allow it.' >&2\nexit 1")
         let sheet = try sheet()
         var fixes: [String] = []
         sheet.onReport = { if case .toast(let note) = $0, case .url(let fix) = note.fix { fixes.append("\(note.words) \(fix.absoluteString)") } }

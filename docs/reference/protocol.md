@@ -143,7 +143,7 @@ tag=work
 
 A failure, with the message people see. `help=<url>` names a page that helps fix it:
 
-```text
+```ini
 error=Openspot can't reach Music.
 help=x-apple.systempreferences:com.apple.preference.security?Privacy_Automation
 ```
@@ -156,7 +156,7 @@ it hasn't ended ends.
 
 To answer at once and keep working, end the call, then work:
 
-```text
+```ini
 out=
 
 ---
@@ -404,7 +404,7 @@ input.openspot.memory=40
 
 Your program answers each later call on its own stdout, in frames, as [The end of a call](#the-end-of-a-call) says:
 
-```text
+```ini
 call=7
 frame=
 title=CPU 12%

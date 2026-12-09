@@ -5,7 +5,7 @@ extension CheckCall {
         switch self {
         case .sheet:
             return { [input = context.input] in
-                let faults = FrameCheck(text: await input()).sheetFaults
+                let faults = FrameCheck.faults(ofSheet: await input())
                 let text = faults.map { $0 + "\n" }.joined() + (faults.isEmpty ? "No faults.\n" : "\(faults.count) faults.\n")
                 return CommandAnswer(output: text, code: faults.isEmpty ? 0 : 1)
             }

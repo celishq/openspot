@@ -30,7 +30,7 @@ pulls() {
 case "$1" in
   show | every)
     if ! command -v gh >/dev/null; then
-      printf 'link=https://cli.github.com\n'
+      printf 'help=https://cli.github.com\n'
       echo "Pull requests need the gh tool. Install it, then open this again." >&2
       exit 1
     fi

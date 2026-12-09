@@ -51,7 +51,7 @@ run() {
   done
   if ! shortcuts run "$name" "$@" -o "$out" </dev/null >/dev/null; then
     printf '%s stopped before it finished. Open it in Shortcuts to see which step failed.\n' "$name" >&2
-    printf 'link=shortcuts://open-shortcut?name=%s\n' "$(jq -rn --arg name "$name" '$name | @uri')"
+    printf 'help=shortcuts://open-shortcut?name=%s\n' "$(jq -rn --arg name "$name" '$name | @uri')"
     exit 1
   fi
   if [ ! -s "$out" ]; then

@@ -13,6 +13,7 @@ public struct FrameFault: Equatable, Sendable {
             if line.role == .head { blocks.append([line]) } else if line.role == .key, !blocks.isEmpty { blocks[blocks.count - 1].append(line) }
         }
         return all.map { words in
+            if let line = Self.line(in: words) { return FrameFault(words: words, line: line) }
             let id = words.hasPrefix("the root") ? nil : named(in: words)
             guard let block = words.hasPrefix("the root") ? blocks.first : blocks.first(where: { word($0.first?.value) == id }) else {
                 return FrameFault(words: words, line: nil)
@@ -23,6 +24,11 @@ public struct FrameFault: Equatable, Sendable {
             }
             return FrameFault(words: words, line: (marked ?? block[0]).number)
         }
+    }
+
+    private static func line(in words: String) -> Int? {
+        let parts = words.split(separator: " ", maxSplits: 2)
+        return parts.count > 1 && parts[0] == "line" ? Int(parts[1]) : nil
     }
 
     private static func named(in words: String) -> String? {

@@ -2,7 +2,7 @@ import Foundation
 
 public enum FrameSyntax {
     public enum Role: Sendable {
-        case head, key, blank, end
+        case head, key, blank, end, fault
     }
 
     public struct Line: Equatable, Sendable {
@@ -24,7 +24,12 @@ public enum FrameSyntax {
             let range = NSRange(location: start, length: (end == NSNotFound ? whole.length : end) - start)
             let words = whole.substring(with: range)
             let equal = (words as NSString).range(of: "=")
-            let role: Role = words.trimmingCharacters(in: .whitespaces).isEmpty ? .blank : words == "---" ? .end : isFirst ? .head : .key
+            let role: Role = switch SpotLines.role(of: words) {
+            case .blank: .blank
+            case .end: .end
+            case .fault: .fault
+            case .field: isFirst ? .head : .key
+            }
             let hasPair = (role == .head || role == .key) && equal.location != NSNotFound
             lines.append(Line(
                 number: lines.count + 1,
@@ -33,7 +38,7 @@ public enum FrameSyntax {
                 key: hasPair ? NSRange(location: start, length: equal.location) : nil,
                 value: hasPair ? NSRange(location: start + equal.location + 1, length: range.length - equal.location - 1) : nil
             ))
-            isFirst = role == .blank || role == .end
+            isFirst = role == .blank || role == .end || isFirst && role == .fault
             guard end != NSNotFound else { break }
             start = end + 1
         }

@@ -145,7 +145,7 @@ case "$1" in
       case "$said" in
         *"(-1743)"*)
           echo "Openspot cannot quit $name. Allow Openspot to control it in Privacy & Security, then try again." >&2
-          echo "link=x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"
+          echo "help=x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"
           ;;
         *"(-128)"*) echo "$name stayed open, since it cancelled the quit." >&2 ;;
         *) echo "$name did not quit: $(printf '%s' "$said" | sed -e 's/^.*execution error: //' -e 's/ *(-[0-9]*)$//')" >&2 ;;
@@ -196,7 +196,7 @@ EOF
         *"(-128)"*) echo "You cancelled, so $name stays where it is." >&2 ;;
         *"(-1743)"*)
           echo "Openspot cannot move $name to the Trash. Allow Openspot to control Finder in Privacy & Security, then try again." >&2
-          echo "link=x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"
+          echo "help=x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"
           ;;
         *) echo "Finder did not move $name to the Trash: $(printf '%s' "$said" | sed -e 's/^.*execution error: //' -e 's/ *(-[0-9]*)$//')" >&2 ;;
       esac

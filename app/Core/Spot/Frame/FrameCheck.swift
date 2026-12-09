@@ -1,13 +1,17 @@
+import Foundation
+
 public struct FrameCheck: Equatable, Sendable {
     public static let calls = ScriptEntry.all.map(\.name)
 
     public let output: Frame
     public let partFaults: [String]
+    public let lineFaults: [String]
 
     public init(text: String, kinds: [BlockKind] = BlockKind.all, isApp: Bool = false) {
         FrameParses.meter?.add()
-        let blocks = Frame.grouping(TextBlock.blocks(in: text))
-        let output = Frame(grouped: blocks, kinds: kinds)
+        let lines = SpotLines(text)
+        let blocks = Frame.grouping(lines.blocks)
+        let output = Frame(lines: lines, grouped: blocks, kinds: kinds)
         let root = FrameRoot(blocks: blocks, kinds: kinds).block
         let placed = Frame.placed(in: output.tree)
         let listed = blocks.filter { block in
@@ -62,9 +66,25 @@ public struct FrameCheck: Equatable, Sendable {
         }
         self.output = output
         partFaults = faults
+        lineFaults = lines.faults.map(\.text)
     }
 
     public var sheetFaults: [String] {
         (output.parts.isEmpty && output.perLine == nil && output.items.isEmpty ? ["the sheet has no parts"] : []) + output.errors.map { "cannot read the block that starts: \($0)" } + partFaults
+    }
+
+    public static func faults(ofSheet text: String) -> [String] {
+        var reader = SheetFrames()
+        let frames = reader.read(Data(text.utf8)) + [reader.finish()].compactMap(\.self)
+        var drawn: String?
+        var faults: [String] = []
+        for (index, frame) in frames.enumerated() {
+            let place = frames.count > 1 ? "frame \(index + 1), " : ""
+            let next = FrameStream(frame, after: drawn)
+            faults += SpotLines(frame).faults.map { place + $0.text }
+            faults += next.changed.map { "\(place)the block \($0.firstLine) gives a known id another kind, so Openspot skips it" }
+            drawn = next.drawn
+        }
+        return faults + FrameCheck(text: drawn ?? frames.last ?? "").sheetFaults
     }
 }

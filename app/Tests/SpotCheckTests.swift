@@ -87,7 +87,7 @@ final class SpotCheckTests: XCTestCase {
         let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 
         XCTAssertEqual(findings.map(\.fault), [
-            "the block item=a has a line with no =, as a value with a new line prints. Print each value from data with openspot_kv, openspot_item or esc",
+            "line 3 has no =, so Openspot skips it. Print each value from data with openspot_kv or esc",
             "the block item=b has title twice, as a value with a new line prints. Print each value from data with openspot_kv, openspot_item or esc"
         ])
     }
