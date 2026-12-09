@@ -29,6 +29,11 @@ extension SpotRun {
         process.stop()
     }
 
+    func cancelProcess(of call: Call.ID) {
+        guard let process = processes.first(where: { $0.first?.id == call }) else { return }
+        if process.isAct { process.script.detach() } else { process.stop() }
+    }
+
     func stopProcesses() {
         processes.forEach(stop)
     }

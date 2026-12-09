@@ -170,6 +170,29 @@ final class SpotRunsCallTests: SpotRunsCase {
         try await wait("the failure") { fixes == ["Allow it. x-apple.systempreferences:pane"] }
     }
 
+    func testAShowFreesItsProcessAndClosesItsPipesOnceItEnds() async throws {
+        mkfifo(path("gate"), 0o600)
+        try script(toml: "", "read _ < '\(path("gate"))'\nprintf 'item=a\\ntitle=A\\n'")
+        let sheet = try sheet()
+        let before = descriptors()
+        runs.panelOpened()
+        sheet.open {}
+        try await wait("the process") { !sheet.processes.isEmpty }
+        weak var process = sheet.processes.first
+        weak var script = sheet.processes.first?.script
+        let gate = try XCTUnwrap(FileHandle(forWritingAtPath: path("gate")))
+        gate.write(Data("\n".utf8))
+        try gate.close()
+
+        try await wait("the rows") { sheet.list.shown.count == 1 && sheet.calls.isEmpty }
+        try await wait("the freed process") { process == nil && script == nil }
+        try await wait("the closed pipes") { self.descriptors() <= before }
+    }
+
+    private func descriptors() -> Int {
+        Int(proc_pidinfo(getpid(), PROC_PIDLISTFDS, 0, nil, 0)) / MemoryLayout<proc_fdinfo>.size
+    }
+
     func testWhatASheetPrintsDuringItsOpenMotionShowsWhenTheMotionEnds() async throws {
         runs.quit()
         runs = SpotRuns(opening: SheetOpening(motionLength: 30), stopPause: 0.2)

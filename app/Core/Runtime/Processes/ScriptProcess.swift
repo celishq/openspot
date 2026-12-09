@@ -136,7 +136,8 @@ public final class ScriptProcess: @unchecked Sendable {
             abandon()
             return finish(throwing: error)
         }
-        if hasInput { try? input.fileHandleForReading.close() }
+        try? input.fileHandleForReading.close()
+        if !hasInput { try? input.fileHandleForWriting.close() }
         try? output.fileHandleForWriting.close()
         try? errors.fileHandleForWriting.close()
         TerminalStop.enter(started)
@@ -315,6 +316,7 @@ public final class ScriptProcess: @unchecked Sendable {
             let data = handle.availableData
             guard !data.isEmpty else {
                 handle.readabilityHandler = nil
+                try? handle.close()
                 errorsRead.signal()
                 return
             }
@@ -325,6 +327,7 @@ public final class ScriptProcess: @unchecked Sendable {
             let data = handle.availableData
             guard !data.isEmpty else {
                 handle.readabilityHandler = nil
+                try? handle.close()
                 return DispatchQueue.global().async { [self] in end(errorsRead: errorsRead, lastErrors: lastErrors) }
             }
             let (frames, isOverLimit) = lock.withLock { (reader.read(data), reader.isOverLimit) }

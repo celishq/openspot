@@ -94,7 +94,7 @@ final class CallRoute {
     private func follow(_ frames: SpotRuns.Frames, of call: Call, in run: SpotRun) -> Bool {
         let spot = run.spot
         let (stream, cancel, process) = frames
-        call.onCancel = if let process, !call.isAct { process.stop } else { cancel }
+        call.onCancel = if process != nil { { [weak run, id = call.id] in run?.cancelProcess(of: id) } } else { cancel }
         if let process { run.hold(process) }
         open(call, in: run)
         Task { [weak self, weak run, runs] in
