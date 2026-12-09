@@ -41,13 +41,8 @@ extension OpenspotApp: PanelRoom {
         panel?.fly(to: pane)
     }
 
-    func dock(at place: LibraryPlace) {
-        guard let library else { return }
-        panel?.dock(in: library, at: place)
-    }
-
-    func undock(toward pane: CGRect?) {
-        panel?.undock(toward: pane)
+    func stow(_ isStowed: Bool) {
+        panel?.stow(isStowed)
     }
 
     func land() {

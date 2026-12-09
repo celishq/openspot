@@ -43,31 +43,19 @@ final class PanelFrameTests: XCTestCase {
 
         XCTAssertEqual(flight, PanelFrame.Change(frame: CGRect(x: 100, y: 200, width: 1440, height: 500), offset: CGPoint(x: 800, y: 0), home: CGSize(width: -800, height: 100)))
         XCTAssertTrue(panel.isFlying)
-        XCTAssertNil(panel.fly(frame: frame, to: pane))
         XCTAssertEqual(panel.land(), PanelFrame.Change(frame: frame, offset: .zero, isLanded: true))
         XCTAssertFalse(panel.isFlying)
         XCTAssertNil(panel.land())
     }
 
-    func testADockedPanelFillsTheLibraryAtThePaneAndLeavesItForTheRestItFlewFrom() {
+    func testAFlightToAMovedPaneKeepsTheRestItFlewFrom() {
         var panel = PanelFrame(keptTop: kept)
         let pane = CGRect(x: 900, y: 300, width: 640, height: 400)
-        let library = CGRect(x: 600, y: 100, width: 1000, height: 700)
         let flight = panel.fly(frame: frame, to: pane)
 
-        XCTAssertEqual(panel.dock(frame: flight?.frame ?? .zero, in: library, at: CGPoint(x: 300, y: 100)), PanelFrame.Change(frame: library, offset: CGPoint(x: 300, y: 100)))
-        XCTAssertTrue(panel.isFlying)
-        XCTAssertEqual(panel.leave(to: pane), PanelFrame.Change(frame: CGRect(x: 100, y: 200, width: 1440, height: 500), offset: CGPoint(x: 800, y: 0), home: CGSize(width: -800, height: 100)))
-        XCTAssertEqual(panel.land(), PanelFrame.Change(frame: frame, offset: .zero, isLanded: true))
-        XCTAssertNil(panel.leave(to: pane))
-    }
+        let moved = panel.fly(frame: flight.frame ?? .zero, to: pane.offsetBy(dx: 60, dy: -40))
 
-    func testAPanelDocksWithNoFlightAndLandsBackAtItsRest() {
-        var panel = PanelFrame(keptTop: kept)
-        let library = CGRect(x: 600, y: 100, width: 1000, height: 700)
-
-        XCTAssertEqual(panel.dock(frame: frame, in: library, at: CGPoint(x: 300, y: 100)), PanelFrame.Change(frame: library, offset: CGPoint(x: 300, y: 100)))
-        XCTAssertEqual(panel.dock(frame: library, in: library, at: CGPoint(x: 310, y: 100)), PanelFrame.Change(frame: library, offset: CGPoint(x: 310, y: 100)))
+        XCTAssertEqual(moved, PanelFrame.Change(frame: CGRect(x: 100, y: 200, width: 1500, height: 460), offset: CGPoint(x: 860, y: 0), home: CGSize(width: -860, height: 60)))
         XCTAssertEqual(panel.land(), PanelFrame.Change(frame: frame, offset: .zero, isLanded: true))
     }
 

@@ -56,7 +56,7 @@ final class ArrangeStoreTests: PanelCase {
         try await wait("the move has started", until: { model.libraryDock == .movingIn })
         host.heldEnds?.forEach { $0() }
         host.heldEnds = nil
-        try await wait("the panel lands", until: { model.libraryDock == .docked })
+        try await wait("the copy shows", until: { model.libraryDock == .inLibrary })
         XCTAssertEqual(store.reads, 1)
         XCTAssertEqual(writes, 0)
     }

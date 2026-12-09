@@ -417,7 +417,7 @@ final class SpotVerbTests: PanelCase {
         try script("weather", toml: "title = 'Weather'")
         _ = try await select("weather")
         model.arrange()
-        try await wait("the panel lands in the pane", until: { model.libraryDock == .docked })
+        try await wait("the copy shows in the pane", until: { model.libraryDock == .inLibrary })
         model.library.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
         model.pick("weather")
         model.showPickedMenu(at: CGPoint(x: 40, y: 20))

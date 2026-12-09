@@ -91,24 +91,11 @@ public struct PanelFrame: Sendable, Equatable {
         return nil
     }
 
-    public mutating func fly(frame: CGRect, to pane: CGRect) -> Change? {
-        guard flightRest == nil else { return nil }
-        let rest = rest(in: frame)
+    public mutating func fly(frame: CGRect, to pane: CGRect) -> Change {
+        let rest = flightRest ?? rest(in: frame)
         flightRest = rest
         reachRest = nil
         return span(from: rest, to: pane)
-    }
-
-    public mutating func dock(frame: CGRect, in library: CGRect, at offset: CGPoint) -> Change {
-        if flightRest == nil {
-            flightRest = rest(in: frame)
-            reachRest = nil
-        }
-        return Change(frame: library, offset: offset)
-    }
-
-    public func leave(to pane: CGRect) -> Change? {
-        flightRest.map { span(from: $0, to: pane) }
     }
 
     private func span(from rest: CGRect, to pane: CGRect) -> Change {

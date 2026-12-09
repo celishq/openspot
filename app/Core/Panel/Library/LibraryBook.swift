@@ -18,7 +18,6 @@ public final class LibraryBook {
     @ObservationIgnored private var keptBounds: CGRect?
     public private(set) var panelOrigin = CGPoint.zero
     @ObservationIgnored public private(set) var place = LibraryPlace()
-    @ObservationIgnored private var top: CGFloat = 0
     public private(set) var hidesOnDrop = false
     @ObservationIgnored public private(set) var columns = LibraryColumns()
     @ObservationIgnored private var paneMotion: Int?
@@ -97,7 +96,6 @@ public final class LibraryBook {
     func keep(pane width: CGFloat) {
         guard paneMotion == nil, isPaneShown, width > 0 else { return }
         columns.pane = width
-        placePanel()
     }
 
     func fit(pane width: CGFloat) {
@@ -124,18 +122,15 @@ public final class LibraryBook {
         columns = next
         if next.isPaneShown != isPaneShown { isPaneShown = next.isPaneShown }
         if next.pane != paneWidth { paneWidth = next.pane }
-        placePanel()
     }
 
-    func keep(window content: CGRect, top: CGFloat) {
-        self.top = top
+    func keep(window content: CGRect) {
         place.content = content
-        placePanel()
     }
 
-    private func placePanel() {
-        place = LibraryPlace(columns: columns, content: place.content, top: top)
-        if place.origin != panelOrigin { panelOrigin = place.origin }
+    func keep(panelOrigin origin: CGPoint) {
+        place.origin = origin
+        if origin != panelOrigin { panelOrigin = origin }
     }
 
     func showList(_ isShown: Bool) {

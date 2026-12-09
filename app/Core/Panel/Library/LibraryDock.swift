@@ -3,17 +3,8 @@ import Foundation
 public enum LibraryDock: Equatable, Sendable {
     case away
     case movingIn
-    case docked
-    case hidden
+    case inLibrary
     case movingOut
-
-    public var isOverPane: Bool {
-        self == .movingIn || self == .docked
-    }
-
-    public var isInLibrary: Bool {
-        self == .docked || self == .hidden
-    }
 
     public var isAtRest: Bool {
         self == .away || self == .movingOut
@@ -24,6 +15,14 @@ public enum LibraryDock: Equatable, Sendable {
     }
 
     public var showsPanel: Bool {
-        self != .hidden
+        self != .inLibrary
+    }
+
+    public var showsCopy: Bool {
+        self == .inLibrary
+    }
+
+    func leaving(isPaneShown: Bool) -> LibraryDock {
+        self == .movingIn || self == .inLibrary && isPaneShown ? .movingOut : .away
     }
 }

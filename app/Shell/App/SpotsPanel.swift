@@ -14,7 +14,6 @@ final class SpotsPanel: NSPanel {
     private var screenBackdrop: SpotScreenBackdrop?
     var panelFrame = PanelFrame()
     private var isPlacing = false
-    private var isDocked = false
     var drag: WindowDrag?
     var dragPress: NSPoint?
     var guides: SpotScreenGuides?
@@ -37,7 +36,7 @@ final class SpotsPanel: NSPanel {
         return NSRect(x: panel.minX + area.minX, y: panel.maxY - area.maxY, width: area.width, height: area.height)
     }
 
-    override var canBecomeKey: Bool { !isDocked }
+    override var canBecomeKey: Bool { true }
 
     func warm(then done: @escaping () -> Void) {
         hold()
@@ -136,20 +135,13 @@ final class SpotsPanel: NSPanel {
         takeBackdrop()
     }
 
-    func dock(in library: NSWindow, at place: LibraryPlace) {
-        isDocked = true
+    func stow(_ isStowed: Bool) {
         pointer.check()
-        screenBackdrop?.orderOut(nil)
-        if parent !== library { library.addChildWindow(self, ordered: .above) }
-        apply(panelFrame.dock(frame: frame, in: place.content, at: place.origin))
-    }
-
-    func undock(toward pane: CGRect?) {
-        parent?.removeChildWindow(self)
-        level = .floating
-        isDocked = false
-        pointer.check()
-        apply(pane.flatMap { panelFrame.leave(to: $0) } ?? panelFrame.land())
+        guard !isStowed else {
+            orderOut(nil)
+            screenBackdrop?.orderOut(nil)
+            return
+        }
         NSApp.activate()
         guard model?.isShown == true, model?.isWarming != true else { return show() }
         orderFrontRegardless()
@@ -235,7 +227,7 @@ final class SpotsPanel: NSPanel {
     override func resignKey() {
         super.resignKey()
         pressWatch?.cancel()
-        guard model?.isShown == true, model?.holdsFocus != true, !isDocked, !panelFrame.isFlying else { return }
+        guard model?.isShown == true, model?.holdsFocus != true, !panelFrame.isFlying else { return }
         let loss = FocusLoss(dragCount: NSPasteboard(name: .drag).changeCount)
         guard !take(step(of: loss)) else { return }
         pressWatch = Task { @MainActor [weak self] in

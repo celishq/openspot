@@ -1,40 +1,47 @@
 import Foundation
 
 extension SpotsModel {
-    public func keepLibrary(window content: CGRect, top: CGFloat) {
-        placingLibrary { library.keep(window: content, top: top) }
+    public func keepLibrary(window content: CGRect) {
+        placingLibrary { library.keep(window: content) }
     }
 
-    func placingLibrary(_ edit: () -> Void) {
-        let before = library.place
+    public func keepLibraryPanel(at origin: CGPoint) {
+        placingLibrary { library.keep(panelOrigin: origin) }
+    }
+
+    private func placingLibrary(_ edit: () -> Void) {
+        let before = library.place.pane
         edit()
-        guard libraryDock.isInLibrary, library.place != before else { return }
-        host.dock(at: library.place)
+        guard libraryDock == .movingIn, library.place.pane != before else { return }
+        host.fly(to: library.place.pane)
     }
 
-    func dockPanel() {
+    func enterLibrary() {
         asOnePress {
-            guard arranging == .library else { return }
-            guard library.isPaneShown else { return snap { hidePanel() } }
-            guard libraryDock == .away || libraryDock == .hidden else { return }
-            if libraryDock == .away { host.fly(to: library.place.pane) }
+            guard arranging == .library, libraryDock == .away else { return }
+            guard library.isPaneShown else { return settleInLibrary() }
+            host.fly(to: library.place.pane)
             change(.move, { libraryDock = .movingIn }, completion: { [self] in
                 guard arranging == .library, libraryDock == .movingIn else { return }
-                libraryDock = .docked
-                host.dock(at: library.place)
+                settleInLibrary()
             })
         }
     }
 
-    func hidePanel() {
-        guard libraryDock != .hidden else { return }
-        host.dock(at: library.place)
-        libraryDock = .hidden
+    func settleInLibrary() {
+        guard libraryDock != .inLibrary else { return }
+        libraryDock = .inLibrary
+        host.nextFrame { [self] in
+            if libraryDock == .inLibrary { host.stow(true) }
+        }
     }
 
-    func undockPanel() {
-        guard libraryDock != .away else { return }
-        host.undock(toward: libraryDock.isOverPane ? library.place.pane : nil)
+    func leaveLibrary() -> LibraryDock {
+        guard libraryDock != .away else { return .away }
+        let next = libraryDock.leaving(isPaneShown: library.isPaneShown)
+        if next == .movingOut { host.fly(to: library.place.pane) } else { host.land() }
+        host.stow(false)
+        return next
     }
 
     func landFromLibrary() {

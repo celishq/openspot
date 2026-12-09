@@ -34,13 +34,9 @@ enum SpotArrangePicture {
             if scene.hidesList { model.showList(false) }
             if scene.isSmallest { model.keepColumns(list: SpotTokens.libraryContentMin) }
             if scene.showsSigners, let at = scene.at { model.showSigners(of: at) }
-            let place = SpotsWindowPlace()
-            let panel = SpotsWindowView(model: model, place: place).ignoresSafeArea()
-            let content = PagePicture.still(LibraryView(model: model).environment(\.spotIsShown, true).overlay(alignment: .topLeading) { panel }.overlay(alignment: .topLeading) { SpotSubmenuPicture(model: model) })
+            let content = PagePicture.still(LibraryView(model: model).environment(\.spotIsShown, true).overlay(alignment: .topLeading) { SpotSubmenuPicture(model: model) })
             let window = SpotSheetWindow.make(library: model, remembers: false, content: content)
             if scene.isSmallest { window.setContentSize(SpotTokens.libraryWindowMinSize) }
-            place.left = model.library.panelOrigin.x
-            place.top = model.library.panelOrigin.y
             PagePicture.save(window, to: path, isLight: scene.isLight, flattensGlass: true)
             await until { model.library.bounds != nil }
             if let search = scene.search {

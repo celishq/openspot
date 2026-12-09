@@ -41,19 +41,4 @@ final class PanelClickAreaTests: PanelCase {
         XCTAssertTrue(model.arranging == .library)
         XCTAssertNil(model.clickArea)
     }
-
-    func testThePanelInTheLibraryTakesClicksOnItsCardsAndItsMenuAndNoneWhileItsPaneIsHidden() async throws {
-        await model.reload()
-        model.arrange()
-        XCTAssertEqual(model.libraryDock, .docked)
-        let cards = model.backdrop.insetBy(dx: SpotTokens.halo - SpotTokens.cornerMark, dy: SpotTokens.halo - SpotTokens.cornerMark)
-
-        XCTAssertEqual(model.clickArea, cards)
-        let menu = ActionMenuFrame(item: CGRect(x: -300, y: 40, width: 200, height: 30), height: 120, bounds: CGRect(x: -600, y: -100, width: 1400, height: 900))
-        model.menuFrame = menu
-        XCTAssertEqual(model.clickArea, cards.union(menu.rect))
-        model.menuFrame = nil
-        model.togglePane()
-        XCTAssertEqual(model.clickArea, .zero)
-    }
 }

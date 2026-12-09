@@ -6,8 +6,7 @@ public protocol PanelRoom: AnyObject {
     func widen()
     func arrange(_ isOn: Bool)
     func fly(to pane: CGRect)
-    func dock(at place: LibraryPlace)
-    func undock(toward pane: CGRect?)
+    func stow(_ isStowed: Bool)
     func land()
     func focusLibrary()
     func resetPlace()
@@ -20,9 +19,7 @@ extension PanelRoom {
 
     public func fly(to pane: CGRect) {}
 
-    public func dock(at place: LibraryPlace) {}
-
-    public func undock(toward pane: CGRect?) {}
+    public func stow(_ isStowed: Bool) {}
 
     public func land() {}
 

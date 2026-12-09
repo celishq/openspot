@@ -28,14 +28,6 @@ final class LibraryColumnsTests: PanelCase {
         XCTAssertGreaterThanOrEqual(SpotTokens.libraryInspector, SpotTokens.panelWidth + 2 * (SpotTokens.pageFormInset + SpotTokens.pageTileBleed))
     }
 
-    func testThePanelSitsInThePaneAtTheRightEdgeUnderTheToolbar() {
-        let columns = LibraryColumns()
-        let origin = columns.panelOrigin(in: 1600, top: 52)
-
-        XCTAssertEqual(origin.x + SpotTokens.halo, 1600 - columns.pane + (columns.pane - SpotTokens.panelWidth) / 2, accuracy: 0.5)
-        XCTAssertEqual(origin.y + SpotTokens.halo, 52 + SpotTokens.libraryMargin, accuracy: 0.5)
-    }
-
     func testTheColumnWidthsAndTheHiddenPaneLastFromOneLibraryToTheNext() async throws {
         try script("a", toml: "title = 'A'", "")
         await model.reload()
@@ -111,13 +103,13 @@ final class LibraryColumnsTests: PanelCase {
         XCTAssertEqual(model.library.columns.pane, 400)
     }
 
-    func testAStepOfThePaneDividerTellsOnlyTheReaderOfThePanelOriginAndOnlyWhenItMoves() async throws {
+    func testAMeasureOfTheCopyTellsOnlyTheReaderOfThePanelOriginAndOnlyWhenItMoves() async throws {
         try script("a", toml: "title = 'A'", "")
         await model.reload()
         model.arrange()
         let library = model.library
-        model.keepLibrary(window: CGRect(x: 0, y: 0, width: 1400, height: 900), top: 52)
-        model.keepColumns(pane: 420)
+        model.keepLibrary(window: CGRect(x: 0, y: 0, width: 1400, height: 900))
+        model.keepLibraryPanel(at: CGPoint(x: 900, y: 40))
         nonisolated(unsafe) var isWindowTold = false
         nonisolated(unsafe) var isOriginTold = false
         withObservationTracking {
@@ -127,14 +119,15 @@ final class LibraryColumnsTests: PanelCase {
         } onChange: { isWindowTold = true }
         withObservationTracking { _ = library.panelOrigin } onChange: { isOriginTold = true }
 
-        model.keepColumns(pane: 420)
+        model.keepColumns(pane: 426)
+        model.keepLibraryPanel(at: CGPoint(x: 900, y: 40))
 
         XCTAssertFalse(isOriginTold)
-        model.keepColumns(pane: 426)
+        model.keepLibraryPanel(at: CGPoint(x: 894, y: 40))
 
         XCTAssertTrue(isOriginTold)
         XCTAssertFalse(isWindowTold)
-        XCTAssertEqual(library.panelOrigin, library.columns.panelOrigin(in: 1400, top: 52))
+        XCTAssertEqual(library.panelOrigin, CGPoint(x: 894, y: 40))
     }
 
     func testThePaneTakesTheWidthOfThePanelOfTheChosenColumnsAndItsMargins() async throws {

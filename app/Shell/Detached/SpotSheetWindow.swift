@@ -110,7 +110,7 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
     }
 
     func keepLibrary() {
-        model?.keepLibrary(window: contentRect(forFrameRect: frame), top: frame.height - contentLayoutRect.maxY)
+        model?.keepLibrary(window: contentRect(forFrameRect: frame))
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {

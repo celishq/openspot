@@ -216,25 +216,19 @@ final class FakeHost: SpotsHost {
         if isOn { heldDuringArranges.append(model?.holdsFocus ?? false) }
     }
 
-    var docks: [Bool] = []
+    var stows: [Bool] = []
     var rooms: [String] = []
 
     var flights: [CGRect] = []
-    var dockedPlaces: [LibraryPlace] = []
 
     func fly(to pane: CGRect) {
         flights.append(pane)
+        rooms.append("fly")
     }
 
-    func dock(at place: LibraryPlace) {
-        docks.append(true)
-        dockedPlaces.append(place)
-        rooms.append("dock" + (model?.libraryDock == .docked ? " from the pane" : " from the floating panel"))
-    }
-
-    func undock(toward pane: CGRect?) {
-        docks.append(false)
-        rooms.append("undock" + (model?.libraryDock == .docked ? " from the pane" : " from the floating panel"))
+    func stow(_ isStowed: Bool) {
+        stows.append(isStowed)
+        rooms.append(isStowed ? "stow" : "show")
     }
 
     func land() {

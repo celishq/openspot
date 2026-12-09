@@ -18,8 +18,4 @@ public struct LibraryColumns: Equatable, Codable, Sendable {
     public func inspector(in width: CGFloat) -> CGFloat {
         width - list(in: width) - (isPaneShown ? pane : 0)
     }
-
-    public func panelOrigin(in width: CGFloat, top: CGFloat) -> CGPoint {
-        CGPoint(x: width - pane + (pane - SpotTokens.panelWidth) / 2 - SpotTokens.halo, y: top + SpotTokens.libraryMargin - SpotTokens.halo)
-    }
 }

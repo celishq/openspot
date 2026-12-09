@@ -39,7 +39,7 @@ extension SpotsModel {
                 openLibrary()
                 landFromLibrary()
                 host.arrange(true)
-                dockPanel()
+                enterLibrary()
             }
             hideAttachments()
         }
@@ -98,14 +98,15 @@ extension SpotsModel {
             guard isArranging else { return }
             stopDragWait()
             let wasFull = arranging == .library
+            var leaving = libraryDock
             if wasFull {
                 library.settlePane()
                 saveColumns()
-                undockPanel()
+                leaving = leaveLibrary()
                 library.close()
             }
             change(moving ? .move : nil, {
-                if libraryDock != .away { libraryDock = libraryDock.isOverPane ? .movingOut : .away }
+                if libraryDock != leaving { libraryDock = leaving }
                 if slotOffer != nil { slotOffer = nil }
                 if pointedSlot != nil { pointedSlot = nil }
                 arranging = nil
