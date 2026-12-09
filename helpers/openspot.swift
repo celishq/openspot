@@ -43,9 +43,11 @@ enum Openspot {
                 if line.isEmpty {
                     if let id {
                         let next = Call(id: id, link: link, arguments: arguments, input: input)
+                        if let link { links.withLock { $0 = Array(($0.filter { $0.id != id } + [(id, link)]).suffix(linkLimit)) } }
                         DispatchQueue.main.async {
                             playing.withLock { $0 = next.link }
                             call(next)
+                            playing.withLock { $0 = nil }
                         }
                     } else if let stopped {
                         DispatchQueue.main.async { stop(stopped) }
@@ -89,13 +91,14 @@ enum Openspot {
         return Lines(handle: output.fileHandleForReading)
     }
 
-    /// Runs the `openspot` command with these words, such as `notify Saved`, with the link of the call that plays, and
-    /// waits for its end without running the main queue.
-    static func openspot(_ words: [String]) {
+    /// Runs the `openspot` command with these words, such as `notify Saved`, with the link of the open call of that id, or
+    /// else of the call whose handler runs, and waits for its end without running the main queue.
+    static func openspot(_ words: [String], for id: String? = nil) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         process.arguments = ["openspot"] + words
-        if let link = playing.withLock({ $0 }) { process.environment = ProcessInfo.processInfo.environment.merging(["OPENSPOT_LINK": link]) { $1 } }
+        let given = id.map { id in links.withLock { $0.first { $0.id == id }?.link } }
+        if let link = given ?? playing.withLock({ $0 }) { process.environment = ProcessInfo.processInfo.environment.merging(["OPENSPOT_LINK": link]) { $1 } }
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = FileHandle.nullDevice
         let done = DispatchSemaphore(value: 0)
@@ -143,12 +146,17 @@ enum Openspot {
 
     private static let first = Locked(false)
     private static let playing = Locked<String?>(nil)
+    private static let links = Locked<[(id: String, link: String)]>([])
+    private static let linkLimit = 64
     private static let afterFirst = Locked<(() -> Void)?>(nil)
 
-    /// Writes frames to stdout in one write. Once the first word ends, the end of a serving that never started follows.
+    /// Writes frames to stdout in one write, and drops the link of each call that they end. Once the first word ends, the
+    /// end of a serving that never started follows.
     static func write(_ text: String) {
         FileHandle.standardOutput.write(Data(text.utf8))
-        guard text.split(separator: "\n").contains("end=\(firstID)") else { return }
+        let ended = text.split(separator: "\n").filter { $0.hasPrefix("end=") }.map { String($0.dropFirst(4)) }
+        if !ended.isEmpty { links.withLock { $0.removeAll { ended.contains($0.id) } } }
+        guard ended.contains(firstID) else { return }
         let wasOpen = first.withLock { isOpen in
             defer { isOpen = false }
             return isOpen
