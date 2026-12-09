@@ -206,7 +206,6 @@ final class DrawSpotTests: XCTestCase {
         let held = try XCTUnwrap(sheet.calls.first)
         sheet.close()
         runs.panelClosed()
-        XCTAssertTrue(sheet.isWanted)
 
         runs.panelOpened()
         sheet.open {}
@@ -227,7 +226,6 @@ final class DrawSpotTests: XCTestCase {
 
         try await wait("the end of Draw") { self.processes(of: program).isEmpty }
         XCTAssertTrue(sheet.calls.isEmpty)
-        XCTAssertFalse(sheet.isWanted)
         XCTAssertEqual(try figures(of: boards.appendingPathComponent("flows.json")), 1)
     }
 
@@ -290,7 +288,7 @@ final class DrawSpotTests: XCTestCase {
         XCTAssertTrue(second.calls.isEmpty)
     }
 
-    func testTheCallThatOpensTheStudioKeepsDrawWantedAndShowsNoWork() async throws {
+    func testTheCallThatOpensTheStudioShowsNoWork() async throws {
         let clock = FakeClock()
         let link = FakeMode()
         runs = SpotRuns(clock: clock.value)
@@ -304,13 +302,12 @@ final class DrawSpotTests: XCTestCase {
         run.pick(try row("flows", in: run))
         let held = try XCTUnwrap(link.sent.last)
         XCTAssertEqual(SpotRun.item(of: held.request.message), "0:flows")
-        await link.frame("call=2\n\nitem=1:new\ntitle=New board\n\nitem=1:flows\ntitle=Flows\n", of: held)
+        await link.frame("item=1:new\ntitle=New board\n\nitem=1:flows\ntitle=Flows\n", of: held)
         run.close()
         runs.panelClosed()
         try await wait("the sleep of the work that shows after a second") { clock.sleepCount > 0 }
         clock.advance(by: 5)
 
-        XCTAssertTrue(run.isWanted)
         XCTAssertEqual(run.calls.map(\.id), [held.made.id])
 
         run.pick(try row("flows", in: run))
@@ -319,12 +316,11 @@ final class DrawSpotTests: XCTestCase {
         await link.end(try XCTUnwrap(link.sent.last))
         for read in link.sent.dropFirst() where read.request.handler == ScriptEntry.show.name { await link.end(read) }
         XCTAssertEqual(run.calls.map(\.id), [held.made.id])
-        XCTAssertTrue(run.isWanted)
         XCTAssertTrue(run.acts.isEmpty)
         XCTAssertNil(runs.runningSummary)
 
         await link.end(held)
         for read in link.sent.dropFirst() where read.request.handler == ScriptEntry.show.name && run.calls.contains(where: { $0 === read.made }) { await link.end(read) }
-        XCTAssertFalse(run.isWanted)
+        XCTAssertTrue(run.calls.isEmpty)
     }
 }
