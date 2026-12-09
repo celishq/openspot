@@ -348,7 +348,8 @@ Your program can answer its first word, end the call with `end=0`, and keep runn
 ### What comes in
 
 Your program runs `openspot calls`, which prints each later call as one block: `call=` with a number, `token=` with
-the link of the call, `arg=` with the word, then its inputs and settings, and a blank line.
+the link of the call, `arg=` with the word and once more for each other argument, then the lines that its stdin would
+hold as a first word, and a blank line.
 
 ```ini
 call=7

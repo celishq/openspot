@@ -28,7 +28,7 @@ public struct Message: Equatable, Sendable {
 
     public func block(id: Int, token: String? = nil) -> String {
         let call = [TextBlock.Field(key: "call", value: String(id))] + (token.map { [TextBlock.Field(key: "token", value: $0)] } ?? []) + [TextBlock.Field(key: "arg", value: handler)]
-        let fields = text.map { TextBlock.blocks(in: $0).flatMap(\.fields) } ?? []
-        return TextBlock(fields: call + fields).text + "\n"
+        let lines = (text ?? "").utf8.split(separator: UInt8(ascii: "\n")).map { String(decoding: $0, as: UTF8.self) }.filter { !$0.allSatisfy(\.isWhitespace) }
+        return TextBlock(fields: call).text + lines.map { $0 + "\n" }.joined() + "\n"
     }
 }
