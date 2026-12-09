@@ -226,8 +226,11 @@ final class FakeHost: SpotsHost {
         rooms.append("fly")
     }
 
+    var docksAtStow: [LibraryDock] = []
+
     func stow(_ isStowed: Bool) {
         stows.append(isStowed)
+        docksAtStow.append(model?.libraryDock ?? .away)
         rooms.append(isStowed ? "stow" : "show")
     }
 

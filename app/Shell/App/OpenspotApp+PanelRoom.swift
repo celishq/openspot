@@ -17,7 +17,8 @@ extension OpenspotApp: PanelRoom {
             guard let window = library else { return }
             library = nil
             window.closed = {}
-            window.close()
+            window.orderOut(nil)
+            DispatchQueue.main.async { window.close() }
             return
         }
         let window = library ?? SpotSheetWindow.make(library: model, content: LibraryView(model: model))

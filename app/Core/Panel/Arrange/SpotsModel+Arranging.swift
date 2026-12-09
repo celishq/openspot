@@ -99,13 +99,14 @@ extension SpotsModel {
             stopDragWait()
             let wasFull = arranging == .library
             var leaving = libraryDock
+            let wasDocked = libraryDock != .away
             if wasFull {
                 library.settlePane()
                 saveColumns()
                 leaving = leaveLibrary()
                 library.close()
             }
-            change(moving ? .move : nil, {
+            change(moving ? leaving == .movingOut ? .dock(isOpen: false) : .move : nil, {
                 if libraryDock != leaving { libraryDock = leaving }
                 if slotOffer != nil { slotOffer = nil }
                 if pointedSlot != nil { pointedSlot = nil }
@@ -122,9 +123,8 @@ extension SpotsModel {
                 updateVisible()
             }, completion: { [self] in landFromLibrary() })
             if wasFull {
-                host.nextFrame { [self] in
-                    if arranging != .library { host.arrange(false) }
-                }
+                if wasDocked { host.stow(false) }
+                host.arrange(false)
             }
             takePanePreview()
             if wasFull { readLibraryAhead() }

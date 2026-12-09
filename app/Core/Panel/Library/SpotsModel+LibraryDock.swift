@@ -21,7 +21,7 @@ extension SpotsModel {
             guard arranging == .library, libraryDock == .away else { return }
             guard library.isPaneShown else { return settleInLibrary() }
             host.fly(to: library.place.pane)
-            change(.move, { libraryDock = .movingIn }, completion: { [self] in
+            change(.dock(isOpen: true), { libraryDock = .movingIn }, completion: { [self] in
                 guard arranging == .library, libraryDock == .movingIn else { return }
                 settleInLibrary()
             })
@@ -40,7 +40,6 @@ extension SpotsModel {
         guard libraryDock != .away else { return .away }
         let next = libraryDock.leaving(isPaneShown: library.isPaneShown)
         if next == .movingOut { host.fly(to: library.place.pane) } else { host.land() }
-        host.stow(false)
         return next
     }
 
