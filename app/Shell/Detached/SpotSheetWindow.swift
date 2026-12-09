@@ -46,21 +46,23 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
         #if OPENSPOT_TOOLS
         if Self.showsQuietly { return showQuietly() }
         #endif
-        let opens = !isPresent
-        if opens {
+        if !isPresent {
             isPresent = true
             AppPresence.open()
-            if let declared {
-                setContentSize(declared)
-                center()
-            }
-        }
-        contentView?.layoutSubtreeIfNeeded()
-        if opens, let sidebar, let split = contentView?.firstSplitView {
-            split.setPosition(sidebar, ofDividerAt: 0)
+            prepare()
         }
         NSApp.activate(ignoringOtherApps: true)
         makeKeyAndOrderFront(nil)
+    }
+
+    func prepare() {
+        if let declared {
+            setContentSize(declared)
+            center()
+        }
+        guard let sidebar else { return }
+        contentView?.layoutSubtreeIfNeeded()
+        contentView?.firstSplitView?.setPosition(sidebar, ofDividerAt: 0)
     }
 
     #if OPENSPOT_TOOLS
