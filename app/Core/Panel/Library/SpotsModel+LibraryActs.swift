@@ -26,7 +26,7 @@ extension SpotsModel {
 
     public func handleKey(_ key: ActionKey, editing: LibraryEditing) -> Bool {
         guard arranging != .library || editing == .none || key.name == "escape" || key.isCommand && key.name.count == 1 else { return false }
-        return handleKey(key)
+        return takeZoomKey(key) || handleKey(key)
     }
 
     public func takeSearchKey(_ key: ActionKey, editing: LibraryEditing) -> LibrarySearchTurn? {

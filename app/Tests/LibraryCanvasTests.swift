@@ -43,4 +43,82 @@ final class LibraryCanvasTests: PanelCase {
 
         XCTAssertEqual(Set(model.library.session.light.cells), [cell, PanelCell(row: 1, column: 6)])
     }
+
+    func testAZoomPastTheFitScrollsContentOfThePanelSizeTimesTheZoom() {
+        let size = panel(columns: 4)
+        let fit = LibraryCanvas(pane: defaultPane, panel: size)
+        let full = LibraryCanvas(pane: CGSize(width: 300, height: 500), panel: size, zoom: .full)
+        let margins = 2 * SpotTokens.libraryMargin
+
+        XCTAssertFalse(fit.scrollsAcross || fit.scrollsDown)
+        XCTAssertEqual(full.content, CGSize(width: size.width + margins, height: size.height + margins))
+        XCTAssertEqual(LibraryCanvas(pane: defaultPane, panel: size, zoom: .threeQuarters).content.width, size.width * 0.75 + margins, accuracy: 0.001)
+        XCTAssertTrue(full.scrollsAcross)
+        XCTAssertTrue(full.scrollsDown)
+    }
+
+    private func arrangeEight() async throws {
+        try script("a", toml: "title = 'A'", "")
+        await model.reload()
+        model.arrange()
+        model.set(columns: 8)
+        model.keepCanvas(pane: CGSize(width: 300, height: 900))
+    }
+
+    private func press(_ name: String) {
+        _ = model.handleKey(ActionKey(name: name, isCommand: true), editing: .none)
+    }
+
+    func testTheZoomKeysStepThroughTheZoomsAndCommandZeroFits() async throws {
+        try await arrangeEight()
+        XCTAssertEqual(model.library.scale, 0.6)
+
+        press("=")
+        XCTAssertEqual(model.library.scale, 0.75)
+        press("=")
+        XCTAssertEqual(model.library.scale, 1)
+        press("=")
+        XCTAssertEqual(model.library.scale, 1)
+        press("-")
+        XCTAssertEqual(model.library.scale, 0.75)
+        press("-")
+        XCTAssertEqual(model.library.scale, 0.5)
+        press("0")
+        XCTAssertEqual(model.library.columns.zoom, .fit)
+        XCTAssertEqual(model.library.scale, 0.6)
+    }
+
+    func testAZoomPressIsOnePlainUpdateThatTellsTheReadersOfTheScale() async throws {
+        try await arrangeEight()
+        host.motions = []
+        nonisolated(unsafe) var isScaleTold = false
+        nonisolated(unsafe) var isListTold = false
+        withObservationTracking { _ = model.library.scale } onChange: { isScaleTold = true }
+        withObservationTracking {
+            _ = model.library.items
+            _ = model.library.paneWidth
+        } onChange: { isListTold = true }
+
+        model.zoomCanvas(.full)
+
+        XCTAssertTrue(isScaleTold)
+        XCTAssertFalse(isListTold)
+        XCTAssertEqual(host.motions, [])
+    }
+
+    func testFitStaysFitWhenThePaneResizesAndTheZoomLastsWithTheColumns() async throws {
+        try await arrangeEight()
+        model.keepCanvas(pane: CGSize(width: 500, height: 900))
+        XCTAssertEqual(model.library.scale, (500 - 2 * SpotTokens.libraryMargin) / SpotTokens.panelWidth, accuracy: 0.001)
+
+        model.zoomCanvas(.threeQuarters)
+        model.keepCanvas(pane: CGSize(width: 420, height: 900))
+        XCTAssertEqual(model.library.scale, 0.75)
+        model.endArranging(moving: false)
+        relaunch()
+        await model.reload()
+        model.arrange()
+
+        XCTAssertEqual(model.library.columns.zoom, .threeQuarters)
+    }
 }

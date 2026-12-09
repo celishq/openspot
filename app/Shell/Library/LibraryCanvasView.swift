@@ -11,7 +11,7 @@ struct LibraryCanvasView: View {
         let content = canvas.content
         let panel = SpotTokens.libraryPanelSize
         let scale = library.scale
-        ScrollView([.horizontal, .vertical]) {
+        ScrollView(Self.axes(of: canvas)) {
             Color.clear
                 .frame(width: content.width, height: content.height)
                 .overlay(alignment: .topLeading) {
@@ -19,7 +19,7 @@ struct LibraryCanvasView: View {
                         .environment(\.spotDrawsGlass, drawsGlass)
                         .animation(nil) { $0.spotShown(model.libraryDock.showsCopy) }
                         .frame(width: panel.width, height: panel.height)
-                        .scaleEffect(scale, anchor: .topLeading)
+                        .animation(SpotMotion.zoom) { $0.scaleEffect(scale, anchor: .topLeading) }
                         .offset(x: SpotTokens.libraryMargin, y: SpotTokens.libraryMargin)
                 }
                 .clipped()
@@ -28,7 +28,17 @@ struct LibraryCanvasView: View {
                 }
                 .frame(minWidth: canvas.pane.width, minHeight: canvas.pane.height, alignment: .top)
         }
-        .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
         .onGeometryChange(for: CGSize.self, of: \.size) { [model] in model.keepCanvas(pane: $0) }
+        .gesture(MagnifyGesture().onEnded { [model] in
+            guard abs($0.magnification - 1) > SpotTokens.libraryPinchStep else { return }
+            model.zoomCanvas(closer: $0.magnification > 1)
+        })
+    }
+
+    private static func axes(of canvas: LibraryCanvas) -> Axis.Set {
+        var axes: Axis.Set = []
+        if canvas.scrollsAcross { axes.insert(.horizontal) }
+        if canvas.scrollsDown { axes.insert(.vertical) }
+        return axes
     }
 }

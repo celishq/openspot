@@ -6,8 +6,21 @@ struct LibraryPaneTools: ToolbarContent {
 
     var body: some ToolbarContent {
         let columns = model.panel.columns
+        let zoom = model.library.canvas.zoom
         if model.library.isPaneShown {
             ToolbarSpacer(.flexible)
+            ToolbarItem {
+                Menu {
+                    Picker("Zoom", selection: Binding(get: { zoom }, set: { model.zoomCanvas($0) })) {
+                        ForEach(LibraryZoom.allCases, id: \.self) { Text($0.name).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                } label: {
+                    Text(zoom.name)
+                }
+                .help("Zoom")
+                .accessibilityLabel("Zoom")
+            }
             ToolbarItem {
                 Menu {
                     Picker("Columns", selection: Binding(get: { columns }, set: { model.set(columns: $0) })) {

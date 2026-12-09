@@ -23,6 +23,8 @@ enum SpotMotion {
         isOpen ? spring(duration: duration, bounce: MotionTokens.growBounce) : .timingCurve(MotionTokens.shrinkCurve.x1, MotionTokens.shrinkCurve.y1, MotionTokens.shrinkCurve.x2, MotionTokens.shrinkCurve.y2, duration: duration)
     }
 
+    static var zoom: Animation { grow(isOpen: true, duration: MotionTokens.zoom) }
+
     static var move: Animation { spring(duration: MotionTokens.move, bounce: MotionTokens.moveBounce) }
 
     static func fade(isShown: Bool) -> Animation {

@@ -21,6 +21,7 @@ public enum MotionTokens {
     public static var fadeOut: Double { SpotTokens.layout.motion.fadeOut * slow }
     public static var press: Double { SpotTokens.layout.motion.press * slow }
     public static var dock: Double { 0.3 * slow }
+    public static var zoom: Double { dock }
     public static var growBounce: Double { SpotTokens.layout.motion.growBounce }
     public static var moveBounce: Double { SpotTokens.layout.motion.moveBounce }
     public static var pressBounce: Double { SpotTokens.layout.motion.pressBounce }

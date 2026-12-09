@@ -135,7 +135,7 @@ Draws the sheet of an installed spot, or with `--card` its card, in the dark app
 
 ## render panel
 
-`openspot render panel [--arrange] [--at <id>] [--view <view>] [--group <grouping>] [--tab <tab>] [--hide-pane] [--hide-list] [--signers] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--point <row,column>] [--smallest] [--search <query>] [--hold] [--light] <file.png>`
+`openspot render panel [--arrange] [--at <id>] [--view <view>] [--group <grouping>] [--tab <tab>] [--hide-pane] [--hide-list] [--signers] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--point <row,column>] [--zoom <zoom>] [--smallest] [--search <query>] [--hold] [--light] <file.png>`
 
 Draws the panel with each installed spot on it, dark or light.
 
@@ -154,6 +154,7 @@ Draws the panel with each installed spot on it, dark or light.
     and holds it at its point of the window.
   - `--fold` folds the sections it names, such as `Featured,New`.
   - `--point` puts the pointer on the empty slot of the pane at a row and a column, such as `3,1`.
+  - `--zoom` draws the panel in the pane at `fit`, `half`, `threeQuarters` or `full` size.
   - `--place` puts the pointer on the row of Open It that it names, such as `search` or `search-items`, and
     draws its preview.
 

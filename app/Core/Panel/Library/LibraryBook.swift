@@ -102,11 +102,16 @@ public final class LibraryBook {
 
     func keep(canvas pane: CGSize) {
         guard paneMotion == nil, isPaneShown, pane.width > 0, pane.height > 0 else { return }
-        lay(LibraryCanvas(pane: pane))
+        lay(LibraryCanvas(pane: pane, zoom: columns.zoom))
     }
 
     func fitCanvas() {
-        lay(LibraryCanvas(pane: canvas.pane))
+        lay(LibraryCanvas(pane: canvas.pane, zoom: columns.zoom))
+    }
+
+    func zoom(_ zoom: LibraryZoom) {
+        columns.zoom = zoom
+        fitCanvas()
     }
 
     private func lay(_ next: LibraryCanvas) {
@@ -136,6 +141,7 @@ public final class LibraryBook {
 
     private func lay(_ next: LibraryColumns) {
         columns = next
+        if next.zoom != canvas.zoom { fitCanvas() }
         if next.isPaneShown != isPaneShown { isPaneShown = next.isPaneShown }
         if next.pane != paneWidth { paneWidth = next.pane }
     }

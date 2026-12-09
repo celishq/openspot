@@ -10,10 +10,10 @@ extension SpotsModel {
     }
 
     public func keepCanvas(pane: CGSize) {
-        placingLibrary { library.keep(canvas: pane) }
+        placingLibrary { host.snap { library.keep(canvas: pane) } }
     }
 
-    private func placingLibrary(_ edit: () -> Void) {
+    func placingLibrary(_ edit: () -> Void) {
         let before = library.place.pane
         edit()
         guard libraryDock == .movingIn, library.place.pane != before else { return }
