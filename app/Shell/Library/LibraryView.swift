@@ -27,7 +27,7 @@ struct LibraryView: View {
                 .toolbar {
                     ManageTrailToolbar(model: model)
                     if !manage.isPaneShown {
-                        ToolbarSpacer(.flexible)
+                        ToolbarSpacer(.fixed)
                         ToolbarItem { LibraryPaneToggle(model: model) }
                     }
                 }

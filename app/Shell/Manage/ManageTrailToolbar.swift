@@ -32,13 +32,13 @@ struct ManageTrailToolbar: ToolbarContent {
                 .accessibilityHidden(!manage.showsTitle)
             }
             .sharedBackgroundVisibility(.hidden)
-            ToolbarSpacer(.flexible)
-            if item.isYours {
-                ToolbarItem(placement: .automatic) {
-                    Button { model.showPickedMenu(at: SpotSheetWindow.click(NSApp.currentEvent, origin: model.manage.panelOrigin)) } label: { Label("Actions", systemImage: "ellipsis.circle") }
-                        .toolbarItemLeast()
-                        .help("Actions")
-                }
+        }
+        ToolbarSpacer(.flexible)
+        if manage.pickedItem?.isYours == true {
+            ToolbarItem(placement: .automatic) {
+                Button { model.showPickedMenu(at: SpotSheetWindow.click(NSApp.currentEvent, origin: model.manage.panelOrigin)) } label: { Label("Actions", systemImage: "ellipsis.circle") }
+                    .toolbarItemLeast()
+                    .help("Actions")
             }
         }
     }
