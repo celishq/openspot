@@ -107,7 +107,6 @@ public final class SpotsModel {
     func takePlacements() {
         let free = panel.freeCells(around: placements)
         if free != freeCells { freeCells = free }
-        lightPicked()
         let shown = content.isFixed && isArranging ? panel.height + laidOutTop : SpotPlacement.height(of: placements)
         let height = SpotTokens.contentHeight(panelHeight: max(shown, laidOutTop))
         if height != panelHeight { panelHeight = height }

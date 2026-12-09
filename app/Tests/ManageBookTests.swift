@@ -214,22 +214,9 @@ final class ManageBookTests: PanelCase {
         model.pick("beta")
 
         XCTAssertEqual(model.visible[model.selected].id, "beta")
-        XCTAssertEqual(manage.light.landing, [])
         model.point(at: .panel(CGPoint(x: alpha.rect.midX, y: alpha.rect.midY)))
         XCTAssertEqual(model.visible[model.selected].id, "alpha")
         XCTAssertEqual(manage.picked, "beta")
-    }
-
-    func testAPickedSpotOffThePanelShowsWhereItWouldLand() async throws {
-        try await arrange()
-
-        model.pick("beta")
-
-        XCTAssertEqual(manage.light.landing, [])
-        model.removePickedFromPanel()
-        XCTAssertEqual(manage.light.landing.first, model.freeCells.first)
-        model.pick("openspot:general")
-        XCTAssertEqual(manage.light.landing, [])
     }
 
     func testNewSpotLeavesTheLibraryForTheFormThatMakesASpot() async throws {
@@ -242,7 +229,7 @@ final class ManageBookTests: PanelCase {
         XCTAssertNil(model.arranging)
     }
 
-    func testAPickOffThePanelLeavesTheDashedLandingAsThePanesOneMarkUntilThePointerSelectsACard() async throws {
+    func testAPickOffThePanelLeavesNoCardSelectedUntilThePointerSelectsOne() async throws {
         try await arrange()
         model.pick("beta")
         XCTAssertEqual(model.visible[model.selected].id, "beta")
@@ -250,7 +237,6 @@ final class ManageBookTests: PanelCase {
         model.removePickedFromPanel()
 
         XCTAssertNil(model.selectedEntry)
-        XCTAssertFalse(manage.light.landing.isEmpty)
         model.pick("alpha")
         XCTAssertEqual(model.selectedEntry?.id, "alpha")
         model.pick("beta")
@@ -261,26 +247,5 @@ final class ManageBookTests: PanelCase {
         model.pick("beta")
         model.moveSelection(dx: 1, dy: 0)
         XCTAssertEqual(model.selected, model.firstCard)
-    }
-
-    func testTheLandingHidesWhileThePointerIsOverThePaneAndComesBackWhenItLeavesOrThePaneHides() async throws {
-        try await arrange()
-        model.pick("beta")
-        model.removePickedFromPanel()
-        XCTAssertNotNil(manage.light.landingRect)
-
-        model.pointPane(true)
-        XCTAssertNil(manage.light.landingRect)
-
-        model.pointPane(false)
-        XCTAssertNotNil(manage.light.landingRect)
-        model.pointPane(true)
-        model.togglePane()
-        model.togglePane()
-        XCTAssertNotNil(manage.light.landingRect)
-        model.pointPane(true)
-        model.endArranging(moving: false)
-        model.arrange()
-        XCTAssertNotNil(manage.light.landingRect)
     }
 }

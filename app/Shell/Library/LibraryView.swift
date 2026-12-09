@@ -66,7 +66,6 @@ struct LibraryView: View {
             .padding(SpotTokens.manageMargin)
             .frame(maxWidth: .infinity)
         }
-        .onHover { [model] in model.pointPane($0) }
     }
 
     private var title: String {

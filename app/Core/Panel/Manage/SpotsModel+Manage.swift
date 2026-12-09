@@ -265,10 +265,6 @@ extension SpotsModel {
         }
     }
 
-    public func pointPane(_ isOver: Bool) {
-        manage.light.hover(isOver && arranging == .full && manage.isPaneShown)
-    }
-
     public func showPane(_ isShown: Bool) {
         manage.showPane(isShown)
     }
@@ -351,21 +347,13 @@ extension SpotsModel {
         let wasOff = manage.pickedItem?.isOffPanel == true
         let moved = manage.take(installed: yours, store: offered, pinned: [accountItem] + settings)
         if moved { return showPicked() }
-        lightPicked()
         if !wasOff, manage.pickedItem?.isOffPanel == true, selected != -1 { selected = -1 }
-    }
-
-    func lightPicked() {
-        guard arranging == .full, let item = manage.pickedItem, item.isYours else { return manage.light.land([]) }
-        let size = item.isOffPanel ? card(id: item.id)?.size : nil
-        manage.light.land(size.flatMap { size in freeCells.first.map { cells(of: item.id, size: size, at: $0) } } ?? [])
     }
 
     func showPicked() {
         defer { takePagePreview() }
         manage.meter.pageLoads += 1
         if previewedPlace?.spot != manage.picked { endPlacePreview() }
-        lightPicked()
         guard arranging == .full else { return }
         guard let item = manage.pickedItem else { return }
         let card = placements.first { visible.indices.contains($0.index) && visible[$0.index].id == item.id }
