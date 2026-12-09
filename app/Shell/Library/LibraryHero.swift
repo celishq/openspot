@@ -99,15 +99,15 @@ struct LibraryHero: PageView {
 
     @ViewBuilder
     private var button: some View {
-        if let action = item.action {
+        if let action = item.offer {
             if action == .openInLibrary {
-                Button(action.title) { model.takeAction() }
+                Button(action.title) { model.takeOffer() }
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.capsule)
                     .controlSize(.large)
                     .fixedSize()
             } else {
-                Button { model.takeAction() } label: {
+                Button { model.takeOffer() } label: {
                     ZStack {
                         Text(action.title)
                             .spotShown(action != .installing)

@@ -88,7 +88,7 @@ extension SpotsModel {
     private func lifted(_ id: String) -> (LibraryDrag, SpotCarry)? {
         guard let item = library.items.first(where: { $0.id == id }) else { return nil }
         switch item.kind {
-        case .spot where item.isOffPanel:
+        case .spot where item.panel == .off:
             guard let entry = card(id: id) else { return nil }
             var carry = SpotCarry(entry: entry, size: entry.size)
             carry.isOverPanel = false

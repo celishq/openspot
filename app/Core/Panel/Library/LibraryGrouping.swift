@@ -21,8 +21,8 @@ public enum LibraryGrouping: String, CaseIterable, Sendable {
             LibraryLocation.allCases.map { location in LibraryGroup(title: location.title, items: items.filter { $0.location == location }) }.filter { !$0.items.isEmpty }
         case .panel:
             [
-                LibraryGroup(title: "On the Panel", items: items.filter(\.isOnPanel)),
-                LibraryGroup(title: LibraryGroup.offPanel, items: items.filter { !$0.isOnPanel && !$0.isInSearch }),
+                LibraryGroup(title: "On the Panel", items: items.filter { $0.panel == .on }),
+                LibraryGroup(title: LibraryGroup.offPanel, items: items.filter { $0.panel == .off }),
                 LibraryGroup(title: LibraryGroup.inSearch, items: items.filter(\.isInSearch)),
             ].filter { !$0.items.isEmpty }
         }

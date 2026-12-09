@@ -11,8 +11,8 @@ public struct LibraryChoice: Equatable, Sendable {
 
     init(_ items: [LibraryListItem]) {
         count = items.count
-        adds = items.contains(where: \.isOffPanel)
-        removes = items.contains(where: \.isOnPanel)
+        adds = items.contains { $0.panel == .off }
+        removes = items.contains { $0.panel == .on }
         updates = items.contains(where: \.hasUpdate)
         trashes = items.contains(where: \.canRemove)
     }

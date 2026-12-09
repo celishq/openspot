@@ -6,7 +6,6 @@ public enum LibraryOffer: Equatable, Sendable {
     case openInLibrary
     case update
     case allow(String)
-    case panel(LibraryPanelAct)
 
     public var title: String {
         switch self {
@@ -15,7 +14,6 @@ public enum LibraryOffer: Equatable, Sendable {
         case .openInLibrary: "Open in Library"
         case .update: "Update"
         case .allow(let title): title
-        case .panel(let act): act.title
         }
     }
 }

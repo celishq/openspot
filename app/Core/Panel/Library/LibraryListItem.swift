@@ -17,13 +17,10 @@ public struct LibraryListItem: Identifiable, Equatable, Sendable {
     public var size: SpotSize?
     public var isRunning = false
     public var needsYou = false
-    public var isOffPanel = false
-    public var isOnPanel = false
-    public var hasUpdate = false
+    public var standing = LibraryStanding()
     public var isInstalled = false
     public var isInstalling = false
     public var canRemove = false
-    public var fix: String?
     public var author: String?
     public var version: String?
     public var updated: String?
@@ -38,6 +35,21 @@ public struct LibraryListItem: Identifiable, Equatable, Sendable {
         }
     }
 
+    public var panel: PanelMembership {
+        get { standing.panel }
+        set { standing.panel = newValue }
+    }
+
+    public var hasUpdate: Bool {
+        get { standing.hasUpdate }
+        set { standing.hasUpdate = newValue }
+    }
+
+    public var fix: String? {
+        get { standing.fix }
+        set { standing.fix = newValue }
+    }
+
     public var isYours: Bool {
         if case .spot = kind { true } else { false }
     }
@@ -45,28 +57,18 @@ public struct LibraryListItem: Identifiable, Equatable, Sendable {
     public var offer: LibraryOffer? {
         switch kind {
         case .store where !isInstalled: isInstalling ? .installing : .get
-        case .spot, .store: fix.map(LibraryOffer.allow) ?? (hasUpdate ? .update : panelAct.map(LibraryOffer.panel))
-        case .page, .account, .row: nil
-        }
-    }
-
-    public var action: LibraryOffer? {
-        switch kind {
-        case .store where isInstalled && fix == nil && !hasUpdate: .openInLibrary
-        case .spot, .store:
-            switch offer {
-            case .panel: nil
-            case let offer: offer
-            }
+        case .spot, .store: fix.map(LibraryOffer.allow) ?? (hasUpdate ? .update : isYours ? nil : .openInLibrary)
         case .page, .account, .row: nil
         }
     }
 
     public var stage: LibraryStage {
         guard case .spot(let spot) = kind else { return .card }
-        if isOnPanel { return .onPanel }
-        if isOffPanel { return .card }
-        return .searchField(spot.uses.contains(.attachment) ? .attachment : .search)
+        switch panel {
+        case .on: return .onPanel
+        case .off: return .card
+        case .none: return .searchField(spot.uses.contains(.attachment) ? .attachment : .search)
+        }
     }
 
     public func stage(isPaneShown: Bool) -> LibraryStage {
@@ -91,8 +93,11 @@ public struct LibraryListItem: Identifiable, Equatable, Sendable {
 
     public var panelAct: LibraryPanelAct? {
         guard isYours || isInstalled else { return nil }
-        if isOnPanel { return .remove }
-        return isOffPanel ? .add : nil
+        switch panel {
+        case .on: return .remove
+        case .off: return .add
+        case .none: return nil
+        }
     }
 
     public var parts: [LibraryPart] {

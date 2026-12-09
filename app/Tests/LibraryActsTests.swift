@@ -19,7 +19,7 @@ final class LibraryActsTests: PanelCase {
     }
 
     private var offPanel: [String] {
-        library.installed.filter(\.isOffPanel).map(\.id)
+        library.installed.filter { $0.panel == .off }.map(\.id)
     }
 
     private func arrange(offPanel: [String] = []) async throws {
@@ -128,9 +128,9 @@ final class LibraryActsTests: PanelCase {
         }
         var old = item("old")
         old.hasUpdate = true
-        old.isOnPanel = true
+        old.panel = .on
         var off = item("off")
-        off.isOffPanel = true
+        off.panel = .off
         off.canRemove = true
 
         let choice = LibraryChoice([old, off, item("plain")])
@@ -289,11 +289,11 @@ final class LibraryActsTests: PanelCase {
 
         XCTAssertEqual(library.pickedItem?.panelAct, .remove)
         XCTAssertEqual(LibraryPanelAct.remove.title, "Remove from Panel")
-        model.takeOffer()
+        model.setOnPanel(false, of: ["beta"])
         XCTAssertEqual(offPanel, ["beta"])
         XCTAssertEqual(library.pickedItem?.panelAct, .add)
         XCTAssertEqual(LibraryPanelAct.add.title, "Add to Panel")
-        model.takeOffer()
+        model.setOnPanel(true, of: ["beta"])
         XCTAssertEqual(offPanel, [])
         model.pick(SpotsModel.item(of: .general))
         XCTAssertNil(library.pickedItem?.panelAct)
@@ -322,7 +322,7 @@ final class LibraryActsTests: PanelCase {
         model.pick("beta")
         let selected = model.selected
         let placements = model.placements
-        let onPanel = library.installed.map(\.isOnPanel)
+        let onPanel = library.installed.map(\.panel)
         let keys = [space, ActionKey(name: "backspace", isCommand: true), down, ActionKey(name: "up"), ActionKey(name: "left"), ActionKey(name: "right"), ActionKey(name: "left", isShift: true), ActionKey(name: "down", isShift: true)]
 
         let taken = keys.filter(typeInSearch).map(\.name)
@@ -331,7 +331,7 @@ final class LibraryActsTests: PanelCase {
         XCTAssertEqual(library.picked, "beta")
         XCTAssertEqual(model.selected, selected)
         XCTAssertEqual(model.placements, placements)
-        XCTAssertEqual(library.installed.map(\.isOnPanel), onPanel)
+        XCTAssertEqual(library.installed.map(\.panel), onPanel)
         XCTAssertNotNil(model.entry("beta"))
     }
 

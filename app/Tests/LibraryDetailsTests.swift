@@ -56,14 +56,15 @@ final class LibraryDetailsTests: PanelCase {
         model.show(tab: .library)
         model.pick("beta")
         var item = try XCTUnwrap(library.pickedItem)
-        XCTAssertEqual(item.offer, .panel(.remove))
-        XCTAssertEqual(item.offer?.title, "Remove from Panel")
+        XCTAssertNil(item.offer)
+        XCTAssertEqual(item.panelAct?.title, "Remove from Panel")
         item.hasUpdate = true
         XCTAssertEqual(item.offer, .update)
         item.fix = "Allow…"
         XCTAssertEqual(item.offer, .allow("Allow…"))
-        model.takeOffer()
-        XCTAssertEqual(library.pickedItem?.offer, .panel(.add))
+        model.setOnPanel(false, of: ["beta"])
+        XCTAssertNil(library.pickedItem?.offer)
+        XCTAssertEqual(library.pickedItem?.panelAct, .add)
         model.pick("openspot:general")
         XCTAssertNil(library.pickedItem?.offer)
     }
@@ -74,10 +75,9 @@ final class LibraryDetailsTests: PanelCase {
         XCTAssertEqual(item.stage, .searchField(.search))
         answers.uses = [.attachment]
         XCTAssertEqual(LibraryListItem(id: "sum", kind: .spot(answers), title: "Sum", line: "").stage, .searchField(.attachment))
-        item.isOffPanel = true
+        item.panel = .off
         XCTAssertEqual(item.stage, .card)
-        item.isOffPanel = false
-        item.isOnPanel = true
+        item.panel = .on
         XCTAssertEqual(item.stage, .onPanel)
         XCTAssertEqual(item.stage(isPaneShown: true), .onPanel)
         XCTAssertEqual(item.stage(isPaneShown: false), .card)

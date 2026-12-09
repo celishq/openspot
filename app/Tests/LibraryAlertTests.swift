@@ -6,7 +6,7 @@ final class LibraryAlertTests: XCTestCase {
     private func item(_ id: String, onPanel: Bool = true, needsYou: Bool = false, hasUpdate: Bool = false) -> LibraryListItem {
         var item = LibraryListItem(id: id, kind: .page(.general), title: id, line: "")
         item.location = .yours
-        item.isOnPanel = onPanel
+        item.panel = onPanel ? .on : .none
         item.needsYou = needsYou
         item.hasUpdate = hasUpdate
         return item

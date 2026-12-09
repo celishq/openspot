@@ -75,7 +75,7 @@ struct LibraryTile: View {
             }
         case .spot:
             HStack(spacing: SpotTokens.libraryRowPadding) {
-                if item.isOffPanel {
+                if item.panel == .off {
                     Text("Off panel")
                         .foregroundStyle(.secondary)
                 }

@@ -259,9 +259,8 @@ final class ArrangeStoreTests: PanelCase {
         model.takeOffer()
 
         XCTAssertEqual(model.library.pickedItem?.offer, .installing)
-        try await wait("clock is on the panel", until: { model.library.pickedItem?.offer == .panel(.remove) })
-        model.takeOffer()
-        XCTAssertEqual(model.library.pickedItem?.offer, .panel(.add))
+        try await wait("clock is on the panel", until: { model.library.pickedItem?.panelAct == .remove })
+        XCTAssertEqual(model.library.pickedItem?.offer, .openInLibrary)
     }
 
     func testTheStorePageOfASpotYouHaveOpensItsOwnPageInTheLibrary() async throws {
@@ -270,10 +269,10 @@ final class ArrangeStoreTests: PanelCase {
         model.openStorePage("clock")
         try await wait("the page of clock", until: { model.libraryStore?.page?.id == "clock" })
         model.takeOffer()
-        try await wait("clock is yours", until: { model.library.pickedItem?.action == .openInLibrary })
-        XCTAssertEqual(model.library.pickedItem?.action?.title, "Open in Library")
+        try await wait("clock is yours", until: { model.library.pickedItem?.offer == .openInLibrary })
+        XCTAssertEqual(model.library.pickedItem?.offer?.title, "Open in Library")
 
-        model.takeAction()
+        model.takeOffer()
 
         XCTAssertEqual(model.library.tab, .library)
         XCTAssertEqual(model.library.picked, "clock")

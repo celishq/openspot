@@ -70,19 +70,19 @@ final class SpotPageTests: XCTestCase {
         let url = URL(fileURLWithPath: "/tmp")
         let spot = Spot(id: "cafe", name: "Cafe", url: url)
         var yours = LibraryListItem(id: "cafe", kind: .spot(spot), title: "Cafe", line: "")
-        yours.isOnPanel = true
-        XCTAssertNil(yours.action)
+        yours.panel = .on
+        XCTAssertNil(yours.offer)
         yours.hasUpdate = true
-        XCTAssertEqual(yours.action, .update)
+        XCTAssertEqual(yours.offer, .update)
 
         var offered = LibraryListItem(id: "cafe", kind: .store(spot), title: "Cafe", line: "")
-        XCTAssertEqual(offered.action, .get)
+        XCTAssertEqual(offered.offer, .get)
         offered.isInstalling = true
-        XCTAssertEqual(offered.action, .installing)
+        XCTAssertEqual(offered.offer, .installing)
         offered.isInstalled = true
-        offered.isOnPanel = true
-        XCTAssertEqual(offered.action, .openInLibrary)
+        offered.panel = .on
+        XCTAssertEqual(offered.offer, .openInLibrary)
         offered.hasUpdate = true
-        XCTAssertEqual(offered.action, .update)
+        XCTAssertEqual(offered.offer, .update)
     }
 }

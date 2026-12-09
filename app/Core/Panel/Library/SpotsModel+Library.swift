@@ -100,7 +100,7 @@ extension SpotsModel {
         asOnePress {
             let items = ids.map { ids in ids.compactMap { id in library.items.first { $0.id == id } } } ?? library.chosenItems
             for item in items {
-                if isOn, item.isOffPanel { addToPanel(item.id) } else if !isOn, item.isOnPanel { takeOffPanel(item.id) }
+                if isOn, item.panel == .off { addToPanel(item.id) } else if !isOn, item.panel == .on { takeOffPanel(item.id) }
             }
         }
     }
@@ -114,16 +114,9 @@ extension SpotsModel {
                 guard let store = libraryStore else { return }
                 Task { await store.update(item.id) }
             case .allow: fix(item.id)
-            case .panel(let act): setOnPanel(act == .add, of: [item.id])
-            case .installing, .openInLibrary, nil: break
+            case .openInLibrary: openPage(ofSpot: item.id)
+            case .installing, nil: break
             }
-        }
-    }
-
-    public func takeAction() {
-        asOnePress {
-            guard let item = library.pickedItem else { return }
-            if item.action == .openInLibrary { openPage(ofSpot: item.id) } else { takeOffer() }
         }
     }
 
@@ -315,11 +308,8 @@ extension SpotsModel {
                 item.isEdited = card?.mark == .edited
                 item.isRunning = entry.isActive
                 item.needsYou = waiting[entry.id] != nil
-                item.isOnPanel = placed.contains(entry.id)
-                item.isOffPanel = arranges(entry) && !item.isOnPanel
-                item.hasUpdate = updates.contains(entry.id)
+                item.standing = LibraryStanding(panel: placed.contains(entry.id) ? .on : arranges(entry) ? .off : .none, hasUpdate: updates.contains(entry.id), fix: waiting[entry.id] ?? nil)
                 item.canRemove = canRemove(entry.id)
-                item.fix = waiting[entry.id] ?? nil
                 item.search = Self.foundItem(entry).searchText
                 return item
             }
@@ -329,12 +319,7 @@ extension SpotsModel {
             item.location = .store
             item.size = card.samples.size
             item.isInstalled = card.mark != nil
-            if let mine = had[card.id] {
-                item.isOnPanel = mine.isOnPanel
-                item.isOffPanel = mine.isOffPanel
-                item.hasUpdate = mine.hasUpdate
-                item.fix = mine.fix
-            }
+            if let mine = had[card.id] { item.standing = mine.standing }
             item.author = card.author
             item.version = card.version
             item.updated = card.updated
@@ -357,7 +342,7 @@ extension SpotsModel {
         guard arranging == .library else { return }
         guard let item = library.pickedItem else { return }
         let card = placements.first { visible.indices.contains($0.index) && visible[$0.index].id == item.id }
-        let next = card?.index ?? (item.isOffPanel ? -1 : selected)
+        let next = card?.index ?? (item.panel == .off ? -1 : selected)
         if next != selected { selected = next }
         let page = library.settingsPage
         switch item.kind {

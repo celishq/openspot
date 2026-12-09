@@ -98,7 +98,7 @@ extension SpotsModel {
         }
     }
 
-    public var menuBounds: CGRect? {
+    var menuBounds: CGRect? {
         arranging == .library && library.session.menuRow != nil ? library.bounds : nil
     }
 

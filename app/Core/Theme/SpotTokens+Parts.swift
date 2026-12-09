@@ -432,10 +432,7 @@ extension SpotTokens {
     public static let librarySlotInset: CGFloat = 4
     public static let librarySlotOfferWidth: CGFloat = 240
     public static let librarySlotOfferHeight: CGFloat = 260
-    public static let storeActionWidth: CGFloat = 84
     public static let pageTileBleed: CGFloat = 10
-    public static let storeActionHeight: CGFloat = 28
-    public static let storePrimaryWidth: CGFloat = 52
     public static let storeMarkGap: CGFloat = 2
     public static let storeMarkPadding: CGFloat = 6
     public static let cornerWordPadding: CGFloat = 6
@@ -497,7 +494,6 @@ extension SpotTokens {
     public static let sharedFileGap: CGFloat = 6
     public static let sharedPictureSide: CGFloat = 68
     public static let sharedPictureWidth: CGFloat = 54
-    public static let storeFilePicture: CGFloat = 48
     public static let sharedProgressWidth: CGFloat = 120
     public static let sharedGlyphDrop: CGFloat = 8
     public static let appIconMargin: CGFloat = 100.0 / 1024

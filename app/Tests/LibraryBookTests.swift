@@ -216,14 +216,14 @@ final class LibraryBookTests: PanelCase {
     func testRemoveFromPanelMovesTheRowOffThePanelAndAddToPanelBringsItBack() async throws {
         try await arrange()
         model.pick("beta")
-        XCTAssertEqual(library.pickedItem?.isOnPanel, true)
+        XCTAssertEqual(library.pickedItem?.panel, .on)
 
         model.setOnPanel(false, of: [try XCTUnwrap(library.picked)])
 
-        XCTAssertEqual(library.pickedItem?.isOffPanel, true)
+        XCTAssertEqual(library.pickedItem?.panel, .off)
         XCTAssertFalse(model.visible.contains { $0.id == "beta" })
         model.setOnPanel(true, of: [try XCTUnwrap(library.picked)])
-        XCTAssertEqual(library.pickedItem?.isOnPanel, true)
+        XCTAssertEqual(library.pickedItem?.panel, .on)
         XCTAssertTrue(model.visible.contains { $0.id == "beta" })
     }
 
