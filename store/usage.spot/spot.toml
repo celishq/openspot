@@ -3,7 +3,7 @@ title = "Usage"
 keywords = ["Running spots", "statistics"]
 icon = "gauge.with.dots.needle.33percent"
 detail = "See what each spot costs"
-size = "small"
+size = "wide"
 views = ["chart.swift"]
 places = ["card"]
 
