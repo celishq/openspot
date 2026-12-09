@@ -48,13 +48,13 @@ extension SpotsModel {
         let last = panePreview
         guard next != last else { return takeDemoMenu() }
         panePreview = next
-        if case .place(_, let preview)? = last { end(preview) }
-        if case .place(let id, let preview)? = next { show(preview, of: id) }
+        if case .place(_, let preview)? = last { endPlacePreview(preview) }
+        if case .place(let id, let preview)? = next { showPlacePreview(preview, of: id) }
         if case .look(let look)? = next { paint(look) } else if case .look? = last { paint(nil) }
         takeMenuDemo()
     }
 
-    private func show(_ preview: PlacePreview, of id: String) {
+    private func showPlacePreview(_ preview: PlacePreview, of id: String) {
         switch preview {
         case .menuBarIcon: runs.preview(mark: id)
         case .floatOutline: floatOutline = id
@@ -63,7 +63,7 @@ extension SpotsModel {
         }
     }
 
-    private func end(_ preview: PlacePreview) {
+    private func endPlacePreview(_ preview: PlacePreview) {
         switch preview {
         case .menuBarIcon: runs.preview(mark: nil)
         case .floatOutline: if floatOutline != nil { floatOutline = nil }
