@@ -48,6 +48,44 @@ final class SlotOfferTests: PanelCase {
         XCTAssertEqual(place(of: "gamma")?.cell, cell)
     }
 
+    func testArrowsMoveTheHighlightAndStopAtTheEnds() async throws {
+        try await arrange(off: ["alpha", "beta", "gamma"])
+
+        model.offerSlot(try lastFree)
+        XCTAssertEqual(model.slotOffer?.highlighted, "alpha")
+        model.stepSlot(by: -1)
+        XCTAssertEqual(model.slotOffer?.highlighted, "alpha")
+        model.stepSlot(by: 1)
+        model.stepSlot(by: 1)
+        model.stepSlot(by: 1)
+        XCTAssertEqual(model.slotOffer?.highlighted, "gamma")
+        model.stepSlot(by: -1)
+        XCTAssertEqual(model.slotOffer?.highlighted, "beta")
+    }
+
+    func testANewQueryPutsTheHighlightOnTheFirstMatch() async throws {
+        try await arrange(off: ["alpha", "beta", "gamma"])
+
+        model.offerSlot(try lastFree)
+        model.stepSlot(by: 2)
+        model.searchSlot("a")
+        XCTAssertEqual(model.slotOffer?.highlighted, model.slotOffer?.choices.first?.id)
+        model.searchSlot("zzz")
+        XCTAssertNil(model.slotOffer?.highlighted)
+    }
+
+    func testReturnPicksTheHighlightedSpot() async throws {
+        try await arrange(off: ["alpha", "beta", "gamma"])
+        let cell = try lastFree
+
+        model.offerSlot(cell)
+        model.stepSlot(by: 1)
+        model.pickSlot()
+
+        XCTAssertEqual(place(of: "beta")?.cell, cell)
+        XCTAssertNil(model.slotOffer)
+    }
+
     func testWithNoSpotOffThePanelTheOfferIsEmptyAndSaysSo() async throws {
         try await arrange(off: [])
 

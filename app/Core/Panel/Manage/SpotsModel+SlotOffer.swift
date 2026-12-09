@@ -25,9 +25,16 @@ extension SpotsModel {
         }
     }
 
+    public func stepSlot(by offset: Int) {
+        asOnePress {
+            guard var offer = slotOffer, offer.step(by: offset) else { return }
+            slotOffer = offer
+        }
+    }
+
     public func pickSlot(_ id: String? = nil) {
         asOnePress {
-            guard let offer = slotOffer, let id = id ?? offer.choices.first?.id else { return }
+            guard let offer = slotOffer, let id = id ?? offer.highlighted else { return }
             slotOffer = nil
             _ = place(id, at: offer.cell)
         }

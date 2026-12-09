@@ -4,11 +4,13 @@ public struct SlotOffer: Equatable, Sendable {
     public let cell: PanelCell
     public private(set) var query = ""
     public private(set) var choices: [ManageItem]
+    public private(set) var highlighted: String?
     private let list: SearchList<ManageItem>
 
     init(cell: PanelCell, spots: [ManageItem]) {
         self.cell = cell
         choices = spots
+        highlighted = spots.first?.id
         list = SearchList(spots) { $0.search ?? SearchText(title: $0.title) }
     }
 
@@ -21,6 +23,16 @@ public struct SlotOffer: Equatable, Sendable {
         query = text
         let words = SearchQuery(text: text)
         choices = text.trimmingCharacters(in: .whitespaces).isEmpty ? list.all : list.matching(words)
+        highlighted = choices.first?.id
+        return true
+    }
+
+    mutating func step(by offset: Int) -> Bool {
+        guard !choices.isEmpty else { return false }
+        let index = choices.firstIndex { $0.id == highlighted } ?? 0
+        let id = choices[min(max(index + offset, 0), choices.count - 1)].id
+        guard id != highlighted else { return false }
+        highlighted = id
         return true
     }
 }
