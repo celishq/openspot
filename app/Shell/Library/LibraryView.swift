@@ -6,18 +6,15 @@ struct LibraryView: View {
     let model: SpotsModel
     @Environment(\.spotDrawsGlass) private var drawsGlass
     @FocusState private var isSearching: Bool
-    @State private var sidebar = NavigationSplitViewVisibility.all
 
     var body: some View {
         let manage = model.manage
         let columns = manage.columns
-        NavigationSplitView(columnVisibility: $sidebar) {
+        NavigationSplitView {
             ManageView(model: model, drawsGlass: drawsGlass)
-                .toolbar(removing: .sidebarToggle)
                 .searchable(text: Binding(get: { manage.query }, set: { model.searchManage($0) }), placement: .sidebar)
                 .searchFocused($isSearching)
                 .toolbar {
-                    ToolbarItem { LibrarySidebarToggle(isShown: sidebar != .detailOnly) }
                     ManageTabToolbar(model: model)
                     ManageViewToolbar(model: model)
                 }
