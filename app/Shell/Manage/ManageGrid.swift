@@ -19,13 +19,6 @@ struct ManageGrid: View {
                         if !group.title.isEmpty {
                             ManageSectionHead(model: model, group: group)
                         }
-                    } footer: {
-                        if let note = group.note, !group.isFolded {
-                            Text(note)
-                                .font(SpotType.settingsLine)
-                                .foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
                     }
                 }
                 if manage.showsImport {

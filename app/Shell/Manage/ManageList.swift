@@ -13,13 +13,6 @@ struct ManageList: View {
                 } else {
                     Section(isExpanded: Binding(get: { !group.isFolded }, set: { if $0 == group.isFolded { model.fold(group.id) } })) {
                         rows(of: group)
-                        if let note = group.note {
-                            Text(note)
-                                .font(SpotType.settingsLine)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .selectionDisabled()
-                        }
                     } header: {
                         ManageSectionTitle(group: group)
                     }

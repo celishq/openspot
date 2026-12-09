@@ -18,6 +18,6 @@ public struct ManageGroup: Identifiable, Equatable, Sendable {
     }
 
     public var note: String? {
-        title == Self.inSearch ? "These spots work from the search field. They have no card for the panel." : nil
+        title == Self.inSearch ? "These spots have no card for the panel" : nil
     }
 }

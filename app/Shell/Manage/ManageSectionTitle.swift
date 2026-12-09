@@ -12,6 +12,12 @@ struct ManageSectionTitle: View {
                 Text("\(count)")
                     .monospacedDigit()
             }
+            if let note = group.note {
+                Image(systemName: "info.circle")
+                    .foregroundStyle(.secondary)
+                    .help(note)
+                    .accessibilityLabel(note)
+            }
         }
     }
 }
