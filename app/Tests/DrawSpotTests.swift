@@ -284,8 +284,7 @@ final class DrawSpotTests: XCTestCase {
         XCTAssertEqual(Set(toasts), ["Another Draw has these boards open, so nothing changed. Close it, then try again."])
         XCTAssertEqual(try title(of: file), "Flows")
         XCTAssertEqual(try shownFiles(), ["flows.json"])
-        try await wait("the end of the second open") { self.ended(["press", "0:new"]) }
-        XCTAssertTrue(second.calls.isEmpty)
+        try await wait("the end of the second open") { self.ended(["press", "0:new"]) && second.calls.isEmpty }
     }
 
     func testTheCallThatOpensTheStudioShowsNoWork() async throws {
