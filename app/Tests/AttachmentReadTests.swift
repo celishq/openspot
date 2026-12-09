@@ -17,7 +17,7 @@ final class AttachmentReadTests: AttachmentCase {
     }
 
     private var isReading: Bool {
-        model.runsByID["tab"]?.calls.isEmpty == false
+        model.runsByID["tab"]?.calls.contains(where: \.isRunning) == true
     }
 
     private func refuseSafari() throws {
@@ -203,6 +203,7 @@ final class AttachmentReadTests: AttachmentCase {
         try await wait("the start of the second read") { self.log("tab-log") == ["pick", "pick"] }
         openGate()
         try await wait("the end of both reads") { self.log("done") == ["0", "0"] }
+        try await wait("a value") { self.chips.allSatisfy { $0.value != nil } }
         XCTAssertEqual(chips.map(\.value?.payload), [.url("https://example.com/2")])
     }
 
