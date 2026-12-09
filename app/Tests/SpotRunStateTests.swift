@@ -18,6 +18,7 @@ final class SpotRunStateTests: XCTestCase {
     override func tearDown() async throws {
         held.endAll()
         runs.quit()
+        try await wait("the end of each held process") { self.held.live.isEmpty }
     }
 
     private func spot(kind: SpotKind = .list, triggers: Manifest.Triggers = .sheet, commands: [Manifest.Action] = []) -> Spot {

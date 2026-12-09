@@ -292,7 +292,10 @@ final class DrawSpotTests: XCTestCase {
         let clock = FakeClock()
         runs = SpotRuns(clock: clock.value, stopPause: 0.2)
         let held = try HeldSpot(program: home.appendingPathComponent("draw.spot/draw")) { [unowned self] in runs }
-        defer { held.endAll() }
+        addTeardownBlock { @MainActor in
+            held.endAll()
+            try await self.wait("the end of each held process") { held.live.isEmpty }
+        }
         var spot = try draw()
         spot.url = held.program
         let run = runs.run(for: spot)

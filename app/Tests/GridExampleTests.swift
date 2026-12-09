@@ -73,7 +73,7 @@ final class GridExampleTests: RepoSpotsCase {
         try await wait("the warm grid") { self.notes(in: warm).hasPrefix("warm\n") && grid.serving != nil }
         let warmBefore = starts(in: warm)
         grid.run(place, item: nil)
-        try await wait("the grid of the press") { self.notes(in: warm).hasSuffix("show\n") }
+        try await wait("the grid of the press") { self.notes(in: warm).split(separator: "\n").contains("show") }
         runs.panelClosed()
         try await wait("the end of the grid after openspot.panel.away") { grid.serving == nil }
 

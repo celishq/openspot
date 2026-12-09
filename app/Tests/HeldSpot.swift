@@ -9,6 +9,7 @@ final class HeldSpot {
     private var taken: Set<String> = []
     private var known: [Call] = []
     private var inputs: [UUID: (pid: Int32, handle: FileHandle)] = [:]
+    private static let longest = 300
 
     init(program: URL, runs: @escaping () -> SpotRuns) throws {
         self.program = program
@@ -20,7 +21,7 @@ final class HeldSpot {
         d='\(folder.path)'
         mkfifo "$d/$$.in"
         echo "$$ $OPENSPOT_LINK" >> "$d/sent"
-        /bin/cat "$d/$$.in"
+        /usr/bin/perl -e 'alarm \(Self.longest); exec @ARGV' /bin/cat "$d/$$.in"
         [ -f "$d/$$.errors" ] && /bin/cat "$d/$$.errors" >&2
         exit $(/bin/cat "$d/$$.code" 2>/dev/null || echo 0)
         """.writeScript(to: program)
@@ -53,6 +54,16 @@ final class HeldSpot {
 
     func endAll() {
         for call in sent { end(call) }
+        for pid in pids { kill(-pid, SIGKILL) }
+    }
+
+    var live: [Int32] {
+        pids.filter { kill(-$0, 0) == 0 }
+    }
+
+    private var pids: [Int32] {
+        let text = (try? String(contentsOf: folder.appendingPathComponent("sent"), encoding: .utf8)) ?? ""
+        return text.split(separator: "\n").compactMap { $0.split(separator: " ").first.flatMap { Int32($0) } }
     }
 
     func arguments() -> [[String]] {
