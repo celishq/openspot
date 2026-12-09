@@ -8,7 +8,6 @@ public final class SpotCallers: @unchecked Sendable {
     private var tokens: [String: SpotCaller] = [:]
     private var ended: [String: SpotCaller] = [:]
     private var endedOrder: [String] = []
-    private weak var api: CommandAPI?
 
     private static let sandboxCheck: (@convention(c) (pid_t, UnsafePointer<CChar>?, Int32) -> Int32)? =
         dlsym(UnsafeMutableRawPointer(bitPattern: -2), "sandbox_check").map { unsafeBitCast($0, to: (@convention(c) (pid_t, UnsafePointer<CChar>?, Int32) -> Int32).self) }
@@ -42,14 +41,6 @@ public final class SpotCallers: @unchecked Sendable {
 
     var tokenCount: Int {
         lock.withLock { tokens.count }
-    }
-
-    func serve(by api: CommandAPI) {
-        lock.withLock { self.api = api }
-    }
-
-    func channel(for caller: SpotCaller) -> RunChannel? {
-        lock.withLock { api }.flatMap { caller.channel(serving: $0) }
     }
 
     public func caller(of peer: pid_t) -> SpotCaller? {

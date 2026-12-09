@@ -7,8 +7,7 @@ protocol Programs {
     func run(_ program: String, _ arguments: [String], input: String?) -> Bool
 }
 
-/// Starts each program with `posix_spawnp`, which keeps the link that tells Openspot which spot asks, where Foundation's
-/// `Process` closes it.
+/// Starts each program with Foundation's `Process`.
 struct Command: Programs {
     @discardableResult
     func run(_ program: String, _ arguments: [String], input: String?) -> Bool {
@@ -21,29 +20,19 @@ struct Command: Programs {
     }
 
     private static func spawn(_ program: String, _ arguments: [String], input: String?) -> (code: Int32, output: String) {
-        var given: [Int32] = [0, 0]
-        var said: [Int32] = [0, 0]
-        guard pipe(&given) == 0, pipe(&said) == 0 else { return (1, "") }
-        var actions: posix_spawn_file_actions_t?
-        posix_spawn_file_actions_init(&actions)
-        defer { posix_spawn_file_actions_destroy(&actions) }
-        posix_spawn_file_actions_adddup2(&actions, given[0], 0)
-        posix_spawn_file_actions_adddup2(&actions, said[1], 1)
-        posix_spawn_file_actions_addopen(&actions, 2, "/dev/null", O_WRONLY, 0)
-        for end in given + said { posix_spawn_file_actions_addclose(&actions, end) }
-        let words = [program] + arguments
-        let argv = words.map { strdup($0) } + [nil]
-        defer { argv.forEach { free($0) } }
-        var child: pid_t = 0
-        let started = posix_spawnp(&child, program, &actions, nil, argv, environ)
-        close(given[0])
-        close(said[1])
-        if let input { input.utf8CString.dropLast().withUnsafeBufferPointer { _ = write(given[1], $0.baseAddress, $0.count) } }
-        close(given[1])
-        let output = FileHandle(fileDescriptor: said[0], closeOnDealloc: true).readDataToEndOfFile()
-        guard started == 0 else { return (1, "") }
-        var status: Int32 = 0
-        waitpid(child, &status, 0)
-        return ((status >> 8) & 0xff, String(decoding: output, as: UTF8.self))
+        let process = Process()
+        let given = Pipe()
+        let said = Pipe()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        process.arguments = [program] + arguments
+        process.standardInput = given
+        process.standardOutput = said
+        process.standardError = FileHandle.nullDevice
+        guard (try? process.run()) != nil else { return (1, "") }
+        if let input { given.fileHandleForWriting.write(Data(input.utf8)) }
+        try? given.fileHandleForWriting.close()
+        let output = said.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return (process.terminationStatus, String(decoding: output, as: UTF8.self))
     }
 }

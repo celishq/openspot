@@ -21,17 +21,13 @@ final class Host: @unchecked Sendable {
 
     /// Runs the `openspot` command of the Mac with these words for the call that Draw answers, and waits for its end.
     static func openspot(_ words: [String]) {
-        let argv = (["/usr/bin/env", "openspot"] + words).map { strdup($0) } + [nil]
-        defer { argv.forEach { free($0) } }
-        var actions: posix_spawn_file_actions_t?
-        posix_spawn_file_actions_init(&actions)
-        defer { posix_spawn_file_actions_destroy(&actions) }
-        posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0)
-        posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0)
-        var child: pid_t = 0
-        guard posix_spawn(&child, argv[0], &actions, nil, argv, environ) == 0 else { return }
-        var status: Int32 = 0
-        while waitpid(child, &status, 0) < 0, errno == EINTR {}
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        process.arguments = ["openspot"] + words
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = FileHandle.nullDevice
+        guard (try? process.run()) != nil else { return }
+        process.waitUntilExit()
     }
 
     /// Hands each call, stop and `away` to `take` on the main thread, then nil when the calls end.

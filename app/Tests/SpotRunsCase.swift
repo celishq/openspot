@@ -11,10 +11,19 @@ class SpotRunsCase: XCTestCase, FolderCase {
         set { clock.advance(by: newValue.timeIntervalSince(clock.time)) }
     }
     var menuBar: Set<String> = []
+    var commandSocket: CommandSocket?
 
     override func setUp() async throws {
         folder = try temporaryFolder()
-        runs = runs(environment: ProcessInfo.processInfo.environment)
+        runs = runs(environment: ownEnvironment)
+    }
+
+    var runConfig: URL {
+        folder.appendingPathComponent(".config/openspot", isDirectory: true)
+    }
+
+    var ownEnvironment: [String: String] {
+        ProcessInfo.processInfo.environment.merging(["HOME": folder.path, "OPENSPOT_CONFIG": runConfig.path]) { _, new in new }
     }
 
     func runs(environment: [String: String]) -> SpotRuns {
@@ -23,6 +32,7 @@ class SpotRunsCase: XCTestCase, FolderCase {
 
     override func tearDown() async throws {
         try await checkRunInvariants(of: runs, in: folder)
+        commandSocket?.close()
     }
 
     func exists(_ name: String) -> Bool {
@@ -47,6 +57,8 @@ class SpotRunsCase: XCTestCase, FolderCase {
 
     func takeCalls() {
         runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), app: FakeRunningApp(), runs: runs)
+        commandSocket?.close()
+        commandSocket = CommandSocket(folder: runConfig, api: runs.api!)
     }
 
     func scanned() throws -> ScanResult {

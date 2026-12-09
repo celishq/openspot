@@ -110,7 +110,7 @@ final class BindingsTests: SpotRunsCase {
 
     func testARunToASpotThatWaitsInsideTheCommandOutlastsTheTimeLimitOfItsShow() async throws {
         runs.quit()
-        runs = SpotRuns(environment: ProcessInfo.processInfo.environment, showLimit: 2, clock: clock.value, stopPause: 0.2)
+        runs = SpotRuns(environment: ownEnvironment, showLimit: 2, clock: clock.value, stopPause: 0.2)
         takeCalls()
         try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", """
         case "$1" in
@@ -152,8 +152,8 @@ final class BindingsTests: SpotRunsCase {
         try await wait("both calls") { self.log("done").count == 2 }
         XCTAssertEqual(log("done"), ["2", "2"])
         XCTAssertEqual(log("errors"), [
-            "`openspot run` runs only in a run of a spot, through the channel that Openspot gives it on descriptor 11.",
-            "`openspot emit` runs only in a run of a spot, through the channel that Openspot gives it on descriptor 11."
+            "`openspot run` runs only in a run of a spot, with the token of its call in `OPENSPOT_LINK`.",
+            "`openspot emit` runs only in a run of a spot, with the token of its call in `OPENSPOT_LINK`."
         ])
         XCTAssertEqual(log("picker-log"), [])
     }

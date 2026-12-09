@@ -10,6 +10,7 @@ final class SourceSpotTests: AttachmentCase {
     override func runs(files: AppPlaces) -> SpotRuns {
         var environment = TestEnvironment.values
         environment["PATH"] = client.deletingLastPathComponent().path + ":" + (environment["PATH"] ?? "/usr/bin:/bin")
+        environment["HOME"] = folder.path
         return SpotRuns(environment: environment, stopPause: stopPause, timeline: files.timeline)
     }
 

@@ -9,6 +9,7 @@ final class DrawSpotTests: XCTestCase {
 
     private var runs: SpotRuns!
     private var started: [SpotRuns] = []
+    private var sockets: [CommandSocket] = []
     private var home: URL!
     private var boards: URL!
     private var toasts: [String] = []
@@ -26,6 +27,8 @@ final class DrawSpotTests: XCTestCase {
     override func tearDown() async throws {
         started.forEach { $0.quit() }
         started = []
+        sockets.forEach { $0.close() }
+        sockets = []
         runs = nil
     }
 
@@ -65,6 +68,7 @@ final class DrawSpotTests: XCTestCase {
         runs = SpotRuns(environment: environment, showLimit: 120, stopPause: 20)
         started.append(runs)
         runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": home.appendingPathComponent(".config/openspot").path], trash: { [home] in try FileManager.default.moveItem(at: $0, to: home!.appendingPathComponent(".Trash/\($0.lastPathComponent)")) }), app: FakeRunningApp(), runs: runs)
+        sockets += [try XCTUnwrap(CommandSocket(folder: home.appendingPathComponent(".config/openspot"), api: try XCTUnwrap(runs.api)))]
         let count = records.count
         runs.onCall = { [unowned self] record in records.append(record) }
         let run = runs.run(for: spot)

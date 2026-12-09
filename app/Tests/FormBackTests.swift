@@ -10,6 +10,7 @@ final class FormBackTests: PanelCase {
         client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
         try BuiltClient.copy(to: client)
         model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        serve()
     }
 
     func testEscOnAPushedFormLeavesFromTheFormAndNotFromAnEmptyList() async throws {

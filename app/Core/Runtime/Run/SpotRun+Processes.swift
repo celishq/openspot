@@ -14,7 +14,6 @@ extension SpotRun {
         let handler = message.handler
         let title = (try? spot.action(handler)).flatMap(\.title) ?? (handler == ScriptEntry.press.name ? spot.name : handler)
         let process = SpotProcess(spot: spot, script: script, title: title, first: call)
-        script.channel = runs.callers.channel(for: process.caller)
         runs.usage.track(script, of: spot.id)
         let id = process.id
         script.onGroupEnd { [weak self] _ in

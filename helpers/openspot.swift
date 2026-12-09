@@ -97,25 +97,39 @@ enum Openspot {
     /// Runs the `openspot` command with these words, such as `["notify", "Saved"]`, with the token of the call it runs
     /// for, or with none for an event, and hands its status, its output and the last line of its errors to the main queue.
     static func run(_ words: [String], for call: Call?, input: String? = nil, then: @escaping (Int32, String, String) -> Void = { _, _, _ in }) {
-        guard let child = Child(["openspot"] + words, token: call?.token, takesInput: input != nil) else {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        process.arguments = ["openspot"] + words
+        var environment = ProcessInfo.processInfo.environment
+        environment[linkVariable] = call?.token
+        process.environment = environment
+        let given = Pipe()
+        let output = Pipe()
+        let errors = Pipe()
+        process.standardInput = input == nil ? FileHandle.nullDevice : given
+        process.standardOutput = output
+        process.standardError = errors
+        do {
+            try process.run()
+        } catch {
             return DispatchQueue.main.async { then(1, "", "Openspot cannot run `openspot`.") }
         }
-        if let input, let given = child.input {
-            given.write(Data(input.utf8))
-            try? given.close()
+        if let input {
+            given.fileHandleForWriting.write(Data(input.utf8))
+            try? given.fileHandleForWriting.close()
         }
         let read = DispatchGroup()
         let texts = Locked(["", ""])
-        for (index, handle) in [child.output, child.errors].enumerated() {
+        for (index, pipe) in [output, errors].enumerated() {
             DispatchQueue.global().async(group: read) {
-                let text = String(decoding: handle.readDataToEndOfFile(), as: UTF8.self)
+                let text = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
                 texts.withLock { $0[index] = text }
             }
         }
         read.notify(queue: .global()) {
-            let status = child.wait()
+            process.waitUntilExit()
             let (text, fault) = texts.withLock { ($0[0], $0[1].split(separator: "\n").last.map(String.init) ?? "") }
-            DispatchQueue.main.async { then(status, text, fault) }
+            DispatchQueue.main.async { then(process.terminationStatus, text, fault) }
         }
     }
 
@@ -158,10 +172,18 @@ enum Openspot {
     }
 
     private static func served(token: String) -> Lines? {
-        guard let child = Child(["openspot", "calls"], token: token, takesInput: false) else { return nil }
-        Thread.detachNewThread { _ = child.errors.readDataToEndOfFile() }
-        let lines = Lines(handle: child.output)
-        Thread.detachNewThread { _ = child.wait() }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        process.arguments = ["openspot", "calls"]
+        var environment = ProcessInfo.processInfo.environment
+        environment[linkVariable] = token
+        process.environment = environment
+        process.standardInput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        let output = Pipe()
+        process.standardOutput = output
+        guard (try? process.run()) != nil else { return nil }
+        let lines = Lines(handle: output.fileHandleForReading)
         guard let first = lines.readLine(), first.hasPrefix("serve=") else { return nil }
         return lines
     }
@@ -210,63 +232,5 @@ final class Lines: @unchecked Sendable {
             }
             rest.append(data)
         }
-    }
-}
-
-/// A program that the helper starts with `posix_spawn`, which keeps the descriptor through which `openspot` reaches
-/// Openspot, where Foundation's `Process` closes it.
-final class Child: @unchecked Sendable {
-    let input: FileHandle?
-    let output: FileHandle
-    let errors: FileHandle
-    private let id: pid_t
-
-    /// Starts the words on the PATH with this token in `OPENSPOT_LINK`, or with none, and fails when it cannot start.
-    init?(_ words: [String], token: String?, takesInput: Bool) {
-        var ends = [[Int32]](repeating: [-1, -1], count: 3)
-        for index in 0..<3 {
-            guard pipe(&ends[index]) == 0 else { return nil }
-            ends[index].forEach { _ = fcntl($0, F_SETFD, FD_CLOEXEC) }
-        }
-        var actions: posix_spawn_file_actions_t?
-        posix_spawn_file_actions_init(&actions)
-        defer { posix_spawn_file_actions_destroy(&actions) }
-        if takesInput {
-            posix_spawn_file_actions_adddup2(&actions, ends[0][0], STDIN_FILENO)
-        } else {
-            posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0)
-        }
-        posix_spawn_file_actions_adddup2(&actions, ends[1][1], STDOUT_FILENO)
-        posix_spawn_file_actions_adddup2(&actions, ends[2][1], STDERR_FILENO)
-        var variables = ProcessInfo.processInfo.environment
-        variables["OPENSPOT_LINK"] = token
-        let argv = (["/usr/bin/env"] + words).map { strdup($0) } + [nil]
-        let envp = variables.map { strdup("\($0.key)=\($0.value)") } + [nil]
-        defer { (argv + envp).forEach { free($0) } }
-        var child: pid_t = 0
-        let started = posix_spawn(&child, "/usr/bin/env", &actions, nil, argv, envp) == 0
-        close(ends[0][0])
-        close(ends[1][1])
-        close(ends[2][1])
-        guard started else {
-            [ends[0][1], ends[1][0], ends[2][0]].forEach { close($0) }
-            return nil
-        }
-        id = child
-        if takesInput {
-            input = FileHandle(fileDescriptor: ends[0][1], closeOnDealloc: true)
-        } else {
-            close(ends[0][1])
-            input = nil
-        }
-        output = FileHandle(fileDescriptor: ends[1][0], closeOnDealloc: true)
-        errors = FileHandle(fileDescriptor: ends[2][0], closeOnDealloc: true)
-    }
-
-    /// Waits for the end of the program and gives its status.
-    func wait() -> Int32 {
-        var status: Int32 = 0
-        while waitpid(id, &status, 0) < 0, errno == EINTR {}
-        return (status & 0x7f) == 0 ? (status >> 8) & 0xff : 128 + (status & 0x7f)
     }
 }

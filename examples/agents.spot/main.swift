@@ -59,22 +59,16 @@ func run(_ path: String, _ arguments: [String], in folder: URL? = nil, limit: Ti
     return process.terminationStatus == 0 ? text : nil
 }
 
-/// Runs the `openspot` command and tells whether it worked. It starts with posix_spawn, which keeps file descriptor 11
-/// open, since that is how Openspot knows which spot calls it, and `Process` closes it.
+/// Runs the `openspot` command and tells whether it worked.
 func openspot(_ arguments: [String]) -> Bool {
-    var pid: pid_t = 0
-    var actions: posix_spawn_file_actions_t?
-    posix_spawn_file_actions_init(&actions)
-    posix_spawn_file_actions_addopen(&actions, 0, "/dev/null", O_RDONLY, 0)
-    posix_spawn_file_actions_addopen(&actions, 1, "/dev/null", O_WRONLY, 0)
-    defer { posix_spawn_file_actions_destroy(&actions) }
-    let words = ["openspot"] + arguments
-    var argv = words.map { strdup($0) } + [nil]
-    defer { argv.forEach { free($0) } }
-    guard posix_spawnp(&pid, "openspot", &actions, nil, &argv, environ) == 0 else { return false }
-    var status: Int32 = 0
-    waitpid(pid, &status, 0)
-    return status == 0
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+    process.arguments = ["openspot"] + arguments
+    process.standardInput = FileHandle.nullDevice
+    process.standardOutput = FileHandle.nullDevice
+    guard (try? process.run()) != nil else { return false }
+    process.waitUntilExit()
+    return process.terminationStatus == 0
 }
 
 /// Runs a command line in the person's interactive shell, which knows their aliases.

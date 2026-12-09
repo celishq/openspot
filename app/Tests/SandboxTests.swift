@@ -7,6 +7,10 @@ final class SandboxTests: SpotRunsCase {
     private var listener: Int32 = -1
     private var port: UInt16 = 0
 
+    override var ownEnvironment: [String: String] {
+        ProcessInfo.processInfo.environment
+    }
+
     override func setUp() async throws {
         try await super.setUp()
         let home = try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"], "the test scheme gives a private home")
@@ -195,7 +199,7 @@ final class SandboxTests: SpotRunsCase {
         try "#!/bin/sh\necho a > '\(outside.path)/written' 2>/dev/null && echo files || echo kept\n".writeScript(to: bin.appendingPathComponent("openspot"))
         let path = ProcessInfo.processInfo.environment["PATH"] ?? ""
         runs.quit()
-        runs = runs(environment: ProcessInfo.processInfo.environment.merging(["PATH": "\(bin.path):\(path)"]) { _, new in new })
+        runs = runs(environment: ownEnvironment.merging(["PATH": "\(bin.path):\(path)"]) { _, new in new })
         let script = folder.spotFile("script", extension: "js")
         try FileManager.default.createDirectory(at: script.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "export default { async show() { return `text=t\\nvalue=${openspot.call([\"color\", \"pick\"]).stdout.trim()}\\n` } }\n"

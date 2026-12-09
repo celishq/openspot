@@ -11,7 +11,7 @@ enum CallsCall: NounCall {
     ])
 
     func work(in context: CallContext) -> CommandAPI.Work? {
-        guard let runs = context.runs, let spot = context.channel, let caller = context.request.caller, let identity = context.request.identity else {
+        guard let runs = context.runs, let spot = context.linkedSpot, let caller = context.request.caller, let identity = context.request.identity else {
             return { CommandAnswer(errors: "`openspot calls` runs only in a run of a spot, while its first call is open.\n", code: 2) }
         }
         let output = context.output

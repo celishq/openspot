@@ -397,7 +397,11 @@ final class SpotDropTests: XCTestCase {
     }
 
     func testADropShowsItsFramesAndItsToastAndKeepsItsLastFrame() async throws {
+        runs.quit()
+        runs = SpotRuns(environment: ProcessInfo.processInfo.environment.merging(["HOME": folder.path]) { _, new in new }, clock: RunClock(now: { [clock] in clock.time }))
         runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), app: FakeRunningApp(), runs: runs)
+        let socket = try XCTUnwrap(CommandSocket(folder: folder.appendingPathComponent(".config/openspot"), api: try XCTUnwrap(runs.api)))
+        defer { socket.close() }
         let sheet = try sheet(toml: "[actions.drop]\ntakes = [\"mov\"]\ninputs.file = { type = '[file]', required = true }", "printf 'frame=\\ntitle=42%%\\nprogress=0.42\\n---\\n'\n\(untilRelease)\n\(TestSpot.notify) Done")
         var toasts: [String] = []
         sheet.onReport = { if case .toast(let note) = $0 { toasts.append(note.words) } }

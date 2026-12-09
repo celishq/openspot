@@ -14,7 +14,7 @@ final class BindingEdgesTests: SpotRunsCase {
 
     private func shortLimit() {
         runs.quit()
-        runs = SpotRuns(environment: ProcessInfo.processInfo.environment, showLimit: 2, clock: clock.value, stopPause: 0.2)
+        runs = SpotRuns(environment: ownEnvironment, showLimit: 2, clock: clock.value, stopPause: 0.2)
         takeCalls()
     }
 
@@ -137,8 +137,10 @@ final class BindingEdgesTests: SpotRunsCase {
         printf 'out=\\nsaid=%s\\n' "$('\(client.path)' run picker.pick when="$w" --out until)"
         """)
         _ = try scanned()
-        let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path]), app: FakeRunningApp(), runs: runs)
+        let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path, "HOME": folder.path]), app: FakeRunningApp(), runs: runs)
         runs.api = api
+        commandSocket?.close()
+        commandSocket = CommandSocket(folder: runConfig, api: api)
 
         let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run", "asker", "go", "when=now"], folder: folder.path), input: { "" }))
         let answer = await work()
@@ -189,32 +191,24 @@ final class BindingEdgesTests: SpotRunsCase {
         XCTAssertEqual(log("settings"), ["setting.tone=soft", "setting.size=3"])
     }
 
-    func testASwiftSpotRunsABoundSpotThroughPosixSpawn() async throws {
+    func testASwiftSpotRunsABoundSpotThroughFoundationsProcess() async throws {
         try picker()
         let source = folder.appendingPathComponent("asker.swift")
         try """
-        import Darwin
+        import Foundation
 
         var input = ""
         while let line = readLine() { input += line + "\\n" }
         guard CommandLine.arguments.count > 1, CommandLine.arguments[1] == "go" else { exit(0) }
         let when = input.split(separator: "\\n").first { $0.hasPrefix("input.when=") }.map { String($0.dropFirst(11)) } ?? ""
-        var pipe: [Int32] = [0, 0]
-        _ = Darwin.pipe(&pipe)
-        var actions: posix_spawn_file_actions_t?
-        posix_spawn_file_actions_init(&actions)
-        posix_spawn_file_actions_adddup2(&actions, pipe[1], 1)
-        posix_spawn_file_actions_addclose(&actions, pipe[0])
-        let words = ["\(client.path)", "run", "picker.pick", "when=\\(when)", "--out", "until"]
-        let argv = words.map { strdup($0) } + [nil]
-        var child: pid_t = 0
-        guard posix_spawn(&child, words[0], &actions, nil, argv, environ) == 0 else { exit(1) }
-        close(pipe[1])
-        var bytes: [UInt8] = []
-        var buffer = [UInt8](repeating: 0, count: 4096)
-        while case let count = read(pipe[0], &buffer, buffer.count), count > 0 { bytes += buffer[..<count] }
-        var status: Int32 = 0
-        waitpid(child, &status, 0)
+        let child = Process()
+        let output = Pipe()
+        child.executableURL = URL(fileURLWithPath: "\(client.path)")
+        child.arguments = ["run", "picker.pick", "when=\\(when)", "--out", "until"]
+        child.standardOutput = output
+        try child.run()
+        let bytes = output.fileHandleForReading.readDataToEndOfFile()
+        child.waitUntilExit()
         let said = String(decoding: bytes, as: UTF8.self).split(separator: "\\n").first.map(String.init) ?? ""
         print("out=\\nsaid=\\(said)")
         """.write(to: source, atomically: true, encoding: .utf8)

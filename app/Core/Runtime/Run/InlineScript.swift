@@ -43,7 +43,6 @@ final class InlineScript: @unchecked Sendable {
     private let dataName: String?
     private let base: [String: String]
     private let api: CommandAPI?
-    private let callers: SpotCallers?
     private let caller: SpotCaller
     private var slicing: Int?
     private let sandbox: Sandbox
@@ -65,7 +64,7 @@ final class InlineScript: @unchecked Sendable {
     private var context: JSContext?
     private var thrown: JSValue?
 
-    init(spot: Spot, api: CommandAPI?, callers: SpotCallers? = nil, limit: TimeInterval = 10, idle: TimeInterval = 30, bound: [String: Spot] = [:], base: [String: String] = ProcessInfo.processInfo.environment, env: SpotEnv? = nil, spent: @escaping @Sendable (TimeInterval) -> Void = { _ in }) {
+    init(spot: Spot, api: CommandAPI?, limit: TimeInterval = 10, idle: TimeInterval = 30, bound: [String: Spot] = [:], base: [String: String] = ProcessInfo.processInfo.environment, env: SpotEnv? = nil, spent: @escaping @Sendable (TimeInterval) -> Void = { _ in }) {
         sandbox = Sandbox(uses: spot.uses)
         url = spot.url
         name = spot.id
@@ -79,7 +78,6 @@ final class InlineScript: @unchecked Sendable {
         self.idle = idle
         self.spent = spent
         self.env = env ?? SpotEnv(spot: spot, cache: .standard(environment: base))
-        self.callers = callers
         caller = SpotCaller(spot: spot)
     }
 
@@ -428,7 +426,7 @@ final class InlineScript: @unchecked Sendable {
             return work
         }
         let child = ScriptProcess(url: URL(fileURLWithPath: "/usr/bin/env"), arguments: ["openspot"] + arguments, mode: .once(input: input), dataName: dataName, variables: own, sandbox: sandbox, base: base)
-        child.channel = callers?.channel(for: self.caller)
+        ProcessGroups.own(child, as: SpotCaller(spot: spot))
         child.link = held?.call.caller?.link
         return { await Self.answer(of: child) }
     }

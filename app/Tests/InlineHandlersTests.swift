@@ -256,7 +256,7 @@ final class InlineHandlersTests: SpotRunsCase {
 
     private func shortLimit() {
         runs.quit()
-        runs = SpotRuns(environment: ProcessInfo.processInfo.environment, showLimit: 0.2, clock: clock.value, stopPause: 0.2)
+        runs = SpotRuns(environment: ownEnvironment, showLimit: 0.2, clock: clock.value, stopPause: 0.2)
         takeCalls()
     }
 
@@ -308,7 +308,7 @@ final class InlineHandlersTests: SpotRunsCase {
 
     func testAHandlerThatAwaitsAPromiseThatNothingSettlesFailsAtTheIdleTimeAndLetsGoOfTheThread() async throws {
         runs.quit()
-        runs = SpotRuns(environment: ProcessInfo.processInfo.environment, clock: clock.value, stopPause: 0.2, inlineIdle: 0.3)
+        runs = SpotRuns(environment: ownEnvironment, clock: clock.value, stopPause: 0.2, inlineIdle: 0.3)
         takeCalls()
         try inline("waiter", toml: "[actions.hang]", "export default {\n  async hang() { await new Promise(() => {}) },\n}")
         let script = runs.script(of: try spot("waiter"))

@@ -9,6 +9,7 @@ final class AttachmentClipboardTests: AttachmentCase {
     override func setUp() async throws {
         try await super.setUp()
         model.runs.api = CommandAPI(mac: Mac(clipboard: board), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        serve()
     }
 
     private func openCopy(uses: String = "attachment = '', clipboard = ''") async throws {

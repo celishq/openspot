@@ -28,7 +28,7 @@ struct CallContext {
         request.place
     }
 
-    var channel: Spot? {
+    var linkedSpot: Spot? {
         request.isFromGroup ? nil : caller
     }
 

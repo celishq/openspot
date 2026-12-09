@@ -6,7 +6,7 @@ final class SpotIDKeyTests: SpotRunsCase {
     func testASpotKeepsItsConfigAndItsDataAfterItsFolderIsRenamed() async throws {
         try script("cups", toml: "id = 'cups'\n[settings]\nmood = 'text'", "{ grep '^setting\\.'; cat \"$OPENSPOT_DATA/kept\"; } > '\(path("env"))'")
         try FileManager.default.moveItem(at: folder.appendingPathComponent("cups.spot"), to: folder.appendingPathComponent("mugs.spot"))
-        let data = URL(fileURLWithPath: try XCTUnwrap(ScriptProcess.environment(base: ProcessInfo.processInfo.environment, app: "", dataName: "cups")["OPENSPOT_DATA"]), isDirectory: true)
+        let data = URL(fileURLWithPath: try XCTUnwrap(ScriptProcess.environment(base: ownEnvironment, app: "", dataName: "cups")["OPENSPOT_DATA"]), isDirectory: true)
         try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
         try "warm\n".write(to: data.appendingPathComponent("kept"), atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: data) }

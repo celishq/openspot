@@ -137,6 +137,40 @@ final class SpotServeTests: SpotRunsCase {
         try await allEnded()
     }
 
+    func testASwiftServerWhoseHelperStartsOpenspotWithProcessServesItsLaterCalls() async throws {
+        runs.quit()
+        let products = BuiltClient.url.deletingLastPathComponent().path
+        runs = runs(environment: ownEnvironment.merging(["PATH": "\(products):/usr/bin:/bin"]) { _, new in new })
+        takeCalls()
+        let spot = folder.appendingPathComponent("swifty.spot", isDirectory: true)
+        let source = spot.appendingPathComponent("main.swift")
+        try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
+        try """
+        import Foundation
+        Openspot.calls(call: { call in
+            let file = "\(path("served"))"
+            let old = (try? String(contentsOfFile: file, encoding: .utf8)) ?? ""
+            try? (old + "\\(call.id) \\(getpid())\\n").write(toFile: file, atomically: true, encoding: .utf8)
+            Openspot.frame("item=a\\ntitle=\\(call.word)", for: call)
+            Openspot.end(call)
+        })
+        dispatchMain()
+        """.write(to: source, atomically: true, encoding: .utf8)
+        let helper = try XCTUnwrap(ProcessInfo.processInfo.environment["OPENSPOT_SWIFT"])
+        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: ["-module-name", "Spot", source.path, helper, "-o", spot.appendingPathComponent("swifty").path], limit: 300, base: TestEnvironment.values)
+        try "main = \"swifty\"\nplaces = ['card', 'menubar']\n\(TestSpot.command)\n".write(to: spot.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
+        let sheet = try sheet("swifty")
+
+        sheet.pressCard()
+        try await wait("the first call") { self.log("served").count == 1 && sheet.calls.isEmpty }
+        sheet.pressCard()
+        try await wait("the second call") { self.log("served").count == 2 && sheet.calls.isEmpty }
+
+        let served = log("served").map { $0.split(separator: " ").map(String.init) }
+        XCTAssertEqual(served.map(\.first), ["0", "1"])
+        XCTAssertEqual(Set(served.map(\.last)).count, 1)
+    }
+
     func testAServerThatExitsFailsItsOpenCallAndTheNextWordStartsANewProcess() async throws {
         try script(toml: TestSpot.command, server(answer: "pkill -P $$ -f calls; exit 1"))
         let sheet = try sheet()

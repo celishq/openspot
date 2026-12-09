@@ -22,20 +22,22 @@ final class AppCallsSocketTests: XCTestCase {
         try? FileManager.default.removeItem(at: outside)
     }
 
-    private func listen(app: (any RunningApp)? = nil, runs: SpotRuns? = nil) {
-        socket = CommandSocket(folder: folder, api: CommandAPI(mac: Mac(), places: .test(ProcessInfo.processInfo.environment.merging(["OPENSPOT_CONFIG": config.path, "OPENSPOT_SPOTS": spots.path, "TONE": "warm"]) { _, new in new }), app: app, runs: runs))
+    private func listen(app: (any RunningApp)? = nil, runs: SpotRuns? = nil, home: [String: String] = [:]) {
+        socket = CommandSocket(folder: config, api: CommandAPI(mac: Mac(), places: .test(ProcessInfo.processInfo.environment.merging(["OPENSPOT_CONFIG": config.path, "OPENSPOT_SPOTS": spots.path, "TONE": "warm"].merging(home) { _, new in new }) { _, new in new }), app: app, runs: runs))
     }
 
     private func connect() -> SocketConnection {
-        SocketConnection(path: folder.appendingPathComponent(CommandSocket.name).path)
+        let real = realpath(config.path, nil)
+        defer { free(real) }
+        return SocketConnection(path: SocketPath.of(config: real.map { String(cString: $0) } ?? config.path))
     }
 
     private func request(_ argv: [String], cwd: URL? = nil, piped: Bool = false) -> [String: Any] {
         ["jsonrpc": "2.0", "id": 1, "method": "ask", "params": ["argv": argv, "cwd": (cwd ?? folder).path, "piped": piped] as [String: Any]]
     }
 
-    private func ask(_ argv: [String], channel: RunChannel? = nil, cwd: URL? = nil, input: [String]? = nil) throws -> SocketConnection.Exchange {
-        let connection = channel.map(SocketConnection.init(channel:)) ?? connect()
+    private func ask(_ argv: [String], cwd: URL? = nil, input: [String]? = nil) throws -> SocketConnection.Exchange {
+        let connection = connect()
         defer { connection.close() }
         try connection.send(request(argv, cwd: cwd, piped: input != nil))
         return try connection.exchange(input: input ?? [])
@@ -98,16 +100,19 @@ final class AppCallsSocketTests: XCTestCase {
         let runs = await SpotRuns()
         listen(runs: runs)
         let reader = try XCTUnwrap(SpotsFolder(url: spots).scan().scripts.first { $0.id == "reader" })
-        let channel = try XCTUnwrap(runs.callers.channel(for: runs.callers.issue(for: reader)))
-        defer { channel.close() }
+        let caller = runs.callers.issue(for: reader)
+        defer { runs.callers.revoke(caller) }
+        let home = try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"])
+        let script = ScriptProcess(url: URL(fileURLWithPath: "/bin/sh"), arguments: ["-c", "'\(BuiltClient.url.path)' spot run writer spot; echo $? > '\(folder.appendingPathComponent("code").path)'"], variables: ["OPENSPOT_LINK": caller.link], base: ["OPENSPOT_CONFIG": config.path, "PATH": "/usr/bin:/bin", "HOME": home])
+        ProcessGroups.own(script, as: caller)
 
         let person = try ask(["spot", "run", "writer", "person"])
-        let spot = try ask(["spot", "run", "writer", "spot"], channel: channel)
+        for try await _ in script.start() {}
 
         XCTAssertEqual(person.stdout, "wrote\n", person.stderr)
         XCTAssertTrue(exists(outside.appendingPathComponent("person")))
         XCTAssertFalse(exists(outside.appendingPathComponent("spot")))
-        XCTAssertEqual((spot.reply["error"] as? [String: Any])?["code"] as? Int, -32000)
+        XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("code"), encoding: .utf8), "1\n")
     }
 
     func testACheckInTheAppReadsARelativeFolderOfItsCallerAndRunsEachReadInTheSandbox() async throws {
@@ -129,7 +134,9 @@ final class AppCallsSocketTests: XCTestCase {
         let client = BuiltClient.url
         try spot("reader", toml: "", "'\(client.path)' setting get tone > '\(token.path)'; i=0; while [ ! -f '\(go.path)' ] && [ $i -lt 1000 ]; do sleep 0.01; i=$((i+1)); done; printf 'frame=\\ntitle=Reader\\n'")
         let runs = await SpotRuns()
-        listen(runs: runs)
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent(".config"), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: folder.appendingPathComponent(".config/openspot"), withDestinationURL: config)
+        listen(runs: runs, home: ["HOME": folder.path])
         XCTAssertEqual(try ask(["setting", "set", "--spot", "reader", "tone", "mine"]).code, 0)
         let connection = connect()
         defer { connection.close() }

@@ -7,6 +7,7 @@ final class PeekActTests: PanelCase {
 
     private func openColors(uses: String = "{ clipboard = \"\", paste = \"\" }") async throws {
         model.runs.api = CommandAPI(mac: Mac(clipboard: board), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        serve()
         try script("colors", toml: "title = 'Colors'\nuses = \(uses)\n\n\(TestSpot.sheet)", """
         [ -n "$1" ] && [ "$1" != show ] && printf '%s|%s\\n' "$1" "$(\(TestSpot.input("item")))" >> '\(folder.appendingPathComponent("runs").path)' && exit 0
         printf 'item=red\\ntitle=Red\\ntext=#ff0000\\n\\nbox=pr\\nrole=peek\\nparent=red\\n\\ntext=hex\\nparent=pr\\nvalue=#FF0000\\n\\nbutton=rgb\\nparent=pr\\ntitle=Copy RGB\\naction=clipboard copy --text '"'"'rgb(255 0 0)'"'"'\\n\\nbutton=put\\nparent=pr\\ntitle=Paste Hex\\naction=clipboard copy --text '"'"'#FF0000'"'"'\\naction=clipboard paste\\n\\nbutton=bad\\nparent=pr\\ntitle=Fails First\\naction=clipboard nothing\\naction=clipboard copy --text never\\n\\nbutton=rename\\nparent=pr\\ntitle=Rename\\n'
@@ -84,6 +85,7 @@ final class PeekActTests: PanelCase {
 
     func testAButtonWhoseIdHoldsAnotherAsItsStartIsTheSubmenuOfIt() async throws {
         model.runs.api = CommandAPI(mac: Mac(clipboard: board), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        serve()
         try script("shades", toml: "title = 'Shades'\nuses = { clipboard = \"\" }\n\n\(TestSpot.sheet)", "printf 'item=red\\ntitle=Red\\ntext=#ff0000\\n\\nbox=p\\nrole=peek\\nparent=red\\n\\ntext=t\\nparent=p\\nvalue=Red\\n\\nbutton=as\\nparent=p\\ntitle=Copy as\\n\\nbutton=as.hex\\nparent=p\\ntitle=HEX\\naction=clipboard copy --text #FF0000\\n\\nbutton=as.rgb\\nparent=p\\ntitle=RGB\\naction=clipboard copy --text \"rgb(255 0 0)\"\\n'")
         await model.reload()
         model.press("shades")

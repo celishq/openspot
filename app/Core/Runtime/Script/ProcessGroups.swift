@@ -8,6 +8,7 @@ public enum ProcessGroups {
     }
 
     static let limit = 1024
+    static let depthLimit = 64
     static let refusal = "Openspot runs \(limit) programs of spots already, so it did not start one more. Stop one, then try again."
     private static let lock = NSLock()
     nonisolated(unsafe) private static var members: [pid_t: Member] = [:]
@@ -59,7 +60,18 @@ public enum ProcessGroups {
     }
 
     static func caller(of peer: pid_t) -> SpotCaller? {
-        let group = getpgid(peer)
+        var process = peer
+        var info = proc_bsdinfo()
+        for _ in 0..<depthLimit {
+            guard process > 1, process != getpid(),
+                  proc_pidinfo(process, PROC_PIDTBSDINFO, 0, &info, Int32(MemoryLayout<proc_bsdinfo>.size)) == Int32(MemoryLayout<proc_bsdinfo>.size) else { return nil }
+            if let caller = caller(ofGroup: pid_t(info.pbi_pgid)) { return caller }
+            process = pid_t(info.pbi_ppid)
+        }
+        return nil
+    }
+
+    private static func caller(ofGroup group: pid_t) -> SpotCaller? {
         guard group > 0, let member = lock.withLock({ members[group] }) else { return nil }
         guard kill(group, 0) != 0 || ProcessStart.of(group) == member.start else { return nil }
         return member.caller
