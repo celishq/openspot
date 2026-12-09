@@ -316,7 +316,7 @@ Your login shell's paths aren't on it.
 ## Serve later calls
 
 A program may answer its first word, end the call with `end=`, and keep running to answer later words of its spot.
-[Keep your spot running](../further/staying.md) shows a spot that does.
+[Keep your spot running](../further/serving.md) shows a spot that does.
 
 ### What comes in
 
@@ -394,7 +394,7 @@ end=7
 | `openspot_toggle <file> <line>`              | Adds the line to the file when the file lacks it, and takes it out when it holds it. |
 | `openspot_foot <act> <title> <leave> <title> [wait]` | Prints the buttons at the foot of a sheet: the act on `⌘⏎`, when titled, then one that leaves. |
 | `openspot_paste <text>`                      | Pastes the text into the front app. It needs `paste` in `[uses]`.               |
-| `openspot_calls <function> "$@"`             | Runs the function for the first word, then for each later word; see [Keep your spot running](../further/staying.md). |
+| `openspot_calls <function> "$@"`             | Runs the function for the first word, then for each later word; see [Keep your spot running](../further/serving.md). |
 
 ## Versions
 

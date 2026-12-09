@@ -59,30 +59,14 @@ openspot spot run cpu-trend show
 
 ## Know when it runs
 
-A program that keeps running still costs your Mac while it waits. Openspot sends it `openspot.panel.away` when nothing
-shows your spot anymore. Exit then, unless your spot has work to finish. To keep it running from when Openspot starts
-until it quits, add `"openspot.app.launch" = true` to `[on]`.
-
-Openspot stops the process when you stop it in the card's ⌘K menu, when its file changes and when Openspot quits. The
-next word then starts it again. A spot that fails 3 times in one minute after its first word starts no more until its
-file changes. [Serve later calls](../reference/protocol.md#serve-later-calls) has each rule.
+Openspot sends `openspot.panel.away` when nothing shows your spot anymore. Exit then, unless your spot has work to
+finish. [When a server runs](../reference/protocol.md#when-a-server-runs) says when Openspot starts and stops it.
 
 ## Without the helper
 
-The shell helper hides how each word reaches CPU trend. A Swift program has a helper of its own; see
-[Serve later calls in Swift](swift.md#serve-later-calls-in-swift). Use this when your program has no helper. Answer the
-first word as any run does. Then run `openspot calls`, and once it prints its first line, a blank line, print `end=` and
-`---`. `openspot calls` then prints each later call as one block:
-
-```ini
-call=7
-arg=openspot.system.load
-input.openspot.cpu=12
-input.openspot.memory=40
-```
-
-Your program prints `call=7` and `---` on its own stdout, then its answer, then `---`, `end=7` and `---`.
-[Serve later calls](../reference/protocol.md#serve-later-calls) has each line.
+A Swift program has [a helper of its own](swift.md#serve-later-calls-in-swift). A program with no helper runs
+`openspot calls` and answers each block it prints, as [Serve later calls](../reference/protocol.md#serve-later-calls)
+shows.
 
 ## See also
 

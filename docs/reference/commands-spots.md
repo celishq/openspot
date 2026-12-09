@@ -40,7 +40,7 @@ only in a run of your spot, and one process of a spot serves at a time. Start it
 word: it prints a blank line once it serves.
 
 - [Serve later calls](protocol.md#serve-later-calls) has each line, and
-  [Keep your spot running](../further/staying.md) shows it at work.
+  [Keep your spot running](../further/serving.md) shows it at work.
 
 
 ## Spots and the Store

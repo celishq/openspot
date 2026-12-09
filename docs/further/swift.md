@@ -68,7 +68,7 @@ Uptime only prints its answer. To do more, your program runs `openspot` commands
 ## Serve later calls in Swift
 
 `$OPENSPOT_SWIFT` is the Swift helper of Openspot. Add it to the files that `build` compiles, and your program can
-[keep running](staying.md) and answer each later word:
+[keep running](serving.md) and answer each later word:
 
 ```toml
 build = "swiftc -O main.swift \"$OPENSPOT_SWIFT\" -o uptime"
@@ -80,4 +80,4 @@ build = "swiftc -O main.swift \"$OPENSPOT_SWIFT\" -o uptime"
 ## See also
 
 - [Draw your own view](views.md) draws a block in SwiftUI. A view is a file that Openspot builds, not a program.
-- [Keep your spot running](staying.md) starts a program once and keeps it running.
+- [Keep your spot running](serving.md) starts a program once and keeps it running.
