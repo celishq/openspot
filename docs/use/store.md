@@ -96,6 +96,8 @@ list:
 - Choose GitHub Link… to type a link. A link to a repository adds its spots to the Store. A link to one spot opens its
   page. A link never installs a spot by itself.
 
+To open one `.spot` file, you can also drag it onto the Library window, or onto the panel.
+
 You can also use the Import spot:
 
 1. Search for Import and press Return.

@@ -44,8 +44,10 @@ struct LibraryView: View {
         .overlay {
             GeometryReader { box in
                 ManageHideDrop(manage: manage, size: box.size)
+                LibraryDropCover(model: model, size: box.size)
             }
         }
+        .onDrop(of: [.fileURL], delegate: LibrarySpotDrop(model: model))
         .overlay(alignment: .topLeading) { LibraryLayers(model: model) }
         .sheet(isPresented: Binding(get: { manage.signers != nil }, set: { [model] in if !$0 { model.closeSigners() } })) {
             ManageSigners(model: model)
