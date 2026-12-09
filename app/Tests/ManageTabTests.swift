@@ -89,7 +89,7 @@ final class ManageTabTests: PanelCase {
         let extra = folder.appendingPathComponent("extra", isDirectory: true)
         try "#!/bin/sh\necho one\n".writeScript(to: extra.appendingPathComponent("zone.spot/zone.sh"), toml: "title = 'Zone'")
 
-        model.importStore(from: extra)
+        model.importSpots(from: extra)
 
         try await wait("the store lists zone", until: { manage.store.contains { $0.id == "zone" } })
     }

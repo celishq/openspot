@@ -83,6 +83,20 @@ final class ArrangeStoreTests: PanelCase {
         try await wait("the store reads the changed page", until: { store.keeps("paste") && store.kept("paste")?.summary == "Pastes again" })
     }
 
+    func testImportOfASpotFileOpensItsPageAndInstallsNothing() async throws {
+        try await arrange()
+        try await wait("the store lists its spots", until: { listed.count == 2 })
+        let given = folder.appendingPathComponent("given", isDirectory: true)
+        try "#!/bin/sh\necho one\n".writeScript(to: given.appendingPathComponent("tide.spot/tide.sh"), toml: "title = 'Tide'")
+        let file = folder.appendingPathComponent("Tide.spot")
+        try SpotPackage(paths: ["tide.spot"], in: given).zip(to: file)
+
+        model.importSpots(from: file)
+
+        try await wait("the page of tide", until: { model.manage.picked == "tide" && model.arrangeStore?.page?.id == "tide" })
+        XCTAssertFalse(model.hasSpot("tide"))
+    }
+
     func testTheStoreGoesWhenArrangeEnds() async throws {
         try await arrange()
         try await wait("the store lists its spots", until: { !listed.isEmpty })

@@ -13,7 +13,7 @@ struct StoreAskView: View {
             } buttons: {
                 Button("Keep Both") { Task { await store.confirm(.keepBoth) } }
                 Spacer(minLength: 0)
-                Button("Cancel") { store.dismissAsk() }
+                Button("Stop") { store.dismissAsk() }
                     .keyboardShortcut(.cancelAction)
                 Button("Replace") { Task { await store.confirm(.replace) } }
                     .keyboardShortcut(.defaultAction)

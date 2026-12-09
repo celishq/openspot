@@ -226,15 +226,26 @@ extension SpotsModel {
         }
     }
 
-    public func importStore(from folder: URL) {
+    public func importSpots(from url: URL) {
         asOnePress {
-            Task { await addStore(folder) }
+            Task {
+                if url.hasDirectoryPath, url.pathExtension != SpotPackage.fileExtension { await addStore(url.path) } else { _ = await showStore(source: url.path) }
+            }
         }
     }
 
-    private func addStore(_ folder: URL) async {
+    public func importSpots(link text: String) {
+        asOnePress {
+            let given = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            Task {
+                if StoreSource.namesOneSpot(given) { _ = await showStore(source: given) } else { await addStore(given) }
+            }
+        }
+    }
+
+    private func addStore(_ given: String) async {
         do {
-            let source = try await StoreSource.read(folder.path, keptIn: files.config.keptStores, fetch: files.fetch)
+            let source = try await StoreSource.read(given, keptIn: files.config.keptStores, fetch: files.fetch)
             let said = try await source.add(to: files.config, fetch: files.fetch, now: runs.clock.now())
             toast(ToastNote(words: said.trimmingCharacters(in: .newlines)))
             await spotsChanged()
@@ -244,7 +255,7 @@ extension SpotsModel {
         }
     }
 
-        var hasArrangePage: Bool {
+    var hasArrangePage: Bool {
         arrangeStore?.ask != nil
     }
 

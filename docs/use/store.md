@@ -33,7 +33,7 @@ When you install a spot whose id you already have, Openspot asks, as Finder does
 
 - Replace moves yours to the Trash.
 - Keep Both installs the new one under a new id, such as `ports-2`.
-- Cancel leaves both as they are.
+- Stop leaves both as they are.
 
 Your spot's data stays either way.
 
@@ -88,8 +88,15 @@ folder, has Copy Link.
 
 The Openspot store isn't the only one. A friend or a team can keep their spots in a folder or a GitHub repository.
 
-To get spots from a folder, click Import… in the bar at the bottom of the Store tab's list and choose the folder. To get
-spots from anywhere else, use the Import spot:
+To get spots from a folder, a `.spot` file or a GitHub link, click Import… in the bar at the bottom of the Store tab's
+list:
+
+- Choose Folder or Spot File… to pick a folder of spots or one `.spot` file. A folder adds its spots to the Store. A file
+  opens its page, where Get is the review.
+- Choose GitHub Link… to type a link. A link to a repository adds its spots to the Store. A link to one spot opens its
+  page. A link never installs a spot by itself.
+
+You can also use the Import spot:
 
 1. Search for Import and press Return.
 2. Type a folder, or a link to a public GitHub repository, such as `github.com/celishq/openspot/tree/main/examples`.
