@@ -30,13 +30,13 @@ enum Call: Equatable {
         self = .ask(id: id, arguments: arguments, input: input)
     }
 
-    /// The real text of a written value: `\n` is a new line and `\\` is a backslash.
+    /// The real text of a written value: `\n` is a new line, `\r` is a carriage return and `\\` is a backslash.
     static func text(_ written: String) -> String {
         var text = ""
         var escaped = false
         for sign in written {
             if escaped {
-                text += sign == "n" ? "\n" : sign == "\\" ? "\\" : "\\\(sign)"
+                text += sign == "n" ? "\n" : sign == "r" ? "\r" : sign == "\\" ? "\\" : "\\\(sign)"
                 escaped = false
             } else if sign == "\\" {
                 escaped = true
@@ -49,6 +49,6 @@ enum Call: Equatable {
 
     /// A text as a value of one line.
     static func written(_ text: String) -> String {
-        text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\n", with: "\\n")
+        text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\n", with: "\\n").replacingOccurrences(of: "\r", with: "\\r")
     }
 }

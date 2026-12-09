@@ -32,7 +32,7 @@ struct Call {
         var escaping = false
         for character in text {
             if escaping {
-                result.append(character == "n" ? "\n" : character)
+                result.append(character == "n" ? "\n" : character == "r" ? "\r" : character)
                 escaping = false
             } else if character == "\\" {
                 escaping = true

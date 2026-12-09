@@ -76,18 +76,18 @@ enum Link {
         write("end=\(id)\n---\n")
     }
 
-    /// Writes text as a value: a backslash as `\\` and a new line as `\n`.
+    /// Writes text as a value: a backslash as `\\`, a new line as `\n` and a carriage return as `\r`.
     static func value(_ text: String) -> String {
-        text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\n", with: "\\n")
+        text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\n", with: "\\n").replacingOccurrences(of: "\r", with: "\\r")
     }
 
-    /// The real text of a value: `\n` as a new line and `\\` as a backslash.
+    /// The real text of a value: `\n` as a new line, `\r` as a carriage return and `\\` as a backslash.
     static func plain(_ text: String) -> String {
         var result = ""
         var escaped = false
         for character in text {
             if escaped {
-                result += character == "n" ? "\n" : character == "\\" ? "\\" : "\\\(character)"
+                result += character == "n" ? "\n" : character == "r" ? "\r" : character == "\\" ? "\\" : "\\\(character)"
                 escaped = false
             } else if character == "\\" {
                 escaped = true

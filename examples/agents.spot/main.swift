@@ -23,7 +23,7 @@ func value(_ key: String) -> String? {
     var escaped = false
     for character in line.dropFirst(key.count + 1) {
         if escaped {
-            text.append(character == "n" ? "\n" : character)
+            text.append(character == "n" ? "\n" : character == "r" ? "\r" : character)
             escaped = false
         } else if character == "\\" {
             escaped = true

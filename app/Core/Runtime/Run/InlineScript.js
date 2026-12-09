@@ -1,5 +1,5 @@
 openspot.value = function value(key, text) {
-  const read = (one) => one.replace(/\\(n|\\)/g, (_, kind) => kind === "n" ? "\n" : "\\")
+  const read = (one) => one.replace(/\\(n|r|\\)/g, (_, kind) => kind === "n" ? "\n" : kind === "r" ? "\r" : "\\")
   return String(text || "").split("\n").filter((line) => line.startsWith(key + "=")).map((line) => read(line.slice(key.length + 1))).join("\n")
 }
 openspot.handle = function handle(handlers, name, input, env, done) {
@@ -11,7 +11,7 @@ openspot.handle = function handle(handlers, name, input, env, done) {
 openspot.answer = function answer(value) {
   const frame = (value) => {
     if (Array.isArray(value)) return value.map(frame).join("\n")
-    const write = (one) => String(one).replace(/\\/g, "\\\\").replace(/\n/g, "\\n")
+    const write = (one) => String(one).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/\r/g, "\\r")
     let text = ""
     for (const [key, each] of Object.entries(value || {})) {
       if (each === undefined || each === null) continue

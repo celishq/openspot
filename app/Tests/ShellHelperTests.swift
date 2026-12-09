@@ -30,7 +30,8 @@ final class ShellHelperTests: XCTestCase {
 
     private static let hard = [
         "\\", "\\\\", "a\\", "\\n", "a\\nb", "one\ntwo", "one\n", "\none", "\n", "a\\\nb", "=", "a=b=c", "-", "-n", "-e x", "--",
-        "%s %d", "*", "$HOME `date`", " spaces ", "\ttab", "\"quotes\" 'too'", "héllo привет", "~", "a\n\n\\\\\n\nb"
+        "%s %d", "*", "$HOME `date`", " spaces ", "\ttab", "\"quotes\" 'too'", "héllo привет", "~", "a\n\n\\\\\n\nb",
+        "a\rb", "\r", "one\r\ntwo", "a\\rb", "\\r"
     ]
 
     func testEscValueAndServeWorkWhereNoTempFileCanBeWritten() async throws {

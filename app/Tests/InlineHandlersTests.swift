@@ -41,8 +41,10 @@ final class InlineHandlersTests: SpotRunsCase {
         """)
 
         let text = try await runs.answer(of: try spot("notes"), "save", input: "input.note=a\\\\b\n", limit: 60)
+        let carried = try await runs.answer(of: try spot("notes"), "save", input: "input.note=a\\r\n", limit: 60)
 
         XCTAssertEqual(Frame(text: text).items.first?.title, "a\\b", text)
+        XCTAssertEqual(TextBlock.blocks(in: carried).first?.value("title"), "a\r", carried)
     }
 
     func testBlocksGivesEachBlockOfAnAnswerAsAnObjectWithItsValuesReadBack() async throws {

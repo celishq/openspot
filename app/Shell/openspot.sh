@@ -15,12 +15,13 @@ fi
 
 _openspot_nl='
 '
+_openspot_cr=$(printf '\r')
 
-# Writes text as a value: a backslash as `\\` and a new line as `\n`. It works on the text in memory, so the text
-# touches no file.
+# Writes text as a value: a backslash as `\\`, a new line as `\n` and a carriage return as `\r`. It works on the text in
+# memory, so the text touches no file.
 esc() {
   if [ "${#1}" -gt 1024 ]; then
-    printf '%s\n' "$1" | LC_ALL=C /usr/bin/sed -e 's/\\/\\\\/g' -e '$!s/$/\\n/' | LC_ALL=C /usr/bin/tr -d '\n'
+    printf '%s\n' "$1" | LC_ALL=C /usr/bin/sed -e 's/\\/\\\\/g' -e "s/$_openspot_cr/\\\\r/g" -e '$!s/$/\\n/' | LC_ALL=C /usr/bin/tr -d '\n'
     return
   fi
   _openspot_left=${1-}
@@ -34,6 +35,13 @@ esc() {
   _openspot_done=
   while :; do
     case $_openspot_left in
+      *"$_openspot_cr"*) _openspot_done=$_openspot_done${_openspot_left%%"$_openspot_cr"*}\\r _openspot_left=${_openspot_left#*"$_openspot_cr"} ;;
+      *) _openspot_left=$_openspot_done$_openspot_left; break ;;
+    esac
+  done
+  _openspot_done=
+  while :; do
+    case $_openspot_left in
       *"$_openspot_nl"*) _openspot_done=$_openspot_done${_openspot_left%%"$_openspot_nl"*}\\n _openspot_left=${_openspot_left#*"$_openspot_nl"} ;;
       *) printf %s "$_openspot_done$_openspot_left"; return ;;
     esac
@@ -41,8 +49,8 @@ esc() {
 }
 
 # Prints the real text of each value of a key from stdin, such as `value setting.city`, `value input.title` or `value openspot.event`,
-# one per line: `\n` as a new line and `\\` as a backslash. A name that stdin lacks reads the input of that name, so
-# `value url` reads `input.url`. It prints nothing when stdin has neither.
+# one per line: `\n` as a new line, `\r` as a carriage return and `\\` as a backslash. A name that stdin lacks reads the
+# input of that name, so `value url` reads `input.url`. It prints nothing when stdin has neither.
 value() {
   case $_openspot_nl$_openspot_stdin in
     *"$_openspot_nl${1-}="*) _openspot_value "${1-}" ;;
@@ -64,7 +72,7 @@ _openspot_value() (
     printf %s "$_openspot_stdin" |
       _OPENSPOT_ID=${1-} LC_ALL=C /usr/bin/awk 'index($0, ENVIRON["_OPENSPOT_ID"] "=") == 1 { if (seen++) printf "%s", "\\n"; printf "%s", substr($0, length(ENVIRON["_OPENSPOT_ID"]) + 2) }' |
       LC_ALL=C /usr/bin/sed -e 's/\\\\/\
-/g' -e 's/\\\([^n]\)/\
+/g' -e "s/\\\\r/$_openspot_cr/g" -e 's/\\\([^n]\)/\
 \1/g' -e 's/\\$/\
 /' -e 's/\\n/\\/g' |
       LC_ALL=C /usr/bin/tr '\n\\' '\\\n'
@@ -95,6 +103,7 @@ _openspot_value() (
             case $_openspot_part in
               '') printf '\\'; _openspot_plain=1 ;;
               n*) printf '\n%s' "${_openspot_part#n}" ;;
+              r*) printf '\r%s' "${_openspot_part#r}" ;;
               *) printf '\\%s' "$_openspot_part" ;;
             esac
           fi
@@ -116,12 +125,12 @@ openspot_input() {
   printf %s "$_openspot_stdin"
 }
 
-# Sets `_openspot_text` to the real text of a value: `\n` as a new line and `\\` as a backslash. It starts `sed` and `tr`
-# only above 1 KB.
+# Sets `_openspot_text` to the real text of a value: `\n` as a new line, `\r` as a carriage return and `\\` as a
+# backslash. It starts `sed` and `tr` only above 1 KB.
 _openspot_decode() {
   if [ "${#1}" -gt 1024 ]; then
     _openspot_text=$(printf %s "$1" | LC_ALL=C /usr/bin/sed -e 's/\\\\/\
-/g' -e 's/\\\([^n]\)/\
+/g' -e "s/\\\\r/$_openspot_cr/g" -e 's/\\\([^n]\)/\
 \1/g' -e 's/\\$/\
 /' -e 's/\\n/\\/g' | LC_ALL=C /usr/bin/tr '\n\\' '\\\n'; printf x)
     _openspot_text=${_openspot_text%x}
@@ -136,6 +145,7 @@ _openspot_decode() {
         _openspot_rest=${_openspot_rest#*\\}
         case $_openspot_rest in
           n*) _openspot_text=$_openspot_text$_openspot_nl _openspot_rest=${_openspot_rest#n} ;;
+          r*) _openspot_text=$_openspot_text$_openspot_cr _openspot_rest=${_openspot_rest#r} ;;
           \\*) _openspot_text=$_openspot_text\\ _openspot_rest=${_openspot_rest#\\} ;;
           *) _openspot_text=$_openspot_text\\ ;;
         esac
@@ -276,7 +286,7 @@ openspot_rows() {
 # `button=press` of the row with that title, after all the rows. Each backslash is written for you, and an empty field
 # prints no line (protocol: Lines).
 openspot_items() {
-  LC_ALL=C /usr/bin/sed 's/\\/\\\\/g' | LC_ALL=C /usr/bin/awk -F '\t' -v kind="${1:-item}" '
+  LC_ALL=C /usr/bin/sed -e 's/\\/\\\\/g' -e "s/$_openspot_cr/\\\\r/g" | LC_ALL=C /usr/bin/awk -F '\t' -v kind="${1:-item}" '
     NF {
       printf "\n%s=%s\n", kind, $1
       if ($2 != "") printf "title=%s\n", $2
