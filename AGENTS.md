@@ -36,8 +36,9 @@
   for each made-up state, and `SpotSamplesTests` fails when they differ.
 - `examples/` holds spots that show a feature, such as a view. The app does not ship them, and a test checks them.
   `make examples` copies them into the spots of a Debug build.
-- `helpers/openspot.swift` is the Swift helper that a Swift spot's `build` compiles with its own files, as
-  `$OPENSPOT_SWIFT`. The build copies it into the app, beside the shell helper `app/Shell/openspot.sh`.
+- `helpers/` holds the two helpers of a spot: `openspot.sh`, which a shell spot sources as `$OPENSPOT_SH`, and
+  `openspot.swift`, which a Swift spot's `build` compiles with its own files, as `$OPENSPOT_SWIFT`. The build copies both
+  into the app.
 - `plans/` holds design plans. It is git-ignored.
 - `.temp/` holds throwaway mock-ups and screenshots. It is git-ignored.
 - `.temp/openspot/` holds the spots and the config of a Debug build, so that it never changes `core/` or

@@ -7,7 +7,7 @@ mkdir -p "$out/build" "$out/data"
 if [ ! -s "$out/data/settings.txt" ]; then
   for name in apps settings; do
     mkdir -p "$out/spot-data/$name"
-    OPENSPOT_SH="$PWD/app/Shell/openspot.sh" OPENSPOT_DATA="$PWD/$out/spot-data/$name" sh "core/$name.spot/$name.sh" show </dev/null >"$out/data/$name.txt"
+    OPENSPOT_SH="$PWD/helpers/openspot.sh" OPENSPOT_DATA="$PWD/$out/spot-data/$name" sh "core/$name.spot/$name.sh" show </dev/null >"$out/data/$name.txt"
   done
 fi
 manifest() {

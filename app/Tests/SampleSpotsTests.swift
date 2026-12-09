@@ -9,7 +9,7 @@ final class SampleSpotsTests: RepoSpotsCase {
         try "#!/bin/sh\ncat >/dev/null\n[ \"$1\" = notify ] && echo \"$2\" >> '\(tools.path)/toasts'\nexit 0\n".writeScript(to: tools.appendingPathComponent("openspot"))
         let examples = spots.deletingLastPathComponent().appendingPathComponent("examples")
         for (script, arguments, input) in [(spots.spotFile("emoji"), ["press"], "input.openspot.item=x\n"), (examples.spotFile("pulls"), ["copy"], "input.openspot.item=x\n")] {
-            let ran = try runSpot(script, arguments, input: input, environment: ["PATH": "\(tools.path):/usr/bin:/bin", "OPENSPOT_DATA": tools.path, "HOME": tools.path, "OPENSPOT_SH": spots.deletingLastPathComponent().appendingPathComponent("app/Shell/openspot.sh").path])
+            let ran = try runSpot(script, arguments, input: input, environment: ["PATH": "\(tools.path):/usr/bin:/bin", "OPENSPOT_DATA": tools.path, "HOME": tools.path, "OPENSPOT_SH": spots.deletingLastPathComponent().appendingPathComponent("helpers/openspot.sh").path])
             XCTAssertEqual(ran.output, "", script.lastPathComponent)
         }
         XCTAssertEqual(try read("toasts", in: tools), "Copied\nCopied\n")
