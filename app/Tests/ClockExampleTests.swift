@@ -12,20 +12,13 @@ final class ClockExampleTests: RepoSpotsCase {
         esac
         """.writeScript(to: folder.appendingPathComponent("date"))
         let clock = try spot(named: "World clock")
-        let process = ScriptProcess(url: clock.url, mode: .stays, limit: 60, stopPause: 0.2, variables: ["PATH": "\(folder.path):/usr/bin:/bin"])
-        defer { process.end() }
-        var frames = process.start().makeAsyncIterator()
+        let served = try ServedSpot(program: clock.url, name: clock.url.path, home: folder, tools: folder)
+        defer { served.stop() }
 
-        process.send(Message(ScriptEntry.show.name), id: 1)
-        var answer: String?
-        var tick: String?
-        var hasEnded = false
-        while answer == nil || tick == nil, let frame = try await frames.next() {
-            let output = Frame(text: frame)
-            if output.ends == ["1"] { hasEnded = true }
-            guard output.isPicture else { continue }
-            if hasEnded { tick = frame } else { answer = frame }
-        }
+        try await wait("the answer and the tick") { served.frames.ends == ["0"] && served.all.filter { Frame(text: $0).isPicture }.count >= 2 }
+        let pictures = served.all.filter { Frame(text: $0).isPicture }
+        let answer = pictures.first
+        let tick = pictures.dropFirst().first
 
         XCTAssertTrue(clock.offers(.menuBar))
         for (name, frame) in [("the answer", answer), ("the tick", tick)] {

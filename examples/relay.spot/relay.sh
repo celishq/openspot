@@ -23,7 +23,9 @@ sheet() {
   printf 'button=send\ntitle=Send\nshortcut=cmd+return\nclose=false\n'
 }
 
+# Answers no call, so the commands it runs have the spot's own rights and no token of the first call.
 listen() {
+  unset OPENSPOT_LINK
   while :; do
     nc -l 127.0.0.1 "$port" 2>/dev/null | while IFS= read -r line; do
       printf '%s' "$line" > "$state/last.new" && mv "$state/last.new" "$state/last"
@@ -54,4 +56,4 @@ listen &
 listener=$!
 trap 'pkill -P "$listener"; kill "$listener"; rm -rf "$state"' EXIT
 trap 'exit' TERM
-openspot_serve main "$@"
+openspot_calls main "$@"

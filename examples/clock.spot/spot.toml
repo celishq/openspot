@@ -2,7 +2,6 @@ main = "clock.sh"
 title = "World clock"
 detail = "The time in Tokyo"
 icon = "globe"
-stay = true
 places = ["card", "menubar"]
 
 [on]

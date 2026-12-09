@@ -9,7 +9,7 @@ final class SampleSpotsTests: RepoSpotsCase {
         try "#!/bin/sh\ncat >/dev/null\n[ \"$1\" = notify ] && echo \"$2\" >> '\(tools.path)/toasts'\nexit 0\n".writeScript(to: tools.appendingPathComponent("openspot"))
         let examples = spots.deletingLastPathComponent().appendingPathComponent("examples")
         for (script, arguments, input) in [(spots.spotFile("emoji"), ["press"], "input.openspot.item=x\n"), (examples.spotFile("pulls"), ["copy"], "input.openspot.item=x\n")] {
-            let ran = try runSpot(script, arguments, input: input, environment: ["PATH": "\(tools.path):/usr/bin:/bin", "OPENSPOT_DATA": tools.path, "HOME": tools.path, "OPENSPOT_SH": spots.deletingLastPathComponent().appendingPathComponent("app/Shell/openspot.sh").path])
+            let ran = try runSpot(script, arguments, input: input, environment: ["PATH": "\(tools.path):/usr/bin:/bin", "OPENSPOT_DATA": tools.path, "HOME": tools.path, "OPENSPOT_SH": spots.deletingLastPathComponent().appendingPathComponent("helpers/openspot.sh").path])
             XCTAssertEqual(ran.output, "", script.lastPathComponent)
         }
         XCTAssertEqual(try read("toasts", in: tools), "Copied\nCopied\n")
@@ -69,25 +69,20 @@ final class SampleSpotsTests: RepoSpotsCase {
         let root = Repo.root
         let port = try freePort()
         try await withPrivateHome { folder in
-            let relay = ScriptProcess(url: root.appendingPathComponent("examples/relay.spot/relay.sh"), mode: .stays, limit: 60, stopPause: 0.2, variables: ["RELAY_PORT": String(port)], base: TestEnvironment.values)
-            defer { relay.end() }
-            var frames = relay.start().makeAsyncIterator()
+            let url = root.appendingPathComponent("examples/relay.spot/relay.sh")
+            let relay = try ServedSpot(program: url, name: url.path, home: folder, variables: ["RELAY_PORT": String(port), "TMPDIR": folder.path + "/"])
+            defer { relay.stop() }
 
-            relay.send(Message(ScriptEntry.show.name), id: 1)
-            var sheet = try await self.next(&frames, of: relay)
-            while FrameRoot(text: sheet ?? "").isMark { sheet = try await self.next(&frames, of: relay) }
-            XCTAssertTrue(sheet?.contains("value=No message yet") == true, sheet ?? "")
+            try await wait("the sheet") { relay.frames.ends == ["0"] }
+            XCTAssertTrue(relay.all.contains { $0.contains("value=No message yet") }, "\(relay.all)")
 
-            var call = 2
-            var seen: [String] = []
-            while !seen.contains(where: { $0.contains("title=hello") }), call < 40 {
-                relay.send(Message("send", inputs: [.init(key: "peer", value: "127.0.0.1:\(port)"), .init(key: "message", value: "hello")]), id: call)
-                while let frame = try await self.next(&frames, of: relay) {
-                    seen.append(frame)
-                    if Frame(text: frame).ends == [String(call)] { break }
-                }
+            var call = 1
+            while !relay.all.contains(where: { $0.contains("title=hello") }), call < 40 {
+                relay.send(text: Message("send", inputs: [.init(key: "peer", value: "127.0.0.1:\(port)"), .init(key: "message", value: "hello")]).block(id: call, token: "t\(call)"))
+                try await wait("the end of call \(call)") { relay.ends.contains(String(call)) }
                 call += 1
             }
+            let seen = relay.all
 
             XCTAssertTrue(self.toasts(in: folder).contains("Sent"), "\(self.toasts(in: folder))")
             XCTAssertTrue(self.toasts(in: folder).contains("hello"), "\(self.toasts(in: folder))")
@@ -108,16 +103,6 @@ final class SampleSpotsTests: RepoSpotsCase {
         }
         guard bound else { throw POSIXError(.EADDRINUSE) }
         return Int(UInt16(bigEndian: address.sin_port))
-    }
-
-    private func next(_ frames: inout AsyncThrowingStream<String, Error>.Iterator, of relay: ScriptProcess) async throws -> String? {
-        let limit = Task { @MainActor in
-            try await RunClock().sleep(.seconds(60), nil)
-            XCTFail("Relay printed no frame in 60 seconds")
-            relay.end()
-        }
-        defer { limit.cancel() }
-        return try await frames.next()
     }
 
     func testWindowsPlacesEachSlotWithOneMoveOfTemplates() throws {
