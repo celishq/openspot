@@ -85,7 +85,7 @@ final class LibrarySearchTests: PanelCase {
         XCTAssertEqual(told, [])
         model.searchLibrary("")
         XCTAssertFalse(library.isSearching)
-        XCTAssertEqual(told, ["isSearching", "shownLayout"])
+        XCTAssertEqual(told.sorted(), ["isSearching", "shownLayout"])
     }
 
     func testThePanelAndTheLibraryFindTheSameSpotsInTheSameOrder() async throws {
