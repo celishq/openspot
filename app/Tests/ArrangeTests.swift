@@ -68,7 +68,7 @@ final class ArrangeTests: PanelCase {
         try await spots(["a"])
         model.isShown = true
         model.arrange()
-        XCTAssertTrue(model.isPanelInLibrary)
+        try await wait("the panel lands in the pane", until: { model.isPanelInLibrary })
         XCTAssertTrue(model.isPanelOverPane)
         host.motions = []
         host.heldEnds = []
@@ -106,6 +106,7 @@ final class ArrangeTests: PanelCase {
 
         model.arrange()
         XCTAssertEqual(host.arranged, [true])
+        try await wait("the move starts a frame later", until: { model.isPanelOverPane })
         XCTAssertFalse(model.isPanelInLibrary)
         host.heldEnds?.forEach { $0() }
         XCTAssertTrue(model.isPanelInLibrary)
@@ -122,6 +123,7 @@ final class ArrangeTests: PanelCase {
         model.isShown = true
         host.heldEnds = []
         model.arrange()
+        try await wait("the move starts a frame later", until: { model.isPanelOverPane })
         XCTAssertEqual(host.rooms, ["open library"])
 
         host.heldEnds?.forEach { $0() }
@@ -180,6 +182,7 @@ final class ArrangeTests: PanelCase {
         host.heldEnds = []
 
         model.arrange()
+        try await wait("the move starts a frame later", until: { model.isPanelOverPane })
         XCTAssertTrue(model.takesPointer)
         host.heldEnds?.forEach { $0() }
         XCTAssertFalse(model.takesPointer)

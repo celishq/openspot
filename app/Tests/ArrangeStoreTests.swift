@@ -36,6 +36,27 @@ final class ArrangeStoreTests: PanelCase {
         try await wait("the store lists its spots", until: { Set(listed) == ["clock", "paste"] })
     }
 
+    func testNoStoreContentReachesTheLibraryUntilThePanelsMoveIntoItEnds() async throws {
+        model.isShown = true
+        host.heldEnds = []
+        model.arrange()
+        let store = try XCTUnwrap(model.arrangeStore)
+        nonisolated(unsafe) var writes = 0
+        withObservationTracking({
+            _ = store.cards
+            _ = store.mine
+            _ = model.manage.store
+        }, onChange: { writes += 1 })
+
+        try await wait("the store has read its shelves", until: { store.reads > 0 })
+        try await wait("the move has started", until: { model.isPanelOverPane })
+        XCTAssertEqual(writes, 0)
+
+        host.heldEnds?.forEach { $0() }
+        host.heldEnds = nil
+        try await wait("the store lists its spots", until: { Set(listed) == ["clock", "paste"] })
+    }
+
     func testAStorePageSumsUpTheSpotAndNamesItsFacts() async throws {
         try await arrange()
         let store = try XCTUnwrap(model.arrangeStore)

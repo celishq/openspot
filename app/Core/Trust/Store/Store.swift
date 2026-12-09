@@ -30,6 +30,7 @@ public final class Store {
     @ObservationIgnored private var readingAhead: Task<Void, Never>?
     @ObservationIgnored private var opened: StoreSource?
     @ObservationIgnored private var checking: Task<Void, Never>?
+    @ObservationIgnored private(set) var reads = 0
     @ObservationIgnored private let places: AppPlaces
     @ObservationIgnored private let clock: RunClock
     @ObservationIgnored private let tools: SwiftBuild
@@ -37,11 +38,12 @@ public final class Store {
     @ObservationIgnored private let installed: @MainActor (String) async -> [String]
     @ObservationIgnored private let toast: @MainActor (ToastNote) -> Void
     @ObservationIgnored private let listed: @MainActor () -> Void
+    @ObservationIgnored private let landed: @MainActor () async -> Void
 
     public init(
         places: AppPlaces, clock: RunClock = RunClock(), tools: URL = URL(fileURLWithPath: "/usr/bin", isDirectory: true), changed: @escaping @MainActor () async -> Void = {},
         installed: @escaping @MainActor (String) async -> [String] = { _ in [] }, toast: @escaping @MainActor (ToastNote) -> Void = { _ in },
-        listed: @escaping @MainActor () -> Void = {}
+        listed: @escaping @MainActor () -> Void = {}, landed: @escaping @MainActor () async -> Void = {}
     ) {
         self.places = places
         self.clock = clock
@@ -50,6 +52,7 @@ public final class Store {
         self.installed = installed
         self.toast = toast
         self.listed = listed
+        self.landed = landed
     }
 
     public func state(of source: StoreSource) -> StoreState {
@@ -62,6 +65,8 @@ public final class Store {
 
     public func read() async {
         let shelf = await Self.read(places, opened: opened, orders: orders, now: clock.now())
+        reads += 1
+        await landed()
         if shelf.tookUpdates { await changed() }
         if sources != shelf.sources { sources = shelf.sources }
         if states != shelf.states { states = shelf.states }

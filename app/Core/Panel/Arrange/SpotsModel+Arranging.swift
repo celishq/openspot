@@ -29,28 +29,50 @@ extension SpotsModel {
             leaveMenu()
             missedSearch.drop()
             if mode == .full {
-                isOpeningLibrary = true
-                host.arrange(true)
-                isOpeningLibrary = false
+                libraryLanding = []
                 openArrangeStore()
             }
-            change(.move, {
+            change(.move) {
                 arranging = mode
-                if mode == .full { isPanelOverPane = true }
                 query = ""
                 forgetArrangements()
                 updateVisible()
-            }, completion: { [self] in
-                guard mode == .full, arranging == .full, !isPanelInLibrary else { return }
+            }
+            if mode == .full {
+                openManage()
+                isOpeningLibrary = true
+                host.arrange(true)
+                isOpeningLibrary = false
+                host.nextFrame { [self] in moveIntoLibrary() }
+            }
+            hideAttachments()
+        }
+    }
+
+    private func moveIntoLibrary() {
+        asOnePress {
+            guard arranging == .full, !isPanelOverPane else { return landLibrary() }
+            change(.move, { isPanelOverPane = true }, completion: { [self] in
+                landLibrary()
+                guard arranging == .full, !isPanelInLibrary else { return }
                 isPanelInLibrary = true
                 host.nextFrame { [self] in
                     guard arranging == .full, isPanelInLibrary else { return }
                     host.dock(true)
                 }
             })
-            if mode == .full { openManage() }
-            hideAttachments()
         }
+    }
+
+    func libraryLanded() async {
+        guard libraryLanding != nil else { return }
+        await withCheckedContinuation { libraryLanding?.append($0) }
+    }
+
+    private func landLibrary() {
+        let waiting = libraryLanding ?? []
+        libraryLanding = nil
+        waiting.forEach { $0.resume() }
     }
 
     func arrangeByKey() {
@@ -109,6 +131,7 @@ extension SpotsModel {
             let wasFull = arranging == .full
             endPlacePreview()
             if wasFull {
+                landLibrary()
                 saveColumns()
                 host.dock(false)
             }

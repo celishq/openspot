@@ -318,6 +318,7 @@ public final class SpotsModel {
     public internal(set) var isPanelInLibrary = false
     public internal(set) var isPanelOverPane = false
     @ObservationIgnored var isOpeningLibrary = false
+    @ObservationIgnored var libraryLanding: [CheckedContinuation<Void, Never>]?
     public var showsBackdrop: Bool { arranging != .full }
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
