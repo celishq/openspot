@@ -77,6 +77,15 @@ public struct TextBlock: Equatable, Sendable {
         return blocks
     }
 
+    static func unknownEscape(in value: Substring) -> Character? {
+        var isEscaped = false
+        for character in value {
+            if isEscaped, character != "n", character != "\\" { return character }
+            isEscaped = !isEscaped && character == "\\"
+        }
+        return nil
+    }
+
     public var text: String {
         fields.map { "\($0.key)=\(Self.escaped($0.value))\n" }.joined()
     }

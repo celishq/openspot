@@ -170,6 +170,17 @@ final class SpotCheckTests: XCTestCase {
         ])
     }
 
+    func testABackslashBeforeAnyLetterButNOrABackslashIsAFaultThatNamesTheHelper() async throws {
+        let file = folder.spotFile("notes")
+        try "#!/bin/sh\nprintf '%s\\n' 'item=a' 'title=C:\\temp' 'detail=one\\ntwo \\\\ three'\n".writeScript(to: file, toml: "")
+
+        let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
+
+        XCTAssertEqual(findings.map(\.fault), [
+            "the block item=a has \\t in title, which is no escape. Print each value from data with openspot_kv, openspot_item or esc"
+        ])
+    }
+
     func testACheckRunsTheShowOfASpotWithASheetAndNotOfASpotWithCommandsAndNoEvents() async throws {
         let notes = folder.spotFile("notes")
         try "#!/bin/sh\nprintf 'item=a\\ntitle=one\\ntwo\\n'\n".writeScript(to: notes, toml: "title = 'Notes'")

@@ -46,7 +46,7 @@ public struct SheetFrames: Sendable {
         let text = String(decoding: line, as: UTF8.self)
         line.removeAll(keepingCapacity: true)
         if isOverLimit { return }
-        if text == Self.mark {
+        if text == Self.mark || text == Self.mark + "\r" {
             frames.append(frame)
             frame = ""
         } else if frame.utf8.count + text.utf8.count >= limit {

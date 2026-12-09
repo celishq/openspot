@@ -12,4 +12,10 @@ final class FrameSyntaxTests: XCTestCase {
         XCTAssertEqual(lines.map { words($0.value) }, ["", "gap-inner", nil, "a", "Café", nil, nil, nil])
         XCTAssertEqual(lines.map(\.number), [1, 2, 3, 4, 5, 6, 7, 8])
     }
+
+    func testACarriageReturnBeforeTheEndOfALineIsNoPartOfIt() {
+        let lines = FrameSyntax.lines(in: "text=a\r\n\r\n---\r\n")
+
+        XCTAssertEqual(lines.map(\.role), [.head, .blank, .end, .blank])
+    }
 }

@@ -233,6 +233,9 @@ public struct SpotCheck: Sendable {
             var told: Set<String> = []
             for line in block {
                 guard let key = line.split(separator: "=", maxSplits: 1).first.map(String.init) else { continue }
+                if let escape = TextBlock.unknownEscape(in: line.dropFirst(key.count + 1)), told.insert("\\\(escape)").inserted {
+                    faults.append("the block \(name) has \\\(escape) in \(key), which is no escape. Print each value from data with openspot_kv, openspot_item or esc")
+                }
                 guard isView ? ViewNode.commonKeys.contains(key) : !lists.contains(key) else { continue }
                 if !seen.insert(key).inserted, told.insert(key).inserted { faults.append("the block \(name) has \(key) twice, \(fix)") }
             }

@@ -24,6 +24,12 @@ final class SheetStreamTests: XCTestCase {
         XCTAssertNil(reader.finish())
     }
 
+    func testAMarkWithACarriageReturnEndsAFrame() {
+        var reader = SheetFrames()
+
+        XCTAssertEqual(reader.read(Data("text=a\r\n---\r\ntext=b\n---\n".utf8)), ["text=a\r\n", "text=b\n"])
+    }
+
     func testAFrameOverTheLimitIsDroppedAndMarksTheReader() {
         var reader = SheetFrames(limit: 8)
 

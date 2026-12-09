@@ -21,7 +21,8 @@ public enum FrameSyntax {
         while start <= whole.length {
             let rest = NSRange(location: start, length: whole.length - start)
             let end = whole.range(of: "\n", range: rest).location
-            let range = NSRange(location: start, length: (end == NSNotFound ? whole.length : end) - start)
+            let stop = end == NSNotFound ? whole.length : end
+            let range = NSRange(location: start, length: stop - start - (stop > start && whole.character(at: stop - 1) == 13 ? 1 : 0))
             let words = whole.substring(with: range)
             let equal = (words as NSString).range(of: "=")
             let role: Role = words.trimmingCharacters(in: .whitespaces).isEmpty ? .blank : words == "---" ? .end : isFirst ? .head : .key

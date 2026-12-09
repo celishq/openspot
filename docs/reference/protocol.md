@@ -48,9 +48,14 @@ The protocol has these parts:
 - `key=value` is one line. It splits at the first `=`.
 - The first key is the kind of the block and its id, such as `item=4120`.
 - `parent=<id>` puts the block inside the block with that id.
-- A blank line ends a block.
-- `---` ends a frame. Openspot draws each frame as it comes.
-- `\n` and `\\` are a new line and a backslash inside a value.
+- A line ends with a new line. A carriage return before it is no part of the line.
+- A blank line, or a line of only spaces, ends a block.
+- `---` ends a frame. Openspot draws each frame as it comes. An empty frame changes nothing.
+- A frame over 32 MB stops the process, and its call fails.
+- Text is UTF-8. A byte that isn't UTF-8 shows as `�`.
+- Openspot cuts terminal escapes, such as a colour code, from what your program prints.
+- `\n` and `\\` are a new line and a backslash inside a value. A backslash before anything else is an error:
+  `openspot check` reports it, and Openspot shows the backslash as it came.
 - An empty value is no value.
 - The same key again adds one more value of a list, such as each `keywords=` of an item. A value never holds a list.
 - A value from data, such as a file name, must not add a line. Print it with `esc` or `openspot_kv` of the
