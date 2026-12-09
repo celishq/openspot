@@ -13,10 +13,7 @@ extension SpotRuns {
         }
         let server = SpotServer(process: process, runLink: runLink, links: links, send: calls)
         run.callRoute.server = server
-        run.live.filter { $0.process === process }.forEach {
-            $0.hasServed = true
-            run.drewFrame($0)
-        }
+        run.live.filter { $0.process === process }.forEach(run.drewFrame)
         let apart = peer > 0 ? getpgid(peer) : 0
         let guards = apart > 0 && apart != runLink.group?.id
         if guards { sentry?.keep(apart) }

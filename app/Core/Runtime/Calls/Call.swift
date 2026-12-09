@@ -33,7 +33,6 @@ public final class Call: Identifiable {
     @ObservationIgnored private(set) var heard = 0
     @ObservationIgnored public internal(set) var title = ""
     @ObservationIgnored public internal(set) var process: ScriptProcess?
-    @ObservationIgnored public private(set) var isEnded = false
     @ObservationIgnored var frames: [String] = []
     @ObservationIgnored var drawn: String?
     @ObservationIgnored var hasAnswer = false
@@ -44,7 +43,6 @@ public final class Call: Identifiable {
     @ObservationIgnored var selected: String?
     @ObservationIgnored var form = Frame.empty
     @ObservationIgnored var refusal: SpotError?
-    @ObservationIgnored var hasServed = false
     @ObservationIgnored var order = 0
 
     init(message: Message, key: String, limit: TimeInterval? = nil, event: ShowEvent? = nil, purpose: SpotRun.Purpose, chain: [String] = [], isPressed: Bool = true, install: InstallGrant? = nil) {
@@ -69,10 +67,6 @@ public final class Call: Identifiable {
         return true
     }
 
-    var worksOn: Bool {
-        isAct && !isStopped && process != nil && !hasServed
-    }
-
     var isByPerson: Bool {
         isAct && isPressed
     }
@@ -92,10 +86,6 @@ public final class Call: Identifiable {
         guard !isStopped else { return }
         isStopped = true
         onCancel()
-    }
-
-    func end() {
-        isEnded = true
     }
 
     func outcome(_ end: End) -> CallOutcome {

@@ -14,7 +14,7 @@ extension SpotRun {
     }
 
     public func stopProcess(of call: Call) {
-        if !call.isEnded { cancel(call) }
+        if calls.contains(where: { $0 === call }) { cancel(call) }
         call.process?.stop()
     }
 

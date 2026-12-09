@@ -40,10 +40,13 @@ extension SpotRun {
         showActs()
     }
 
+    func worksOn(_ call: Call) -> Bool {
+        call.isAct && !call.isStopped && call.process != nil && callRoute.server?.process !== call.process
+    }
+
     func forget(_ call: Call) {
-        call.end()
         calls.removeAll { $0 === call }
-        guard !call.worksOn else { return }
+        guard !worksOn(call) else { return }
         drewFrame(call)
     }
 

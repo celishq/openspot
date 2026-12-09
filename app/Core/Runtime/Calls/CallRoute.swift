@@ -99,6 +99,7 @@ final class CallRoute {
             var end = Call.End.ended
             var owner = CallOwner()
             var isEnded = false
+            var hasServed = false
             var after: String?
             do {
                 for try await printed in stream {
@@ -106,6 +107,7 @@ final class CallRoute {
                     let read = await runs.reading(printed, of: spot)
                     let (taker, ended) = process == nil ? (CallOwner.first, []) : owner.take(read.marks)
                     let server = self?.server.flatMap { $0.process === process ? $0 : nil }
+                    if server != nil { hasServed = true }
                     if taker == nil || taker == CallOwner.first { runs.add(printed, to: &call.frames) }
                     if !read.isMark, let taker, taker != CallOwner.first {
                         server?.yield(printed, to: taker)
@@ -133,13 +135,15 @@ final class CallRoute {
                 end = .failed(error)
             }
             runs.dropFinished()
-            if let server = self?.server, server.process === process {
-                if case .failed(let error) = end { server.end(failing: error) } else { server.end() }
+            let served = self?.server.flatMap { $0.process === process ? $0 : nil }
+            if let served {
+                hasServed = true
+                if case .failed(let error) = end { served.end(failing: error) } else { served.end() }
                 self?.server = nil
             }
             if let failed = process?.failedFrame { call.frames.append(failed) }
             guard !isEnded else {
-                if case .failed = end, call.hasServed { self?.failedAfterEnd() }
+                if case .failed = end, hasServed { self?.failedAfterEnd() }
                 return run?.ranOn(after: call, end, errors: process?.errors ?? "") ?? ()
             }
             await asking.close(call, call.isStopped ? .stopped : end, errors: process?.errors ?? "", in: run)
