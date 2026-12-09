@@ -55,6 +55,33 @@ final class ManageDragTests: PanelCase {
         XCTAssertEqual(model.manage.light.cells, [])
     }
 
+    func testATileLiftsTheCardItShowsFromItsOwnPlaceAtItsOwnSizeAndGrowsToItsSizeOverThePanel() async throws {
+        try await arrange()
+        model.show(layout: .icon)
+        let item = try XCTUnwrap(model.manage.items.first { $0.id == "wide" })
+        let tile = CGRect(x: 30, y: 200, width: 130, height: 220)
+        model.manage.keep(row: "wide", at: tile)
+        let fit = try XCTUnwrap(model.stageFit(of: item, in: CGSize(width: tile.width, height: SpotTokens.manageStage)))
+        let source = fit.rect.offsetBy(dx: tile.minX, dy: tile.minY)
+        let start = CGPoint(x: source.minX + source.width / 4, y: source.midY)
+        let full = CGSize(width: SpotTokens.width(columns: 2), height: SpotTokens.height(rows: 1))
+        let away = CGPoint(x: start.x + 12, y: start.y + 5)
+
+        model.dragItem("wide", to: away, from: start)
+
+        let carry = try XCTUnwrap(model.carry)
+        XCTAssertLessThan(fit.scale, 1)
+        XCTAssertEqual(carry.scale, fit.scale, accuracy: 0.001)
+        let anchor = CGPoint(x: model.lift.origin.x + carry.grab.x * full.width, y: model.lift.origin.y + carry.grab.y * full.height)
+        XCTAssertEqual(anchor.x, away.x, accuracy: 0.01)
+        XCTAssertEqual(anchor.y, away.y, accuracy: 0.01)
+        XCTAssertEqual(anchor.x - carry.grab.x * full.width * carry.scale, source.minX + 12, accuracy: 0.01)
+        XCTAssertEqual(anchor.y - carry.grab.y * full.height * carry.scale, source.minY + 5, accuracy: 0.01)
+        model.dragItem("wide", to: point(at: try freeCell), from: start)
+        XCTAssertEqual(model.carry?.scale, 1)
+        XCTAssertEqual(model.carry?.isOverPanel, true)
+    }
+
     func testThePickedSpotDraggedFromTheInspectorLandsAsARowDoes() async throws {
         try await arrange()
         model.pick("wide")

@@ -4,14 +4,16 @@ import SwiftUI
 struct ManageItemDrag: ViewModifier {
     let model: SpotsModel
     let id: String
+    var holdsWhereGrabbed = false
 
     func body(content: Content) -> some View {
         content.highPriorityGesture(
             DragGesture(coordinateSpace: .global)
-                .onChanged { [model, id] value in
+                .onChanged { [model, id, holdsWhereGrabbed] value in
                     var still = Transaction()
                     still.tracksVelocity = false
-                    withTransaction(still) { model.dragItem(id, to: Self.onPanel(value.location, in: model)) }
+                    let start = holdsWhereGrabbed ? Self.onPanel(value.startLocation, in: model) : nil
+                    withTransaction(still) { model.dragItem(id, to: Self.onPanel(value.location, in: model), from: start) }
                 }
                 .onEnded { [model] value in
                     model.dropItem(at: Self.onPanel(value.location, in: model))

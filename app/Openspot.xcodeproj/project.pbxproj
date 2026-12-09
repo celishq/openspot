@@ -533,6 +533,7 @@
 		518CEAE26E93C2C6F1C0BDE4 /* FakeViewTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D458010407F873D0075CF85 /* FakeViewTools.swift */; };
 		51909D7EEF64359BFF502C8C /* DocSampleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D547D70E1FC5653436771A8B /* DocSampleTests.swift */; };
 		5197C3CFC06C03CDA52CFBB5 /* AccountHandleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16D725D0AEF6830053274F42 /* AccountHandleTests.swift */; };
+		521AE417EDA79F651B25099C /* CardFit.swift in Sources */ = {isa = PBXBuildFile; fileRef = E51CDCB0D44C0554D9BC0870 /* CardFit.swift */; };
 		5240A80B3F3E77B8FAF81498 /* SettingsSpotMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4DDDA1EB8E17009DDB0EBE1 /* SettingsSpotMark.swift */; };
 		5241395EDDC4FC1A8670224B /* OfferedAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ABF1D5F5A7787D148104386 /* OfferedAction.swift */; };
 		527E928AA596DA51543DE78A /* TestEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E3B3580731E96642B131B68 /* TestEnvironment.swift */; };
@@ -3361,6 +3362,7 @@
 		E48C5BFDC45B04F623785DEF /* Moment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Moment.swift; sourceTree = "<group>"; };
 		E4C083E17D6ABE1C4E5C7780 /* SnippetsSpotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnippetsSpotTests.swift; sourceTree = "<group>"; };
 		E50E6719EBEC724AB88E711A /* CaptureFileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureFileTests.swift; sourceTree = "<group>"; };
+		E51CDCB0D44C0554D9BC0870 /* CardFit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardFit.swift; sourceTree = "<group>"; };
 		E535B2CF21B5B0BC47CFB2A4 /* CalendarItemID.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarItemID.swift; sourceTree = "<group>"; };
 		E542C6D4C21A6E5E17E1DFD5 /* PanelRoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelRoom.swift; sourceTree = "<group>"; };
 		E5611F7460F0B14DE8728B80 /* View+ToolbarItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "View+ToolbarItem.swift"; sourceTree = "<group>"; };
@@ -5409,6 +5411,7 @@
 		AAFF16E48561D9C50C159681 /* Manage */ = {
 			isa = PBXGroup;
 			children = (
+				E51CDCB0D44C0554D9BC0870 /* CardFit.swift */,
 				E4365ADB903EB9A6FABD1530 /* LibraryColumns.swift */,
 				FB31299DCFF7D129CF623A3F /* ManageBook.swift */,
 				067A1670A62743E719C9DF9A /* ManageChoice.swift */,
@@ -6739,6 +6742,7 @@
 				4FD91DCA5FE0BEA858BD2C72 /* Capability.swift in Sources */,
 				D1B96D32E21CA46945EA8651 /* CaptureFile.swift in Sources */,
 				1E6E06D0F8D23C8C1B2BC299 /* CardAct.swift in Sources */,
+				521AE417EDA79F651B25099C /* CardFit.swift in Sources */,
 				3EA0E7C823258018D106EB1D /* CardFocus.swift in Sources */,
 				D4C2A1E1C6F5F5B66D3B2DD0 /* CardMark.swift in Sources */,
 				BCCA0754ADD4092427A21729 /* CardPush.swift in Sources */,

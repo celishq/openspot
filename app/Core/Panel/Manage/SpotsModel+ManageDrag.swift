@@ -1,13 +1,16 @@
 import Foundation
 
 extension SpotsModel {
-    public func dragItem(_ id: String, to point: CGPoint) {
+    public func dragItem(_ id: String, to point: CGPoint, from start: CGPoint? = nil) {
         guard arranging == .full, gesture == nil else { return }
         if manage.drag?.id != id {
-            guard let (drag, lifted) = lifted(id) else { return }
+            guard var (drag, lifted) = lifted(id) else { return }
+            if let start, let (fit, source) = source(of: id) { drag.hold(start, of: fit, at: source) }
+            lifted.scale = drag.scale
+            lifted.grab = drag.grab
             manage.drag = drag
             tip = nil
-            lift.origin = corner(at: point)
+            lift.origin = drag.corner(at: point)
             change(.move) {
                 if landing == id { landing = nil }
                 carry = lifted
@@ -15,14 +18,33 @@ extension SpotsModel {
             }
         }
         guard var drag = manage.drag, carry?.entry.id == id else { return }
-        let corner = corner(at: point)
+        let corner = drag.corner(at: point)
         if lift.origin != corner { lift.origin = corner }
-        let cell = cell(at: point, for: drag.size)
+        let cell = cell(at: point, for: drag)
         guard cell != drag.cell else { return }
         drag.cell = cell
         manage.drag = drag
-        if carry?.isOverPanel != (cell != nil) { carry?.isOverPanel = cell != nil }
+        let isOver = cell != nil
+        if carry?.isOverPanel != isOver {
+            change(.move) {
+                carry?.isOverPanel = isOver
+                carry?.scale = isOver ? 1 : drag.scale
+            }
+        }
         manage.light.point(id, cells: cell.map { cells(of: id, size: drag.size, at: $0) } ?? [])
+    }
+
+    public func stageFit(of item: ManageItem, in box: CGSize) -> CardFit? {
+        let room = CGSize(width: box.width - 2 * SpotTokens.storeTilePadding, height: box.height - 2 * SpotTokens.storeTilePadding)
+        switch item.kind {
+        case .spot:
+            return entry(item.id).map { CardFit(size: $0.size, in: box, room: room) }
+        case .store(let spot):
+            if let samples = item.samples, samples.drawsCard { return CardFit(size: samples.size, in: box, room: room) }
+            return CardFit(size: Entry(spot: spot, run: nil).size, in: box, room: CGSize(width: SpotTokens.manageStageIcon, height: SpotTokens.manageStageIcon))
+        case .page, .account, .row:
+            return nil
+        }
     }
 
     public func dropItem(at point: CGPoint) {
@@ -31,7 +53,7 @@ extension SpotsModel {
             manage.drag = nil
             manage.lift(nil)
             manage.light.point(nil)
-            guard arranging == .full, carry?.entry.id == drag.id, let cell = cell(at: point, for: drag.size) else { return dropCarry() }
+            guard arranging == .full, carry?.entry.id == drag.id, let cell = cell(at: point, for: drag) else { return dropCarry() }
             if drag.isStore {
                 dropCarry()
                 return install(drag.id, at: cell)
@@ -88,16 +110,17 @@ extension SpotsModel {
         }
     }
 
-    private func corner(at point: CGPoint) -> CGPoint {
-        CGPoint(x: point.x - SpotTokens.cell / 2, y: point.y - SpotTokens.cell / 2)
+    private func source(of id: String) -> (CardFit, CGRect)? {
+        guard manage.shownLayout == .icon, let item = manage.items.first(where: { $0.id == id }), let tile = manage.rect(ofRow: id) else { return nil }
+        guard let fit = stageFit(of: item, in: CGSize(width: tile.width, height: SpotTokens.manageStage)) else { return nil }
+        return (fit, fit.rect.offsetBy(dx: tile.minX, dy: tile.minY))
     }
 
-    private func cell(at point: CGPoint, for size: SpotSize) -> PanelCell? {
+    private func cell(at point: CGPoint, for drag: ManageDrag) -> PanelCell? {
         let origin = SpotTokens.panelOrigin(scrollOffset: panelScroll)
         let inPanel = CGPoint(x: point.x - origin.x, y: point.y - origin.y)
         let bounds = CGRect(x: 0, y: 0, width: panel.width, height: panel.height)
         guard bounds.contains(inPanel) else { return nil }
-        let corner = corner(at: inPanel)
-        return panel.cell(near: corner, for: size)
+        return panel.cell(near: drag.corner(at: inPanel), for: drag.size)
     }
 }

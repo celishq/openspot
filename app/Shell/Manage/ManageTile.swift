@@ -59,11 +59,6 @@ struct ManageTile: View {
         }
     }
 
-    static func scale(of size: SpotSize, in box: CGSize) -> CGFloat {
-        let room = 2 * SpotTokens.storeTilePadding
-        return min(1, (box.width - room) / SpotTokens.width(columns: size.columns), (box.height - room) / SpotTokens.height(rows: size.rows))
-    }
-
     @ViewBuilder
     private var marks: some View {
         switch item.kind {
