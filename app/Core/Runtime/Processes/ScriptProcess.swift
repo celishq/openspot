@@ -246,10 +246,6 @@ public final class ScriptProcess: @unchecked Sendable {
         lock.withLock { !ended || lateKill != nil }
     }
 
-    func leave() {
-        stop()
-    }
-
     func finish(by deadline: Date) {
         _ = waitForExit(seconds: deadline.timeIntervalSinceNow)
         while hasGroup, Date() < deadline { Thread.sleep(forTimeInterval: Self.forcePause) }

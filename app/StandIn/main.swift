@@ -42,19 +42,25 @@ func run() -> Never {
         child.waitUntilExit()
         exit(child.terminationStatus)
     }
-    if arguments.count > 3, arguments[1] == "sentry" {
-        guard let sentry = Sentry(program: URL(fileURLWithPath: arguments[2])) else { exit(2) }
-        let script = ScriptProcess(url: URL(fileURLWithPath: arguments[3]))
-        let ends = arguments.count > 4
-        script.onStart { group in
-            sentry.keep(group)
-            if ends { sentry.end() }
-            print(group, sentry.pid)
+    if arguments.count > 4, arguments[1] == "spots" {
+        let folder = URL(fileURLWithPath: arguments[4], isDirectory: true)
+        let spot = Spot(id: "work", name: "Work", url: URL(fileURLWithPath: arguments[3]), dataName: "work")
+        Task { @MainActor in
+            guard let sentry = Sentry(program: URL(fileURLWithPath: arguments[2])) else { exit(2) }
+            let runs = SpotRuns(cache: SpotCache(folder: folder.appendingPathComponent("cache")), timeline: folder.appendingPathComponent("timeline"))
+            runs.sentry = sentry
+            print(sentry.pid)
             fflush(stdout)
-            if ends { exit(0) }
+            Task { _ = try? await runs.answer(of: spot, "go", input: "go") }
+            Thread.detachNewThread {
+                _ = readLine()
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated { runs.quit() }
+                    exit(0)
+                }
+            }
         }
-        let frames = script.start()
-        withExtendedLifetime(frames) { dispatchMain() }
+        dispatchMain()
     }
     let environment = ProcessInfo.processInfo.environment
     guard arguments.count == 3, let folder = environment["STANDIN_FOLDER"] else { exit(2) }

@@ -50,10 +50,6 @@ public final class Sentry: @unchecked Sendable {
         send("-\(group)\n")
     }
 
-    public func end() {
-        send("q\n")
-    }
-
     private func send(_ line: String) {
         lock.withLock { try? input.write(contentsOf: Data(line.utf8)) }
     }

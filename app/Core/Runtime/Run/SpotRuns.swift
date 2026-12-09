@@ -285,12 +285,11 @@ public final class SpotRuns {
         loadWatch?.cancel()
         loadWatch = nil
         opening.end()
-        let live = processes.map(\.script).filter(\.needsFinish)
+        let live = sentry == nil ? processes.map(\.script).filter(\.needsFinish) : []
         byID.values.forEach { $0.prepareToQuit() }
-        live.forEach { $0.leave() }
+        live.forEach { $0.stop() }
         let deadline = Date().addingTimeInterval(stopPause)
         live.forEach { $0.finish(by: deadline) }
-        sentry?.end()
         loaded.keys.forEach { dropScript(of: $0) }
         usage.flush()
     }
@@ -467,10 +466,7 @@ public final class SpotRuns {
     }
 
     private func guarded(_ process: ScriptProcess, by sentry: Sentry) {
-        process.onStart { [weak process] group in
-            sentry.keep(group)
-            process?.onExit { _ in sentry.drop(group) }
-        }
+        process.onStart { group in sentry.keep(group) }
     }
 
     private func keep(_ process: SpotProcess) {

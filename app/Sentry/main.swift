@@ -5,7 +5,13 @@ struct Group {
     let start: UInt64
 
     var isSame: Bool {
-        start != 0 && ProcessStart.of(id) == start
+        guard start != 0 else { return false }
+        let now = ProcessStart.of(id)
+        return now == start || now == 0 && !isEmpty
+    }
+
+    var isEmpty: Bool {
+        kill(-id, 0) != 0
     }
 }
 
@@ -20,14 +26,12 @@ var own: Set<pid_t> = [getpgrp()]
     switch line.first {
     case "+":
         guard words.count == 2, let id = pid_t(words[0]), let start = UInt64(words[1]), id > 1, !own.contains(id) else { return }
-        groups.removeAll { $0.id == id }
+        groups.removeAll { $0.id == id || $0.isEmpty }
         groups.append(Group(id: id, start: start))
         if groups.count > limit { groups.removeFirst(groups.count - limit) }
     case "-":
         guard let id = words.first.flatMap({ pid_t($0) }) else { return }
         groups.removeAll { $0.id == id }
-    case "q":
-        exit(0)
     default:
         break
     }

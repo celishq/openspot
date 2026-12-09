@@ -286,7 +286,7 @@ Openspot stops a process:
 
 An act keeps running when the panel closes, and so does any run after its `end=`. Two presses of one action run two
 processes. While an act's process runs, after its `end=` too, its card shows that it runs, unless the process
-[serves later calls](#serve-later-calls). After the program exits, Openspot leaves the programs it started alone. A stop
+[serves later calls](#serve-later-calls). After the program exits, Openspot leaves the programs it started alone until Openspot quits. A stop
 sends `SIGTERM` to the process group, and `SIGKILL` 2 seconds later.
 
 | Run                                 | Limit to its first frame       |
