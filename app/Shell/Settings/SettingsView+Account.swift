@@ -15,7 +15,7 @@ extension SettingsView {
             }
         } else {
             bare {
-                AccountHandleForm(book: book, signIn: { step = .signIn }, how: { step = .how })
+                AccountHandleForm(book: book, signIn: { step = .signIn })
             }
         }
     }

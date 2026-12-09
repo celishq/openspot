@@ -8,7 +8,7 @@ struct SettingsExplainer: View {
     let line: String
     let facts: [SettingsFact]
     var states: [SpotReadiness] = []
-    let done: () -> Void
+    var done: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: SpotTokens.settingsSheetGap) {
@@ -42,14 +42,16 @@ struct SettingsExplainer: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: SpotRoundShape(radius: SpotTokens.settingsPlaceRadius))
             }
-            HStack {
-                Spacer()
-                Button("Done", action: done)
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
+            if let done {
+                HStack {
+                    Spacer()
+                    Button("Done", action: done)
+                        .buttonStyle(.borderedProminent)
+                        .keyboardShortcut(.defaultAction)
+                }
+                .controlSize(.large)
+                .padding(.top, SpotTokens.settingsSheetTop)
             }
-            .controlSize(.large)
-            .padding(.top, SpotTokens.settingsSheetTop)
         }
     }
 

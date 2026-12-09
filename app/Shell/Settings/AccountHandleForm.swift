@@ -4,14 +4,13 @@ import SwiftUI
 struct AccountHandleForm: View {
     let book: SettingsBook
     let signIn: () -> Void
-    let how: () -> Void
     @State private var draft: AccountDraft?
     @FocusState private var isTyping: Bool
+    @State private var isHowShown = false
 
-    init(book: SettingsBook, signIn: @escaping () -> Void, how: @escaping () -> Void) {
+    init(book: SettingsBook, signIn: @escaping () -> Void) {
         self.book = book
         self.signIn = signIn
-        self.how = how
         _draft = State(initialValue: book.draft())
     }
 
@@ -28,10 +27,16 @@ struct AccountHandleForm: View {
             VStack(spacing: SpotTokens.settingsUseGap) {
                 HStack(spacing: SpotTokens.settingsUseGap) {
                     Text("Choose your handle").font(SpotType.settingsTitle)
-                    Button(action: how) { Image(systemName: "info.circle") }
+                    Button { isHowShown.toggle() } label: { Image(systemName: "info.circle") }
                         .buttonStyle(.borderless)
                         .foregroundStyle(.secondary)
                         .help("How Your Account Works")
+                        .accessibilityLabel("How Your Account Works")
+                        .popover(isPresented: $isHowShown, arrowEdge: .bottom) {
+                            SettingsExplainer(symbol: "person.badge.key", color: SpotTheme.settings(.general), title: "How Your Account Works", line: "Openspot signs each spot you publish. There is no email, password or server.", facts: AccountStatus.about)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .settingsSheet()
+                        }
                 }
                 Text("It's how people see you on the spots you share.")
                     .foregroundStyle(.secondary)
