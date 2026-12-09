@@ -42,13 +42,24 @@ struct ManageHero: PageView {
     private var stage: some View {
         switch item.kind {
         case .spot(let spot):
-            switch item.stage {
-            case .card, .onPanel:
+            switch item.stage(isPaneShown: model.manage.isPaneShown) {
+            case .card:
                 if let entry = model.entry(item.id) {
                     StoreCardPreview(spot: entry.spot, face: entry.state.face, size: entry.size, scale: 1, state: entry.state)
                         .modifier(ManageLiftedSlot(manage: model.manage, id: item.id, shape: SpotRoundShape(SurfaceEdge(card: entry.size))))
                         .contentShape(Rectangle())
                         .modifier(ManageItemDrag(model: model, id: item.id))
+                        .modifier(ManageStageWell())
+                }
+            case .onPanel:
+                if let entry = model.entry(item.id) {
+                    let edge = SurfaceEdge(card: entry.size)
+                    Text("On the Panel")
+                        .font(SpotType.settingsLine)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.secondary)
+                        .frame(width: SpotTokens.width(columns: entry.size.columns), height: SpotTokens.height(rows: entry.size.rows))
+                        .overlay(SpotRoundShape(radius: edge.radius).strokeBorder(.tertiary, style: StrokeStyle(lineWidth: SpotTokens.settingsRim, dash: [SpotTokens.manageStageDash])))
                         .modifier(ManageStageWell())
                 }
             case .searchField(let place):

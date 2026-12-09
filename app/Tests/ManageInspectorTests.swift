@@ -79,6 +79,8 @@ final class ManageInspectorTests: PanelCase {
         item.isOffPanel = false
         item.isOnPanel = true
         XCTAssertEqual(item.stage, .onPanel)
+        XCTAssertEqual(item.stage(isPaneShown: true), .onPanel)
+        XCTAssertEqual(item.stage(isPaneShown: false), .card)
         XCTAssertEqual(ManageItem(id: "clock", kind: .store(answers), title: "Clock", line: "").stage, .card)
     }
 

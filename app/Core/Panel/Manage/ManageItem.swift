@@ -69,6 +69,10 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
         return .searchField(spot.uses.contains(.attachment) ? .attachment : .search)
     }
 
+    public func stage(isPaneShown: Bool) -> ManageStage {
+        stage == .onPanel && !isPaneShown ? .card : stage
+    }
+
     public var isInSearch: Bool {
         if case .searchField = stage { true } else { false }
     }
