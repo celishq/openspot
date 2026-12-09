@@ -12,8 +12,6 @@ struct StorePreview: View {
         let shown = store.shown
         let sizes = shown.map { samples.sizes(of: $0.sample).filter { $0 != .sheet || (model != nil && !isHero) } } ?? []
         VStack(alignment: .leading, spacing: SpotTokens.rowGap) {
-            stage(shown, samples: samples, sizes: sizes)
-                .help(shown == nil ? "" : "Sample data. Clicks here run nothing and change nothing on your Mac.")
             if let shown, sizes.count > 1 || samples.all.count > 1 {
                 HStack(spacing: SpotTokens.settingsValueGap) {
                     if sizes.count > 1 {
@@ -25,6 +23,8 @@ struct StorePreview: View {
                     }
                 }
             }
+            stage(shown, samples: samples, sizes: sizes)
+                .help(shown == nil ? "" : "Sample data. Clicks here run nothing and change nothing on your Mac.")
         }
     }
 
@@ -41,7 +41,8 @@ struct StorePreview: View {
         Group {
             switch isHero && shown?.size == .sheet ? .card(samples.size) : shown?.size ?? .card(samples.size) {
             case .card(let size):
-                StoreCardPreview(spot: page.spot, face: shown.map { samples.face(of: $0.sample) } ?? samples.face, size: size, scale: 1)
+                let card = shown.map { samples.card(of: $0.sample, for: page.spot) }
+                StoreCardPreview(spot: page.spot, face: card?.face ?? samples.face, size: size, scale: 1, state: card)
                     .contentShape(Rectangle())
                     .onTapGesture { if sizes.contains(.sheet) { store.show(size: .sheet) } }
             case .sheet:
