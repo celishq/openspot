@@ -194,6 +194,15 @@ final class ReviewSpotTests: XCTestCase {
         )
     }
 
+    func testPenStartsNoOtherProgramSinceItsHelperStartsOnlyTheOpenspotCommand() throws {
+        let helper = try String(contentsOf: Repo.root.appendingPathComponent("helpers/openspot.swift"), encoding: .utf8)
+        let review = try ReviewSpot(spot: SpotPackage(contentsOf: Repo.root.appendingPathComponent("store/pen.spot")), folder: folder)
+
+        XCTAssertEqual(helper.matches(of: /Process\(\)/).count, 2)
+        XCTAssertEqual(helper.matches(of: /process\.arguments = \["openspot"/).count, 2)
+        XCTAssertFalse(review.lines.first { $0.title == "Can also" }?.words.contains("Start other programs") ?? false)
+    }
+
     func testAReadmeThatNamesCodeAddsNothingToCanAlso() throws {
         let review = try ReviewSpot(
             spot: spot([("talk.spot/talk.sh", "#!/bin/sh\n", true), ("talk.spot/spot.toml", "title = 'Talk'", false), ("talk.spot/readme.md", "It runs Process() and AVAudioEngine with $HOME and osascript.\n", false)]),
