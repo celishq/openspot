@@ -260,8 +260,6 @@ stderr.
 - A `show` that writes nothing at all shows Nothing here yet.
 - The Timeline keeps each failure with the whole run, under `spot:<id>` and `tag:failure`.
 - The caller of an action gets the exit codes of [How a command ends](commands.md#how-a-command-ends).
-- A program that your script starts reads the script's stdin. To stop that, close it with `</dev/null`, as in
-  `curl "$url" </dev/null`.
 
 A run lives until your program exits. To answer before then, print a frame `end=`. It ends the call: the caller gets the
 last frame before it as the answer, and the panel goes on. If your program never prints `end=`, its exit counts as one.
@@ -291,8 +289,8 @@ Openspot stops a process:
 
 An act keeps running when the panel closes, and so does any run after its `end=`. Two presses of one action run two
 processes. While an act's process runs, after its `end=` too, its card shows that it runs, unless the process
-[serves later calls](#serve-later-calls). After the program exits, Openspot leaves the programs it started alone until Openspot quits. A stop
-sends `SIGTERM` to the process group, and `SIGKILL` 2 seconds later.
+[serves later calls](#serve-later-calls). After the program exits, Openspot leaves the programs it started alone until
+Openspot quits. [On macOS](protocol-macos.md#a-process-and-its-group) says how a stop works.
 
 | Run                                 | Limit to its first frame       |
 | ----------------------------------- | ------------------------------ |
@@ -312,11 +310,9 @@ command has the rights of the call whose link it carries, such as a press of a p
   Don't read or write it yourself, except to [serve later calls](#what-comes-in): what it holds may change.
 - The first word's link lasts until your program exits, so work after its `end=` can still run `openspot`. The link of
   a later call ends with that call.
-- Openspot takes a link only from a process in the process group it started your program in, or from one that such a
-  process started, and only until your program exits, even when a program it started in the background still runs.
-  So an app your spot opens can't use it.
-- While your program runs, a process that dropped the link is still known by the process group Openspot started it in,
-  but it can't use `openspot run`, `openspot emit` or `openspot calls`.
+- Openspot takes a link only from your program and the programs it starts, and only until your program exits, even
+  when a program it started in the background still runs. So an app your spot opens can't use it.
+  [On macOS](protocol-macos.md#a-process-and-its-group) says how Openspot knows them.
 - A call that runs in a process of its own, such as one the running app hands back, has only the rights of your spot's
   process.
 
@@ -329,17 +325,9 @@ Your program gets these variables:
 | `OPENSPOT_SH`     | The path of the shell helper.                                      |
 | `OPENSPOT_SWIFT`  | The path of the [Swift helper](../further/swift.md#serve-later-calls-in-swift). |
 | `OPENSPOT_LINK`   | The link of the first word, which the `openspot` command uses.     |
-| `PATH`            | See below.                                                         |
-| `LC_ALL`          | `en_US.UTF-8`.                                                     |
 
-`PATH` holds, in order:
-
-- the folder of the `openspot` command;
-- the `PATH` Openspot started with;
-- `/opt/homebrew/bin` and `/usr/local/bin`;
-- `/usr/bin`, `/bin`, `/usr/sbin` and `/sbin`.
-
-Your login shell's paths aren't on it.
+The `openspot` command is on the `PATH`. [On macOS](protocol-macos.md#variables) gives the rest of the `PATH` and the
+locale.
 
 ## Serve later calls
 
@@ -462,6 +450,7 @@ Protocol 1.0 freezes only what the reference specifies:
 These are not frozen:
 
 - The commands and the Swift API of a view only grow, and never change a word, but aren't frozen whole.
+- [The protocol on macOS](protocol-macos.md): signals, process groups, stdin and the variables of the system.
 - The commands for tests, such as `panel press`, `panel key` and `panel type`, aren't part of the protocol and may change.
 - The time limits, the pause in typing, each size limit and the size of a peek are defaults, and may change in any
   version.
