@@ -392,6 +392,20 @@ end=7
 - After a press that closes the panel, a frame of no call waits until the panel has closed, so the panel closes on
   the list it had. A list printed inside that press's call is its answer, and keeps the panel open on it.
 
+### What a server does
+
+A program in any language serves well when it:
+
+1. reads the blank line of `openspot calls` before it prints `end=0`;
+2. starts each frame of a later call with `call=<n>`, and ends the call with `end=<n>`;
+3. writes each frame in one write, so that no line of another frame lands inside it;
+4. sets `OPENSPOT_LINK` to the call's `token=` while it answers that call;
+5. stops the work of a call at `stop=<n>`, and prints nothing more for it;
+6. exits at `openspot.panel.away` once it has no work left.
+
+`openspot check` sends your spot a later word, and reports a frame of that call without `call=<n>`, a call without
+`end=<n>`, and a process that's still running after `openspot.panel.away`.
+
 ### When a server runs
 
 - A spot has one server at a time. Another process's `openspot calls` fails while one serves, so that process

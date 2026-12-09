@@ -107,11 +107,14 @@ final class CallRoute {
                     guard !call.isStopped || isEnded else { break }
                     let read = await runs.reading(printed, of: spot)
                     let server = process?.server
-                    let (taker, ended) = process == nil ? (.first, []) : owner.take(read.marks) { server?.isOpen($0) ?? false }
+                    var (taker, ended): (CallOwner.Taker, [Int]) = (.first, [])
+                    if let server {
+                        (taker, ended) = server.route(printed, marks: read.marks, isMark: read.isMark, owner: &owner)
+                    } else if process != nil {
+                        (taker, ended) = owner.take(read.marks) { _ in false }
+                    }
                     if taker == .first || taker == .outside { runs.add(printed, to: &call.frames) }
                     switch taker {
-                    case .served(let id) where !read.isMark:
-                        server?.yield(printed, to: id)
                     case .first where !read.isMark:
                         let next = await FrameStream.next(printed, after: call.drawn)
                         call.drawn = next.drawn
@@ -129,7 +132,6 @@ final class CallRoute {
                     default:
                         break
                     }
-                    for id in ended where id != CallOwner.first { server?.close(id) }
                     guard ended.contains(CallOwner.first), !call.isStopped else { continue }
                     isEnded = true
                     await self?.close(call, .ended)

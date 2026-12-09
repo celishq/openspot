@@ -66,6 +66,32 @@ final class SpotCheckTests: XCTestCase {
         try await wait("the end of each calls command") { pids.allSatisfy { kill($0, 0) != 0 } }
     }
 
+    func testAServerThatAnswersACallWithNoTagOrNoEndIsAFaultInAnyLanguage() async throws {
+        let client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
+        try BuiltClient.copy(to: client)
+        var environment = TestEnvironment.values
+        environment["PATH"] = client.deletingLastPathComponent().path + ":/usr/bin:/bin"
+        let host = SpotRuns(environment: environment)
+        _ = served(CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), app: FakeRunningApp(), runs: host))
+        let spots = folder.appendingPathComponent("spots")
+        let serve = { (answer: String) in
+            "#!/bin/sh\nprintf 'item=a\\ntitle=A\\n'\nopenspot calls </dev/null | {\n  read -r ready\n  printf '\\n---\\nend=0\\n---\\n'\n  while IFS= read -r line; do\n    case $line in\n      call=*) id=${line#call=} ;;\n      arg=openspot.panel.away) exit 0 ;;\n      '') [ -z \"$id\" ] || { \(answer); id=; } ;;\n    esac\n  done\n}\n"
+        }
+        let untagged = spots.appendingPathComponent("untagged.spot/untagged.sh")
+        try serve("printf 'item=a\\ntitle=A\\n---\\nend=%s\\n---\\n' \"$id\"").writeScript(to: untagged, toml: "main = 'untagged.sh'\n[on]\nsearch = true")
+        let endless = spots.appendingPathComponent("endless.spot/endless.sh")
+        try serve("printf 'call=%s\\n\\nitem=a\\ntitle=A\\n---\\n' \"$id\"").writeScript(to: endless, toml: "main = 'endless.sh'\n[on]\nsearch = true")
+        try serve("printf 'call=%s\\n\\nitem=a\\ntitle=A\\n\\nend=%s\\n---\\n' \"$id\" \"$id\"").writeScript(to: spots.appendingPathComponent("good.spot/good.sh"), toml: "main = 'good.sh'\n[on]\nsearch = true")
+        defer { host.quit() }
+
+        let findings = await SpotCheck(folder: SpotsFolder(url: spots), timeout: 2, links: host.links, environment: environment).findings()
+
+        XCTAssertEqual(findings.filter { $0.fault.contains("call=<n>") }.sorted { ($0.spot ?? "") < ($1.spot ?? "") }, [
+            SpotCheck.Finding(spot: "endless", file: endless.path, fault: "Endless serves its calls but answered a served search with a frame that doesn't start with call=<n>, or with no end=<n> in 2 seconds. Start each frame of a call with call=<n>, and end the call with end=<n>."),
+            SpotCheck.Finding(spot: "untagged", file: untagged.path, fault: "Untagged serves its calls but answered a served search with a frame that doesn't start with call=<n>, or with no end=<n> in 2 seconds. Start each frame of a call with call=<n>, and end the call with end=<n>.")
+        ])
+    }
+
     func testASpotWithNoSheetIsCheckedByASearchAndStaysAliveAfterThePanelIsAway() async throws {
         let client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
         try BuiltClient.copy(to: client)

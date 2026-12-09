@@ -105,6 +105,7 @@ Runs each `build` that is due, loads and runs each spot of the folder once, and 
 
 - On stderr, it notes each spot that takes a way past a shell script, and each that tells another app to act with
   `osascript`, which the spot sandbox refuses.
+- For a spot that serves later calls, it checks what [a server does](protocol.md#what-a-server-does).
 
 ## check sheet
 

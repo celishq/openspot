@@ -22,7 +22,6 @@ extension SpotRun {
         hold(process)
         process.server = server
         showActs()
-        callRoute.onServe()
     }
 
     public func stop(_ process: SpotProcess) {

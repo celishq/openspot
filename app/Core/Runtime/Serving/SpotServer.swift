@@ -73,6 +73,13 @@ final class SpotServer {
         pending[id] != nil
     }
 
+    func route(_ frame: String, marks: CallMarks, isMark: Bool, owner: inout CallOwner) -> (taker: CallOwner.Taker, ended: [Int]) {
+        let (taker, ended) = owner.take(marks) { isOpen($0) }
+        if case .served(let id) = taker, !isMark { yield(frame, to: id) }
+        for id in ended where id != CallOwner.first { close(id) }
+        return (taker, ended)
+    }
+
     func yield(_ frame: String, to id: Int) {
         pending[id]?.yield(frame)
     }

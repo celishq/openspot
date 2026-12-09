@@ -106,7 +106,7 @@ public struct SpotCheck: Sendable {
             }
         }
         for script in scan.scripts where !Task.isCancelled {
-            if let fault = await Self.idleFault(of: script, in: runs, limit: timeout) { findings.append(Finding(spot: script.id, file: script.url.path, fault: fault)) }
+            findings += await Self.serveFaults(of: script, in: runs, limit: timeout).map { Finding(spot: script.id, file: script.url.path, fault: $0) }
         }
         await runs.quit()
         for script in scan.scripts {
