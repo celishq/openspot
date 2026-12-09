@@ -69,7 +69,8 @@ file changes. [Serve more words](../reference/protocol.md#serve-more-words) has 
 
 ## Without the helper
 
-The shell helper hides how each word reaches CPU trend. Use this when your program isn't a shell script. Answer the
+The shell helper hides how each word reaches CPU trend. A Swift program has a helper of its own; see
+[Serve more words in Swift](swift.md#serve-more-words-in-swift). Use this when your program has no helper. Answer the
 first word as any run does, and print `end=` and `---`. Then run `openspot serve`, which prints each later word as one
 block:
 

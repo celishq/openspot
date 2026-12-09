@@ -84,6 +84,8 @@ public final class ScriptProcess: @unchecked Sendable {
         var environment = base.merging(["PATH": path, "LC_ALL": locale, "OPENSPOT_DATA": data.path, "OPENSPOT_CONFIG": config.path], uniquingKeysWith: { _, new in new })
         let shell = contents.appendingPathComponent("Resources/openspot.sh").path
         if FileManager.default.fileExists(atPath: shell) { environment["OPENSPOT_SH"] = shell }
+        let swift = contents.appendingPathComponent("Resources/openspot.swift").path
+        if FileManager.default.fileExists(atPath: swift) { environment["OPENSPOT_SWIFT"] = swift }
         return environment
     }
 

@@ -26,12 +26,14 @@ final class SpotCheckTests: XCTestCase {
         try "#!/bin/sh\n\(serve)openspot_serve main \"$@\"\n".writeScript(to: idle, toml: "main = 'idle.sh'")
         try "#!/bin/sh\n\(serve)[ \"$1\" = openspot.panel.away ] && exit 0\nopenspot_serve main \"$@\"\n".writeScript(to: folder.appendingPathComponent("away.spot/away.sh"), toml: "main = 'away.sh'")
         try "#!/bin/sh\n\(serve)openspot_serve main \"$@\"\n".writeScript(to: folder.appendingPathComponent("clock.spot/clock.sh"), toml: "main = 'clock.sh'\n[on]\n\"openspot.app.launch\" = true")
-        try "let words = [\"/usr/bin/env\", \"openspot\", \"serve\"]\n".write(to: folder.appendingPathComponent("idle.spot/link.swift"), atomically: true, encoding: .utf8)
+        try "".writeScript(to: folder.appendingPathComponent("swift.spot/swift"), toml: "main = 'swift'")
+        try "Link.listen { _ in } stop: { _ in } end: {}\n".write(to: folder.appendingPathComponent("swift.spot/main.swift"), atomically: true, encoding: .utf8)
 
         let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 
         XCTAssertEqual(findings.filter { $0.fault.contains("openspot.panel.away") }, [
-            SpotCheck.Finding(spot: "idle", file: idle.path, fault: "Idle serves its words but never names openspot.panel.away, so its process stays alive while nothing shows it. Exit on that word once it has no work left.")
+            SpotCheck.Finding(spot: "idle", file: idle.path, fault: "Idle serves its words but never names openspot.panel.away, so its process stays alive while nothing shows it. Exit on that word once it has no work left."),
+            SpotCheck.Finding(spot: "swift", file: folder.appendingPathComponent("swift.spot/swift").path, fault: "Swift serves its words but never names openspot.panel.away, so its process stays alive while nothing shows it. Exit on that word once it has no work left.")
         ])
     }
 

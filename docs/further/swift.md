@@ -62,9 +62,20 @@ build = "cargo build --release --target aarch64-apple-darwin && cargo build --re
 
 ## Call openspot from a program
 
-Uptime only prints its answer. To do more, your program runs `openspot` commands as a script does. Some process tools,
-such as Swift's `Process`, close the link that those commands take. [The link](../reference/protocol.md#the-link) says
-how to keep it.
+Uptime only prints its answer. To do more, your program runs `openspot` commands as a script does, such as with Swift's
+`Process`. Each one carries the link of its run; see [The link](../reference/protocol.md#the-link).
+
+## Serve more words in Swift
+
+`$OPENSPOT_SWIFT` is the Swift helper of Openspot. Add it to the files that `build` compiles, and your program can
+[keep running](staying.md) and answer each later word:
+
+```toml
+build = "swiftc -O main.swift \"$OPENSPOT_SWIFT\" -o uptime"
+```
+
+`Link.listen` hands each word to your program as a `Call`, with its `id`, its `arguments` and `value(_:)` of its inputs.
+`Link.start`, `Link.frame` and `Link.end` print the answer of a call, and `Link.openspot` runs an `openspot` command.
 
 ## See also
 

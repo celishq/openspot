@@ -15,7 +15,7 @@ extension RepoSpotsCase {
     func typechecks(_ name: String) async throws {
         let spot = source(of: name)
         let sources = try FileManager.default.contentsOfDirectory(atPath: spot.appendingPathComponent("sources").path).filter { $0.hasSuffix(".swift") }
-        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: ["-typecheck", "-module-name", "Spot", spot.appendingPathComponent("main.swift").path] + sources.map { spot.appendingPathComponent("sources/\($0)").path }, limit: 300, base: TestEnvironment.values)
+        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: ["-typecheck", "-module-name", "Spot", spot.appendingPathComponent("main.swift").path, try XCTUnwrap(ProcessInfo.processInfo.environment["OPENSPOT_SWIFT"])] + sources.map { spot.appendingPathComponent("sources/\($0)").path }, limit: 300, base: TestEnvironment.values)
     }
 
     func staying(_ program: URL, as name: String, home: URL, variables: [String: String] = [:]) throws -> ServedSpot {

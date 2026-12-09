@@ -10,5 +10,5 @@ platform=$(xcrun --sdk macosx --show-sdk-platform-path)
 mkdir -p "$out/Draw.xctest/Contents/MacOS" "$out/work"
 xcrun swiftc -module-name DrawTests -F "$platform/Developer/Library/Frameworks" -I "$platform/Developer/usr/lib" \
   -L "$platform/Developer/usr/lib" -emit-library -o "$out/Draw.xctest/Contents/MacOS/Draw" \
-  "$spot"/model/*.swift "$spot"/app/*.swift "$spot"/tests/*.swift
+  "$spot"/model/*.swift "$spot"/app/*.swift "${OPENSPOT_SWIFT:-$spot/../../helpers/openspot.swift}" "$spot"/tests/*.swift
 DRAW_TESTS="$out/work" DRAW_SPOT="$spot" xcrun xctest "$out/Draw.xctest"

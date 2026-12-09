@@ -346,6 +346,7 @@
 		34F8D75FC333C52CC67472A1 /* UnknownKeyLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03D565F2D5376845F64E430B /* UnknownKeyLog.swift */; };
 		34FABCE746EEC5059DFE333F /* StoreCall+Work.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39D04925B7989CA926C06BEA /* StoreCall+Work.swift */; };
 		3521DB24B42DC43D01F19B35 /* SearchRank.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE45062B6A638042C92D7F77 /* SearchRank.swift */; };
+		35E7F1742FF8D7DBBE93A77F /* openspot.swift in Resources */ = {isa = PBXBuildFile; fileRef = 7BCD1CFAC440A0307C30B0D4 /* openspot.swift */; };
 		35EA5B3C2F66976ED361984D /* ToastPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E3218E6D4C2E9BB6661856 /* ToastPanel.swift */; };
 		35EB05A216791621AF9F367A /* RowThingActionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F43C205F9BCBC84F686605CB /* RowThingActionTests.swift */; };
 		360DD355FBEF9D7341EB426E /* SpotDropView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8975CD677A24BB55FD2AD7CC /* SpotDropView.swift */; };
@@ -2531,6 +2532,7 @@
 		7B7E74011BAC4C7ACD987A3C /* AppWordsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppWordsTests.swift; sourceTree = "<group>"; };
 		7B8C4EA5DD99072C0420CDC2 /* ScanResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanResult.swift; sourceTree = "<group>"; };
 		7BB2640DDD182AD5E7D2CE4E /* ReadmeBlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadmeBlock.swift; sourceTree = "<group>"; };
+		7BCD1CFAC440A0307C30B0D4 /* openspot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = openspot.swift; sourceTree = "<group>"; };
 		7BCD25A9AE8378A42C5EC0FF /* StoreIntentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreIntentTests.swift; sourceTree = "<group>"; };
 		7BCE410C16AA198F14D33937 /* SpotsModel+Toast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotsModel+Toast.swift"; sourceTree = "<group>"; };
 		7BE5363A94099011F3E6C060 /* TreeFaultsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TreeFaultsTests.swift; sourceTree = "<group>"; };
@@ -5087,6 +5089,15 @@
 			path = ActionMenu;
 			sourceTree = "<group>";
 		};
+		9C436F4AB58B3A94E5387B5E /* helpers */ = {
+			isa = PBXGroup;
+			children = (
+				7BCD1CFAC440A0307C30B0D4 /* openspot.swift */,
+			);
+			name = helpers;
+			path = ../helpers;
+			sourceTree = "<group>";
+		};
 		9D09B9B8FBBBDB15BD596189 /* Colors */ = {
 			isa = PBXGroup;
 			children = (
@@ -5756,6 +5767,7 @@
 				6C28D3432EE6385BAA445B27 /* app */,
 				163100116A30271A08B636CF /* Client */,
 				FE89EF902B9DC3983D28BFA7 /* Core */,
+				9C436F4AB58B3A94E5387B5E /* helpers */,
 				47DC965A0435358B5C022148 /* Power */,
 				B3D1320886800034E7C8ED65 /* Shared */,
 				AC0DF50E527DAC861C2D8CFB /* Shell */,
@@ -6224,6 +6236,7 @@
 				D4D2D213DA58080CE5691B80 /* Assets.xcassets in Resources */,
 				DC384F689E1E629262453573 /* InlineScript.js in Resources */,
 				D76F7916D5206BF1C167FCA1 /* openspot.sh in Resources */,
+				35E7F1742FF8D7DBBE93A77F /* openspot.swift in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

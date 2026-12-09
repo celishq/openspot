@@ -296,6 +296,7 @@ Your program gets these variables:
 | `OPENSPOT_ID`     | The id of your spot.                                               |
 | `OPENSPOT_DATA`   | The folder where your spot keeps what lasts.                       |
 | `OPENSPOT_SH`     | The path of the shell helper.                                      |
+| `OPENSPOT_SWIFT`  | The path of the [Swift helper](../further/swift.md#serve-more-words-in-swift). |
 | `OPENSPOT_LINK`   | The link of the run, which the `openspot` command uses.            |
 | `PATH`            | See below.                                                         |
 | `LC_ALL`          | `en_US.UTF-8`.                                                     |

@@ -591,6 +591,19 @@ final class ShellHelperTests: XCTestCase {
         XCTAssertEqual(environment["OPENSPOT_SH"], file.path)
     }
 
+    func testTheSwiftHelperInTheBundleOfTheAppComesFirst() throws {
+        let contents = folder.appendingPathComponent("Openspot.app/Contents")
+        let resources = contents.appendingPathComponent("Resources")
+        try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
+        let file = resources.appendingPathComponent("openspot.swift")
+        try "".write(to: file, atomically: true, encoding: .utf8)
+        let app = contents.appendingPathComponent("MacOS/Openspot").path
+
+        let environment = ScriptProcess.environment(base: ["HOME": folder.path, "OPENSPOT_SWIFT": "/given"], app: app)
+
+        XCTAssertEqual(environment["OPENSPOT_SWIFT"], file.path)
+    }
+
     func testWithNoFileInTheBundleTheGivenPathStays() {
         let environment = ScriptProcess.environment(base: ["HOME": folder.path, "OPENSPOT_SH": "/given"], app: "/none/Openspot.app/Contents/MacOS/Openspot")
 

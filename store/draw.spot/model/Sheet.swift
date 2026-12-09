@@ -57,7 +57,7 @@ struct Sheet {
     /// One line of a block, with its value written so that a new line stays in it.
     private static func line(_ line: String) -> String {
         guard let cut = line.firstIndex(of: "=") else { return line }
-        return line[...cut] + Call.written(String(line[line.index(after: cut)...]))
+        return line[...cut] + Link.value(String(line[line.index(after: cut)...]))
     }
 
     /// When a board last changed, such as `Edited 5 min ago`.

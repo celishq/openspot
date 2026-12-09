@@ -63,7 +63,7 @@ final class Draw: NSObject, NSApplicationDelegate {
     }
 
     /// Answers one call, or ends Draw when the calls are over.
-    func take(_ call: Call?) {
+    func take(_ call: Word?) {
         switch call {
         case .ask(let id, let arguments, let input):
             let argument = arguments.dropFirst().first ?? input["input.openspot.item"]

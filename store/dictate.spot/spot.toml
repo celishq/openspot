@@ -1,5 +1,5 @@
 main = "dictate"
-build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-apple-macos26.0 main.swift sources/*.swift -o .$cpu || exit 1; done; lipo -create .arm64 .x86_64 -output dictate; rm -f .arm64 .x86_64"
+build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-apple-macos26.0 main.swift sources/*.swift \"$OPENSPOT_SWIFT\" -o .$cpu || exit 1; done; lipo -create .arm64 .x86_64 -output dictate; rm -f .arm64 .x86_64"
 title = "Dictate"
 icon = "mic"
 detail = "Type with your voice"

@@ -37,7 +37,8 @@ final class DrawProcessTests: XCTestCase {
         FileManager.default.createFile(atPath: file.path, contents: nil)
         FileManager.default.createFile(atPath: said.path, contents: nil)
         let log = try FileHandle(forWritingTo: said)
-        let host = Host(output: try FileHandle(forWritingTo: file)) { log.write(Data(($0.joined(separator: " ") + "\n").utf8)) }
+        let output = try FileHandle(forWritingTo: file)
+        let host = Host(write: { output.write(Data($0.utf8)) }) { log.write(Data(($0.joined(separator: " ") + "\n").utf8)) }
         let draw = Draw(boards: boards, host: host, ends: ends)
         draw.take(.ask(id: 0, arguments: ["windowless"], input: [:]))
         return draw
