@@ -81,6 +81,8 @@ final class CallMessageTests: SpotRunsCase {
         sheet.open {}
 
         try await wait("the call") { self.text("stdin").hasSuffix("\n\n") }
-        XCTAssertEqual(text("stdin"), "call=1\narg=show\ninput.openspot.event=openspot.sheet.open\nsetting.city=Paris\n\n")
+        let lines = text("stdin").split(separator: "\n", omittingEmptySubsequences: false)
+        XCTAssertEqual(lines.filter { $0.hasPrefix("token=") }.count, 1)
+        XCTAssertEqual(lines.filter { !$0.hasPrefix("token=") }.joined(separator: "\n"), "call=1\narg=show\ninput.openspot.event=openspot.sheet.open\nsetting.city=Paris\n\n")
     }
 }

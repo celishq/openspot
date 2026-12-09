@@ -166,6 +166,9 @@ final class StayMode: ScriptMode {
     private func start(event: ShowEvent? = nil, with given: Call? = nil) {
         guard let run, case .allowed = retry, let process = run.startProcess(sending: nil, for: nil) else { return }
         let script = process.script
+        let token = runs.callers.issue(for: run.spot, call: process.serving)
+        script.link = token.link
+        script.onGroupEnd { [callers = runs.callers] _ in callers.revoke(token) }
         self.script = script
         drawn = nil
         slowAsks = 0

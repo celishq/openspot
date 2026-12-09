@@ -4,6 +4,7 @@ import Foundation
 public final class SpotProcess: Identifiable {
     public let id = UUID()
     public let title: String
+    let serving = UUID()
     let script: ScriptProcess
     let caller: SpotCaller
     let first: UUID?
@@ -24,6 +25,10 @@ public final class SpotProcess: Identifiable {
 
     public var isAct: Bool {
         made?.isAct == true
+    }
+
+    func serves(_ call: UUID) -> Bool {
+        call == serving
     }
 
     func start() -> AsyncThrowingStream<String, Error> {

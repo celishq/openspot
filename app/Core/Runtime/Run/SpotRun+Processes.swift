@@ -44,6 +44,11 @@ extension SpotRun {
         stop(process)
     }
 
+    func call(_ id: UUID?) -> Call? {
+        guard let id else { return nil }
+        return opened.first { $0.id == id } ?? (scriptMode.keepsState && server?.serves(id) == true ? opened.last : nil)
+    }
+
     func stopProcess(of call: UUID) {
         (workers + (server.map { [$0] } ?? [])).first { $0.first == call }?.stop()
     }
