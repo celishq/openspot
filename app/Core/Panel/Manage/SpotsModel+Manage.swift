@@ -242,7 +242,7 @@ extension SpotsModel {
 
     public func showSigners(of id: String) {
         asOnePress {
-            guard let page = [arrangeStore?.about, arrangeStore?.page].compactMap(\.self).first(where: { $0.id == id }), page.storeFacts.isSigned else { return }
+            guard let page = storePage(id), page.storeFacts.isSigned else { return }
             manage.showSigners(id)
         }
     }
@@ -254,8 +254,11 @@ extension SpotsModel {
     }
 
     public var signersPage: StorePage? {
-        guard let id = manage.signers else { return nil }
-        return [arrangeStore?.about, arrangeStore?.page].compactMap(\.self).first { $0.id == id }
+        manage.signers.flatMap(storePage)
+    }
+
+    private func storePage(_ id: String) -> StorePage? {
+        [arrangeStore?.about, arrangeStore?.page].compactMap(\.self).first { $0.id == id }
     }
 
     public func showList(_ isShown: Bool) {
