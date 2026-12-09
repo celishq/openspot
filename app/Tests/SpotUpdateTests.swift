@@ -58,6 +58,21 @@ final class SpotUpdateTests: XCTestCase {
         XCTAssertEqual(row?.value("updated"), "25 Nov 2031")
     }
 
+    func testAStoreReadHashesAnInstalledSpotAgainOnlyWhenItsFolderChanges() async throws {
+        try await installed("clock")
+        let store = await Store(places: places)
+        await store.read()
+        let walks = SpotDigest.walks.withLock { $0 }
+
+        await store.read()
+        XCTAssertEqual(SpotDigest.walks.withLock { $0 }, walks)
+
+        try write("#!/bin/sh\necho edited\n", to: spots.appendingPathComponent("clock.spot/clock.sh"))
+        await store.read()
+        let mark = await store.mine["clock"]?.mark
+        XCTAssertEqual(mark, .edited)
+    }
+
     func testACopyOfTheBuiltInStoreUpdatesAfterTheAppsStoreFolderMoves() async throws {
         try await installed("clock")
         let moved = root.appendingPathComponent("Other.app/store", isDirectory: true)

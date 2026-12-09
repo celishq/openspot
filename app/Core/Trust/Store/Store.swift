@@ -401,7 +401,7 @@ public final class Store {
         let tookUpdates = await SpotUpdate(places: places).takeEachWithNoNewPower()
         let config = places.config.read()
         let sources = sources(in: places, config: config, opened: opened)
-        let mine = SpotCatalog(places: places, config: config, stores: []).items.filter(\.isAdded).map {
+        let mine = SpotCatalog(places: places, config: config, stores: []).read().filter(\.isAdded).map {
             card(id: $0.id, spot: $0.spot, mark: StoreMark(of: $0), proof: places.readProof(of: $0.spot), updated: $0.revision?.day(now: now), in: places)
         }
         let had = Set(mine.map(\.id))

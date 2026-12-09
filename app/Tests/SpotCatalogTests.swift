@@ -29,11 +29,11 @@ final class SpotCatalogTests: XCTestCase {
         try "#!/bin/sh\n".writeScript(to: friends.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
         let shelf = list(stores: [StoreSource(url: friends), StoreSource(url: folder.appendingPathComponent("gone")), StoreSource(url: store)])
 
-        XCTAssertEqual(shelf.items.map(\.id), ["apps", "clock", "mine", "shared", "timer"])
-        XCTAssertEqual(shelf.items.first { $0.id == "clock" }?.origin, .store)
-        XCTAssertEqual(shelf.items.first { $0.id == "clock" }?.store?.url.path, friends.path)
-        XCTAssertEqual(shelf.items.first { $0.id == "shared" }?.store?.url.path, store.path)
-        XCTAssertNil(shelf.items.first { $0.id == "mine" }?.store)
+        XCTAssertEqual(shelf.read().map(\.id), ["apps", "clock", "mine", "shared", "timer"])
+        XCTAssertEqual(shelf.read().first { $0.id == "clock" }?.origin, .store)
+        XCTAssertEqual(shelf.read().first { $0.id == "clock" }?.store?.url.path, friends.path)
+        XCTAssertEqual(shelf.read().first { $0.id == "shared" }?.store?.url.path, store.path)
+        XCTAssertNil(shelf.read().first { $0.id == "mine" }?.store)
         XCTAssertTrue(try shelf.text(.frame).contains("store=\(friends.path)\n"))
     }
 
@@ -45,7 +45,7 @@ final class SpotCatalogTests: XCTestCase {
         XCTAssertEqual(builtIn.name, "Openspot")
         XCTAssertTrue(builtIn.isBuiltIn)
         XCTAssertEqual(builtIn.url.path, examples.path)
-        XCTAssertEqual(list(stores: [builtIn]).items.first { $0.id == "year" }?.store?.url.path, examples.path)
+        XCTAssertEqual(list(stores: [builtIn]).read().first { $0.id == "year" }?.store?.url.path, examples.path)
     }
 
     func testTheConfigKeepsEachStoreFolderOnce() throws {
@@ -61,7 +61,7 @@ final class SpotCatalogTests: XCTestCase {
     }
 
     func testItListsTheCoreSpotsYourOwnAndThePackagesOfTheStoreWithWhetherYouHaveThem() {
-        let items = list().items
+        let items = list().read()
 
         XCTAssertEqual(items.map(\.id), ["apps", "mine", "shared", "timer"])
         XCTAssertEqual(items.map(\.origin), [.core, .mine, .store, .core])
@@ -82,7 +82,7 @@ final class SpotCatalogTests: XCTestCase {
 
     func testACoreSpotAndYourOwnSpotWithAScheduleAreAddedAndAGetChangesNothing() throws {
         try "#!/bin/sh\n".writeScript(to: spots.appendingPathComponent("daily.spot/daily.sh"), toml: "title = 'Daily'\n[on]\nschedule = ['0 9 * * *']")
-        XCTAssertEqual(list().items.first { $0.id == "daily" }?.step, "added")
+        XCTAssertEqual(list().read().first { $0.id == "daily" }?.step, "added")
 
         XCTAssertNil(try list().install("timer", in: AppPlaces.test()))
         XCTAssertNil(try list().install("daily", in: AppPlaces.test()))

@@ -1575,6 +1575,7 @@
 		EA30040FB79A76F0A39E0C99 /* StoreFact.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ACBCB8AC9884C48524D9FDF /* StoreFact.swift */; };
 		EA5485D2EAA536598C640ECB /* ManageLiftedSlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10BFDB57D07CDC2A93C9F86 /* ManageLiftedSlot.swift */; };
 		EA5B48EEA4E1319ED9DDF9D0 /* NodeSwitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67280525974204C668D8EA54 /* NodeSwitch.swift */; };
+		EAAD23243B88446DA9BC5DD1 /* SpotRevisions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0713F1F86BCA337AD7445E0A /* SpotRevisions.swift */; };
 		EAB3D12A4AEC744A8EF812B1 /* ReadSources+Call.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05321BF14E80EFB32FC75190 /* ReadSources+Call.swift */; };
 		EAB944BC17CCEE79B8E04851 /* AppCommandLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C9D25A7787544A2E3859B09 /* AppCommandLink.swift */; };
 		EADA877788AA307743C9073E /* SpotsModel+Slash.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D374ED793B7C927FA4E4CA /* SpotsModel+Slash.swift */; };
@@ -1867,6 +1868,7 @@
 		069343D360E7E805A8FBCF10 /* SettingsView+Parts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView+Parts.swift"; sourceTree = "<group>"; };
 		06EFF4F43F06DE334C59FFD5 /* RecordingRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingRequest.swift; sourceTree = "<group>"; };
 		070689AD0CD193B457332070 /* InlineScript.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = InlineScript.js; sourceTree = "<group>"; };
+		0713F1F86BCA337AD7445E0A /* SpotRevisions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotRevisions.swift; sourceTree = "<group>"; };
 		0745D0A7BFD828B792C1C501 /* SpotCardPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotCardPicture.swift; sourceTree = "<group>"; };
 		075F8DFECEBDCE8CF8FC8407 /* InputLogSpan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputLogSpan.swift; sourceTree = "<group>"; };
 		0786211D5E786D5E6CA42171 /* AccessSpotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessSpotTests.swift; sourceTree = "<group>"; };
@@ -4513,6 +4515,7 @@
 				31441882BDB46CBA5A2A0737 /* SpotInstall.swift */,
 				9CF6BF4401C4FD20DA142B57 /* SpotLock.swift */,
 				A382075B7DE6781A91C996D3 /* SpotRevision.swift */,
+				0713F1F86BCA337AD7445E0A /* SpotRevisions.swift */,
 				C057D8A2596ECFD0B6C6734A /* SpotSource.swift */,
 				AAEC231B097F755BBBBB66E6 /* SpotUpdate.swift */,
 				1884B36108826F3C3B551C43 /* URL+Added.swift */,
@@ -7220,6 +7223,7 @@
 				E2EC68C0D4B50D8DF965D613 /* SpotReadiness.swift in Sources */,
 				8C003C6F1BD15FA1655FBD7B /* SpotResize.swift in Sources */,
 				E73C897EED6CC4B499AC4197 /* SpotRevision.swift in Sources */,
+				EAAD23243B88446DA9BC5DD1 /* SpotRevisions.swift in Sources */,
 				29AB1F016F2B96CE6A1187DE /* SpotRows.swift in Sources */,
 				CD2D24EB0CBB298606FD4206 /* SpotRun+Acts.swift in Sources */,
 				AF923AEE1DA93EABF78526C9 /* SpotRun+Calls.swift in Sources */,
