@@ -126,8 +126,8 @@ final class BindingsTests: SpotRunsCase {
         try await wait("both calls") { self.log("done").count == 2 }
         XCTAssertEqual(log("done"), ["2", "2"])
         XCTAssertEqual(log("errors"), [
-            "`openspot run` runs only in a run of a spot, through the link that Openspot gives it.",
-            "`openspot emit` runs only in a run of a spot, through the link that Openspot gives it."
+            "`openspot run` runs only in a run of a spot.",
+            "`openspot emit` runs only in a run of a spot."
         ])
         XCTAssertEqual(log("picker-log"), [])
     }

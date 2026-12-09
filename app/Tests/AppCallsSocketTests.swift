@@ -37,8 +37,8 @@ final class AppCallsSocketTests: XCTestCase {
         ["jsonrpc": "2.0", "id": 1, "method": "ask", "params": ["argv": argv, "cwd": (cwd ?? folder).path, "piped": piped] as [String: Any]]
     }
 
-    private func ask(_ argv: [String], as caller: RunLink? = nil, cwd: URL? = nil, input: [String]? = nil) throws -> SocketConnection.Exchange {
-        let connection = try caller.map { SocketConnection(serving: try XCTUnwrap(api), as: $0) } ?? connect()
+    private func ask(_ argv: [String], cwd: URL? = nil, input: [String]? = nil) throws -> SocketConnection.Exchange {
+        let connection = connect()
         defer { connection.close() }
         try connection.send(request(argv, cwd: cwd, piped: input != nil))
         return try connection.exchange(input: input ?? [])
@@ -97,19 +97,20 @@ final class AppCallsSocketTests: XCTestCase {
 
     func testAPersonsSpotRunRunsInItsUsesAndASpotsRunIsLeftToItsOwnSandbox() async throws {
         try spot("writer", toml: "files = ['~']", "echo a > '\(outside.path)/'\"$1\" && echo wrote")
-        try spot("reader", toml: "uses = { spots = '' }", "echo")
+        let client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
+        try BuiltClient.copy(to: client)
+        try spot("reader", toml: "uses = { spots = '' }", "'\(client.path)' spot run writer spot >/dev/null 2>&1\nprintf 'text=code\\nvalue=%s\\n' $?")
         let runs = await SpotRuns()
         listen(runs: runs)
         let reader = try XCTUnwrap(SpotsFolder(url: spots).scan().scripts.first { $0.id == "reader" })
-        let caller = runs.links.issue(for: reader)
 
         let person = try ask(["spot", "run", "writer", "person"])
-        let spot = try ask(["spot", "run", "writer", "spot"], as: caller)
+        let spot = try await runs.answer(of: reader, ScriptEntry.show.name)
 
         XCTAssertEqual(person.stdout, "wrote\n", person.stderr)
         XCTAssertTrue(exists(outside.appendingPathComponent("person")))
         XCTAssertFalse(exists(outside.appendingPathComponent("spot")))
-        XCTAssertEqual((spot.reply["error"] as? [String: Any])?["code"] as? Int, -32000)
+        XCTAssertTrue(spot.contains("value=") && !spot.contains("value=0"), spot)
     }
 
     func testACheckInTheAppReadsARelativeFolderOfItsCallerAndRunsEachReadInTheSandbox() async throws {

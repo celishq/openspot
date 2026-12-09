@@ -12,7 +12,7 @@ enum CallsCommand: NounCommand {
 
     func work(in context: CallContext) -> CommandAPI.Work? {
         guard let spot = context.linked, let caller = context.request.caller, let runs = caller.runs ?? context.runs else {
-            return { CommandAnswer(errors: "`openspot calls` \(RunCommand.channelOnly)\n", code: 2) }
+            return { CommandAnswer(errors: "`openspot calls` runs only in a run of a spot.\n", code: 2) }
         }
         let output = context.output
         return {

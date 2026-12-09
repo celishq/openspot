@@ -43,7 +43,7 @@ public final class CommandSocket: @unchecked Sendable {
         source.setEventHandler {
             while case let connection = accept(listener, nil, nil), connection >= 0 {
                 _ = fcntl(connection, F_SETFD, FD_CLOEXEC)
-                Self.serve(connection, limits: limits, peer: peer, caller: nil, api)
+                Self.serve(connection, limits: limits, peer: peer, api)
             }
         }
         source.setCancelHandler { Darwin.close(listener) }
@@ -58,21 +58,21 @@ public final class CommandSocket: @unchecked Sendable {
         unlink(path)
     }
 
-    static func serve(_ connection: Int32, limits: CommandConnection.Limits = CommandConnection.Limits(), peer: @escaping @Sendable (Int32) -> pid_t? = CommandSocket.peer(of:), caller: RunLink?, _ api: CommandAPI) {
+    static func serve(_ connection: Int32, limits: CommandConnection.Limits = CommandConnection.Limits(), peer: @escaping @Sendable (Int32) -> pid_t? = CommandSocket.peer(of:), _ api: CommandAPI) {
         _ = CommandConnection(descriptor: connection, limits: limits) { link, line in
             let process = peer(connection)
-            DispatchQueue.global().async { Self.answer(line, on: link, from: process, caller: caller, api) }
+            DispatchQueue.global().async { Self.answer(line, on: link, from: process, api) }
         }
     }
 
-    private static func answer(_ line: Data, on link: CommandConnection, from peer: pid_t?, caller: RunLink?, _ api: CommandAPI) {
+    private static func answer(_ line: Data, on link: CommandConnection, from peer: pid_t?, _ api: CommandAPI) {
         guard let asked = CommandRequest(line: line) else {
             return link.end(fault(unreadableCode, "Openspot cannot read this request.", id: nil))
         }
         guard let peer else {
             return link.end(fault(strangerCode, "Openspot cannot tell which process sent this call.", id: asked.id))
         }
-        let request = api.request(asked, from: peer, caller: caller)
+        let request = api.request(asked, from: peer)
         if request.link != nil, request.isFromGroup {
             return link.end(fault(strangerCode, "Openspot takes this link only from a process of its run, while the run lasts.", id: asked.id))
         }
