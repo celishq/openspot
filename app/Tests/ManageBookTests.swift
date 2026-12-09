@@ -205,43 +205,50 @@ final class ManageBookTests: PanelCase {
         XCTAssertEqual(manage.picked, "beta")
     }
 
-    func testThePickedSpotRingsItsCardAndOneOffThePanelShowsWhereItWouldLand() async throws {
+    func testAPickInTheListSelectsItsCardOnTheOnePanelSelectionThatThePointerThenMoves() async throws {
+        try await arrange()
+        let alpha = try XCTUnwrap(model.placements.first { model.visible[$0.index].id == "alpha" })
+        model.point(at: .panel(CGPoint(x: alpha.rect.midX, y: alpha.rect.midY)))
+
+        model.pick("beta")
+
+        XCTAssertEqual(model.visible[model.selected].id, "beta")
+        XCTAssertEqual(manage.light.landing, [])
+        model.point(at: .panel(CGPoint(x: alpha.rect.midX, y: alpha.rect.midY)))
+        XCTAssertEqual(model.visible[model.selected].id, "alpha")
+        XCTAssertEqual(manage.picked, "beta")
+    }
+
+    func testAPickedSpotOffThePanelShowsWhereItWouldLand() async throws {
         try await arrange()
 
         model.pick("beta")
 
-        let card = try XCTUnwrap(model.placements.first { model.visible[$0.index].id == "beta" })
-        XCTAssertEqual(manage.light.picked, card)
         XCTAssertEqual(manage.light.landing, [])
         model.removePickedFromPanel()
-        XCTAssertNil(manage.light.picked)
         XCTAssertEqual(manage.light.landing.first, model.freeCells.first)
         model.pick("openspot:general")
-        XCTAssertNil(manage.light.picked)
         XCTAssertEqual(manage.light.landing, [])
     }
 
-    func testThePickedRingAndItsLandingHideWhileThePointerIsOverThePaneAndComeBackWhenItLeavesOrThePaneHides() async throws {
+    func testTheLandingHidesWhileThePointerIsOverThePaneAndComesBackWhenItLeavesOrThePaneHides() async throws {
         try await arrange()
         model.pick("beta")
-        XCTAssertNotNil(manage.light.ring)
+        model.removePickedFromPanel()
+        XCTAssertNotNil(manage.light.landingRect)
 
         model.pointPane(true)
-        XCTAssertNil(manage.light.ring)
-        model.removePickedFromPanel()
         XCTAssertNil(manage.light.landingRect)
-        model.addPickedToPanel()
 
         model.pointPane(false)
-        XCTAssertNotNil(manage.light.ring)
-        XCTAssertEqual(manage.light.ring, manage.light.picked)
+        XCTAssertNotNil(manage.light.landingRect)
         model.pointPane(true)
         model.togglePane()
         model.togglePane()
-        XCTAssertNotNil(manage.light.ring)
+        XCTAssertNotNil(manage.light.landingRect)
         model.pointPane(true)
         model.endArranging(moving: false)
         model.arrange()
-        XCTAssertNotNil(manage.light.ring)
+        XCTAssertNotNil(manage.light.landingRect)
     }
 }

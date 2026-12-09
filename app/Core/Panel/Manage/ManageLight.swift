@@ -6,14 +6,9 @@ import Observation
 public final class ManageLight {
     public private(set) var spot: String?
     public private(set) var cells: [PanelCell] = []
-    public private(set) var picked: SpotPlacement?
     public private(set) var landing: [PanelCell] = []
     public private(set) var changed: SpotPlacement?
     public private(set) var isPointerOverPane = false
-
-    public var ring: SpotPlacement? {
-        isPointerOverPane ? nil : picked
-    }
 
     public var landingRect: CGRect? {
         guard !isPointerOverPane, let first = landing.first else { return nil }
@@ -33,8 +28,7 @@ public final class ManageLight {
         if card != changed { changed = card }
     }
 
-    func pick(_ card: SpotPlacement?, landing nextLanding: [PanelCell] = []) {
-        if card != picked { picked = card }
+    func land(_ nextLanding: [PanelCell]) {
         if nextLanding != landing { landing = nextLanding }
     }
 }

@@ -339,10 +339,9 @@ extension SpotsModel {
     }
 
     func lightPicked() {
-        guard arranging == .full, let item = manage.pickedItem, item.isYours else { return manage.light.pick(nil) }
-        let placed = placements.first { visible.indices.contains($0.index) && visible[$0.index].id == item.id }
+        guard arranging == .full, let item = manage.pickedItem, item.isYours else { return manage.light.land([]) }
         let size = item.isOffPanel ? card(id: item.id)?.size : nil
-        manage.light.pick(placed, landing: size.flatMap { size in freeCells.first.map { cells(of: item.id, size: size, at: $0) } } ?? [])
+        manage.light.land(size.flatMap { size in freeCells.first.map { cells(of: item.id, size: size, at: $0) } } ?? [])
     }
 
     func showPicked() {
@@ -350,6 +349,7 @@ extension SpotsModel {
         lightPicked()
         guard arranging == .full else { return }
         guard let item = manage.pickedItem else { return }
+        if let card = placements.first(where: { visible.indices.contains($0.index) && visible[$0.index].id == item.id }), card.index != selected { selected = card.index }
         switch item.kind {
         case .page(let section): if Self.section(of: settingsBook.page) != section { settingsBook.land(.page(.top(section))) }
         case .account: settingsBook.land(.account)
