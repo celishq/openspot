@@ -5,7 +5,7 @@ extension ScriptProcess {
 
     convenience init(spot: Spot, sending message: Message, limit: TimeInterval?, stopPause: TimeInterval = 2, variables: [String: String] = [:], settings: [String: [String: String]] = [:], errorLimit: Int? = 64 * 1024, base: [String: String]?, folder: URL? = nil, clock: RunClock = RunClock()) {
         self.init(
-            url: spot.url, name: spot.url.path, arguments: [message.handler], mode: .once(input: message.text),
+            url: spot.url, name: spot.url.path, arguments: [message.handler], input: message.text,
             limit: limit, stopPause: stopPause, dataName: spot.dataName, variables: variables.merging([CallWords.spotVariable: spot.id]) { given, _ in given },
             withheld: spot.isBuiltIn ? [] : Self.appVariables,
             errorLimit: errorLimit, sandbox: spot.fence(in: settings), base: base, folder: folder, clock: clock

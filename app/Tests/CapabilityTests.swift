@@ -158,7 +158,7 @@ final class CapabilityTests: XCTestCase {
 
     func testACallerStoppedDuringACallLeavesTheHelperAlive() async throws {
         let id = pid_t(try field("pid", in: try await call()))
-        let process = ScriptProcess(url: tool, arguments: ["call", label], mode: .once(input: "slow"), base: environment)
+        let process = ScriptProcess(url: tool, arguments: ["call", label], input: "slow", base: environment)
         let frames = process.start()
         try await wait("the slow call in the helper") { FileManager.default.fileExists(atPath: self.folder.appendingPathComponent("slow").path) }
 

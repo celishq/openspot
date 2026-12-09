@@ -1,10 +1,6 @@
 import Foundation
 
 public final class ScriptProcess: @unchecked Sendable {
-    public enum Mode: Sendable {
-        case once(input: String?)
-    }
-
     private static let exitPause: TimeInterval = 1
     private static let errorsPause: TimeInterval = 0.5
     private static let forcePause: TimeInterval = 0.1
@@ -12,7 +8,7 @@ public final class ScriptProcess: @unchecked Sendable {
     private let url: URL
     private let name: String?
     private let arguments: [String]
-    private let mode: Mode
+    private let inputText: String?
     private let limit: TimeInterval?
     private let dataName: String?
     private let sandbox: Sandbox?
@@ -53,7 +49,7 @@ public final class ScriptProcess: @unchecked Sendable {
     var link: String?
     private var detached = false
 
-    public init(url: URL, name: String? = nil, arguments: [String] = [], mode: Mode = .once(input: nil), limit: TimeInterval? = nil, stopPause: TimeInterval = 2, dataName: String? = nil, variables: [String: String] = [:], withheld: Set<String> = [], errorLimit: Int? = 64 * 1024, sandbox: Sandbox? = nil, base: [String: String]? = nil, folder: URL? = nil, clock: RunClock = RunClock(), stopClock: RunClock = RunClock()) {
+    public init(url: URL, name: String? = nil, arguments: [String] = [], input: String? = nil, limit: TimeInterval? = nil, stopPause: TimeInterval = 2, dataName: String? = nil, variables: [String: String] = [:], withheld: Set<String> = [], errorLimit: Int? = 64 * 1024, sandbox: Sandbox? = nil, base: [String: String]? = nil, folder: URL? = nil, clock: RunClock = RunClock(), stopClock: RunClock = RunClock()) {
         self.name = name
         self.clock = clock
         self.stopClock = stopClock
@@ -66,7 +62,7 @@ public final class ScriptProcess: @unchecked Sendable {
         self.withheld = withheld
         self.url = url
         self.arguments = arguments
-        self.mode = mode
+        self.inputText = input
         self.limit = limit
         self.stopPause = stopPause
     }
@@ -105,7 +101,7 @@ public final class ScriptProcess: @unchecked Sendable {
 
     public static func output(url: URL, arguments: [String] = [], input: String? = nil, limit: TimeInterval? = nil, base: [String: String]? = nil) async throws -> String {
         var text = ""
-        for try await frame in ScriptProcess(url: url, arguments: arguments, mode: .once(input: input), limit: limit, base: base).start() {
+        for try await frame in ScriptProcess(url: url, arguments: arguments, input: input, limit: limit, base: base).start() {
             text += frame
         }
         return text
@@ -122,12 +118,8 @@ public final class ScriptProcess: @unchecked Sendable {
     }
 
     private func launch() {
-        var text: String?
-        var hasInput = true
-        if case .once(let given) = mode {
-            text = given
-            hasInput = given != nil
-        }
+        let text = inputText
+        let hasInput = inputText != nil
         var environment = Self.environment(base: base ?? ProcessInfo.processInfo.environment, app: Bundle.main.executablePath ?? "", dataName: dataName).merging(variables) { _, new in new }.filter { !withheld.contains($0.key) }
         environment[Self.linkVariable] = link
         let fence = sandbox?.words(in: environment) ?? []

@@ -269,11 +269,11 @@ final class ShellHelperTests: XCTestCase {
         let stays = try script(Self.shownCall, stays: true)
 
         var onceText = ""
-        for try await frame in ScriptProcess(url: once, arguments: [handler], mode: .once(input: input), limit: 60).start() {
+        for try await frame in ScriptProcess(url: once, arguments: [handler], input: input, limit: 60).start() {
             onceText += frame
         }
         var stayFrames: [String] = []
-        for try await frame in ScriptProcess(url: stays, mode: .once(input: Message(handler, given: input).block(id: 1)), limit: 60).start() {
+        for try await frame in ScriptProcess(url: stays, input: Message(handler, given: input).block(id: 1), limit: 60).start() {
             stayFrames.append(frame)
         }
 
@@ -290,7 +290,7 @@ final class ShellHelperTests: XCTestCase {
         """, stays: true)
         let words = Message(ScriptEntry.show.name, inputs: [.init(key: "a", value: "held")], given: "event=music.track\nevent.value=Song\n").block(id: 1) + Message.stopEvent(id: 1) + Message("go").block(id: 2)
         var printed: [String] = []
-        for try await frame in ScriptProcess(url: url, mode: .once(input: words), limit: 60).start() { printed.append(frame) }
+        for try await frame in ScriptProcess(url: url, input: words, limit: 60).start() { printed.append(frame) }
 
         XCTAssertEqual(printed.filter { $0.hasPrefix("got=") || $0.hasPrefix("over=") }, ["got=||\n\n", "got=show|Song|held\n\n", "got=go||\n\n", "over=1\n"])
         XCTAssertEqual(printed.filter { $0.hasPrefix("end=") }, ["end=\n", "end=1\n", "end=2\n"])
@@ -299,7 +299,7 @@ final class ShellHelperTests: XCTestCase {
     func testServeKeepsAnEmptyFirstArgument() async throws {
         let url = try script("main() { printf 'count=%s|%s\\n' \"$#\" \"$2\"; }\nopenspot_calls main \"$@\"", stays: true)
         var printed: [String] = []
-        for try await frame in ScriptProcess(url: url, mode: .once(input: Message("").block(id: 1)), limit: 60).start() { printed.append(frame) }
+        for try await frame in ScriptProcess(url: url, input: Message("").block(id: 1), limit: 60).start() { printed.append(frame) }
 
         XCTAssertEqual(printed.filter { $0.hasPrefix("count=") }, ["count=0|\n\n", "count=1|\n\n"])
     }

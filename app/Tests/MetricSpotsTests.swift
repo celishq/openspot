@@ -37,7 +37,7 @@ final class MetricSpotsTests: SpotRunsCase {
 
     private func run(_ handler: String, input: String = "") async throws -> String {
         var text = ""
-        for try await frame in ScriptProcess(url: folder.appendingPathComponent("system.spot/system.sh"), arguments: [handler], mode: .once(input: input), limit: 60, dataName: "system", base: runs.environment).start() { text += frame }
+        for try await frame in ScriptProcess(url: folder.appendingPathComponent("system.spot/system.sh"), arguments: [handler], input: input, limit: 60, dataName: "system", base: runs.environment).start() { text += frame }
         return text
     }
 
