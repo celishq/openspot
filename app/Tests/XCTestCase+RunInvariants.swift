@@ -10,6 +10,6 @@ extension XCTestCase {
         try await wait("the end of each call", until: { invariants.openCalls.isEmpty }, file: file, line: line)
         try await wait("the end of each process group", until: { invariants.groupsLeft().isEmpty }, file: file, line: line)
         XCTAssertEqual(invariants.tokenFaults(), [], file: file, line: line)
-        XCTAssertEqual(runs.callers.tokenCount, 0, "tokens left after the quit", file: file, line: line)
+        try await wait("the end of each token", until: { runs.callers.tokenCount == 0 }, file: file, line: line)
     }
 }

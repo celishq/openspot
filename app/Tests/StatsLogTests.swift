@@ -87,7 +87,7 @@ final class StatsLogTests: SpotRunsCase {
         try script("quiet", "exit 124")
         try script("flood", toml: "[actions.go]", "head -c 34000000 /dev/zero | tr '\\0' 'a'")
         let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path]), app: FakeRunningApp(), runs: runs)
-        let caller = runs.callers.issue(for: spot("a", "Alpha", uses: [.spots]).builtIn())
+        let caller = SpotCaller(spot: spot("a", "Alpha", uses: [.spots]).builtIn())
 
         for arguments in [["quiet"], ["flood", "go"]] {
             _ = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run"] + arguments, folder: folder.path, caller: caller), input: { "" }))()
