@@ -20,15 +20,15 @@ final class ManageShelfTests: XCTestCase {
         return book
     }
 
-    func testTheStoreTabListsFeaturedNewUpdatesThenTheRestEachSpotOnce() {
+    func testTheStoreTabListsUpdatesFeaturedNewThenTheRestEachSpotOnce() {
         let store = [item("a"), item("b"), item("c"), item("d", day: 1), item("e", day: 9), item("f"), item("g", hasUpdate: true), item("h", isInstalled: true)]
 
         let book = book(store)
 
-        XCTAssertEqual(book.groups.map(\.title), ["Featured", "New", "Updates", "More"])
-        XCTAssertEqual(book.groups.map { $0.items.map(\.id) }, [["a", "b", "c"], ["e", "d"], ["g"], ["f", "h"]])
+        XCTAssertEqual(book.groups.map(\.title), ["Updates", "Featured", "New", "More"])
+        XCTAssertEqual(book.groups.map { $0.items.map(\.id) }, [["g"], ["a", "b", "c"], ["e", "d"], ["f", "h"]])
         XCTAssertEqual(book.groups[3].items.map(\.mark), [.get, .installed])
-        XCTAssertEqual(book.groups[2].items.first?.mark, .update)
+        XCTAssertEqual(book.groups[0].items.first?.mark, .update)
     }
 
     func testAStoreWithNoPicksAndNoDatesHoldsOneAllSection() {

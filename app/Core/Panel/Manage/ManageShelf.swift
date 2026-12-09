@@ -13,9 +13,9 @@ enum ManageShelf {
         let shown = taken.union(new.map(\.id))
         let rest = store.filter { !shown.contains($0.id) }
         return [
+            ManageGroup(title: "Updates", items: updates, isCounted: true),
             ManageGroup(title: "Featured", items: featured),
             ManageGroup(title: "New", items: new),
-            ManageGroup(title: "Updates", items: updates, isCounted: true),
             ManageGroup(title: featured.isEmpty && new.isEmpty ? "All" : "More", items: rest),
         ].filter { !$0.items.isEmpty }
     }
