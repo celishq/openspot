@@ -7,7 +7,6 @@ struct LibrarySlotOffer: View {
 
     var body: some View {
         let offer = model.slotOffer
-        let row = model.panel.row
         VStack(alignment: .leading, spacing: SpotTokens.manageRowGap) {
             if let note = offer?.note {
                 Text(note)
@@ -21,11 +20,20 @@ struct LibrarySlotOffer: View {
                     .onSubmit { model.pickSlot() }
                     .onAppear { isSearching = true }
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: SpotTokens.rowGap) {
+                    LazyVStack(alignment: .leading, spacing: SpotTokens.manageRowGap) {
                         ForEach(offer?.choices ?? []) { item in
-                            if let entry = model.entry(item.id) {
-                                SpotCardView(entry: entry, size: row, index: SpotPlaceDemoLayer.unselectable, isPressed: false, takesDrag: false, isDropTarget: false, model: model, onTap: { model.pickSlot(item.id) })
+                            Button { model.pickSlot(item.id) } label: {
+                                Label {
+                                    Text(item.title)
+                                        .lineLimit(1)
+                                } icon: {
+                                    ManageItemIcon(model: model, item: item, side: SpotTokens.manageListIcon)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
+                            .padding(.vertical, SpotTokens.manageRowGap)
                         }
                     }
                 }
@@ -33,6 +41,6 @@ struct LibrarySlotOffer: View {
             }
         }
         .padding(SpotTokens.manageRowPadding)
-        .frame(width: SpotTokens.width(columns: row.columns) + 2 * SpotTokens.manageRowPadding, alignment: .leading)
+        .frame(width: SpotTokens.librarySlotOfferWidth, alignment: .leading)
     }
 }
