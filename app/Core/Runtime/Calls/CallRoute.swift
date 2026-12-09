@@ -16,7 +16,7 @@ final class CallRoute {
     }
     var onServe: () -> Void = {}
     private let runs: SpotRuns
-    private let asking = AskingCalls()
+    private var asking: [Call] = []
     private var failures: [Date] = []
     private var stamp: FileStamp?
     private var retry = Retry.allowed
@@ -28,7 +28,7 @@ final class CallRoute {
     nonisolated deinit {}
 
     var isAsking: Bool {
-        asking.isAsking
+        asking.contains { !$0.isStopped }
     }
 
     @discardableResult
@@ -49,8 +49,16 @@ final class CallRoute {
         }
     }
 
-    func close(_ call: Call, _ end: Call.End) async {
-        await asking.close(call, end, errors: "", in: run)
+    func close(_ call: Call, _ end: Call.End, errors: String = "") async {
+        let run = run
+        await run?.takeEnd(of: call, end)
+        asking.removeAll { $0 === call }
+        run?.finish(call, end, errors: errors)
+    }
+
+    private func open(_ call: Call, in run: SpotRun) {
+        if case .ask(let ask) = call.purpose, !ask.isAnswer { asking.append(call) }
+        run.track(call)
     }
 
     func settle() {
@@ -86,7 +94,7 @@ final class CallRoute {
     func dropScript() {
         guard let run, server == nil, FrameSource(run.spot).isInline else { return }
         runs.dropScript(of: run.spot.id)
-        asking.dropAll()
+        asking = []
     }
 
     private func follow(_ frames: SpotRuns.Frames, of call: Call, in run: SpotRun) -> Bool {
@@ -94,8 +102,8 @@ final class CallRoute {
         let (stream, cancel, process) = frames
         call.onCancel = if let process, !call.isAct { process.stop } else { cancel }
         if let process { run.hold(process, of: call) }
-        asking.open(call, in: run)
-        Task { [weak self, weak run, runs, asking] in
+        open(call, in: run)
+        Task { [weak self, weak run, runs] in
             var end = Call.End.ended
             var owner = CallOwner()
             var isEnded = false
@@ -129,7 +137,7 @@ final class CallRoute {
                     for id in ended where id != CallOwner.first { server?.close(id) }
                     guard ended.contains(CallOwner.first), !call.isStopped else { continue }
                     isEnded = true
-                    await asking.close(call, .ended, errors: "", in: run)
+                    await self?.close(call, .ended)
                 }
             } catch {
                 end = .failed(error)
@@ -146,7 +154,7 @@ final class CallRoute {
                 if case .failed = end, hasServed { self?.failedAfterEnd() }
                 return run?.ranOn(after: call, end, errors: process?.errors ?? "") ?? ()
             }
-            await asking.close(call, call.isStopped ? .stopped : end, errors: process?.errors ?? "", in: run)
+            await self?.close(call, call.isStopped ? .stopped : end, errors: process?.errors ?? "")
         }
         return true
     }
@@ -166,7 +174,7 @@ final class CallRoute {
         let message = run.message(of: call, values: run.fieldValues)
         let inline = InlineCall(arguments: [message.handler], input: message.text, limit: runs.limit(of: message.handler, given: call.limit), opened: call, request: RunLink.Request(call))
         call.onCancel = { inline.cancel() }
-        asking.open(call, in: run)
+        open(call, in: run)
         _ = runs.send(inline, to: run.spot)
         runs.meter.inlineSends += 1
         let wait = { (deadline: DispatchTime) in
@@ -186,7 +194,7 @@ final class CallRoute {
 
     private func take(_ outcome: InlineCall.Outcome, of call: Call) {
         guard let run else {
-            asking.drop(call)
+            asking.removeAll { $0 === call }
             return
         }
         var text: String?
@@ -209,13 +217,13 @@ final class CallRoute {
             return
         }
         let first = end
-        Task { [weak run, runs, asking] in
+        Task { [weak self, weak run, runs] in
             var end = first
             if let run, let text {
                 let lines = await runs.intake(text, of: run.spot)
                 if call.isStopped { end = .stopped } else { await run.take(text, lines, of: call) }
             }
-            await asking.close(call, end, errors: errors, in: run)
+            await self?.close(call, end, errors: errors)
         }
     }
 
