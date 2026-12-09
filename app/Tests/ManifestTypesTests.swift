@@ -88,7 +88,7 @@ final class ManifestTypesTests: XCTestCase {
     func testASpotOffersEachTitledActionWithItsCommands() throws {
         let spot = try XCTUnwrap(loaded(toml: Self.toml).spot)
 
-        XCTAssertEqual(spot.mode, .once)
+        XCTAssertFalse(spot.isInline)
         XCTAssertEqual(spot.actions.map(\.id), ["snooze", "wake", "go"])
         XCTAssertEqual(spot.commands.map(\.id), ["snooze", "go"])
         XCTAssertEqual(spot.commands.first?.title, "Snooze Tab")

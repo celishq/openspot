@@ -59,7 +59,7 @@ public struct TerminalRun {
             return End(code: 1, errors: "\(spot.name) reaches your account key, so it runs only in the Openspot panel. Open it there.\n")
         }
         let isInShow = called == ScriptEntry.show.name
-        if spot.mode == .inline { return await inline(isInShow: isInShow, frame: frame) }
+        if spot.isInline { return await inline(isInShow: isInShow, frame: frame) }
         let caller = links?.issue(for: spot, reason: reason(isInShow: isInShow))
         let process = ScriptProcess(
             spot: spot, sending: message(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil,

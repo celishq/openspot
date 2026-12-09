@@ -57,14 +57,13 @@ public struct SpotFile: Equatable, Sendable {
             }
         }
         let isInline = url.pathExtension == Self.inlineExtension && !FileManager.default.isExecutableFile(atPath: url.path)
-        let mode = isInline ? SpotMode.inline : SpotMode.once
         let places = Set((manifest.places ?? [SpotPlace.panel.word]).compactMap(SpotPlace.init(word:))).intersection(SpotPlace.authored)
         let triggers = manifest.triggers.listing(places)
         if let setting = manifest.settings.first(where: { !$0.writes && ReservedSetting.isReserved($0.id) }) {
             throw SpotError.fault("\(name) has \(setting.section), a key that Openspot keeps for the person. Give the setting another name.")
         }
         let titled = actions.filter { $0.title != nil && !$0.isChipOnly }
-        let offeredActions = try OfferedAction.read(titled, owner: id, of: name, isInline: mode == .inline)
+        let offeredActions = try OfferedAction.read(titled, owner: id, of: name, isInline: isInline)
         let offeredIDs = Set(offeredActions.map(\.action.id))
         let commands = titled.filter { !offeredIDs.contains($0.id) }
         if manifest.views.contains(where: { URL(fileURLWithPath: $0).pathExtension != ViewLibrary.sourceExtension }) {
@@ -96,7 +95,7 @@ public struct SpotFile: Equatable, Sendable {
             subtitle: manifest.detail,
             triggers: isDraft ? Manifest.Triggers() : triggers,
             isFound: isFound,
-            mode: mode,
+            isInline: isInline,
             dataName: SpotID(id).name,
             isOnPanel: isFound && places.contains(.panel),
             commands: isDraft ? [] : commands,

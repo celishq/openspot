@@ -45,7 +45,7 @@ extension SpotRun {
     public func search(_ text: String) {
         if panel?.isSelectionMoved == true { panel?.clearSelection() }
         if list.search == .local { return find(text) }
-        let answersAtOnce = spot.mode == .inline
+        let answersAtOnce = spot.isInline
         guard list.search(text, narrows: !answersAtOnce), list.search == .script else { return }
         if let older = running(Self.searchKey) { halt(older) }
         if answersAtOnce { return ask() }
@@ -108,7 +108,7 @@ extension SpotRun {
             takeAnswers([])
             return
         }
-        guard spot.mode == .inline else { return after(Self.answerPause, key: Self.answerKey) { [weak self] in self?.sendAnswer(text) } }
+        guard spot.isInline else { return after(Self.answerPause, key: Self.answerKey) { [weak self] in self?.sendAnswer(text) } }
         sendAnswer(text)
     }
 

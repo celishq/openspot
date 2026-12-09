@@ -17,7 +17,7 @@ public struct SpotFacts: Equatable, Sendable {
     public internal(set) var installDate: Date?
     public let host: HostSheet?
     public let growsFromField: Bool
-    public internal(set) var mode: SpotMode
+    public internal(set) var isInline: Bool
     public let dataName: String?
     public internal(set) var isOnPanel: Bool
     public let views: [String: String]

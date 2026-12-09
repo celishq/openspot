@@ -49,7 +49,7 @@ public struct Spot: Equatable, Sendable {
         frameActions: [CommandAction] = [],
         host: HostSheet? = nil,
         growsFromField: Bool = false,
-        mode: SpotMode = .once,
+        isInline: Bool = false,
         dataName: String? = nil,
         isOnPanel: Bool = true,
         commands: [Manifest.Action] = [],
@@ -69,7 +69,7 @@ public struct Spot: Equatable, Sendable {
             id: id, name: name, url: url, size: size, headerIcon: icon, baseSymbol: symbol, subtitle: subtitle,
             hasSheet: triggers.shows || !triggers.search && commands.isEmpty && offeredActions.isEmpty,
             isFound: isFound && isCard, isAttachmentSource: isAttachmentSource, order: order,
-            host: host, growsFromField: growsFromField, mode: mode,
+            host: host, growsFromField: growsFromField, isInline: isInline,
             dataName: dataName, isOnPanel: isOnPanel && isCard, views: views, viewDates: viewDates, uses: uses, ownUses: ownUses ?? uses,
             commands: commands, offeredActions: offeredActions, triggers: triggers, settings: settings, keywords: keywords,
             editsSpots: editsSpots, starts: starts
@@ -222,7 +222,7 @@ public struct Spot: Equatable, Sendable {
             icon: owner.icon,
             triggers: self.triggers.showing,
             isFound: false,
-            mode: self.mode,
+            isInline: self.isInline,
             dataName: self.dataName,
             isOnPanel: false,
             uses: self.uses

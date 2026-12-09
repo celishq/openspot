@@ -24,8 +24,8 @@ final class SpotRunStateTests: XCTestCase {
         runs.quit()
     }
 
-    private func sheet(kind: SpotKind = .list, triggers: Manifest.Triggers = .sheet, mode: SpotMode = .once, commands: [Manifest.Action] = []) -> (SpotRun, FakeRoute) {
-        let run = runs.run(for: Spot(id: "script", name: "Script", url: URL(fileURLWithPath: "/script.spot/script.sh"), kind: kind, triggers: triggers, mode: mode, commands: commands))
+    private func sheet(kind: SpotKind = .list, triggers: Manifest.Triggers = .sheet, isInline: Bool = false, commands: [Manifest.Action] = []) -> (SpotRun, FakeRoute) {
+        let run = runs.run(for: Spot(id: "script", name: "Script", url: URL(fileURLWithPath: "/script.spot/script.sh"), kind: kind, triggers: triggers, isInline: isInline, commands: commands))
         return (run, links["script"]!)
     }
 

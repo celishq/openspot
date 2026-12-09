@@ -273,7 +273,7 @@ final class SpotsFolderTests: XCTestCase {
         XCTAssertFalse(command.showsState)
         XCTAssertEqual(command.pick, .close)
         XCTAssertFalse(command.places.contains(.search))
-        XCTAssertEqual(command.mode, .once)
+        XCTAssertFalse(command.isInline)
     }
 
     func testOnlyTheScriptNamedAfterItsFolderIsASpot() throws {
@@ -316,7 +316,7 @@ final class SpotsFolderTests: XCTestCase {
     func testAnExecutableJavaScriptFileRunsAsAProcess() throws {
         try "#!/usr/bin/env node\nconsole.log('hi')\n".writeScript(to: folder.spotFile("node", extension: "js"), toml: "title = 'Node'")
 
-        XCTAssertEqual(try scan.spots.map(\.mode), [.once])
+        XCTAssertEqual(try scan.spots.map(\.isInline), [false])
     }
 
     func testAHeaderKeepsTheFilesItsCardTakes() throws {

@@ -25,7 +25,7 @@ final class TranslateSpotTests: RepoSpotsCase {
 
             let output = try await translate.items(timeout: 60)
 
-            XCTAssertEqual(translate.mode, .once)
+            XCTAssertFalse(translate.isInline)
             XCTAssertTrue(translate.hasSheet)
             XCTAssertEqual(translate.kind, .list)
             XCTAssertEqual(output.kind, .list)

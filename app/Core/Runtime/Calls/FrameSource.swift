@@ -9,7 +9,7 @@ enum FrameSource {
         if spot.host != nil {
             self = .host
         } else {
-            self = spot.mode == .inline ? .inline : .process
+            self = spot.isInline ? .inline : .process
         }
     }
 
