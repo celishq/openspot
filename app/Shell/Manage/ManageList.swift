@@ -15,6 +15,7 @@ struct ManageList: View {
                         rows(of: group)
                     } header: {
                         ManageSectionTitle(group: group)
+                            .padding(.trailing, SpotTokens.manageHeadCountInset)
                     }
                 }
             }
