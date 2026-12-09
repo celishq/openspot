@@ -7,7 +7,6 @@ struct LibraryPaneTools: ToolbarContent {
     var body: some ToolbarContent {
         let columns = model.panel.columns
         let isShown = model.manage.isPaneShown
-        ToolbarSpacer(.flexible)
         ToolbarItem {
             Menu {
                 Picker("Columns", selection: Binding(get: { columns }, set: { model.set(columns: $0) })) {
