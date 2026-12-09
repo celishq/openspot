@@ -155,6 +155,38 @@ final class SpotServeTests: SpotRunsCase {
         try await wait("the end of its calls command") { kill(calls, 0) != 0 }
     }
 
+    func testEachCallOfAServerKeepsItsOwnReasonThoughALaterCallComesWhileItRuns() async throws {
+        menuBar = ["script"]
+        try script(toml: "[actions.go]\ntitle = 'Go'", """
+        . "$OPENSPOT_SH"
+        main() {
+          echo "$1" >> '\(path("words"))'
+          case "$1" in
+            go)
+              if [ -f '\(path("served"))' ]; then
+                \(untilRelease)
+                if printf hi | openspot file write note; then echo wrote >> '\(path("result"))'; else echo refused >> '\(path("result"))'; fi
+              fi
+              touch '\(path("served"))'
+              printf 'out=\\n' ;;
+            show) printf 'item=a\\ntitle=A\\n' ;;
+          esac
+        }
+        openspot_calls main "$@"
+        """)
+        let sheet = try sheet()
+        try await served(sheet)
+        sheet.run(go, item: nil)
+        try await wait("the second go") { self.log("words") == ["go", "go"] }
+
+        sheet.show()
+        try await wait("the read sent to the server") { sheet.calls.contains { $0.handler == ScriptEntry.show.name && $0.isRunning } }
+        openGate()
+
+        try await wait("the write") { !self.log("result").isEmpty }
+        XCTAssertEqual(log("result"), ["wrote"])
+    }
+
     func testAServerThatFailsThreeTimesInAMinuteStartsNoMoreUntilItsFileChanges() async throws {
         try serving("if [ \"$1\" = go ] && [ $(wc -l < '\(path("words"))') -gt 1 ]; then exit 3; fi")
         let sheet = try sheet()

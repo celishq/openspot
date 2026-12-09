@@ -264,8 +264,8 @@ final class InlineScript: @unchecked Sendable {
         let settings = Self.values(of: fields, prefix: "setting.", types: spot.settings.map(\.parameter))
         let token = nextToken
         nextToken += 1
-        let caller = links?.issue(for: spot, reason: call.reason)
-        caller?.attach(call.opened, as: call.request)
+        let caller = links?.issue(for: spot, request: call.request)
+        caller?.attach(call.opened)
         waiting[token] = Waiting(call: call, caller: caller)
         let done: @convention(block) (JSValue, JSValue) -> Void = { [weak self] isDone, text in
             let text = text.toString() ?? ""

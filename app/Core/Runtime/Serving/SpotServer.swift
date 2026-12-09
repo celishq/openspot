@@ -6,29 +6,34 @@ final class SpotServer {
 
     let process: ScriptProcess?
     let caller: RunLink?
+    private let links: RunLinks?
     private var isAway = false
     private let send: @Sendable (String) -> Void
     private var count = 0
     private var pending: [Int: AsyncThrowingStream<String, Error>.Continuation] = [:]
+    private var lent: [Int: String] = [:]
     private var stopped: [Int] = []
     private var printing: Int?
     private var ended: [CheckedContinuation<Void, Never>] = []
     private var isOver = false
 
-    init(process: ScriptProcess?, caller: RunLink? = nil, send: @escaping @Sendable (String) -> Void) {
+    init(process: ScriptProcess?, caller: RunLink? = nil, links: RunLinks? = nil, send: @escaping @Sendable (String) -> Void) {
         self.process = process
         self.caller = caller
+        self.links = links
         self.send = send
     }
 
     nonisolated deinit {}
 
-    func open(_ message: Message) -> (stream: AsyncThrowingStream<String, Error>, halt: () -> Void) {
+    func open(_ message: Message, for call: Call? = nil) -> (stream: AsyncThrowingStream<String, Error>, halt: () -> Void) {
         count += 1
         let id = count
         let (stream, continuation) = AsyncThrowingStream.makeStream(of: String.self)
         pending[id] = continuation
-        send(message.block(id: id))
+        let link = call.flatMap { call in caller.flatMap { links?.lend(call, within: $0) } }
+        lent[id] = link
+        send(message.block(id: id, link: link))
         return (stream, { [weak self] in self?.stop(id) })
     }
 
@@ -53,6 +58,8 @@ final class SpotServer {
         isOver = true
         let open = pending.values
         pending = [:]
+        lent.values.forEach { links?.revoke($0) }
+        lent = [:]
         open.forEach { $0.finish() }
         let waiting = ended
         ended = []
@@ -77,7 +84,7 @@ final class SpotServer {
         let target = ends.first ?? printing
         defer {
             for id in ends {
-                pending.removeValue(forKey: id)?.finish()
+                close(id)
                 stopped.removeAll { $0 == id }
                 if printing == id { printing = nil }
             }
@@ -89,11 +96,16 @@ final class SpotServer {
     }
 
     private func stop(_ id: Int) {
-        guard let continuation = pending.removeValue(forKey: id) else { return }
+        guard pending[id] != nil else { return }
         stopped.append(id)
         dropOldStops()
         send(Message.stopEvent(id: id))
-        continuation.finish()
+        close(id)
+    }
+
+    private func close(_ id: Int) {
+        pending.removeValue(forKey: id)?.finish()
+        if let link = lent.removeValue(forKey: id) { links?.revoke(link) }
     }
 
     private func dropOldStops() {

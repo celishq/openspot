@@ -320,11 +320,12 @@ A program may answer its first word, end the call with `end=`, and keep running 
 
 ### What comes in
 
-The program runs `openspot calls`, which prints each later call as one block: `call=` with a number, `arg=` with the
-word, then its inputs and settings, and a blank line.
+The program runs `openspot calls`, which prints each later call as one block: `call=` with a number, `link=` with the
+link of the call, `arg=` with the word, then its inputs and settings, and a blank line.
 
 ```ini
 call=7
+link=6F1C2E9A-…
 arg=openspot.system.load
 input.openspot.cpu=12
 input.openspot.memory=40
@@ -332,6 +333,8 @@ input.openspot.memory=40
 
 - `openspot calls` first prints a blank line once it serves. Read it before you end the first word, so that a word
   that comes right after the end reaches this process and starts no second one.
+- Set `OPENSPOT_LINK` to the call's `link=` while you answer it, so that each `openspot` command of the call has the
+  rights of that call, such as a press of a person. The link ends with the call.
 - A block `stop=7` asks the program to stop that call.
 - `openspot.panel.away` comes when nothing shows the spot anymore. Exit then, unless your spot has work to finish.
 - `openspot calls` prints calls until it ends. Then the next word starts your program again.

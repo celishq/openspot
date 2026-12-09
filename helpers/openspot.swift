@@ -1,8 +1,9 @@
 import Foundation
 
-/// One call of Openspot: its number, its arguments and the lines of its message.
+/// One call of Openspot: its number, its link, its arguments and the lines of its message.
 struct Call {
     let id: String
+    var link: String?
     let arguments: [String]
     let input: [String]
 
@@ -28,26 +29,32 @@ enum Openspot {
             while let line = readLine() { input.append(line) }
             _ = lines?.readLine()
             first.withLock { $0 = true }
-            let given = Call(id: firstID, arguments: arguments, input: input)
+            let given = Call(id: firstID, link: nil, arguments: arguments, input: input)
             DispatchQueue.main.async { call(given) }
         }
         guard let lines else { return ended(end) }
         Thread {
             var id: String?
+            var link: String?
             var stopped: String?
             var arguments: [String] = []
             var input: [String] = []
             while let line = lines.readLine() {
                 if line.isEmpty {
                     if let id {
-                        let next = Call(id: id, arguments: arguments, input: input)
-                        DispatchQueue.main.async { call(next) }
+                        let next = Call(id: id, link: link, arguments: arguments, input: input)
+                        DispatchQueue.main.async {
+                            playing.withLock { $0 = next.link }
+                            call(next)
+                        }
                     } else if let stopped {
                         DispatchQueue.main.async { stop(stopped) }
                     }
-                    (id, stopped, arguments, input) = (nil, nil, [], [])
+                    (id, link, stopped, arguments, input) = (nil, nil, nil, [], [])
                 } else if line.hasPrefix("call=") {
                     id = String(line.dropFirst(5))
+                } else if line.hasPrefix("link=") {
+                    link = String(line.dropFirst(5))
                 } else if line.hasPrefix("stop=") {
                     stopped = String(line.dropFirst(5))
                 } else if line.hasPrefix("arg=") {
@@ -82,12 +89,13 @@ enum Openspot {
         return Lines(handle: output.fileHandleForReading)
     }
 
-    /// Runs the `openspot` command with these words, such as `notify Saved`, for the call that plays, and waits for its
-    /// end without running the main queue.
+    /// Runs the `openspot` command with these words, such as `notify Saved`, with the link of the call that plays, and
+    /// waits for its end without running the main queue.
     static func openspot(_ words: [String]) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         process.arguments = ["openspot"] + words
+        if let link = playing.withLock({ $0 }) { process.environment = ProcessInfo.processInfo.environment.merging(["OPENSPOT_LINK": link]) { $1 } }
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = FileHandle.nullDevice
         let done = DispatchSemaphore(value: 0)
@@ -134,6 +142,7 @@ enum Openspot {
     }
 
     private static let first = Locked(false)
+    private static let playing = Locked<String?>(nil)
     private static let afterFirst = Locked<(() -> Void)?>(nil)
 
     /// Writes frames to stdout in one write. Once the first word ends, the end of a serving that never started follows.

@@ -86,7 +86,7 @@ public struct TerminalRun {
     private func inline(isolation: isolated (any Actor)? = #isolation, isInShow: Bool, frame: (String) -> Void) async -> End {
         let script = InlineScript(spot: spot, api: nil, links: links, limit: Self.showLimit, base: environment ?? ProcessInfo.processInfo.environment)
         defer { script.end() }
-        let call = InlineCall(arguments: [called], variables: ["OPENSPOT_ID": spot.id], input: message(isInShow: isInShow).text, reason: reason(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil)
+        let call = InlineCall(arguments: [called], variables: ["OPENSPOT_ID": spot.id], input: message(isInShow: isInShow).text, limit: isInShow ? Self.showLimit : nil, request: RunLink.Request(reason: reason(isInShow: isInShow)))
         script.send(call)
         let outcome = await withTaskCancellationHandler {
             await call.outcome(limit: isInShow ? Self.showLimit : nil)

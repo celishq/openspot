@@ -142,15 +142,19 @@ _openspot_decode() {
   done
 }
 
+# The link of the run, which each call that brings no link of its own keeps.
+_openspot_own=${OPENSPOT_LINK-}
+
 # Reads the next call block that `openspot calls` prints, and fails at its end (protocol: Serve later calls). It sets `_openspot_call`,
-# `_openspot_args` with one written argument on each line, and `_openspot_stdin` with the other lines of the block, the stdin
-# of the call. A stop block gives no call.
+# `_openspot_link`, `_openspot_args` with one written argument on each line, and `_openspot_stdin` with the other lines of the
+# block, the stdin of the call. A stop block gives no call.
 _openspot_next() {
-  _openspot_call= _openspot_args= _openspot_stdin= _openspot_count=0
+  _openspot_call= _openspot_link= _openspot_args= _openspot_stdin= _openspot_count=0
   while IFS= read -r _openspot_line; do
     case $_openspot_line in
       '') [ -z "$_openspot_call" ] || return 0 ;;
       call=*) _openspot_call=${_openspot_line#call=} ;;
+      link=*) _openspot_link=${_openspot_line#link=} ;;
       arg=*)
         [ "$_openspot_count" = 0 ] || _openspot_args=$_openspot_args$_openspot_nl
         _openspot_args=$_openspot_args${_openspot_line#arg=}
@@ -180,7 +184,7 @@ openspot_calls() {
   }
 }
 
-# Answers each word that `openspot calls` prints with the function of `openspot_calls`.
+# Answers each word that `openspot calls` prints with the function of `openspot_calls`, with the link of its call.
 _openspot_answer() {
   while _openspot_next; do
     set --
@@ -194,6 +198,8 @@ _openspot_answer() {
       esac
     done
     printf 'call=%s\n---\n' "$_openspot_call"
+    OPENSPOT_LINK=${_openspot_link:-$_openspot_own}
+    export OPENSPOT_LINK
     "$_openspot_main" "$@" </dev/null
     printf '\n---\nend=%s\n---\n' "$_openspot_call"
   done

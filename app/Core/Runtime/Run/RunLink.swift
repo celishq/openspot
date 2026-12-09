@@ -2,13 +2,18 @@ import Foundation
 
 public final class RunLink: @unchecked Sendable, Equatable {
     struct Request: Sendable {
-        let isByPerson: Bool
-        let install: InstallGrant?
-        let chain: [String]
-        let handler: String
+        var reason: String?
+        var isByPerson = false
+        var install: InstallGrant?
+        var chain: [String] = []
+        var handler = ""
 
-        @MainActor init?(_ call: Call?) {
-            guard let call else { return nil }
+        init(reason: String? = nil) {
+            self.reason = reason
+        }
+
+        @MainActor init(_ call: Call) {
+            reason = call.event?.name
             isByPerson = call.isByPerson
             install = call.install
             chain = call.chain
@@ -20,19 +25,18 @@ public final class RunLink: @unchecked Sendable, Equatable {
     let token = UUID().uuidString
     let keepsFix: Bool
     private let lock = NSLock()
-    private var reasonValue: String?
     private var fixValue: URL?
     private var groupValue: (id: pid_t, start: UInt64)?
     private var endedValue = false
     private var callValue: Call?
-    private var requestValue: Request?
+    private var requestValue: Request
     private weak var processValue: ScriptProcess?
     private weak var runsValue: SpotRuns?
 
-    init(spot: Spot, reason: String? = nil, keepsFix: Bool = false) {
+    init(spot: Spot, request: Request = Request(), keepsFix: Bool = false) {
         self.spot = spot
         self.keepsFix = keepsFix
-        reasonValue = reason
+        requestValue = request
     }
 
     public static func == (left: RunLink, right: RunLink) -> Bool {
@@ -40,8 +44,7 @@ public final class RunLink: @unchecked Sendable, Equatable {
     }
 
     var reason: String? {
-        get { lock.withLock { reasonValue } }
-        set { lock.withLock { reasonValue = newValue } }
+        lock.withLock { requestValue.reason }
     }
 
     @MainActor
@@ -49,23 +52,16 @@ public final class RunLink: @unchecked Sendable, Equatable {
         lock.withLock { callValue }
     }
 
-    func attach(_ call: Call?, as request: Request?) {
-        lock.withLock {
-            callValue = call
-            requestValue = request
-        }
+    func attach(_ call: Call?) {
+        lock.withLock { callValue = call }
     }
 
-    var request: Request? {
+    var request: Request {
         lock.withLock { requestValue }
     }
 
-    var install: InstallGrant? {
-        lock.withLock { requestValue?.install }
-    }
-
     var mayOpen: Bool {
-        guard let request = lock.withLock({ requestValue }) else { return false }
+        let request = request
         return request.isByPerson || request.install == .open
     }
 
@@ -119,7 +115,7 @@ public final class RunLink: @unchecked Sendable, Equatable {
         lock.withLock {
             endedValue = true
             callValue = nil
-            requestValue = nil
+            requestValue = Request(reason: requestValue.reason)
         }
     }
 }

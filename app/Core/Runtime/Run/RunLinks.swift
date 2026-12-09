@@ -25,7 +25,30 @@ public final class RunLinks: @unchecked Sendable {
     public init() {}
 
     public func issue(for spot: Spot, reason: String? = nil, keepsFix: Bool = false) -> RunLink {
-        RunLink(spot: spot, reason: reason, keepsFix: keepsFix)
+        RunLink(spot: spot, request: RunLink.Request(reason: reason), keepsFix: keepsFix)
+    }
+
+    func issue(for spot: Spot, request: RunLink.Request, keepsFix: Bool = false) -> RunLink {
+        RunLink(spot: spot, request: request, keepsFix: keepsFix)
+    }
+
+    @MainActor
+    func lend(_ call: Call, within run: RunLink) -> String? {
+        guard let group = run.group else { return nil }
+        let link = RunLink(spot: run.spot, request: RunLink.Request(call))
+        link.attach(call)
+        link.runs = run.runs
+        link.process = run.process
+        link.group = group
+        return lock.withLock {
+            grants[link.token] = Grant(caller: link, group: group)
+            return place.map { link.token + LinkValue.separator + $0 } ?? link.token
+        }
+    }
+
+    func revoke(_ value: String) {
+        let token = LinkValue.token(of: value)
+        lock.withLock { grants[token] = nil }
     }
 
     func serve(at path: String) {

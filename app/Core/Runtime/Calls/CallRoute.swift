@@ -45,9 +45,7 @@ final class CallRoute {
         case .inline:
             return sendInline(call, in: run)
         case .server(let server):
-            server.caller?.reason = call.event?.name
-            server.caller?.attach(call, as: RunLink.Request(call))
-            let (stream, halt) = server.open(run.message(of: call, values: run.fieldValues))
+            let (stream, halt) = server.open(run.message(of: call, values: run.fieldValues), for: call)
             return follow((stream, halt, nil), of: call, in: run)
         case .process, .host:
             guard case .allowed = retry else { return false }
@@ -150,7 +148,7 @@ final class CallRoute {
 
     private func sendInline(_ call: Call, in run: SpotRun) -> Bool {
         let message = run.message(of: call, values: run.fieldValues)
-        let inline = InlineCall(arguments: [message.handler], input: message.text, reason: call.event?.name, limit: runs.limit(of: message.handler, given: call.limit), opened: call, request: RunLink.Request(call))
+        let inline = InlineCall(arguments: [message.handler], input: message.text, limit: runs.limit(of: message.handler, given: call.limit), opened: call, request: RunLink.Request(call))
         call.halt = { inline.stop() }
         asking.open(call, in: run)
         runs.script(of: run.spot).send(inline)

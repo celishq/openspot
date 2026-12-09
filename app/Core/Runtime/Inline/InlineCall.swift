@@ -10,10 +10,9 @@ final class InlineCall: @unchecked Sendable {
     let arguments: [String]
     let variables: [String: String]
     let input: String?
-    let reason: String?
     let limit: TimeInterval?
     let opened: Call?
-    let request: RunLink.Request?
+    let request: RunLink.Request
     private let lock = NSLock()
     private let arrival = DispatchSemaphore(value: 0)
     private var outcome: Outcome?
@@ -21,14 +20,17 @@ final class InlineCall: @unchecked Sendable {
     private var stopped = false
     private var isFinished = false
 
-    init(arguments: [String], variables: [String: String] = [:], input: String? = nil, reason: String? = nil, limit: TimeInterval? = nil, opened: Call? = nil, request: RunLink.Request? = nil) {
+    init(arguments: [String], variables: [String: String] = [:], input: String? = nil, limit: TimeInterval? = nil, opened: Call? = nil, request: RunLink.Request = RunLink.Request()) {
         self.limit = limit
         self.opened = opened
         self.request = request
         self.arguments = arguments
         self.variables = variables
         self.input = input
-        self.reason = reason
+    }
+
+    var reason: String? {
+        request.reason
     }
 
     var isStopped: Bool {

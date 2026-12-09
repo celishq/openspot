@@ -100,7 +100,7 @@ extension SpotCommand {
         case .open(let id, let query):
             guard let app else { return CommandAnswer.notRunning("spot open \(id)") }
             return CommandAnswer.work {
-                if let spotCaller, spotCaller.install == .keep { return "" }
+                if let spotCaller, spotCaller.request.install == .keep { return "" }
                 if let spotCaller, !spotCaller.mayOpen { throw Self.unopened(by: spotCaller) }
                 if await runs?.byID[id]?.spot.isDraft == true {
                     throw SpotError.failed(1, "`\(id)` is a draft. Remove `state` from its spot.toml when it works, or run `openspot render spot \(id) <file.png>` to see it.")

@@ -16,7 +16,7 @@ extension SpotRuns {
             return (stream, halt, nil)
         case .inline:
             let limit = self.limit(of: message.handler, given: limit)
-            let inline = InlineCall(arguments: [message.handler], variables: self.variables(of: spot, given: variables), input: message.text, reason: reason, limit: limit)
+            let inline = InlineCall(arguments: [message.handler], variables: self.variables(of: spot, given: variables), input: message.text, limit: limit, request: RunLink.Request(reason: reason))
             script(of: spot).send(inline)
             let (stream, halt) = answered { [clock] in
                 switch await inline.outcome(limit: limit, clock: clock) {

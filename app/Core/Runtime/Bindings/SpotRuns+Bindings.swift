@@ -20,7 +20,7 @@ extension SpotRuns {
             return .refused("\(name) has no output \(out). Its outputs are: \(action.outputs.map(\.name).joined(separator: ", ")).")
         }
         let call = caller.request
-        let chain = (call?.chain ?? []) + [spot.id]
+        let chain = call.chain + [spot.id]
         let links = (chain + [binding.spot]).joined(separator: " → ")
         if chain.contains(binding.spot) {
             return .refused("\(run.name) would run \(binding.spot) again in the chain \(links), so Openspot did not run it.")
@@ -38,15 +38,15 @@ extension SpotRuns {
         }
         let frame: Frame?
         do {
-            frame = try await spotRun.answer(to: Message(name, inputs: inputs), key: "run:\(UUID().uuidString)", chain: chain, isPressed: call?.isByPerson ?? false)
+            frame = try await spotRun.answer(to: Message(name, inputs: inputs), key: "run:\(UUID().uuidString)", chain: chain, isPressed: call.isByPerson)
         } catch {
             return .failed(Self.reason(error))
         }
         guard let frame else { return .unanswered("\(run.name) stopped before it answered.") }
         if frame.isOut { return .values(frame.outputs) }
         if frame.isPicture {
-            guard call?.isByPerson == true else {
-                let handler = call?.handler ?? "a handler"
+            guard call.isByPerson else {
+                let handler = call.handler.isEmpty ? "a handler" : call.handler
                 return .refused("\(run.name) answers with a view, which needs the person, and \(spot.name) runs \(handler) with no press. Send a notification or open a float instead.")
             }
             guard let app else { return .failed("\(run.name) answers with a view, and no app shows it.") }

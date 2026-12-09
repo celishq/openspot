@@ -8,7 +8,7 @@ extension SpotRuns {
         guard run.server == nil else {
             return CommandAnswer(errors: "\(run.spot.name) already serves its calls in another process.\n", code: 2)
         }
-        let server = SpotServer(process: process, caller: caller, send: calls)
+        let server = SpotServer(process: process, caller: caller, links: links, send: calls)
         run.server = server
         calls("\n")
         await withTaskCancellationHandler {
