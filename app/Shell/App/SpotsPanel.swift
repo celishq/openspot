@@ -15,7 +15,6 @@ final class SpotsPanel: NSPanel {
     var panelFrame = PanelFrame()
     private var isPlacing = false
     private var isDocked = false
-    private var paneWatch = 0
     var drag: WindowDrag?
     var dragPress: NSPoint?
     var guides: SpotScreenGuides?
@@ -137,33 +136,15 @@ final class SpotsPanel: NSPanel {
         takeBackdrop()
     }
 
-    func dock(in library: NSWindow) {
+    func dock(in library: NSWindow, at place: LibraryPlace) {
         isDocked = true
         pointer.check()
         screenBackdrop?.orderOut(nil)
         if parent !== library { library.addChildWindow(self, ordered: .above) }
-        paneWatch += 1
-        watchPane(of: library, turn: paneWatch)
-    }
-
-    private func watchPane(of library: NSWindow, turn: Int) {
-        guard isDocked, turn == paneWatch, let model else { return }
-        let origin = withObservationTracking({ model.library.panelOrigin }, onChange: { [weak self, weak library] in
-            Task { @MainActor in
-                guard let library else { return }
-                self?.watchPane(of: library, turn: turn)
-            }
-        })
-        follow(library, at: origin)
-    }
-
-    func follow(_ library: NSWindow, at origin: CGPoint) {
-        guard isDocked else { return }
-        apply(panelFrame.dock(in: library.contentRect(forFrameRect: library.frame), at: origin))
+        apply(panelFrame.dock(frame: frame, in: place.content, at: place.origin))
     }
 
     func undock(toward pane: CGRect?) {
-        paneWatch += 1
         parent?.removeChildWindow(self)
         level = .floating
         isDocked = false

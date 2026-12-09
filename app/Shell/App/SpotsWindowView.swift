@@ -8,11 +8,11 @@ struct SpotsWindowView: View {
     var body: some View {
         let origin = CGPoint(x: place.left, y: place.top)
         ZStack(alignment: .topLeading) {
-            SpotsView(model: model, drawsMenu: model.libraryDock != .docked)
+            SpotsView(model: model, drawsMenu: !model.libraryDock.isInLibrary)
                 .animation(nil) { $0.offset(x: origin.x, y: origin.y) }
-                .offset(model.libraryDock.isOverPane ? .zero : place.home)
-                .spotShown(!model.libraryDock.isOverPane || model.library.isPaneShown)
-            if model.libraryDock == .docked {
+                .offset(model.libraryDock.isAtRest ? place.home : .zero)
+                .spotShown(model.libraryDock.showsPanel)
+            if model.libraryDock.isInLibrary {
                 SpotMenuLayer(model: model, item: nil, fieldIsInSheet: false)
                     .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight)
                     .offset(x: origin.x, y: origin.y)

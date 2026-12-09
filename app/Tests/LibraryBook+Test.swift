@@ -4,6 +4,6 @@ import CoreGraphics
 extension LibraryBook {
     func keep(panelOrigin origin: CGPoint) {
         let pane = columns.pane
-        keep(window: origin.x + SpotTokens.halo + pane - (pane - SpotTokens.panelWidth) / 2, top: origin.y + SpotTokens.halo - SpotTokens.libraryMargin)
+        keep(window: CGRect(x: 0, y: 0, width: origin.x + SpotTokens.halo + pane - (pane - SpotTokens.panelWidth) / 2, height: 900), top: origin.y + SpotTokens.halo - SpotTokens.libraryMargin)
     }
 }

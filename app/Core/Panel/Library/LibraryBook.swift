@@ -23,7 +23,8 @@ public final class LibraryBook {
     @ObservationIgnored private var rows: [String: CGRect] = [:]
     @ObservationIgnored private var keptBounds: CGRect?
     public private(set) var panelOrigin = CGPoint.zero
-    @ObservationIgnored private var window = CGSize.zero
+    @ObservationIgnored public private(set) var place = LibraryPlace()
+    @ObservationIgnored private var top: CGFloat = 0
     public private(set) var hidesOnDrop = false
     @ObservationIgnored public private(set) var columns = LibraryColumns()
     @ObservationIgnored private var paneMotion: Int?
@@ -130,14 +131,15 @@ public final class LibraryBook {
         placePanel()
     }
 
-    public func keep(window width: CGFloat, top: CGFloat) {
-        window = CGSize(width: width, height: top)
+    func keep(window content: CGRect, top: CGFloat) {
+        self.top = top
+        place.content = content
         placePanel()
     }
 
     private func placePanel() {
-        let origin = columns.panelOrigin(in: window.width, top: window.height)
-        if origin != panelOrigin { panelOrigin = origin }
+        place = LibraryPlace(columns: columns, content: place.content, top: top)
+        if place.origin != panelOrigin { panelOrigin = place.origin }
     }
 
     func showSigners(_ id: String?) {

@@ -99,8 +99,11 @@ public struct PanelFrame: Sendable, Equatable {
         return span(from: rest, to: pane)
     }
 
-    public func dock(in library: CGRect, at offset: CGPoint) -> Change? {
-        guard flightRest != nil else { return nil }
+    public mutating func dock(frame: CGRect, in library: CGRect, at offset: CGPoint) -> Change {
+        if flightRest == nil {
+            flightRest = rest(in: frame)
+            reachRest = nil
+        }
         return Change(frame: library, offset: offset)
     }
 

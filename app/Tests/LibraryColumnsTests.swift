@@ -116,7 +116,7 @@ final class LibraryColumnsTests: PanelCase {
         await model.reload()
         model.arrange()
         let library = model.library
-        library.keep(window: 1400, top: 52)
+        model.keepLibrary(window: CGRect(x: 0, y: 0, width: 1400, height: 900), top: 52)
         model.keepColumns(pane: 420)
         nonisolated(unsafe) var isWindowTold = false
         nonisolated(unsafe) var isOriginTold = false

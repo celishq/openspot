@@ -8,9 +8,9 @@ extension SpotsModel {
     }
 
     private var libraryClickArea: CGRect? {
-        guard libraryDock == .docked else { return nil }
+        guard libraryDock.isInLibrary else { return nil }
         let menu = menuFrame?.rect
-        guard library.isPaneShown else { return menu ?? .zero }
+        guard libraryDock == .docked else { return menu ?? .zero }
         let reach = SpotTokens.halo - SpotTokens.cornerMark
         let cards = backdrop.insetBy(dx: reach, dy: reach)
         return menu.map(cards.union) ?? cards

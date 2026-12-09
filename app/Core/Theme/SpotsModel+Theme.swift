@@ -19,7 +19,7 @@ extension SpotsModel {
         showVisible()
         takePlacements()
         if arranging == .library {
-            library.fit(pane: SpotTokens.libraryPaneWidth)
+            placingLibrary { library.fit(pane: SpotTokens.libraryPaneWidth) }
             saveColumns()
         }
         host.widen()

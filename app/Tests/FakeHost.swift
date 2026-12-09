@@ -210,12 +210,8 @@ final class FakeHost: SpotsHost {
 
     var heldDuringArranges: [Bool] = []
 
-    var arrangedOrigins: [CGPoint] = []
-    var dockedOrigins: [CGPoint] = []
-
     func arrange(_ isOn: Bool) {
         arranged.append(isOn)
-        if isOn, let model { arrangedOrigins.append(model.library.panelOrigin) }
         rooms.append(isOn ? "open library" : "close library")
         if isOn { heldDuringArranges.append(model?.holdsFocus ?? false) }
     }
@@ -223,10 +219,22 @@ final class FakeHost: SpotsHost {
     var docks: [Bool] = []
     var rooms: [String] = []
 
-    func dock(_ isDocked: Bool) {
-        docks.append(isDocked)
-        if isDocked, let model { dockedOrigins.append(model.library.panelOrigin) }
-        rooms.append((isDocked ? "dock" : "undock") + (model?.libraryDock == .docked ? " from the pane" : " from the floating panel"))
+    var flights: [CGRect] = []
+    var dockedPlaces: [LibraryPlace] = []
+
+    func fly(to pane: CGRect) {
+        flights.append(pane)
+    }
+
+    func dock(at place: LibraryPlace) {
+        docks.append(true)
+        dockedPlaces.append(place)
+        rooms.append("dock" + (model?.libraryDock == .docked ? " from the pane" : " from the floating panel"))
+    }
+
+    func undock(toward pane: CGRect?) {
+        docks.append(false)
+        rooms.append("undock" + (model?.libraryDock == .docked ? " from the pane" : " from the floating panel"))
     }
 
     func land() {

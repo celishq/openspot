@@ -29,11 +29,6 @@ extension SpotSheetWindow {
         return window
     }
 
-    func libraryPanelFrame(at origin: CGPoint) -> NSRect {
-        let content = contentRect(forFrameRect: frame)
-        return NSRect(x: content.minX + origin.x, y: content.maxY - origin.y - SpotTokens.windowHeight, width: SpotTokens.windowWidth, height: SpotTokens.windowHeight)
-    }
-
     private func take(_ event: NSEvent, in model: SpotsModel) -> Bool {
         switch event.type {
         case .flagsChanged:

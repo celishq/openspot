@@ -39,27 +39,10 @@ extension SpotsModel {
                 openLibrary()
                 landFromLibrary()
                 host.arrange(true)
-                moveIntoLibrary()
+                dockPanel()
             }
             hideAttachments()
         }
-    }
-
-    private func moveIntoLibrary() {
-        asOnePress {
-            guard arranging == .library, !libraryDock.isOverPane else { return }
-            change(.move, { libraryDock = .movingIn }, completion: { [self] in
-                guard arranging == .library, libraryDock == .movingIn else { return }
-                libraryDock = .docked
-                host.dock(true)
-            })
-        }
-    }
-
-    private func landFromLibrary() {
-        guard libraryDock == .movingOut else { return }
-        libraryDock = .away
-        host.land()
     }
 
     func arrangeByKey() {
@@ -118,10 +101,10 @@ extension SpotsModel {
             if wasFull {
                 library.settlePane()
                 saveColumns()
-                host.dock(false)
+                undockPanel()
             }
             change(moving ? .move : nil, {
-                if libraryDock != .away { libraryDock = wasFull ? .movingOut : .away }
+                if libraryDock != .away { libraryDock = libraryDock.isOverPane ? .movingOut : .away }
                 if slotOffer != nil { slotOffer = nil }
                 if pointedSlot != nil { pointedSlot = nil }
                 arranging = nil

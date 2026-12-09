@@ -33,7 +33,7 @@ extension SpotsModel {
         let before = panePreview
         act()
         guard arranging == .library, !library.isPaneShown, panePreview != before, panePreview?.isInPane == true else { return }
-        library.settlePane(library.showPane(true))
+        showPane(true)
     }
 
     var shownPage: SettingsPage.Section? {

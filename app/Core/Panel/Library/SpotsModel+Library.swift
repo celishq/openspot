@@ -219,7 +219,7 @@ extension SpotsModel {
 
     public func keepColumns(list: CGFloat? = nil, pane: CGFloat? = nil) {
         if let list { library.keep(list: list) }
-        if let pane { library.keep(pane: pane) }
+        if let pane, !libraryDock.isMoving { placingLibrary { library.keep(pane: pane) } }
     }
 
     func readColumns() {
@@ -235,7 +235,11 @@ extension SpotsModel {
         asOnePress {
             guard arranging == .library, isShown != library.isPaneShown else { return }
             var motion = 0
-            change(.move, { motion = library.showPane(isShown) }, completion: { [library] in library.settlePane(motion) })
+            change(.move, {
+                motion = library.showPane(isShown)
+                if !isShown { hidePanel() }
+            }, completion: { [library] in library.settlePane(motion) })
+            if isShown { dockPanel() }
             if !isShown, tip != nil { tip = nil }
         }
     }

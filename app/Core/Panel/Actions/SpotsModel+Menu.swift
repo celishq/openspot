@@ -40,7 +40,7 @@ extension SpotsModel {
     }
 
     public var menuHome: MenuHome {
-        libraryDock == .docked ? .library : .panel
+        libraryDock.isInLibrary ? .library : .panel
     }
 
     public func pointSubmenu(row: Int) {
