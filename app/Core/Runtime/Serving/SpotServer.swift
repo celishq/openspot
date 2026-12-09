@@ -10,6 +10,7 @@ final class SpotServer {
     private var isAway = false
     private let send: @Sendable (String) -> Void
     private var count = 0
+    private(set) var newest = 0
     private var pending: [Int: AsyncThrowingStream<String, Error>.Continuation] = [:]
     private var lent: [Int: String] = [:]
     private var stopped: [Int] = []
@@ -31,6 +32,7 @@ final class SpotServer {
         let id = count
         let (stream, continuation) = AsyncThrowingStream.makeStream(of: String.self)
         pending[id] = continuation
+        if let call { newest = max(newest, call.order) }
         let link = call.flatMap { call in caller.flatMap { links?.lend(call, within: $0) } }
         lent[id] = link
         send(message.block(id: id, link: link))

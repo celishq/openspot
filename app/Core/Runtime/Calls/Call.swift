@@ -45,6 +45,7 @@ public final class Call: Identifiable {
     @ObservationIgnored var form = Frame.empty
     @ObservationIgnored var refusal: SpotError?
     @ObservationIgnored var hasServed = false
+    @ObservationIgnored var order = 0
 
     init(message: Message, key: String, limit: TimeInterval? = nil, event: ShowEvent? = nil, purpose: SpotRun.Purpose, chain: [String] = [], isPressed: Bool = true, install: InstallGrant? = nil) {
         self.message = message

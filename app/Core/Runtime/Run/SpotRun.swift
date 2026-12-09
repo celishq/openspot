@@ -70,6 +70,7 @@ public final class SpotRun {
     static let sliderPause: Duration = .milliseconds(100)
     static let actPause: TimeInterval = 1
     static let waitingLimit = 8
+    static let drawnLimit = 64
     static let showKey = "show"
     static let searchKey = "search"
     static let moreKey = "more"
@@ -222,6 +223,8 @@ public final class SpotRun {
     public internal(set) var failedItem: String?
     var isNew = false
     @ObservationIgnored public internal(set) var calls: [Call] = []
+    @ObservationIgnored var sent = 0
+    @ObservationIgnored var drawn: [String: Int] = [:]
     @ObservationIgnored var server: SpotServer? {
         didSet { if server != nil { onServe() } }
     }

@@ -108,7 +108,8 @@ final class CallRoute {
                     guard !call.isStopped || isEnded else { break }
                     guard let run else { continue }
                     if isEnded {
-                        await run.take(next.text, lines)
+                        let served = run.server.flatMap { $0.process === process ? $0.newest : nil } ?? 0
+                        await run.take(next.text, lines, after: call, order: max(call.order, served))
                         continue
                     }
                     if !lines.isMark || !lines.marks.hasEnd { await run.take(next.text, lines, of: call) }

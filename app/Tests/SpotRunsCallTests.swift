@@ -42,6 +42,32 @@ final class SpotRunsCallTests: SpotRunsCase {
         try await allEnded()
     }
 
+    func testALateFrameOfAnOlderRunOfAnActionLeavesWhatANewerRunShows() async throws {
+        try script(toml: "[actions.go]\ntitle = 'Go'", """
+        case "$1" in
+          go)
+            if [ -f '\(path("first"))' ]; then printf 'item=new\\ntitle=New\\n'; exit 0; fi
+            touch '\(path("first"))'
+            printf 'out=\\n\\n---\\nend=\\n---\\n'
+            \(untilRelease)
+            printf 'item=old\\ntitle=Old\\n---\\n' ;;
+        esac
+        """)
+        let sheet = try sheet()
+        var records: [CallLog.Record] = []
+        runs.onCall = { records.append($0) }
+        let go = CommandAction(id: "go", title: "Go", scope: .spot)
+        sheet.run(go, item: nil)
+        try await wait("the end of the first call") { self.exists("first") && sheet.calls.filter(\.isRunning).isEmpty }
+        sheet.run(go, item: nil)
+        try await wait("the newer picture") { sheet.list.shown.map(\.run) == ["new"] }
+
+        openGate()
+
+        try await wait("the late frame") { records.contains { $0.frames.contains { $0.contains("item=old") } } }
+        XCTAssertEqual(sheet.list.shown.map(\.run), ["new"])
+    }
+
     func testAReadHasTenSecondsAndAnyOtherRunSixty() async throws {
         XCTAssertEqual(SpotRuns().showLimit, 10)
         XCTAssertEqual(SpotRuns().runLimit, 60)

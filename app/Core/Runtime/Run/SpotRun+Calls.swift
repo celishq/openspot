@@ -19,7 +19,16 @@ extension SpotRun {
             acted()
         }
         call.started = runs.clock.now()
+        sent += 1
+        call.order = sent
         return callRoute.send(call)
+    }
+
+    func draws(_ key: String, order: Int) -> Bool {
+        if let newer = drawn[key], newer > order { return false }
+        drawn[key] = order
+        if drawn.count > Self.drawnLimit, let oldest = drawn.min(by: { $0.value < $1.value })?.key { drawn[oldest] = nil }
+        return true
     }
 
     private func preview(_ call: Call, title: String) {
@@ -105,6 +114,7 @@ extension SpotRun {
                 }
             }
             if lines.isPicture {
+                guard draws(call.key, order: call.order) else { return }
                 if await takePicture(lines, frame: text, of: act) {
                     call.marks.insert(.picture)
                     drewFrame(call)
@@ -117,8 +127,9 @@ extension SpotRun {
         }
     }
 
-    func take(_ text: String, _ lines: Frame) async {
+    func take(_ text: String, _ lines: Frame, after call: Call, order: Int) async {
         if lines.isPicture {
+            guard draws(call.key, order: order) else { return }
             await takePicture(lines, frame: text, of: nil)
         } else {
             takeEffects(frame: text)
