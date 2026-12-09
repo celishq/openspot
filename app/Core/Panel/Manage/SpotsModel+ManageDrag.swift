@@ -10,6 +10,7 @@ extension SpotsModel {
             lifted.grab = drag.grab
             manage.drag = drag
             tip = nil
+            if !manage.isPaneShown { showPane(true) }
             lift.origin = drag.corner(at: point)
             change(.move) {
                 if landing == id { landing = nil }

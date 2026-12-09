@@ -40,6 +40,20 @@ final class ManageDragTests: PanelCase {
         }
     }
 
+    func testADragThatStartsWhileThePreviewIsClosedOpensItAndADragWhileItShowsLeavesIt() async throws {
+        try await arrange()
+        model.showPane(false)
+        XCTAssertFalse(model.manage.isPaneShown)
+
+        model.dragItem("wide", to: .zero)
+
+        XCTAssertTrue(model.manage.isPaneShown)
+        model.dropItem(at: .zero)
+        model.dragItem("wide", to: .zero)
+        XCTAssertTrue(model.manage.isPaneShown)
+        model.dropItem(at: .zero)
+    }
+
     func testASpotOffThePanelDroppedOnItLandsOnTheCellUnderThePointerAtItsOwnSize() async throws {
         try await arrange()
         let cell = try freeCell
