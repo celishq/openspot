@@ -119,6 +119,24 @@ final class ManageBookTests: PanelCase {
         XCTAssertEqual(manage.searchFocus, start + 1)
     }
 
+    func testTheWindowTitleIsTheLibraryTheResultsOrTheOpenedSpotAndAPickTellsNoReaderOfIt() async throws {
+        try await arrange()
+        XCTAssertEqual(manage.title, "Library")
+        nonisolated(unsafe) var told = 0
+        withObservationTracking { _ = manage.title } onChange: { told += 1 }
+
+        model.pick("beta")
+
+        XCTAssertEqual(told, 0)
+        model.searchManage("al")
+        XCTAssertEqual(manage.title, "Results")
+        model.searchManage("")
+        model.openItem("beta")
+        XCTAssertEqual(manage.title, "Beta")
+        model.closeItem()
+        XCTAssertEqual(manage.title, "Library")
+    }
+
     func testTheAccountAndEachOfOpenspotsSettingsFollowEveryGroupAndFilter() async throws {
         try await arrange()
         let pinned = ["account", "openspot:general", "openspot:keyboard", "openspot:look", "openspot:access", "openspot:context-menu"]

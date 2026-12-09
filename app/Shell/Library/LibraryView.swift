@@ -40,7 +40,7 @@ struct LibraryView: View {
                 .keyboardShortcut("f", modifiers: .command)
                 .hidden()
         }
-        .navigationTitle(title)
+        .navigationTitle(manage.title)
         .environment(\.spotDrawsGlass, false)
         .overlay {
             GeometryReader { box in
@@ -71,12 +71,5 @@ struct LibraryView: View {
             .padding(SpotTokens.manageMargin)
             .frame(maxWidth: .infinity)
         }
-    }
-
-    private var title: String {
-        let manage = model.manage
-        if manage.isSearching { return "Results" }
-        if manage.opened != nil, let item = manage.pickedItem { return item.title }
-        return "Library"
     }
 }

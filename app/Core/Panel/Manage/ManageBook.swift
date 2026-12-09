@@ -40,6 +40,7 @@ public final class ManageBook {
     public private(set) var hidesInspector = false
     public private(set) var query = ""
     public private(set) var isSearching = false
+    public private(set) var title = "Library"
     public private(set) var searchFocus = 0
     @ObservationIgnored private var found = ManageFound.none
     @ObservationIgnored private var sections: [ManageGroup] = []
@@ -416,6 +417,7 @@ public final class ManageBook {
         guard next != layout else { return false }
         layout = next
         if opened != nil { opened = nil }
+        retitle()
         return true
     }
 
@@ -445,6 +447,7 @@ public final class ManageBook {
         guard opened != nil else { return false }
         let last = leave()
         opened = nil
+        retitle()
         record(from: last)
         return true
     }
@@ -592,6 +595,12 @@ public final class ManageBook {
     private func take(query text: String) {
         if text != query { query = text }
         if text.isEmpty == isSearching { isSearching = !text.isEmpty }
+        retitle()
+    }
+
+    private func retitle() {
+        let next = isSearching ? "Results" : opened != nil ? pickedItem?.title ?? "Library" : "Library"
+        if next != title { title = next }
     }
 
     @discardableResult
@@ -640,6 +649,7 @@ public final class ManageBook {
         if nextChosen != chosen { chosen = nextChosen }
         let nextChoice = ManageChoice(chosenItems)
         if nextChoice != choice { choice = nextChoice }
+        retitle()
         return moved
     }
 

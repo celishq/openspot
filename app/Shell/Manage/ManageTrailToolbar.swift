@@ -1,4 +1,3 @@
-import AppKit
 import OpenspotCore
 import SwiftUI
 
@@ -17,24 +16,14 @@ struct ManageTrailToolbar: ToolbarContent {
                 .keyboardShortcut("]", modifiers: .command)
                 .help("Forward")
         }
-        if let item = manage.pickedItem {
-            ToolbarSpacer(.fixed, placement: .navigation)
-            ToolbarItem(placement: .navigation) {
-                HStack(spacing: SpotTokens.settingsGroupGap) {
-                    ManageItemIcon(model: model, item: item, side: SpotTokens.manageListIcon)
-                    Text(item.title)
-                        .font(.headline)
-                        .lineLimit(1)
-                }
-            }
-            .sharedBackgroundVisibility(.hidden)
+        ToolbarSpacer(.fixed, placement: .navigation)
+        ToolbarItem(placement: .navigation) {
+            ManagePickedName(model: model)
         }
+        .sharedBackgroundVisibility(.hidden)
         ToolbarSpacer(.flexible)
-        if manage.pickedItem?.isYours == true {
-            ToolbarItem(placement: .automatic) {
-                Button { model.showPickedMenu(at: SpotSheetWindow.click(NSApp.currentEvent, origin: model.manage.panelOrigin)) } label: { Label("Actions", systemImage: "ellipsis.circle") }
-                    .help("Actions")
-            }
+        ToolbarItem(placement: .automatic) {
+            ManagePickedActions(model: model)
         }
     }
 }
