@@ -131,7 +131,9 @@ extension SpotsModel {
     func start(_ action: CommandAction, on target: Target, in place: SheetPlace = .panel) {
         use(target.entry.spot.id)
         noteRun()
-        if action.kind == .fix {
+        if case .stop(let id) = action.kind {
+            runsByID[target.entry.id]?.stop(process: id)
+        } else if action.kind == .fix {
             runChipFix()
         } else if action.kind == .settings {
             openSettings(at: .spotOf(target.entry.id))
