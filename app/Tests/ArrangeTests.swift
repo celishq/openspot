@@ -237,8 +237,13 @@ final class ArrangeTests: PanelCase {
         flyIn()
 
         let fit = try XCTUnwrap(host.flights.last)
-        XCTAssertEqual(fit.scale, 0.6)
-        XCTAssertEqual(fit.frame, copyFrame(corner: corner, scale: 0.6, in: content).frame)
+        let fitScale = (320 - 2 * SpotTokens.libraryMargin) / SpotTokens.width(columns: 8)
+        XCTAssertEqual(fit.scale, fitScale, accuracy: 0.0001)
+        let copy = copyFrame(corner: corner, scale: fit.scale, in: content).frame
+        XCTAssertEqual(fit.frame.minX, copy.minX, accuracy: 0.001)
+        XCTAssertEqual(fit.frame.minY, copy.minY, accuracy: 0.001)
+        XCTAssertEqual(fit.frame.size.width, copy.size.width, accuracy: 0.001)
+        XCTAssertEqual(fit.frame.size.height, copy.size.height, accuracy: 0.001)
         let canvas = model.library.canvas.content
         let shown = CGRect(x: 980, y: 52, width: 320, height: 700).intersection(CGRect(x: 976, y: 36, width: canvas.width, height: canvas.height))
         XCTAssertEqual(fit.shown, CGRect(x: 200 + shown.minX, y: 100 + 800 - shown.maxY, width: shown.width, height: shown.height))
@@ -259,7 +264,7 @@ final class ArrangeTests: PanelCase {
         model.keepLibraryPanel(corner: CGPoint(x: 1000, y: 60))
         model.keepCanvas(pane: CGRect(x: 976, y: 36, width: 320, height: 700))
         let scale = model.library.scale
-        XCTAssertEqual(scale, 0.6)
+        XCTAssertEqual(scale, (320 - 2 * SpotTokens.libraryMargin) / SpotTokens.width(columns: 8), accuracy: 0.0001)
 
         model.dragSpot("a", by: CGSize(width: 2, height: 0))
         XCTAssertEqual(model.carry?.scale, scale)

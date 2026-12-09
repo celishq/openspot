@@ -16,7 +16,7 @@ public struct LibraryCanvas: Equatable, Sendable {
         let margins = 2 * SpotTokens.libraryMargin
         guard pane.width > 0, pane.height > 0, panel.width > 0, panel.height > 0 else { return 1 }
         let room = min((pane.width - margins) / panel.width, (pane.height - margins) / panel.height)
-        return min(1, max(SpotTokens.libraryCanvasFloor, room))
+        return min(1, room)
     }
 
     public var scale: CGFloat {

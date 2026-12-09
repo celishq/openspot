@@ -7,18 +7,22 @@ final class LibraryCanvasTests: PanelCase {
         CGSize(width: LibraryColumns.paneWidths.lowerBound, height: SpotTokens.libraryPanelSize.height + 2 * SpotTokens.libraryMargin)
     }
 
+    private var sixtyPercentPane: CGRect {
+        CGRect(x: 0, y: 0, width: 0.6 * SpotTokens.width(columns: 8) + 2 * SpotTokens.libraryMargin, height: 900)
+    }
+
     private func panel(columns: Int) -> CGSize {
         CGSize(width: SpotTokens.width(columns: columns), height: SpotTokens.libraryPanelSize.height)
     }
 
-    func testFitShowsFourColumnsWholeShrinksSixAndHoldsEightAtTheFloor() {
+    func testFitShowsFourColumnsWholeAndShrinksSixAndEightToFitWhole() {
         let scales = [4, 6, 8].map { LibraryCanvas(pane: defaultPane, panel: panel(columns: $0)).fit }
 
         XCTAssertEqual(scales[0], 1)
         XCTAssertEqual(scales[1], (defaultPane.width - 2 * SpotTokens.libraryMargin) / SpotTokens.width(columns: 6), accuracy: 0.001)
         XCTAssertEqual(scales[1], 0.66, accuracy: 0.01)
-        XCTAssertEqual(scales[2], SpotTokens.libraryCanvasFloor)
-        XCTAssertEqual(SpotTokens.libraryCanvasFloor, 0.6)
+        XCTAssertEqual(scales[2], (defaultPane.width - 2 * SpotTokens.libraryMargin) / SpotTokens.width(columns: 8), accuracy: 0.001)
+        XCTAssertFalse(LibraryCanvas(pane: defaultPane, panel: panel(columns: 8)).scrollsAcross)
     }
 
     func testAPointOfThePaneAtSixtyPercentReachesTheCellUnderIt() async throws {
@@ -30,7 +34,7 @@ final class LibraryCanvasTests: PanelCase {
         let corner = CGPoint(x: 900, y: 40)
         model.keepLibrary(window: CGRect(x: 0, y: 0, width: 1400, height: 900))
         model.keepLibraryPanel(corner: corner)
-        model.keepCanvas(pane: CGRect(x: 0, y: 0, width: 300, height: 900))
+        model.keepCanvas(pane: sixtyPercentPane)
         XCTAssertEqual(model.library.scale, 0.6)
         let origin = model.library.panelOrigin
         XCTAssertEqual(origin, CGPoint(x: corner.x - SpotTokens.halo * 0.6, y: corner.y - SpotTokens.halo * 0.6))
@@ -62,7 +66,7 @@ final class LibraryCanvasTests: PanelCase {
         await model.reload()
         model.arrange()
         model.set(columns: 8)
-        model.keepCanvas(pane: CGRect(x: 0, y: 0, width: 300, height: 900))
+        model.keepCanvas(pane: sixtyPercentPane)
     }
 
     private func press(_ name: String) {
