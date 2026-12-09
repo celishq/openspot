@@ -10,7 +10,7 @@ struct NodeSwitch: View {
     var body: some View {
         if let part = context.host.part(of: node) {
             NodePartFrame(node: node, part: part, look: look) { size in
-                SwitchDrawing(part: part, look: look, colour: colour, size: size, isCard: context.isCard, call: context.call(of: part), keepsIconColumn: context.keepsIconColumn(part)) { context.set(part, to: $0) }
+                SwitchDrawing(part: part, look: look, colour: colour, size: size, isCard: context.isCard, keepsIconColumn: context.keepsIconColumn(part)) { context.set(part, to: $0) }
             }
         }
     }
@@ -22,7 +22,6 @@ private struct SwitchDrawing: View {
     let colour: SpotColor?
     let size: CGSize
     let isCard: Bool
-    let call: ScriptCall?
     let keepsIconColumn: Bool
     let onSet: (String) -> Void
     @Environment(\.spotIsOnSolid) private var isOnSolid
@@ -31,7 +30,7 @@ private struct SwitchDrawing: View {
         if isCard {
             card
         } else {
-            NodeLine(part: part, size: size, call: call, keepsIconColumn: keepsIconColumn) {
+            NodeLine(part: part, size: size, keepsIconColumn: keepsIconColumn) {
                 if part.isTick {
                     SpotTick(isOn: isOn, words: EmptyView(), colour: colour, onPress: set)
                         .fixedSize()

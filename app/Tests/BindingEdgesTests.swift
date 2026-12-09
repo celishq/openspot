@@ -78,20 +78,16 @@ final class BindingEdgesTests: SpotRunsCase {
         XCTAssertEqual(log("s6-log"), [])
     }
 
-    func testAStayingSpotThatWaitsInARunKeepsItsLastAnswerAndAnswersTheNewTextOnceTheWaitEnds() async throws {
+    func testASpotThatWaitsInARunKeepsItsLastAnswerAndAnswersTheNewTextOnceTheWaitEnds() async throws {
         shortLimit()
         try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && { \(untilRelease); printf 'out=\\nv=1\\n'; }")
-        try script("asker", toml: "stay = true\n[on]\nsearch = true\n[actions.go]\n[bindings]\npicker = { spot = 'picker' }", log: "asker-log", """
-        while IFS= read -r line; do
-          printf '%s\\n' "$line" >> '\(path("blocks"))'
-          case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac
-          [ -n "$line" ] && continue
-          case "$arg" in
-            go) '\(client.path)' run picker.slow > /dev/null 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'; printf 'end=%s\\n\\n---\\n' "$call" ;;
-            search) printf 'end=%s\\n\\ntext=a\\nvalue=Answer\\n---\\n' "$call" ;;
-            *) printf 'end=%s\\n\\ntext=s\\nvalue=S\\n---\\n' "$call" ;;
-          esac
-        done
+        try script("asker", toml: "[on]\nsearch = true\n[actions.go]\n[bindings]\npicker = { spot = 'picker' }", log: "asker-log", """
+        cat >> '\(path("blocks"))'
+        case "$1" in
+          go) '\(client.path)' run picker.slow > /dev/null 2>> '\(path("errors"))'; echo $? >> '\(path("done"))' ;;
+          search) printf 'text=a\\nvalue=Answer\\n' ;;
+          *) printf 'text=s\\nvalue=S\\n' ;;
+        esac
         """)
         let sheet = try sheet("asker")
         runs.panelOpened()
@@ -110,18 +106,14 @@ final class BindingEdgesTests: SpotRunsCase {
         try await wait("the answer to the text typed during the wait") { self.log("blocks").contains("input.openspot.query=y") && !sheet.isAnswering }
     }
 
-    func testASearchOfAStayingSpotAndOfAnInlineSpotThatWaitsInARunOutlastsTheTimeLimit() async throws {
+    func testASearchOfASpotAndOfAnInlineSpotThatWaitsInARunOutlastsTheTimeLimit() async throws {
         shortLimit()
         try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && { touch '\(path("waiting"))'; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'out=\\nv=late\\n'; }")
-        try script("stayer", toml: "stay = true\n[on]\nsearch = true\n[bindings]\npicker = { spot = 'picker' }", log: "stayer-log", """
-        while IFS= read -r line; do
-          case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac
-          [ -n "$line" ] && continue
-          case "$arg" in
-            search) v=$('\(client.path)' run picker.slow --out v 2>> '\(path("errors"))'); printf 'end=%s\\n\\ntext=a\\nvalue=%s\\n---\\n' "$call" "$v" ;;
-            *) printf 'end=%s\\n\\ntext=s\\nvalue=S\\n---\\n' "$call" ;;
-          esac
-        done
+        try script("stayer", toml: "[on]\nsearch = true\n[bindings]\npicker = { spot = 'picker' }", log: "stayer-log", """
+        case "$1" in
+          search) v=$('\(client.path)' run picker.slow --out v 2>> '\(path("errors"))'); printf 'text=a\\nvalue=%s\\n' "$v" ;;
+          *) printf 'text=s\\nvalue=S\\n' ;;
+        esac
         """)
         let url = folder.spotFile("inliner", extension: "js")
         try "export default {\n  async search(input, env) { const got = await env.picker.slow(); return `text=a\\nvalue=${got.v}\\n` },\n}\n".writeInline(to: url, toml: "[on]\nsearch = true\n[bindings]\npicker = { spot = 'picker' }")

@@ -137,22 +137,6 @@ final class RunChannelTests: SpotRunsCase {
         XCTAssertEqual(kept.setting("tone", of: "two"), "two")
     }
 
-    func testAStayingSpotIsKnownInEachCall() async throws {
-        try script(toml: "stay = true", """
-        while IFS= read -r line; do
-          case "$line" in call=*) call=${line#call=} ;; esac
-          [ -n "$line" ] || { \(call("setting set tone stay$call")); printf 'end=%s\\n\\nitem=a\\n---\\n' "$call"; }
-        done
-        """)
-        let sheet = try sheet()
-        runs.panelOpened()
-
-        sheet.open {}
-
-        try await wait("the first frame") { !sheet.rows.all.isEmpty }
-        XCTAssertEqual(tone?.hasPrefix("stay"), true)
-    }
-
     func testAnInlineCallIsKnownAsItsSpot() async throws {
         let script = folder.spotFile("script", extension: "js")
         try FileManager.default.createDirectory(at: script.deletingLastPathComponent(), withIntermediateDirectories: true)

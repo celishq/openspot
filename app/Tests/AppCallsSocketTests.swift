@@ -144,13 +144,13 @@ final class AppCallsSocketTests: XCTestCase {
     }
 
     func testACheckAsJSONInTheAppNamesEachFault() async throws {
-        try spot("weather", toml: "stay = 'huge'", "echo")
+        try spot("weather", toml: "files = ['a']", "echo")
         listen()
 
         let answer = try ask(["check", "spots", "--json"])
 
         let json = try JSONSerialization.jsonObject(with: Data(answer.stdout.utf8)) as? [[String: String]]
-        XCTAssertEqual(json?.map { $0["fault"] }, ["Weather cannot load: spot.toml: stay takes true or false, such as stay = true."])
+        XCTAssertEqual(json?.map { $0["fault"] }, ["Weather cannot load: spot.toml: files takes folders that start with / or ~, such as files = [\"~/Library/Caches\"], and got a."])
         XCTAssertEqual(answer.code, 1)
     }
 

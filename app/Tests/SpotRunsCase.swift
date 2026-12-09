@@ -83,18 +83,6 @@ class SpotRunsCase: XCTestCase, FolderCase {
         releaseWait(steps: 1500)
     }
 
-    @discardableResult
-    func staying(toml: String = "stay = true", head: String = "", frame: String = "item=a\\ntitle=A\\n") throws -> URL {
-        try script(toml: toml, """
-        trap 'touch "\(path("ended"))"' EXIT
-        while IFS= read -r line; do
-          printf '%s\\n' "$line" >> '\(path("blocks"))'
-          case "$line" in call=*) call=${line#call=} ;; esac
-          [ -n "$line" ] || printf 'end=%s\\n\(head)\\n\(frame)---\\n' "$call"
-        done
-        """)
-    }
-
     func blocks(ids: Bool = false) -> [String] {
         let text = (try? String(contentsOfFile: path("blocks"), encoding: .utf8)) ?? ""
         return text.components(separatedBy: "\n\n").filter { !$0.isEmpty }.map { block in

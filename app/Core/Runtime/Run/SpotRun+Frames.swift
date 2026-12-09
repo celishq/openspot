@@ -21,16 +21,12 @@ extension SpotRun {
 
     func showActs() {
         let time = runs.clock.now()
-        let open = opened.map(\.made).filter { $0.isAct && !$0.isStopped && !$0.hasDrawn && (time.timeIntervalSince($0.started) >= Self.actPause || says($0)) }
-        let working = workers.compactMap(\.made).filter { made in made.isAct && !made.isStopped && !made.hasDrawn && !opened.contains { $0.made === made } }
+        let open = opened.map(\.made).filter { $0.isAct && !$0.isStopped && !$0.hasDrawn && time.timeIntervalSince($0.started) >= Self.actPause }
+        let working = workers.map(\.made).filter { made in made.isAct && !made.isStopped && !made.hasDrawn && !opened.contains { $0.made === made } }
         let shown = (open + working).sorted { $0.started < $1.started }
         guard !shown.elementsEqual(acts, by: ===) else { return }
         acts = shown
         runs.showActs()
-    }
-
-    func says(_ call: ScriptCall) -> Bool {
-        scriptMode.keepsState && (call.status?.title != nil || call.status?.detail != nil)
     }
 
     func close(_ call: Call) {

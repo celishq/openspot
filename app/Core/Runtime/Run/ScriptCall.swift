@@ -17,7 +17,6 @@ public final class ScriptCall: Identifiable {
     public private(set) var isStopped = false
     @ObservationIgnored let key: String
     @ObservationIgnored var halt: () -> Void = {}
-    @ObservationIgnored private(set) var heard = 0
     @ObservationIgnored var hasDrawn = false
 
     public let isAct: Bool
@@ -32,7 +31,6 @@ public final class ScriptCall: Identifiable {
     nonisolated deinit {}
 
     func take(_ output: Frame) {
-        heard += 1
         guard !output.isPicture else { return }
         let next = output.root.map(CallStatus.init)
         if next != status { status = next }

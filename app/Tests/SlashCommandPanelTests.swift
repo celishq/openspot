@@ -101,11 +101,11 @@ final class SlashCommandPanelTests: PanelCase {
         XCTAssertEqual(model.visible.map(\.state.subtitle), ["With \"milk\"", "With \"milk\""])
     }
 
-    func testAStayingSpotAnswersASlashCommand() async throws {
-        try script("ping", toml: "title = 'Ping'\nstay = true\n[on]\ncommand = ['ping', 'pong']", """
+    func testASpotOfTheShellHelperAnswersASlashCommand() async throws {
+        try script("ping", toml: "title = 'Ping'\n[on]\ncommand = ['ping', 'pong']", """
         . "$OPENSPOT_SH"
         main() { case "$1 $(value openspot.name)" in 'command ping') \(TestSpot.notify) "Ping $(value openspot.text)" ;; esac; }
-        openspot_serve main "$@"
+        openspot_calls main "$@"
         """)
         try await open()
 

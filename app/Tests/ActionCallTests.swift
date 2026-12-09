@@ -25,7 +25,7 @@ final class ActionCallTests: SpotRunsCase {
     """
 
     private enum Mode: CaseIterable {
-        case once, stay, inline
+        case once, serve, inline
     }
 
     private func text(_ name: String) -> String {
@@ -34,8 +34,12 @@ final class ActionCallTests: SpotRunsCase {
 
     private func spot(_ mode: Mode = .once) throws -> SpotRun {
         switch mode {
-        case .once, .stay:
-            try script("\(mode)", toml: (mode == .stay ? "stay = true\n" : "") + Self.toml, """
+        case .once, .serve:
+            if mode == .serve {
+                takeCalls()
+                menuBar.insert("\(mode)")
+            }
+            try script("\(mode)", toml: Self.toml, """
             . "$OPENSPOT_SH"
             main() {
               echo "$1" >> '\(path("called-\(mode)"))'
@@ -47,7 +51,7 @@ final class ActionCallTests: SpotRunsCase {
                 broken) printf 'error=The disk is full\\n' ;;
               esac
             }
-            openspot_serve main "$@"
+            openspot_calls main "$@"
             """)
         case .inline:
             let url = folder.spotFile("\(mode)", extension: "js")

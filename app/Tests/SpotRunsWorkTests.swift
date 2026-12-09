@@ -19,7 +19,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         sheet.show(need: .change)
         try await wait("the first read") { self.log().count == 1 && sheet.calls.isEmpty }
         nonisolated(unsafe) var changed = false
-        withObservationTracking { _ = sheet.acts; _ = sheet.cardAct; _ = sheet.shownState } onChange: { changed = true }
+        withObservationTracking { _ = sheet.acts; _ = sheet.shownState } onChange: { changed = true }
 
         sheet.show(need: .change)
         try await wait("the second read") { self.log().count == 2 && sheet.calls.isEmpty }
@@ -63,7 +63,6 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try await wait("the frame") { sheet.calls.first?.status != nil }
         time += 0.9
         XCTAssertTrue(sheet.acts.isEmpty)
-        XCTAssertNil(sheet.cardAct)
         XCTAssertNil(runs.runningSummary)
         XCTAssertNil(runs.actSpot)
         XCTAssertEqual(sheet.shownState, sheet.state)
@@ -127,41 +126,6 @@ final class SpotRunsWorkTests: SpotRunsCase {
         XCTAssertTrue(sheet.acts.isEmpty)
         XCTAssertNil(runs.runningSummary)
         XCTAssertNil(runs.actSpot)
-    }
-
-    func testACallToAStayingScriptShowsAsWorkAfterItsSecondAndLeavesItAtItsEnd() async throws {
-        try script(toml: "stay = true", """
-        while IFS= read -r line; do
-          printf '%s\\n' "$line" >> '\(path("blocks"))'
-          case "$line" in
-            call=*) call=${line#call=}; name= ;;
-            arg=*) [ -n "$name" ] || name=${line#arg=} ;;
-            '')
-              if [ "$name" != show ]; then \(untilRelease); fi
-              printf 'end=%s\\n\\nnumber=p\\nvalue=42\\nmax=100\\n---\\n' "$call" ;;
-          esac
-        done
-        """)
-        let sheet = try sheet()
-        let frames = FrameLog(sheet)
-        runs.panelOpened()
-        sheet.open {}
-        try await wait("the frame") { self.blocks() == ["arg=show\ninput.openspot.event=openspot.sheet.open"] && frames.last != nil }
-        let before = sheet.state
-
-        sheet.pick(SpotItem(title: "A", run: "a"))
-        try await wait("the call") { self.blocks() == ["arg=show\ninput.openspot.event=openspot.sheet.open", "arg=press\ninput.openspot.item=a"] }
-        time += 5
-        try await wait("the shown work") { sheet.acts.count == 1 }
-        XCTAssertEqual(sheet.calls.count, 1)
-        XCTAssertEqual(runs.actSpot, "script")
-
-        openGate()
-        try await wait("the end of the call") { sheet.calls.isEmpty }
-        XCTAssertTrue(sheet.acts.isEmpty)
-        XCTAssertNil(runs.runningSummary)
-        XCTAssertNil(runs.actSpot)
-        XCTAssertEqual(sheet.shownState, before)
     }
 
     func testWorkShowsByItselfOnceItsSecondHasPassed() async throws {
@@ -319,8 +283,6 @@ final class SpotRunsWorkTests: SpotRunsCase {
         time += 1
 
         try await wait("the shown work") { sheet.acts.count == 1 && sheet.liveActs.count == 1 }
-        XCTAssertNil(sheet.act(of: parts[0]))
-        XCTAssertNil(sheet.cardAct)
     }
 
     func testAPartWhoseCallDrewItsOwnFrameShowsThatFrameAndNoWork() async throws {
@@ -339,7 +301,6 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try await wait("the frame of the call") { sheet.panel?.parts.first?.title == "Done" }
         time += 1
 
-        XCTAssertNil(sheet.act(of: go))
         XCTAssertEqual(sheet.calls.count, 1)
     }
 
@@ -352,7 +313,6 @@ final class SpotRunsWorkTests: SpotRunsCase {
         time += 1
 
         try await wait("the shown card") { sheet.acts.count == 1 && sheet.liveActs.count == 1 }
-        XCTAssertNil(sheet.cardAct)
         sheet.stop(process: sheet.liveActs[0].id)
         XCTAssertTrue(sheet.acts.isEmpty)
         XCTAssertFalse(sheet.isCardRunning)
@@ -534,17 +494,17 @@ final class SpotRunsWorkTests: SpotRunsCase {
         XCTAssertEqual(log(), ["show", "show"])
     }
 
-    func testAQuitChangesNothingOnAStayingScriptThatFailsAsItEnds() async throws {
-        try script(toml: "stay = true\n[on]\n\"openspot.app.launch\" = true", """
-        while IFS= read -r line; do
-          case "$line" in call=*) call=${line#call=} ;; esac
-          [ -n "$line" ] || printf 'end=%s\\n\\ntext=n\\nvalue=A\\n---\\n' "$call"
-        done
+    func testAQuitChangesNothingOnAServerThatFailsAsItEnds() async throws {
+        takeCalls()
+        try script(toml: "[on]\n\"openspot.app.launch\" = true", """
+        printf 'text=n\\nvalue=A\\n'
+        '\(BuiltClient.url.path)' calls </dev/null | { read -r first; printf '\\nend=0\\n---\\n'; cat >/dev/null; }
         exit 3
         """)
         let (sheet, told) = try toldSheet()
         _ = try scanned()
-        try await wait("the value") { sheet.reading.value?.title == "A" }
+        runs.launched()
+        try await wait("the value") { sheet.reading.value?.title == "A" && sheet.server != nil }
 
         runs.quit()
 

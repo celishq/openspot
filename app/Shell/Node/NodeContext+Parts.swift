@@ -14,10 +14,6 @@ extension NodeContext {
         if isCard { host.slot(part.id, nil) } else { host.press(part) }
     }
 
-    @MainActor func call(of part: SpotPart) -> ScriptCall? {
-        isCard ? nil : host.act(of: part)
-    }
-
     @MainActor func keepsIconColumn(_ part: SpotPart) -> Bool {
         panel?.keepsIconColumn(part) == true
     }

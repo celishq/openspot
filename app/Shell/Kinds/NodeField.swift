@@ -10,7 +10,7 @@ struct NodeField: View {
         if let part = context.host.part(of: node) {
             let host = context.host
             NodePartFrame(node: node, part: part, look: look) { size in
-                FieldDrawing(part: part, size: size, isCard: context.isCard, call: context.call(of: part), isRecording: host.recordingPart == part.id, keys: host.keys, focus: context.focus, onRecord: { host.record(part) }) { context.set(part, to: $0) }
+                FieldDrawing(part: part, size: size, isCard: context.isCard, isRecording: host.recordingPart == part.id, keys: host.keys, focus: context.focus, onRecord: { host.record(part) }) { context.set(part, to: $0) }
             }
         }
     }
@@ -20,7 +20,6 @@ private struct FieldDrawing: View {
     let part: SpotPart
     let size: CGSize
     let isCard: Bool
-    let call: ScriptCall?
     let isRecording: Bool
     let keys: KeyRecording?
     let focus: FocusState<String?>.Binding?
@@ -34,10 +33,8 @@ private struct FieldDrawing: View {
             CardField(text: text, placeholder: placeholder ?? part.title ?? "", isReadOnly: isReadOnly, onSubmit: onSet)
         case .text(let text, let placeholder, let isReadOnly) where part.isMultiline:
             textArea(text: text, placeholder: placeholder, isReadOnly: isReadOnly)
-                .overlay(alignment: .topTrailing) { mark }
         case .text(let text, let placeholder, let isReadOnly):
             textLine(text: text, placeholder: placeholder, isReadOnly: isReadOnly)
-                .overlay(alignment: .trailing) { mark }
         case .slider(let level, let low, let high):
             slider(level: level, range: low...max(high, low + 1))
         case .shortcut(let text) where isCard:
@@ -60,14 +57,6 @@ private struct FieldDrawing: View {
     }
 
     @ViewBuilder
-    private var mark: some View {
-        if let call {
-            SpotWorkMark(call: call, side: SpotTokens.workMark, stops: part.isPressable)
-                .padding(SpotTokens.controlPadding)
-        }
-    }
-
-    @ViewBuilder
     private func slider(level: Double, range: ClosedRange<Double>) -> some View {
         let control = SpotSlider(level: level, range: range) { onSet(String(Int($0.rounded()))) }
         if isCard {
@@ -80,9 +69,7 @@ private struct FieldDrawing: View {
                         .foregroundStyle(SpotTheme.ink)
                         .lineLimit(1)
                 }
-                if let call {
-                    SpotWorkMark(call: call, side: SpotTokens.workMark, stops: part.isPressable)
-                } else if let icon = part.icon {
+                if let icon = part.icon {
                     NodeIcon(icon: icon, side: SpotTokens.partSymbolWidth)
                         .foregroundStyle(SpotTheme.ink)
                 }

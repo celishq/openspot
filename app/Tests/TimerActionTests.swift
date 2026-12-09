@@ -97,17 +97,17 @@ final class TimerActionTests: PanelCase {
         XCTAssertEqual(block.value("input.url"), "https://a.com")
     }
 
-    func testADueTimerCallsTheActionOfAStayingSpotAndOfAnInlineSpot() async throws {
+    func testADueTimerCallsTheActionOfAShellSpotAndOfAnInlineSpot() async throws {
         let toml = "uses = { timer = '' }\n[actions.wake]\ninputs.url = { type = 'url', required = true }\ninputs.size = { type = 'choice', options = ['s', 'm'], default = 'm' }"
-        try script("stay", toml: "stay = true\n\(toml)", """
+        try script("shell", toml: toml, """
         . "$OPENSPOT_SH"
-        main() { printf 'stay %s|%s %s\\n' "$1" "$(value url)" "$(value size)" >> '\(folder.appendingPathComponent("calls").path)'; }
-        openspot_serve main "$@"
+        main() { printf 'shell %s|%s %s\\n' "$1" "$(value url)" "$(value size)" >> '\(folder.appendingPathComponent("calls").path)'; }
+        main "$@"
         """)
         let url = spots.spotFile("inline", extension: "js")
         try "export default {\n  wake({ url, size }) { return `text=a\\nvalue=${url} ${size}\\n` },\n}\n".writeInline(to: url, toml: toml)
         await model.reload()
-        for id in ["stay", "inline"] {
+        for id in ["shell", "inline"] {
             let added = try await call(["timer", "add", time(in: 60), "wake", "url=https://a.com"], of: id)
             XCTAssertEqual(added.code, 0, added.errors)
         }
@@ -120,6 +120,6 @@ final class TimerActionTests: PanelCase {
         await model.reload()
         model.runs.launched()
 
-        try await wait("the calls of the actions") { self.calls.contains("stay wake|https://a.com m") && answer.contains("value=https://a.com m\n") }
+        try await wait("the calls of the actions") { self.calls.contains("shell wake|https://a.com m") && answer.contains("value=https://a.com m\n") }
     }
 }

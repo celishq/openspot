@@ -97,7 +97,6 @@ public final class SpotRun {
     static let textPause: Duration = .milliseconds(300)
     static let answerPause: Duration = .milliseconds(100)
     static let sliderPause: Duration = .milliseconds(100)
-    static let pressPause: TimeInterval = 1
     static let actPause: TimeInterval = 1
     static let waitingLimit = 8
     static let showKey = "show"
@@ -330,7 +329,7 @@ public final class SpotRun {
         let header = spot.headerState
         if new.triggers.search != spot.triggers.search { answer("") }
         let next = runs.mode(of: new)
-        if next.keepsState != scriptMode.keepsState || (next == InlineMode.self) != (scriptMode == InlineMode.self) {
+        if (next == InlineMode.self) != (scriptMode == InlineMode.self) {
             let old = link
             link = Self.link(for: new, runs: runs)
             link.run = self

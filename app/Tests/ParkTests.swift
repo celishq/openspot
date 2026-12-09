@@ -229,51 +229,6 @@ final class ParkTests: PanelCase {
         XCTAssertEqual(model.searchText, "")
     }
 
-    func testAStayingSheetKeepsItsLastAnswerThroughAParkAndIsAskedAgainOnShow() async throws {
-        let asks = folder.appendingPathComponent("asks").path
-        try script("stays", toml: "title = 'Stays'\nstay = true", """
-        . "$OPENSPOT_SH"
-        main() { echo "$1" >> '\(asks)'; printf 'item=s\\ntitle=Stays\\n'; }
-        openspot_serve main "$@"
-        """)
-        await model.reload()
-        model.pushFirst("stays", moving: true)
-        try await wait("the open stays") { self.model.openSheetID == "stays" && self.model.transition.phase == .open && self.titles == ["Stays"] }
-        let first = ((try? String(contentsOfFile: asks, encoding: .utf8)) ?? "").split(separator: "\n").count
-
-        clickOutside()
-        XCTAssertEqual(model.openSheetID, "stays")
-        XCTAssertEqual(titles, ["Stays"])
-        host.motions = []
-        model.panelWillShow()
-
-        XCTAssertEqual(model.openSheetID, "stays")
-        XCTAssertEqual(titles, ["Stays"])
-        XCTAssertEqual(host.motions.compactMap { $0 }, [])
-        try await wait("the ask on show") { ((try? String(contentsOfFile: asks, encoding: .utf8)) ?? "").split(separator: "\n").count > first }
-        XCTAssertEqual(titles, ["Stays"])
-    }
-
-    func testCommandWOnAStayingSheetDropsItsAnswerAndTheNextOpenIsEmpty() async throws {
-        try script("stays", toml: "title = 'Stays'\nstay = true", """
-        . "$OPENSPOT_SH"
-        main() { printf 'item=s\\ntitle=Stays\\n'; }
-        openspot_serve main "$@"
-        """)
-        await model.reload()
-        model.pushFirst("stays", moving: true)
-        try await wait("the open stays") { self.model.openSheetID == "stays" && self.model.transition.phase == .open && self.titles == ["Stays"] }
-
-        XCTAssertTrue(model.handleKey(close))
-        XCTAssertNil(model.openSheetID)
-        XCTAssertEqual(model.runsByID["stays"]?.isParked, false)
-        XCTAssertNil(model.runsByID["stays"]?.answered)
-        reopen()
-
-        XCTAssertNil(model.openSheetID)
-        XCTAssertNil(model.flow.current)
-    }
-
     func testAParkThatRunsPastTheRestoreTimeDropsTheKeptAnswer() async throws {
         try await openParts()
         clickOutside()

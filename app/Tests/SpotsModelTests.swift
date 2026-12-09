@@ -2378,22 +2378,12 @@ final class SpotsModelTests: PanelCase {
     }
 
     func testAClosingPickClosesOnTheSheetItHadAndShowsTheSpotsNewSheetAfter() async throws {
-        try script("cup", toml: "title = 'Cup'\nstay = true\n\(TestSpot.sheet)", """
-        while IFS= read -r line; do
-          case "$line" in
-            call=*) call=${line#call=}; set -- ;;
-            arg=*) set -- "$@" "${line#arg=}" ;;
-            '')
-              [ -n "$call" ] || continue
-              if [ "$1" = press ]; then
-                printf 'item=off\\ntitle=Turn off\\n\\nitem=a\\ntitle=Apple\\n---\\ncall=%s\\n---\\nframe=\\ndetail=On\\n---\\n' "$call"
-              else
-                printf 'call=%s\\n---\\nitem=a\\ntitle=Apple\\n---\\nend=%s\\n---\\n' "$call" "$call"
-              fi
-              call=
-              ;;
-          esac
-        done
+        try script("cup", toml: "title = 'Cup'\n\(TestSpot.sheet)", """
+        if [ "$1" = press ]; then
+          printf 'frame=\\ndetail=On\\n---\\nend=0\\n---\\nitem=off\\ntitle=Turn off\\n\\nitem=a\\ntitle=Apple\\n---\\n'
+        else
+          printf 'item=a\\ntitle=Apple\\n'
+        fi
         """)
         await model.reload()
         model.isShown = true
@@ -2408,13 +2398,9 @@ final class SpotsModelTests: PanelCase {
         try await wait("the new sheet") { model.runsByID["cup"]?.list.all.map(\.title) == ["Turn off", "Apple"] }
     }
 
-    func testAStayingSpotAnswersTheKeptTextWhenThePanelShowsAgain() async throws {
-        try script("calc", toml: "title = 'Calc'\nstay = true\n[on]\nsearch = true", """
-        while IFS= read -r line; do
-          case "$line" in call=*) call=${line#call=}; text= ;; input.openspot.query=*) text=${line#input.openspot.query=} ;; esac
-          [ -n "$line" ] || { [ -n "$text" ] && printf 'end=%s\\n\\nitem=%s\\ntitle=%s\\n---\\n' "$call" "$text" "$text" || printf 'end=%s\\n---\\n' "$call"; }
-        done
-        """)
+    func testASpotAnswersTheKeptTextWhenThePanelShowsAgain() async throws {
+        let body = #"in=$(cat); t=$(printf '%s\n' "$in" | \#(TestSpot.input("query"))); [ -z "$t" ] || printf 'item=%s\ntitle=%s\n' "$t" "$t""#
+        try script("calc", toml: "title = 'Calc'\n[on]\nsearch = true", body)
         try await model.reloadOnPanel()
         model.isShown = true
         model.panelWillShow()

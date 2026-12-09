@@ -3,7 +3,7 @@ import Foundation
 public struct Manifest: Equatable, Sendable {
     public static let fileName = "spot.toml"
     public static let keys: Set<String> = [
-        "protocol", "main", "build", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "stay", "state", "id", "files"
+        "protocol", "main", "build", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "state", "id", "files"
     ]
     public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, usesKey]
     static let usesKey = "uses"
@@ -13,7 +13,6 @@ public struct Manifest: Equatable, Sendable {
     static let mainKey = "main"
     static let protocolKey = "protocol"
     static let protocolMajor = 1
-    private static let stayKey = "stay"
     static let filesKey = "files"
 
     private struct Script {
@@ -34,9 +33,6 @@ public struct Manifest: Equatable, Sendable {
                     written.append(key)
                     try takeUses(reasons.sorted { $0.key < $1.key })
                     continue
-                }
-                if key == Manifest.stayKey, case .boolean = value {} else if key == Manifest.stayKey {
-                    throw SpotError.fault("\(Manifest.fileName): stay takes true or false, such as stay = true.")
                 }
                 written.append(key)
                 var texts = try Manifest.texts(key, value).filter { !$0.isEmpty }
@@ -79,7 +75,6 @@ public struct Manifest: Equatable, Sendable {
     public let actions: [Action]
     public let bindings: [Binding]
     public let events: [Event]
-    public let stay: Bool?
     public let triggers: Triggers
     public let descriptions: [String: String]
     public let main: String?
@@ -138,7 +133,6 @@ public struct Manifest: Equatable, Sendable {
         actions = script.actions
         bindings = script.bindings
         events = script.events
-        stay = text(Self.stayKey).flatMap(Bool.init)
         triggers = script.triggers
         descriptions = script.descriptions
         main = text(Self.mainKey)

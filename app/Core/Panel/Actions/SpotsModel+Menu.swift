@@ -306,10 +306,9 @@ extension SpotsModel {
     }
 
     func pressMenu() {
-        let isRunning = menu?.selectedRow.map { act(of: $0) != nil } ?? false
         guard let row = menu?.press(), let target = menuTarget else { return }
         if let action = row.action, let owner = row.owner {
-            return isRunning ? start(action, offeredBy: owner, on: target) : run(action, offeredBy: owner, on: target)
+            return run(action, offeredBy: owner, on: target)
         }
         if let own = row.action?.ownID ?? (row.action == nil && target.item == nil ? target.entry.spot.soleCommand : nil), isLocked(own, of: target.entry.spot.id) {
             closeMenu()
@@ -321,7 +320,7 @@ extension SpotsModel {
             closeMenu()
         }
         if let action = row.action {
-            isRunning ? start(action, on: target) : run(action, on: target)
+            run(action, on: target)
         } else if let item = target.item {
             pick(item, of: target.entry)
         } else {

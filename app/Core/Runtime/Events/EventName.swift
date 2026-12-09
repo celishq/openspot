@@ -19,6 +19,7 @@ public enum EventName {
 
     public static let sheetOpen = "openspot.sheet.open"
     public static let panelOpen = "openspot.panel.open"
+    public static let panelAway = "openspot.panel.away"
     public static let searchText = "openspot.search.text"
     public static let sheetText = "openspot.sheet.text"
     public static let sheetMore = "openspot.sheet.more"

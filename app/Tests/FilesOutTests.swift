@@ -25,7 +25,7 @@ final class FilesOutTests: PanelCase {
     }
 
     func testTheDragCallNamesEachRow() {
-        XCTAssertEqual(ScriptEntry.drag.message(["a", "b c"]).block(id: 1), "call=1\narg=drag\ninput.openspot.item=a\ninput.openspot.item=b c\n\n")
+        XCTAssertEqual(ScriptEntry.drag.message(["a", "b c"]).block(id: 1, token: "t"), "call=1\ntoken=t\narg=drag\ninput.openspot.item=a\ninput.openspot.item=b c\n\n")
     }
 
     func testADragOutTellsTheScriptAndADragOfEveryFileClosesTheFloat() async throws {

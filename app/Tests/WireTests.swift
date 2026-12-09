@@ -190,49 +190,4 @@ final class WireTests: SpotRunsCase {
 
         XCTAssertEqual(calls, ["args=show\ninput.openspot.event=openspot.sheet.open\nsetting.city=Paris", "args=go\ninput.x=1\nx=2\nsetting.city=Paris", "args=show\n"])
     }
-
-    func testAStayingSpotGetsEachCallAsABlock() async throws {
-        try script(toml: "stay = true\n[settings]\ncity = 'text'\n\(TestSpot.sheet)", """
-        while IFS= read -r line; do
-          printf '%s\\n' "$line" >> '\(path("stdin"))'
-          case $line in
-            call=*) n=${line#call=} ;;
-            '') printf 'call=%s\\n---\\ntitle=Hi\\n---\\nend=%s\\n---\\n' "$n" "$n" ;;
-          esac
-        done
-        """)
-        let sheet = try sheet()
-        runs.take(settings: [KeptSetting(spot: "script", key: "city", value: "Paris")])
-        runs.panelOpened()
-        sheet.open {}
-        try await wait("the show") { ((try? String(contentsOfFile: self.path("stdin"), encoding: .utf8)) ?? "").hasSuffix("\n\n") }
-
-        sheet.pick(SpotItem(title: "A", run: "a", fields: [.init(key: "data.url", value: "x")]))
-
-        try await wait("the press") { ((try? String(contentsOfFile: self.path("stdin"), encoding: .utf8)) ?? "").components(separatedBy: "\n\n").count == 3 }
-        let tokens = try String(contentsOfFile: path("stdin"), encoding: .utf8).split(separator: "\n").filter { $0.hasPrefix("token=") }
-        XCTAssertEqual(Set(tokens).count, 2)
-        XCTAssertEqual(stdin(), """
-        call=1
-        arg=show
-        input.openspot.event=openspot.sheet.open
-        setting.city=Paris
-
-        call=2
-        arg=press
-        input.openspot.item=a
-        input.openspot.item.data.url=x
-        setting.city=Paris
-
-
-        """)
-        let before = stdin()
-        _ = try await runs.answer(of: sheet.spot, ScriptEntry.show.name, input: "x=2\n", limit: 10)
-        XCTAssertEqual(stdin().dropFirst(before.count), "call=3\narg=show\ninput.openspot.event=openspot.panel.open\nx=2\n\n")
-    }
-
-    private func stdin() -> String {
-        let text = (try? String(contentsOfFile: path("stdin"), encoding: .utf8)) ?? ""
-        return text.split(separator: "\n", omittingEmptySubsequences: false).filter { !$0.hasPrefix("token=") }.joined(separator: "\n")
-    }
 }

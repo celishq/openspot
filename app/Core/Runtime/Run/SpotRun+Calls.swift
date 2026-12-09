@@ -3,6 +3,7 @@ import Foundation
 extension SpotRun {
     @discardableResult
     func send(_ call: Request) -> Bool {
+        if case .event(let name, _)? = call.event, call.message.handler == name, link.tell(message(of: call, values: fieldValues)) { return false }
         var call = call
         if call.isAct {
             if let action = try? spot.action(call.handler) {
@@ -36,13 +37,7 @@ extension SpotRun {
     }
 
     private func limit(of request: Request) -> TimeInterval? {
-        guard scriptMode.keepsState else { return request.limit ?? runs.limit(of: request.handler, given: nil) }
-        switch request.purpose {
-        case .ask: return runs.showLimit
-        case .act: return runs.runLimit
-        case .form: return request.chain.isEmpty ? runs.showLimit : nil
-        case .reply: return request.limit ?? runs.showLimit
-        }
+        request.limit ?? runs.limit(of: request.handler, given: nil)
     }
 
     private func preview(_ call: Request, title: String) {
@@ -106,14 +101,13 @@ extension SpotRun {
     func take(_ text: String, _ lines: Frame, of call: Call) async {
         if case .reply(let reply) = call.request.purpose {
             reply.take(text)
-            if reply.isFirst, lines.ends.isEmpty, !scriptMode.keepsState { stop(call.made) }
+            if reply.isFirst, lines.ends.isEmpty { stop(call.made) }
             return
         }
         if call.answered == nil { call.answered = Date().timeIntervalSince(call.begin) }
         if call.refusal == nil { call.refusal = refusal(of: lines, in: call) }
         if lines.isOut || lines.root?.value(RootKey.error) != nil { runs.answerPushed(lines, from: spot.id) }
         call.made.take(lines)
-        if call.made.isAct, says(call.made), !acts.contains(where: { $0 === call.made }) { showActs() }
         switch call.request.purpose {
         case .ask(let ask):
             if lines.isPicture {
@@ -133,10 +127,6 @@ extension SpotRun {
                     call.marks.insert(.picture)
                     showHeld()
                     return
-                }
-                if act.closes, !lines.isPicture, scriptMode.keepsState {
-                    call.marks.insert(.closed)
-                    onReport(.done)
                 }
             }
             if lines.isPicture {
@@ -276,7 +266,7 @@ extension SpotRun {
             answered = nil
             if act.closes, !call.keepsPanel {
                 onReport(.done)
-            } else if !call.marks.contains(.closed) {
+            } else {
                 showHeld()
             }
             if let selected = call.selected, spot.hasSheet {

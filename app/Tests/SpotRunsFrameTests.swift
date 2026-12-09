@@ -150,15 +150,12 @@ final class SpotRunsFrameTests: SpotRunsCase {
         XCTAssertFalse(sheet.spot.keepsRecent)
     }
 
-    func testAFrameOfAStayingScriptWithARootReplacesAll() async throws {
-        try script(toml: "stay = true", """
-        while IFS= read -r line; do
-          case "$line" in
-            call=*) call=${line#call=} ;;
-            arg=show) printf 'end=%s\\n\\nitem=a\\ntitle=A\\n---\\n' "$call" ;;
-            arg=press) printf 'end=%s\\n---\\n' "$call"; printf 'frame=\\nclass=gap-inner\\n\\ntext=peer\\nvalue=Peer\\n---\\n' ;;
-          esac
-        done
+    func testAFrameOfNoCallWithARootReplacesAll() async throws {
+        try script(toml: TestSpot.sheet, """
+        case "$1" in
+          show) printf 'item=a\\ntitle=A\\n' ;;
+          press) printf 'end=0\\n---\\nframe=\\nclass=gap-inner\\n\\ntext=peer\\nvalue=Peer\\n---\\n' ;;
+        esac
         """)
         let sheet = try sheet()
         runs.panelOpened()
@@ -171,14 +168,9 @@ final class SpotRunsFrameTests: SpotRunsCase {
         XCTAssertEqual(sheet.list.shown.map(\.run), [])
     }
 
-    func testALaterFrameOfAStayingScriptWithNoRootMergesIntoTheFrameOfItsCall() async throws {
-        try script(toml: "stay = true", """
-        while IFS= read -r line; do
-          case "$line" in
-            call=*) call=${line#call=}; printf 'call=%s\\n---\\n' "$call" ;;
-            arg=show) printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n\\ntext=b\\nvalue=B\\n---\\ntext=b\\nvalue=B2\\n---\\nend=%s\\n---\\n' "$call" ;;
-          esac
-        done
+    func testALaterFrameWithNoRootMergesIntoTheFrameOfItsCall() async throws {
+        try script(toml: TestSpot.sheet, """
+        [ "$1" = show ] && printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n\\ntext=b\\nvalue=B\\n---\\ntext=b\\nvalue=B2\\n---\\nend=0\\n---\\n'
         """)
         let sheet = try sheet()
         runs.panelOpened()
@@ -187,14 +179,9 @@ final class SpotRunsFrameTests: SpotRunsCase {
         try await wait("the merged picture") { sheet.panel?.parts.map(\.title) == ["A", "B2"] }
     }
 
-    func testAStayingScriptAddsPointsToItsSeriesWithoutPrintingTheList() async throws {
-        try script(toml: "stay = true", """
-        while IFS= read -r line; do
-          case "$line" in
-            call=*) call=${line#call=}; printf 'call=%s\\n---\\n' "$call" ;;
-            arg=show) printf 'frame=\\nclass=gap-inner\\n\\nnumber=cpu\\nvariant=series\\nvalue=1\\nvalue=2\\nvalue=3\\nkeep=4\\n---\\nnumber=cpu\\nvariant=series\\nadd=4\\n---\\nnumber=cpu\\nvariant=series\\nadd=5\\nadd=6\\n---\\nend=%s\\n---\\n' "$call" ;;
-          esac
-        done
+    func testAScriptAddsPointsToItsSeriesWithoutPrintingTheList() async throws {
+        try script(toml: TestSpot.sheet, """
+        [ "$1" = show ] && printf 'frame=\\nclass=gap-inner\\n\\nnumber=cpu\\nvariant=series\\nvalue=1\\nvalue=2\\nvalue=3\\nkeep=4\\n---\\nnumber=cpu\\nvariant=series\\nadd=4\\n---\\nnumber=cpu\\nvariant=series\\nadd=5\\nadd=6\\n---\\nend=0\\n---\\n'
         """)
         let sheet = try sheet()
         runs.panelOpened()
@@ -203,14 +190,9 @@ final class SpotRunsFrameTests: SpotRunsCase {
         try await wait("the points after two adds") { sheet.panel?.parts.first?.number?.points == [3, 4, 5, 6] }
     }
 
-    func testAStayingReadThatEndsWithOnlyAHeadKeepsThePictureThatCameBeforeIt() async throws {
-        try script(toml: "stay = true", """
-        while IFS= read -r line; do
-          case "$line" in
-            call=*) call=${line#call=} ;;
-            arg=show) printf 'item=a\\ntitle=A\\n---\\n'; printf 'end=%s\\n---\\n' "$call" ;;
-          esac
-        done
+    func testAReadThatEndsWithOnlyAHeadKeepsThePictureThatCameBeforeIt() async throws {
+        try script(toml: TestSpot.sheet, """
+        [ "$1" = show ] && printf 'item=a\\ntitle=A\\n---\\nend=0\\n---\\n'
         """)
         let sheet = try sheet()
         var isReady = false
@@ -218,7 +200,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
 
         sheet.open { isReady = true }
 
-        try await wait("the answer") { isReady }
+        try await wait("the end of the read") { isReady && sheet.calls.isEmpty }
         XCTAssertEqual(sheet.list.shown.map(\.run), ["a"])
     }
 

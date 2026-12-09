@@ -10,7 +10,7 @@ struct NodeChoice: View {
         if let part = context.host.part(of: node) {
             let host = context.host
             NodePartFrame(node: node, part: part, look: look) { size in
-                ChoiceDrawing(part: part, look: look, size: size, isCard: context.isCard, call: context.call(of: part), keepsIconColumn: context.keepsIconColumn(part), menuOpening: { host.menuOpening }) { context.set(part, to: $0) }
+                ChoiceDrawing(part: part, look: look, size: size, isCard: context.isCard, keepsIconColumn: context.keepsIconColumn(part), menuOpening: { host.menuOpening }) { context.set(part, to: $0) }
             }
         }
     }
@@ -21,7 +21,6 @@ private struct ChoiceDrawing: View {
     let look: SpotPart.Look?
     let size: CGSize
     let isCard: Bool
-    let call: ScriptCall?
     let keepsIconColumn: Bool
     let menuOpening: () -> SheetParts.MenuOpening?
     let onSet: (String) -> Void
@@ -56,25 +55,21 @@ private struct ChoiceDrawing: View {
     private var sheet: some View {
         switch part.control {
         case .swatches(let options, let value) where options.count > 1:
-            HStack(spacing: SpotTokens.partLineGap) {
-                mark
-                swatches(options, value: value)
-            }
+            swatches(options, value: value)
         case .list(let items, let value):
             list(items, value: value)
-                .overlay(alignment: .topTrailing) { mark.padding(SpotTokens.controlPadding) }
         case .menu(let options, _) where options.isEmpty:
-            NodeLine(part: part, size: size, call: call, keepsIconColumn: keepsIconColumn) {
-                SpotWorkMark(call: nil, side: SpotTokens.workMark)
+            NodeLine(part: part, size: size, keepsIconColumn: keepsIconColumn) {
+                SpotWorkMark(side: SpotTokens.workMark)
             }
             .modifier(NodeTile(isOn: look == .tile))
         case .menu(let options, let value):
-            NodeLine(part: part, size: size, call: call, keepsIconColumn: keepsIconColumn) {
+            NodeLine(part: part, size: size, keepsIconColumn: keepsIconColumn) {
                 menu(options, value: value)
             }
             .modifier(NodeTile(isOn: look == .tile))
         case .swatches(let options, let value):
-            NodeLine(part: part, size: size, call: call, keepsIconColumn: keepsIconColumn) {
+            NodeLine(part: part, size: size, keepsIconColumn: keepsIconColumn) {
                 if let option = options.first {
                     swatch(option, isChosen: option.id == value, size: SpotTokens.smallSwatch)
                 }
@@ -82,13 +77,6 @@ private struct ChoiceDrawing: View {
             .modifier(NodeTile(isOn: look == .tile))
         default:
             EmptyView()
-        }
-    }
-
-    @ViewBuilder
-    private var mark: some View {
-        if let call {
-            SpotWorkMark(call: call, side: SpotTokens.workMark, stops: part.isPressable)
         }
     }
 

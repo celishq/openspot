@@ -49,10 +49,6 @@ struct SheetHost: NodeHost, @MainActor Equatable {
         model.focusPart(part)
     }
 
-    func act(of part: SpotPart) -> ScriptCall? {
-        content.act(part)
-    }
-
     func run(_ item: SpotItem) {
         model.runItem(item)
     }

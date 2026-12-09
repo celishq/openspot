@@ -18,14 +18,12 @@ final class StatsLogTests: SpotRunsCase {
         XCTAssertGreaterThan(count.seconds, 0)
     }
 
-    func testAStayingScriptCountsItsCPUTimeWhileItRuns() async throws {
-        try script(toml: "stay = true", """
+    func testAScriptThatRunsAfterItsEndCountsItsCPUTimeWhileItRuns() async throws {
+        try script(toml: TestSpot.sheet, """
+        printf 'item=a\\ntitle=A\\n---\\nend=0\\n---\\n'
         \(Self.busyLoop)
         touch '\(path("busy"))'
-        while IFS= read -r line; do
-          case "$line" in call=*) call=${line#call=} ;; esac
-          [ -n "$line" ] || printf 'end=%s\\n\\nitem=a\\ntitle=A\\n---\\n' "$call"
-        done
+        \(untilRelease)
         """)
         let sheet = try sheet()
 
@@ -39,19 +37,17 @@ final class StatsLogTests: SpotRunsCase {
         XCTAssertGreaterThan(cpu, 0.01)
     }
 
-    func testAStayingProcessPutsItsCPUTimeOnTheDayItWasSpent() async throws {
+    func testALongProcessPutsItsCPUTimeOnTheDayItWasSpent() async throws {
         runs.quit()
         runs = SpotRuns(showLimit: 2 * 24 * 60 * 60, clock: clock.value, stopPause: 0.2, stats: folder.appendingPathComponent("stats"))
-        try script(toml: "stay = true", """
+        try script(toml: TestSpot.sheet, """
+        printf 'item=a\\ntitle=A\\n---\\nend=0\\n---\\n'
         \(Self.busyLoop)
         touch '\(path("busy"))'
         \(untilRelease)
         \(Self.busyLoop)
         touch '\(path("busy again"))'
-        while IFS= read -r line; do
-          case "$line" in call=*) call=${line#call=} ;; esac
-          [ -n "$line" ] || printf 'end=%s\\n\\nitem=a\\ntitle=A\\n---\\n' "$call"
-        done
+        \(untilRelease)
         """)
         let sheet = try sheet()
         runs.panelOpened()

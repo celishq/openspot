@@ -1,2 +1,1 @@
 app/Shell/Kinds/Parts/SpotColorBar.swift
-app/Shell/Kinds/Parts/SpotWorkMark.swift

@@ -6,7 +6,6 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     let menu: ActionMenu
     let frame: ActionMenuFrame
     var isSettled = true
-    var act: (ActionMenu.Row) -> ScriptCall? = { _ in nil }
     let onPress: (Int) -> Void
     var onPoint: (Int) -> Void = { _ in }
     var onSearch: @MainActor @Sendable (String) -> Void = { _ in }
@@ -75,8 +74,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     }
 
     private func button(_ row: ActionMenu.Row, at index: Int, hasIcons: Bool) -> some View {
-        let call = act(row)
-        return Button {
+        Button {
             onPress(index)
         } label: {
             HStack(spacing: SpotTokens.padding) {
@@ -84,7 +82,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
                     SpotItemIcon(picture: row.icon, size: SpotTokens.menuRowIcon)
                         .frame(width: SpotTokens.menuRowIcon, height: SpotTokens.menuRowIcon)
                 }
-                title(of: row, isRunning: call != nil)
+                title(of: row)
                 Spacer(minLength: 0)
                 if row.children.isEmpty {
                     quiet(Text(row.keyLabel).font(SpotType.detail))
@@ -97,7 +95,6 @@ struct SpotActionMenuView: View, @MainActor Equatable {
             }
             .padding(.horizontal, SpotTokens.menuTextInset)
             .frame(height: SpotTokens.menuRow)
-            .spotFill(isSolid: call != nil, otherwise: .clear, in: shape)
             .modifier(SpotLiveSelectionRing(isSelected: { [selection] in index == selection() }, shape: shape))
             .contentShape(shape)
         }
@@ -110,8 +107,8 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     }
 
     @ViewBuilder
-    private func title(of row: ActionMenu.Row, isRunning: Bool) -> some View {
-        let text = Text(menu.title(of: row, isRunning: isRunning)).font(SpotType.body).lineLimit(1)
+    private func title(of row: ActionMenu.Row) -> some View {
+        let text = Text(menu.title(of: row)).font(SpotType.body).lineLimit(1)
         if row.isDestructive {
             text.foregroundStyle(SpotTheme.confirm)
         } else {

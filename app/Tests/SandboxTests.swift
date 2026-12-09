@@ -78,20 +78,6 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertEqual(result, "data temp cache screenshots read")
     }
 
-    func testAStayingSpotIsSandboxedToo() async throws {
-        try script(toml: "stay = true", """
-        echo a > '\(outside.path)/written' 2>/dev/null && r=files || r=kept
-        while IFS= read -r line; do
-          case "$line" in call=*) call=${line#call=} ;; esac
-          [ -n "$line" ] || printf 'end=%s\\n\\ntext=t\\nvalue=%s\\n---\\n' "$call" "$r"
-        done
-        """)
-
-        let result = try await result(of: try sheet())
-
-        XCTAssertEqual(result, "kept")
-    }
-
     func testASpotWithNoUsesListsTheProcessesOfTheMac() async throws {
         try script(toml: "", "printf 'text=t\\nvalue=%s\\n' \"$(/bin/ps -p $$ > /dev/null && echo listed)\"")
 

@@ -15,10 +15,6 @@ public struct Message: Equatable, Sendable {
 
     static let dryRun = TextBlock.Field(key: "openspot.dry-run", value: "true")
 
-    public static func stopEvent(id: Int) -> String {
-        "stop=\(id)\n\n"
-    }
-
     public var text: String? {
         let settings = settings.map { TextBlock.Field(key: "setting.\($0.key)", value: $0.value) }
         let keys = inputs.map { TextBlock.Field(key: "input.\($0.key)", value: $0.value) }
@@ -26,9 +22,16 @@ public struct Message: Equatable, Sendable {
         return text.isEmpty && given == nil ? nil : text
     }
 
-    public func block(id: Int, token: String? = nil) -> String {
-        let call = [TextBlock.Field(key: "call", value: String(id))] + (token.map { [TextBlock.Field(key: "token", value: $0)] } ?? []) + [TextBlock.Field(key: "arg", value: handler)]
+    public func block(id: Int, token: String) -> String {
+        lines(after: [TextBlock.Field(key: "call", value: String(id)), TextBlock.Field(key: "token", value: token), TextBlock.Field(key: "arg", value: handler)])
+    }
+
+    func eventBlock() -> String {
+        lines(after: [TextBlock.Field(key: "event", value: handler)])
+    }
+
+    private func lines(after head: [TextBlock.Field]) -> String {
         let fields = text.map { TextBlock.blocks(in: $0).flatMap(\.fields) } ?? []
-        return TextBlock(fields: call + fields).text + "\n"
+        return TextBlock(fields: head + fields).text + "\n"
     }
 }

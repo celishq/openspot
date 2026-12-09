@@ -64,25 +64,4 @@ final class CallMessageTests: SpotRunsCase {
         """)
     }
 
-    func testAStayingSpotGetsTheSameBlockAfterItsCall() async throws {
-        try script(toml: "stay = true\n[settings]\ncity = 'text'", """
-        while IFS= read -r line; do
-          printf '%s\\n' "$line" >> '\(path("stdin"))'
-          case $line in
-            call=*) n=${line#call=} ;;
-            '') printf 'call=%s\\n---\\ntitle=Hi\\n---\\nend=%s\\n---\\n' "$n" "$n" ;;
-          esac
-        done
-        """)
-        let sheet = try sheet()
-        runs.take(settings: [KeptSetting(spot: "script", key: "city", value: "Paris")])
-        runs.panelOpened()
-
-        sheet.open {}
-
-        try await wait("the call") { self.text("stdin").hasSuffix("\n\n") }
-        let lines = text("stdin").split(separator: "\n", omittingEmptySubsequences: false)
-        XCTAssertEqual(lines.filter { $0.hasPrefix("token=") }.count, 1)
-        XCTAssertEqual(lines.filter { !$0.hasPrefix("token=") }.joined(separator: "\n"), "call=1\narg=show\ninput.openspot.event=openspot.sheet.open\nsetting.city=Paris\n\n")
-    }
 }

@@ -133,10 +133,6 @@ extension SpotsModel {
             run?.acts.first
         }
 
-        @MainActor public var stopsOnPress: Bool {
-            run?.cardAct != nil
-        }
-
         @MainActor public var soleCommand: String? {
             kind == .list ? spot.soleCommand : nil
         }

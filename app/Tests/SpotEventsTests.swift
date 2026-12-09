@@ -146,9 +146,9 @@ final class SpotEventsTests: SpotRunsCase {
         try await wait("the read of C") { self.log("reasons") == ["openspot.spot.want none", "openspot.power.change A", "openspot.power.change C"] && !self.runs.isShowing }
     }
 
-    func testAStayingScriptGetsTheValueOfItsEvent() {
-        XCTAssertEqual(ShowEvent.event(EventName.powerChange, value: "ac").message().block(id: 3), "call=3\narg=openspot.power.change\ninput.openspot.value=ac\n\n")
-        XCTAssertEqual(ShowEvent.panel.message().block(id: 3), "call=3\narg=show\ninput.openspot.event=openspot.panel.open\n\n")
+    func testAServerGetsAnEventAsABlockWithItsValueAndALaterShowAsACall() {
+        XCTAssertEqual(ShowEvent.event(EventName.powerChange, value: "ac").message().eventBlock(), "event=openspot.power.change\ninput.openspot.value=ac\n\n")
+        XCTAssertEqual(ShowEvent.panel.message().block(id: 3, token: "t"), "call=3\ntoken=t\narg=show\ninput.openspot.event=openspot.panel.open\n\n")
     }
 
     func testASpotThatListsAnEventCanShowInTheMenuBar() throws {

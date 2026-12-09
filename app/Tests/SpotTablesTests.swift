@@ -115,10 +115,6 @@ final class SpotTablesTests: XCTestCase {
             fault(of: "title = 'T'\nfiles = ['/a']\n[settings]\nfiles = 'text'"),
             "T has files = [...] and [settings] files. Give the setting another name."
         )
-        XCTAssertEqual(
-            fault(of: "title = 'T'\nstay = true\nfiles = ['/a']"),
-            "T has files = [...] and stay = true, so a folder that people remove would stay open to it. Remove one."
-        )
     }
 
     func testFilesAndAgentAreNoUse() {

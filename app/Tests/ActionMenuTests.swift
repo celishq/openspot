@@ -166,33 +166,6 @@ final class ActionMenuTests: XCTestCase {
         XCTAssertEqual(menu.selected, 3)
     }
 
-    func testARunningRowSaysThatItsPressStopsTheCall() throws {
-        let keyed = Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .launch, frameActions: [
-            CommandAction(id: "copy", title: "Copy", key: ActionKey(text: "cmd+c"), scope: .spot)
-        ])
-        let menu = try XCTUnwrap(ActionMenu(spot: keyed, item: nil))
-        let primary = menu.rows[0]
-        let copy = menu.rows[1]
-
-        XCTAssertEqual(menu.title(of: primary), "Open")
-        XCTAssertEqual(menu.title(of: primary, isRunning: true), "Stop")
-        XCTAssertEqual(menu.title(of: copy, isRunning: true), "Stop Copy")
-        XCTAssertEqual(menu.hint(stopping: { $0.action == nil }), "⏎ Stop   ⌘C Copy")
-        XCTAssertEqual(menu.hint(stopping: { $0.action != nil }), "⏎ Open   ⌘C Stop Copy")
-        XCTAssertEqual(menu.hint(stopping: { _ in false }), menu.hint)
-    }
-
-    func testAPressOfARunningRowStopsWithNoQuestion() throws {
-        let asking = Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .launch, frameActions: [
-            CommandAction(id: "wipe", title: "Wipe", scope: .spot, confirm: "Wipe all?")
-        ])
-        var menu = try XCTUnwrap(ActionMenu(spot: asking, item: nil, showsOpen: false))
-
-        XCTAssertEqual(menu.press()?.action?.id, "wipe")
-        XCTAssertEqual(menu.title(of: menu.rows[0]), "Wipe")
-        XCTAssertEqual(menu.title(of: menu.rows[0], isRunning: true), "Stop Wipe")
-    }
-
     func testOpenspotsActionsComeFirstWithNoHeaderThenEachOwnersGroupAToZWithAHeaderEach() throws {
         let icon = CommandAction(id: "change", title: "Change Icon", scope: .spot)
         let star = CommandAction(id: "star", title: "Star", scope: .spot)

@@ -55,15 +55,9 @@ public struct SpotFile: Equatable, Sendable {
             if manifest.settings.filter({ $0.id == Manifest.filesKey }).count > 1 {
                 throw SpotError.fault("\(name) has files = [...] and [settings] files. Give the setting another name.")
             }
-            if manifest.stay == true {
-                throw SpotError.fault("\(name) has files = [...] and stay = true, so a folder that people remove would stay open to it. Remove one.")
-            }
         }
         let isInline = url.pathExtension == Self.inlineExtension && !FileManager.default.isExecutableFile(atPath: url.path)
-        if isInline, manifest.stay == true {
-            throw SpotError.fault("\(name) is a .js file, which runs inline, so it takes no stay = true")
-        }
-        let mode = isInline ? SpotMode.inline : manifest.stay == true ? SpotMode.stay : SpotMode.once
+        let mode = isInline ? SpotMode.inline : SpotMode.once
         let places = Set((manifest.places ?? [SpotPlace.panel.word]).compactMap(SpotPlace.init(word:))).intersection(SpotPlace.authored)
         let triggers = manifest.triggers.listing(places)
         if let setting = manifest.settings.first(where: { !$0.writes && ReservedSetting.isReserved($0.id) }) {

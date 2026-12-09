@@ -28,7 +28,6 @@ final class Call {
     enum Mark {
         case picture
         case page
-        case closed
     }
 
     var keepsPanel: Bool {

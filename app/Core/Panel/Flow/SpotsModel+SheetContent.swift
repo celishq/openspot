@@ -19,7 +19,6 @@ extension SpotsModel {
             selectedPart: { [weak self] in self?.runsByID[id]?.selectedPart?.id },
             nudge: { [weak self] in self?.runsByID[id]?.nudge ?? .rest },
             menuOpening: { [weak self] in self?.runsByID[id]?.menuOpening },
-            act: { [weak self] in self?.act(of: $0) },
             create: { [weak self] in self?.createAction }
         )
     }

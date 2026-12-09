@@ -23,10 +23,6 @@ struct FloatHost: NodeHost, @MainActor Equatable {
         if part.after == .close { model.land(run.spot.id) }
     }
 
-    func act(of part: SpotPart) -> ScriptCall? {
-        run.act(of: part)
-    }
-
     func run(_ item: SpotItem) {
         guard let entry = model.card(id: run.spot.id) else { return }
         model.pick(item, of: entry, in: place)

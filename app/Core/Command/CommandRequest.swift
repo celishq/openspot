@@ -21,6 +21,7 @@ public struct CommandRequest: Equatable, Sendable {
     public let arguments: [String]
     public let folder: String
     public var caller: SpotCaller?
+    var identity: SpotCaller?
     public var isFromGroup = false
     public let isPiped: Bool
     public var link: String?

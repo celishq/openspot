@@ -238,10 +238,6 @@ extension SpotTokens {
     public static let slotButton: CGFloat = 28
     public static let slotChipPaddingX: CGFloat = 12
 
-    public static let workThickLine: CGFloat = 4
-    public static let workThinLine: CGFloat = 2.5
-    public static let workSquareShare: CGFloat = 0.28
-    public static let workSquareCorner: CGFloat = 0.06
     public static let toneDotParts: CGFloat = 4
     public static let toneDotLeast: CGFloat = 5
     public static let toneDotShiftParts: CGFloat = 12

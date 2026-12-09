@@ -16,13 +16,13 @@ final class SpotRunTests: XCTestCase {
         runs = []
     }
 
-    private func make(name: String = "script", searches: Bool = false, _ body: String, mode: SpotMode = .once, triggers: Manifest.Triggers? = nil) throws -> SpotRun {
+    private func make(name: String = "script", searches: Bool = false, _ body: String, triggers: Manifest.Triggers? = nil) throws -> SpotRun {
         let url = folder.spotFile(name)
         let typed = searches ? "[ \"$1\" = openspot.sheet.text ] && in=$(cat); t=$(printf '%s\\n' \"$in\" | \(TestSpot.input("value"))); f=$(printf '%s\\n' \"$in\" | \(TestSpot.input("alt")) | head -1)\n" : ""
-        try "#!/bin/sh\n\(typed)\(body)\n".writeScript(to: url, toml: mode.stays ? "stay = true" : "")
+        try "#!/bin/sh\n\(typed)\(body)\n".writeScript(to: url)
         let made = SpotRuns()
         runs.append(made)
-        return made.run(for: Spot(id: name, name: name, url: url, kind: .list, triggers: triggers ?? (mode.stays ? Manifest.Triggers() : Manifest.Triggers(events: [searches ? EventName.sheetText : EventName.sheetOpen])), mode: mode))
+        return made.run(for: Spot(id: name, name: name, url: url, kind: .list, triggers: triggers ?? Manifest.Triggers(events: [searches ? EventName.sheetText : EventName.sheetOpen])))
     }
 
     private func path(_ name: String) -> String {
@@ -400,94 +400,6 @@ final class SpotRunTests: XCTestCase {
         sheet.open {}
 
         try await wait("the later frame") { sheet.panel?.parts.first?.title == "1" }
-    }
-
-    private static let counter = """
-    count=0
-    trap 'touch "%@"' EXIT
-    while IFS= read -r line; do
-      case "$line" in
-        call=*) call=${line#call=} ;;
-        arg=a) count=$((count + 1)) ;;
-        '') printf 'frame=\\nclass=gap-inner\\nend=%%s\\n\\nbutton=a\\ntitle=%%s\\n---\\n' "$call" "$count" ;;
-      esac
-    done
-    """
-
-    func testAStayingSheetOpensWithItsFirstFrame() async throws {
-        let sheet = try make("sleep 0.2\n" + String(format: Self.counter, path("ended")), mode: .stay)
-        var isReady = false
-
-        runs.last?.panelOpened()
-        sheet.open { isReady = true }
-        XCTAssertFalse(isReady)
-
-        try await wait("the first frame") { isReady }
-        XCTAssertEqual(sheet.panel?.parts.first?.title, "0")
-    }
-
-    func testAStayingScriptDoesNotStartBeforeItsSheetOpens() async throws {
-        let sheet = try make("touch '\(path("started"))'", mode: .stay, triggers: .panel)
-
-        sheet.show()
-
-        XCTAssertEqual((sheet.link as? StayMode)?.records.count, 0)
-        XCTAssertFalse(exists("started"))
-    }
-
-    func testClosingEndsAStayingScriptAndTheNextOpenStartsAfresh() async throws {
-        let sheet = try make(String(format: Self.counter, path("ended")), mode: .stay)
-        runs.last?.panelOpened()
-        sheet.open {}
-        try await wait("the first frame") { sheet.panel != nil }
-        let part = try XCTUnwrap(sheet.panel?.parts.first)
-        sheet.press(part)
-        try await wait("the count") { sheet.panel?.parts.first?.title == "1" }
-
-        sheet.close()
-        try await wait("the end of the script") { exists("ended") }
-
-        var isReady = false
-        sheet.open { isReady = true }
-        try await wait("the new run") { isReady }
-        XCTAssertEqual(sheet.panel?.parts.first?.title, "0")
-        sheet.close()
-    }
-
-    func testAPressJustBeforeClosingStillReachesAStayingScript() async throws {
-        let sheet = try make("""
-        while IFS= read -r line; do
-          case "$line" in
-            call=*) call=${line#call=} ;;
-            arg=copy) sleep 0.2; touch '\(path("copied"))' ;;
-            '') printf 'frame=\\nclass=gap-inner\\nend=%s\\n\\nbutton=copy\\ntitle=Copy\\n---\\n' "$call" ;;
-          esac
-        done
-        """, mode: .stay)
-        runs.last?.panelOpened()
-        sheet.open {}
-        try await wait("the first frame") { sheet.panel != nil }
-
-        sheet.press(try XCTUnwrap(sheet.panel?.parts.first))
-        sheet.close()
-
-        try await wait("the copy") { exists("copied") }
-    }
-
-    func testAStayingScriptGetsTheValuesOfTheSheetAsTheStdinOfItsCall() async throws {
-        let sheet = try make("""
-        . "$OPENSPOT_SH"
-        main() { printf 'frame=\\nclass=gap-inner\\n\\nfield=input\\nvalue=x\\n\\ntext=seen\\nvalue=%s\\n' "$(value input.input)"; }
-        openspot_serve main "$@"
-        """, mode: .stay)
-        runs.last?.panelOpened()
-        sheet.open {}
-        try await wait("the first frame") { sheet.panel != nil }
-
-        sheet.press(try XCTUnwrap(sheet.panel?.parts.first))
-
-        try await wait("the value") { sheet.panel?.parts.last?.title == "x" }
-        sheet.close()
     }
 
     func testATextShowsItsRowsBeforeTheSearchReturns() async throws {

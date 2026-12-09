@@ -3,12 +3,6 @@ import Foundation
 public final class ScriptProcess: @unchecked Sendable {
     public enum Mode: Sendable {
         case once(input: String?)
-        case stays
-
-        var variables: [String: String] {
-            if case .stays = self { return [CallWords.staysVariable: "1"] }
-            return [:]
-        }
     }
 
     private static let exitPause: TimeInterval = 1
@@ -89,6 +83,8 @@ public final class ScriptProcess: @unchecked Sendable {
         var environment = base.merging(["PATH": path, "LC_ALL": locale, "OPENSPOT_DATA": data.path, "OPENSPOT_CONFIG": config.path], uniquingKeysWith: { _, new in new })
         let shell = contents.appendingPathComponent("Resources/openspot.sh").path
         if FileManager.default.fileExists(atPath: shell) { environment["OPENSPOT_SH"] = shell }
+        let swift = contents.appendingPathComponent("Resources/openspot.swift").path
+        if FileManager.default.fileExists(atPath: swift) { environment["OPENSPOT_SWIFT"] = swift }
         return environment
     }
 
@@ -131,8 +127,8 @@ public final class ScriptProcess: @unchecked Sendable {
             text = given
             hasInput = given != nil
         }
-        var environment = Self.environment(base: base ?? ProcessInfo.processInfo.environment, app: Bundle.main.executablePath ?? "", dataName: dataName).merging(variables) { _, new in new }.merging(mode.variables) { _, new in new }.filter { !withheld.contains($0.key) }
-        environment[Self.linkVariable] = link
+        var environment = Self.environment(base: base ?? ProcessInfo.processInfo.environment, app: Bundle.main.executablePath ?? "", dataName: dataName).merging(variables) { _, new in new }.filter { !withheld.contains($0.key) }
+        environment[Self.linkVariable] = link ?? variables[Self.linkVariable]
         let fence = sandbox?.words(in: environment) ?? []
         let errors = errorOutput
         signal(SIGPIPE, SIG_IGN)
@@ -171,10 +167,6 @@ public final class ScriptProcess: @unchecked Sendable {
             guard let self, !lock.withLock({ hasFrame }) else { return }
             stop(because: SpotError.timedOut)
         }
-    }
-
-    public func send(_ message: Message, id: Int) {
-        send(text: message.block(id: id))
     }
 
     public func send(text: String) {

@@ -10,7 +10,7 @@ extension SpotsModel {
         let escape = KeyRow.hint(of: [escapeRow])
         if let parts = openParts, !parts.showsRows || parts.drawsKeys {
             let hasActions = target.flatMap(actionMenu(on:)) != nil
-            return parts.hint(escape: escapeWords, stopping: { act(of: $0) != nil }, actions: hasActions)
+            return parts.hint(escape: escapeWords, actions: hasActions)
         }
         if isChipMenu, let menu {
             let run = menu.putsFirst ? "⌥⏎ \(ActionMenu.alwaysFirst)" : menu.selectedRow.map { "⏎ \(menu.title(of: $0))" }
@@ -20,10 +20,7 @@ extension SpotsModel {
         if let slashHint { return slashHint }
         if let soleHint { return soleHint }
         let keys = target.flatMap { target in
-            actionMenu(on: target)?.hint(
-                stopping: { runsByID[target.entry.id]?.act(of: $0, item: target.item) != nil },
-                second: [peekRow.hint, settingsRow.hint].compactMap { $0 }
-            )
+            actionMenu(on: target)?.hint(second: [peekRow.hint, settingsRow.hint].compactMap { $0 })
         } ?? escape
         let shown = selectedGlyphTitle.map { "\($0)  \(keys)" } ?? keys
         return attachmentHint.map { "\($0)   \(shown)" } ?? shown

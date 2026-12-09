@@ -23,7 +23,7 @@ struct NodeButton: View {
                     }
                     .buttonStyle(.plain)
                 } else {
-                    ButtonDrawing(part: part, look: look, size: size, isCard: context.isCard, call: context.call(of: part), keepsIconColumn: context.keepsIconColumn(part)) { context.press(part) }
+                    ButtonDrawing(part: part, look: look, size: size, isCard: context.isCard, keepsIconColumn: context.keepsIconColumn(part)) { context.press(part) }
                 }
             }
         }
@@ -35,7 +35,6 @@ private struct ButtonDrawing: View {
     let look: SpotPart.Look?
     let size: CGSize
     let isCard: Bool
-    let call: ScriptCall?
     let keepsIconColumn: Bool
     let onPress: () -> Void
     @Environment(\.spotSurfaceEdge) private var surface
@@ -55,11 +54,10 @@ private struct ButtonDrawing: View {
             .buttonStyle(.plain)
             .help(part.label)
         case .round(let icon):
-            NodeLine(part: part, size: size, call: call, keepsIconColumn: look != .bare && keepsIconColumn) {
+            NodeLine(part: part, size: size, keepsIconColumn: look != .bare && keepsIconColumn) {
                 SpotRoundButton(
                     icon: icon,
                     label: part.label,
-                    act: call,
                     size: min(size.width, size.height, SpotTokens.partMaxRound),
                     look: look == .strong ? .strong : look == .bare ? .bare : .plain,
                     action: onPress
@@ -101,12 +99,12 @@ private struct ButtonDrawing: View {
                 .padding(.horizontal, SpotTokens.padding)
                 .padding(.vertical, SpotTokens.chipPaddingY)
                 .fixedSize()
-                .spotFill(isSolid: call != nil, otherwise: SpotTheme.ink.opacity(SpotTheme.selectedFill), in: Capsule())
-                .spotHover(isOnSolid: call != nil, in: Capsule())
+                .spotFill(isSolid: false, otherwise: SpotTheme.ink.opacity(SpotTheme.selectedFill), in: Capsule())
+                .spotHover(isOnSolid: false, in: Capsule())
                 .contentShape(Capsule())
         case .bare:
             HStack {
-                NodeLine(part: part, size: size, call: call, keepsIconColumn: keepsIconColumn) {}
+                NodeLine(part: part, size: size, keepsIconColumn: keepsIconColumn) {}
                 if part.detail == nil, let key = part.key {
                     Text(key.label).font(SpotType.detail).modifier(SpotSecondaryText())
                 }
@@ -123,25 +121,18 @@ private struct ButtonDrawing: View {
                 .spotHover(isOnSolid: true, in: shape)
                 .contentShape(shape)
         case .tile:
-            NodeLine(part: part, size: size, call: call, keepsIconColumn: keepsIconColumn) {}
+            NodeLine(part: part, size: size, keepsIconColumn: keepsIconColumn) {}
                 .modifier(NodeTile(isOn: true))
                 .spotHover(in: shape)
                 .contentShape(shape)
         default:
-            centered(isActive: call != nil)
+            centered(isActive: false)
         }
     }
 
     @ViewBuilder
     private func words(_ words: String, font: Font) -> some View {
-        if let call, let title = call.status?.title {
-            SpotShine(words: title, font: font)
-        } else if let call {
-            HStack(spacing: SpotTokens.placeGap / 2) {
-                SpotWorkMark(call: call, side: SpotTokens.workMark)
-                Text("Stop").font(font).lineLimit(1)
-            }
-        } else if let icon = part.icon {
+        if let icon = part.icon {
             HStack(spacing: SpotTokens.placeGap / 2) {
                 NodeIcon(icon: icon, side: SpotTokens.partSymbolWidth)
                 if let title = part.title { Text(title).lineLimit(1) }

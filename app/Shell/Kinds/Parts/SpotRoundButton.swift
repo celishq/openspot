@@ -8,7 +8,6 @@ struct SpotRoundButton: View {
 
     let icon: Icon
     let label: String
-    var act: ScriptCall?
     var size: CGFloat = SpotTokens.glyph
     var look = Look.plain
     let action: () -> Void
@@ -19,21 +18,15 @@ struct SpotRoundButton: View {
 
     var body: some View {
         Button(action: action) {
-            Group {
-                if let act {
-                    SpotWorkMark(call: act, side: side, stops: true)
-                } else {
-                    NodeIcon(icon: icon, side: side / 2)
-                        .font(SpotType.roundSymbol(side: side))
-                        .modifier(SpotInk())
-                        .frame(width: side, height: side)
-                }
-            }
-                .spotFill(isSolid: act != nil || look == .strong, otherwise: fill, in: Circle())
+            NodeIcon(icon: icon, side: side / 2)
+                .font(SpotType.roundSymbol(side: side))
+                .modifier(SpotInk())
+                .frame(width: side, height: side)
+                .spotFill(isSolid: look == .strong, otherwise: fill, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(act == nil ? label : "Stop")
+        .accessibilityLabel(label)
     }
 
     private var fill: SpotColor {

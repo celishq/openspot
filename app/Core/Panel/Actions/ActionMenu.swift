@@ -191,11 +191,11 @@ public struct ActionMenu: Equatable, Sendable {
     }
 
     public var hint: String {
-        hint(stopping: { _ in false })
+        hint()
     }
 
-    public func hint(stopping isRunning: (Row) -> Bool, second: [String] = []) -> String {
-        var keys = footerRows.map { "\($0.keyLabel) \(isRunning($0) ? Self.stopTitle(of: $0) : $0.title)" }
+    public func hint(second: [String] = []) -> String {
+        var keys = footerRows.map { "\($0.keyLabel) \($0.title)" }
         keys.insert(contentsOf: second, at: min(1, keys.count))
         return (keys + (holdsMore ? ["\(Self.key) Actions"] : [])).joined(separator: "   ")
     }
@@ -241,13 +241,8 @@ public struct ActionMenu: Equatable, Sendable {
         return true
     }
 
-    public func title(of row: Row, isRunning: Bool = false) -> String {
-        if isRunning { return Self.stopTitle(of: row) }
+    public func title(of row: Row) -> String {
         if putsFirst, row == selectedRow { return "\(row.title) · \(Self.alwaysFirst)" }
         return row.title
-    }
-
-    private static func stopTitle(of row: Row) -> String {
-        row.action == nil ? "Stop" : "Stop \(row.title)"
     }
 }

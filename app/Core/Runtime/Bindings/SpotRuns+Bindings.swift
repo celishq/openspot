@@ -29,7 +29,7 @@ extension SpotRuns {
             return .refused("\(run.name) would make the chain \(links) deeper than \(Self.chainLimit) runs, so Openspot did not run it.")
         }
         let waiting = byID[spot.id]
-        let held = (waiting.map { $0.scriptMode.keepsState ? $0.opened : $0.opened.filter { $0.id == caller.call } } ?? []).filter(\.holdsLimitInRun)
+        let held = (waiting?.opened.filter { $0.id == caller.call } ?? []).filter(\.holdsLimitInRun)
         held.forEach { $0.holdLimit() }
         runWaits[spot.id, default: 0] += 1
         defer {

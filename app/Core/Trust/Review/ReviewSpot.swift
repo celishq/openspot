@@ -143,12 +143,8 @@ public struct ReviewSpot: Equatable, Sendable {
 
     private static func selfRuns(in scan: ScanResult) -> [String] {
         let runs: [(name: String, moments: [String])] = scan.scripts.compactMap { script in
-            var moments: [String] = switch script.mode {
-            case .stay: [script.showsAtLaunch ? "keeps running while Openspot runs" : "keeps running while it is in use"]
-            case .once, .inline: []
-            }
+            var moments: [String] = []
             for event in script.triggers.events where event != EventName.sheetOpen && event != EventName.sheetText {
-                if event == EventName.appLaunch, script.mode == .stay, script.showsAtLaunch { continue }
                 moments.append(SpotEvent.named(event)?.words ?? "on \(event)")
             }
             if let every = script.triggers.every { moments.append("every \(every) seconds") }

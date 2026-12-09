@@ -323,11 +323,10 @@ public final class SpotRuns {
         let run = run(for: spot)
         return try await withCheckedThrowingContinuation { waiting in
             let isShow = handler == ScriptEntry.show.name
-            let event: ShowEvent? = isShow && spot.mode.stays ? .panel : nil
             let reply = Reply(isFirst: isShow, waiting)
-            var message = event?.message() ?? Message(handler)
+            var message = Message(handler)
             message.given = input
-            let request = SpotRun.Request(message: message, key: "reply:\(UUID().uuidString)", limit: limit, event: event, purpose: .reply(reply), isPressed: false, variables: variables)
+            let request = SpotRun.Request(message: message, key: "reply:\(UUID().uuidString)", limit: limit, event: nil, purpose: .reply(reply), isPressed: false, variables: variables)
             if !run.send(request) { reply.end(.stopped) }
         }
     }
@@ -337,9 +336,9 @@ public final class SpotRuns {
     }
 
     func wants(_ spot: Spot) -> Bool {
-        if isInMenuBar(spot) || spot.mode == .stay && spot.showsAtLaunch { return true }
+        if isInMenuBar(spot) { return true }
         guard isPanelOpen else { return false }
-        return spot.mode.stays && spot.answersSearch || spot.triggers.showsOnPanel || panel.contains(spot.id)
+        return spot.triggers.showsOnPanel || panel.contains(spot.id)
     }
 
     public func take(panel next: Set<String>) {

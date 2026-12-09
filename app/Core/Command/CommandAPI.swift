@@ -34,6 +34,7 @@ public final class CommandAPI: @unchecked Sendable {
         let linked = request.link.flatMap { runs.callers.caller(linked: $0, of: identity) }
         let ended = request.link.flatMap { runs.callers.endedCaller(linked: $0, of: identity) }
         request.caller = linked ?? ended ?? identity
+        request.identity = identity
         request.isFromGroup = linked == nil
         return request
     }

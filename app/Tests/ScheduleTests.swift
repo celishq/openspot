@@ -26,10 +26,10 @@ final class ScheduleTests: SpotRunsCase {
 
     private func writeEachMode() throws {
         let toml = "[on]\nschedule = ['\(Self.line)']"
-        try script("stay", toml: "stay = true\n\(toml)", log: "stay", """
+        try script("shell", toml: toml, log: "shell", """
         . "$OPENSPOT_SH"
         main() { printf 'text=a\\nvalue=%s|%s\\n' "$(value openspot.cron)" "$(value openspot.late)"; }
-        openspot_serve main "$@"
+        main "$@"
         """)
         let url = folder.spotFile("inline", extension: "js")
         try "export default {\n  schedule({ \"openspot.cron\": cron, \"openspot.late\": late }) { return `text=a\\nvalue=${cron}|${late}\\n` },\n}\n".writeInline(to: url, toml: toml)
@@ -103,8 +103,8 @@ final class ScheduleTests: SpotRunsCase {
 
         time += due
 
-        try await self.wait("the runs") { answers.count == 2 && self.ended("stay") && self.ended("inline") }
-        for id in ["stay", "inline"] {
+        try await self.wait("the runs") { answers.count == 2 && self.ended("shell") && self.ended("inline") }
+        for id in ["shell", "inline"] {
             XCTAssertTrue(answers[id]?.contains("value=\(Self.line)|0\n") == true, "\(id): \(answers[id] ?? "")")
         }
     }

@@ -230,14 +230,6 @@ extension SpotsModel {
         return true
     }
 
-    public func act(of part: SpotPart) -> ScriptCall? {
-        openSheet?.act(of: part)
-    }
-
-    public func act(of row: ActionMenu.Row) -> ScriptCall? {
-        menuTarget.flatMap { runsByID[$0.entry.id]?.act(of: row, item: $0.item) }
-    }
-
     public func openFromMenuBar(_ id: String) {
         if isShown { host.dismiss() }
         float(id, isHung: true)

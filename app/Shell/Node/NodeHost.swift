@@ -8,7 +8,6 @@ protocol NodeHost {
     func press(_ part: SpotPart)
     func record(_ part: SpotPart)
     func focus(_ part: SpotPart)
-    func act(of part: SpotPart) -> ScriptCall?
     func run(_ item: SpotItem)
     func hover(_ item: SpotItem?)
     func dragOut(_ items: [SpotItem])
@@ -39,7 +38,6 @@ extension NodeHost {
     func press(_ part: SpotPart) {}
     func record(_ part: SpotPart) {}
     func focus(_ part: SpotPart) {}
-    func act(of part: SpotPart) -> ScriptCall? { nil }
     func run(_ item: SpotItem) {}
     func hover(_ item: SpotItem?) {}
     func dragOut(_ items: [SpotItem]) {}
