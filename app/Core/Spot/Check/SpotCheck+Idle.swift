@@ -11,6 +11,7 @@ extension SpotCheck {
         guard !script.showsAtLaunch, let word = idleWord(of: script), let (server, process) = await served(script, word, in: runs, limit: limit) else { return nil }
         server.settle(isWanted: false)
         let hasExited = await exit(of: process, within: awayLimit, clock: runs.clock)
+        server.end()
         process.stop()
         guard !hasExited else { return nil }
         return "\(script.name) serves its calls but is still running after \(EventName.panelAway), so its process stays alive while nothing shows it. Exit on that word once it has no work left."
@@ -29,7 +30,8 @@ extension SpotCheck {
 
     @MainActor
     static func servesFromLaunch(_ script: Spot, in runs: SpotRuns, limit: TimeInterval) async -> Bool {
-        guard script.showsAtLaunch, let (_, process) = await served(script, Message(EventName.appLaunch), in: runs, limit: limit) else { return false }
+        guard script.showsAtLaunch, let (server, process) = await served(script, Message(EventName.appLaunch), in: runs, limit: limit) else { return false }
+        server.end()
         process.stop()
         return true
     }

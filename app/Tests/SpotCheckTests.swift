@@ -42,6 +42,30 @@ final class SpotCheckTests: XCTestCase {
         ])
     }
 
+    func testTheIdleCheckEndsTheCallsCommandOfTheServerThoughItRunsInAGroupOfItsOwn() async throws {
+        let client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
+        try BuiltClient.copy(to: client)
+        var environment = TestEnvironment.values
+        environment["PATH"] = client.deletingLastPathComponent().path + ":/usr/bin:/bin"
+        let host = SpotRuns(environment: environment)
+        _ = served(CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), app: FakeRunningApp(), runs: host))
+        defer { host.quit() }
+        let spots = folder.appendingPathComponent("spots")
+        let calls = folder.appendingPathComponent("calls").path
+        try """
+        #!/bin/sh
+        printf 'item=a\\ntitle=A\\n'
+        /usr/bin/perl -e 'setpgrp(0, 0); print STDERR "$$\\n"; exec @ARGV' openspot calls 2>> '\(calls)' | { IFS= read -r _; printf '\\n---\\nend=\\n---\\n'; /bin/cat >/dev/null; }
+        """.writeScript(to: spots.appendingPathComponent("stay.spot/stay.sh"), toml: "main = 'stay.sh'")
+
+        let findings = await SpotCheck(folder: SpotsFolder(url: spots), links: host.links, environment: environment).findings()
+
+        XCTAssertEqual(findings.filter { $0.fault.contains("openspot.panel.away") }.map(\.spot), ["stay"])
+        let pids = try String(contentsOfFile: calls, encoding: .utf8).split(separator: "\n").compactMap { Int32($0) }
+        XCTAssertFalse(pids.isEmpty)
+        try await wait("the end of each calls command") { pids.allSatisfy { kill($0, 0) != 0 } }
+    }
+
     func testASpotWithNoSheetIsCheckedByASearchAndStaysAliveAfterThePanelIsAway() async throws {
         let client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
         try BuiltClient.copy(to: client)
