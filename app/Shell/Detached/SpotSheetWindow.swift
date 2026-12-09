@@ -70,8 +70,8 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
             setContentSize(declared)
             center()
         }
-        guard let sidebar else { return }
         contentView?.layoutSubtreeIfNeeded()
+        guard let sidebar else { return }
         contentView?.firstSplitView?.setPosition(sidebar, ofDividerAt: 0)
     }
 
@@ -153,7 +153,9 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
         if bridges {
             host.sceneBridgingOptions = .all
             window.toolbarStyle = .unified
-            window.toolbar = NSToolbar()
+            let toolbar = NSToolbar()
+            toolbar.displayMode = .iconOnly
+            window.toolbar = toolbar
         }
         window.setContentSize(size)
         if window.frame.origin == .zero { window.center() }
