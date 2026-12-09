@@ -118,6 +118,39 @@ confirm = "Resetting the glasses."
 
 [Confirm](../reference/spot-toml.md#confirm) says how long the toast waits.
 
+## Work for minutes
+
+To run a long job, such as an agent that writes a summary, print `end=0` at once, then work, then print the result.
+You don't need to [keep your spot running](../further/serving.md) for this. Recap is a spot that asks an agent to sum
+up your notes:
+
+```toml
+main = "recap.sh"
+title = "Recap"
+icon = "text.badge.star"
+
+[actions.recap]
+title = "Sum up my notes"
+```
+
+```text
+#!/bin/sh
+. "$OPENSPOT_SH"
+case "$1" in
+  recap)
+    printf 'out=\n\n---\nend=0\n---\n'
+    claude -p "Sum up these notes in three lines." <"$OPENSPOT_DATA/notes.txt" >"$OPENSPOT_DATA/recap.txt" 2>>"$OPENSPOT_DATA/agent.log"
+    printf 'frame=\ntitle=Recap\n\ntext=recap\n'
+    openspot_kv value "$(cat "$OPENSPOT_DATA/recap.txt")"
+    printf -- '---\n'
+    ;;
+esac
+```
+
+`end=0` ends the call, so you and the caller go on at once. The agent runs in the foreground, so your script lives until
+the agent ends, and its last frame then updates Recap's card. The card shows that Recap runs until then. Each press
+starts one more run. [How a call ends](../reference/protocol.md#how-a-call-ends) says when Openspot stops one.
+
 ## Run it from the card
 
 Water with only Drink a glass has no sheet, so when people press its card, it counts a glass.

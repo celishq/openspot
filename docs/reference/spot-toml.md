@@ -152,13 +152,6 @@ A spot also has no card, whatever `places` says, when all of these are true:
 - It runs no `every`.
 - It answers only through `search = true`, or shows each titled action only in the `⌘K` menus of other spots.
 
-### stay
-
-Bool. Default: `false`.
-
-`true` keeps the program running, and it gets each word on stdin; see [Keep your spot running](../further/staying.md).
-A `.js` spot can't stay, and neither can a spot with `files`.
-
 ### files
 
 List of text. Default: none.
@@ -198,9 +191,11 @@ Openspot writes it on the first share. It stays the same when you rename the fol
 
 ### protocol
 
-Number. Default: `1`.
+Text. Default: `"1.0"`.
 
-The version of the protocol the spot speaks. Openspot refuses a newer major version and asks people to update.
+The version of the protocol the spot speaks: the major and the minor version, such as `"1.0"`. Each is a whole number,
+so `"1.10"` is newer than `"1.9"`. Openspot refuses a newer major version and asks people to update. See
+[Versions](protocol.md#versions).
 
 ### Names
 
@@ -373,7 +368,7 @@ Each setting, input, output, value of an event and [field](blocks.md#fields) tak
 | `file`       | A path that starts with `/`.                       |
 | `secret`     | Words kept in the Keychain, 8 characters or more.  |
 | `shortcut`   | A key with modifiers, such as `cmd+shift+k`.       |
-| `attachment` | A link, words or files; see [Take any kind](../connect/attachments.md#take-any-kind). |
+| `attachment` | A URL, words or files; see [Take any kind](../connect/attachments.md#take-any-kind). |
 
 A type in brackets is a list, such as `[file]` or `[choice]`. Each value is one line, with the key repeated.
 
@@ -569,8 +564,8 @@ every = 60
 "openspot.power.change" = true
 ```
 
-Each key runs the word of the same name, or `show` where [When each word comes](protocol.md#when-each-word-comes) says
-so.
+Each key of an event runs the word of the same name. Each key of a reason runs `show` again; see
+[When show runs again](protocol.md#when-show-runs-again).
 
 | Key                            | Runs                                                       |
 | ------------------------------ | ---------------------------------------------------------- |
@@ -578,7 +573,7 @@ so.
 | `schedule = ["0 9 * * 1-5"]`   | At each cron line, shown or not.                           |
 | `command = ["hex"]`            | When people type `/hex` in the panel's search.             |
 | `search = true`                | As people type in the panel's search; see [Answer as people type](../react/typing.md). |
-| `"openspot.<event>" = true`    | When Openspot sends the event.                             |
+| `"openspot.<event>" = true`    | When Openspot sends the event, or for the reason.           |
 | `"<binding>.<event>" = true`   | When a spot you bind sends the event.                      |
 
 Each word of `command` starts with a letter, and holds only letters, digits, `-` and `_`. The run gets it as
@@ -596,7 +591,8 @@ Some events take a value in place of `true`:
 
 ## Words Openspot calls
 
-Openspot sends these events. [The words](protocol.md#the-words) says when each word comes, its mode and its inputs.
+Each of these is a key of [`[on]`](#on): an event, whose word Openspot calls, or a reason that runs `show` again, such as
+`openspot.panel.open`. [The words](protocol.md#the-words) says when each comes, its mode and its inputs.
 
 | Word                        |
 | --------------------------- |

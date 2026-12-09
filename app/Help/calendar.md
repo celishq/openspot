@@ -74,10 +74,10 @@ An item has the keys of an item: `title`, a `detail` in the language of the Mac 
 | `list`     | The id of the list of a reminder.                                                           |
 | `color`    | The colour of that calendar or list, as `#RRGGBB`.                                          |
 | `location` | Where an event is.                                                                          |
-| `meeting`  | The address of a call that the event's address, location or notes hold, such as a Zoom, Meet or Teams link. |
+| `meeting`  | The address of a call that the event's address, location or notes hold, such as a Zoom, Meet or Teams address. |
 | `done`     | `true` or `false` on a reminder.                                                            |
-| `url`      | The link that opens a reminder in Reminders, such as `x-apple-reminderkit://REMCDReminder/9C41…`. Each verb takes it in place of the id, and a row that holds it hands the reminder to the actions that take its link. |
-| `page`     | The link that a reminder holds.                                                             |
+| `url`      | The URL that opens a reminder in Reminders, such as `x-apple-reminderkit://REMCDReminder/9C41…`. Each verb takes it in place of the id, and a row that holds it hands the reminder to the actions that take its URL. |
+| `page`     | The URL that a reminder holds.                                                              |
 | `notes`    | The notes of a reminder.                                                                    |
 
 An item of `calendars` or `lists` has `title`, the account as its `detail`, and `color`. A calendar that the person unticked in Calendar has `hidden=true`. When they unticked none, each calendar they subscribe to, such as one of holidays, the calendar of birthdays and each calendar they can't change, such as a room's or a colleague's, has `hidden=true`.
@@ -106,7 +106,7 @@ The `calendar` verbs need the person's leave to use Calendars, and the `reminder
 - Openspot never asks at its start. A verb outside a show asks macOS the first time, and goes on with the answer (E6).
 - In a show, a verb that has not asked yet prints `status=unasked` and exits 0, so that the script can offer an item that
   asks (E7).
-- When the person said no, the verb fails with `link=` to its pane in Privacy & Security (E8).
+- When the person said no, the verb fails with `help=` set to its pane in Privacy & Security (E8).
 
 A verb never prints an empty list in place of a list that it cannot read.
 

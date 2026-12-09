@@ -54,7 +54,7 @@ doesn't show. `"openspot.panel.open" = true` runs `show` each time the panel ope
 `input.openspot.event=openspot.panel.open`. So Power is right even after a change it missed.
 
 A sheet works the same way. To run `show` at each open of your sheet, not only
-[when the last run is old](../reference/protocol.md#when-each-word-comes), add the event to `[on]`:
+[when the last one is old](../reference/protocol.md#when-show-runs-again), add the reason to `[on]`:
 
 ```toml
 [on]

@@ -37,7 +37,6 @@ The API has these parts:
 such as `search`, `press` or the id of an action. Openspot calls it with `(input, env)`.
 
 - Don't make the file executable. An executable `.js` file runs as a program, as a script does.
-- It can't [stay](spot-toml.md#stay).
 - `openspot types <id>` writes `openspot.d.ts` beside it, for your editor.
 
 ## Inputs
@@ -128,7 +127,7 @@ Otherwise the promise rejects with an error whose `cause` says why:
 
 ### env.words(), env.group(), env.item()
 
-The blocks that [the shell helper](protocol.md#the-shell-helper) prints, as an array to spread into your answer:
+The blocks that [the shell helper](protocol-macos.md#the-shell-helper) prints, as an array to spread into your answer:
 
 - `env.words(id, words, detail, { parent, class })` gives the words over a detail.
 - `env.group(id, title, parent)` gives a group of a list.
@@ -165,6 +164,6 @@ Use it also for a command that reads stdin, such as `clipboard copy`.
 - A JavaScript spot is one file. It can't `import`, read files or start a program, except through an `openspot`
   command.
 - It reaches the network only with [`env.fetch`](#envfetch).
-- A call has the time of any run, its `await`s included; see [How a run ends](protocol.md#how-a-run-ends). Of that, the
+- A call has the time of any other call, its `await`s included; see [How a call ends](protocol.md#how-a-call-ends). Of that, the
   code itself runs for 10 seconds at most.
 - A call that waits on a promise that no command or fetch will settle fails after 30 seconds.

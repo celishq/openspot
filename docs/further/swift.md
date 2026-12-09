@@ -62,11 +62,12 @@ build = "cargo build --release --target aarch64-apple-darwin && cargo build --re
 
 ## Call openspot from a program
 
-Uptime only prints its answer. To do more, your program runs `openspot` commands as a script does. Some process tools,
-such as Swift's `Process`, close the link that those commands take. [The link](../reference/protocol.md#the-link) says
-how to keep it.
+Uptime only prints its answer. To do more, your program runs `openspot` commands as a script does, such as with Swift's
+`Process`. Each command carries the token of its call in `OPENSPOT_LINK`; see [The link](../reference/protocol.md#the-link).
+To serve later calls from Swift, compile [the Swift helper](../reference/protocol-macos.md#the-swift-helper) with your
+program.
 
 ## See also
 
 - [Draw your own view](views.md) draws a block in SwiftUI. A view is a file that Openspot builds, not a program.
-- [Keep your spot running](staying.md) starts a program once and keeps it running.
+- [Keep your spot running](serving.md) starts a program once and keeps it running.

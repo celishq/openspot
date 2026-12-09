@@ -24,7 +24,7 @@ The commands come in these groups:
 | [The panel and the app](commands-panel.md)     | The panel, its search and sessions, and the app, its updates, themes and account. |
 | [Build and check](commands-build.md)           | The guide, checks, pictures and prompts.                                          |
 
-Each command follows [How a call ends](../../app/Help/commands.md#how-a-call-ends), and these rules:
+Each command follows [How a command ends](../../app/Help/commands.md#how-a-command-ends), and these rules:
 
 - A command that needs a [use](spot-toml.md#uses) runs only for a spot that lists it.
 - A command that fails in a [read](protocol.md#the-words) says so; see
@@ -34,7 +34,7 @@ Each command follows [How a call ends](../../app/Help/commands.md#how-a-call-end
 
 ## How a command ends
 
-[How a call ends](../../app/Help/commands.md#how-a-call-ends) gives each exit code.
+[How a command ends](../../app/Help/commands.md#how-a-command-ends) gives each exit code.
 
 ## Write a message
 

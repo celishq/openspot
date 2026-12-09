@@ -43,7 +43,7 @@ esac
 
 ## Choose what the attachment holds
 
-Clock Tab hands words. A source can also hand a link or a file. `openspot attachment add` takes the value as `text=`,
+Clock Tab hands words. A source can also hand a URL or a file. `openspot attachment add` takes the value as `text=`,
 `url=` or `file=`. `title=` is the words under the field, and `app=` the app whose icon the attachment shows, as Clock
 Tab gives them. To keep the attachment across opens of the panel, add `--for`.
 [attachment add](../reference/commands-work.md#attachment-add) lists every argument, and when an attachment shows.
@@ -59,7 +59,7 @@ front, so an `openspot.panel.open` source runs it first, then the reader of that
 ## Report a slow or failed read
 
 A read of another app can take a while, or macOS can refuse it. While your source reads, the field says so, and when it
-fails, the field says why. To offer a fix, such as Allow Automation, give its `error=` a `link=`.
+fails, the field says why. To offer a fix, such as Allow Automation, give its `error=` a `help=`.
 [attachment add](../reference/commands-work.md#attachment-add) says what the field shows.
 
 ## Choose where a source shows

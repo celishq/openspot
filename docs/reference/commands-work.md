@@ -85,7 +85,7 @@ Puts a value in the panel's field as an [attachment](../connect/a-source.md#give
 - While a source runs `openspot.attachment.pick`, or `show` on `openspot.panel.open`, the field says
   `Reading <app>…`. When it adds nothing, the field says `Nothing to attach from <app>`.
 - When the run fails, or gives no answer in 3 seconds by default, the field says why. While the field is empty, the
-  first item is the fix: the `link=` of its `error=` or of a failed `openspot` command, such as Allow Automation, or
+  first item is the fix: the `help=` of its `error=` or of a failed `openspot` command, such as Allow Automation, or
   else Open Settings at the source's page. The next Tab reads again.
 - A source stays off the panel and out of search, unless `"openspot.sheet.open"` or `"openspot.sheet.text"` in
   `[on]` gives it a sheet.

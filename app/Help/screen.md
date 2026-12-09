@@ -84,7 +84,7 @@ With no file, it goes to the folder where macOS keeps screenshots, with a name s
   `sources` and `record status` work in a read (S8).
 - A capture never shows a window of Openspot (S9).
 - One recording runs at a time. It goes on after the call that started it ends, until `openspot screen record stop` (S10).
-- When macOS does not allow a capture, the command fails with `link=` to its pane in System Settings: Screen Recording,
+- When macOS does not allow a capture, the command fails with `help=` set to its pane in System Settings: Screen Recording,
   Microphone or Camera (S11).
 
 ## Decisions

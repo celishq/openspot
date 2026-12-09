@@ -43,7 +43,7 @@ Openspot can stop a run at any moment, and a stop in the middle of a write leave
 `press` writes `glasses.new` first, then moves it over `glasses`. A move is whole or not at all, so the count is always
 either the old one or the new one.
 
-The [shell helper](../reference/protocol.md#the-shell-helper) does the same in one line:
+The [shell helper](../reference/protocol-macos.md#the-shell-helper) does the same in one line:
 
 ```sh norun
 . "$OPENSPOT_SH"

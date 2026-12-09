@@ -31,6 +31,20 @@ Sends one of your spot's [events](spot-toml.md#eventsname) and returns at once.
 
 - [Tell other spots what happened](../connect/other-spots.md#tell-other-spots-what-happened) shows it at work.
 
+## Serve your spot
+
+### calls
+
+```text
+openspot calls
+```
+
+Prints each later call and each event of your spot as a block, until it ends. Its first line is `serve=<version>`. It
+works only in a run of your spot while its first word is open, and your spot has one server at a time.
+
+- [Serve later calls](protocol.md#serve-later-calls) has each line, and
+  [Keep your spot running](../further/serving.md) shows it at work.
+
 
 ## Spots and the Store
 

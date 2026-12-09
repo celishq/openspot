@@ -47,7 +47,7 @@ and the program prints what to show.
 
 ## Go further
 
-- [Keep your spot running](docs/further/staying.md): one process that keeps its values in memory.
+- [Keep your spot running](docs/further/serving.md): one process that serves later calls and keeps its values in memory.
 - [Write it in JavaScript](docs/further/javascript.md): a spot that runs inside Openspot.
 - [Build a compiled spot](docs/further/swift.md): a program in Swift or Rust, built from its source.
 - [Draw your own view](docs/further/views.md): a block drawn in SwiftUI.
@@ -57,6 +57,7 @@ and the program prints what to show.
 
 - [spot.toml](docs/reference/spot-toml.md)
 - [The protocol](docs/reference/protocol.md)
+  - [The protocol on macOS](docs/reference/protocol-macos.md)
 - [JavaScript](docs/reference/javascript-api.md)
 - [Blocks](docs/reference/blocks.md)
 - [Classes](docs/reference/classes.md)
@@ -86,7 +87,7 @@ this, and tell me the result." An **event** is news that waits for nothing: "Thi
   |  its commands, and the       | <=== action === |  openspot run, a command     |
   |  actions of other spots      | ==== answer ==> |  it waits for the outputs    |
   |                              |                 |                              |
-  |  openspot.panel.open, and    | ---- event ---> |  [on] hears it               |
+  |  openspot.power.change, and  | ---- event ---> |  [on] hears it               |
   |  the events of other spots   | <--- event ---- |  openspot emit               |
   +------------------------------+                 +------------------------------+
 
