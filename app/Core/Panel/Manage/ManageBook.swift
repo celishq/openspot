@@ -39,6 +39,7 @@ public final class ManageBook {
     @ObservationIgnored private var wasOpen = false
     public private(set) var hidesInspector = false
     public private(set) var query = ""
+    public private(set) var isSearching = false
     public private(set) var searchFocus = 0
     @ObservationIgnored private var found = ManageFound.none
     @ObservationIgnored private var sections: [ManageGroup] = []
@@ -70,10 +71,6 @@ public final class ManageBook {
     @ObservationIgnored private var followsSearch = false
 
     public init() {}
-
-    public var isSearching: Bool {
-        !query.isEmpty
-    }
 
     public var listTools: [ManageListTool] {
         isListShown ? ManageListTool.allCases : []
@@ -240,7 +237,7 @@ public final class ManageBook {
 
     func reopen() {
         followsSearch = false
-        if !query.isEmpty { query = "" }
+        take(query: "")
         found = .none
         heldUpdates = []
         holdUpdates()
@@ -293,7 +290,7 @@ public final class ManageBook {
     private func land(on home: ManageTab, picking id: String?, opened shown: String?, showsAbout: Bool, start: ManageListStart?) {
         followsSearch = false
         if home != tab { turn(to: home) }
-        if !query.isEmpty { query = "" }
+        take(query: "")
         found = .none
         if shown != opened { opened = shown }
         regroup()
@@ -574,7 +571,7 @@ public final class ManageBook {
     @discardableResult
     func search(_ text: String, settings index: SettingsIndex) -> Bool {
         guard text != query else { return false }
-        query = text
+        take(query: text)
         settingsIndex = index
         shownAll = []
         var next = ManageFound.none
@@ -590,6 +587,11 @@ public final class ManageBook {
         regroup()
         followsSearch = true
         return true
+    }
+
+    private func take(query text: String) {
+        if text != query { query = text }
+        if text.isEmpty == isSearching { isSearching = !text.isEmpty }
     }
 
     @discardableResult

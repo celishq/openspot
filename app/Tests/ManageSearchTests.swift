@@ -72,6 +72,24 @@ final class ManageSearchTests: PanelCase {
         XCTAssertEqual(manage.items.filter(\.isYours).map(\.id), ["alps"])
     }
 
+    func testASecondLetterTellsNoReaderOfWhetherTheLibrarySearches() async throws {
+        try script("alpha", toml: "title = 'Alpha'", "")
+        await model.reload()
+        model.arrange()
+        model.searchManage("a")
+        XCTAssertTrue(manage.isSearching)
+        nonisolated(unsafe) var told: [String] = []
+        withObservationTracking { _ = manage.isSearching } onChange: { told.append("isSearching") }
+        withObservationTracking { _ = manage.shownLayout } onChange: { told.append("shownLayout") }
+
+        model.searchManage("al")
+
+        XCTAssertEqual(told, [])
+        model.searchManage("")
+        XCTAssertFalse(manage.isSearching)
+        XCTAssertEqual(told, ["isSearching", "shownLayout"])
+    }
+
     func testThePanelAndTheLibraryFindTheSameSpotsInTheSameOrder() async throws {
         try script("words", toml: "title = 'Word Count'", "")
         try script("keynote", toml: "title = 'Keynote'", "")
