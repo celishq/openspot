@@ -1,17 +1,11 @@
 # The shell helper of Openspot. `. "$OPENSPOT_SH"` gives `esc`, `value`, `openspot_value`, `openspot_input`, `openspot_kv`,
-# `openspot_item`, `openspot_items`, `openspot_words`, `openspot_group`, `openspot_serve`, `openspot_keep` and `openspot_paste`.
+# `openspot_item`, `openspot_items`, `openspot_words`, `openspot_group`, `openspot_calls`, `openspot_keep` and `openspot_paste`.
 # Loading starts `cat` once, and each function starts `sed`, `tr` or `awk` only above 1 KB, where a shell loop is too slow.
 
-# Whether Openspot keeps the script running, which it says with OPENSPOT_STAYS.
-_openspot_stays=${OPENSPOT_STAYS-}
-
-# All of stdin, read once now, because each `$(value id)` runs in a subshell that would lose it. A staying script keeps
-# its stdin for its calls, so this leaves it alone there, and `openspot_serve` fills it with the stdin of each call.
-_openspot_stdin=
-if [ -z "$_openspot_stays" ]; then
-  _openspot_stdin=$(/bin/cat; printf x)
-  _openspot_stdin=${_openspot_stdin%x}
-fi
+# All of stdin, read once now, because each `$(value id)` runs in a subshell that would lose it. `openspot_calls` fills
+# it again with the stdin of each later call and event.
+_openspot_stdin=$(/bin/cat; printf x)
+_openspot_stdin=${_openspot_stdin%x}
 
 _openspot_nl='
 '
@@ -158,39 +152,99 @@ _openspot_decode() {
   done
 }
 
-# Reads the next call block of a staying script from stdin, and fails at the end of stdin (protocol: Without the helper). It sets `_openspot_call`, `_openspot_token`,
-# `_openspot_args` with one written argument on each line, and `_openspot_stdin` with the other lines of the block, the stdin
-# of the call. A stop block gives no call.
-_openspot_next() {
-  _openspot_call= _openspot_token= _openspot_args= _openspot_stdin= _openspot_count=0
+# Runs a function for the first word, with the arguments of the run, then serves each later call and event of the spot
+# in this process (protocol: Serve later calls). It reads `serve=` before it ends the first call with `end=0`. It runs
+# the function for one call or event at a time, with its arguments, its stdin in memory for `value` and
+# `openspot_input`, and an empty stdin, marks each frame of a call with `call=<n>` and ends the call with `end=<n>`. It
+# sets OPENSPOT_LINK to the token of the call while the function runs for it, and to none for an event or once it serves
+# no more. At `stop=<n>` it stops each program that the function started for that call. It ends after
+# `openspot.panel.away`, or when `openspot calls` ends. Outside Openspot, or when another process serves, it runs the
+# function for the first word and ends. A function that fails on the first word ends the run with its code. Where it
+# cannot write a temporary folder, it serves but cannot stop a call.
+openspot_calls() {
+  _openspot_main=$1
+  shift
+  "$_openspot_main" "$@" </dev/null || return
+  [ -n "${OPENSPOT_LINK-}" ] || return 0
+  _openspot_room=$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/openspot.XXXXXX" 2>/dev/null) || _openspot_room=
+  openspot calls </dev/null 2>/dev/null | _openspot_stops | _openspot_answer | _openspot_tags
+  [ -z "$_openspot_room" ] || /bin/rm -rf "$_openspot_room"
+  unset OPENSPOT_LINK
+}
+
+# Passes each line that `openspot calls` prints on, and at a block `stop=<n>` stops the programs of call <n>.
+_openspot_stops() {
   while IFS= read -r _openspot_line; do
     case $_openspot_line in
-      '') [ -z "$_openspot_call" ] || return 0 ;;
-      call=*) _openspot_call=${_openspot_line#call=} ;;
-      token=*) _openspot_token=${_openspot_line#token=} ;;
-      arg=*)
+      stop=*) _openspot_stop "${_openspot_line#stop=}" ;;
+      *) printf '%s\n' "$_openspot_line" ;;
+    esac
+  done
+  [ -z "$_openspot_room" ] || /bin/rm -rf "$_openspot_room"
+}
+
+# Stops each program that the shell which answers call <n> started, while that shell answers it.
+_openspot_stop() {
+  [ -n "$_openspot_room" ] || return 0
+  _openspot_now=$(/bin/cat "$_openspot_room/now" 2>/dev/null)
+  [ -n "$_openspot_now" ] && [ "${_openspot_now#* }" = "$1" ] || return 0
+  for _openspot_child in $(/usr/bin/pgrep -P "${_openspot_now%% *}"); do _openspot_end "$_openspot_child"; done
+}
+
+# Ends a process and each process that it started.
+_openspot_end() {
+  for _openspot_grandchild in $(/usr/bin/pgrep -P "$1"); do _openspot_end "$_openspot_grandchild"; done
+  kill "$1" 2>/dev/null
+}
+
+# Reads the next call or event block that `openspot calls` prints, and fails at its end. It sets `_openspot_call` and
+# `_openspot_token` of a call, or `_openspot_event`, `_openspot_args` with one written argument on each line, and
+# `_openspot_stdin` with the other lines of the block. It skips each other block.
+_openspot_next() {
+  _openspot_kind= _openspot_call= _openspot_event= _openspot_token= _openspot_args= _openspot_stdin= _openspot_count=0
+  while IFS= read -r _openspot_line; do
+    if [ -z "$_openspot_line" ]; then
+      case $_openspot_kind in call | event) return 0 ;; esac
+      _openspot_kind=
+      continue
+    fi
+    if [ -z "$_openspot_kind" ]; then
+      case $_openspot_line in
+        call=*) _openspot_kind=call _openspot_call=${_openspot_line#call=} ;;
+        event=*) _openspot_kind=event _openspot_event=${_openspot_line#event=} ;;
+        *) _openspot_kind=other ;;
+      esac
+      continue
+    fi
+    case $_openspot_kind:$_openspot_line in
+      call:token=*) _openspot_token=${_openspot_line#token=} ;;
+      call:arg=*)
         [ "$_openspot_count" = 0 ] || _openspot_args=$_openspot_args$_openspot_nl
         _openspot_args=$_openspot_args${_openspot_line#arg=}
         _openspot_count=$((_openspot_count + 1))
         ;;
-      *) [ -z "$_openspot_call" ] || _openspot_stdin=$_openspot_stdin$_openspot_line$_openspot_nl ;;
+      call:* | event:*) _openspot_stdin=$_openspot_stdin$_openspot_line$_openspot_nl ;;
     esac
   done
   return 1
 }
 
-# Runs a function with the three parts of each call: its arguments, its variables and its stdin (protocol: Without the helper). A script that runs
-# once runs it once, with the arguments after its name, and returns its code. A staying script runs it for each call block
-# on stdin, one at a time, and prints `call=<n>` before its output and `end=<n>` after it. The function gets an empty
-# stdin: the stdin of the call stays in memory, for `value` and `openspot_input`, so it touches no file and no pipe.
-openspot_serve() {
-  _openspot_main=$1
-  shift
-  if [ -z "$_openspot_stays" ]; then
-    "$_openspot_main" "$@" </dev/null
-    return
-  fi
+# Ends the first call once `openspot calls` serves or has failed, then answers each call and event with the function of
+# `openspot_calls`, and ends `openspot calls` when it ends, such as when the function exits.
+_openspot_answer() {
+  trap '/usr/bin/pkill -P $$ -f "openspot calls" 2>/dev/null' EXIT
+  _openspot_self=$(exec /bin/sh -c 'echo $PPID')
+  IFS= read -r _openspot_line
+  printf '\nend=0\n---\n'
+  case $_openspot_line in serve=*) ;; *) return 0 ;; esac
+  unset OPENSPOT_LINK
   while _openspot_next; do
+    if [ -n "$_openspot_event" ]; then
+      "$_openspot_main" "$_openspot_event" </dev/null
+      printf '\n---\n'
+      [ "$_openspot_event" != openspot.panel.away ] || return 0
+      continue
+    fi
     set --
     _openspot_left=$_openspot_args
     while [ "$_openspot_count" -gt 0 ]; do
@@ -201,11 +255,26 @@ openspot_serve() {
         *) break ;;
       esac
     done
-    printf 'call=%s\n---\n' "$_openspot_call"
+    [ -z "$_openspot_room" ] || printf '%s %s' "$_openspot_self" "$_openspot_call" 2>/dev/null >"$_openspot_room/now"
+    printf '_openspot_call=%s\n' "$_openspot_call"
     OPENSPOT_LINK=$_openspot_token
+    export OPENSPOT_LINK
     "$_openspot_main" "$@" </dev/null
-    printf '\n---\nend=%s\n---\n' "$_openspot_call"
+    unset OPENSPOT_LINK
+    [ -z "$_openspot_room" ] || true 2>/dev/null >"$_openspot_room/now"
+    printf '\n_openspot_call=\nend=%s\n---\n' "$_openspot_call"
   done
+}
+
+# Starts each frame of a call with `call=<n>`, from the `_openspot_call=<n>` lines that `_openspot_answer` prints around
+# the function's output for a call (protocol: What goes out).
+_openspot_tags() {
+  LC_ALL=C /usr/bin/awk '
+    BEGIN { fresh = 1 }
+    /^_openspot_call=/ { id = substr($0, 16); next }
+    fresh && id != "" && $0 != "---" { print "call=" id }
+    { print; fresh = $0 == "---"; if (fresh) fflush() }
+  '
 }
 
 # Prints one line of a block with its value written for you, so that a new line or a backslash in the value stays in it (protocol: Lines).

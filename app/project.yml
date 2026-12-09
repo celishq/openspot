@@ -51,6 +51,10 @@ targets:
       - path: Shell
       - path: Core/Runtime/Run/InlineScript.js
         buildPhase: resources
+      - path: ../helpers/openspot.sh
+        buildPhase: resources
+      - path: ../helpers/openspot.swift
+        buildPhase: resources
       - path: Power/PowerService.swift
       - path: Power/PowerDaemon.swift
     dependencies:
@@ -328,7 +332,8 @@ schemes:
         "--config $(SRCROOT)/../.temp/openspot": true
     test:
       environmentVariables:
-        OPENSPOT_SH: $(SRCROOT)/Shell/openspot.sh
+        OPENSPOT_SH: $(SRCROOT)/../helpers/openspot.sh
+        OPENSPOT_SWIFT: $(SRCROOT)/../helpers/openspot.swift
         HOME: $(SRCROOT)/../.temp/test-home
       targets:
         - name: OpenspotTests
