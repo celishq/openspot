@@ -72,6 +72,22 @@ final class PlacePreviewTests: PanelCase {
         XCTAssertFalse(model.panelShade.hides(0))
     }
 
+    func testAPickOfASpotThatWorksOnlyFromTheSearchShowsItsNameTypedAndItsRowUntilAnotherPick() async throws {
+        try script("sum", toml: "title = 'Sum'\nplaces = ['search']", "")
+        try await arrange()
+
+        model.pick("sum")
+
+        XCTAssertEqual(model.placeDemo?.query, "Sum")
+        XCTAssertEqual(model.placeDemo?.rows.map(\.id), ["sum"])
+        model.previewPlace(.menuBar)
+        XCTAssertNil(model.placeDemo)
+        model.previewPlace(nil)
+        XCTAssertEqual(model.placeDemo?.query, "Sum")
+        model.pick("beta")
+        XCTAssertNil(model.placeDemo)
+    }
+
     func testTheContextMenuGrowsTheMenuOfAThingTheSpotTakesWithItsAction() async throws {
         try await arrange()
 

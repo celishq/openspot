@@ -2,17 +2,19 @@ import Foundation
 
 extension SpotsModel {
     public func previewPlace(_ place: SpotPlace?) {
-        asOnePress {
-            guard arranging == .full, let place, let preview = PlacePreview(place), let id = previewedSpot else { return endPlacePreview() }
-            guard previewedPlace?.spot != id || previewedPlace?.preview != preview else { return }
-            endPlacePreview()
-            previewedPlace = (id, preview)
-            switch preview {
-            case .menuBarIcon: runs.preview(mark: id)
-            case .floatOutline: floatOutline = id
-            case .search, .searchItems, .field: placeDemo = placeDemo(of: preview, for: id)
-            case .contextMenu: takePagePreview()
-            }
+        asOnePress { showPlace(place) }
+    }
+
+    func showPlace(_ place: SpotPlace?) {
+        guard arranging == .full, let place = place ?? restingPlace, let preview = PlacePreview(place), let id = previewedSpot else { return endPlacePreview() }
+        guard previewedPlace?.spot != id || previewedPlace?.preview != preview else { return }
+        endPlacePreview()
+        previewedPlace = (id, preview)
+        switch preview {
+        case .menuBarIcon: runs.preview(mark: id)
+        case .floatOutline: floatOutline = id
+        case .search, .searchItems, .field: placeDemo = placeDemo(of: preview, for: id)
+        case .contextMenu: takePagePreview()
         }
     }
 
@@ -23,6 +25,10 @@ extension SpotsModel {
         if floatOutline != nil { floatOutline = nil }
         if placeDemo != nil { placeDemo = nil }
         takePagePreview()
+    }
+
+    private var restingPlace: SpotPlace? {
+        manage.pickedItem?.isInSearch == true ? .search : nil
     }
 
     private var previewedSpot: String? {
