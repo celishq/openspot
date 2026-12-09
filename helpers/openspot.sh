@@ -231,7 +231,8 @@ _openspot_mark=999999
 # Answers each word that `openspot calls` prints with the function of `openspot_calls`, with the link of its call, and
 # ends `openspot calls` when it ends, such as when the function exits, and prints its code for `_openspot_tags`.
 _openspot_answer() {
-  trap '_openspot_code=$?; printf "\\n---\\n_openspot_exit=%s\\n" "$_openspot_code"; /usr/bin/pkill -P $$ -f "openspot calls" 2>/dev/null' EXIT
+  trap '_openspot_code=$?; [ -z "$_openspot_held" ] || kill "$_openspot_held" 2>/dev/null; printf "\\n---\\n_openspot_exit=%s\\n" "$_openspot_code"; /usr/bin/pkill -P $$ -f "openspot calls" 2>/dev/null' EXIT
+  _openspot_held=
   _openspot_self=$(exec /bin/sh -c 'echo $PPID')
   while _openspot_next; do
     set --
@@ -250,6 +251,7 @@ _openspot_answer() {
     _openspot_held=$(/bin/sleep "$_openspot_mark" "0.$$" "0.$_openspot_self" "0.$_openspot_call" </dev/null >/dev/null 2>&1 & echo $!)
     "$_openspot_main" "$@" </dev/null
     kill "$_openspot_held" 2>/dev/null
+    _openspot_held=
     printf '\n---\nend=%s\n---\n' "$_openspot_call"
   done
 }

@@ -17,6 +17,16 @@ final class SpotServeTests: SpotRunsCase {
         menuBar = ["script"]
     }
 
+    override func tearDown() async throws {
+        try await super.tearDown()
+        let servers = pids().joined(separator: "|")
+        guard !servers.isEmpty else { return }
+        try await wait("no mark of a call left", asking: {
+            let found = try? await ScriptProcess.output(url: URL(fileURLWithPath: "/bin/sh"), arguments: ["-c", "/usr/bin/pgrep -f '^/bin/sleep 999999 0\\.(\(servers)) ' || true"], limit: 30)
+            return found?.isEmpty == true
+        })
+    }
+
     @discardableResult
     private func serving(toml: String = "[actions.go]\ntitle = 'Go'", _ answer: String = "") throws -> URL {
         try script(toml: toml, """
