@@ -194,8 +194,8 @@ final class ArrangeTests: PanelCase {
         model.keepLibraryPanel(corner: CGPoint(x: origin.x + SpotTokens.halo, y: origin.y + SpotTokens.halo))
     }
 
-    private func screenFrame(of origin: CGPoint, in window: CGRect) -> CGRect {
-        CGRect(x: window.minX + origin.x, y: window.maxY - origin.y - SpotTokens.windowHeight, width: SpotTokens.windowWidth, height: SpotTokens.windowHeight)
+    private func screenFrame(of origin: CGPoint, in window: CGRect) -> DockFrame {
+        DockFrame(frame: CGRect(x: window.minX + origin.x, y: window.maxY - origin.y - SpotTokens.windowHeight, width: SpotTokens.windowWidth, height: SpotTokens.windowHeight))
     }
 
     private func flyIn() {
@@ -215,8 +215,58 @@ final class ArrangeTests: PanelCase {
 
         XCTAssertEqual(model.libraryDock, .inLibrary)
         XCTAssertEqual(host.flights, [screenFrame(of: copy, in: content)])
-        XCTAssertEqual(host.flights.first?.minX, 200 + 905)
-        XCTAssertEqual(host.flights.first?.maxY, 100 + 800 - 40)
+        XCTAssertEqual(host.flights.first?.frame.minX, 200 + 905)
+        XCTAssertEqual(host.flights.first?.frame.maxY, 100 + 800 - 40)
+    }
+
+    private func copyFrame(corner: CGPoint, scale: CGFloat, in window: CGRect) -> DockFrame {
+        let origin = CGPoint(x: corner.x - SpotTokens.halo * scale, y: corner.y - SpotTokens.halo * scale)
+        let size = CGSize(width: SpotTokens.windowWidth * scale, height: SpotTokens.windowHeight * scale)
+        return DockFrame(frame: CGRect(x: window.minX + origin.x, y: window.maxY - origin.y - size.height, width: size.width, height: size.height), scale: scale)
+    }
+
+    func testTheMoveEndsAtTheScaleAndFrameOfTheCopyAtFitAndTheCloseStartsFromThemAt100Percent() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        model.set(columns: 8)
+        let corner = CGPoint(x: 1000, y: 60)
+        model.keepLibrary(window: content)
+        model.keepLibraryPanel(corner: corner)
+        model.keepCanvas(pane: CGRect(x: 980, y: 52, width: 320, height: 700))
+
+        flyIn()
+
+        let fit = try XCTUnwrap(host.flights.last)
+        XCTAssertEqual(fit.scale, 0.6)
+        XCTAssertEqual(fit.frame, copyFrame(corner: corner, scale: 0.6, in: content).frame)
+        let canvas = model.library.canvas.content
+        let shown = CGRect(x: 980, y: 52, width: 320, height: 700).intersection(CGRect(x: 976, y: 36, width: canvas.width, height: canvas.height))
+        XCTAssertEqual(fit.shown, CGRect(x: 200 + shown.minX, y: 100 + 800 - shown.maxY, width: shown.width, height: shown.height))
+        model.zoomCanvas(.full)
+        model.endArranging()
+
+        let full = try XCTUnwrap(host.flights.last)
+        XCTAssertEqual(full.scale, 1)
+        XCTAssertEqual(full.frame, copyFrame(corner: corner, scale: 1, in: content).frame)
+        XCTAssertEqual(full.shown.minX, 200 + 980)
+        XCTAssertEqual(full.shown.width, 320)
+    }
+
+    func testACardDraggedFromThePaneTakesTheCanvasScaleInsideThePaneAndItsRealSizeOutside() async throws {
+        try await arrangeWithOff(["c"], on: ["a", "b"])
+        model.set(columns: 8)
+        model.keepLibrary(window: content)
+        model.keepLibraryPanel(corner: CGPoint(x: 1000, y: 60))
+        model.keepCanvas(pane: CGRect(x: 976, y: 36, width: 320, height: 700))
+        let scale = model.library.scale
+        XCTAssertEqual(scale, 0.6)
+
+        model.dragSpot("a", by: CGSize(width: 2, height: 0))
+        XCTAssertEqual(model.carry?.scale, scale)
+        model.dragSpot("a", by: CGSize(width: -600, height: 0))
+        XCTAssertEqual(model.carry?.scale, 1)
+        model.dragSpot("a", by: CGSize(width: 4, height: 0))
+        XCTAssertEqual(model.carry?.scale, scale)
     }
 
     func testAWindowMovedOrResizedDuringTheMoveRetargetsItsEnd() async throws {

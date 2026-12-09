@@ -13,7 +13,10 @@ extension SpotsModel {
                 gesture = .move(lifted)
                 if landing == id { landing = nil }
                 carry = SpotCarry(entry: entry, size: lifted.start)
-                if arranging == .library { carry?.scale = library.scale }
+                if arranging == .library {
+                    carry?.scale = library.scale
+                    carry?.grab = CGPoint(x: 0.5, y: 0.5)
+                }
                 selected = start
             }
         }
@@ -24,9 +27,16 @@ extension SpotsModel {
         if lift.origin != corner { lift.origin = corner }
         let isOver = drag.holds(movedBy: translation)
         if carry?.isOverPanel != isOver { carry?.isOverPanel = isOver }
+        if arranging == .library { scaleCarry(at: CGRect(origin: corner, size: drag.homeRect.size)) }
         if arranging == .library, !library.hidesOnDrop { change(.fade) { library.showHideDrop() } }
         let target = drag.holds(movedBy: translation) ? drag.cell(movedBy: moved) : drag.home
         follow(target, of: drag)
+    }
+
+    private func scaleCarry(at card: CGRect) {
+        let scale = library.paneHolds(CGPoint(x: card.midX, y: card.midY)) ? library.scale : 1
+        guard carry?.scale != scale else { return }
+        change(.move) { carry?.scale = scale }
     }
 
     private func follow(_ target: PanelCell, of drag: SpotDrag) {

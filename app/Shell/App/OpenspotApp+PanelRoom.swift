@@ -38,7 +38,7 @@ extension OpenspotApp: PanelRoom {
         panel?.orderFrontRegardless()
     }
 
-    func fly(to pane: CGRect) {
+    func fly(to pane: DockFrame) {
         panel?.fly(to: pane)
     }
 

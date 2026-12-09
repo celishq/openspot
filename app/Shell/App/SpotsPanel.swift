@@ -152,8 +152,12 @@ final class SpotsPanel: NSPanel {
         makeKey()
     }
 
-    func fly(to pane: CGRect) {
-        apply(panelFrame.fly(frame: frame, to: pane))
+    func fly(to pane: DockFrame) {
+        let change = panelFrame.fly(frame: frame, to: pane.frame)
+        let span = change.frame ?? frame
+        place.scale = pane.scale
+        place.clip = CGRect(x: pane.shown.minX - span.minX, y: span.maxY - pane.shown.maxY, width: pane.shown.width, height: pane.shown.height)
+        apply(change)
     }
 
     func land() {
@@ -167,7 +171,11 @@ final class SpotsPanel: NSPanel {
             place.top = offset.y
         }
         if let home = change.home { place.home = home }
-        if change.isLanded { place.home = .zero }
+        if change.isLanded {
+            place.home = .zero
+            place.scale = 1
+            place.clip = nil
+        }
         if let frame = change.frame { resize(to: frame) }
         if let origin = change.origin { setFrameOrigin(origin) }
     }

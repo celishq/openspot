@@ -9,7 +9,7 @@ extension SpotsModel {
         placingLibrary { library.keep(panelCorner: corner) }
     }
 
-    public func keepCanvas(pane: CGSize) {
+    public func keepCanvas(pane: CGRect) {
         placingLibrary { host.snap { library.keep(canvas: pane) } }
     }
 

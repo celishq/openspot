@@ -5,7 +5,7 @@ public protocol PanelRoom: AnyObject {
     func layOut(_ layout: Theme.Layout)
     func widen()
     func arrange(_ isOn: Bool)
-    func fly(to pane: CGRect)
+    func fly(to pane: DockFrame)
     func stow(_ isStowed: Bool)
     func land()
     func focusLibrary()
@@ -17,7 +17,7 @@ public protocol PanelRoom: AnyObject {
 extension PanelRoom {
     public func arrange(_ isOn: Bool) {}
 
-    public func fly(to pane: CGRect) {}
+    public func fly(to pane: DockFrame) {}
 
     public func stow(_ isStowed: Bool) {}
 

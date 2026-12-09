@@ -30,7 +30,7 @@ final class LibraryCanvasTests: PanelCase {
         let corner = CGPoint(x: 900, y: 40)
         model.keepLibrary(window: CGRect(x: 0, y: 0, width: 1400, height: 900))
         model.keepLibraryPanel(corner: corner)
-        model.keepCanvas(pane: CGSize(width: 300, height: 900))
+        model.keepCanvas(pane: CGRect(x: 0, y: 0, width: 300, height: 900))
         XCTAssertEqual(model.library.scale, 0.6)
         let origin = model.library.panelOrigin
         XCTAssertEqual(origin, CGPoint(x: corner.x - SpotTokens.halo * 0.6, y: corner.y - SpotTokens.halo * 0.6))
@@ -62,7 +62,7 @@ final class LibraryCanvasTests: PanelCase {
         await model.reload()
         model.arrange()
         model.set(columns: 8)
-        model.keepCanvas(pane: CGSize(width: 300, height: 900))
+        model.keepCanvas(pane: CGRect(x: 0, y: 0, width: 300, height: 900))
     }
 
     private func press(_ name: String) {
@@ -108,11 +108,11 @@ final class LibraryCanvasTests: PanelCase {
 
     func testFitStaysFitWhenThePaneResizesAndTheZoomLastsWithTheColumns() async throws {
         try await arrangeEight()
-        model.keepCanvas(pane: CGSize(width: 500, height: 900))
+        model.keepCanvas(pane: CGRect(x: 0, y: 0, width: 500, height: 900))
         XCTAssertEqual(model.library.scale, (500 - 2 * SpotTokens.libraryMargin) / SpotTokens.panelWidth, accuracy: 0.001)
 
         model.zoomCanvas(.threeQuarters)
-        model.keepCanvas(pane: CGSize(width: 420, height: 900))
+        model.keepCanvas(pane: CGRect(x: 0, y: 0, width: 420, height: 900))
         XCTAssertEqual(model.library.scale, 0.75)
         model.endArranging(moving: false)
         relaunch()

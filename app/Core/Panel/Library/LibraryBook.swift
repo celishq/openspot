@@ -100,9 +100,10 @@ public final class LibraryBook {
         columns.pane = width
     }
 
-    func keep(canvas pane: CGSize) {
+    func keep(canvas pane: CGRect) {
         guard paneMotion == nil, isPaneShown, pane.width > 0, pane.height > 0 else { return }
-        lay(LibraryCanvas(pane: pane, zoom: columns.zoom))
+        place.view = pane
+        lay(LibraryCanvas(pane: pane.size, zoom: columns.zoom))
     }
 
     func fitCanvas() {
@@ -116,9 +117,15 @@ public final class LibraryBook {
 
     private func lay(_ next: LibraryCanvas) {
         if next != canvas { canvas = next }
+        place.canvas = next.content
         guard next.scale != scale else { return }
         scale = next.scale
+        place.scale = next.scale
         keep(panelCorner: place.corner)
+    }
+
+    func paneHolds(_ point: CGPoint) -> Bool {
+        place.view.isEmpty || place.view.contains(CGPoint(x: panelOrigin.x + point.x * scale, y: panelOrigin.y + point.y * scale))
     }
 
     public func panelPoint(of point: CGPoint) -> CGPoint {

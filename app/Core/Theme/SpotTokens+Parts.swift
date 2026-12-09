@@ -27,6 +27,7 @@ extension SpotTokens {
     public static let pictureScale: CGFloat = 2
     public static let pictureRimLine: CGFloat = 0.5
     public static let offScreen = CGPoint(x: -9000, y: -9000)
+    public static var wholeClip: CGRect { CGRect(x: offScreen.x, y: offScreen.y, width: -2 * offScreen.x, height: -2 * offScreen.y) }
     public static let scrollFadeLength = 56.0
     public static let arrangeRegionRadius: CGFloat = 28
     public static let arrangeButton: CGFloat = 34

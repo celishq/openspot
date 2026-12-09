@@ -219,9 +219,9 @@ final class FakeHost: SpotsHost {
     var stows: [Bool] = []
     var rooms: [String] = []
 
-    var flights: [CGRect] = []
+    var flights: [DockFrame] = []
 
-    func fly(to pane: CGRect) {
+    func fly(to pane: DockFrame) {
         flights.append(pane)
         rooms.append("fly")
     }

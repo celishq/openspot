@@ -28,7 +28,7 @@ struct LibraryCanvasView: View {
                 }
                 .frame(minWidth: canvas.pane.width, minHeight: canvas.pane.height, alignment: .top)
         }
-        .onGeometryChange(for: CGSize.self, of: \.size) { [model] in model.keepCanvas(pane: $0) }
+        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] in model.keepCanvas(pane: $0) }
         .gesture(MagnifyGesture().onEnded { [model] in
             guard abs($0.magnification - 1) > SpotTokens.libraryPinchStep else { return }
             model.zoomCanvas(closer: $0.magnification > 1)
