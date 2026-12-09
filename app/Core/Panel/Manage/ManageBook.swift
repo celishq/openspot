@@ -46,6 +46,7 @@ public final class ManageBook {
     public private(set) var grouping = ManageGrouping.panel
     public private(set) var tab = ManageTab.library
     public private(set) var updateCount = 0
+    public private(set) var updateAll: String?
     public private(set) var elsewhere: ManageElsewhere?
     @ObservationIgnored private var kept: [ManageTab: ManageTabState] = [:]
     @ObservationIgnored private var folded: Set<String> = []
@@ -554,6 +555,9 @@ public final class ManageBook {
         if nextChosen != chosen { chosen = nextChosen }
         let nextChoice = ManageChoice(chosenItems)
         if nextChoice != choice { choice = nextChoice }
+        let updates = overview.updates.count
+        let nextUpdateAll = item == nil && nextChoice.count < 2 && updates > 0 ? "Update \(updates) \(updates == 1 ? "Spot" : "Spots")" : nil
+        if nextUpdateAll != updateAll { updateAll = nextUpdateAll }
         return moved
     }
 

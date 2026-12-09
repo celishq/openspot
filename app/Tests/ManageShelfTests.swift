@@ -36,4 +36,18 @@ final class ManageShelfTests: XCTestCase {
 
         XCTAssertEqual(book.groups.map(\.title), ["All"])
     }
+
+    func testUpdateAllShowsOnlyOnTheOverviewAndNamesHowManySpotsItUpdates() {
+        let book = ManageBook()
+        book.take(installed: [item("a", hasUpdate: true), item("b", hasUpdate: true), item("c")], store: [])
+        book.open(in: .library)
+
+        XCTAssertNil(book.updateAll)
+        book.choose([])
+        XCTAssertEqual(book.updateAll, "Update 2 Spots")
+        book.take(installed: [item("a", hasUpdate: true), item("c")], store: [])
+        XCTAssertEqual(book.updateAll, "Update 1 Spot")
+        book.take(installed: [item("c")], store: [])
+        XCTAssertNil(book.updateAll)
+    }
 }
