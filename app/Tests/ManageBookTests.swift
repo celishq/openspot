@@ -218,11 +218,11 @@ final class ManageBookTests: PanelCase {
         model.pick("beta")
         XCTAssertEqual(manage.pickedItem?.isOnPanel, true)
 
-        model.removePickedFromPanel()
+        model.setOnPanel(false, of: [try XCTUnwrap(manage.picked)])
 
         XCTAssertEqual(manage.pickedItem?.isOffPanel, true)
         XCTAssertFalse(model.visible.contains { $0.id == "beta" })
-        model.addPickedToPanel()
+        model.setOnPanel(true, of: [try XCTUnwrap(manage.picked)])
         XCTAssertEqual(manage.pickedItem?.isOnPanel, true)
         XCTAssertTrue(model.visible.contains { $0.id == "beta" })
     }
@@ -266,7 +266,7 @@ final class ManageBookTests: PanelCase {
         model.pick("beta")
         XCTAssertEqual(model.visible[model.selected].id, "beta")
 
-        model.removePickedFromPanel()
+        model.setOnPanel(false, of: [try XCTUnwrap(manage.picked)])
 
         XCTAssertNil(model.selectedEntry)
         model.pick("alpha")

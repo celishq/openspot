@@ -61,7 +61,7 @@ extension SpotsModel {
             guard arranging == .full, carry?.entry.id == drag.id, let cell = cell(at: point, for: drag) else { return dropCarry() }
             if drag.isStore {
                 dropCarry()
-                return install(drag.id, at: cell)
+                return get(drag.id, at: cell)
             }
             guard case .placed = place(drag.id, at: cell, ending: { landing = drag.id }, landed: { self.endLanding(of: drag.id) }) else { return dropCarry() }
         }
@@ -103,16 +103,6 @@ extension SpotsModel {
     private func dropCarry() {
         guard carry != nil else { return }
         change(.move) { carry = nil }
-    }
-
-    private func install(_ id: String, at cell: PanelCell) {
-        guard let store = arrangeStore else { return }
-        manage.dropped = (id, cell)
-        if manage.pick(id) { showPicked() }
-        Task {
-            guard await store.show(id, search: nil), manage.picked == id else { return }
-            getPicked()
-        }
     }
 
     private func source(of id: String) -> (CardFit, CGRect)? {

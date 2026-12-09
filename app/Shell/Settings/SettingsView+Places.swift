@@ -99,7 +99,7 @@ extension SettingsView {
                 keycaps(key)
             }
             if row.isPanel {
-                switchToggle(SpotPlace.panel.name, isOn: Binding(get: { item.isOnPanel }, set: { [model] in $0 ? model.addPickedToPanel() : model.removePickedFromPanel() }))
+                switchToggle(SpotPlace.panel.name, isOn: Binding(get: { item.isOnPanel }, set: { [model] in model.setOnPanel($0, of: [item.id]) }))
             } else if let toggle = row.toggle {
                 switchToggle(toggle.title, isOn: Binding(get: { book.value(of: toggle).isOn }, set: { on in act { await $0.set(toggle, on: on) } }))
             }

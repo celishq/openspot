@@ -55,8 +55,9 @@ extension SpotsModel {
         }
     }
 
-    public func getTile(_ id: String) {
+    public func get(_ id: String, at cell: PanelCell? = nil) {
         asOnePress {
+            if let cell { manage.dropCells[id] = cell }
             if manage.pick(id) { showPicked() }
             guard manage.picked == id, let store = arrangeStore else { return }
             Task {
@@ -111,38 +112,25 @@ extension SpotsModel {
         entries.contains { $0.id == id && $0.item == nil }
     }
 
-    public func addPickedToPanel() {
+    public func setOnPanel(_ isOn: Bool, of ids: [String]? = nil) {
         asOnePress {
-            guard let item = manage.pickedItem, item.isOffPanel else { return }
-            addToPanel(item.id)
-        }
-    }
-
-    public func removePickedFromPanel() {
-        asOnePress {
-            guard let item = manage.pickedItem, item.isOnPanel else { return }
-            takeOffPanel(item.id)
-        }
-    }
-
-    public func updatePicked() {
-        asOnePress {
-            guard let item = manage.pickedItem, item.hasUpdate, let store = arrangeStore else { return }
-            Task { await store.update(item.id) }
+            let items = ids.map { ids in ids.compactMap { id in manage.items.first { $0.id == id } } } ?? manage.chosenItems
+            for item in items {
+                if isOn, item.isOffPanel { addToPanel(item.id) } else if !isOn, item.isOnPanel { takeOffPanel(item.id) }
+            }
         }
     }
 
     public func takeOffer() {
         asOnePress {
-            switch manage.pickedItem?.offer {
+            guard let item = manage.pickedItem else { return }
+            switch item.offer {
             case .get: getPicked()
-            case .update: updatePicked()
-            case .allow:
-                if let id = manage.picked { fix(id) }
-            case .panel(.add):
-                if let id = manage.picked { addToPanel(id) }
-            case .panel(.remove):
-                if let id = manage.picked { takeOffPanel(id) }
+            case .update:
+                guard let store = arrangeStore else { return }
+                Task { await store.update(item.id) }
+            case .allow: fix(item.id)
+            case .panel(let act): setOnPanel(act == .add, of: [item.id])
             case .installing, .openInLibrary, nil: break
             }
         }
@@ -158,10 +146,11 @@ extension SpotsModel {
     public func getPicked() {
         asOnePress {
             guard let item = manage.pickedItem, case .store = item.kind, !item.isInstalled, !item.isInstalling, let store = arrangeStore, store.page?.id == item.id else { return }
-            manage.install(item.id)
+            manage.install(item.id, true)
             Task {
                 await store.installPage()
-                manage.install(nil)
+                manage.install(item.id, false)
+                manage.dropCells[item.id] = nil
             }
         }
     }

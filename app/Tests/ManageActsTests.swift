@@ -75,11 +75,11 @@ final class ManageActsTests: PanelCase {
         XCTAssertTrue(manage.choice.removes)
         XCTAssertFalse(manage.choice.adds)
         XCTAssertTrue(manage.choice.trashes)
-        model.removeChosenFromPanel()
+        model.setOnPanel(false)
 
         XCTAssertEqual(offPanel, ["alpha", "beta"])
         XCTAssertTrue(manage.choice.adds)
-        model.addChosenToPanel()
+        model.setOnPanel(true)
         XCTAssertEqual(offPanel, [])
     }
 
@@ -289,11 +289,11 @@ final class ManageActsTests: PanelCase {
 
         XCTAssertEqual(manage.pickedItem?.panelAct, .remove)
         XCTAssertEqual(ManagePanelAct.remove.title, "Remove from Panel")
-        model.switchPickedPanel()
+        model.takeOffer()
         XCTAssertEqual(offPanel, ["beta"])
         XCTAssertEqual(manage.pickedItem?.panelAct, .add)
         XCTAssertEqual(ManagePanelAct.add.title, "Add to Panel")
-        model.switchPickedPanel()
+        model.takeOffer()
         XCTAssertEqual(offPanel, [])
         model.pick(SpotsModel.item(of: .general))
         XCTAssertNil(manage.pickedItem?.panelAct)

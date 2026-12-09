@@ -25,24 +25,6 @@ extension SpotsModel {
         }
     }
 
-    public func addChosenToPanel() {
-        asOnePress {
-            for item in manage.chosenItems where item.isOffPanel { addToPanel(item.id) }
-        }
-    }
-
-    public func removeChosenFromPanel() {
-        asOnePress {
-            for item in manage.chosenItems where item.isOnPanel { takeOffPanel(item.id) }
-        }
-    }
-
-    public func switchPickedPanel() {
-        asOnePress {
-            _ = switchPicked()
-        }
-    }
-
     public func takeSearchKey(_ key: ActionKey, editing: ManageEditing) -> ManageSearchTurn? {
         guard arranging == .full, menu == nil, !hasArrangePage, gesture == nil, carry == nil, let turn = manage.searchTurn(of: key, editing: editing) else { return nil }
         asOnePress {
@@ -153,11 +135,7 @@ extension SpotsModel {
 
     private func switchPicked() -> Bool? {
         guard let item = manage.pickedItem, item.isYours else { return nil }
-        switch item.panelAct {
-        case .add: addToPanel(item.id)
-        case .remove: takeOffPanel(item.id)
-        case nil: break
-        }
+        if let act = item.panelAct { setOnPanel(act == .add, of: [item.id]) }
         return true
     }
 

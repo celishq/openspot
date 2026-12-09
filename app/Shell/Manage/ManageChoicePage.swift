@@ -14,8 +14,8 @@ struct ManageChoicePage: PageView {
                     .padding(.bottom, SpotTokens.settingsHeadingGap)
             }
             Section {
-                act("Add to Panel", "plus.rectangle.on.rectangle", isOn: choice.adds) { model.addChosenToPanel() }
-                act("Remove from Panel", "minus.rectangle", isOn: choice.removes) { model.removeChosenFromPanel() }
+                act("Add to Panel", "plus.rectangle.on.rectangle", isOn: choice.adds) { model.setOnPanel(true) }
+                act("Remove from Panel", "minus.rectangle", isOn: choice.removes) { model.setOnPanel(false) }
                 act("Update", "arrow.down.circle", isOn: choice.updates) { model.updateChosen() }
                 act("Move to Trash", "trash", isOn: choice.trashes) { model.trashChosen() }
             }

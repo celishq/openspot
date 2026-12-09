@@ -62,7 +62,7 @@ final class ManageInspectorTests: PanelCase {
         XCTAssertEqual(item.offer, .update)
         item.fix = "Allow…"
         XCTAssertEqual(item.offer, .allow("Allow…"))
-        model.switchPickedPanel()
+        model.takeOffer()
         XCTAssertEqual(manage.pickedItem?.offer, .panel(.add))
         model.pick("openspot:general")
         XCTAssertNil(manage.pickedItem?.offer)

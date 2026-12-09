@@ -64,7 +64,7 @@ struct ManageTile: View {
             if let mark = item.mark, mark != .get {
                 ManageRowMark(mark: mark)
             } else {
-                Button { model.getTile(item.id) } label: {
+                Button { model.get(item.id) } label: {
                     Text("Get")
                         .foregroundStyle(SpotTheme.settingsSelection)
                         .padding(.horizontal, SpotTokens.manageRowPadding)

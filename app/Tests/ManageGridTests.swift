@@ -60,7 +60,7 @@ final class ManageGridTests: PanelCase {
     func testTheLibraryIsGroupedByThePanelBelowOpenspotsOwnRows() async throws {
         try await arrange()
         model.pick("beta")
-        model.removePickedFromPanel()
+        model.setOnPanel(false, of: [try XCTUnwrap(manage.picked)])
 
         XCTAssertEqual(manage.grouping, .panel)
         XCTAssertEqual(manage.groups.map(\.title), ["Openspot", "On the Panel", "Off the Panel"])
@@ -72,7 +72,7 @@ final class ManageGridTests: PanelCase {
         try script("sum", toml: "title = 'Sum'\nplaces = []\n[on]\nsearch = true", "")
         try await arrange()
         model.pick("beta")
-        model.removePickedFromPanel()
+        model.setOnPanel(false, of: [try XCTUnwrap(manage.picked)])
 
         XCTAssertEqual(manage.groups.map(\.title), ["Openspot", "On the Panel", "Off the Panel", "In Search"])
         XCTAssertEqual(manage.groups[3].items.map(\.id), ["sum"])

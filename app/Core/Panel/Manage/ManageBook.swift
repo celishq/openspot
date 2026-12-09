@@ -11,14 +11,14 @@ public final class ManageBook {
     public private(set) var choice = ManageChoice()
     public private(set) var overview = ManageOverview()
     @ObservationIgnored private var isCleared = false
-    @ObservationIgnored private var installing: String?
+    @ObservationIgnored private var installing: Set<String> = []
     public let light = ManageLight()
     @ObservationIgnored var hasListFocus = false
     @ObservationIgnored var menuRow: CGRect?
     @ObservationIgnored var menuPointer: CGPoint?
     @ObservationIgnored var drag: ManageDrag?
     public private(set) var lifted: String?
-    @ObservationIgnored var dropped: (id: String, cell: PanelCell)?
+    @ObservationIgnored var dropCells: [String: PanelCell] = [:]
     @ObservationIgnored private var anchor: String?
     @ObservationIgnored private var rows: [String: CGRect] = [:]
     @ObservationIgnored private var keptBounds: CGRect?
@@ -75,8 +75,8 @@ public final class ManageBook {
         isSearching ? .list : layout
     }
 
-    func install(_ id: String?) {
-        installing = id
+    func install(_ id: String, _ isOn: Bool) {
+        if isOn { installing.insert(id) } else { installing.remove(id) }
         settle()
     }
 
@@ -600,7 +600,7 @@ public final class ManageBook {
             moved = true
         }
         var item = list.first { $0.id == picked }
-        let isInstalling = installing != nil && item?.id == installing
+        let isInstalling = item.map { installing.contains($0.id) } ?? false
         item?.isInstalling = isInstalling
         if item != pickedItem { pickedItem = item }
         let nextChosen = marked.isEmpty ? Set(picked.map { [$0] } ?? []) : Set(marked)

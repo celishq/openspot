@@ -151,6 +151,22 @@ final class ManageDragTests: PanelCase {
         try await wait("clock lands on the cell under the pointer", until: { place(of: "clock")?.cell == cell })
     }
 
+    func testTwoStoreSpotsDroppedWhileTheFirstInstallsEachLandOnTheirOwnCell() async throws {
+        try await arrange()
+        try await wait("Discover lists the store", until: { model.manage.store.contains { $0.id == "ticker" } })
+        let wide = try freeCell
+        let small = try XCTUnwrap(model.freeCells.first { $0 != wide && $0 != PanelCell(row: wide.row, column: wide.column + 1) })
+        model.show(tab: .store)
+
+        model.dragItem("clock", to: point(at: small))
+        model.dropItem(at: point(at: small))
+        try await wait("clock installs", until: { model.manage.pickedItem?.id == "clock" && model.manage.pickedItem?.isInstalling == true })
+        model.dragItem("ticker", to: point(at: wide))
+        model.dropItem(at: point(at: wide))
+
+        try await wait("each lands on its own cell", until: { place(of: "clock")?.cell == small && place(of: "ticker")?.cell == wide })
+    }
+
     func testAStoreSpotDraggedOnThePanelLiftsLightsAndLandsAsYourOwnSpotOfItsSizeDoes() async throws {
         try await arrange()
         try await wait("Discover lists the store", until: { model.manage.store.contains { $0.id == "ticker" } })
