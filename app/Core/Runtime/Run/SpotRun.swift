@@ -71,6 +71,8 @@ public final class SpotRun {
     static let actPause: TimeInterval = 1
     static let waitingLimit = 8
     static let drawnLimit = 64
+    static let callLimit = 16
+    static let liveLimit = 16
     static let showKey = "show"
     static let searchKey = "search"
     static let moreKey = "more"

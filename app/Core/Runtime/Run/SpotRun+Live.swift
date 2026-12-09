@@ -6,6 +6,7 @@ extension SpotRun {
         call.title = (try? spot.action(handler)).flatMap(\.title) ?? spot.name
         call.process = process
         live.append(call)
+        if live.count > Self.liveLimit { stop(live.removeFirst()) }
         process.onExit { [weak self] _ in
             Task { @MainActor in self?.release(call) }
         }

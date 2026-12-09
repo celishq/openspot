@@ -6,6 +6,7 @@ extension SpotRun {
 
     func track(_ call: Call) {
         calls.append(call)
+        if calls.count > Self.callLimit { halt(calls[0]) }
         guard call.isAct else { return }
         actCalls.append(call)
         Task { [weak self, sleep = runs.clock.sleep] in

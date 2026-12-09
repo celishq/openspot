@@ -3,6 +3,7 @@ import Foundation
 @MainActor
 final class SpotServer {
     static let stoppedLimit = 100
+    static let pendingLimit = 64
 
     let process: ScriptProcess?
     let caller: RunLink?
@@ -32,6 +33,7 @@ final class SpotServer {
         let id = count
         let (stream, continuation) = AsyncThrowingStream.makeStream(of: String.self)
         pending[id] = continuation
+        if pending.count > Self.pendingLimit, let oldest = pending.keys.min() { stop(oldest) }
         if let call { newest = max(newest, call.order) }
         let link = call.flatMap { call in caller.flatMap { links?.lend(call, within: $0) } }
         lent[id] = link

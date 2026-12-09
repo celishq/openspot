@@ -220,6 +220,33 @@ final class SpotServeTests: SpotRunsCase {
         try await wait("a fourth run") { self.pids().count == 4 }
     }
 
+    func testARunKeepsAtMostItsLimitOfLiveProcessesAndStopsTheOldest() async throws {
+        try script(toml: "[actions.go]\ntitle = 'Go'", "printf 'out=\\n---\\nend=\\n---\\n'\n\(untilRelease)")
+        let sheet = try sheet()
+
+        for _ in 0..<SpotRun.liveLimit { sheet.run(go, item: nil) }
+        try await wait("each process past its call") { self.pids().count == SpotRun.liveLimit && sheet.calls.isEmpty }
+        let oldest = try XCTUnwrap(sheet.live.first?.process)
+
+        sheet.run(go, item: nil)
+
+        try await wait("the stop of the oldest") { !oldest.isRunning && sheet.live.count == SpotRun.liveLimit && self.pids().count == SpotRun.liveLimit + 1 }
+        openGate()
+        try await allEnded()
+    }
+
+    func testARunKeepsAtMostItsLimitOfOpenCallsAndStopsTheOldest() async throws {
+        try serving(toml: "[actions.go]\ntitle = 'Go'", "[ -f '\(path("served"))' ] && \(untilRelease); touch '\(path("served"))'")
+        let sheet = try sheet()
+        try await served(sheet)
+
+        for _ in 0...SpotRun.callLimit { sheet.run(go, item: nil) }
+
+        XCTAssertEqual(sheet.calls.count, SpotRun.callLimit)
+        openGate()
+        try await wait("the end of each call") { sheet.calls.isEmpty }
+    }
+
     func testASpotThatHearsTheLaunchServesFromIt() async throws {
         menuBar = []
         try serving(toml: "[on]\n\"openspot.app.launch\" = true")
