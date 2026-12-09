@@ -36,6 +36,7 @@ public final class SettingsBook {
     @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private var readID = 0
     @ObservationIgnored private var building: Task<Void, Never>?
+    @ObservationIgnored private(set) var builds = 0
     @ObservationIgnored var copiedWords: ClipboardLoan?
 
     public init() {}
@@ -152,6 +153,9 @@ public final class SettingsBook {
         building = Task { [weak self] in
             let built = await Self.facts(basis, api: api)
             guard let self, !Task.isCancelled else { return }
+            builds += 1
+            await model.libraryLanded()
+            guard !Task.isCancelled else { return }
             take(built.facts, index: built.index)
             if let account = built.facts.account, let id = account.id {
                 let places = model.files

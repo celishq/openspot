@@ -118,6 +118,30 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.docks, [true, false])
     }
 
+    func testNoSettingsContentReachesTheLibraryUntilThePanelsMoveIntoItEnds() async throws {
+        try await spots(["a"])
+        model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        model.isShown = true
+        host.heldEnds = []
+        model.arrange()
+        let book = model.settingsBook
+        nonisolated(unsafe) var writes = 0
+        withObservationTracking({
+            _ = book.spots
+            _ = book.rows
+            _ = book.access
+            _ = model.manage.items
+        }, onChange: { writes += 1 })
+
+        try await wait("the book has built its facts", until: { book.builds > 0 })
+        try await wait("the move has started", until: { model.isPanelOverPane })
+        XCTAssertEqual(writes, 0)
+
+        host.heldEnds?.forEach { $0() }
+        host.heldEnds = nil
+        try await wait("the book takes its facts", until: { book.spots.standing("a") != nil })
+    }
+
     func testTheFloatingPanelLeavesOnlyAFrameAfterThePaneShowsTheLandedPanel() async throws {
         try await spots(["a"])
         model.isShown = true
