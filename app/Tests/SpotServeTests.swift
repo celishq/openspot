@@ -106,6 +106,30 @@ final class SpotServeTests: SpotRunsCase {
         """)
     }
 
+    func testAServedCallThatEndsBeforeTheFirstWordEndsLeavesTheFirstWordOpen() async throws {
+        try script(toml: "[actions.go]\ntitle = 'Go'", """
+        openspot calls </dev/null 2>/dev/null | {
+          read -r ready
+          while IFS= read -r line; do
+            case $line in
+              call=*) id=${line#call=} ;;
+              '') [ -z "$id" ] || { printf 'call=%s\\n---\\nframe=\\ntitle=Served\\n---\\nend=%s\\n---\\n' "$id" "$id"; \(untilRelease); printf 'frame=\\ntitle=First\\n---\\nend=\\n---\\n'; id=; } ;;
+            esac
+          done
+        }
+        """)
+        let sheet = try sheet()
+        sheet.run(go, item: nil)
+        let first = try XCTUnwrap(sheet.calls.first)
+        try await wait("the server") { sheet.callRoute.server != nil }
+
+        sheet.run(go, item: nil)
+
+        try await wait("the end of the served call alone") { sheet.calls.count == 1 && sheet.calls.first === first }
+        openGate()
+        try await wait("the end of the first word") { sheet.calls.isEmpty }
+    }
+
     func testAnAnswerThatEndsInItsRootEndsItsCall() async throws {
         try answering("printf 'frame=\\nend=%s\\n\\nout=\\n---\\n' \"$id\"")
         let sheet = try sheet()

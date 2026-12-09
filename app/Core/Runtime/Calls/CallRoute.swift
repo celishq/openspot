@@ -96,32 +96,36 @@ final class CallRoute {
         asking.open(call, in: run)
         Task { [weak self, weak run, runs, asking] in
             var end = Call.End.ended
+            var owner = CallOwner()
             var isEnded = false
             var after: String?
             do {
                 for try await printed in stream {
                     guard !call.isStopped || isEnded else { break }
-                    var frame = printed
-                    if isEnded, let server = self?.server, server.process === process {
-                        let read = await Frame.reading(printed, kinds: spot.kinds)
-                        runs.served = (spot.id, printed, read)
-                        guard let outside = server.answer(printed, read: read) else { continue }
-                        frame = outside
+                    let read = await Frame.reading(printed, kinds: spot.kinds)
+                    runs.served = (spot.id, printed, read)
+                    let (taker, ended) = process == nil ? (CallOwner.first, []) : owner.take(read.marks)
+                    let server = self?.server.flatMap { $0.process === process ? $0 : nil }
+                    if taker == nil || taker == CallOwner.first { runs.add(printed, to: &call.frames) }
+                    if !read.isMark, let taker, taker != CallOwner.first {
+                        server?.yield(printed, to: taker)
+                    } else if !read.isMark, taker == CallOwner.first {
+                        let next = await FrameStream.next(printed, after: call.drawn)
+                        call.drawn = next.drawn
+                        let lines = await runs.intake(next.text, of: spot)
+                        guard !call.isStopped else { break }
+                        if let run {
+                            await run.take(next.text, lines, of: call)
+                            if case .ask(.show) = call.purpose, lines.isPicture, !run.isWanted, !run.spot.showsAtLaunch, !call.isStopped { run.cancel(call) }
+                        }
+                    } else if !read.isMark {
+                        let next = await FrameStream.next(printed, after: after)
+                        after = next.drawn
+                        let lines = await runs.intake(next.text, of: spot)
+                        await run?.take(next.text, lines, after: call, order: max(call.order, server?.newest ?? 0))
                     }
-                    runs.add(frame, to: &call.frames)
-                    let next = await FrameStream.next(frame, after: isEnded ? after : call.drawn)
-                    if isEnded { after = next.drawn } else { call.drawn = next.drawn }
-                    let lines = await runs.intake(next.text, of: spot)
-                    guard !call.isStopped || isEnded else { break }
-                    guard let run else { continue }
-                    if isEnded {
-                        let served = self?.server.flatMap { $0.process === process ? $0.newest : nil } ?? 0
-                        await run.take(next.text, lines, after: call, order: max(call.order, served))
-                        continue
-                    }
-                    if !lines.isMark || !lines.marks.hasEnd { await run.take(next.text, lines, of: call) }
-                    if case .ask(.show) = call.purpose, lines.isPicture, !run.isWanted, !run.spot.showsAtLaunch, !call.isStopped { run.cancel(call) }
-                    guard lines.marks.hasEnd, !call.isStopped else { continue }
+                    for id in ended where id != CallOwner.first { server?.close(id) }
+                    guard ended.contains(CallOwner.first), !call.isStopped else { continue }
                     isEnded = true
                     await asking.close(call, .ended, errors: "", in: run)
                 }

@@ -15,7 +15,6 @@ final class SpotServer {
     private var pending: [Int: AsyncThrowingStream<String, Error>.Continuation] = [:]
     private var lent: [Int: String] = [:]
     private var stopped: [Int] = []
-    private var printing: Int?
     private var ended: [CheckedContinuation<Void, Never>] = []
     private var isOver = false
 
@@ -79,22 +78,8 @@ final class SpotServer {
         process.stop()
     }
 
-    func answer(_ frame: String, read: Frame) -> String? {
-        let marks = read.marks
-        let ends = marks.ends.compactMap(Int.init)
-        if let start = marks.start.flatMap(Int.init) { printing = start }
-        let target = ends.first ?? printing
-        defer {
-            for id in ends {
-                close(id)
-                stopped.removeAll { $0 == id }
-                if printing == id { printing = nil }
-            }
-        }
-        if read.isMark { return nil }
-        guard let target else { return frame }
-        pending[target]?.yield(frame)
-        return nil
+    func yield(_ frame: String, to id: Int) {
+        pending[id]?.yield(frame)
     }
 
     private func cancel(_ id: Int) {
@@ -105,7 +90,7 @@ final class SpotServer {
         close(id)
     }
 
-    private func close(_ id: Int) {
+    func close(_ id: Int) {
         pending.removeValue(forKey: id)?.finish()
         if let link = lent.removeValue(forKey: id) { links?.revoke(link) }
     }
