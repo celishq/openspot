@@ -258,7 +258,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         sheet.show()
 
         try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.isEmpty }
-        try await wait("no process kept") { self.runs.processes.isEmpty }
+        try await wait("no process kept") { sheet.workers.isEmpty && sheet.server == nil }
     }
 
     func testAStoppedReadChangesNothing() async throws {
@@ -412,7 +412,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         XCTAssertEqual(sheet.panel?.parts[1].value, "true")
     }
 
-    func testASecondPressOfARunningPartOrActionStopsItAndChangesNothing() async throws {
+    func testASecondPressOfARunningPartOrActionRunsItAgain() async throws {
         let shows = [
             "part": "frame=\\nclass=gap-inner\\n\\nbutton=go\\ntitle=Go\\n",
             "action": "button=go\\ntitle=Go\\nscope=spot\\n\\ntext=a\\nvalue=A\\n"
@@ -421,7 +421,7 @@ final class SpotRunsCallTests: SpotRunsCase {
             try script(name, log: name, """
             case "$1" in
               show) printf '\(show)' ;;
-              go) sleep 5; touch '\(path("went-on-\(name)"))' ;;
+              go) sleep 0.5; echo >> '\(path("went-on-\(name)"))' ;;
             esac
             """)
         }
@@ -437,16 +437,14 @@ final class SpotRunsCallTests: SpotRunsCase {
             try await wait("the \(name)") { shown() }
             try press()
             try await wait("the call of the \(name)") { self.log(name) == ["show", "go"] }
-            time += 1
             try press()
-            XCTAssertTrue(run.calls.isEmpty, name)
+            try await wait("the second call of the \(name)") { self.log(name) == ["show", "go", "go"] }
             run.close()
         }
         try await allEnded()
 
         for name in shows.keys {
-            XCTAssertFalse(exists("went-on-\(name)"), name)
-            XCTAssertEqual(log(name), ["show", "go"], name)
+            try await wait("both ends of the \(name)") { self.lines(of: "went-on-\(name)", keepsBlank: true).count == 2 }
         }
     }
 

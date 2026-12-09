@@ -77,7 +77,6 @@ public final class SpotRuns {
         lastSearch = search
         return search
     }
-    @ObservationIgnored private(set) var processes: [ScriptProcess] = []
     @ObservationIgnored var loaded: [String: (stamp: FileStamp?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: FileStamp] = [:]
     @ObservationIgnored var standIn: ((Spot) -> ScriptMode)?
@@ -285,11 +284,8 @@ public final class SpotRuns {
         loadWatch?.cancel()
         loadWatch = nil
         opening.end()
-        let live = processes.filter(\.needsFinish)
         byID.values.forEach { $0.prepareToQuit() }
-        live.forEach { $0.leave() }
-        let deadline = Date().addingTimeInterval(stopPause)
-        live.forEach { $0.finish(by: deadline) }
+        byID.values.forEach { $0.stopProcesses() }
         loaded.keys.forEach { dropScript(of: $0) }
         usage.flush()
     }
@@ -324,7 +320,16 @@ public final class SpotRuns {
     }
 
     public func answer(of spot: Spot, _ handler: String, input: String? = nil, limit: TimeInterval? = nil, variables: [String: String] = [:]) async throws -> String {
-        try await mode(of: spot).answer(of: spot, handler, input: input, limit: limit, variables: variables, in: self)
+        let run = run(for: spot)
+        return try await withCheckedThrowingContinuation { waiting in
+            let isShow = handler == ScriptEntry.show.name
+            let event: ShowEvent? = isShow && spot.mode.stays ? .panel : nil
+            let reply = Reply(isFirst: isShow, waiting)
+            var message = event?.message() ?? Message(handler)
+            message.given = input
+            let request = SpotRun.Request(message: message, key: "reply:\(UUID().uuidString)", limit: limit, event: event, purpose: .reply(reply), isPressed: false, variables: variables)
+            if !run.send(request) { reply.end(.stopped) }
+        }
     }
 
     func isOnPanel(_ id: String) -> Bool {
@@ -389,27 +394,6 @@ public final class SpotRuns {
         return record
     }
 
-    func stay(_ spot: Spot, limit: TimeInterval?) -> (ScriptProcess, AsyncThrowingStream<String, Error>, SpotCaller) {
-        let caller = callers.issue(for: spot)
-        let script = ScriptProcess(spot: spot, sending: nil, limit: limit, stopPause: stopPause, settings: settings, base: environment, clock: clock)
-        track(script, of: spot.id, caller: caller)
-        let frames = script.start()
-        keep(script)
-        return (script, frames, caller)
-    }
-
-    func process(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables given: [String: String], call: OpenCall?) -> ScriptMode.Frames {
-        let caller = callers.issue(for: spot, reason: reason, keepsFix: true)
-        caller.attach(call, as: SpotCaller.Request(call))
-        let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
-        process.limitsWhole = limit == nil && message.handler != ScriptEntry.show.name
-        track(process, of: spot.id, caller: caller)
-        process.fix = { caller.takeFix() }
-        let stream = process.start()
-        keep(process)
-        return (stream, { process.stop() }, process)
-    }
-
     func limit(of handler: String, given: TimeInterval?) -> TimeInterval {
         given ?? (handler == ScriptEntry.show.name ? showLimit : runLimit)
     }
@@ -426,7 +410,7 @@ public final class SpotRuns {
         return variables
     }
 
-    func answered(by work: @escaping @Sendable () async throws -> String) -> (stream: AsyncThrowingStream<String, Error>, halt: () -> Void) {
+    func answered(by work: @escaping @Sendable () async throws -> String) -> (stream: AsyncThrowingStream<String, Error>, halt: (Error?) -> Void) {
         let (stream, continuation) = AsyncThrowingStream.makeStream(of: String.self)
         let task = Task {
             do {
@@ -437,9 +421,9 @@ public final class SpotRuns {
                 continuation.finish(throwing: error)
             }
         }
-        return (stream, {
+        return (stream, { error in
             task.cancel()
-            continuation.finish()
+            continuation.finish(throwing: error)
         })
     }
 
@@ -450,20 +434,5 @@ public final class SpotRuns {
     func refused(_ refusal: UseRefusal) {
         guard usage.refused(refusal, at: clock.now()) else { return }
         onReport(refusal.spot, .toast(ToastNote(words: refusal.toast)))
-    }
-
-    private func track(_ process: ScriptProcess, of spot: String, caller: SpotCaller) {
-        usage.track(process, of: spot)
-        callers.attach(process, to: caller)
-    }
-
-    private func keep(_ process: ScriptProcess) {
-        dropFinished()
-        processes.append(process)
-    }
-
-
-    func dropFinished() {
-        processes.removeAll { !$0.needsFinish }
     }
 }

@@ -13,6 +13,7 @@ final class SpotRunsStayTests: SpotRunsCase {
       case "$line" in
         call=*) call=${line#call=}; name=; filled= ;;
         arg=*) [ -n "$name" ] || name=${line#arg=} ;;
+        token=*) ;;
         ?*) filled=1 ;;
         '')
           if [ "$name" = new ] && [ -z "$filled" ]; then
@@ -95,7 +96,6 @@ final class SpotRunsStayTests: SpotRunsCase {
         sheet.close()
         runs.panelClosed()
         time += 30
-        XCTAssertTrue(try XCTUnwrap(sheet.link as? StayMode).records.values.filter { $0.timer != nil }.allSatisfy { ($0.deadline ?? time) > time })
 
         XCTAssertEqual(sheet.calls.map(\.key), ["call:press\nhold"])
         XCTAssertFalse(exists("ended"))
@@ -539,7 +539,7 @@ final class SpotRunsStayTests: SpotRunsCase {
         let before = sheet.state
         sheet.state = before.switched(on: true)
 
-        sheet.send(SpotRun.Call(message: Message("power"), key: SpotRun.cardKey, purpose: .act(SpotRun.Act(undo: before))))
+        sheet.send(SpotRun.Request(message: Message("power"), key: SpotRun.cardKey, purpose: .act(SpotRun.Act(undo: before))))
 
         XCTAssertTrue(sheet.isCardRunning)
         try await wait("the undo of the switch") { sheet.state == before }
@@ -572,10 +572,9 @@ final class SpotRunsStayTests: SpotRunsCase {
         try await wait("the row") { sheet.list.shown.count == 1 }
         let link = try XCTUnwrap(sheet.link as? StayMode)
         sheet.show(need: .change)
-        let timer = try XCTUnwrap(link.records.values.first?.timer)
+        try await wait("the limit of the read") { clock.hasTimer(dueIn: 10) }
 
         link.end()
-        await timer.value
         clock.advance(by: 60)
 
         XCTAssertTrue(link.records.isEmpty)
@@ -596,13 +595,12 @@ final class SpotRunsStayTests: SpotRunsCase {
         try await wait("the row") { sheet.list.shown.count == 1 }
         let link = try XCTUnwrap(sheet.link as? StayMode)
         sheet.show(need: .change)
-        let timer = try XCTUnwrap(link.records.values.first?.timer)
-        try await wait("the sleep of the timer") { clock.isSleeping(for: 10) }
+        try await wait("the limit of the read") { clock.hasTimer(dueIn: 10) }
 
         clock.advance(by: 9)
         XCTAssertEqual(told(), [])
         clock.advance(by: 1)
-        await timer.value
+        try await wait("the slow read") { !told().isEmpty }
 
         XCTAssertEqual(told(), ["Script took too long, so Openspot stopped it."])
         XCTAssertFalse(sheet.isShowing)

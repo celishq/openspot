@@ -21,7 +21,7 @@ extension SpotRun {
     @discardableResult
     public func press(_ part: SpotPart) -> Bool {
         let key = Self.key(part: part.id)
-        if let running = running(key) {
+        if pressStops, let running = running(key) {
             pressAgain(running)
             return true
         }
@@ -63,7 +63,7 @@ extension SpotRun {
     }
 
     public func pressCard() {
-        if let running = running(Self.cardKey) { return pressAgain(running) }
+        if pressStops, let running = running(Self.cardKey) { return pressAgain(running) }
         guard spot.kind == .toggle else { return act(Message(ScriptEntry.press.name), key: Self.cardKey) }
         let before = state
         let message = Self.toggling(state)
@@ -92,12 +92,12 @@ extension SpotRun {
     }
 
     func startWaitingFiles() {
-        guard !waitingFiles.isEmpty, !calls.contains(where: \.isAct) else { return }
+        guard !waitingFiles.isEmpty, !opened.contains(where: { $0.made.isAct && !$0.made.isStopped }) else { return }
         act(waitingFiles.removeFirst(), key: Self.cardKey)
     }
 
     public func pressKey(_ call: String) {
-        let held = scriptMode.keepsState ? calls.count { $0.key == Self.globalKey } : 0
+        let held = scriptMode.keepsState ? opened.count { $0.request.key == Self.globalKey } : 0
         if waitingKeys.count + held < Self.waitingLimit {
             waitingKeys.append(call)
         } else if held > 0 {
@@ -107,7 +107,7 @@ extension SpotRun {
     }
 
     func trigger(_ message: Message, key: String, install: InstallGrant? = nil, isPressed: Bool = false, chain: [String] = []) {
-        send(Call(message: message, key: key, purpose: .act(Act(showsAfter: false)), chain: chain, isPressed: isPressed, install: install))
+        send(Request(message: message, key: key, purpose: .act(Act(showsAfter: false)), chain: chain, isPressed: isPressed, install: install))
     }
 
     func startWaitingKey() {
@@ -175,14 +175,14 @@ extension SpotRun {
 
     private func press(_ message: Message, closes: Bool, then answered: @escaping @MainActor (CallAnswer) -> Void) {
         let key = Self.key(of: message)
-        if let running = running(key) {
+        if pressStops, let running = running(key) {
             pressAgain(running)
             return answered(.stopped)
         }
         self.answered = nil
         if closes { holdsPictures = true }
         let first = FirstFrame { answered((try? $0.get()) ?? .stopped) }
-        if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now(), closes: closes)))) {
+        if !send(Request(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now(), closes: closes)))) {
             first.end(.stopped)
             showHeld()
         }
@@ -204,7 +204,7 @@ extension SpotRun {
         let event = ShowEvent.event(EventName.attachmentPick, value: front)
         let message = event.message()
         stopPick()
-        send(Call(message: message, key: Self.key(of: message), limit: runs.attachLimit, event: event, purpose: .act(Act(showsAfter: false, ended: ended, started: runs.clock.now(), tells: false))))
+        send(Request(message: message, key: Self.key(of: message), limit: runs.attachLimit, event: event, purpose: .act(Act(showsAfter: false, ended: ended, started: runs.clock.now(), tells: false))))
     }
 
     func stopPick() {
@@ -235,7 +235,7 @@ extension SpotRun {
             ?? Message(call)
         return try await withCheckedThrowingContinuation { waiting in
             let first = FirstFrame { waiting.resume(with: $0) }
-            if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now())))) { first.end(.stopped) }
+            if !send(Request(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now())))) { first.end(.stopped) }
         }
     }
 
@@ -266,7 +266,7 @@ extension SpotRun {
 
     private func freeKey(_ call: String, item: String? = nil, onCard: Bool = false) -> String? {
         let key = onCard ? Self.cardKey : Self.key(call: call, item: item)
-        guard let running = running(key) else { return key }
+        guard pressStops, let running = running(key) else { return key }
         stopPressed(running)
         return nil
     }
@@ -275,19 +275,23 @@ extension SpotRun {
         ItemForm(output: output).flatMap { $0.fields.isEmpty ? nil : $0 }
     }
 
-    public func stop(_ call: ScriptCall) {
-        call.stop()
-        forget(call)
+    public func stop(_ made: ScriptCall) {
+        guard let call = opened.first(where: { $0.made === made }) else { return }
+        cancel(call)
+    }
+
+    func cancel(_ call: Call) {
+        call.made.stop()
         link.stop(call)
+        if !call.isRead { finish(call, .stopped) }
     }
 
     private func pressAgain(_ call: ScriptCall) {
-        guard scriptMode.keepsState else { return stopPressed(call) }
         guard runs.clock.now().timeIntervalSince(call.started) >= Self.pressPause else { return }
         let heard = call.heard
         call.halt()
         after(.seconds(runs.stopPause), key: "stop:\(call.key)") { [weak self] in
-            guard let self, call.heard == heard, calls.contains(where: { $0 === call }) else { return }
+            guard let self, call.heard == heard, opened.contains(where: { $0.made === call }) else { return }
             stop(call)
         }
     }
@@ -308,11 +312,12 @@ extension SpotRun {
     }
 
     private func shown(_ key: String) -> ScriptCall? {
-        acts.first { $0.key == key }
+        guard pressStops else { return nil }
+        return acts.first { $0.key == key }
     }
 
     func running(_ key: String) -> ScriptCall? {
-        calls.first { $0.key == key }
+        opened.first { $0.request.key == key && !$0.made.isStopped }?.made
     }
 
     func after(_ pause: Duration, key: String, _ work: @escaping () -> Void) {
@@ -349,7 +354,7 @@ extension SpotRun {
 
     private func press(_ message: Message, ended: (() -> Void)? = nil, closes: Bool = false) {
         let key = Self.key(of: message)
-        if let running = running(key) { return pressAgain(running) }
+        if pressStops, let running = running(key) { return pressAgain(running) }
         if closes { holdsPictures = true }
         act(message, key: key, as: Act(ended: ended.map { ended in { _ in ended() } }, closes: closes))
     }
@@ -358,7 +363,7 @@ extension SpotRun {
         answered = nil
         var act = act
         act.started = runs.clock.now()
-        send(Call(message: message, key: key, purpose: .act(act)))
+        send(Request(message: message, key: key, purpose: .act(act)))
     }
 }
 

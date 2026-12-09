@@ -210,7 +210,9 @@ final class WireTests: SpotRunsCase {
         sheet.pick(SpotItem(title: "A", run: "a", fields: [.init(key: "data.url", value: "x")]))
 
         try await wait("the press") { ((try? String(contentsOfFile: self.path("stdin"), encoding: .utf8)) ?? "").components(separatedBy: "\n\n").count == 3 }
-        XCTAssertEqual(try String(contentsOfFile: path("stdin"), encoding: .utf8), """
+        let tokens = try String(contentsOfFile: path("stdin"), encoding: .utf8).split(separator: "\n").filter { $0.hasPrefix("token=") }
+        XCTAssertEqual(Set(tokens).count, 2)
+        XCTAssertEqual(stdin(), """
         call=1
         arg=show
         input.openspot.event=openspot.sheet.open
@@ -224,8 +226,13 @@ final class WireTests: SpotRunsCase {
 
 
         """)
-        let before = try String(contentsOfFile: path("stdin"), encoding: .utf8)
-        _ = try await StayMode.answer(of: sheet.spot, ScriptEntry.show.name, input: "x=2\n", limit: 10, variables: [:], in: runs)
-        XCTAssertEqual(try String(contentsOfFile: path("stdin"), encoding: .utf8).dropFirst(before.count), "call=1\narg=show\ninput.openspot.event=openspot.panel.open\nx=2\n\n")
+        let before = stdin()
+        _ = try await runs.answer(of: sheet.spot, ScriptEntry.show.name, input: "x=2\n", limit: 10)
+        XCTAssertEqual(stdin().dropFirst(before.count), "call=3\narg=show\ninput.openspot.event=openspot.panel.open\nx=2\n\n")
+    }
+
+    private func stdin() -> String {
+        let text = (try? String(contentsOfFile: path("stdin"), encoding: .utf8)) ?? ""
+        return text.split(separator: "\n", omittingEmptySubsequences: false).filter { !$0.hasPrefix("token=") }.joined(separator: "\n")
     }
 }

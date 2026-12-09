@@ -47,7 +47,8 @@ extension SpotRun {
         pageStates.removeAll { $0.route == route }
     }
 
-    func message(of call: Call, values: FieldValues) -> Message {
+    func message(of call: Request, values: FieldValues) -> Message {
+        if case .reply = call.purpose { return call.message }
         var message = call.message
         if let route { message.inputs.append(.init(key: Self.routeInput, value: route)) }
         if let asking = held?.asking { message.inputs.append(.init(key: Self.forInput, value: asking)) }

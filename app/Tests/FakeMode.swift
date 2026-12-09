@@ -4,37 +4,27 @@ import Foundation
 @MainActor
 final class FakeMode: ScriptMode {
     weak var run: SpotRun?
-    private(set) var sent: [OpenCall] = []
-    private var open: [OpenCall] = []
+    private(set) var sent: [Call] = []
 
     init() {}
 
     init(runs: SpotRuns) {}
 
-    var isAsking: Bool {
-        open.contains { call in
-            guard case .ask(let ask) = call.request.purpose else { return false }
-            return !ask.isAnswer && !call.made.isStopped
-        }
-    }
-
-    func send(_ call: OpenCall) -> Bool {
+    func send(_ call: Call) -> Bool {
         sent.append(call)
-        open.append(call)
-        run?.track(call.made)
+        run?.track(call)
         return true
     }
 
-    func frame(_ text: String, of call: OpenCall) async {
+    func frame(_ text: String, of call: Call) async {
         guard !call.made.isStopped else { return }
         call.frames.append(text)
         await run?.take(text, Frame(text: text), of: call)
     }
 
-    func end(_ call: OpenCall, _ end: ScriptCall.End = .ended) async {
+    func end(_ call: Call, _ end: ScriptCall.End = .ended) async {
         let last = call.made.isStopped ? .stopped : end
         await run?.takeEnd(of: call, last)
-        open.removeAll { $0 === call }
         run?.finish(call, last)
     }
 

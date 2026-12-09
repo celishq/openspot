@@ -22,7 +22,7 @@ class SpotRunsCase: XCTestCase, FolderCase {
     }
 
     override func tearDown() async throws {
-        runs.quit()
+        try await checkRunInvariants(of: runs, in: folder)
     }
 
     func exists(_ name: String) -> Bool {
@@ -98,7 +98,8 @@ class SpotRunsCase: XCTestCase, FolderCase {
     func blocks(ids: Bool = false) -> [String] {
         let text = (try? String(contentsOfFile: path("blocks"), encoding: .utf8)) ?? ""
         return text.components(separatedBy: "\n\n").filter { !$0.isEmpty }.map { block in
-            ids ? block : block.split(separator: "\n").filter { line in !["call=", "event=", "event.value=", "route=", "setting."].contains { line.hasPrefix($0) } }.joined(separator: "\n")
+            let hidden = ids ? ["token="] : ["call=", "token=", "event=", "event.value=", "route=", "setting."]
+            return block.split(separator: "\n").filter { line in !hidden.contains { line.hasPrefix($0) } }.joined(separator: "\n")
         }
     }
 

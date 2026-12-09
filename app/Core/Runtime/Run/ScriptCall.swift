@@ -18,6 +18,7 @@ public final class ScriptCall: Identifiable {
     @ObservationIgnored let key: String
     @ObservationIgnored var halt: () -> Void = {}
     @ObservationIgnored private(set) var heard = 0
+    @ObservationIgnored var hasDrawn = false
 
     public let isAct: Bool
 

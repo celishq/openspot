@@ -11,7 +11,7 @@ extension SpotRun {
         let event = event ?? (need == .change ? .change : showsSheet ? .sheet : .panel)
         let wantsSheetAnswer = event == .sheet && spot.showsInSheet && shownEvent != .sheet
         if let run { selecting = run }
-        if link.isAsking {
+        if isAsking {
             if need == .change { showsAgain = true }
             if wantsSheetAnswer { sheetAgain = true }
             if event.isEvent { eventAgain = event }
@@ -28,7 +28,7 @@ extension SpotRun {
         if event == .sheet, message.handler == ScriptEntry.show.name, let opened = page.query, !opened.isEmpty {
             message.inputs.append(.init(key: Self.queryInput, value: opened))
         }
-        let isSent = send(Call(
+        let isSent = send(Request(
             message: message,
             key: Self.showKey,
             limit: runs.showLimit,
@@ -65,9 +65,9 @@ extension SpotRun {
     }
 
     public func more() {
-        guard spot.triggers.pages, !list.isWhole, !list.isWaiting, !link.isAsking, running(Self.moreKey) == nil, let last = list.lastRun else { return }
+        guard spot.triggers.pages, !list.isWhole, !list.isWaiting, !isAsking, running(Self.moreKey) == nil, let last = list.lastRun else { return }
         let query = list.query
-        send(Call(
+        send(Request(
             message: ScriptEntry.sheetMore.message([last], query.isEmpty ? [] : [query], after: showsSheet ? panel?.inputs ?? [] : []),
             key: Self.moreKey,
             limit: runs.showLimit,
@@ -82,7 +82,7 @@ extension SpotRun {
         pauses[Self.searchKey]?.cancel()
         pauses[Self.searchKey] = nil
         let event = ShowEvent.typed(query, inSheet: true)
-        send(Call(
+        send(Request(
             message: event.message(after: showsSheet ? panel?.inputs ?? [] : [], search: SearchQuery(text: query)),
             key: Self.searchKey,
             limit: runs.showLimit,
@@ -114,7 +114,7 @@ extension SpotRun {
 
     private func sendAnswer(_ text: String) {
         let event = ShowEvent.typed(text, inSheet: false)
-        send(Call(
+        send(Request(
             message: event.message(search: runs.search(of: text)),
             key: Self.answerKey,
             limit: runs.showLimit,
@@ -145,7 +145,7 @@ extension SpotRun {
     }
 
     var isShowing: Bool {
-        link.isAsking
+        isAsking
     }
 
     private func selectKept() {
@@ -169,12 +169,12 @@ extension SpotRun {
     }
 
     func showAgainIfAsked() {
-        guard !link.isAsking else { return }
+        guard !isAsking else { return }
         if sheetAgain {
             sheetAgain = false
             showsAgain = false
             show(need: .change, event: .sheet)
-            guard !link.isAsking else { return }
+            guard !isAsking else { return }
         }
         guard showsAgain || eventAgain != nil else { return }
         let need: ShowNeed = showsAgain ? .change : .clock

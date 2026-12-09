@@ -9,14 +9,11 @@ final class StayMode: ScriptMode {
 
     @MainActor
     final class Record {
-        let call: OpenCall
+        let call: Call
         var isDropped = false
         var isPictured = false
-        var timer: Task<Void, Never>?
-        var deadline: Date?
-        var left: TimeInterval?
 
-        init(_ call: OpenCall) {
+        init(_ call: Call) {
             self.call = call
         }
 
@@ -35,11 +32,9 @@ final class StayMode: ScriptMode {
             return true
         }
 
-        func waitOnPerson() {
-            timer?.cancel()
-            timer = nil
-            deadline = nil
-            left = nil
+        var isReply: Bool {
+            guard !isDropped, case .reply = call.request.purpose else { return false }
+            return true
         }
     }
 
@@ -50,11 +45,9 @@ final class StayMode: ScriptMode {
 
     weak var run: SpotRun?
     private let runs: SpotRuns
-    private var script: ScriptProcess?
-    private var caller: SpotCaller?
+    private weak var script: ScriptProcess?
     private(set) var records: [Int: Record] = [:]
     private var droppedBelow = 0
-    private var askReason: String?
     private var lastPicture: Frame?
     private var printing: Int?
     private var drawn: (call: Int?, text: String?)?
@@ -64,8 +57,6 @@ final class StayMode: ScriptMode {
     private var retry = Retry.allowed
     private var heldScript = false
     private var slowAsks = 0
-    private var endingAsks = 0
-    private var isHeld = false
     private var asksAfterHold = false
 
     init(runs: SpotRuns) {
@@ -78,30 +69,11 @@ final class StayMode: ScriptMode {
         true
     }
 
-    static func answer(of spot: Spot, _ handler: String, input: String?, limit: TimeInterval?, variables: [String: String], in runs: SpotRuns) async throws -> String {
-        guard handler == ScriptEntry.show.name else { return try await collect(of: spot, handler, input: input, limit: limit, variables: variables, in: runs) }
-        let (script, frames, caller) = runs.stay(spot, limit: limit)
-        caller.reason = ShowEvent.panel.name
-        defer { script.end() }
-        var show = ShowEvent.panel.message()
-        show.given = input
-        script.send(show, id: 1)
-        for try await frame in frames {
-            let head = FrameRoot(text: frame)
-            if !head.isMark || head.end == "1" { return frame }
-        }
-        return ""
-    }
-
-    var isAsking: Bool {
-        endingAsks > 0 || records.values.contains { $0.ask.map { !$0.isAnswer } ?? false }
-    }
-
     private var holdsScript: Bool {
-        records.values.contains { $0.isAct || $0.isForm }
+        records.values.contains { $0.isAct || $0.isForm || $0.isReply }
     }
 
-    func send(_ call: OpenCall) -> Bool {
+    func send(_ call: Call) -> Bool {
         if case .ask(let ask) = call.request.purpose, let run, runs.waitsInRun(run.spot.id) {
             if case .answer(let text) = ask {
                 run.takeAnswers(run.answers, to: text)
@@ -113,33 +85,38 @@ final class StayMode: ScriptMode {
         case .ask(.show):
             guard run?.isWanted == true else { return false }
             guard let script else {
-                start(event: call.request.event)
+                start(event: call.request.event, with: call)
                 return self.script != nil
             }
-            open(call, on: script, limit: runs.showLimit)
+            open(call, on: script)
         case .ask(.search):
             stop { if case .search = $0 { true } else { false } }
-            _ = post(call, limit: runs.showLimit)
+            _ = post(call)
         case .ask(.more):
-            _ = post(call, limit: runs.showLimit)
+            _ = post(call)
         case .ask(.answer(let text)):
             stop(\.isAnswer)
-            if !post(call, limit: runs.showLimit) { run?.takeAnswers([], to: text) }
+            if !post(call) { run?.takeAnswers([], to: text) }
         case .act(var act):
             act.showsAfter = false
             act.generation = nil
             call.request.purpose = .act(act)
-            if post(call, limit: runs.runLimit) { run?.track(call.made) }
+            _ = post(call)
         case .form:
-            guard !records.values.contains(where: \.isForm), post(call, limit: call.request.chain.isEmpty ? runs.showLimit : nil) else { return false }
-            run?.track(call.made)
+            guard !records.values.contains(where: \.isForm), post(call) else { return false }
+        case .reply:
+            guard let script else {
+                start(with: call)
+                return self.script != nil
+            }
+            open(call, on: script)
         }
         settle()
         return script != nil
     }
 
-    func stop(_ call: ScriptCall) {
-        guard let (id, record) = records.first(where: { $0.value.call.made === call && !$0.value.isDropped }) else { return }
+    func stop(_ call: Call) {
+        guard let (id, record) = records.first(where: { $0.value.call === call && !$0.value.isDropped }) else { return }
         drop(id)
         run?.finish(record.call, .stopped)
     }
@@ -186,86 +163,51 @@ final class StayMode: ScriptMode {
         return !run.places.isEmpty ? .sheet : .panel
     }
 
-    private func start(event: ShowEvent? = nil) {
-        guard let run, case .allowed = retry else { return }
-        let (script, frames, caller) = runs.stay(run.spot, limit: runs.showLimit)
+    private func start(event: ShowEvent? = nil, with given: Call? = nil) {
+        guard let run, case .allowed = retry, let process = run.startProcess(sending: nil, for: nil) else { return }
+        let script = process.script
         self.script = script
-        self.caller = caller
         drawn = nil
         slowAsks = 0
-        let event = event ?? startEvent
-        let show = SpotRun.Call(message: event.message(), key: SpotRun.showKey, event: event, purpose: .ask(.show(generation: nil, reports: true)))
-        open(OpenCall(show, started: runs.clock.now()), on: script, limit: nil)
+        let frames = process.start()
+        if let given, case .ask = given.request.purpose { given.heard() }
+        let call = given ?? {
+            let event = event ?? startEvent
+            let show = SpotRun.Request(message: event.message(), key: SpotRun.showKey, event: event, purpose: .ask(.show(generation: nil, reports: true)))
+            return run.open(show, limit: nil)
+        }()
+        open(call, on: script)
         Task { await follow(script, frames) }
     }
 
-    private func post(_ call: OpenCall, limit: TimeInterval?) -> Bool {
+    private func post(_ call: Call) -> Bool {
         if script == nil { start() }
         guard let script else {
             settle()
             return false
         }
-        open(call, on: script, limit: limit)
+        open(call, on: script)
         return true
     }
 
-    private func open(_ call: OpenCall, on script: ScriptProcess, limit: TimeInterval?) {
+    private func open(_ call: Call, on script: ScriptProcess) {
         count += 1
         let id = count
-        let record = Record(call)
-        let request = call.request
-        records[id] = record
+        records[id] = Record(call)
         call.made.halt = { [weak script] in script?.send(text: Message.stopEvent(id: id)) }
-        if case .ask = request.purpose { askReason = request.event?.name } else if let event = request.event { askReason = event.name }
-        caller?.attach(call, as: SpotCaller.Request(call))
-        noteReason()
-        script.send(run.map { $0.message(of: request, values: $0.fieldValues) } ?? request.message, id: id)
-        guard let limit else { return }
-        if isHeld {
-            record.left = limit
-        } else {
-            arm(id, record, for: limit, on: script)
-        }
-    }
-
-    private func arm(_ id: Int, _ record: Record, for limit: TimeInterval, on script: ScriptProcess) {
-        record.deadline = runs.clock.now().addingTimeInterval(limit)
-        record.timer = Task { [weak self, weak script, sleep = runs.clock.sleep] in
-            try? await sleep(.seconds(limit), .seconds(limit / 10))
-            guard !Task.isCancelled, let script else { return }
+        call.onLimit = { [weak self, weak script] in
+            guard let script else { return }
             self?.timeOut(id, of: script)
         }
+        run?.track(call)
+        let message = run.map { $0.message(of: call.request, values: $0.fieldValues) } ?? call.request.message
+        script.send(text: message.block(id: id, token: call.caller.link))
     }
 
-    func holdLimit() {
-        isHeld = true
-        let now = runs.clock.now()
-        for record in records.values where !record.isDropped {
-            guard let timer = record.timer, let deadline = record.deadline else { continue }
-            timer.cancel()
-            record.timer = nil
-            record.left = max(0, deadline.timeIntervalSince(now))
-        }
-    }
-
-    func releaseLimit() {
-        isHeld = false
-        if let script {
-            for (id, record) in records where !record.isDropped {
-                guard let left = record.left else { continue }
-                record.left = nil
-                arm(id, record, for: left, on: script)
-            }
-        }
+    func runEnded() {
         guard asksAfterHold else { return }
         asksAfterHold = false
         run?.askAnswer()
-    }
-
-    private func noteReason() {
-        guard let caller else { return }
-        let asks = records.values.contains { $0.ask != nil || !$0.isDropped && $0.call.request.event != nil }
-        caller.reason = asks && !holdsScript ? askReason : nil
     }
 
     private func timeOut(_ id: Int, of script: ScriptProcess) {
@@ -293,19 +235,15 @@ final class StayMode: ScriptMode {
         guard let record = records[id] else { return }
         record.call.made.stop()
         record.isDropped = true
-        record.timer?.cancel()
-        record.timer = nil
         let dropped = records.filter(\.value.isDropped).keys
         if dropped.count > Self.droppedLimit, let oldest = dropped.min() {
             records[oldest] = nil
             droppedBelow = max(droppedBelow, oldest + 1)
         }
-        noteReason()
     }
 
     private func remove(_ id: Int) {
-        records.removeValue(forKey: id)?.timer?.cancel()
-        noteReason()
+        records[id] = nil
     }
 
     private func isDropped(_ id: Int) -> Bool {
@@ -314,10 +252,8 @@ final class StayMode: ScriptMode {
 
     private func loseAll(_ end: ScriptCall.End, errors: String = "") {
         let lost = records.sorted { $0.key < $1.key }.map(\.value)
-        lost.forEach { $0.timer?.cancel() }
         records = [:]
         printing = nil
-        noteReason()
         for record in lost where !record.isDropped { run?.lose(record.call, end, errors: errors) }
     }
 
@@ -345,7 +281,6 @@ final class StayMode: ScriptMode {
         } catch {
             failure = error
         }
-        runs.dropFinished()
         guard self.script === script else { return }
         self.script = nil
         if let failure {
@@ -366,7 +301,7 @@ final class StayMode: ScriptMode {
             runs.add(text, to: &record.call.frames)
         }
         if let start { printing = start }
-        if let start, let record = records[start], record.isAct, record.call.request.isByPerson { record.waitOnPerson() }
+        if let start, let record = records[start], record.isAct, record.call.request.isByPerson { record.call.heard() }
         defer { if let printing, ends.contains(printing) { self.printing = nil } }
         if let (id, form) = records.first(where: \.value.isForm), !lines.fields.isEmpty || ends.contains(id) {
             let others = Set(ends).subtracting([id]).filter { records[$0]?.ask == nil }.sorted()
@@ -421,12 +356,9 @@ final class StayMode: ScriptMode {
     }
 
     private func end(_ id: Int, _ record: Record, frame: (text: String, lines: Frame)? = nil, in run: SpotRun) async {
-        let asks = record.ask?.isAnswer == false
         remove(id)
-        if asks { endingAsks += 1 }
         if let frame { await run.take(frame.text, frame.lines, of: record.call) }
         await run.takeEnd(of: record.call, .ended)
-        if asks { endingAsks -= 1 }
         run.finish(record.call, .ended)
     }
 

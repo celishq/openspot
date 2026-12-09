@@ -94,6 +94,7 @@ public struct SpotCheck: Sendable {
                 findings.append(found(Self.reason(error)))
             }
         }
+        await runs.quit()
         var sampled = Set<URL>()
         for script in scan.scripts where sampled.insert(script.folder).inserted {
             for old in SpotSample.oldNames.map(script.folder.appendingPathComponent) where FileManager.default.fileExists(atPath: old.path) {

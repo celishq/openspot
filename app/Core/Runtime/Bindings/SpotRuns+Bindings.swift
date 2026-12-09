@@ -28,14 +28,15 @@ extension SpotRuns {
         if chain.count > Self.chainLimit {
             return .refused("\(run.name) would make the chain \(links) deeper than \(Self.chainLimit) runs, so Openspot did not run it.")
         }
-        caller.holdLimit()
+        let waiting = byID[spot.id]
+        let held = waiting.map { $0.scriptMode.keepsState ? $0.opened : $0.opened.filter { $0.id == caller.call } } ?? []
+        held.forEach { $0.holdLimit() }
         runWaits[spot.id, default: 0] += 1
-        if runWaits[spot.id] == 1 { byID[spot.id]?.link.holdLimit() }
         defer {
-            caller.releaseLimit()
+            held.forEach { $0.releaseLimit() }
             let left = (runWaits[spot.id] ?? 1) - 1
             runWaits[spot.id] = left > 0 ? left : nil
-            if left <= 0 { byID[spot.id]?.link.releaseLimit() }
+            if left <= 0 { byID[spot.id]?.link.runEnded() }
         }
         let inputs: [TextBlock.Field]
         do {

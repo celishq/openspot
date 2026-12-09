@@ -4,16 +4,16 @@ import os
 extension SpotRun {
     static let appLog = Logger(subsystem: Bundle.main.bundleIdentifier ?? "openspot", category: "spots")
 
-    func track(_ call: ScriptCall) {
-        calls.append(call)
-        guard call.isAct else { return }
-        actCalls.append(call)
+    func track(_ call: Call) {
+        opened.append(call)
+        guard call.made.isAct else { return }
+        let started = call.made.started
         Task { [weak self, sleep = runs.clock.sleep] in
             var left = Self.actPause
             while left > 0 {
                 try? await sleep(.seconds(left), .seconds(left / 10))
-                guard !Task.isCancelled, let self, actCalls.contains(where: { $0 === call }) else { return }
-                left = Self.actPause - runs.clock.now().timeIntervalSince(call.started)
+                guard !Task.isCancelled, let self else { return }
+                left = Self.actPause - runs.clock.now().timeIntervalSince(started)
             }
             self?.showActs()
         }
@@ -21,7 +21,9 @@ extension SpotRun {
 
     func showActs() {
         let time = runs.clock.now()
-        let shown = actCalls.filter { time.timeIntervalSince($0.started) >= Self.actPause || says($0) }
+        let open = opened.map(\.made).filter { $0.isAct && !$0.isStopped && !$0.hasDrawn && (time.timeIntervalSince($0.started) >= Self.actPause || says($0)) }
+        let working = workers.compactMap(\.made).filter { made in made.isAct && !made.isStopped && !made.hasDrawn && !opened.contains { $0.made === made } }
+        let shown = (open + working).sorted { $0.started < $1.started }
         guard !shown.elementsEqual(acts, by: ===) else { return }
         acts = shown
         runs.showActs()
@@ -31,21 +33,26 @@ extension SpotRun {
         scriptMode.keepsState && (call.status?.title != nil || call.status?.detail != nil)
     }
 
-    func callEnded(_ call: ScriptCall) {
-        forget(call)
+    func close(_ call: Call) {
+        drop(call)
+        showActs()
         startWaitingFiles()
         startWaitingKey()
     }
 
-    func drewFrame(_ call: ScriptCall) {
-        guard let index = actCalls.firstIndex(where: { $0 === call }) else { return }
-        actCalls.remove(at: index)
-        showActs()
+    func drop(_ call: Call) {
+        call.close(in: runs.callers)
+        opened.removeAll { $0 === call }
     }
 
-    func forget(_ call: ScriptCall) {
-        calls.removeAll { $0 === call }
-        drewFrame(call)
+    var isAsking: Bool {
+        opened.contains { $0.isAsk && !$0.made.isStopped }
+    }
+
+    func drewFrame(_ call: ScriptCall) {
+        guard !call.hasDrawn else { return }
+        call.hasDrawn = true
+        showActs()
     }
 
     func take(_ error: Error, of ask: Ask) {
@@ -87,7 +94,7 @@ extension SpotRun {
         spot.triggers.searchesSheet ? .script : lines?.search ?? .local
     }
 
-    func takes(search text: String, to query: String, of call: OpenCall, _ end: ScriptCall.End, errors: String) -> Bool {
+    func takes(search text: String, to query: String, of call: Call, _ end: ScriptCall.End, errors: String) -> Bool {
         let lines = Frame(text: text, kinds: spot.kinds)
         guard lines.root?.value(RootKey.error.rawValue) == nil, lines.errors.isEmpty else { return false }
         call.hasAnswer = true

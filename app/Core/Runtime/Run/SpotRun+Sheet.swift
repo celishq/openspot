@@ -149,7 +149,7 @@ extension SpotRun {
     }
 
     var isWanted: Bool {
-        isInView || runs.wants(spot) || (!calls.isEmpty && scriptMode.keepsState)
+        isInView || runs.wants(spot) || scriptMode.keepsState && opened.contains { if case .ask = $0.request.purpose { false } else { true } }
     }
 
     var hearsEvents: Bool {
@@ -172,7 +172,7 @@ extension SpotRun {
         showsAgain = false
         sheetAgain = false
         eventAgain = nil
-        calls.forEach(stop)
+        opened.forEach(cancel)
         link.leave()
     }
 

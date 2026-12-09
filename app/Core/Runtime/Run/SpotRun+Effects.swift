@@ -1,7 +1,7 @@
 import Foundation
 
 extension SpotRun {
-    func isOutOfDate(_ call: OpenCall) -> Bool {
+    func isOutOfDate(_ call: Call) -> Bool {
         guard !call.made.isStopped else { return true }
         guard case .act(let act) = call.request.purpose, let generation = act.generation else { return false }
         return partsGeneration != generation
@@ -11,7 +11,7 @@ extension SpotRun {
         panel?.holdsParts == true ? panel?.generation : nil
     }
 
-    func take(_ effect: SpotEffect, of call: OpenCall?) {
+    func take(_ effect: SpotEffect, of call: Call?) {
         switch effect {
         case .toast(let note):
             onReport(.toast(note.hiding(fieldValues)))

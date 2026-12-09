@@ -6,14 +6,17 @@ final class HostMode: OnceMode {
         true
     }
 
-    override class func frames(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables: [String: String], call: OpenCall?, in runs: SpotRuns) -> Frames {
-        let (sheet, id, base) = (spot.host, spot.id, runs.environment)
+    override func source(of call: Call, in run: SpotRun) -> Source? {
+        let message = run.message(of: call.request, values: run.fieldValues)
+        let (sheet, id, base, callID) = (run.spot.host, run.spot.id, runs.environment, call.id)
         let (stream, halt) = runs.answered { [weak runs] in
             guard let sheet else { return "" }
             let answer = try await sheet.answer([message.handler], input: message.text, base: base)
-            for effect in answer.effects { await runs?.take(effect, of: id, call: call) }
+            for effect in answer.effects { await runs?.take(effect, of: id, call: callID) }
             return answer.frame
         }
-        return (stream, halt, nil)
+        call.made.halt = { halt(nil) }
+        call.onLimit = { halt(SpotError.timedOut) }
+        return (stream, nil)
     }
 }

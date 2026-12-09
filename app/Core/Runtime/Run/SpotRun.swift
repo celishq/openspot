@@ -62,9 +62,10 @@ public final class SpotRun {
         case ask(Ask)
         case act(Act)
         case form(CheckedContinuation<Frame?, Error>)
+        case reply(Reply)
     }
 
-    struct Call {
+    struct Request {
         var message: Message
         let key: String
         var limit: TimeInterval?
@@ -74,14 +75,21 @@ public final class SpotRun {
         var isPressed = true
         var install: InstallGrant?
         var isPreviewed = false
+        var variables: [String: String] = [:]
 
         var handler: String {
             message.handler
         }
 
+        var isAct: Bool {
+            switch purpose {
+            case .act, .form: true
+            case .ask, .reply: false
+            }
+        }
+
         var isByPerson: Bool {
-            if case .ask = purpose { return false }
-            return isPressed
+            isAct && isPressed
         }
     }
 
@@ -243,9 +251,14 @@ public final class SpotRun {
     public internal(set) var failure: String?
     public internal(set) var failedItem: String?
     var isNew = false
-    @ObservationIgnored public internal(set) var calls: [ScriptCall] = []
+    @ObservationIgnored var opened: [Call] = []
+
+    public var calls: [ScriptCall] {
+        opened.map(\.made)
+    }
+    @ObservationIgnored var server: SpotProcess?
+    @ObservationIgnored var workers: [SpotProcess] = []
     @ObservationIgnored public internal(set) var partsAnswers = 0
-    @ObservationIgnored var actCalls: [ScriptCall] = []
     @ObservationIgnored var held: (route: String?, asking: String)?
     @ObservationIgnored var subject: [TextBlock.Field]?
     var answerHeader: SpotState.Header?
