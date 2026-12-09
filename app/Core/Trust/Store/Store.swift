@@ -12,6 +12,7 @@ public final class Store {
     public private(set) var offered: [StoreCard] = []
     public private(set) var updates: [StoreCard] = []
     public private(set) var mine: [String: StoreCard] = [:]
+    public private(set) var samples: [String: SpotSamples] = [:]
     public private(set) var page: StorePage? {
         didSet {
             guard page == nil else { return }
@@ -379,6 +380,8 @@ public final class Store {
         if nextUpdates != updates { updates = nextUpdates }
         let nextMine = Dictionary((shelves[.mine]?.all ?? []).map { ($0.id, $0) }) { first, _ in first }
         if nextMine != mine { mine = nextMine }
+        let nextSamples = Dictionary(nextOffered.map { ($0.id, $0.samples) }) { first, _ in first }
+        if nextSamples != samples { samples = nextSamples }
         listed()
     }
 

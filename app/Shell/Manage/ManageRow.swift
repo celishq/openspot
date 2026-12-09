@@ -20,6 +20,7 @@ struct ManageRow: View {
                     .fixedSize()
             }
         }
+        .frame(height: SpotTokens.manageListRow)
         .modifier(ManageItemDrag(model: model, id: item.id))
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model, item] rect in
             model.manage.keep(row: item.id, at: rect)

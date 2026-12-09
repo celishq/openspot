@@ -57,6 +57,29 @@ final class ArrangeStoreTests: PanelCase {
         try await wait("the store lists its spots", until: { Set(listed) == ["clock", "paste"] })
     }
 
+    func testASampleThatChangesTellsNoReaderOfTheLibraryList() async throws {
+        let sample = shop.appendingPathComponent("clock.spot/samples/1-late.frame")
+        try FileManager.default.createDirectory(at: sample.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "frame=\n\ntext=late\nclass=hidden card:flex\nvalue=Late\n".write(to: sample, atomically: true, encoding: .utf8)
+        try await arrange()
+        let store = try XCTUnwrap(model.arrangeStore)
+        try await wait("the store lists its spots", until: { Set(listed) == ["clock", "paste"] })
+        model.show(tab: .store)
+        try await wait("the store tab lists its spots", until: { model.manage.items.contains { $0.id == "clock" } })
+        let old = store.offered.first { $0.id == "clock" }?.samples
+        nonisolated(unsafe) var tells = 0
+        withObservationTracking({
+            _ = model.manage.items
+            _ = model.manage.groups
+        }, onChange: { tells += 1 })
+        try "frame=\n\ntext=late\nclass=hidden card:flex\nvalue=Later\n".write(to: sample, atomically: true, encoding: .utf8)
+
+        await store.read()
+
+        XCTAssertNotEqual(store.offered.first { $0.id == "clock" }?.samples, old)
+        XCTAssertEqual(tells, 0)
+    }
+
     func testAStorePageSumsUpTheSpotAndNamesItsFacts() async throws {
         try await arrange()
         let store = try XCTUnwrap(model.arrangeStore)

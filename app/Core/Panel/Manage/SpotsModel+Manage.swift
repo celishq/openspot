@@ -400,7 +400,6 @@ extension SpotsModel {
             item.version = card.version
             item.updated = card.updated
             item.published = card.published
-            item.samples = card.samples
             return item
         }
         let settings = Self.sections.map { ManageItem(id: Self.item(of: $0), kind: .page($0), title: $0.title, line: $0.summary) }

@@ -36,7 +36,7 @@ struct ManageItemStage: View {
         case .spot(let spot):
             ManageTilePreview(model: model, id: item.id, spot: spot, scale: scale)
         case .store(let spot):
-            if let samples = item.samples, samples.drawsCard {
+            if let samples = model.samples(of: item.id), samples.drawsCard {
                 StoreCardPreview(spot: spot, face: samples.face, size: samples.size, scale: scale)
             } else {
                 ManageTileIcon(spot: spot)

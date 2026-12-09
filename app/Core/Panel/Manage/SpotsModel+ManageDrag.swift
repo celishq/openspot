@@ -34,13 +34,17 @@ extension SpotsModel {
         manage.light.point(id, cells: cell.map { cells(of: id, size: drag.size, at: $0) } ?? [])
     }
 
+    public func samples(of id: String) -> SpotSamples? {
+        arrangeStore?.samples[id]
+    }
+
     public func stageFit(of item: ManageItem, in box: CGSize) -> CardFit? {
         let room = CGSize(width: box.width - 2 * SpotTokens.storeTilePadding, height: box.height - 2 * SpotTokens.storeTilePadding)
         switch item.kind {
         case .spot:
             return entry(item.id).map { CardFit(size: $0.size, in: box, room: room) }
         case .store(let spot):
-            if let samples = item.samples, samples.drawsCard { return CardFit(size: samples.size, in: box, room: room) }
+            if let samples = samples(of: item.id), samples.drawsCard { return CardFit(size: samples.size, in: box, room: room) }
             return CardFit(size: Entry(spot: spot, run: nil).size, in: box, room: CGSize(width: SpotTokens.manageStageIcon, height: SpotTokens.manageStageIcon))
         case .page, .account, .row:
             return nil
@@ -87,7 +91,7 @@ extension SpotsModel {
             return (ManageDrag(id: id, size: entry.size, isStore: false), carry)
         case .store(let spot) where !item.isInstalled:
             let entry = Entry(spot: spot, run: nil)
-            var carry = SpotCarry(entry: entry, size: entry.size, face: item.samples?.face ?? .empty)
+            var carry = SpotCarry(entry: entry, size: entry.size, face: samples(of: id)?.face ?? .empty)
             carry.isOverPanel = false
             return (ManageDrag(id: id, size: entry.size, isStore: true), carry)
         default:

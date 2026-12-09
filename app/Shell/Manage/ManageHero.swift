@@ -73,7 +73,7 @@ struct ManageHero: PageView {
                 StorePreview(store: store, model: model, page: page, isHero: true)
                     .contentShape(Rectangle())
                     .modifier(ManageItemDrag(model: model, id: item.id))
-            } else if let samples = item.samples {
+            } else if let samples = model.samples(of: item.id) {
                 StoreCardPreview(spot: spot, face: samples.face, size: samples.size, scale: 1)
                     .modifier(ManageStageWell())
             }
