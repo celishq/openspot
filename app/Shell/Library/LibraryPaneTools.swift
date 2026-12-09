@@ -6,6 +6,7 @@ struct LibraryPaneTools: ToolbarContent {
 
     var body: some ToolbarContent {
         let columns = model.panel.columns
+        let isShown = model.manage.isPaneShown
         ToolbarSpacer(.flexible)
         ToolbarItem {
             Menu {
@@ -16,13 +17,15 @@ struct LibraryPaneTools: ToolbarContent {
             } label: {
                 Label("Panel", systemImage: "square.grid.3x1.below.line.grid.1x2")
             }
-            .toolbarItemLeast()
+            .disabled(!isShown)
             .help("Panel")
             .accessibilityLabel("Panel")
         }
         ToolbarItem {
-            ManageIconButton(title: "Pack", symbol: "rectangle.compress.vertical") { model.packPanel() }
-                .toolbarItemLeast()
+            Button { model.packPanel() } label: { Label("Pack", systemImage: "rectangle.compress.vertical") }
+                .disabled(!isShown)
+                .help("Pack")
+                .accessibilityLabel("Pack")
         }
         ToolbarSpacer(.fixed)
         ToolbarItem { LibraryPaneToggle(model: model) }

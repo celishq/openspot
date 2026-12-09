@@ -23,7 +23,6 @@ struct ManageViewToolbar: ToolbarContent {
             } label: {
                 Label("View", systemImage: manage.shownLayout.symbol)
             }
-            .toolbarItemLeast()
             .disabled(manage.isSearching)
             .help("View")
         }

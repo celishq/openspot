@@ -24,22 +24,12 @@ struct LibraryView: View {
         } detail: {
             ManageInspector(model: model, drawsGlass: drawsGlass)
                 .navigationSplitViewColumnWidth(min: SpotTokens.manageInspector, ideal: columns.inspector(in: SpotTokens.libraryWindowSize.width), max: SpotTokens.manageInspectorMax)
-                .toolbar {
-                    ManageTrailToolbar(model: model)
-                    if !manage.isPaneShown {
-                        ToolbarSpacer(.fixed)
-                        ToolbarItem { LibraryPaneToggle(model: model) }
-                    }
-                }
+                .toolbar { ManageTrailToolbar(model: model) }
         }
         .inspector(isPresented: Binding(get: { manage.isPaneShown }, set: { if $0 != manage.isPaneShown { model.togglePane() } })) {
             pane
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
-                .toolbar {
-                    if manage.isPaneShown {
-                        LibraryPaneTools(model: model)
-                    }
-                }
+                .toolbar { LibraryPaneTools(model: model) }
                 .inspectorColumnWidth(min: SpotTokens.libraryPaneWidth, ideal: manage.paneWidth, max: SpotTokens.libraryPaneMax)
         }
         .toolbar { ManageToolbar(model: model) }
