@@ -4,7 +4,6 @@ import SwiftUI
 
 struct LibraryView: View {
     let model: SpotsModel
-    var drawsPanel = false
     @Environment(\.spotDrawsGlass) private var drawsGlass
     @FocusState private var isSearching: Bool
 
@@ -50,7 +49,7 @@ struct LibraryView: View {
             }
         }
         .onDrop(of: [.fileURL], delegate: LibrarySpotDrop(model: model))
-        .overlay(alignment: .topLeading) { LibraryLayers(model: model, drawsPanel: drawsPanel) }
+        .overlay(alignment: .topLeading) { LibraryLayers(model: model) }
         .sheet(isPresented: Binding(get: { manage.signers != nil }, set: { [model] in if !$0 { model.closeSigners() } })) {
             ManageSigners(model: model)
         }
@@ -60,16 +59,10 @@ struct LibraryView: View {
     private var pane: some View {
         let size = SpotTokens.libraryPanelSize
         return ScrollView {
-            ZStack {
-                if drawsPanel {
-                    SpotsView(model: model, drawsMenu: false)
-                        .environment(\.spotDrawsGlass, drawsGlass)
-                        .animation(nil) { $0.spotShown(model.libraryDock == .docked) }
-                }
-            }
-            .frame(width: size.width, height: size.height)
-            .padding(SpotTokens.manageMargin)
-            .frame(maxWidth: .infinity)
+            Color.clear
+                .frame(width: size.width, height: size.height)
+                .padding(SpotTokens.manageMargin)
+                .frame(maxWidth: .infinity)
         }
     }
 }
