@@ -20,12 +20,12 @@ public struct CommandRequest: Equatable, Sendable {
     public let id: Int?
     public let arguments: [String]
     public let folder: String
-    public var caller: SpotCaller?
+    public var caller: RunLink?
     public var isFromGroup = false
     public let isPiped: Bool
     public var link: String?
 
-    public init(arguments: [String], folder: String, caller: SpotCaller? = nil, isPiped: Bool = true, id: Int? = nil) {
+    public init(arguments: [String], folder: String, caller: RunLink? = nil, isPiped: Bool = true, id: Int? = nil) {
         self.id = id
         self.arguments = arguments
         self.folder = folder

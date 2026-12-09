@@ -43,7 +43,7 @@ extension SpotRun {
         runs.opening.dropMotion(of: spot.id)
         heardRows = nil
         if panel?.isSelectionMoved == true { panel?.clearSelection() }
-        link.settle()
+        callRoute.settle()
         stopUnwantedShow()
         runs.updateClock()
     }
@@ -87,7 +87,7 @@ extension SpotRun {
         list.selectFirst()
         if panel?.holdsParts != true, answered != nil { panel = lastAnswer.flatMap { SheetParts(output: $0, variants: runs.variants(of: spot.id)) } }
         show(event: spot.kind.opensSheet ? .sheet : .panel)
-        link.settle()
+        callRoute.settle()
         runs.updateClock()
     }
 
@@ -110,7 +110,7 @@ extension SpotRun {
             }
         }
         stopUnwantedShow()
-        link.settle()
+        callRoute.settle()
     }
 
     func dropParked() {
@@ -129,17 +129,17 @@ extension SpotRun {
             show()
         }
         isShowCut = false
-        link.settle()
+        callRoute.settle()
     }
 
     func scanned(_ stamp: FileStamp?) {
-        link.scanned(stamp)
+        callRoute.scanned(stamp)
     }
 
     func stopShows() {
         if let show = running(Self.showKey), !keepsEventRun { stop(show) }
         if let answer = running(Self.answerKey) { stop(answer) }
-        link.end()
+        callRoute.end()
     }
 
     private var isInView: Bool {
@@ -159,7 +159,7 @@ extension SpotRun {
     }
 
     func settleScript() {
-        link.settle()
+        callRoute.settle()
     }
 
     func prepareToQuit() {

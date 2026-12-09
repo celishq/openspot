@@ -1,13 +1,13 @@
 import Foundation
 
-public final class SpotCallers: @unchecked Sendable {
+public final class RunLinks: @unchecked Sendable {
     private struct Grant {
-        let caller: SpotCaller
+        let caller: RunLink
         var group: (id: pid_t, start: UInt64)?
     }
 
     private let lock = NSLock()
-    private var groups: [pid_t: SpotCaller] = [:]
+    private var groups: [pid_t: RunLink] = [:]
     private var grants: [String: Grant] = [:]
     private var place: String?
 
@@ -24,8 +24,8 @@ public final class SpotCallers: @unchecked Sendable {
 
     public init() {}
 
-    public func issue(for spot: Spot, reason: String? = nil, keepsFix: Bool = false) -> SpotCaller {
-        SpotCaller(spot: spot, reason: reason, keepsFix: keepsFix)
+    public func issue(for spot: Spot, reason: String? = nil, keepsFix: Bool = false) -> RunLink {
+        RunLink(spot: spot, reason: reason, keepsFix: keepsFix)
     }
 
     func serve(at path: String) {
@@ -36,23 +36,23 @@ public final class SpotCallers: @unchecked Sendable {
         lock.withLock { if place == path { place = nil } }
     }
 
-    func attach(_ process: ScriptProcess, to caller: SpotCaller) {
-        grant(caller.link, to: caller, for: process)
+    func attach(_ process: ScriptProcess, to caller: RunLink) {
+        grant(caller.token, to: caller, for: process)
         caller.process = process
         process.onStart { [self] group in enter(group, caller: caller) }
         process.onExit { [self] _ in release(caller) }
     }
 
-    func lend(_ caller: SpotCaller, to process: ScriptProcess) {
+    func lend(_ caller: RunLink, to process: ScriptProcess) {
         grant(UUID().uuidString, to: caller, for: process)
     }
 
-    private func grant(_ token: String, to caller: SpotCaller, for process: ScriptProcess) {
+    private func grant(_ token: String, to caller: RunLink, for process: ScriptProcess) {
         let place = lock.withLock { () -> String? in
             grants[token] = Grant(caller: caller)
             return self.place
         }
-        process.link = place.map { token + RunLink.separator + $0 } ?? token
+        process.link = place.map { token + LinkValue.separator + $0 } ?? token
         process.onStart { [self] group in
             let start = Self.start(of: group)
             lock.withLock { grants[token]?.group = (group, start) }
@@ -65,7 +65,7 @@ public final class SpotCallers: @unchecked Sendable {
         }
     }
 
-    func enter(_ group: pid_t, caller: SpotCaller) {
+    func enter(_ group: pid_t, caller: RunLink) {
         let start = Self.start(of: group)
         lock.withLock {
             for (other, held) in groups where held.hasEnded && kill(-other, 0) != 0 {
@@ -80,7 +80,7 @@ public final class SpotCallers: @unchecked Sendable {
         }
     }
 
-    func release(_ caller: SpotCaller) {
+    func release(_ caller: RunLink) {
         caller.end()
         lock.withLock {
             guard let group = caller.group?.id, kill(-group, 0) != 0 else { return }
@@ -88,7 +88,7 @@ public final class SpotCallers: @unchecked Sendable {
         }
     }
 
-    public func caller(of peer: pid_t) -> SpotCaller? {
+    public func link(of peer: pid_t) -> RunLink? {
         let group = getpgid(peer)
         guard group > 0 else { return nil }
         return lock.withLock {
@@ -101,8 +101,8 @@ public final class SpotCallers: @unchecked Sendable {
         }
     }
 
-    public func caller(linked link: String, peer: pid_t) -> SpotCaller? {
-        let token = RunLink.token(of: link)
+    public func link(_ value: String, peer: pid_t) -> RunLink? {
+        let token = LinkValue.token(of: value)
         return lock.withLock {
             guard let grant = grants[token], let held = grant.group, Self.descends(peer, from: held.id) else { return nil }
             guard kill(held.id, 0) != 0 || Self.start(of: held.id) == held.start else {

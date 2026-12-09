@@ -12,7 +12,7 @@ enum Word: Equatable {
         for line in call.input {
             guard let cut = line.firstIndex(of: "=") else { continue }
             let key = String(line[..<cut])
-            if input[key] == nil { input[key] = Link.plain(String(line[line.index(after: cut)...])) }
+            if input[key] == nil { input[key] = Openspot.plain(String(line[line.index(after: cut)...])) }
         }
         self = .ask(id: Int(call.id) ?? 0, arguments: call.arguments, input: input)
     }

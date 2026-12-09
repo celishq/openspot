@@ -27,7 +27,7 @@ final class SpotCheckTests: XCTestCase {
         try "#!/bin/sh\n\(serve)[ \"$1\" = openspot.panel.away ] && exit 0\nopenspot_calls main \"$@\"\n".writeScript(to: folder.appendingPathComponent("away.spot/away.sh"), toml: "main = 'away.sh'")
         try "#!/bin/sh\n\(serve)openspot_calls main \"$@\"\n".writeScript(to: folder.appendingPathComponent("clock.spot/clock.sh"), toml: "main = 'clock.sh'\n[on]\n\"openspot.app.launch\" = true")
         try "".writeScript(to: folder.appendingPathComponent("swift.spot/swift"), toml: "main = 'swift'")
-        try "Link.calls { _ in } stop: { _ in } end: {}\n".write(to: folder.appendingPathComponent("swift.spot/main.swift"), atomically: true, encoding: .utf8)
+        try "Openspot.calls { _ in } stop: { _ in } end: {}\n".write(to: folder.appendingPathComponent("swift.spot/main.swift"), atomically: true, encoding: .utf8)
 
         let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 

@@ -234,7 +234,7 @@ final class SampleSpotsTests: RepoSpotsCase {
             let emoji = try self.fakeEmoji(in: folder)
             let tones = "input.openspot.item.data.tones=👍 👍🏻 👍🏼 👍🏽 👍🏾 👍🏿\n"
 
-            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, "tone-dark", input: "input.openspot.item=👍\n" + tones, limit: 30)
+            _ = try await SpotRuns(environment: TestEnvironment.values, links: TestEnvironment.links).answer(of: emoji, "tone-dark", input: "input.openspot.item=👍\n" + tones, limit: 30)
             let dark = try await emoji.items(timeout: 60)
 
             XCTAssertEqual(try self.read("clipboard", in: folder), "👍🏿")
@@ -243,7 +243,7 @@ final class SampleSpotsTests: RepoSpotsCase {
             XCTAssertEqual(dark.items.first?.hides, ["tone-dark"])
             XCTAssertEqual(dark.items.last?.run, "→")
 
-            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, "tone-none", input: "input.openspot.item=👍🏿\n" + tones, limit: 30)
+            _ = try await SpotRuns(environment: TestEnvironment.values, links: TestEnvironment.links).answer(of: emoji, "tone-none", input: "input.openspot.item=👍🏿\n" + tones, limit: 30)
             let yellow = try await emoji.items(timeout: 60)
 
             XCTAssertEqual(try self.read("clipboard", in: folder), "👍")
@@ -316,7 +316,7 @@ final class SampleSpotsTests: RepoSpotsCase {
         try await withPrivateHome { folder in
             let emoji = try self.fakeEmoji(in: folder)
 
-            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, "press", input: "input.openspot.item=👍\n", limit: 30)
+            _ = try await SpotRuns(environment: TestEnvironment.values, links: TestEnvironment.links).answer(of: emoji, "press", input: "input.openspot.item=👍\n", limit: 30)
 
             XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("clipboard"), encoding: .utf8), "👍")
         }
@@ -327,7 +327,7 @@ final class SampleSpotsTests: RepoSpotsCase {
             let emoji = try self.fakeEmoji(in: folder)
             try "before".write(to: folder.appendingPathComponent("clipboard"), atomically: true, encoding: .utf8)
 
-            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, "paste", input: "input.openspot.item=👍\n", limit: 30)
+            _ = try await SpotRuns(environment: TestEnvironment.values, links: TestEnvironment.links).answer(of: emoji, "paste", input: "input.openspot.item=👍\n", limit: 30)
 
             XCTAssertEqual(try self.read("pasted", in: folder), "👍")
             XCTAssertEqual(try self.read("clipboard", in: folder), "before")
@@ -340,7 +340,7 @@ final class SampleSpotsTests: RepoSpotsCase {
             let url = folder.appendingPathComponent("frames.sh")
             try "#!/bin/sh\nprintf 'text=a\\n---\\n'\nprintf 'text=b\\n'\n".writeScript(to: url)
 
-            let text = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: Spot(id: "frames", name: "Frames", url: url), ScriptEntry.show.name, limit: 60)
+            let text = try await SpotRuns(environment: TestEnvironment.values, links: TestEnvironment.links).answer(of: Spot(id: "frames", name: "Frames", url: url), ScriptEntry.show.name, limit: 60)
 
             XCTAssertEqual(text, "text=a\n")
         }

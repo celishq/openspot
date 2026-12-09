@@ -47,12 +47,12 @@ var plays: [String: Play] = [:]
 func play(_ id: String, call: String) {
     let (look, faults) = Look.read(shelf.file(of: id))
     if let fault = faults.first {
-        Link.openspot(["notify", "\(shelf.title(of: id)) cannot play. \(fault)"])
-        return Link.end(call)
+        Openspot.openspot(["notify", "\(shelf.title(of: id)) cannot play. \(fault)"])
+        return Openspot.end(call)
     }
     plays[call] = Play(look) {
         plays[call] = nil
-        Link.end(call)
+        Openspot.end(call)
     }
 }
 
@@ -62,9 +62,9 @@ func look(_ call: Call) {
     let current = shelf.chosen(call.value("setting.look"))
     guard shelf.ids.contains(picked) else {
         var form = "form=look\ntitle=Look\n\nfield=look\ntype=choice\ntitle=Look\nvalue=\(current)\n"
-        for id in shelf.ids { form += "\noption=\(id)\nparent=look\ntitle=\(Link.value(shelf.title(of: id)))\n" }
-        Link.frame(form)
-        return Link.end(call.id)
+        for id in shelf.ids { form += "\noption=\(id)\nparent=look\ntitle=\(Openspot.value(shelf.title(of: id)))\n" }
+        Openspot.frame(form)
+        return Openspot.end(call.id)
     }
     let keep = Process()
     keep.executableURL = URL(fileURLWithPath: "/usr/bin/env")
@@ -77,18 +77,18 @@ func look(_ call: Call) {
             play(picked, call: call.id)
         }
     }
-    do { try keep.run() } catch { Link.end(call.id) }
+    do { try keep.run() } catch { Openspot.end(call.id) }
 }
 
-Link.calls { call in
-    Link.start(call.id)
+Openspot.calls { call in
+    Openspot.start(call.id)
     switch call.arguments.first {
     case "play": play(shelf.chosen(call.value("setting.look")), call: call.id)
     case "look": look(call)
     case "openspot.panel.away":
-        Link.end(call.id)
+        Openspot.end(call.id)
         if plays.isEmpty { exit(0) }
-    default: Link.end(call.id)
+    default: Openspot.end(call.id)
     }
 } stop: { id in
     plays[id]?.stop()

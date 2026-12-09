@@ -72,7 +72,7 @@ public final class ScriptProcess: @unchecked Sendable {
     }
 
     static let locale = "en_US.UTF-8"
-    static let linkVariable = RunLink.variable
+    static let linkVariable = LinkValue.variable
 
     public static func environment(base: [String: String], app: String, dataName: String? = nil) -> [String: String] {
         let contents = URL(fileURLWithPath: app).deletingLastPathComponent().deletingLastPathComponent()

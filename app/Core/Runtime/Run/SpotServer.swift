@@ -5,7 +5,7 @@ final class SpotServer {
     static let stoppedLimit = 100
 
     let process: ScriptProcess?
-    let caller: SpotCaller?
+    let caller: RunLink?
     var isAway = false
     private let send: @Sendable (String) -> Void
     private var count = 0
@@ -15,7 +15,7 @@ final class SpotServer {
     private var ended: [CheckedContinuation<Void, Never>] = []
     private var isOver = false
 
-    init(process: ScriptProcess?, caller: SpotCaller? = nil, send: @escaping @Sendable (String) -> Void) {
+    init(process: ScriptProcess?, caller: RunLink? = nil, send: @escaping @Sendable (String) -> Void) {
         self.process = process
         self.caller = caller
         self.send = send

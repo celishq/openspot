@@ -22,7 +22,7 @@ final class SocketConnection {
         if mustConnect { XCTAssertEqual(connected, 0) }
     }
 
-    init(serving api: CommandAPI, as caller: SpotCaller) {
+    init(serving api: CommandAPI, as caller: RunLink) {
         var pair: [Int32] = [-1, -1]
         XCTAssertEqual(socketpair(AF_UNIX, SOCK_STREAM, 0, &pair), 0)
         CommandSocket.serve(pair[1], caller: caller, api)

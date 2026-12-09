@@ -37,7 +37,7 @@ final class AppCallsSocketTests: XCTestCase {
         ["jsonrpc": "2.0", "id": 1, "method": "ask", "params": ["argv": argv, "cwd": (cwd ?? folder).path, "piped": piped] as [String: Any]]
     }
 
-    private func ask(_ argv: [String], as caller: SpotCaller? = nil, cwd: URL? = nil, input: [String]? = nil) throws -> SocketConnection.Exchange {
+    private func ask(_ argv: [String], as caller: RunLink? = nil, cwd: URL? = nil, input: [String]? = nil) throws -> SocketConnection.Exchange {
         let connection = try caller.map { SocketConnection(serving: try XCTUnwrap(api), as: $0) } ?? connect()
         defer { connection.close() }
         try connection.send(request(argv, cwd: cwd, piped: input != nil))
@@ -101,7 +101,7 @@ final class AppCallsSocketTests: XCTestCase {
         let runs = await SpotRuns()
         listen(runs: runs)
         let reader = try XCTUnwrap(SpotsFolder(url: spots).scan().scripts.first { $0.id == "reader" })
-        let caller = runs.callers.issue(for: reader)
+        let caller = runs.links.issue(for: reader)
 
         let person = try ask(["spot", "run", "writer", "person"])
         let spot = try ask(["spot", "run", "writer", "spot"], as: caller)

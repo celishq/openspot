@@ -10,9 +10,9 @@ extension CheckCommand {
                 return CommandAnswer(output: text, code: faults.isEmpty ? 0 : 1)
             }
         case .folder(let path, let form):
-            return { [places = context.places, place = context.folder, callers = context.runs?.callers] in
+            return { [places = context.places, place = context.folder, links = context.runs?.links] in
                 let folder = path.map { SpotsFolder(url: URL(fileURLWithPath: $0, isDirectory: true, relativeTo: place).absoluteURL) } ?? places.spots
-                let check = SpotCheck(folder: folder, callers: callers)
+                let check = SpotCheck(folder: folder, links: links)
                 let findings = await check.findings()
                 let notes = ((try? check.notes()) ?? []).map { $0 + "\n" }.joined()
                 return CommandAnswer(output: (try? form.text(of: findings)) ?? "", errors: notes, code: findings.isEmpty ? 0 : 1)

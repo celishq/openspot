@@ -15,17 +15,17 @@ public struct TerminalRun {
     let inputs: [TextBlock.Field]
     let settings: [TextBlock.Field]
     let chosen: [String: [String: String]]
-    let callers: SpotCallers?
+    let links: RunLinks?
     let environment: [String: String]?
     let folder: URL?
     let usage: StatsLog?
     let isDryRun: Bool
 
     public init(spot: Spot, handler: String?, input: String?) {
-        self.init(spot: spot, handler: handler, input: input, inputs: [], settings: [], chosen: [:], callers: nil, environment: nil, folder: nil)
+        self.init(spot: spot, handler: handler, input: input, inputs: [], settings: [], chosen: [:], links: nil, environment: nil, folder: nil)
     }
 
-    init(spot: Spot, handler: String?, input: String?, inputs: [TextBlock.Field], settings: [TextBlock.Field], chosen: [String: [String: String]], callers: SpotCallers?, environment: [String: String]?, folder: URL?, usage: StatsLog? = nil, isDryRun: Bool = false) {
+    init(spot: Spot, handler: String?, input: String?, inputs: [TextBlock.Field], settings: [TextBlock.Field], chosen: [String: [String: String]], links: RunLinks?, environment: [String: String]?, folder: URL?, usage: StatsLog? = nil, isDryRun: Bool = false) {
         self.usage = usage
         self.isDryRun = isDryRun
         self.spot = spot
@@ -34,7 +34,7 @@ public struct TerminalRun {
         self.inputs = inputs
         self.settings = settings
         self.chosen = chosen
-        self.callers = callers
+        self.links = links
         self.environment = environment
         self.folder = folder
     }
@@ -60,13 +60,13 @@ public struct TerminalRun {
         }
         let isInShow = called == ScriptEntry.show.name
         if spot.mode == .inline { return await inline(isInShow: isInShow, frame: frame) }
-        let caller = callers?.issue(for: spot, reason: reason(isInShow: isInShow))
+        let caller = links?.issue(for: spot, reason: reason(isInShow: isInShow))
         let process = ScriptProcess(
             spot: spot, sending: message(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil,
             settings: chosen, errorLimit: Self.errorLimit, base: environment, folder: folder
         )
         usage?.track(process, of: spot.id)
-        if let callers, let caller { callers.attach(process, to: caller) }
+        if let links, let caller { links.attach(process, to: caller) }
         return await withTaskCancellationHandler {
             do {
                 for try await text in process.start() {
@@ -84,7 +84,7 @@ public struct TerminalRun {
     }
 
     private func inline(isolation: isolated (any Actor)? = #isolation, isInShow: Bool, frame: (String) -> Void) async -> End {
-        let script = InlineScript(spot: spot, api: nil, callers: callers, limit: Self.showLimit, base: environment ?? ProcessInfo.processInfo.environment)
+        let script = InlineScript(spot: spot, api: nil, links: links, limit: Self.showLimit, base: environment ?? ProcessInfo.processInfo.environment)
         defer { script.end() }
         let call = InlineCall(arguments: [called], variables: ["OPENSPOT_ID": spot.id], input: message(isInShow: isInShow).text, reason: reason(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil)
         script.send(call)

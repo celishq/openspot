@@ -51,15 +51,15 @@ final class FileCommandTests: XCTestCase {
     func testASpotWritesAndReadsInItsDataFolderAndNeedsFilesToWriteElsewhere() async throws {
         let folder = try temporaryFolder()
         let runs = SpotRuns()
-        let fenced = runs.callers.issue(for: Spot(id: "list", name: "List", url: folder.appendingPathComponent("list.js"), dataName: "list"))
-        let free = runs.callers.issue(for: Spot(id: "notes", name: "Notes", url: folder.appendingPathComponent("notes.js"), dataName: "notes", settings: [Manifest.Setting(Manifest.Parameter(files: ["~"]))]))
+        let fenced = runs.links.issue(for: Spot(id: "list", name: "List", url: folder.appendingPathComponent("list.js"), dataName: "list"))
+        let free = runs.links.issue(for: Spot(id: "notes", name: "Notes", url: folder.appendingPathComponent("notes.js"), dataName: "notes", settings: [Manifest.Setting(Manifest.Parameter(files: ["~"]))]))
         let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.appendingPathComponent("config").path]), runs: runs)
         let home = URL(fileURLWithPath: try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"], "the test scheme gives a private home"), isDirectory: true).standardizedFileURL
         let data = URL(fileURLWithPath: try XCTUnwrap(ScriptProcess.environment(base: ProcessInfo.processInfo.environment, app: "", dataName: "list")["OPENSPOT_DATA"]), isDirectory: true).standardizedFileURL
         let outside = home.appendingPathComponent("Documents/fc-\(UUID().uuidString.prefix(8))", isDirectory: true)
         try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: outside) }
-        func answer(_ arguments: [String], _ caller: SpotCaller, stdin: String = "") async throws -> CommandAnswer {
+        func answer(_ arguments: [String], _ caller: RunLink, stdin: String = "") async throws -> CommandAnswer {
             let request = CommandRequest(arguments: arguments, folder: folder.path, caller: caller)
             let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request, input: { stdin }))
             return await work()
@@ -95,7 +95,7 @@ final class FileCommandTests: XCTestCase {
     func testFileRemoveMovesAFileToTheTrashAndWithForceDeletesIt() async throws {
         let folder = try temporaryFolder()
         let runs = SpotRuns()
-        let fenced = runs.callers.issue(for: Spot(id: "list", name: "List", url: folder.appendingPathComponent("list.js"), dataName: "list"))
+        let fenced = runs.links.issue(for: Spot(id: "list", name: "List", url: folder.appendingPathComponent("list.js"), dataName: "list"))
         let trashed = Acts()
         let name = "openspot-test-\(UUID().uuidString)"
         let places = AppPlaces(environment: ["OPENSPOT_CONFIG": folder.appendingPathComponent("config").path], home: folder, defaults: UserDefaults(suiteName: name) ?? .standard, trash: { trashed.keep($0.lastPathComponent) }, defaultConfig: nil)

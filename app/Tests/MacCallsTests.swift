@@ -179,14 +179,14 @@ final class MacCallsTests: XCTestCase {
     @MainActor
     func testASpotsCaptureIntoAFileOutsideItsFoldersIsRefused() async throws {
         let runs = SpotRuns()
-        let fenced = runs.callers.issue(for: Spot(id: "shots", name: "Shots", url: folder.appendingPathComponent("shots.sh"), dataName: "shots", uses: [.screen]))
-        let free = runs.callers.issue(for: Spot(id: "files", name: "Files", url: folder.appendingPathComponent("files.sh"), dataName: "files", settings: [Manifest.Setting(Manifest.Parameter(files: ["~"]))], uses: [.screen]))
+        let fenced = runs.links.issue(for: Spot(id: "shots", name: "Shots", url: folder.appendingPathComponent("shots.sh"), dataName: "shots", uses: [.screen]))
+        let free = runs.links.issue(for: Spot(id: "files", name: "Files", url: folder.appendingPathComponent("files.sh"), dataName: "files", settings: [Manifest.Setting(Manifest.Parameter(files: ["~"]))], uses: [.screen]))
         let api = CommandAPI(mac: host, places: .test(["OPENSPOT_CONFIG": config.path]), runs: runs)
         let home = URL(fileURLWithPath: try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"], "the test scheme gives a private home"), isDirectory: true).standardizedFileURL
         let data = URL(fileURLWithPath: try XCTUnwrap(ScriptProcess.environment(base: ProcessInfo.processInfo.environment, app: "", dataName: "shots")["OPENSPOT_DATA"]), isDirectory: true)
         let outside = home.appendingPathComponent("Documents/mc-\(UUID().uuidString.prefix(8))", isDirectory: true)
         try FileManager.default.createSymbolicLink(at: folder.appendingPathComponent("away"), withDestinationURL: URL(fileURLWithPath: "/usr", isDirectory: true))
-        func answer(_ arguments: [String], _ caller: SpotCaller, in place: URL) async throws -> CommandAnswer {
+        func answer(_ arguments: [String], _ caller: RunLink, in place: URL) async throws -> CommandAnswer {
             let request = CommandRequest(arguments: arguments, folder: place.path, caller: caller)
             let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request, input: { "" }))
             return await work()

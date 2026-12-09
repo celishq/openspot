@@ -167,7 +167,7 @@ extension SpotCommand {
         }
     }
 
-    private static func unopened(by caller: SpotCaller) -> SpotError {
+    private static func unopened(by caller: RunLink) -> SpotError {
         SpotError.failed(1, "\(caller.spot.name) opens a sheet only in a run that a person started. Send a notification instead.")
     }
 
@@ -212,7 +212,7 @@ extension SpotCommand {
             let settings = FieldValues(of: spot, in: chosen, secrets: places.secrets.values(of: spot.id)).settings
             let run = TerminalRun(
                 spot: spot, handler: handler.name, input: text, inputs: handler.inputs, settings: settings, chosen: chosen,
-                callers: runs?.callers, environment: places.environment, folder: folder, usage: usage, isDryRun: isDryRun
+                links: runs?.links, environment: places.environment, folder: folder, usage: usage, isDryRun: isDryRun
             )
             let begin = Date()
             var first = true

@@ -74,8 +74,8 @@ Uptime only prints its answer. To do more, your program runs `openspot` commands
 build = "swiftc -O main.swift \"$OPENSPOT_SWIFT\" -o uptime"
 ```
 
-`Link.calls` hands each call to your program as a `Call`, with its `id`, its `arguments` and `value(_:)` of its inputs.
-`Link.start`, `Link.frame` and `Link.end` print the answer of a call, and `Link.openspot` runs an `openspot` command.
+`Openspot.calls` hands each call to your program as a `Call`, with its `id`, its `arguments` and `value(_:)` of its inputs.
+`Openspot.start`, `Openspot.frame` and `Openspot.end` print the answer of a call, and `Openspot.openspot` runs an `openspot` command.
 
 ## See also
 

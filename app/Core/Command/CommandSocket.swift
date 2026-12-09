@@ -9,7 +9,7 @@ public final class CommandSocket: @unchecked Sendable {
 
     private let path: String
     private let source: any DispatchSourceRead
-    private weak var callers: SpotCallers?
+    private weak var links: RunLinks?
 
     public convenience init?(folder: URL, api: CommandAPI) {
         self.init(folder: folder, api: api, limits: CommandConnection.Limits())
@@ -48,24 +48,24 @@ public final class CommandSocket: @unchecked Sendable {
         }
         source.setCancelHandler { Darwin.close(listener) }
         source.resume()
-        callers = api.runs?.callers
-        callers?.serve(at: path)
+        links = api.runs?.links
+        links?.serve(at: path)
     }
 
     public func close() {
-        callers?.leave(path)
+        links?.leave(path)
         source.cancel()
         unlink(path)
     }
 
-    static func serve(_ connection: Int32, limits: CommandConnection.Limits = CommandConnection.Limits(), peer: @escaping @Sendable (Int32) -> pid_t? = CommandSocket.peer(of:), caller: SpotCaller?, _ api: CommandAPI) {
+    static func serve(_ connection: Int32, limits: CommandConnection.Limits = CommandConnection.Limits(), peer: @escaping @Sendable (Int32) -> pid_t? = CommandSocket.peer(of:), caller: RunLink?, _ api: CommandAPI) {
         _ = CommandConnection(descriptor: connection, limits: limits) { link, line in
             let process = peer(connection)
             DispatchQueue.global().async { Self.answer(line, on: link, from: process, caller: caller, api) }
         }
     }
 
-    private static func answer(_ line: Data, on link: CommandConnection, from peer: pid_t?, caller: SpotCaller?, _ api: CommandAPI) {
+    private static func answer(_ line: Data, on link: CommandConnection, from peer: pid_t?, caller: RunLink?, _ api: CommandAPI) {
         guard let asked = CommandRequest(line: line) else {
             return link.end(fault(unreadableCode, "Openspot cannot read this request.", id: nil))
         }
@@ -77,7 +77,7 @@ public final class CommandSocket: @unchecked Sendable {
             return link.end(fault(strangerCode, "Openspot takes this link only from a process of its run, while the run lasts.", id: asked.id))
         }
         let output = CommandOutput { text, isError in link.notify(isError ? "stderr" : "stdout", text: text) }
-        guard let work = api.work(for: request, input: { await link.stdin() }, isSandboxed: SpotCallers.isSandboxedApart(peer), output: output) else {
+        guard let work = api.work(for: request, input: { await link.stdin() }, isSandboxed: RunLinks.isSandboxedApart(peer), output: output) else {
             return link.end(fault(aloneCode, "Run this call in a process of its own.", id: request.id))
         }
         let stop = CommandStop()

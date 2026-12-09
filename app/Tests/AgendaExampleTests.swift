@@ -100,7 +100,7 @@ final class AgendaExampleTests: RepoSpotsCase {
     }
 
     private func reply(of spot: Spot, _ handler: String, input: String) async throws -> String {
-        try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: spot, handler, input: input, limit: 30)
+        try await SpotRuns(environment: TestEnvironment.values, links: TestEnvironment.links).answer(of: spot, handler, input: input, limit: 30)
     }
 
     private func calls(in folder: URL) throws -> [String] {

@@ -56,16 +56,16 @@ final class FailureFixTests: SpotRunsCase {
     }
 
     func testOnlyTheCallerOfAOnceCallKeepsAFixAfterItsRelease() throws {
-        let callers = SpotCallers()
+        let links = RunLinks()
         let spot = Spot(id: "s", name: "S", url: URL(fileURLWithPath: "/s.sh"))
         let fix = try XCTUnwrap(URL(string: "x-apple.systempreferences:accessibility"))
-        let staying = callers.issue(for: spot)
-        let once = callers.issue(for: spot, keepsFix: true)
+        let staying = links.issue(for: spot)
+        let once = links.issue(for: spot, keepsFix: true)
         staying.note(fix)
         once.note(fix)
 
-        callers.release(staying)
-        callers.release(once)
+        links.release(staying)
+        links.release(once)
 
         XCTAssertNil(staying.takeFix())
         XCTAssertEqual(once.takeFix(), fix)

@@ -32,7 +32,7 @@ func readPast() {
 /// Keeps a text that the person dictated in the timeline, and shows it at the top of the sheet at once.
 func remember(_ text: String) {
     guard keeps else { return }
-    let new = Past(id: "new-\(Int(Date().timeIntervalSince1970 * 1000))", text: Link.value(text), at: Date())
+    let new = Past(id: "new-\(Int(Date().timeIntervalSince1970 * 1000))", text: Openspot.value(text), at: Date())
     past = Array(([new] + past).prefix(Past.limit))
     Tool.run(["openspot", "timeline", "add", "text=\(text)"]) { code, id, _ in
         let kept = id.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -90,15 +90,15 @@ func sheet(downloading share: Double? = nil) -> String {
 func release() {
     guard let id = held else { return }
     held = nil
-    Link.end(id)
-    Link.frame(sheet())
+    Openspot.end(id)
+    Openspot.frame(sheet())
 }
 
 /// Shows the share of the download on the card while its call runs, in a whole sheet whose root holds the share, so that
 /// the card shows the call as running.
 func show(_ share: Double, in id: String) {
-    Link.start(id)
-    Link.frame(sheet(downloading: share))
+    Openspot.start(id)
+    Openspot.frame(sheet(downloading: share))
 }
 
 /// Shows a toast with `openspot notify`, then calls `done`.
@@ -111,7 +111,7 @@ func fetch(in id: String, saying words: String? = nil) {
     held = id
     download = Download(to: model, progress: { share in show(share, in: id) }) { end in
         download = nil
-        Link.start(id)
+        Openspot.start(id)
         switch end {
         case .landed: toast("Dictate is ready. Press your Dictate key to speak.", then: release)
         case .failed: toast("Openspot cannot download the speech model. Press Download again to go on from where it stopped.", then: release)
@@ -119,7 +119,7 @@ func fetch(in id: String, saying words: String? = nil) {
         case .stopped: release()
         }
     }
-    Link.frame(sheet())
+    Openspot.frame(sheet())
     show(download?.share ?? 0, in: id)
     if let words { toast(words) }
 }
@@ -139,15 +139,15 @@ func dictate(_ id: String) {
     }
     if dictation == nil { dictation = Dictation(whisper: whisper, folder: data, heard: remember, ended: release) }
     held = id
-    Link.start(id)
+    Openspot.start(id)
     dictation?.start()
 }
 
 /// Answers a call with one frame, or none, and ends it.
 func answer(_ id: String, _ frame: String? = nil) {
-    Link.start(id)
-    if let frame { Link.frame(frame) }
-    Link.end(id)
+    Openspot.start(id)
+    if let frame { Openspot.frame(frame) }
+    Openspot.end(id)
 }
 
 /// Copies a past text.
@@ -158,7 +158,7 @@ func copy(_ item: String, in id: String) {
 
 /// Copies a text, then shows the toast, or why the copy failed.
 func copy(text: String, saying words: String, in id: String) {
-    Tool.run(["openspot", "clipboard", "copy"], input: Link.plain(text)) { code, _, fault in
+    Tool.run(["openspot", "clipboard", "copy"], input: Openspot.plain(text)) { code, _, fault in
         toast(code == 0 ? words : fault.trimmingCharacters(in: .whitespacesAndNewlines)) { answer(id) }
     }
 }
@@ -170,7 +170,7 @@ func delete(_ item: String) {
 }
 
 func serve() {
-    Link.calls { call in
+    Openspot.calls { call in
         let row = call.value("input.openspot.item") ?? ""
         if let setting = call.value("setting.history") { keeps = setting != "false" }
         switch call.arguments.first {

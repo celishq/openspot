@@ -48,7 +48,7 @@ final class CommandClientTests: XCTestCase {
     func testNoVariableNamesTheSpotOfACaller() async throws {
         let runs = await SpotRuns()
         socket = CommandSocket(folder: config, api: CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": config.path]), runs: runs))
-        _ = runs.callers.issue(for: Spot(id: "home/coffee", name: "Coffee", url: folder.appendingPathComponent("coffee.sh")))
+        _ = runs.links.issue(for: Spot(id: "home/coffee", name: "Coffee", url: folder.appendingPathComponent("coffee.sh")))
 
         let claimed = try run(client, ["setting", "set", "tone", "cold"], variables: ["OPENSPOT_ID": "home/tea", "OPENSPOT_TOKEN": "0123456789abcdef0123456789abcdef"])
 
@@ -63,7 +63,7 @@ final class CommandClientTests: XCTestCase {
         let app = FakeRunningApp()
         socket = CommandSocket(folder: config, api: CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": config.path]), app: app, runs: runs))
         let account = Spot(id: "openspot/account", name: "Account", url: folder.appendingPathComponent("account.sh"), uses: [.account]).builtIn()
-        _ = runs.callers.issue(for: account)
+        _ = runs.links.issue(for: account)
         let copied = ["OPENSPOT_TOKEN": "0123456789abcdef0123456789abcdef"]
         let refused = "Only Openspot's own spots can reach your account key.\n"
 

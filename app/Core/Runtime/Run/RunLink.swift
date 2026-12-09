@@ -1,6 +1,6 @@
 import Foundation
 
-public final class SpotCaller: @unchecked Sendable, Equatable {
+public final class RunLink: @unchecked Sendable, Equatable {
     struct Request: Sendable {
         let isByPerson: Bool
         let install: InstallGrant?
@@ -17,7 +17,7 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
     }
 
     public let spot: Spot
-    let link = UUID().uuidString
+    let token = UUID().uuidString
     let keepsFix: Bool
     private let lock = NSLock()
     private var reasonValue: String?
@@ -34,7 +34,7 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
         reasonValue = reason
     }
 
-    public static func == (left: SpotCaller, right: SpotCaller) -> Bool {
+    public static func == (left: RunLink, right: RunLink) -> Bool {
         left === right
     }
 

@@ -1,7 +1,7 @@
 import Foundation
 
 @MainActor
-final class ScriptLink {
+final class CallRoute {
     private enum Retry {
         case allowed
         case givenUp(at: FileStamp?)
@@ -85,7 +85,7 @@ final class ScriptLink {
         let frames: SpotRuns.Frames
         if let server = run.server {
             server.caller?.reason = request.event?.name
-            server.caller?.attach(call, as: SpotCaller.Request(call))
+            server.caller?.attach(call, as: RunLink.Request(call))
             let (stream, halt) = server.open(message)
             frames = (stream, halt, nil)
         } else {
@@ -156,7 +156,7 @@ final class ScriptLink {
     private func sendInline(_ call: OpenCall, in run: SpotRun) -> Bool {
         let request = call.request
         let message = run.message(of: request, values: run.fieldValues)
-        let inline = InlineCall(arguments: [message.handler], input: message.text, reason: request.event?.name, limit: runs.limit(of: message.handler, given: request.limit), opened: call, request: SpotCaller.Request(call))
+        let inline = InlineCall(arguments: [message.handler], input: message.text, reason: request.event?.name, limit: runs.limit(of: message.handler, given: request.limit), opened: call, request: RunLink.Request(call))
         call.made.halt = { inline.stop() }
         asking.open(call, in: run)
         runs.script(of: run.spot).send(inline)

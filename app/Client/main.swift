@@ -104,9 +104,9 @@ let config = named ?? app.configFolder()
 let handed = named != nil || !app.isApp ? config.map { ["--config", $0] } ?? [] : []
 if CommandKind.isPure(arguments) { runAlone(app) }
 let isLive = CommandKind.needsApp(arguments)
-let runLink = named == nil ? getenv(RunLink.variable).map { String(cString: $0) } : nil
-let link = runLink.map(RunLink.token(of:))
-if let place = runLink.flatMap(RunLink.place(of:)) { connection = reach(socket: place) }
+let runLink = named == nil ? getenv(LinkValue.variable).map { String(cString: $0) } : nil
+let link = runLink.map(LinkValue.token(of:))
+if let place = runLink.flatMap(LinkValue.place(of:)) { connection = reach(socket: place) }
 if connection < 0 { connection = config.map { reach($0) } ?? -1 }
 if connection < 0 {
     guard isLive, let config else { runAlone(app) }

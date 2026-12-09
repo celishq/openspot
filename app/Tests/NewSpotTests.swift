@@ -498,7 +498,7 @@ final class NewSpotTests: BuiltInCase {
     }
 
     func testTheWordsOfTheFieldReachThePressAndTheButtonSaysCopiedThenCopyPromptAgain() async throws {
-        let runs = SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers)
+        let runs = SpotRuns(environment: TestEnvironment.values, links: TestEnvironment.links)
         defer { runs.quit() }
         runs.panelOpened()
         let run = runs.run(for: try newSpot())
@@ -529,7 +529,7 @@ final class NewSpotTests: BuiltInCase {
     }
 
     private func edit(_ sheet: Spot, _ action: String, input: String? = nil, variables: [String: String] = [:]) async throws -> String {
-        try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: sheet, action, input: input, limit: 60, variables: variables)
+        try await SpotRuns(environment: TestEnvironment.values, links: TestEnvironment.links).answer(of: sheet, action, input: input, limit: 60, variables: variables)
     }
 
     func testTheEditSheetIsTheSameFormForAChangeWithOpenInEditor() async throws {

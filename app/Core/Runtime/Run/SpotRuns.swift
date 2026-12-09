@@ -28,7 +28,7 @@ public final class SpotRuns {
     let inlineIdle: TimeInterval
     let frameWait: DispatchTimeInterval
     public nonisolated let usage: StatsLog
-    public nonisolated let callers: SpotCallers
+    public nonisolated let links: RunLinks
     @ObservationIgnored let clock: RunClock
     @ObservationIgnored public var fetch = Fetch()
     public nonisolated let cache: SpotCache
@@ -122,14 +122,14 @@ public final class SpotRuns {
         stats: URL? = nil,
         timers: URL? = nil,
         schedule: URL? = nil,
-        callers: SpotCallers = SpotCallers(),
+        links: RunLinks = RunLinks(),
         cache: SpotCache? = nil,
         timeline: URL? = nil
     ) {
         self.environment = environment
         self.cache = cache ?? .standard(environment: environment)
         self.timeline = Timeline(folder: timeline ?? FileManager.default.temporaryDirectory.appendingPathComponent("openspot-timeline-\(UUID().uuidString)", isDirectory: true))
-        self.callers = callers
+        self.links = links
         self.log = log
         usage = StatsLog(folder: stats, at: clock.now(), now: clock.now)
         self.timers = SpotTimers(file: timers)
@@ -399,8 +399,8 @@ public final class SpotRuns {
     }
 
     func process(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables given: [String: String], call: OpenCall?) -> Frames {
-        let caller = callers.issue(for: spot, reason: reason, keepsFix: true)
-        caller.attach(call, as: SpotCaller.Request(call))
+        let caller = links.issue(for: spot, reason: reason, keepsFix: true)
+        caller.attach(call, as: RunLink.Request(call))
         let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
         track(process, of: spot.id, caller: caller)
         process.fix = { caller.takeFix() }
@@ -451,9 +451,9 @@ public final class SpotRuns {
         onReport(refusal.spot, .toast(ToastNote(words: refusal.toast)))
     }
 
-    private func track(_ process: ScriptProcess, of spot: String, caller: SpotCaller) {
+    private func track(_ process: ScriptProcess, of spot: String, caller: RunLink) {
         usage.track(process, of: spot)
-        callers.attach(process, to: caller)
+        links.attach(process, to: caller)
     }
 
     private func keep(_ process: ScriptProcess) {

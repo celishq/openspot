@@ -31,7 +31,7 @@ final class AccessListTests: XCTestCase {
     }
 
     private func call(_ arguments: [String], api: CommandAPI, from spot: Spot? = nil, runs: SpotRuns? = nil) async throws -> CommandAnswer {
-        let request = CommandRequest(arguments: arguments, folder: root.path, caller: spot.flatMap { spot in runs.map { $0.callers.issue(for: spot) } })
+        let request = CommandRequest(arguments: arguments, folder: root.path, caller: spot.flatMap { spot in runs.map { $0.links.issue(for: spot) } })
         let parsed = api.admit(try XCTUnwrap(api.call(of: request)), request: request)
         let work = try XCTUnwrap(api.work(for: parsed, request: request, input: { "" }))
         return await work()

@@ -7,7 +7,7 @@ final class Host: @unchecked Sendable {
     private let command: @Sendable ([String]) -> Void
 
     /// The host that hands what Draw prints to `write`, and the words of each call of `openspot` to `command`.
-    init(write: @escaping @Sendable (String) -> Void = { Link.write($0) }, command: @escaping @Sendable ([String]) -> Void = { Link.openspot($0) }) {
+    init(write: @escaping @Sendable (String) -> Void = { Openspot.write($0) }, command: @escaping @Sendable ([String]) -> Void = { Openspot.openspot($0) }) {
         self.write = write
         self.command = command
     }
@@ -19,7 +19,7 @@ final class Host: @unchecked Sendable {
 
     /// Hands each word of the run to `take` on the main thread, then nil when the words are over.
     func listen(_ take: @escaping @MainActor @Sendable (Word?) -> Void) {
-        Link.calls { call in
+        Openspot.calls { call in
             MainActor.assumeIsolated { take(Word(call)) }
         } stop: { id in
             MainActor.assumeIsolated { take(Int(id).map(Word.stop)) }

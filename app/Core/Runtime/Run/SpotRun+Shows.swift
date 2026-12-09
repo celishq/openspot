@@ -11,7 +11,7 @@ extension SpotRun {
         let event = event ?? (need == .change ? .change : showsSheet ? .sheet : .panel)
         let wantsSheetAnswer = event == .sheet && spot.showsInSheet && shownEvent != .sheet
         if let run { selecting = run }
-        if link.isAsking {
+        if callRoute.isAsking {
             if need == .change { showsAgain = true }
             if wantsSheetAnswer { sheetAgain = true }
             if event.isEvent { eventAgain = event }
@@ -65,7 +65,7 @@ extension SpotRun {
     }
 
     public func more() {
-        guard spot.triggers.pages, !list.isWhole, !list.isWaiting, !link.isAsking, running(Self.moreKey) == nil, let last = list.lastRun else { return }
+        guard spot.triggers.pages, !list.isWhole, !list.isWaiting, !callRoute.isAsking, running(Self.moreKey) == nil, let last = list.lastRun else { return }
         let query = list.query
         send(Call(
             message: ScriptEntry.sheetMore.message([last], query.isEmpty ? [] : [query], after: showsSheet ? panel?.inputs ?? [] : []),
@@ -145,7 +145,7 @@ extension SpotRun {
     }
 
     var isShowing: Bool {
-        link.isAsking
+        callRoute.isAsking
     }
 
     private func selectKept() {
@@ -169,12 +169,12 @@ extension SpotRun {
     }
 
     func showAgainIfAsked() {
-        guard !link.isAsking else { return }
+        guard !callRoute.isAsking else { return }
         if sheetAgain {
             sheetAgain = false
             showsAgain = false
             show(need: .change, event: .sheet)
-            guard !link.isAsking else { return }
+            guard !callRoute.isAsking else { return }
         }
         guard showsAgain || eventAgain != nil else { return }
         let need: ShowNeed = showsAgain ? .change : .clock

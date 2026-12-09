@@ -16,7 +16,7 @@ final class InlineScript: @unchecked Sendable {
 
     private struct Waiting {
         let call: InlineCall
-        let caller: SpotCaller?
+        let caller: RunLink?
         var spent: TimeInterval = 0
         var asks = 0
     }
@@ -44,8 +44,8 @@ final class InlineScript: @unchecked Sendable {
     private let dataName: String?
     private let base: [String: String]
     private let api: CommandAPI?
-    private let callers: SpotCallers?
-    private let caller: SpotCaller?
+    private let links: RunLinks?
+    private let caller: RunLink?
     private var slicing: Int?
     private let sandbox: Sandbox
     private let limit: TimeInterval
@@ -66,7 +66,7 @@ final class InlineScript: @unchecked Sendable {
     private var context: JSContext?
     private var thrown: JSValue?
 
-    init(spot: Spot, api: CommandAPI?, callers: SpotCallers? = nil, limit: TimeInterval = 10, idle: TimeInterval = 30, bound: [String: Spot] = [:], base: [String: String] = ProcessInfo.processInfo.environment, env: SpotEnv? = nil, spent: @escaping @Sendable (TimeInterval) -> Void = { _ in }) {
+    init(spot: Spot, api: CommandAPI?, links: RunLinks? = nil, limit: TimeInterval = 10, idle: TimeInterval = 30, bound: [String: Spot] = [:], base: [String: String] = ProcessInfo.processInfo.environment, env: SpotEnv? = nil, spent: @escaping @Sendable (TimeInterval) -> Void = { _ in }) {
         sandbox = Sandbox(uses: spot.uses)
         url = spot.url
         name = spot.id
@@ -80,12 +80,12 @@ final class InlineScript: @unchecked Sendable {
         self.idle = idle
         self.spent = spent
         self.env = env ?? SpotEnv(spot: spot, cache: .standard(environment: base))
-        self.callers = callers
-        caller = callers?.issue(for: spot)
+        self.links = links
+        caller = links?.issue(for: spot)
     }
 
     deinit {
-        if let caller { callers?.release(caller) }
+        if let caller { links?.release(caller) }
     }
 
     var isRunning: Bool {
@@ -127,7 +127,7 @@ final class InlineScript: @unchecked Sendable {
                 if condition.wait(until: idleEnd) { continue }
                 for (token, held) in waiting where held.call.isStopped || held.call.isDone || held.asks == 0 {
                     waiting[token] = nil
-                    if let caller = held.caller { callers?.release(caller) }
+                    if let caller = held.caller { links?.release(caller) }
                     held.call.finish(.failed(SpotError.failed(1, "\(held.call.arguments.first ?? "A handler") of \(spot.name) waits for a promise that nothing settles, so Openspot ended it.")))
                 }
                 if waiting.isEmpty { break }
@@ -143,7 +143,7 @@ final class InlineScript: @unchecked Sendable {
                 context = nil
                 hasThread = false
                 condition.unlock()
-                held.forEach { callers?.release($0) }
+                held.forEach { links?.release($0) }
                 dropped.forEach { $0.finish(outcome) }
                 return
             }
@@ -203,7 +203,7 @@ final class InlineScript: @unchecked Sendable {
 
     private func finish(_ token: Int, _ outcome: InlineCall.Outcome) {
         guard let held = waiting.removeValue(forKey: token) else { return }
-        if let caller = held.caller { callers?.release(caller) }
+        if let caller = held.caller { links?.release(caller) }
         held.call.finish(outcome)
     }
 
@@ -264,7 +264,7 @@ final class InlineScript: @unchecked Sendable {
         let settings = Self.values(of: fields, prefix: "setting.", types: spot.settings.map(\.parameter))
         let token = nextToken
         nextToken += 1
-        let caller = callers?.issue(for: spot, reason: call.reason)
+        let caller = links?.issue(for: spot, reason: call.reason)
         caller?.attach(call.opened, as: call.request)
         waiting[token] = Waiting(call: call, caller: caller)
         let done: @convention(block) (JSValue, JSValue) -> Void = { [weak self] isDone, text in
@@ -435,7 +435,7 @@ final class InlineScript: @unchecked Sendable {
             return work
         }
         let child = ScriptProcess(url: URL(fileURLWithPath: "/usr/bin/env"), arguments: ["openspot"] + arguments, mode: .once(input: input), dataName: dataName, variables: own, sandbox: sandbox, base: base)
-        if let caller { callers?.lend(caller, to: child) }
+        if let caller { links?.lend(caller, to: child) }
         return { await Self.answer(of: child) }
     }
 

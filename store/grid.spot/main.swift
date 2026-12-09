@@ -28,11 +28,11 @@ func move(to pick: Pick, call: String) {
 func moved(status: Int32, text: String, call: String) {
     grid.land()
     let lines = text.split(separator: "\n").map(String.init)
-    guard status != 0 else { return Link.end(call) }
+    guard status != 0 else { return Openspot.end(call) }
     guard let link = lines.first(where: { $0.hasPrefix("link=") }).map({ String($0.dropFirst(5)) }) else {
-        return run(["openspot", "notify", lines.last ?? "Openspot cannot move the window."]) { Link.end(call) }
+        return run(["openspot", "notify", lines.last ?? "Openspot cannot move the window."]) { Openspot.end(call) }
     }
-    run(["open", link]) { Link.end(call) }
+    run(["open", link]) { Openspot.end(call) }
 }
 
 /// Runs a command, then calls `done` on the main queue.
@@ -77,21 +77,21 @@ if arguments.first == "pick" {
     exit(0)
 }
 
-Link.calls { call in
-    Link.start(call.id)
+Openspot.calls { call in
+    Openspot.start(call.id)
     switch call.arguments.first {
     case "place":
-        guard shown == nil else { return Link.end(call.id) }
+        guard shown == nil else { return Openspot.end(call.id) }
         shown = call.id
         grid.show { pick in
             shown = nil
-            guard let pick else { return Link.end(call.id) }
+            guard let pick else { return Openspot.end(call.id) }
             move(to: pick, call: call.id)
         }
     case "openspot.panel.away":
-        Link.end(call.id)
+        Openspot.end(call.id)
         if shown == nil { exit(0) }
-    default: Link.end(call.id)
+    default: Openspot.end(call.id)
     }
 } stop: { id in
     if id == shown { grid.hide() }

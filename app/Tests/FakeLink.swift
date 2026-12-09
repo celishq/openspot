@@ -17,7 +17,7 @@ final class FakeLink {
     }
 
     func end(_ call: OpenCall, _ end: ScriptCall.End = .ended) async {
-        await run?.link.close(call, call.made.isStopped ? .stopped : end)
+        await run?.callRoute.close(call, call.made.isStopped ? .stopped : end)
     }
 
     func arguments() -> [[String]] {

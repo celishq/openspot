@@ -1,7 +1,7 @@
 import Foundation
 
 extension SpotRuns {
-    func run(_ run: BoundRun, from caller: SpotCaller, app: (any RunningApp)?) async -> RunEnd {
+    func run(_ run: BoundRun, from caller: RunLink, app: (any RunningApp)?) async -> RunEnd {
         let spot = caller.spot
         let binding = run.binding
         let name = run.action
@@ -80,7 +80,7 @@ extension SpotRuns {
         pushed.end(id, .cancelled)
     }
 
-    func emit(_ event: String, values: [TextBlock.Field], from spot: Spot, by caller: SpotCaller?) {
+    func emit(_ event: String, values: [TextBlock.Field], from spot: Spot, by caller: RunLink?) {
         let request = caller?.request
         let isByPerson = request?.isByPerson ?? false
         let chain = (request?.chain ?? []) + [spot.id]

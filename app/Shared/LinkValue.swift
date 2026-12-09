@@ -1,4 +1,4 @@
-enum RunLink {
+enum LinkValue {
     static let variable = "OPENSPOT_LINK"
     static let separator = "@"
 

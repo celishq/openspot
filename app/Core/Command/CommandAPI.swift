@@ -26,11 +26,11 @@ public final class CommandAPI: @unchecked Sendable {
         reminders = RemindersCommands(mac: mac.reminders)
     }
 
-    public func request(_ request: CommandRequest, from peer: pid_t, caller: SpotCaller? = nil) -> CommandRequest {
+    public func request(_ request: CommandRequest, from peer: pid_t, caller: RunLink? = nil) -> CommandRequest {
         guard let runs else { return request }
         var request = request
-        let linked = caller ?? request.link.flatMap { runs.callers.caller(linked: $0, peer: peer) }
-        request.caller = linked ?? runs.callers.caller(of: peer)
+        let linked = caller ?? request.link.flatMap { runs.links.link($0, peer: peer) }
+        request.caller = linked ?? runs.links.link(of: peer)
         request.isFromGroup = linked == nil
         return request
     }

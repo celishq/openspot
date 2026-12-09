@@ -9,7 +9,7 @@ final class DrawWordTests: XCTestCase {
 
     func testAWrittenValueReadsBackTheSame() {
         for text in ["plain", "two\nlines", #"back\slash"#, #"\n as two signs"#, "ends with \\"] {
-            XCTAssertEqual(Link.plain(Link.value(text)), text)
+            XCTAssertEqual(Openspot.plain(Openspot.value(text)), text)
         }
     }
 }

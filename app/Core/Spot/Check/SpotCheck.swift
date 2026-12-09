@@ -4,19 +4,19 @@ public struct SpotCheck: Sendable {
     public let folder: SpotsFolder
     public let timeout: TimeInterval
     public let views: ViewLibrary
-    let callers: SpotCallers?
+    let links: RunLinks?
     let environment: [String: String]
 
     public init(folder: SpotsFolder, timeout: TimeInterval = 10, views: ViewLibrary = .standard(), environment: [String: String] = ProcessInfo.processInfo.environment) {
-        self.init(folder: folder, timeout: timeout, views: views, callers: nil, environment: environment)
+        self.init(folder: folder, timeout: timeout, views: views, links: nil, environment: environment)
     }
 
-    init(folder: SpotsFolder, timeout: TimeInterval = 10, views: ViewLibrary = .standard(), callers: SpotCallers?, environment: [String: String] = ProcessInfo.processInfo.environment) {
+    init(folder: SpotsFolder, timeout: TimeInterval = 10, views: ViewLibrary = .standard(), links: RunLinks?, environment: [String: String] = ProcessInfo.processInfo.environment) {
         self.environment = environment
         self.folder = folder
         self.timeout = timeout
         self.views = views
-        self.callers = callers
+        self.links = links
     }
 
     public struct Finding: Equatable, Sendable, PrintedRecord {
@@ -76,7 +76,7 @@ public struct SpotCheck: Sendable {
         }
         let libraries = await viewFaults
         guard !Task.isCancelled else { return findings }
-        let runs = await SpotRuns(environment: environment, callers: callers ?? SpotCallers())
+        let runs = await SpotRuns(environment: environment, links: links ?? RunLinks())
         for script in scan.scripts where script.hasSheet {
             guard !Task.isCancelled else { return findings }
             func found(_ fault: String) -> Finding { Finding(spot: script.id, file: script.url.path, fault: fault) }

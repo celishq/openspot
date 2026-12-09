@@ -29,15 +29,15 @@ func openspot(_ words: [String], then: @escaping (Int32, String, String) -> Void
 
 /// Shows a toast, then ends a call.
 func end(_ call: String, saying text: String) {
-    guard !text.isEmpty else { return Link.end(call) }
-    openspot(["notify", text]) { _, _, _ in Link.end(call) }
+    guard !text.isEmpty else { return Openspot.end(call) }
+    openspot(["notify", text]) { _, _, _ in Openspot.end(call) }
 }
 
 /// Takes a picture and opens it in the editor, or ends the call when the person takes none or the call stopped.
 func shoot(_ call: String) {
     editing = call
     openspot(["screen", "shot"]) { status, text, fault in
-        guard editing == call else { return Link.end(call) }
+        guard editing == call else { return Openspot.end(call) }
         guard status == 0 else {
             editing = nil
             return end(call, saying: fault)
@@ -45,7 +45,7 @@ func shoot(_ call: String) {
         let path = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !path.isEmpty else {
             editing = nil
-            return Link.end(call)
+            return Openspot.end(call)
         }
         let file = URL(fileURLWithPath: path)
         guard let picture = NSImage(contentsOf: file) else {
@@ -62,29 +62,29 @@ func shoot(_ call: String) {
     }
 }
 
-Link.calls { call in
-    Link.start(call.id)
+Openspot.calls { call in
+    Openspot.start(call.id)
     switch call.arguments.first {
     case "shoot":
         guard editing == nil else {
             editor?.front()
-            return Link.end(call.id)
+            return Openspot.end(call.id)
         }
         shoot(call.id)
     case "openspot.panel.away":
-        Link.end(call.id)
+        Openspot.end(call.id)
         if editing == nil { exit(0) }
-    default: Link.end(call.id)
+    default: Openspot.end(call.id)
     }
 } stop: { id in
     guard id == editing else { return }
     if let editor {
         // A frame for the call within two seconds keeps it open, so the editor and its marks stay.
-        Link.start(id)
+        Openspot.start(id)
         return editor.front()
     }
     editing = nil
-    Link.end(id)
+    Openspot.end(id)
 } end: {
     exit(0)
 }

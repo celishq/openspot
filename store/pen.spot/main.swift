@@ -11,17 +11,17 @@ var drawing: String?
 func close() {
     overlay?.close()
     overlay = nil
-    if let drawing { Link.end(drawing) }
+    if let drawing { Openspot.end(drawing) }
     drawing = nil
 }
 
-Link.calls { call in
-    Link.start(call.id)
+Openspot.calls { call in
+    Openspot.start(call.id)
     switch call.arguments.first {
     case "draw":
         guard overlay == nil else {
             close()
-            return Link.end(call.id)
+            return Openspot.end(call.id)
         }
         drawing = call.id
         overlay = Overlay {
@@ -30,9 +30,9 @@ Link.calls { call in
         }
         overlay?.show()
     case "openspot.panel.away":
-        Link.end(call.id)
+        Openspot.end(call.id)
         if overlay == nil { exit(0) }
-    default: Link.end(call.id)
+    default: Openspot.end(call.id)
     }
 } stop: { id in
     if id == drawing { close() }

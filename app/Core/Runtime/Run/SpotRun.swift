@@ -257,7 +257,7 @@ public final class SpotRun {
     @ObservationIgnored let runs: SpotRuns
     @ObservationIgnored let prepare: ([SpotItem], [String]) async -> Void
     @ObservationIgnored var glyphs: (rows: [SpotItem], glyphs: [String]) = ([], [])
-    @ObservationIgnored var link: ScriptLink
+    @ObservationIgnored var callRoute: CallRoute
     @ObservationIgnored var answered: Date? {
         didSet { settle() }
     }
@@ -294,14 +294,14 @@ public final class SpotRun {
         page = FlowSheet(spot: spot.id)
         self.runs = runs
         self.prepare = prepare
-        link = ScriptLink(runs: runs)
+        callRoute = CallRoute(runs: runs)
         rows = ItemList(recent: recent, search: Self.search(of: nil, in: spot))
         keptState = spot.headerState
         reading = MetricReading(label: spot.name, headerSymbol: spot.headerSymbol)
         isOn = spot.headerState.active == true
         settle()
-        link.run = self
-        link.standIn = runs.standIn?(self)
+        callRoute.run = self
+        callRoute.standIn = runs.standIn?(self)
     }
 
     nonisolated deinit {}
@@ -310,10 +310,10 @@ public final class SpotRun {
         let header = spot.headerState
         if new.triggers.search != spot.triggers.search { answer("") }
         if (FrameSource(new) == .inline) != (FrameSource(spot) == .inline) {
-            let old = link
-            link = ScriptLink(runs: runs)
-            link.run = self
-            link.standIn = runs.standIn?(self)
+            let old = callRoute
+            callRoute = CallRoute(runs: runs)
+            callRoute.run = self
+            callRoute.standIn = runs.standIn?(self)
             old.end()
         }
         shownFrame = nil

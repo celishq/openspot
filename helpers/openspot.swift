@@ -8,13 +8,13 @@ struct Call {
 
     /// The first value of a key in its message, such as `setting.look` of `setting.look=gold`.
     func value(_ key: String) -> String? {
-        input.first { $0.hasPrefix("\(key)=") }.map { Link.plain(String($0.dropFirst(key.count + 1))) }
+        input.first { $0.hasPrefix("\(key)=") }.map { Openspot.plain(String($0.dropFirst(key.count + 1))) }
     }
 }
 
 /// The two ways of a spot that serves (protocol: Serve more words): the first word, from the arguments and stdin, as
 /// call 0, and each later word that `openspot calls` prints, all answered on stdout. Each frame is one write.
-enum Link {
+enum Openspot {
     /// The number of the first word's call.
     static let firstID = "0"
 

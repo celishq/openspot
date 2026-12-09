@@ -41,7 +41,7 @@ enum AttachmentCommand: NounCommand {
         }
     }
 
-    private func add(_ words: [String], to runs: SpotRuns, from caller: SpotCaller, input: @escaping @Sendable () async -> String) -> CommandAPI.Work {
+    private func add(_ words: [String], to runs: SpotRuns, from caller: RunLink, input: @escaping @Sendable () async -> String) -> CommandAPI.Work {
         guard let form = Self.addForm.fit(words) else {
             return { CommandAnswer(errors: "`openspot attachment add` takes --id <id> and --for <time> once each, each with its value.\n", code: 2) }
         }
@@ -75,7 +75,7 @@ enum AttachmentCommand: NounCommand {
         }
     }
 
-    private static func addClipboard(_ board: (any MacClipboard)?, within limit: TimeInterval?, images: URL, to runs: SpotRuns, from caller: SpotCaller) -> CommandAPI.Work {
+    private static func addClipboard(_ board: (any MacClipboard)?, within limit: TimeInterval?, images: URL, to runs: SpotRuns, from caller: RunLink) -> CommandAPI.Work {
         {
             if let limit, await !runs.copyWatch.isSeen(within: limit) { return CommandAnswer() }
             guard let board else { return CommandAnswer() }
@@ -101,7 +101,7 @@ enum AttachmentCommand: NounCommand {
     private static let notes = ["title", "app", "icon"]
     private static let keys = Thing.Kind.allCases.map(\.rawValue) + notes
 
-    private static func add(_ fields: [TextBlock.Field], id: String?, lasts: TimeInterval?, details: [TextBlock] = [], to runs: SpotRuns, from caller: SpotCaller) -> CommandAPI.Work {
+    private static func add(_ fields: [TextBlock.Field], id: String?, lasts: TimeInterval?, details: [TextBlock] = [], to runs: SpotRuns, from caller: RunLink) -> CommandAPI.Work {
         let title = fields.last { $0.key == "title" }?.value
         let app = fields.last { $0.key == "app" }?.value
         let icon = Icon(text: fields.last { $0.key == "icon" }?.value)

@@ -1,7 +1,7 @@
 import Foundation
 
 extension SpotRuns {
-    func serve(_ id: String, by caller: SpotCaller, calls: @escaping @Sendable (String) -> Void) async -> CommandAnswer {
+    func serve(_ id: String, by caller: RunLink, calls: @escaping @Sendable (String) -> Void) async -> CommandAnswer {
         guard let run = byID[id], let process = caller.process, processes.contains(where: { $0 === process }) else {
             return CommandAnswer(errors: "`openspot calls` prints calls only in a run that Openspot started.\n", code: 2)
         }

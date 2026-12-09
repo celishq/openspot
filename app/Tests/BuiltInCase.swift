@@ -64,7 +64,7 @@ class BuiltInCase: XCTestCase {
             "OPENSPOT_CORE": root.appendingPathComponent("core").path,
             "OPENSPOT_STORE": root.appendingPathComponent("store").path
         ]) { _, new in new }
-        TestEnvironment.$values.withValue(environment) { TestEnvironment.$callers.withValue(SpotCallers()) { super.invokeTest() } }
+        TestEnvironment.$values.withValue(environment) { TestEnvironment.$links.withValue(RunLinks()) { super.invokeTest() } }
     }
 
     override func setUp() async throws {
@@ -73,7 +73,7 @@ class BuiltInCase: XCTestCase {
         spots = root.appendingPathComponent("spots")
         core = root.appendingPathComponent("core")
         tools = root.appendingPathComponent("tools")
-        runs = SpotRuns(environment: TestEnvironment.values, log: CallLog(folder: root.appendingPathComponent("logs")), stats: root.appendingPathComponent("stats"), callers: TestEnvironment.callers, timeline: root.appendingPathComponent("timeline"))
+        runs = SpotRuns(environment: TestEnvironment.values, log: CallLog(folder: root.appendingPathComponent("logs")), stats: root.appendingPathComponent("stats"), links: TestEnvironment.links, timeline: root.appendingPathComponent("timeline"))
         for folder in [spots!, core!, tools!, root.appendingPathComponent("home")] {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         }

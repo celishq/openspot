@@ -1,7 +1,7 @@
 import Foundation
 
 extension SpotRuns {
-    func take(_ effect: SpotEffect, from caller: SpotCaller?) -> Bool {
+    func take(_ effect: SpotEffect, from caller: RunLink?) -> Bool {
         guard let caller else { return takeFromPerson(effect) }
         take(effect, of: caller.spot.id, call: caller.call)
         return true

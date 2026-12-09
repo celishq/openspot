@@ -19,7 +19,7 @@ extension SpotRun {
             }
             acted()
         }
-        return link.send(OpenCall(call, started: runs.clock.now()))
+        return callRoute.send(OpenCall(call, started: runs.clock.now()))
     }
 
     private func preview(_ call: Call, title: String) {

@@ -65,7 +65,7 @@ final class AppWordsTests: XCTestCase {
             body: "printf '%s %s\\n' \"$1\" \"$(\(TestSpot.input("item")))\" >> '\(heard.path)'"
         )
         let scan = try SpotsFolder(url: folder.appendingPathComponent("mine"), core: folder.appendingPathComponent("core")).scan()
-        let runs = SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers)
+        let runs = SpotRuns(environment: TestEnvironment.values, links: TestEnvironment.links)
         runs.take(scan, menuBar: [], stamps: [:])
         defer { runs.quit() }
         let acts = try XCTUnwrap(runs.byID["openspot/acts"])
