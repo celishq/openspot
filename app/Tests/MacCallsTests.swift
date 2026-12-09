@@ -187,7 +187,7 @@ final class MacCallsTests: XCTestCase {
         let outside = home.appendingPathComponent("Documents/mc-\(UUID().uuidString.prefix(8))", isDirectory: true)
         try FileManager.default.createSymbolicLink(at: folder.appendingPathComponent("away"), withDestinationURL: URL(fileURLWithPath: "/usr", isDirectory: true))
         func answer(_ arguments: [String], _ caller: RunLink, in place: URL) async throws -> CommandAnswer {
-            let request = CommandRequest(arguments: arguments, folder: place.path, caller: caller)
+            let request = CommandRequest(arguments: arguments, folder: place.path, runLink: caller)
             let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request, input: { "" }))
             return await work()
         }

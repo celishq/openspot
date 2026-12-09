@@ -20,16 +20,16 @@ public struct CommandRequest: Equatable, Sendable {
     public let id: Int?
     public let arguments: [String]
     public let folder: String
-    public var caller: RunLink?
+    public var runLink: RunLink?
     public var isFromGroup = false
     public let isPiped: Bool
     public var link: String?
 
-    public init(arguments: [String], folder: String, caller: RunLink? = nil, isPiped: Bool = true, id: Int? = nil) {
+    public init(arguments: [String], folder: String, runLink: RunLink? = nil, isPiped: Bool = true, id: Int? = nil) {
         self.id = id
         self.arguments = arguments
         self.folder = folder
-        self.caller = caller
+        self.runLink = runLink
         self.isPiped = isPiped
     }
 
@@ -44,6 +44,6 @@ public struct CommandRequest: Equatable, Sendable {
     }
 
     func asking(_ arguments: [String]) -> CommandRequest {
-        CommandRequest(arguments: arguments, folder: folder, caller: caller)
+        CommandRequest(arguments: arguments, folder: folder, runLink: runLink)
     }
 }

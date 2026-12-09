@@ -3,7 +3,7 @@ import Foundation
 extension SpotCommand {
     func work(in context: CallContext) -> CommandAPI.Work? {
         let (places, app, folder, runs) = (context.places, context.app, context.folder, context.runs)
-        let spotCaller = context.request.caller
+        let runLink = context.request.runLink
         switch self {
         case .new(let name, let starter):
             return CommandAnswer.work {
@@ -100,13 +100,13 @@ extension SpotCommand {
         case .open(let id, let query):
             guard let app else { return CommandAnswer.notRunning("spot open \(id)") }
             return CommandAnswer.work {
-                if let spotCaller, spotCaller.request.install == .keep { return "" }
-                if let spotCaller, !spotCaller.mayOpen { throw Self.unopened(by: spotCaller) }
+                if let runLink, runLink.request.install == .keep { return "" }
+                if let runLink, !runLink.mayOpen { throw Self.unopened(by: runLink) }
                 if await runs?.byID[id]?.spot.isDraft == true {
                     throw SpotError.failed(1, "`\(id)` is a draft. Remove `state` from its spot.toml when it works, or run `openspot render spot \(id) <file.png>` to see it.")
                 }
                 guard await app.open(FlowSheet(spot: id, query: query)) else { throw SpotError.failed(1, "Openspot has no spot `\(id)`. Run `openspot spot list` to see each one.") }
-                await spotCaller?.markPage()
+                await runLink?.markPage()
                 return ""
             }
         case .push(let id, let route, let title, let replace):
@@ -115,7 +115,7 @@ extension SpotCommand {
                 guard await app.push(id, route: route, title: title, replace: replace) else {
                     throw SpotError.failed(1, "Openspot has no spot `\(id)`. Run `openspot spot list` to see each one.")
                 }
-                await spotCaller?.markPage()
+                await runLink?.markPage()
                 return ""
             }
         case .pop(let id, let all):
@@ -127,7 +127,7 @@ extension SpotCommand {
         case .choose(let id):
             guard let app else { return CommandAnswer.notRunning("spot choose \(id)") }
             return CommandAnswer.work {
-                if let spotCaller, !spotCaller.mayOpen { throw Self.unopened(by: spotCaller) }
+                if let runLink, !runLink.mayOpen { throw Self.unopened(by: runLink) }
                 guard await app.choose(for: id) else { throw SpotError.failed(1, "Openspot has no spot `\(id)` that takes files. Add drop to its spot.toml.") }
                 return ""
             }
@@ -167,8 +167,8 @@ extension SpotCommand {
         }
     }
 
-    private static func unopened(by caller: RunLink) -> SpotError {
-        SpotError.failed(1, "\(caller.spot.name) opens a sheet only in a run that a person started. Send a notification instead.")
+    private static func unopened(by runLink: RunLink) -> SpotError {
+        SpotError.failed(1, "\(runLink.spot.name) opens a sheet only in a run that a person started. Send a notification instead.")
     }
 
     private static func refuseCore(_ id: String, _ act: CardAct, in places: AppPlaces) throws {

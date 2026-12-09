@@ -20,15 +20,15 @@ public indirect enum PeekAct: Equatable, Sendable {
     @MainActor
     func perform(on api: CommandAPI?, by spot: Spot, failing: @escaping @MainActor (String) -> Void) {
         guard case .commands(let lines) = self, let api else { return }
-        let caller = RunLink(spot: spot)
+        let runLink = RunLink(spot: spot)
         Task {
-            if let failure = await Self.failure(of: lines, on: api, by: caller) { failing(failure) }
+            if let failure = await Self.failure(of: lines, on: api, by: runLink) { failing(failure) }
         }
     }
 
-    private static func failure(of lines: [ActionLine], on api: CommandAPI, by caller: RunLink) async -> String? {
+    private static func failure(of lines: [ActionLine], on api: CommandAPI, by runLink: RunLink) async -> String? {
         for line in lines {
-            let request = CommandRequest(arguments: line.words, folder: "/", caller: caller)
+            let request = CommandRequest(arguments: line.words, folder: "/", runLink: runLink)
             guard let work = api.work(for: request, input: { "" }) else { return "Openspot has no command `openspot \(line.words.joined(separator: " "))`." }
             let answer = await work()
             guard answer.code == 0 else { return answer.errors.trimmingCharacters(in: .whitespacesAndNewlines) }

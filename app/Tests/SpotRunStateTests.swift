@@ -403,7 +403,7 @@ final class SpotRunStateTests: XCTestCase {
         async let answer = sheet.form(action, item: nil)
         let call = try await held.call(1)
 
-        sheet.halt(call)
+        sheet.cancel(call)
         held.end(call)
 
         let form = try await answer

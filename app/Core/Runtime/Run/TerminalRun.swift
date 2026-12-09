@@ -60,13 +60,13 @@ public struct TerminalRun {
         }
         let isInShow = called == ScriptEntry.show.name
         if spot.isInline { return await inline(isInShow: isInShow, frame: frame) }
-        let caller = links?.issue(for: spot, reason: reason(isInShow: isInShow))
+        let runLink = links?.issue(for: spot, reason: reason(isInShow: isInShow))
         let process = ScriptProcess(
             spot: spot, sending: message(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil,
             settings: chosen, errorLimit: Self.errorLimit, base: environment, folder: folder
         )
         usage?.track(process, of: spot.id)
-        if let links, let caller { links.attach(process, to: caller) }
+        if let links, let runLink { links.attach(process, to: runLink) }
         return await withTaskCancellationHandler {
             do {
                 for try await text in process.start() {
@@ -91,7 +91,7 @@ public struct TerminalRun {
         let outcome = await withTaskCancellationHandler {
             await call.outcome(limit: isInShow ? Self.showLimit : nil)
         } onCancel: {
-            call.stop()
+            call.cancel()
         }
         switch outcome {
         case .frame(let text):

@@ -146,7 +146,7 @@ final class SandboxTests: SpotRunsCase {
     }
 
     private func call(_ arguments: [String], from spot: Spot, in api: CommandAPI) async throws -> CommandAnswer {
-        let request = CommandRequest(arguments: arguments, folder: folder.path, caller: runs.links.issue(for: spot))
+        let request = CommandRequest(arguments: arguments, folder: folder.path, runLink: runs.links.issue(for: spot))
         return try await XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request, input: { "" }))()
     }
 

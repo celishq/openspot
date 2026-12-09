@@ -1,8 +1,8 @@
 import Foundation
 
 extension SpotRuns {
-    func run(_ run: BoundRun, from caller: RunLink, app: (any RunningApp)?) async -> RunEnd {
-        let spot = caller.spot
+    func run(_ run: BoundRun, from runLink: RunLink, app: (any RunningApp)?) async -> RunEnd {
+        let spot = runLink.spot
         let binding = run.binding
         let name = run.action
         guard let spotRun = byID[binding.spot] else {
@@ -19,7 +19,7 @@ extension SpotRuns {
         if let out = run.out, !action.outputs.contains(where: { $0.name == out }) {
             return .refused("\(name) has no output \(out). Its outputs are: \(action.outputs.map(\.name).joined(separator: ", ")).")
         }
-        let call = caller.request
+        let call = runLink.request
         let chain = call.chain + [spot.id]
         let links = (chain + [binding.spot]).joined(separator: " → ")
         if chain.contains(binding.spot) {
@@ -28,8 +28,8 @@ extension SpotRuns {
         if chain.count > Self.chainLimit {
             return .refused("\(run.name) would make the chain \(links) deeper than \(Self.chainLimit) runs, so Openspot did not run it.")
         }
-        caller.holdLimit()
-        defer { caller.releaseLimit() }
+        runLink.holdLimit()
+        defer { runLink.releaseLimit() }
         let inputs: [TextBlock.Field]
         do {
             inputs = try action.check.checked(await run.given())
@@ -80,8 +80,8 @@ extension SpotRuns {
         pushed.end(id, .cancelled)
     }
 
-    func emit(_ event: String, values: [TextBlock.Field], from spot: Spot, by caller: RunLink?) {
-        let request = caller?.request
+    func emit(_ event: String, values: [TextBlock.Field], from spot: Spot, by runLink: RunLink?) {
+        let request = runLink?.request
         let isByPerson = request?.isByPerson ?? false
         let chain = (request?.chain ?? []) + [spot.id]
         for run in byID.values {

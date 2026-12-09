@@ -31,9 +31,9 @@ enum EmitCommand: NounCommand {
         } catch {
             return { CommandAnswer(errors: SpotRuns.reason(error) + "\n", code: 2) }
         }
-        let caller = context.request.caller
+        let runLink = context.request.runLink
         return {
-            await runs.emit(name, values: values, from: spot, by: caller)
+            await runs.emit(name, values: values, from: spot, by: runLink)
             return CommandAnswer()
         }
     }

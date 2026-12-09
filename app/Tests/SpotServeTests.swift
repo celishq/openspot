@@ -84,7 +84,7 @@ final class SpotServeTests: SpotRunsCase {
         let sheet = try sheet()
         try await served(sheet)
 
-        sheet.stop(try XCTUnwrap(sheet.live.first(where: \.isAct)))
+        sheet.stopProcess(of: try XCTUnwrap(sheet.live.first(where: \.isAct)))
         try await wait("the end of the server") { sheet.callRoute.server == nil && sheet.live.isEmpty }
         sheet.run(go, item: nil)
 

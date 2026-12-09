@@ -2,7 +2,7 @@ import Foundation
 
 final class CommandConnection: @unchecked Sendable {
     struct Limits: Sendable {
-        var caller: TimeInterval = 5
+        var request: TimeInterval = 5
         var reader: TimeInterval = 300
         var line = 8 << 20
         var output = 64 << 20
@@ -41,7 +41,7 @@ final class CommandConnection: @unchecked Sendable {
         reads = DispatchSource.makeReadSource(fileDescriptor: descriptor, queue: queue)
         reads.setEventHandler { [self] in receive() }
         reads.setCancelHandler { [self] in release() }
-        queue.asyncAfter(deadline: .now() + limits.caller) { [weak self] in self?.askWithWhatCame() }
+        queue.asyncAfter(deadline: .now() + limits.request) { [weak self] in self?.askWithWhatCame() }
         reads.resume()
     }
 

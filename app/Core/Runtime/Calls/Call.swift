@@ -29,7 +29,7 @@ public final class Call: Identifiable {
     @ObservationIgnored var isPreviewed = false
     @ObservationIgnored public internal(set) var started = Date()
     @ObservationIgnored let begin = Date()
-    @ObservationIgnored var halt: () -> Void = {}
+    @ObservationIgnored var onCancel: () -> Void = {}
     @ObservationIgnored private(set) var heard = 0
     @ObservationIgnored public internal(set) var title = ""
     @ObservationIgnored public internal(set) var process: ScriptProcess?
@@ -84,10 +84,10 @@ public final class Call: Identifiable {
         if next != status { status = next }
     }
 
-    func stop() {
+    func cancel() {
         guard !isStopped else { return }
         isStopped = true
-        halt()
+        onCancel()
     }
 
     func end() {

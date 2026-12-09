@@ -35,8 +35,8 @@ final class CallRoute {
     func send(_ call: Call) -> Bool {
         guard let run else { return false }
         if let server {
-            let (stream, halt) = server.open(run.message(of: call, values: run.fieldValues), for: call)
-            return follow((stream, halt, nil), of: call, in: run)
+            let (stream, cancel) = server.open(run.message(of: call, values: run.fieldValues), for: call)
+            return follow((stream, cancel, nil), of: call, in: run)
         }
         switch FrameSource(run.spot) {
         case .inline:
@@ -90,8 +90,8 @@ final class CallRoute {
 
     private func follow(_ frames: SpotRuns.Frames, of call: Call, in run: SpotRun) -> Bool {
         let spot = run.spot
-        let (stream, halt, process) = frames
-        call.halt = if let process, !call.isAct { process.stop } else { halt }
+        let (stream, cancel, process) = frames
+        call.onCancel = if let process, !call.isAct { process.stop } else { cancel }
         if let process { run.hold(process, of: call) }
         asking.open(call, in: run)
         Task { [weak self, weak run, runs, asking] in
@@ -120,7 +120,7 @@ final class CallRoute {
                         continue
                     }
                     if !lines.isMark || !lines.marks.hasEnd { await run.take(next.text, lines, of: call) }
-                    if case .ask(.show) = call.purpose, lines.isPicture, !run.isWanted, !run.spot.showsAtLaunch, !call.isStopped { run.halt(call) }
+                    if case .ask(.show) = call.purpose, lines.isPicture, !run.isWanted, !run.spot.showsAtLaunch, !call.isStopped { run.cancel(call) }
                     guard lines.marks.hasEnd, !call.isStopped else { continue }
                     isEnded = true
                     await asking.close(call, .ended, errors: "", in: run)
@@ -157,7 +157,7 @@ final class CallRoute {
     private func sendInline(_ call: Call, in run: SpotRun) -> Bool {
         let message = run.message(of: call, values: run.fieldValues)
         let inline = InlineCall(arguments: [message.handler], input: message.text, limit: runs.limit(of: message.handler, given: call.limit), opened: call, request: RunLink.Request(call))
-        call.halt = { inline.stop() }
+        call.onCancel = { inline.cancel() }
         asking.open(call, in: run)
         runs.script(of: run.spot).send(inline)
         runs.meter.inlineSends += 1

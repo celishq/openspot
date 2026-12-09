@@ -181,7 +181,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         time += 1
         try await wait("the shown work") { sheet.shownState.title == "42%" }
 
-        sheet.halt(try XCTUnwrap(sheet.calls.first))
+        sheet.cancel(try XCTUnwrap(sheet.calls.first))
 
         XCTAssertTrue(sheet.acts.isEmpty)
         XCTAssertEqual(sheet.shownState.title, "Encode")
@@ -211,7 +211,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try await wait("the summary of both") { self.runs.runningSummary == "2 running. \(z.spot.name) is the oldest" }
         XCTAssertEqual(runs.actSpot, "z")
 
-        z.halt(try XCTUnwrap(z.calls.first))
+        z.cancel(try XCTUnwrap(z.calls.first))
         XCTAssertEqual(runs.runningSummary, "\(a.spot.name) is running")
         XCTAssertEqual(runs.actSpot, "a")
     }
@@ -502,7 +502,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         let child = try await pid("pid")
         let parent = try await pid("script")
 
-        sheet.stop(try XCTUnwrap(sheet.live.first(where: \.isAct)))
+        sheet.stopProcess(of: try XCTUnwrap(sheet.live.first(where: \.isAct)))
         try await wait("the end of the script") { kill(parent, 0) != 0 }
         try await wait("the end seen by its process") { self.runs.processes.allSatisfy { !$0.isRunning } }
         runs.quit()

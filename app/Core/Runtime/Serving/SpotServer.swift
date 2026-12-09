@@ -6,7 +6,7 @@ final class SpotServer {
     static let pendingLimit = 64
 
     let process: ScriptProcess
-    let caller: RunLink?
+    let runLink: RunLink?
     private let links: RunLinks?
     private var isAway = false
     private let send: @Sendable (String) -> Void
@@ -19,26 +19,26 @@ final class SpotServer {
     private var ended: [CheckedContinuation<Void, Never>] = []
     private var isOver = false
 
-    init(process: ScriptProcess, caller: RunLink? = nil, links: RunLinks? = nil, send: @escaping @Sendable (String) -> Void) {
+    init(process: ScriptProcess, runLink: RunLink? = nil, links: RunLinks? = nil, send: @escaping @Sendable (String) -> Void) {
         self.process = process
-        self.caller = caller
+        self.runLink = runLink
         self.links = links
         self.send = send
     }
 
     nonisolated deinit {}
 
-    func open(_ message: Message, for call: Call? = nil) -> (stream: AsyncThrowingStream<String, Error>, halt: () -> Void) {
+    func open(_ message: Message, for call: Call? = nil) -> (stream: AsyncThrowingStream<String, Error>, cancel: () -> Void) {
         count += 1
         let id = count
         let (stream, continuation) = AsyncThrowingStream.makeStream(of: String.self)
         pending[id] = continuation
-        if pending.count > Self.pendingLimit, let oldest = pending.keys.min() { stop(oldest) }
+        if pending.count > Self.pendingLimit, let oldest = pending.keys.min() { cancel(oldest) }
         if let call { newest = max(newest, call.order) }
-        let link = call.flatMap { call in caller.flatMap { links?.lend(call, within: $0) } }
+        let link = call.flatMap { call in runLink.flatMap { links?.lend(call, within: $0) } }
         lent[id] = link
         send(message.block(id: id, link: link))
-        return (stream, { [weak self] in self?.stop(id) })
+        return (stream, { [weak self] in self?.cancel(id) })
     }
 
     func tell(_ message: Message) {
@@ -97,7 +97,7 @@ final class SpotServer {
         return nil
     }
 
-    private func stop(_ id: Int) {
+    private func cancel(_ id: Int) {
         guard pending[id] != nil else { return }
         stopped.append(id)
         dropOldStops()

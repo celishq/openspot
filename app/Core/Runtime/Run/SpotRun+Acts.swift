@@ -5,7 +5,7 @@ extension SpotRun {
         guard let generation = panel?.set(value, of: part.id) else { return }
         if part.isEditable { editing = part.id }
         let key = Self.key(part: part.id)
-        if let older = running(key) { halt(older) }
+        if let older = running(key) { cancel(older) }
         let keeping = part.isEditable ? part.id : nil
         let handler = part.act?.word ?? part.id
         let send: () -> Void = { [weak self] in self?.change(handler, to: value, key: key, generation: generation, keeping: keeping, closes: false, waits: false) }
@@ -110,7 +110,7 @@ extension SpotRun {
         let next = state.withLevel(value)
         guard next.level != state.level else { return }
         state = next
-        if let older = running(Self.levelKey) { halt(older) }
+        if let older = running(Self.levelKey) { cancel(older) }
         after(Self.sliderPause, key: Self.levelKey) { [weak self] in
             guard let self else { return }
             act(Self.level(state.level ?? 0, of: state.control ?? ""), key: Self.levelKey)
@@ -194,7 +194,7 @@ extension SpotRun {
     }
 
     func stopPick() {
-        if let pick = running(Self.key(call: EventName.attachmentPick, item: nil)) { halt(pick) }
+        if let pick = running(Self.key(call: EventName.attachmentPick, item: nil)) { cancel(pick) }
     }
 
     public func change(setting name: String) async throws -> CallAnswer {
@@ -255,8 +255,8 @@ extension SpotRun {
         ItemForm(output: output).flatMap { $0.fields.isEmpty ? nil : $0 }
     }
 
-    func halt(_ call: Call) {
-        call.stop()
+    func cancel(_ call: Call) {
+        call.cancel()
         forget(call)
     }
 

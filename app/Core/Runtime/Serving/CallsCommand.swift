@@ -11,12 +11,12 @@ enum CallsCommand: NounCommand {
     ])
 
     func work(in context: CallContext) -> CommandAPI.Work? {
-        guard let spot = context.linked, let caller = context.request.caller, let runs = caller.runs ?? context.runs else {
+        guard let spot = context.linked, let runLink = context.request.runLink, let runs = runLink.runs ?? context.runs else {
             return { CommandAnswer(errors: "`openspot calls` runs only in a run of a spot.\n", code: 2) }
         }
         let output = context.output
         return {
-            await runs.serve(spot.id, by: caller, calls: { output.print($0) })
+            await runs.serve(spot.id, by: runLink, calls: { output.print($0) })
         }
     }
 }

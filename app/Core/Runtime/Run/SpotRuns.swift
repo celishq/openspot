@@ -324,10 +324,10 @@ public final class SpotRuns {
     }
 
     public func answer(of spot: Spot, _ handler: String, input: String? = nil, limit: TimeInterval? = nil, variables: [String: String] = [:]) async throws -> String {
-        let (stream, halt, _) = frames(of: spot, Message(handler, given: input), limit: limit, reason: nil, variables: variables, call: nil)
+        let (stream, cancel, _) = frames(of: spot, Message(handler, given: input), limit: limit, reason: nil, variables: variables, call: nil)
         defer { if byID[spot.id] == nil { dropScript(of: spot.id) } }
         if handler == ScriptEntry.show.name {
-            defer { halt() }
+            defer { cancel() }
             for try await frame in stream { return frame }
             return ""
         }
@@ -400,12 +400,12 @@ public final class SpotRuns {
     }
 
     func process(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables given: [String: String], call: Call?) -> Frames {
-        let caller = links.issue(for: spot, request: call.map(RunLink.Request.init) ?? RunLink.Request(reason: reason), keepsFix: true)
-        caller.runs = self
-        caller.attach(call)
+        let runLink = links.issue(for: spot, request: call.map(RunLink.Request.init) ?? RunLink.Request(reason: reason), keepsFix: true)
+        runLink.runs = self
+        runLink.attach(call)
         let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
-        track(process, of: spot.id, caller: caller)
-        process.fix = { caller.takeFix() }
+        track(process, of: spot.id, runLink: runLink)
+        process.fix = { runLink.takeFix() }
         let stream = process.start()
         keep(process)
         return (stream, { process.detach() }, process)
@@ -427,7 +427,7 @@ public final class SpotRuns {
         return variables
     }
 
-    func answered(by work: @escaping @Sendable () async throws -> String) -> (stream: AsyncThrowingStream<String, Error>, halt: () -> Void) {
+    func answered(by work: @escaping @Sendable () async throws -> String) -> (stream: AsyncThrowingStream<String, Error>, cancel: () -> Void) {
         let (stream, continuation) = AsyncThrowingStream.makeStream(of: String.self)
         let task = Task {
             do {
@@ -453,9 +453,9 @@ public final class SpotRuns {
         onReport(refusal.spot, .toast(ToastNote(words: refusal.toast)))
     }
 
-    private func track(_ process: ScriptProcess, of spot: String, caller: RunLink) {
+    private func track(_ process: ScriptProcess, of spot: String, runLink: RunLink) {
         usage.track(process, of: spot)
-        links.attach(process, to: caller)
+        links.attach(process, to: runLink)
     }
 
     private func keep(_ process: ScriptProcess) {

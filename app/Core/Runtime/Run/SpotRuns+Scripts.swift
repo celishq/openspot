@@ -1,24 +1,24 @@
 import Foundation
 
 extension SpotRuns {
-    typealias Frames = (stream: AsyncThrowingStream<String, Error>, halt: () -> Void, process: ScriptProcess?)
+    typealias Frames = (stream: AsyncThrowingStream<String, Error>, cancel: () -> Void, process: ScriptProcess?)
 
     func frames(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables: [String: String], call: Call?) -> Frames {
         switch FrameSource(spot) {
         case .host:
             let (sheet, id, base) = (spot.host, spot.id, environment)
-            let (stream, halt) = answered { [weak self] in
+            let (stream, cancel) = answered { [weak self] in
                 guard let sheet else { return "" }
                 let answer = try await sheet.answer([message.handler], input: message.text, base: base)
                 for effect in answer.effects { await self?.take(effect, of: id, call: call) }
                 return answer.frame
             }
-            return (stream, halt, nil)
+            return (stream, cancel, nil)
         case .inline:
             let limit = self.limit(of: message.handler, given: limit)
             let inline = InlineCall(arguments: [message.handler], variables: self.variables(of: spot, given: variables), input: message.text, limit: limit, request: RunLink.Request(reason: reason))
             script(of: spot).send(inline)
-            let (stream, halt) = answered { [clock] in
+            let (stream, cancel) = answered { [clock] in
                 switch await inline.outcome(limit: limit, clock: clock) {
                 case .frame(let text): return text
                 case .failed(let error): throw error
@@ -26,8 +26,8 @@ extension SpotRuns {
                 }
             }
             return (stream, {
-                inline.stop()
-                halt()
+                inline.cancel()
+                cancel()
             }, nil)
         default:
             return process(of: spot, message, limit: limit, reason: reason, variables: variables, call: call)

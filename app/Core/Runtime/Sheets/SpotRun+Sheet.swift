@@ -37,7 +37,7 @@ extension SpotRun {
             pause.cancel()
             pauses[key] = nil
         }
-        if let search = running(Self.searchKey) { halt(search) }
+        if let search = running(Self.searchKey) { cancel(search) }
         editing = nil
         if menuOpening != nil { menuOpening = nil }
         runs.opening.dropMotion(of: spot.id)
@@ -137,8 +137,8 @@ extension SpotRun {
     }
 
     func stopShows() {
-        if let show = running(Self.showKey), !keepsEventRun { halt(show) }
-        if let answer = running(Self.answerKey) { halt(answer) }
+        if let show = running(Self.showKey), !keepsEventRun { cancel(show) }
+        if let answer = running(Self.answerKey) { cancel(answer) }
         callRoute.end()
     }
 
@@ -170,16 +170,16 @@ extension SpotRun {
         showsAgain = false
         sheetAgain = false
         eventAgain = nil
-        calls.forEach(halt)
+        calls.forEach(cancel)
     }
 
     private func stopUnwantedShow() {
         guard !isWanted else { return }
         if let show = running(Self.showKey), !finishesShow, !keepsEventRun {
-            halt(show)
+            cancel(show)
             isShowCut = isOpen
         }
-        if let search = running(Self.searchKey) { halt(search) }
+        if let search = running(Self.searchKey) { cancel(search) }
     }
 
     func dropUnshownSheet() {

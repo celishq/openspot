@@ -6,19 +6,19 @@ extension SpotRun {
         call.title = (try? spot.action(handler)).flatMap(\.title) ?? spot.name
         call.process = process
         live.append(call)
-        if live.count > Self.liveLimit { stop(live.removeFirst()) }
+        if live.count > Self.liveLimit { stopProcess(of: live.removeFirst()) }
         process.onExit { [weak self] _ in
             Task { @MainActor in self?.release(call) }
         }
     }
 
-    public func stop(_ call: Call) {
-        if !call.isEnded { halt(call) }
+    public func stopProcess(of call: Call) {
+        if !call.isEnded { cancel(call) }
         call.process?.stop()
     }
 
     func stopLive() {
-        live.forEach(stop)
+        live.forEach { stopProcess(of: $0) }
     }
 
     private func release(_ call: Call) {

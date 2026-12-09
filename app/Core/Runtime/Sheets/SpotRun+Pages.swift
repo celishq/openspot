@@ -18,8 +18,8 @@ extension SpotRun {
         let route = shown.route
         forget(route: route)
         pageStates.append((route, PageState(state: state, rows: rows, panel: panel)))
-        if let show = running(Self.showKey) { halt(show) }
-        if let search = running(Self.searchKey) { halt(search) }
+        if let show = running(Self.showKey) { cancel(show) }
+        if let search = running(Self.searchKey) { cancel(search) }
         page = next
         let kept = pageStates.first { $0.route == next.route }?.state
         forget(route: next.route)

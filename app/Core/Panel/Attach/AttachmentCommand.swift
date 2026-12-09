@@ -28,20 +28,20 @@ enum AttachmentCommand: NounCommand {
 
     func work(in context: CallContext) -> CommandAPI.Work? {
         guard let runs = context.runs else { return CommandAnswer.notRunning("attachment") }
-        guard let caller = context.request.caller else {
+        guard let runLink = context.request.runLink else {
             return { CommandAnswer(errors: "`openspot attachment add` runs only from a spot, since its value shows as that spot's attachment.\n", code: 1) }
         }
         switch self {
         case .clipboard(let within):
-            guard caller.spot.uses.contains(.clipboard) else {
+            guard runLink.spot.uses.contains(.clipboard) else {
                 return { CommandAnswer(errors: "`openspot attachment add clipboard` needs `clipboard` in the `uses` of your spot.toml. Add it, then open the panel again.\n", code: 1) }
             }
-            return Self.addClipboard(context.mac.clipboard, within: within, images: context.places.clipboard, to: runs, from: caller)
-        case .add(let words): return add(words, to: runs, from: caller, input: context.input)
+            return Self.addClipboard(context.mac.clipboard, within: within, images: context.places.clipboard, to: runs, from: runLink)
+        case .add(let words): return add(words, to: runs, from: runLink, input: context.input)
         }
     }
 
-    private func add(_ words: [String], to runs: SpotRuns, from caller: RunLink, input: @escaping @Sendable () async -> String) -> CommandAPI.Work {
+    private func add(_ words: [String], to runs: SpotRuns, from runLink: RunLink, input: @escaping @Sendable () async -> String) -> CommandAPI.Work {
         guard let form = Self.addForm.fit(words) else {
             return { CommandAnswer(errors: "`openspot attachment add` takes --id <id> and --for <time> once each, each with its value.\n", code: 2) }
         }
@@ -59,7 +59,7 @@ enum AttachmentCommand: NounCommand {
                 }
                 fields.append(TextBlock.Field(key: String(word[..<split]), value: String(word[word.index(after: split)...])))
             }
-            return Self.add(fields, id: id, lasts: lasts ?? nil, to: runs, from: caller)
+            return Self.add(fields, id: id, lasts: lasts ?? nil, to: runs, from: runLink)
         }
         return {
             let blocks = TextBlock.blocks(in: await input())
@@ -71,11 +71,11 @@ enum AttachmentCommand: NounCommand {
             } catch {
                 return CommandAnswer(errors: "The details after the value of `openspot attachment add` take only text, number, series, picture and icon blocks, not \((error as? SpotError)?.reason ?? "").\n", code: 2)
             }
-            return await Self.add(fields, id: id, lasts: lasts ?? nil, details: details, to: runs, from: caller)()
+            return await Self.add(fields, id: id, lasts: lasts ?? nil, details: details, to: runs, from: runLink)()
         }
     }
 
-    private static func addClipboard(_ board: (any MacClipboard)?, within limit: TimeInterval?, images: URL, to runs: SpotRuns, from caller: RunLink) -> CommandAPI.Work {
+    private static func addClipboard(_ board: (any MacClipboard)?, within limit: TimeInterval?, images: URL, to runs: SpotRuns, from runLink: RunLink) -> CommandAPI.Work {
         {
             if let limit, await !runs.copyWatch.isSeen(within: limit) { return CommandAnswer() }
             guard let board else { return CommandAnswer() }
@@ -88,10 +88,10 @@ enum AttachmentCommand: NounCommand {
                 await runs.copyWatch.keep(value, of: count)
             }
             guard let value else { return CommandAnswer() }
-            if let before = await runs.copy(before: value, of: caller.spot.id, within: limit) {
-                _ = await runs.take(SpotEffect.attachment(before, key: Self.previous), from: caller)
+            if let before = await runs.copy(before: value, of: runLink.spot.id, within: limit) {
+                _ = await runs.take(SpotEffect.attachment(before, key: Self.previous), from: runLink)
             }
-            _ = await runs.take(SpotEffect.attachment(value), from: caller)
+            _ = await runs.take(SpotEffect.attachment(value), from: runLink)
             return CommandAnswer()
         }
     }
@@ -101,7 +101,7 @@ enum AttachmentCommand: NounCommand {
     private static let notes = ["title", "app", "icon"]
     private static let keys = Thing.Kind.allCases.map(\.rawValue) + notes
 
-    private static func add(_ fields: [TextBlock.Field], id: String?, lasts: TimeInterval?, details: [TextBlock] = [], to runs: SpotRuns, from caller: RunLink) -> CommandAPI.Work {
+    private static func add(_ fields: [TextBlock.Field], id: String?, lasts: TimeInterval?, details: [TextBlock] = [], to runs: SpotRuns, from runLink: RunLink) -> CommandAPI.Work {
         let title = fields.last { $0.key == "title" }?.value
         let app = fields.last { $0.key == "app" }?.value
         let icon = Icon(text: fields.last { $0.key == "icon" }?.value)
@@ -115,7 +115,7 @@ enum AttachmentCommand: NounCommand {
             case .file: .files(FileKinds.Disk().read(values))
             }
             let value = Thing(payload, title: title, app: app, icon: icon, details: details)
-            _ = await runs.take(SpotEffect.attachment(value, key: id ?? value.key, lasts: lasts), from: caller)
+            _ = await runs.take(SpotEffect.attachment(value, key: id ?? value.key, lasts: lasts), from: runLink)
             return CommandAnswer()
         }
     }

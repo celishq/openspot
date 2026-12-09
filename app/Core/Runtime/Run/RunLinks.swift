@@ -2,7 +2,7 @@ import Foundation
 
 public final class RunLinks: @unchecked Sendable {
     private struct Grant {
-        let caller: RunLink
+        let runLink: RunLink
         var group: (id: pid_t, start: UInt64)?
     }
 
@@ -41,7 +41,7 @@ public final class RunLinks: @unchecked Sendable {
         link.process = run.process
         link.group = group
         return lock.withLock {
-            grants[link.token] = Grant(caller: link, group: group)
+            grants[link.token] = Grant(runLink: link, group: group)
             return place.map { link.token + LinkValue.separator + $0 } ?? link.token
         }
     }
@@ -63,20 +63,20 @@ public final class RunLinks: @unchecked Sendable {
         lock.withLock { if place == path { place = nil } }
     }
 
-    func attach(_ process: ScriptProcess, to caller: RunLink) {
-        grant(caller.token, to: caller, for: process)
-        caller.process = process
-        process.onStart { [self] group in enter(group, caller: caller) }
-        process.onExit { [self] _ in release(caller) }
+    func attach(_ process: ScriptProcess, to runLink: RunLink) {
+        grant(runLink.token, to: runLink, for: process)
+        runLink.process = process
+        process.onStart { [self] group in enter(group, runLink: runLink) }
+        process.onExit { [self] _ in release(runLink) }
     }
 
-    func lend(_ caller: RunLink, to process: ScriptProcess) {
-        grant(UUID().uuidString, to: caller, for: process)
+    func lend(_ runLink: RunLink, to process: ScriptProcess) {
+        grant(UUID().uuidString, to: runLink, for: process)
     }
 
-    private func grant(_ token: String, to caller: RunLink, for process: ScriptProcess) {
+    private func grant(_ token: String, to runLink: RunLink, for process: ScriptProcess) {
         let place = lock.withLock { () -> String? in
-            grants[token] = Grant(caller: caller)
+            grants[token] = Grant(runLink: runLink)
             return self.place
         }
         process.link = place.map { token + LinkValue.separator + $0 } ?? token
@@ -92,7 +92,7 @@ public final class RunLinks: @unchecked Sendable {
         }
     }
 
-    func enter(_ group: pid_t, caller: RunLink) {
+    func enter(_ group: pid_t, runLink: RunLink) {
         let start = Self.start(of: group)
         lock.withLock {
             for (other, held) in groups where held.hasEnded && kill(-other, 0) != 0 {
@@ -101,17 +101,17 @@ public final class RunLinks: @unchecked Sendable {
             for (token, grant) in grants where grant.group.map({ kill(-$0.id, 0) != 0 }) ?? false {
                 grants[token] = nil
             }
-            guard !caller.hasEnded else { return }
-            caller.group = (group, start)
-            groups[group] = caller
+            guard !runLink.hasEnded else { return }
+            runLink.group = (group, start)
+            groups[group] = runLink
         }
     }
 
-    func release(_ caller: RunLink) {
-        caller.end()
+    func release(_ runLink: RunLink) {
+        runLink.end()
         lock.withLock {
-            guard let group = caller.group?.id, kill(-group, 0) != 0 else { return }
-            if groups[group] === caller { groups[group] = nil }
+            guard let group = runLink.group?.id, kill(-group, 0) != 0 else { return }
+            if groups[group] === runLink { groups[group] = nil }
         }
     }
 
@@ -119,12 +119,12 @@ public final class RunLinks: @unchecked Sendable {
         let group = getpgid(peer)
         guard group > 0 else { return nil }
         return lock.withLock {
-            guard let caller = groups[group] else { return nil }
-            guard kill(group, 0) != 0 || Self.start(of: group) == caller.group?.start else {
+            guard let runLink = groups[group] else { return nil }
+            guard kill(group, 0) != 0 || Self.start(of: group) == runLink.group?.start else {
                 groups[group] = nil
                 return nil
             }
-            return caller
+            return runLink
         }
     }
 
@@ -136,7 +136,7 @@ public final class RunLinks: @unchecked Sendable {
                 grants[token] = nil
                 return nil
             }
-            return grant.caller
+            return grant.runLink
         }
     }
 

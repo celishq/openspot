@@ -34,7 +34,7 @@ final class CommandNounTests: XCTestCase {
     }
 
     private func ask(_ arguments: [String], from spot: Spot? = nil, input: String = "") async throws -> CommandAnswer {
-        let request = CommandRequest(arguments: arguments, folder: folder.path, caller: spot.map { runs.links.issue(for: $0) })
+        let request = CommandRequest(arguments: arguments, folder: folder.path, runLink: spot.map { runs.links.issue(for: $0) })
         return try await XCTUnwrap(api.work(for: request, input: { input }))()
     }
 
@@ -57,7 +57,7 @@ final class CommandNounTests: XCTestCase {
     func testARunOfAnotherSpotBySpotIsLeftToItsOwnSandbox() async throws {
         try "#!/bin/sh\necho 'title=hi'\n".writeScript(to: folder.appendingPathComponent("spots/echo.sh"), toml: "title = 'Echo'")
         let caller = Spot(id: "board", name: "Board", url: folder.appendingPathComponent("board.sh"), dataName: "board", uses: [.spots])
-        let request = CommandRequest(arguments: ["spot", "run", "echo"], folder: folder.path, caller: runs.links.issue(for: caller))
+        let request = CommandRequest(arguments: ["spot", "run", "echo"], folder: folder.path, runLink: runs.links.issue(for: caller))
 
         XCTAssertNil(api.work(for: request, input: { "" }))
     }

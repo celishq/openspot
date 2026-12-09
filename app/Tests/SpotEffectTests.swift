@@ -171,7 +171,7 @@ final class SpotEffectTests: PanelCase {
         try await wait("the call to wait") { self.log("codes").contains("up") }
         let call = try XCTUnwrap(run.calls.first { $0.handler == "late" })
 
-        run.halt(call)
+        run.cancel(call)
         openGate()
 
         try await wait("the late toast to end") { self.log("codes").contains("late 0") }

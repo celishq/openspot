@@ -1,14 +1,14 @@
 import Foundation
 
 extension SpotRuns {
-    func serve(_ id: String, by caller: RunLink, calls: @escaping @Sendable (String) -> Void) async -> CommandAnswer {
-        guard let run = byID[id], let process = caller.process, processes.contains(where: { $0 === process }) else {
+    func serve(_ id: String, by runLink: RunLink, calls: @escaping @Sendable (String) -> Void) async -> CommandAnswer {
+        guard let run = byID[id], let process = runLink.process, processes.contains(where: { $0 === process }) else {
             return CommandAnswer(errors: "`openspot calls` prints calls only in a run that Openspot started.\n", code: 2)
         }
         guard run.callRoute.server == nil else {
             return CommandAnswer(errors: "\(run.spot.name) already serves its calls in another process.\n", code: 2)
         }
-        let server = SpotServer(process: process, caller: caller, links: links, send: calls)
+        let server = SpotServer(process: process, runLink: runLink, links: links, send: calls)
         run.callRoute.server = server
         run.live.filter { $0.process === process }.forEach { $0.hasServed = true }
         calls("\n")

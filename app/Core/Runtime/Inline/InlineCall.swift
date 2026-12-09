@@ -41,7 +41,7 @@ final class InlineCall: @unchecked Sendable {
         lock.withLock { isFinished }
     }
 
-    func stop() {
+    func cancel() {
         lock.withLock { stopped = true }
     }
 

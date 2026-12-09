@@ -47,7 +47,7 @@ extension SpotRun {
         if list.search == .local { return find(text) }
         let answersAtOnce = spot.isInline
         guard list.search(text, narrows: !answersAtOnce), list.search == .script else { return }
-        if let older = running(Self.searchKey) { halt(older) }
+        if let older = running(Self.searchKey) { cancel(older) }
         if answersAtOnce { return ask() }
         after(Self.textPause, key: Self.searchKey) { [weak self] in self?.ask() }
     }
@@ -78,7 +78,7 @@ extension SpotRun {
 
     func ask() {
         let query = list.query
-        if let older = running(Self.searchKey) { halt(older) }
+        if let older = running(Self.searchKey) { cancel(older) }
         pauses[Self.searchKey]?.cancel()
         pauses[Self.searchKey] = nil
         let event = ShowEvent.typed(query, inSheet: true)
@@ -99,7 +99,7 @@ extension SpotRun {
 
     func askAnswer() {
         let text = answerQuery
-        if let older = running(Self.answerKey) { halt(older) }
+        if let older = running(Self.answerKey) { cancel(older) }
         pauses[Self.answerKey]?.cancel()
         pauses[Self.answerKey] = nil
         guard !text.isEmpty else {

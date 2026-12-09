@@ -169,7 +169,7 @@ final class CommandSocketTests: XCTestCase {
     }
 
     func testASilentCallerHoldsNoThread() async throws {
-        listen(CommandConnection.Limits(caller: 600))
+        listen(CommandConnection.Limits(request: 600))
         let path = folder.appendingPathComponent(CommandSocket.name).path
         var silent: [SocketConnection] = []
         defer { silent.forEach { $0.close() } }
@@ -187,7 +187,7 @@ final class CommandSocketTests: XCTestCase {
     }
 
     func testACallerThatStaysSilentGetsAnErrorAndIsClosed() async throws {
-        listen(CommandConnection.Limits(caller: 0.05))
+        listen(CommandConnection.Limits(request: 0.05))
         let connection = connect()
         defer { connection.close() }
 
@@ -198,7 +198,7 @@ final class CommandSocketTests: XCTestCase {
     }
 
     func testARequestLineOverTheLimitIsClosed() async throws {
-        listen(CommandConnection.Limits(caller: 600, line: 1024))
+        listen(CommandConnection.Limits(request: 600, line: 1024))
         let connection = connect()
         defer { connection.close() }
         let bytes = [UInt8](repeating: UInt8(ascii: "a"), count: 4096)
@@ -243,7 +243,7 @@ final class CommandSocketTests: XCTestCase {
 
     func testAReaderThatIsSlowButTakesBytesGetsTheWholeAnswer() async throws {
         listen(CommandConnection.Limits(reader: 1))
-        clock = CommandSocket(folder: folder.appendingPathComponent("clock"), api: CommandAPI(mac: Mac(), places: .test()), limits: CommandConnection.Limits(caller: 0.01))
+        clock = CommandSocket(folder: folder.appendingPathComponent("clock"), api: CommandAPI(mac: Mac(), places: .test()), limits: CommandConnection.Limits(request: 0.01))
         let slow = connect()
         let stopped = connect()
         defer {
