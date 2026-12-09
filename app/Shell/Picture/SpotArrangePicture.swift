@@ -32,6 +32,7 @@ enum SpotArrangePicture {
             for group in model.manage.groups where scene.folded.contains(group.title) { model.fold(group.id) }
             if scene.showsStore, !model.manage.isAboutOpen { model.toggleAbout() }
             if scene.hidesPane { model.showPane(false) }
+            if scene.hidesList { model.showList(false) }
             if scene.isSmallest { model.keepColumns(list: SpotTokens.manageContentMin) }
             let content = PagePicture.still(LibraryView(model: model).environment(\.spotIsShown, true).overlay(alignment: .topLeading) { SpotSubmenuPicture(model: model) })
             let window = SpotSheetWindow.make(library: model, remembers: false, content: content)

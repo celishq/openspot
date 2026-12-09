@@ -275,6 +275,12 @@ extension SpotsModel {
         manage.showPane(isShown)
     }
 
+    public func showList(_ isShown: Bool) {
+        asOnePress {
+            manage.showList(isShown)
+        }
+    }
+
     func revealingPane(_ act: () -> Void) {
         let before = paneDemo
         act()

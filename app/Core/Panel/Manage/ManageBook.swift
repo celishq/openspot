@@ -28,6 +28,7 @@ public final class ManageBook {
     public private(set) var isOverDrop = false
     @ObservationIgnored public internal(set) var columns = LibraryColumns()
     public private(set) var isPaneShown = true
+    public private(set) var isListShown = true
     public private(set) var paneWidth = SpotTokens.libraryPaneWidth
     public private(set) var opened: String?
     public private(set) var listStart = ManageListStart.top
@@ -105,6 +106,10 @@ public final class ManageBook {
     func showPane(_ isShown: Bool) {
         columns.isPaneShown = isShown
         if isShown != isPaneShown { isPaneShown = isShown }
+    }
+
+    func showList(_ isShown: Bool) {
+        if isShown != isListShown { isListShown = isShown }
     }
 
     public func keep(panelOrigin origin: CGPoint) {

@@ -10,7 +10,7 @@ struct LibraryView: View {
     var body: some View {
         let manage = model.manage
         let columns = manage.columns
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: Binding(get: { manage.isListShown ? .all : .detailOnly }, set: { [model] in model.showList($0 != .detailOnly) })) {
             ManageView(model: model, drawsGlass: drawsGlass)
                 .searchable(text: Binding(get: { manage.query }, set: { model.searchManage($0) }), placement: .sidebar)
                 .searchFocused($isSearching)
