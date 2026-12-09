@@ -10,6 +10,12 @@ final class GridExampleTests: RepoSpotsCase {
         \(Self.note(to: folder))
         final class Grid {
             private var picked: ((Pick?) -> Void)?
+            init() {
+                let file = "\(folder.appendingPathComponent("starts").path)"
+                let old = (try? String(contentsOfFile: file, encoding: .utf8)) ?? ""
+                try? (old + "start\\n").write(toFile: file, atomically: true, encoding: .utf8)
+            }
+            func warm() { note("warm") }
             func show(picked: @escaping (Pick?) -> Void) {
                 note("show")
                 let given = ProcessInfo.processInfo.environment["GRID_PICK"] ?? ""
@@ -35,6 +41,50 @@ final class GridExampleTests: RepoSpotsCase {
         let program = try await swiftSpot("grid", in: folder, standIns: standIn(folder))
         let script = try staying(program, as: "grid", home: folder, variables: ["GRID_PICK": pick])
         return (script, SpotFrames(script.start()))
+    }
+
+    @MainActor
+    private func served(in folder: URL) async throws -> (runs: SpotRuns, grid: SpotRun) {
+        let client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
+        try BuiltClient.copy(to: client)
+        _ = try await swiftSpot("grid", in: folder, standIns: standIn(folder))
+        let spot = try XCTUnwrap(try SpotsFolder(url: folder.appendingPathComponent("built")).scan().spots.first { $0.id == "grid" })
+        var environment = TestEnvironment.values
+        environment["PATH"] = client.deletingLastPathComponent().path + ":/usr/bin:/bin"
+        environment["GRID_PICK"] = "cancel"
+        let runs = SpotRuns(environment: environment)
+        _ = served(CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), app: FakeRunningApp(), runs: runs))
+        return (runs, runs.run(for: spot))
+    }
+
+    private func starts(in folder: URL) -> Int {
+        ((try? read("starts", in: folder)) ?? "").split(separator: "\n").count
+    }
+
+    @MainActor
+    func testTheCardInSightWarmsTheGridSoAPressStartsNoProcessWhereAColdPressStartsOne() async throws {
+        let place = CommandAction(id: "place", title: "Place window")
+        let warm = try temporaryFolder()
+        let (runs, grid) = try await served(in: warm)
+        defer { runs.quit() }
+
+        runs.take(panel: ["grid"])
+        runs.panelOpened()
+        try await wait("the warm grid") { self.notes(in: warm).hasPrefix("warm\n") && grid.server != nil }
+        let warmBefore = starts(in: warm)
+        grid.run(place, item: nil)
+        try await wait("the grid of the press") { self.notes(in: warm).hasSuffix("show\n") }
+        runs.panelClosed()
+        try await wait("the end of the grid after openspot.panel.away") { grid.server == nil }
+
+        let cold = try temporaryFolder()
+        let (coldRuns, coldGrid) = try await served(in: cold)
+        defer { coldRuns.quit() }
+        coldGrid.run(place, item: nil)
+        try await wait("the grid of the cold press") { self.notes(in: cold).hasSuffix("show\n") }
+
+        XCTAssertEqual(starts(in: warm) - warmBefore, 0)
+        XCTAssertEqual(starts(in: cold), 1)
     }
 
     private func calls(in folder: URL) -> String {

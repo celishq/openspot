@@ -230,6 +230,13 @@ final class Grid: NSObject, NSWindowDelegate {
     private var landing: Shade?
     private var picked: ((Pick?) -> Void)?
 
+    /// Draws the grid once out of sight, so that the first press finds AppKit warm.
+    func warm() {
+        guard board == nil else { return }
+        build(visible: false)
+        finish(nil)
+    }
+
     /// Shows the grid for the screen of the front window, or does nothing while it shows.
     func show(picked: @escaping (Pick?) -> Void) {
         guard board == nil else { return }

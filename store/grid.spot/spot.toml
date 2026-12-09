@@ -9,3 +9,6 @@ windows = "Moves the front window."
 
 [actions.place]
 title = "Place window"
+
+[on]
+"openspot.spot.want" = true

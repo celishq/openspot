@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 extension RepoSpotsCase {
-    func swiftSpot(_ name: String, in folder: URL, standIns: [String: String] = [:]) async throws -> URL {
+    @nonobjc nonisolated(nonsending) func swiftSpot(_ name: String, in folder: URL, standIns: [String: String] = [:]) async throws -> URL {
         let copy = folder.appendingPathComponent("built/\(name).spot", isDirectory: true)
         try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: source(of: name), to: copy)
