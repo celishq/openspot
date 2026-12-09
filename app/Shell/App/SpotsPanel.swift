@@ -15,6 +15,7 @@ final class SpotsPanel: NSPanel {
     var panelFrame = PanelFrame()
     private var isPlacing = false
     private var isDocked = false
+    private var paneWatch = 0
     var drag: WindowDrag?
     var dragPress: NSPoint?
     var guides: SpotScreenGuides?
@@ -27,7 +28,6 @@ final class SpotsPanel: NSPanel {
     }
 
     private var clickFrame: NSRect {
-        guard !isDocked || model?.takesPointer != false else { return .zero }
         guard NSEvent.pressedMouseButtons == 0, let model, let area = model.clickArea else { return .infinite }
         if let handle = model.handleArea.map(screenRect(of:)), handle.contains(NSEvent.mouseLocation) { return handle }
         return screenRect(of: area)
@@ -38,7 +38,7 @@ final class SpotsPanel: NSPanel {
         return NSRect(x: panel.minX + area.minX, y: panel.maxY - area.maxY, width: area.width, height: area.height)
     }
 
-    override var canBecomeKey: Bool { true }
+    override var canBecomeKey: Bool { !isDocked }
 
     func warm(then done: @escaping () -> Void) {
         hold()
@@ -137,19 +137,43 @@ final class SpotsPanel: NSPanel {
         takeBackdrop()
     }
 
-    func dock(_ isDocked: Bool) {
-        self.isDocked = isDocked
+    func dock(in library: NSWindow) {
+        isDocked = true
         pointer.check()
-        guard isDocked else {
-            NSApp.activate()
-            guard model?.isShown == true, model?.isWarming != true else { return show() }
-            orderFrontRegardless()
-            screenBackdrop?.show(on: screen, below: self)
-            makeKey()
-            return
-        }
-        orderOut(nil)
         screenBackdrop?.orderOut(nil)
+        if parent !== library { library.addChildWindow(self, ordered: .above) }
+        paneWatch += 1
+        watchPane(of: library, turn: paneWatch)
+    }
+
+    private func watchPane(of library: NSWindow, turn: Int) {
+        guard isDocked, turn == paneWatch, let model else { return }
+        let origin = withObservationTracking({ model.manage.panelOrigin }, onChange: { [weak self, weak library] in
+            Task { @MainActor in
+                guard let library else { return }
+                self?.watchPane(of: library, turn: turn)
+            }
+        })
+        follow(library, at: origin)
+    }
+
+    func follow(_ library: NSWindow, at origin: CGPoint) {
+        guard isDocked else { return }
+        apply(panelFrame.dock(in: library.contentRect(forFrameRect: library.frame), at: origin))
+    }
+
+    func undock(toward pane: CGRect?) {
+        paneWatch += 1
+        parent?.removeChildWindow(self)
+        level = .floating
+        isDocked = false
+        pointer.check()
+        apply(pane.flatMap { panelFrame.leave(to: $0) } ?? panelFrame.land())
+        NSApp.activate()
+        guard model?.isShown == true, model?.isWarming != true else { return show() }
+        orderFrontRegardless()
+        screenBackdrop?.show(on: screen, below: self)
+        makeKey()
     }
 
     func fly(to pane: CGRect) {

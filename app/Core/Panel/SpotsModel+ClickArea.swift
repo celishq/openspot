@@ -2,13 +2,18 @@ import Foundation
 
 extension SpotsModel {
     public var clickArea: CGRect? {
-        guard arranging != .full else { return nil }
+        guard arranging != .full else { return libraryClickArea }
         let area = backdrop.insetBy(dx: SpotTokens.halo, dy: SpotTokens.halo)
         return peekPane.rect.map(area.union) ?? area
     }
 
-    public var takesPointer: Bool {
-        !isPanelInLibrary
+    private var libraryClickArea: CGRect? {
+        guard isPanelInLibrary else { return nil }
+        let menu = menuFrame?.rect
+        guard manage.isPaneShown else { return menu ?? .zero }
+        let reach = SpotTokens.halo - SpotTokens.cornerMark
+        let cards = backdrop.insetBy(dx: reach, dy: reach)
+        return menu.map(cards.union) ?? cards
     }
 
     public var handleArea: CGRect? {

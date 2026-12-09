@@ -96,6 +96,19 @@ public struct PanelFrame: Sendable, Equatable {
         let rest = rest(in: frame)
         flightRest = rest
         reachRest = nil
+        return span(from: rest, to: pane)
+    }
+
+    public func dock(in library: CGRect, at offset: CGPoint) -> Change? {
+        guard flightRest != nil else { return nil }
+        return Change(frame: library, offset: offset)
+    }
+
+    public func leave(to pane: CGRect) -> Change? {
+        flightRest.map { span(from: $0, to: pane) }
+    }
+
+    private func span(from rest: CGRect, to pane: CGRect) -> Change {
         let span = rest.union(pane)
         return Change(
             frame: span,

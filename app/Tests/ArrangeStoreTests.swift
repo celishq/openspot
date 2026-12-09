@@ -61,6 +61,53 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertEqual(writes, 0)
     }
 
+    func testAfterThePressOnlyTheEndOfTheMoveReachesTheLibrary() async throws {
+        try TestSpot(toml: "title = 'Notes'", body: "").write(to: spots.spotFile("notes"))
+        await model.reload()
+        model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        model.isShown = true
+        model.panelWillShow()
+        let book = model.settingsBook
+        let store = try XCTUnwrap(model.storeAhead)
+        try await wait("the Library's data is read ahead", until: { store.reads > 0 && book.spots.standing("notes") != nil && !book.isReading })
+        host.heldEnds = []
+        host.motions = []
+        model.arrange()
+        let pressMotions = host.motions
+        nonisolated(unsafe) var told: [String] = []
+        func watch(_ name: String, _ read: @escaping @MainActor () -> Void) {
+            withObservationTracking(read, onChange: { told.append(name) })
+        }
+        watch("content") {
+            _ = book.spots
+            _ = book.rows
+            _ = book.access
+            _ = book.account
+            _ = self.model.manage.items
+            _ = self.model.manage.store
+            _ = store.cards
+            _ = store.sources
+        }
+        watch("move") {
+            _ = self.model.isPanelOverPane
+            _ = self.model.arranging
+        }
+        watch("landing") { _ = self.model.isPanelInLibrary }
+        let builds = book.builds
+        let reads = store.reads
+
+        try await wait("the move is under way", until: { host.heldEnds?.isEmpty == false })
+        XCTAssertEqual(told, [])
+        host.heldEnds?.forEach { $0() }
+        host.heldEnds = nil
+
+        XCTAssertEqual(pressMotions, [.move, .move])
+        XCTAssertEqual(host.motions, [.move, .move])
+        XCTAssertEqual(told, ["landing"])
+        XCTAssertEqual(book.builds, builds)
+        XCTAssertEqual(store.reads, reads)
+    }
+
     func testASampleThatChangesTellsNoReaderOfTheLibraryList() async throws {
         let sample = shop.appendingPathComponent("clock.spot/samples/1-late.frame")
         try FileManager.default.createDirectory(at: sample.deletingLastPathComponent(), withIntermediateDirectories: true)

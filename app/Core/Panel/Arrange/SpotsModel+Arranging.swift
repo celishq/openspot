@@ -52,10 +52,7 @@ extension SpotsModel {
             change(.move, { isPanelOverPane = true }, completion: { [self] in
                 guard arranging == .full, !isPanelInLibrary else { return }
                 isPanelInLibrary = true
-                host.nextFrame { [self] in
-                    guard arranging == .full, isPanelInLibrary else { return }
-                    host.dock(true)
-                }
+                host.dock(true)
             })
         }
     }

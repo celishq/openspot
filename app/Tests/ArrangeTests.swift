@@ -110,7 +110,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertFalse(model.isPanelInLibrary)
         host.heldEnds?.forEach { $0() }
         XCTAssertTrue(model.isPanelInLibrary)
-        try await wait("the floating panel leaves", until: { host.docks == [true] })
+        XCTAssertEqual(host.docks, [true])
 
         host.heldEnds = []
         model.endArranging()
@@ -158,19 +158,17 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(writes, 0)
     }
 
-    func testTheFloatingPanelLeavesOnlyAFrameAfterThePaneShowsTheLandedPanel() async throws {
+    func testThePanelDocksInTheLibraryAtTheEndOfItsMoveWithNoFrameBetween() async throws {
         try await spots(["a"])
         model.isShown = true
         host.heldEnds = []
         model.arrange()
-        try await wait("the move starts", until: { model.isPanelOverPane })
         XCTAssertEqual(host.rooms, ["open library"])
 
         host.heldEnds?.forEach { $0() }
 
         XCTAssertTrue(model.isPanelInLibrary)
-        XCTAssertEqual(host.rooms, ["open library"])
-        try await wait("the floating panel leaves", until: { host.rooms == ["open library", "dock from the pane"] })
+        XCTAssertEqual(host.rooms, ["open library", "dock from the pane"])
     }
 
     func testLeavingTheLibraryShowsTheFloatingPanelOverThePaneBeforeTheWindowClosesAndLandsItWhenTheMoveEnds() async throws {
@@ -213,22 +211,6 @@ final class ArrangeTests: PanelCase {
 
         XCTAssertFalse(model.manage.isPaneShown)
         XCTAssertNil(model.tip)
-    }
-
-    func testThePanelTakesNoPointerWhileItLivesInTheLibraryAndTakesItAgainWhenItComesBack() async throws {
-        try await spots(["a"])
-        model.isShown = true
-        XCTAssertTrue(model.takesPointer)
-        host.heldEnds = []
-
-        model.arrange()
-        try await wait("the move starts", until: { model.isPanelOverPane })
-        XCTAssertTrue(model.takesPointer)
-        host.heldEnds?.forEach { $0() }
-        XCTAssertFalse(model.takesPointer)
-
-        model.endArranging()
-        XCTAssertTrue(model.takesPointer)
     }
 
     func testInArrangeTheSideArrowsMoveTheSelection() async throws {

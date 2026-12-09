@@ -39,12 +39,17 @@ extension OpenspotApp: PanelRoom {
 
     func dock(_ isDocked: Bool) {
         guard !isDocked else {
-            panel?.dock(true)
-            panel?.land()
+            guard let window = library, let panel else { return }
+            window.resized = { [weak self, weak window] in
+                guard let self, let window else { return }
+                self.panel?.follow(window, at: self.model.manage.panelOrigin)
+            }
+            panel.dock(in: window)
             return
         }
-        if let window = library, model.manage.isPaneShown { panel?.fly(to: window.libraryPanelFrame(at: model.manage.panelOrigin)) }
-        panel?.dock(false)
+        library?.resized = {}
+        let pane = library.flatMap { model.manage.isPaneShown ? $0.libraryPanelFrame(at: model.manage.panelOrigin) : nil }
+        panel?.undock(toward: pane)
     }
 
     func land() {

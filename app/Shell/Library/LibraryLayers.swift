@@ -3,6 +3,7 @@ import SwiftUI
 
 struct LibraryLayers: View {
     let model: SpotsModel
+    let drawsPanel: Bool
 
     var body: some View {
         let origin = model.manage.panelOrigin
@@ -12,7 +13,7 @@ struct LibraryLayers: View {
                     .contentShape(Rectangle())
                     .onTapGesture { model.leaveMenu() }
             }
-            if model.isPanelInLibrary {
+            if drawsPanel, model.isPanelInLibrary {
                 SpotMenuLayer(model: model, item: nil, fieldIsInSheet: false)
                     .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight)
                     .offset(x: origin.x, y: origin.y)
