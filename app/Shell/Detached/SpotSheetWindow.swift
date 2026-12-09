@@ -12,9 +12,19 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
     var book: SettingsBook?
     private var sidebar: CGFloat?
     private var tap = ModifierTap()
+    var heldKey: NSEvent?
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         record(event) || super.performKeyEquivalent(with: event)
+    }
+
+    override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
+        guard super.makeFirstResponder(responder) else { return false }
+        guard let key = heldKey, let editor = (responder as? NSSearchField)?.currentEditor() else { return true }
+        heldKey = nil
+        editor.moveToEndOfDocument(nil)
+        editor.keyDown(with: key)
+        return true
     }
 
     override func sendEvent(_ event: NSEvent) {

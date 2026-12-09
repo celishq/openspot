@@ -39,6 +39,7 @@ public final class ManageBook {
     @ObservationIgnored private var wasOpen = false
     public private(set) var hidesInspector = false
     public private(set) var query = ""
+    public private(set) var searchFocus = 0
     @ObservationIgnored private var found = ManageFound.none
     @ObservationIgnored private var sections: [ManageGroup] = []
     @ObservationIgnored private var shownAll: Set<String> = []
@@ -227,6 +228,10 @@ public final class ManageBook {
         if followsSearch, ["down", "up", "return"].contains(key.name) { return .follow }
         guard editing == .none, key.name.count == 1, let typed = key.name.first, !typed.isWhitespace, !typed.isNewline else { return nil }
         return .focus
+    }
+
+    func focusSearch() {
+        searchFocus += 1
     }
 
     public func keep(listOffset offset: CGFloat) {

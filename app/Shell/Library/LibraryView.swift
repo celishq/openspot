@@ -14,6 +14,7 @@ struct LibraryView: View {
             ManageView(model: model, drawsGlass: drawsGlass)
                 .searchable(text: Binding(get: { manage.query }, set: { model.searchManage($0) }), placement: .sidebar)
                 .searchFocused($isSearching)
+                .onChange(of: manage.searchFocus) { isSearching = true }
                 .toolbar {
                     ManageTabToolbar(model: model)
                     ManageViewToolbar(model: model)

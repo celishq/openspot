@@ -109,6 +109,16 @@ final class ManageBookTests: PanelCase {
         XCTAssertEqual(manage.query, "")
     }
 
+    func testALetterTypedOutsideTheSearchAsksTheSearchToTakeFocusAndALetterInsideAsksNothing() async throws {
+        try await arrange()
+        let start = manage.searchFocus
+
+        XCTAssertEqual(model.takeSearchKey(ActionKey(name: "a"), editing: .none), .focus)
+        XCTAssertEqual(manage.searchFocus, start + 1)
+        XCTAssertNil(model.takeSearchKey(ActionKey(name: "l"), editing: .search))
+        XCTAssertEqual(manage.searchFocus, start + 1)
+    }
+
     func testTheAccountAndEachOfOpenspotsSettingsFollowEveryGroupAndFilter() async throws {
         try await arrange()
         let pinned = ["account", "openspot:general", "openspot:keyboard", "openspot:look", "openspot:access", "openspot:context-menu"]

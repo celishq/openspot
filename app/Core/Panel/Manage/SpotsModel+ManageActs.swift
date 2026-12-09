@@ -47,7 +47,7 @@ extension SpotsModel {
         guard arranging == .full, menu == nil, !hasArrangePage, gesture == nil, carry == nil, let turn = manage.searchTurn(of: key, editing: editing) else { return nil }
         asOnePress {
             switch turn {
-            case .focus: break
+            case .focus: manage.focusSearch()
             case .clear: searchManage("")
             case .close: endArranging()
             case .follow: followSearch()
