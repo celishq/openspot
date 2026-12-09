@@ -103,7 +103,9 @@ final class CallRoute {
                     guard !call.isStopped || isEnded else { break }
                     var frame = printed
                     if isEnded, let server = self?.server, server.process === process {
-                        guard let outside = server.answer(printed) else { continue }
+                        let read = await Frame.reading(printed, kinds: spot.kinds)
+                        runs.served = (spot.id, printed, read)
+                        guard let outside = server.answer(printed, read: read) else { continue }
                         frame = outside
                     }
                     runs.add(frame, to: &call.frames)

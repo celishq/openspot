@@ -79,10 +79,8 @@ final class SpotServer {
         process.stop()
     }
 
-    func answer(_ frame: String) -> String? {
-        let blocks = TextBlock.blocks(in: frame)
-        let root = FrameRoot(blocks: blocks, kinds: BlockKind.all)
-        let marks = CallMarks(blocks: blocks, root: root.index)
+    func answer(_ frame: String, read: Frame) -> String? {
+        let marks = read.marks
         let ends = marks.ends.compactMap(Int.init)
         if let start = marks.start.flatMap(Int.init) { printing = start }
         let target = ends.first ?? printing
@@ -93,7 +91,7 @@ final class SpotServer {
                 if printing == id { printing = nil }
             }
         }
-        if root.isMark { return nil }
+        if read.isMark { return nil }
         guard let target else { return frame }
         pending[target]?.yield(frame)
         return nil

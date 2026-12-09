@@ -77,6 +77,7 @@ public final class SpotRuns {
         return search
     }
     @ObservationIgnored private(set) var processes: [ScriptProcess] = []
+    @ObservationIgnored var served: (spot: String, text: String, frame: Frame)?
     @ObservationIgnored var loaded: [String: (stamp: FileStamp?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: FileStamp] = [:]
     @ObservationIgnored public var api: CommandAPI? {
@@ -355,7 +356,8 @@ public final class SpotRuns {
 
     func intake(_ frame: String, of spot: Spot?) async -> Frame {
         let id = spot?.id
-        let shown = id.flatMap { byID[$0] }.flatMap { $0.shownFrame == frame ? $0.lastAnswer : nil }
+        let known = served.flatMap { $0.spot == id && $0.text == frame ? $0.frame : nil }
+        let shown = known ?? id.flatMap { byID[$0] }.flatMap { $0.shownFrame == frame ? $0.lastAnswer : nil }
         let lines = if let shown { shown } else { await Frame.reading(frame, kinds: spot?.kinds ?? BlockKind.all) }
         if shown == nil, let id, !lines.unknownKeys.isEmpty { UnknownKeyLog.shared.tell(lines.unknownKeys, of: id, in: "a block") }
         guard let id, opening.moving == id else { return lines }
