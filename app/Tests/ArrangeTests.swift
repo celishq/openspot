@@ -116,6 +116,23 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(model.libraryDock, .away)
     }
 
+    func testAReopenDuringTheCloseLandsThePanelBeforeItFliesAndDocksAgain() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        model.arrange()
+        try await wait("the panel lands in the pane", until: { model.libraryDock == .docked })
+        host.heldEnds = []
+        model.endArranging()
+        host.rooms = []
+
+        model.arrange()
+        host.heldEnds?.forEach { $0() }
+        host.heldEnds = nil
+
+        XCTAssertEqual(host.rooms.filter { $0 != "close library" }, ["land", "open library", "dock from the pane"])
+        XCTAssertEqual(model.libraryDock, .docked)
+    }
+
     func testThePanelDocksAtTheOriginItsMoveIntoTheLibraryWentTo() async throws {
         try await spots(["a"])
         model.isShown = true

@@ -37,6 +37,7 @@ extension SpotsModel {
             }
             if mode == .library {
                 openLibrary()
+                landFromLibrary()
                 host.arrange(true)
                 moveIntoLibrary()
             }
@@ -53,6 +54,12 @@ extension SpotsModel {
                 host.dock(true)
             })
         }
+    }
+
+    private func landFromLibrary() {
+        guard libraryDock == .movingOut else { return }
+        libraryDock = .away
+        host.land()
     }
 
     func arrangeByKey() {
@@ -128,11 +135,7 @@ extension SpotsModel {
                 libraryStore = nil
                 if settingsBook.isOpen { settingsBook.closed() }
                 updateVisible()
-            }, completion: { [self] in
-                guard libraryDock == .movingOut else { return }
-                libraryDock = .away
-                host.land()
-            })
+            }, completion: { [self] in landFromLibrary() })
             if wasFull {
                 host.nextFrame { [self] in
                     if arranging != .library { host.arrange(false) }
