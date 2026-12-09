@@ -42,10 +42,6 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
         if case .spot = kind { true } else { false }
     }
 
-    public var hasHero: Bool {
-        spot != nil
-    }
-
     public var offer: ManageOffer? {
         switch kind {
         case .store where !isInstalled: isInstalling ? .installing : .get

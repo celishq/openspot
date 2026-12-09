@@ -59,7 +59,6 @@ extension SpotTokens {
     public static let manageHeadCountInset: CGFloat = 13
     public static let manageHeroGap: CGFloat = 20
     public static let manageHeroWords: CGFloat = 140
-    public static let manageHeroSeen = 0.01
     public static let manageStageDash: CGFloat = 4
     public static let manageOverviewPicks = 3
     public static let manageNewPicks = 4

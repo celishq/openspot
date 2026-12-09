@@ -26,8 +26,6 @@ struct ManageTrailToolbar: ToolbarContent {
                         .font(.headline)
                         .lineLimit(1)
                 }
-                .spotShown(manage.showsTitle)
-                .accessibilityHidden(!manage.showsTitle)
             }
             .sharedBackgroundVisibility(.hidden)
         }

@@ -30,7 +30,6 @@ struct ManageHero: PageView {
                 }
             }
             .padding(.bottom, SpotTokens.settingsHeadingGap)
-            .onScrollVisibilityChange(threshold: SpotTokens.manageHeroSeen) { [manage = model.manage] isSeen in manage.see(hero: isSeen) }
         }
     }
 

@@ -85,21 +85,6 @@ final class ManageInspectorTests: PanelCase {
         XCTAssertNil(manage.pickedItem?.offer)
     }
 
-    func testTheToolbarNamesAPickedSpotOnlyOnceItsHeroIsOutOfSight() async throws {
-        try await arrange()
-
-        model.pick("beta")
-        XCTAssertFalse(manage.showsTitle)
-        manage.see(hero: false)
-        XCTAssertTrue(manage.showsTitle)
-        model.show(tab: .store)
-        model.pick("clock")
-        XCTAssertFalse(manage.showsTitle)
-        model.show(tab: .library)
-        model.pick("openspot:general")
-        XCTAssertTrue(manage.showsTitle)
-    }
-
     func testTheBylineOfAHeroNamesItsAuthor() async throws {
         var item = ManageItem(id: "clock", kind: .store(Spot(id: "clock", name: "Clock", url: folder)), title: "Clock", line: "")
         XCTAssertEqual(item.byline(from: nil), "")
