@@ -64,13 +64,10 @@ struct LibraryView: View {
                 if drawsPanel {
                     SpotsView(model: model, drawsMenu: false)
                         .environment(\.spotDrawsGlass, drawsGlass)
-                        .animation(nil) { $0.spotShown(model.isPanelInLibrary) }
+                        .animation(nil) { $0.spotShown(model.libraryDock == .docked) }
                 }
             }
             .frame(width: size.width, height: size.height)
-            .onGeometryChange(for: CGPoint.self, of: { $0.frame(in: .global).origin }) { [model] corner in
-                model.manage.keep(panelOrigin: CGPoint(x: corner.x - SpotTokens.halo, y: corner.y - SpotTokens.halo))
-            }
             .padding(SpotTokens.manageMargin)
             .frame(maxWidth: .infinity)
         }

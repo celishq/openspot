@@ -23,6 +23,7 @@ public final class ManageBook {
     @ObservationIgnored private var rows: [String: CGRect] = [:]
     @ObservationIgnored private var keptBounds: CGRect?
     public private(set) var panelOrigin = CGPoint.zero
+    @ObservationIgnored private var window = CGSize.zero
     public private(set) var hidesOnDrop = false
     public private(set) var isOverDrop = false
     @ObservationIgnored public private(set) var columns = LibraryColumns()
@@ -100,6 +101,7 @@ public final class ManageBook {
     func keep(pane width: CGFloat) {
         guard paneMotion == nil, isPaneShown, width > 0 else { return }
         columns.pane = width
+        placePanel()
     }
 
     func fit(pane width: CGFloat) {
@@ -126,6 +128,17 @@ public final class ManageBook {
         columns = next
         if next.isPaneShown != isPaneShown { isPaneShown = next.isPaneShown }
         if next.pane != paneWidth { paneWidth = next.pane }
+        placePanel()
+    }
+
+    public func keep(window width: CGFloat, top: CGFloat) {
+        window = CGSize(width: width, height: top)
+        placePanel()
+    }
+
+    private func placePanel() {
+        let origin = columns.panelOrigin(in: window.width, top: window.height)
+        if origin != panelOrigin { panelOrigin = origin }
     }
 
     func showSigners(_ id: String?) {
@@ -134,10 +147,6 @@ public final class ManageBook {
 
     func showList(_ isShown: Bool) {
         if isShown != isListShown { isListShown = isShown }
-    }
-
-    public func keep(panelOrigin origin: CGPoint) {
-        if origin != panelOrigin { panelOrigin = origin }
     }
 
     func drag(isOut: Bool) {

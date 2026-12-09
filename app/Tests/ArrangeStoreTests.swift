@@ -53,10 +53,10 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertTrue(model.arrangeStore === store)
         XCTAssertEqual(Set(listed), ["clock", "paste"])
         XCTAssertEqual(Set(model.manage.store.map(\.id)), ["clock", "paste"])
-        try await wait("the move has started", until: { model.isPanelOverPane })
+        try await wait("the move has started", until: { model.libraryDock == .movingIn })
         host.heldEnds?.forEach { $0() }
         host.heldEnds = nil
-        try await wait("the panel lands", until: { model.isPanelInLibrary })
+        try await wait("the panel lands", until: { model.libraryDock == .docked })
         XCTAssertEqual(store.reads, 1)
         XCTAssertEqual(writes, 0)
     }
@@ -88,11 +88,8 @@ final class ArrangeStoreTests: PanelCase {
             _ = store.cards
             _ = store.sources
         }
-        watch("move") {
-            _ = self.model.isPanelOverPane
-            _ = self.model.arranging
-        }
-        watch("landing") { _ = self.model.isPanelInLibrary }
+        watch("move") { _ = self.model.arranging }
+        watch("landing") { _ = self.model.libraryDock }
         let builds = book.builds
         let reads = store.reads
 

@@ -8,7 +8,7 @@ extension SpotsModel {
     }
 
     private var libraryClickArea: CGRect? {
-        guard isPanelInLibrary else { return nil }
+        guard libraryDock == .docked else { return nil }
         let menu = menuFrame?.rect
         guard manage.isPaneShown else { return menu ?? .zero }
         let reach = SpotTokens.halo - SpotTokens.cornerMark

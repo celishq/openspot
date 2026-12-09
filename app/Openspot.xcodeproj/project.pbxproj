@@ -505,6 +505,7 @@
 		4C370C75943051E7AA5DAEBF /* SpotStandingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 914F54D31AD53CE2070ED62C /* SpotStandingsTests.swift */; };
 		4C8640BB780A37F5E035914D /* HandleCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EE7FA19E057BD06A53241E4 /* HandleCheck.swift */; };
 		4CE0AEBB04A71BD94BA03C49 /* Events.swift in Sources */ = {isa = PBXBuildFile; fileRef = 796DBC683BEDF5E93287C6CF /* Events.swift */; };
+		4CF8C3DB22CCE08C46E9E53D /* LibraryDock.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2D8606C90AF9BDA1352D2DD /* LibraryDock.swift */; };
 		4D442A12BEF72CED68DE6C5C /* SpotSize.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68AA6BF3A666E5ADAB73A078 /* SpotSize.swift */; };
 		4D4C7868A5D6EEC3C530E2C0 /* SpotPanelPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF6ADB0F74C65D32E568C952 /* SpotPanelPicture.swift */; };
 		4D73E53D185671798B9DA3B5 /* KeptSetting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 989EBF32D05FF90B49BE21B2 /* KeptSetting.swift */; };
@@ -919,6 +920,7 @@
 		8D18025FED0779E906A5B476 /* AccountKey+Check.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65F3821F980B860D286FFBA7 /* AccountKey+Check.swift */; };
 		8D194C4535986E8DFFB8D5C2 /* SpotKeyLayouts.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA4FB00AE08161E54BA06D5 /* SpotKeyLayouts.swift */; };
 		8D3FA9708D7003D05A625883 /* SessionPlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D85CA83FA5A53201E12E6AC /* SessionPlace.swift */; };
+		8D4BE6B45C226EFB7C127A57 /* ManageBook+Test.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21C5C1256AB226229FF8EF92 /* ManageBook+Test.swift */; };
 		8D639351C6AE0146DDFDE645 /* CallLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A24B017BE3E9498BE963068 /* CallLogTests.swift */; };
 		8D87F739DBB2A5EB9047BFAD /* SpotInputLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 372FFA7311722583C1180AA0 /* SpotInputLog.swift */; };
 		8E06B990B6A5FE38859252AF /* PanelBackdropTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5A5264160EA46F7D63B3655 /* PanelBackdropTests.swift */; };
@@ -2048,6 +2050,7 @@
 		219823E93CA99DFE48597265 /* SpotRing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotRing.swift; sourceTree = "<group>"; };
 		21AC079292275282487DBE55 /* SpotPlace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotPlace.swift; sourceTree = "<group>"; };
 		21BFE08731F6CD652D67FACF /* PreviousAppTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviousAppTests.swift; sourceTree = "<group>"; };
+		21C5C1256AB226229FF8EF92 /* ManageBook+Test.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ManageBook+Test.swift"; sourceTree = "<group>"; };
 		21C778F5CE80AD4C32647F56 /* NodeLook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NodeLook.swift; sourceTree = "<group>"; };
 		21CACA9A406CA18D388F7F8D /* FormDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormDraft.swift; sourceTree = "<group>"; };
 		21E0E5E6BFAC23C763466E93 /* CardPushTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardPushTests.swift; sourceTree = "<group>"; };
@@ -3168,6 +3171,7 @@
 		C2435E5F3D9E935745C20E18 /* TakenKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TakenKey.swift; sourceTree = "<group>"; };
 		C27CB59D77E16D4423137FF7 /* FakeMac.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeMac.swift; sourceTree = "<group>"; };
 		C286D6F2F9DAA29874C2D35A /* SizeChoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SizeChoice.swift; sourceTree = "<group>"; };
+		C2D8606C90AF9BDA1352D2DD /* LibraryDock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryDock.swift; sourceTree = "<group>"; };
 		C2DDF74653D6D1A3EC3433C3 /* ClipboardGiven.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardGiven.swift; sourceTree = "<group>"; };
 		C343F4578C7726823F0B326D /* WindowCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowCall.swift; sourceTree = "<group>"; };
 		C34F5009342362D33BC62F7A /* CallLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallLog.swift; sourceTree = "<group>"; };
@@ -4815,6 +4819,7 @@
 				4F7550D4A89B7A892745DC4B /* MacCallsTests.swift */,
 				3D1231566C037BB6D880C31B /* ManageActsTests.swift */,
 				9D7422E907BE873D0496EF66 /* ManageAlertTests.swift */,
+				21C5C1256AB226229FF8EF92 /* ManageBook+Test.swift */,
 				9AB9ADF596BB0FE43049C342 /* ManageBookTests.swift */,
 				DB33CC3F643EC9EA207CB2DC /* ManageDragTests.swift */,
 				DAD7508CAE70DB0E0F3F0812 /* ManageGridTests.swift */,
@@ -5477,6 +5482,7 @@
 			children = (
 				E51CDCB0D44C0554D9BC0870 /* CardFit.swift */,
 				E4365ADB903EB9A6FABD1530 /* LibraryColumns.swift */,
+				C2D8606C90AF9BDA1352D2DD /* LibraryDock.swift */,
 				FB31299DCFF7D129CF623A3F /* ManageBook.swift */,
 				067A1670A62743E719C9DF9A /* ManageChoice.swift */,
 				008BF69E242B62D6B1DE66CA /* ManageDrag.swift */,
@@ -6969,6 +6975,7 @@
 				C93E4FE53C5D75B19157C3CF /* LanguageCodes.swift in Sources */,
 				F9CB9827F0A5B5FB22652B34 /* LaunchSettings.swift in Sources */,
 				2B0AFC8BEDCD01011993C213 /* LibraryColumns.swift in Sources */,
+				4CF8C3DB22CCE08C46E9E53D /* LibraryDock.swift in Sources */,
 				5B8652A6F95FBD9F4DF13410 /* ListShape.swift in Sources */,
 				B669D32D223B250B3AFC539A /* ListedTheme.swift in Sources */,
 				05EAA1EF9FBA231CBCEE5286 /* LoadSample.swift in Sources */,
@@ -8182,6 +8189,7 @@
 				467F1134177144246732FE1E /* MacCallsTests.swift in Sources */,
 				FFD41BD88DB43EF54A5038B2 /* ManageActsTests.swift in Sources */,
 				5C9AE858CC2854D065BE48A5 /* ManageAlertTests.swift in Sources */,
+				8D4BE6B45C226EFB7C127A57 /* ManageBook+Test.swift in Sources */,
 				4459B4C18DBAAF14252508D0 /* ManageBookTests.swift in Sources */,
 				9897EADC450D2EDC48F14819 /* ManageDragTests.swift in Sources */,
 				0EAF67C49599022FF6DFF9FE /* ManageGridTests.swift in Sources */,

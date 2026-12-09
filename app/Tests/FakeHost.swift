@@ -210,8 +210,12 @@ final class FakeHost: SpotsHost {
 
     var heldDuringArranges: [Bool] = []
 
+    var arrangedOrigins: [CGPoint] = []
+    var dockedOrigins: [CGPoint] = []
+
     func arrange(_ isOn: Bool) {
         arranged.append(isOn)
+        if isOn, let model { arrangedOrigins.append(model.manage.panelOrigin) }
         rooms.append(isOn ? "open library" : "close library")
         if isOn { heldDuringArranges.append(model?.holdsFocus ?? false) }
     }
@@ -221,7 +225,8 @@ final class FakeHost: SpotsHost {
 
     func dock(_ isDocked: Bool) {
         docks.append(isDocked)
-        rooms.append((isDocked ? "dock" : "undock") + (model?.isPanelInLibrary == true ? " from the pane" : " from the floating panel"))
+        if isDocked, let model { dockedOrigins.append(model.manage.panelOrigin) }
+        rooms.append((isDocked ? "dock" : "undock") + (model?.libraryDock == .docked ? " from the pane" : " from the floating panel"))
     }
 
     func land() {

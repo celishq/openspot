@@ -45,7 +45,7 @@ final class PanelClickAreaTests: PanelCase {
     func testThePanelInTheLibraryTakesClicksOnItsCardsAndItsMenuAndNoneWhileItsPaneIsHidden() async throws {
         await model.reload()
         model.arrange()
-        XCTAssertTrue(model.isPanelInLibrary)
+        XCTAssertEqual(model.libraryDock, .docked)
         let cards = model.backdrop.insetBy(dx: SpotTokens.halo - SpotTokens.cornerMark, dy: SpotTokens.halo - SpotTokens.cornerMark)
 
         XCTAssertEqual(model.clickArea, cards)

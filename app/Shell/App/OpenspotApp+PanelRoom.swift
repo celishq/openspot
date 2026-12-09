@@ -32,7 +32,7 @@ extension OpenspotApp: PanelRoom {
             library = nil
         }
         library = window
-        if model.manage.isPaneShown { panel?.fly(to: window.libraryPanelFrame(at: model.manage.columns.panelOrigin(in: window.contentLayoutRect.width, top: window.frame.height - window.contentLayoutRect.maxY))) }
+        if model.manage.isPaneShown { panel?.fly(to: window.libraryPanelFrame(at: model.manage.panelOrigin)) }
         window.show()
         panel?.orderFrontRegardless()
     }

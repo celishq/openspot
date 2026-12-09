@@ -13,7 +13,7 @@ struct LibraryLayers: View {
                     .contentShape(Rectangle())
                     .onTapGesture { model.leaveMenu() }
             }
-            if drawsPanel, model.isPanelInLibrary {
+            if drawsPanel, model.libraryDock == .docked {
                 SpotMenuLayer(model: model, item: nil, fieldIsInSheet: false)
                     .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight)
                     .offset(x: origin.x, y: origin.y)

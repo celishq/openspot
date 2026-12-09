@@ -68,8 +68,7 @@ final class ArrangeTests: PanelCase {
         try await spots(["a"])
         model.isShown = true
         model.arrange()
-        try await wait("the panel lands in the pane", until: { model.isPanelInLibrary })
-        XCTAssertTrue(model.isPanelOverPane)
+        try await wait("the panel lands in the pane", until: { model.libraryDock == .docked })
         host.motions = []
         host.heldEnds = []
 
@@ -77,8 +76,7 @@ final class ArrangeTests: PanelCase {
 
         XCTAssertEqual(host.motions, [.move])
         XCTAssertNil(model.arranging)
-        XCTAssertFalse(model.isPanelInLibrary)
-        XCTAssertFalse(model.isPanelOverPane)
+        XCTAssertEqual(model.libraryDock, .movingOut)
         XCTAssertEqual(host.docks.last, false)
         try await wait("the window closes", until: { host.arranged == [true, false] })
     }
@@ -94,8 +92,7 @@ final class ArrangeTests: PanelCase {
         model.endArranging()
 
         XCTAssertEqual(host.motions, [.move])
-        XCTAssertFalse(model.isPanelInLibrary)
-        XCTAssertFalse(model.isPanelOverPane)
+        XCTAssertFalse(model.libraryDock.isOverPane)
         try await wait("the window closes", until: { host.arranged == [true, false] })
     }
 
@@ -106,16 +103,31 @@ final class ArrangeTests: PanelCase {
 
         model.arrange()
         XCTAssertEqual(host.arranged, [true])
-        try await wait("the move starts", until: { model.isPanelOverPane })
-        XCTAssertFalse(model.isPanelInLibrary)
+        try await wait("the move starts", until: { model.libraryDock == .movingIn })
         host.heldEnds?.forEach { $0() }
-        XCTAssertTrue(model.isPanelInLibrary)
+        XCTAssertEqual(model.libraryDock, .docked)
         XCTAssertEqual(host.docks, [true])
 
         host.heldEnds = []
         model.endArranging()
-        XCTAssertFalse(model.isPanelInLibrary)
+        XCTAssertEqual(model.libraryDock, .movingOut)
         XCTAssertEqual(host.docks, [true, false])
+        host.heldEnds?.forEach { $0() }
+        XCTAssertEqual(model.libraryDock, .away)
+    }
+
+    func testThePanelDocksAtTheOriginItsMoveIntoTheLibraryWentTo() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        model.manage.keep(window: 1400, top: 52)
+        host.heldEnds = []
+
+        model.arrange()
+        host.heldEnds?.forEach { $0() }
+
+        XCTAssertEqual(host.docks, [true])
+        XCTAssertEqual(host.dockedOrigins, host.arrangedOrigins)
+        XCTAssertEqual(host.arrangedOrigins, [LibraryColumns().panelOrigin(in: 1400, top: 52)])
     }
 
     func testTheWindowShowsAndThePanelsMoveIntoItStartsInThePressThatOpensIt() async throws {
@@ -127,7 +139,7 @@ final class ArrangeTests: PanelCase {
         model.arrange()
 
         XCTAssertEqual(host.arranged, [true])
-        XCTAssertTrue(model.isPanelOverPane)
+        XCTAssertEqual(model.libraryDock, .movingIn)
         XCTAssertEqual(host.motions, [.move, .move])
     }
 
@@ -150,10 +162,10 @@ final class ArrangeTests: PanelCase {
         }, onChange: { writes += 1 })
 
         XCTAssertTrue(model.manage.items.contains { $0.id == "a" })
-        try await wait("the move has started", until: { model.isPanelOverPane })
+        try await wait("the move has started", until: { model.libraryDock == .movingIn })
         host.heldEnds?.forEach { $0() }
         host.heldEnds = nil
-        try await wait("the panel lands", until: { model.isPanelInLibrary })
+        try await wait("the panel lands", until: { model.libraryDock == .docked })
         XCTAssertEqual(book.builds, builds)
         XCTAssertEqual(writes, 0)
     }
@@ -167,7 +179,7 @@ final class ArrangeTests: PanelCase {
 
         host.heldEnds?.forEach { $0() }
 
-        XCTAssertTrue(model.isPanelInLibrary)
+        XCTAssertEqual(model.libraryDock, .docked)
         XCTAssertEqual(host.rooms, ["open library", "dock from the pane"])
     }
 
@@ -181,7 +193,7 @@ final class ArrangeTests: PanelCase {
 
         model.endArranging()
 
-        XCTAssertFalse(model.isPanelInLibrary)
+        XCTAssertEqual(model.libraryDock, .movingOut)
         XCTAssertEqual(host.rooms, ["undock from the pane"])
         try await wait("the window closes a frame later", until: { host.rooms == ["undock from the pane", "close library"] })
         host.heldEnds?.forEach { $0() }

@@ -116,25 +116,25 @@ final class LibraryColumnsTests: PanelCase {
         await model.reload()
         model.arrange()
         let manage = model.manage
-        manage.keep(panelOrigin: CGPoint(x: 900, y: -14))
+        manage.keep(window: 1400, top: 52)
+        model.keepColumns(pane: 420)
         nonisolated(unsafe) var isWindowTold = false
         nonisolated(unsafe) var isOriginTold = false
         withObservationTracking {
             _ = manage.isPaneShown
             _ = manage.items
-            _ = model.isPanelInLibrary
+            _ = model.libraryDock
         } onChange: { isWindowTold = true }
         withObservationTracking { _ = manage.panelOrigin } onChange: { isOriginTold = true }
 
         model.keepColumns(pane: 420)
-        manage.keep(panelOrigin: CGPoint(x: 900, y: -14))
 
         XCTAssertFalse(isOriginTold)
-        manage.keep(panelOrigin: CGPoint(x: 897, y: -14))
+        model.keepColumns(pane: 426)
 
         XCTAssertTrue(isOriginTold)
         XCTAssertFalse(isWindowTold)
-        XCTAssertEqual(manage.columns.pane, 420)
+        XCTAssertEqual(manage.panelOrigin, manage.columns.panelOrigin(in: 1400, top: 52))
     }
 
     func testThePaneTakesTheWidthOfThePanelOfTheChosenColumnsAndItsMargins() async throws {

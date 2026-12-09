@@ -46,10 +46,10 @@ extension SpotsModel {
 
     private func moveIntoLibrary() {
         asOnePress {
-            guard arranging == .full, !isPanelOverPane else { return }
-            change(.move, { isPanelOverPane = true }, completion: { [self] in
-                guard arranging == .full, !isPanelInLibrary else { return }
-                isPanelInLibrary = true
+            guard arranging == .full, !libraryDock.isOverPane else { return }
+            change(.move, { libraryDock = .movingIn }, completion: { [self] in
+                guard arranging == .full, libraryDock == .movingIn else { return }
+                libraryDock = .docked
                 host.dock(true)
             })
         }
@@ -116,8 +116,7 @@ extension SpotsModel {
                 host.dock(false)
             }
             change(moving ? .move : nil, {
-                if isPanelInLibrary { isPanelInLibrary = false }
-                if isPanelOverPane { isPanelOverPane = false }
+                if libraryDock != .away { libraryDock = wasFull ? .movingOut : .away }
                 if slotOffer != nil { slotOffer = nil }
                 if pointedSlot != nil { pointedSlot = nil }
                 arranging = nil
@@ -132,7 +131,9 @@ extension SpotsModel {
                 if settingsBook.isOpen { settingsBook.closed() }
                 updateVisible()
             }, completion: { [self] in
-                if wasFull, arranging != .full { host.land() }
+                guard libraryDock == .movingOut else { return }
+                libraryDock = .away
+                host.land()
             })
             if wasFull {
                 host.nextFrame { [self] in
