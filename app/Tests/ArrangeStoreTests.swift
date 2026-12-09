@@ -105,6 +105,45 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertEqual(store.reads, reads)
     }
 
+    func testTheStoreTabOfAReopenedLibraryTakesItsListAndPageInOneUpdateAfterTheReadAhead() async throws {
+        model.panelWillShow()
+        try await wait("the store reads ahead", until: { model.storeAhead?.reads == 1 })
+        model.arrange()
+        model.endArranging()
+        try await wait("the panel is home", until: { model.libraryDock == .away })
+        let store = try XCTUnwrap(model.storeAhead)
+        try await wait("the store reads its shelves and pages ahead", until: { store.reads > 0 && store.keeps("clock") && store.keeps("paste") })
+        model.arrange()
+        XCTAssertTrue(model.libraryStore === store)
+        nonisolated(unsafe) var told: [String] = []
+        func watch(_ name: String, _ read: @escaping @MainActor () -> Void) {
+            withObservationTracking(read, onChange: { told.append(name) })
+        }
+
+        model.show(tab: .store)
+        watch("store page") { _ = store.page; _ = store.shown; _ = store.about }
+        watch("store list") { _ = store.cards; _ = store.offered; _ = store.sources }
+        watch("library") { _ = self.model.library.items; _ = self.model.library.store; _ = self.model.library.pickedItem; _ = self.model.isStoreHeld }
+
+        let picked = try XCTUnwrap(model.library.picked)
+        XCTAssertTrue(["clock", "paste"].contains(picked))
+        XCTAssertEqual(store.page?.id, picked)
+        XCTAssertFalse(model.isStoreHeld)
+        let shown = await store.show(picked, search: nil)
+        XCTAssertTrue(shown)
+        XCTAssertEqual(told, [])
+    }
+
+    func testTheStoreTabHoldsItsListAndPageUntilThePageIsInHand() async throws {
+        model.arrange()
+        model.show(tab: .store)
+
+        XCTAssertTrue(model.isStoreHeld)
+        try await wait("the store shows its first page", until: { !model.isStoreHeld })
+        XCTAssertEqual(model.libraryStore?.page?.id, model.library.picked)
+        XCTAssertTrue(model.library.store.contains { $0.id == model.library.picked })
+    }
+
     func testASampleThatChangesTellsNoReaderOfTheLibraryList() async throws {
         let sample = shop.appendingPathComponent("clock.spot/samples/1-late.frame")
         try FileManager.default.createDirectory(at: sample.deletingLastPathComponent(), withIntermediateDirectories: true)

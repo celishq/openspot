@@ -15,5 +15,6 @@ struct LibraryDetails: View {
                 LibraryOverviewPage(model: model)
             }
         }
+        .modifier(LibraryStoreHold(model: model))
     }
 }

@@ -24,13 +24,6 @@ struct LibraryStorePage: PageView {
                         EmptyView()
                     }
                 }
-            } else {
-                bare {
-                    ProgressView()
-                        .controlSize(.small)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, SpotTokens.libraryMargin)
-                }
             }
         }
     }

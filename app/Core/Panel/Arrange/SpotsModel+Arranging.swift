@@ -127,6 +127,7 @@ extension SpotsModel {
                 }
             }
             takePanePreview()
+            if wasFull { readLibraryAhead() }
         }
     }
 

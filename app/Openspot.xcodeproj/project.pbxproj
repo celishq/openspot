@@ -1773,6 +1773,7 @@
 		FF5231E12A6172B71AE0E387 /* SpotSegmentedControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAAA1A44AF640E7026F7D5B8 /* SpotSegmentedControl.swift */; };
 		FFA86C8AB423062EB3721496 /* SpotFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04EAD151E5E058F2D0C0B967 /* SpotFormView.swift */; };
 		FFB50FC8DB98C0F0C35649CA /* SheetPlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = E19E9DD1B75F61E60A544744 /* SheetPlace.swift */; };
+		FFC7D397B2E6091F6F6E5F8C /* LibraryStoreHold.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0C8712ED8AB82C831A373FE /* LibraryStoreHold.swift */; };
 		FFF2FF5D79A462CA259AD49B /* SpotAPITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE6AEEB17B67F35C16660BFF /* SpotAPITests.swift */; };
 /* End PBXBuildFile section */
 
@@ -3392,6 +3393,7 @@
 		E0954917F36E916E72EDBABC /* SpotPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotPicture.swift; sourceTree = "<group>"; };
 		E0AA513B49DF49F30739FBFA /* SpotsWatchPathsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotsWatchPathsTests.swift; sourceTree = "<group>"; };
 		E0B87D3D102FAE184B447819 /* CapabilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapabilityTests.swift; sourceTree = "<group>"; };
+		E0C8712ED8AB82C831A373FE /* LibraryStoreHold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStoreHold.swift; sourceTree = "<group>"; };
 		E10547679423CFE53986CF32 /* FrontApp+Running.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FrontApp+Running.swift"; sourceTree = "<group>"; };
 		E12444EBBD730953C3E98BC5 /* SpotBackdropFade.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotBackdropFade.swift; sourceTree = "<group>"; };
 		E16455E9A1105CC3F212D655 /* SpotsModel+Detached.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotsModel+Detached.swift"; sourceTree = "<group>"; };
@@ -4079,6 +4081,7 @@
 				1E0627003F3A8090860F6BAB /* LibrarySlots.swift */,
 				82AEEEC2D2A5588F03012AA9 /* LibrarySpotDrop.swift */,
 				C857F0B2EFD57B7997461517 /* LibraryStageWell.swift */,
+				E0C8712ED8AB82C831A373FE /* LibraryStoreHold.swift */,
 				29FD0083509E188A8006D57D /* LibraryStorePage.swift */,
 				F028F24E113D8D958C979E74 /* LibraryTabToolbar.swift */,
 				03DC55C2556FD9EBF81FEEAC /* LibraryTile.swift */,
@@ -7627,6 +7630,7 @@
 				CB1EE53B5B2D4AB01D17C80C /* LibrarySlots.swift in Sources */,
 				BF96F27A9B13897C27693E5E /* LibrarySpotDrop.swift in Sources */,
 				6D7A6270116596FC22D46B15 /* LibraryStageWell.swift in Sources */,
+				FFC7D397B2E6091F6F6E5F8C /* LibraryStoreHold.swift in Sources */,
 				6F0FE30DAFAB291100A7182A /* LibraryStorePage.swift in Sources */,
 				D6E300CC776C292F7796DED0 /* LibraryTabToolbar.swift in Sources */,
 				8DCC6C27CEB04716BD25EE6F /* LibraryTile.swift in Sources */,

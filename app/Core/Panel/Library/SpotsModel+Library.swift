@@ -184,6 +184,10 @@ extension SpotsModel {
         }
     }
 
+    public var isStoreHeld: Bool {
+        arranging == .library && library.tab == .store && libraryStore?.page == nil
+    }
+
     var hasLibraryPage: Bool {
         libraryStore?.ask != nil
     }
@@ -379,8 +383,7 @@ extension SpotsModel {
     }
 
     private func showAbout(_ id: String) {
-        guard let store = libraryStore, store.page?.id != id else { return }
-        store.showKept(id)
+        guard let store = libraryStore, store.page?.id != id, !store.showKept(id) else { return }
         Task { _ = await store.show(id, search: nil) }
     }
 }

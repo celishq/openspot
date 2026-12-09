@@ -7,12 +7,15 @@ struct LibraryListColumn: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            switch model.library.shownLayout {
-            case .icon:
-                LibraryGrid(model: model)
-            case .list:
-                LibraryList(model: model)
+            Group {
+                switch model.library.shownLayout {
+                case .icon:
+                    LibraryGrid(model: model)
+                case .list:
+                    LibraryList(model: model)
+                }
             }
+            .modifier(LibraryStoreHold(model: model))
             LibraryListBar(model: model)
         }
         .environment(\.spotDrawsGlass, drawsGlass)
