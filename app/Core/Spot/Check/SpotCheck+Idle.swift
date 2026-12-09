@@ -3,10 +3,12 @@ import os
 
 extension SpotCheck {
     static let awayLimit: TimeInterval = 5
+    static let servingMarks = ["openspot_calls", "openspot calls", "Openspot.calls"]
+    static let sourceKinds: Set<String> = ["js", "sh", "swift"]
 
     @MainActor
     static func idleFault(of script: Spot, in runs: SpotRuns, limit: TimeInterval) async -> String? {
-        guard !script.showsAtLaunch, let (server, process) = await served(script, ScriptEntry.show.name, in: runs, limit: limit) else { return nil }
+        guard !script.showsAtLaunch, let word = idleWord(of: script), let (server, process) = await served(script, word, in: runs, limit: limit) else { return nil }
         server.settle(isWanted: false)
         let hasExited = await exit(of: process, within: awayLimit, clock: runs.clock)
         process.stop()
@@ -14,18 +16,29 @@ extension SpotCheck {
         return "\(script.name) serves its calls but is still running after \(EventName.panelAway), so its process stays alive while nothing shows it. Exit on that word once it has no work left."
     }
 
+    static func idleNote(of script: Spot) -> String? {
+        guard !script.hasSheet, !script.showsAtLaunch, idleWord(of: script) == nil, serves(script) else { return nil }
+        return "\(script.id): it serves its calls, but has no sheet and hears no word that only reads, so openspot check cannot see whether it exits on \(EventName.panelAway). Make sure it does."
+    }
+
+    static func idleWord(of script: Spot) -> Message? {
+        if script.hasSheet { return ScriptEntry.show.message() }
+        if script.triggers.search { return ScriptEntry.search.message(["a"]) }
+        return script.triggers.fills.keys.sorted().first.map { ScriptEntry.event(Manifest.Triggers.cache + "." + $0).message() }
+    }
+
     @MainActor
     static func servesFromLaunch(_ script: Spot, in runs: SpotRuns, limit: TimeInterval) async -> Bool {
-        guard script.showsAtLaunch, let (_, process) = await served(script, EventName.appLaunch, in: runs, limit: limit) else { return false }
+        guard script.showsAtLaunch, let (_, process) = await served(script, Message(EventName.appLaunch), in: runs, limit: limit) else { return false }
         process.stop()
         return true
     }
 
     @MainActor
-    private static func served(_ script: Spot, _ word: String, in runs: SpotRuns, limit: TimeInterval) async -> (SpotServer, ScriptProcess)? {
+    private static func served(_ script: Spot, _ word: Message, in runs: SpotRuns, limit: TimeInterval) async -> (SpotServer, ScriptProcess)? {
         guard case .process = FrameSource(script) else { return nil }
         let run = runs.run(for: script)
-        let (stream, _, started) = runs.frames(of: script, Message(word, given: nil), limit: limit, reason: word, variables: [:], call: nil)
+        let (stream, _, started) = runs.frames(of: script, word, limit: limit, reason: word.handler, variables: [:], call: nil)
         guard let process = started else { return nil }
         Task {
             do { for try await _ in stream {} } catch {}
@@ -40,6 +53,12 @@ extension SpotCheck {
             return nil
         }
         return (server, process)
+    }
+
+    private static func serves(_ script: Spot) -> Bool {
+        let paths = (try? FileManager.default.subpathsOfDirectory(atPath: script.folder.path)) ?? []
+        let texts = paths.map(script.folder.appendingPathComponent).filter { sourceKinds.contains($0.pathExtension) }.compactMap { try? String(contentsOf: $0, encoding: .utf8) }
+        return texts.contains { text in servingMarks.contains { text.contains($0) } }
     }
 
     @MainActor

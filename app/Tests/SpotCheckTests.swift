@@ -42,6 +42,40 @@ final class SpotCheckTests: XCTestCase {
         ])
     }
 
+    func testASpotWithNoSheetIsCheckedByASearchAndStaysAliveAfterThePanelIsAway() async throws {
+        let client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
+        try BuiltClient.copy(to: client)
+        var environment = TestEnvironment.values
+        environment["PATH"] = client.deletingLastPathComponent().path + ":/usr/bin:/bin"
+        let host = SpotRuns(environment: environment)
+        _ = served(CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), app: FakeRunningApp(), runs: host))
+        let spots = folder.appendingPathComponent("spots")
+        let serve = ". \"$OPENSPOT_SH\"\n"
+        let find = spots.appendingPathComponent("find.spot/find.sh")
+        let search = "main = 'find.sh'\n[on]\nsearch = true\n[actions.go]\ntitle = 'Go'"
+        try "#!/bin/sh\n\(serve)main() { echo item=a; echo title=A; }\nopenspot_calls main \"$@\"\n".writeScript(to: find, toml: search)
+        try "#!/bin/sh\n\(serve)main() { [ \"$1\" = openspot.panel.away ] && exit 0; echo item=a; echo title=A; }\nopenspot_calls main \"$@\"\n".writeScript(to: spots.appendingPathComponent("seek.spot/find.sh"), toml: search)
+        defer { host.quit() }
+
+        let findings = await SpotCheck(folder: SpotsFolder(url: spots), links: host.links, environment: environment).findings()
+
+        XCTAssertEqual(findings.filter { $0.fault.contains("openspot.panel.away") }, [
+            SpotCheck.Finding(spot: "find", file: find.path, fault: "Find serves its calls but is still running after openspot.panel.away, so its process stays alive while nothing shows it. Exit on that word once it has no work left.")
+        ])
+    }
+
+    func testASpotThatServesWithNoSheetAndNoWordThatOnlyReadsGetsANoteThatItsIdleCostIsUnchecked() async throws {
+        try "#!/bin/sh\n. \"$OPENSPOT_SH\"\nmain() { :; }\nopenspot_calls main \"$@\"\n".writeScript(to: folder.appendingPathComponent("go.spot/go.sh"), toml: "main = 'go.sh'\n[actions.go]\ntitle = 'Go'")
+        try "#!/bin/sh\n. \"$OPENSPOT_SH\"\nmain() { :; }\nopenspot_calls main \"$@\"\n".writeScript(to: folder.appendingPathComponent("find.spot/find.sh"), toml: "main = 'find.sh'\n[on]\nsearch = true")
+        try "#!/bin/sh\nopen -g /\n".writeScript(to: folder.appendingPathComponent("once.spot/once.sh"), toml: "main = 'once.sh'\n[actions.go]\ntitle = 'Go'")
+
+        let check = SpotCheck(folder: SpotsFolder(url: folder))
+
+        XCTAssertEqual(try check.notes(), [
+            "go: it serves its calls, but has no sheet and hears no word that only reads, so openspot check cannot see whether it exits on openspot.panel.away. Make sure it does."
+        ])
+    }
+
     func testACallWhoseUseTheSpotDoesNotListIsAFaultInShellAndInJavaScript() async throws {
         let shell = folder.appendingPathComponent("tea.spot/tea.sh")
         let script = folder.appendingPathComponent("mint.spot/mint.js")

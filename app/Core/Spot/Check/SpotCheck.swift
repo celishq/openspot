@@ -106,7 +106,7 @@ public struct SpotCheck: Sendable {
             }
         }
         let serving = await SpotRuns(environment: environment, links: links ?? RunLinks())
-        for script in scan.scripts where script.hasSheet && !Task.isCancelled {
+        for script in scan.scripts where !Task.isCancelled {
             if let fault = await Self.idleFault(of: script, in: serving, limit: timeout) { findings.append(Finding(spot: script.id, file: script.url.path, fault: fault)) }
         }
         await serving.quit()
@@ -146,7 +146,7 @@ public struct SpotCheck: Sendable {
 
     public func notes() throws -> [String] {
         try folder.scan().scripts.filter { !$0.isBuiltIn }.sorted { $0.id < $1.id }.flatMap { script in
-            script.manifestNotes.map { "\(script.id): \($0)" } + [Self.wayNote(of: script), Self.readAppleEventNote(of: script)].compactMap { $0 }
+            script.manifestNotes.map { "\(script.id): \($0)" } + [Self.wayNote(of: script), Self.readAppleEventNote(of: script), Self.idleNote(of: script)].compactMap { $0 }
         }
     }
 
