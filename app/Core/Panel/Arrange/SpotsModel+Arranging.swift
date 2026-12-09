@@ -139,6 +139,8 @@ extension SpotsModel {
             change(moving ? .move : nil, {
                 if isPanelInLibrary { isPanelInLibrary = false }
                 if isPanelOverPane { isPanelOverPane = false }
+                if slotOffer != nil { slotOffer = nil }
+                if pointedSlot != nil { pointedSlot = nil }
                 arranging = nil
                 tip = nil
                 gesture = nil

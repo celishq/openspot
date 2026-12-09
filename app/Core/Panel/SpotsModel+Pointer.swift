@@ -18,6 +18,8 @@ extension SpotsModel {
                 let index = point.flatMap { point in placements.first { $0.rect.contains(point) }?.index }
                 let id = index.map { visible[$0].id }
                 if pointedCard != id { pointedCard = id }
+                let slot = id == nil ? pointedSlot(at: point) : nil
+                if pointedSlot != slot { pointedSlot = slot }
                 if point != nil { arrangeByKey() }
                 guard let index, !menuOwnsPointer, !isArranging || arranging == .full else { return }
                 selected = index
