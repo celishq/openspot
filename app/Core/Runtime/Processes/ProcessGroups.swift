@@ -61,11 +61,6 @@ public enum ProcessGroups {
         }
     }
 
-    public static func end(pause: TimeInterval) {
-        guard lock.withLock({ sentry == nil }) else { return }
-        stopEach(pause: pause)
-    }
-
     static func stopEach(pause: TimeInterval) {
         let ids = live.map(\.id)
         ids.forEach { kill(-$0, SIGTERM) }

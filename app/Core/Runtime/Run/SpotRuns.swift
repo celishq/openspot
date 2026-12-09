@@ -284,7 +284,7 @@ public final class SpotRuns {
         loadWatch = nil
         opening.end()
         byID.values.forEach { $0.prepareToQuit() }
-        ProcessGroups.end(pause: stopPause)
+        byID.values.forEach { $0.stopProcesses() }
         loaded.keys.forEach { dropScript(of: $0) }
         usage.flush()
     }

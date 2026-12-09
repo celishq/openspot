@@ -525,7 +525,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try await wait("the end seen by its process") { sheet.processes.allSatisfy { !$0.script.isRunning } }
         runs.quit()
 
-        XCTAssertNotEqual(kill(child, 0), 0)
+        try await wait("the end of the child") { kill(child, 0) != 0 }
     }
 
     func testAQuitStopsAToggleAndItGoesBack() async throws {
