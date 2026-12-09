@@ -38,7 +38,7 @@ an item:
 #!/bin/sh
 case "$1" in
   show)
-    lsof -nP -iTCP -sTCP:LISTEN | tail -n +2 | sort -u -k2,2 |
+    lsof -nP -iTCP -sTCP:LISTEN | tail -n +2 | sort -u -k2,2 | sed 's/\\/\\\\/g' |
       while read -r name pid _ _ _ _ _ _ address _; do
         printf 'item=%s\ntitle=:%s\ndetail=%s\n\n' "$pid" "${address##*:}" "$name"
       done
@@ -74,7 +74,8 @@ detail=postgres
 ```
 
 Each block is a few `key=value` lines, and a blank line ends it. `item` gives the block its id, and `title` and
-`detail` are the two lines you see.
+`detail` are the two lines you see. A backslash in a value starts an escape, such as `\n` for a new line, so the
+script doubles each backslash that `lsof` prints.
 
 When you press an item, Openspot runs `ports.sh press` and sends the item's id on stdin:
 
