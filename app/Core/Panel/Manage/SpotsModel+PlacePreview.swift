@@ -16,11 +16,6 @@ extension SpotsModel {
         }
     }
 
-    public func leavePlace(_ place: SpotPlace) {
-        guard previewedPlace?.preview == PlacePreview(place) else { return }
-        previewPlace(nil)
-    }
-
     func endPlacePreview() {
         guard previewedPlace != nil else { return }
         previewedPlace = nil

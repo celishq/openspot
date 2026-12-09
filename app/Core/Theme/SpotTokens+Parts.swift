@@ -323,6 +323,7 @@ extension SpotTokens {
     public static let settingsPlaceFloatHeight: CGFloat = 56
     public static let settingsPlaceDrop = CGSize(width: 88, height: 60)
     public static let settingsPlacePointer: CGFloat = 12
+    public static let settingsPlaceLineInset: CGFloat = 10
     public static let settingsPlaceTyped = 3
     public static let settingsPlaceItems = 2
     public static let settingsPlaceQuery = "inv"

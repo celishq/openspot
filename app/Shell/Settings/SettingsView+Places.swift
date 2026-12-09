@@ -2,13 +2,32 @@ import OpenspotCore
 import SwiftUI
 
 extension SettingsView {
+    static let placesSpace = "places"
+
     func placesGroup(_ standing: SpotStanding, _ rows: SettingRows.Group) -> some View {
         let tiles = rows.rows.compactMap { row in SpotPlace.tiles.first(where: { $0.key == row.key }).map { (row, $0) } }
         return group(rows.id) {
-            ForEach(tiles, id: \.0.id) { row, place in
-                placeLine(row, place)
-                    .disabled(place == .searchItems && tiles.contains { $0.1 == .search && !book.value(of: $0.0).isOn })
+            VStack(spacing: 0) {
+                ForEach(Array(tiles.enumerated()), id: \.element.0.id) { index, tile in
+                    let (row, place) = tile
+                    if index > 0 {
+                        Divider()
+                    }
+                    placeLine(row, place)
+                        .disabled(place == .searchItems && tiles.contains { $0.1 == .search && !book.value(of: $0.0).isOn })
+                        .padding(.vertical, SpotTokens.settingsPlaceLineInset)
+                        .onGeometryChange(for: ClosedRange<CGFloat>.self, of: { $0.frame(in: .named(Self.placesSpace)).minY...$0.frame(in: .named(Self.placesSpace)).maxY }) { placeRows.keep(place, at: $0) }
+                }
             }
+            .coordinateSpace(.named(Self.placesSpace))
+            .contentShape(Rectangle())
+            .onContinuousHover(coordinateSpace: .named(Self.placesSpace)) { phase in
+                switch phase {
+                case .active(let point): model.previewPlace(placeRows.place(at: point.y))
+                case .ended: model.previewPlace(nil)
+                }
+            }
+            .padding(.vertical, -SpotTokens.settingsPlaceLineInset)
         }
     }
 
@@ -32,8 +51,6 @@ extension SettingsView {
                 switchToggle(row.title, isOn: Binding(get: { isOn }, set: { on in act { await $0.set(row, on: on) } }))
             }
         }
-        .contentShape(Rectangle())
-        .onHover { [model] isOver in isOver ? model.previewPlace(place) : model.leavePlace(place) }
         .help(row.title)
     }
 }
