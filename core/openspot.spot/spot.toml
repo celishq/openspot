@@ -226,6 +226,7 @@ search = true
 
 [scripts.store.actions.open]
 title = "Open Store"
+close = false
 
 [scripts.store.actions.review]
 title = "Open in Store"

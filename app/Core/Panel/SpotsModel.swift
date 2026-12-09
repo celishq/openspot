@@ -745,7 +745,7 @@ public final class SpotsModel {
         case .refused(let item):
             shakes[Self.shakeKey(of: item, in: id), default: 0] += 1
         case .done:
-            if isShown { host.dismiss() } else { runsByID[id]?.showHeld() }
+            if arranging == .full { finishPick() } else if isShown { host.dismiss() } else { runsByID[id]?.showHeld() }
         case .form(let form):
             showPageForm(form, of: id)
         case .dryRun:

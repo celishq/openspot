@@ -35,6 +35,7 @@ struct ModelApp: RunningApp {
         return await openStore(id, search: nil)
     }
     func choose(for id: String) async -> Bool { false }
+    func openStore(_ id: String?, search: String?) async -> Bool { await model.showStore(id, search: search) }
     func arrange() async {}
     func panelSpots() async -> [ArrangedSpot] { await model.panelSpots() }
     func top(_ id: String, selects: Bool) async -> PanelPlace { await model.top(id, selects: selects) }

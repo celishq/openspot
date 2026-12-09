@@ -245,6 +245,37 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertEqual(Set(symbols).count, symbols.count)
     }
 
+    func testARowThatOpensTheStoreLandsOnTheStoreTabAndTheLibraryStaysOpenWhenItsRunEnds() async throws {
+        takeCalls()
+        try """
+        export default {
+          search({ "openspot.query": text }) { return `item=${text}\\ntitle=Look in the Store for ${text}\\n` },
+          press() { openspot.call(["store", "open"]) },
+        }
+        """.writeInline(to: spots.spotFile("shop", extension: "js"), toml: "title = 'Shop'\n[on]\nsearch = true")
+        try await model.reloadOnPanel()
+        model.isShown = true
+        model.panelWillShow()
+        model.search("clock")
+        try await wait("the row of the Store", until: { model.visible.first?.id == "shop\nclock" })
+
+        model.runSelected()
+
+        try await wait("the Store tab", until: { model.manage.tab == .store && model.arranging == .full })
+        try await wait("the run ends", until: { model.closingPick == nil })
+        XCTAssertEqual(model.arranging, .full)
+        XCTAssertEqual(model.manage.tab, .store)
+    }
+
+    func testShowStoreWithNoIdOrWordsOpensTheStoreTab() async throws {
+        try await arrange()
+
+        let opened = await model.showStore(nil, search: nil)
+
+        XCTAssertTrue(opened)
+        XCTAssertEqual(model.manage.tab, .store)
+    }
+
     func testShowStoreOpensTheSpotInDiscover() async throws {
         try await arrange()
 
