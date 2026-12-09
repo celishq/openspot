@@ -14,11 +14,11 @@ them.
 
 1. Look through its sections: Featured, New, Updates when one waits, then More. A spot you have shows Installed, or
    Update.
-2. Click a spot. Its details show its card in each size and sample, with its name and Get under it, then a few lines
-   on what it does, what it can do, and who made and signed it.
+2. Click a spot. Its details show its card in each size and sample, with its name and Get under it, then a strip of
+   its author, version, size and when it runs, then what it does and what it can do.
 3. Click Get.
 
-Openspot copies the spot at once, because its page is the review, and Get turns into Add to Panel or Remove from Panel.
+Openspot copies the spot at once, because its page is the review, and Get turns into Installed.
 [The review before an add](../../TRUST.md#the-review-before-an-add) says what the page shows.
 
 ### Install by a drag
@@ -50,13 +50,13 @@ icon if it draws no card.
   4×2, and its open sheet. Clicking the card also opens the sheet.
 - To see other samples, use the sample menu, or ‹ and ›. Samples hold made-up data, and showing them runs none of the
   spot's code.
-- A spot's page lists its files under Information. To show one in Finder, click it.
+- The size under Size counts each file of the spot.
 
 ## Manage a spot you have
 
 Once a spot is yours, the Library tab is where you look after it. Choose it in the list. Its details start with its card
-and its main button, Add to Panel or Remove from Panel, then show its settings. Information, at the end, unfolds to show
-its author, version, signer and files. In the toolbar, ⋯ opens its menu, with Show in Store and Reset to Defaults.
+and its name, then show its settings, and Open It, where the Panel switch puts it on the panel or takes it off. About,
+at the end, shows its author, version and size. In the toolbar, ⋯ opens its menu, with Show in Store and Reset to Defaults.
 
 - To act on several spots at once, ⌘-click or ⇧-click their rows. The details then offer Add to Panel, Remove from
   Panel, Update and Move to Trash, each when it fits at least one of them.
@@ -75,7 +75,7 @@ until you open the Library again.
 ### Go back to the store's version
 
 Once you edit a spot, the Store says "Edited, updates paused". To go back to the store's version, choose Revert… under
-Information. It asks before it moves your copy to the Trash. The spot's data stays.
+About. It asks before it moves your copy to the Trash. The spot's data stays.
 
 ### Share a link to a spot
 

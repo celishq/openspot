@@ -5,6 +5,7 @@ public struct StoreFile: Identifiable, Equatable, Sendable {
     public let name: String
     public let symbol: String
     public let size: String
+    public let bytes: Int64
 
     public var id: String {
         url.path
@@ -23,7 +24,7 @@ public struct StoreFile: Identifiable, Equatable, Sendable {
             let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
             return StoreFile(
                 url: url, name: path.split(separator: "/").dropFirst().joined(separator: "/"), symbol: symbols[url.pathExtension.lowercased()] ?? "doc",
-                size: formatter.string(fromByteCount: Int64(bytes))
+                size: formatter.string(fromByteCount: Int64(bytes)), bytes: Int64(bytes)
             )
         }
     }

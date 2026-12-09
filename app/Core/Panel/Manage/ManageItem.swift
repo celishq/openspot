@@ -50,6 +50,18 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
         }
     }
 
+    public var action: ManageOffer? {
+        switch kind {
+        case .store where isInstalled && fix == nil && !hasUpdate: .installed
+        case .spot, .store:
+            switch offer {
+            case .panel: nil
+            case let offer: offer
+            }
+        case .page, .account, .row: nil
+        }
+    }
+
     public var stage: ManageStage {
         guard case .spot(let spot) = kind else { return .card }
         if isOnPanel { return .onPanel }
@@ -63,11 +75,6 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
 
     public var note: String? {
         isInSearch ? "Works from the search field. It has no card for the panel." : nil
-    }
-
-    public func byline(from page: StorePage?) -> String {
-        let page = page?.id == id ? page : nil
-        return [author ?? page?.authors.first?.name, version ?? page?.version].compactMap { $0 }.joined(separator: " · ")
     }
 
     public var opensAbout: Bool {
@@ -88,18 +95,11 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
         return isOffPanel ? .add : nil
     }
 
-    public var information: SpotInformation {
-        SpotInformation(author: author, version: version, updated: updated, signer: author, isEdited: isEdited)
-    }
-
-    public var facts: [ManageFact] {
+    public var parts: [ManagePart] {
         switch kind {
-        case .spot, .store: information.facts + (opensAbout ? [] : [ManageFact(name: "Location", value: location.title)])
-        case .page, .account, .row: [ManageFact(name: "Location", value: location.title)]
+        case .spot: [.stage, .title, .banner, .settings, .openIt, .hidden, .permissions, .about]
+        case .store: [.stage, .title, .facts, .about]
+        case .page, .account, .row: []
         }
-    }
-
-    public var signedLine: String {
-        information.signedLine
     }
 }

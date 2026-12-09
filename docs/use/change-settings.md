@@ -9,11 +9,11 @@ on its card.
 
 The Library tab of the list at the left starts with Openspot, which holds Account and Openspot's own General, Keyboard,
 Appearance, Privacy and Context Menu, then lists your spots, with New Spot… in the bar at its bottom. Click Openspot to fold it. Choose a row, and the
-details in the middle show its settings. A search keeps each of these rows that it matches. A spot's details start with its card, which you can drag onto
-the panel, then its name, its author and version, and its main button, such as Add to Panel or Allow…. A spot that can't go on
-the panel, such as Clipboard, shows the search field it works from in place of its card. They end with
-Information, folded, which shows its author, version, the day it was updated, who signed it and its files. The toolbar holds Back,
-Forward and ⋯, and names the spot once you scroll past its card. The search at the top of the list finds your spots and each row of
+details in the middle show its settings. A search keeps each of these rows that it matches. A spot's details start with its live card, which you can drag onto
+the panel, then its name and its line, with Update or Allow… when one waits. A spot that can't go on
+the panel, such as Clipboard, shows the search field it works from in place of its card. Its settings come next, then
+Open It, then About, which says what it does and what it can do, and shows its author, its version and date, and its size.
+The toolbar holds Back, Forward and ⋯, and names the spot once you scroll past its card. The search at the top of the list finds your spots and each row of
 Settings, and the Store tab's search finds the spots of the Store:
 
 | Page            | Holds                                                                                          |
@@ -25,14 +25,16 @@ Settings, and the Store tab's search finds the spots of the Store:
 | Appearance      | The themes, on your wallpaper. Click a theme to use it.                                        |
 | Privacy         | What macOS gives Openspot, and the spots that use each permission.                             |
 | Context Menu    | The order of the actions that `⌘K` shows on a link, text or a file.                            |
-| A spot          | Its live card, its settings, Where It Shows, its shortcuts and the permissions it uses.        |
+| A spot          | Its live card, its settings, Open It, the permissions it uses and About.                       |
 
 ## Change a value
 
 - To change a shortcut, click it and press the new one. To keep the old one, press Esc. To remove it, press `⌫`.
 - A shortcut can be a key combination such as `⌃⌥K`, a shake, or a tap of one modifier key, such as `⌥`.
 - A switch takes effect at once.
-- To see a place before you turn it on, point at its row under Where It Shows. Menu Bar shows the spot's icon in the
+- To put a spot on the panel or take it off, use the Panel switch under Open It. Each place there holds its switch
+  and its shortcut on one row.
+- To see a place before you turn it on, point at its row under Open It. Menu Bar shows the spot's icon in the
   menu bar, and Float outlines where the float opens; click Try to open it. Search, Items in Search, Search Field and
   Context Menu show that moment on the panel beside the page. Pointing changes nothing.
 - A text field keeps its value when you press Return. An empty field removes the value.

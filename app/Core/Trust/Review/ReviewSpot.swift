@@ -34,7 +34,7 @@ public struct ReviewSpot: Equatable, Sendable {
         description = primary.subtitle
         self.folder = folder
         let programs = spot.files.filter { ($0.isExecutable || ViewLibrary.isLibrary($0.path)) && !Self.canShow($0) }.map(\.path)
-        let quiet = "Runs only when you use it"
+        let quiet = Self.quiet
         let release = Self.release(proof, over: spot.roots.first.flatMap { SpotProof(installedIn: folder.appendingPathComponent($0)) })
         subtitle = release.isOtherAccount ? Self.otherKeySubtitle
             : !programs.isEmpty ? "Holds a program that you cannot read" : primary.subtitle ?? (runs.isEmpty ? quiet : "Runs by itself")
@@ -63,7 +63,7 @@ public struct ReviewSpot: Equatable, Sendable {
             ReviewLine(title: ReviewLine.needsTitle, words: needs),
             ReviewLine(title: ReviewLine.usesTitle, words: [uses.isEmpty ? (canAlso.isEmpty ? "No Mac features" : "None declared") : uses.map(\.rawValue).joined(separator: ", ")]),
             ReviewLine(title: ReviewLine.asksTitle, words: asks),
-            ReviewLine(title: "Runs by itself", words: runs.isEmpty ? [quiet] : runs),
+            ReviewLine(title: Self.runsTitle, words: runs.isEmpty ? [quiet] : runs),
             ReviewLine(title: "Can also", words: marked),
             ReviewLine(title: "Binds", words: bindings.map(\.shown)),
             ReviewLine(title: ReviewLine.filesTitle, words: spot.files.map(\.path))
@@ -136,6 +136,9 @@ public struct ReviewSpot: Equatable, Sendable {
     }
 
     static let otherKeySubtitle = "Signed by another account"
+
+    static let quiet = "Runs only when you use it"
+    static let runsTitle = "Runs by itself"
 
     private static func release(_ proof: SpotProof?, over installed: SpotProof?) -> (lines: [String], isOtherAccount: Bool) {
         guard let proof else { return ([], false) }

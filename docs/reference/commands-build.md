@@ -152,7 +152,7 @@ Draws the panel with each installed spot on it, dark or light.
   - `--drag` picks up a spot from the pane or the list, or from a tile at the point of the window that `--from` names,
     and holds it at its point of the window.
   - `--fold` folds the sections it names, such as `Featured,New`.
-  - `--place` puts the pointer on the row of Where It Shows that it names, such as `search` or `search-items`, and
+  - `--place` puts the pointer on the row of Open It that it names, such as `search` or `search-items`, and
     draws its preview.
 
 ## render settings

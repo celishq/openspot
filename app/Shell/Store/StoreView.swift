@@ -1,14 +1,20 @@
 import OpenspotCore
 import SwiftUI
 
-struct StoreView: View {
+struct StoreView: PageView {
     let store: Store
     let model: SpotsModel?
 
     var body: some View {
         if let page = store.page {
             Form {
-                StoreAbout(store: store, model: model, page: page)
+                bare {
+                    StorePreview(store: store, model: model, page: page)
+                        .padding(.horizontal, -SpotTokens.pageTileBleed)
+                        .padding(.bottom, SpotTokens.settingsHeadingGap)
+                }
+                bare { StoreFactsStrip(page: page) }
+                StoreAbout(store: store, page: page)
                     .id(page.id)
             }
             .formStyle(.grouped)

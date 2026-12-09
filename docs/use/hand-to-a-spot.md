@@ -38,7 +38,7 @@ A file in Files, the Timeline or the search gets the same actions in its `⌘K` 
 ## Show beside the search field
 
 You may not want some attachments at all, such as each new download. Each spot that gives attachments has a page in
-Settings. To hide or show its attachment, use the Search Field switch under Where It Shows on that page. Permissions, on
+Settings. To hide or show its attachment, use the Search Field switch under Open It on that page. Permissions, on
 the same page, shows whether macOS lets Openspot read what the spot needs.
 
 To open that page, press `⌘,` on an attachment. On an attachment that Openspot isn't allowed to read yet, Return opens it

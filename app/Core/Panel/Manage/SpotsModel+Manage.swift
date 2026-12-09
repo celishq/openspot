@@ -176,7 +176,7 @@ extension SpotsModel {
                 if let id = manage.picked { addToPanel(id) }
             case .panel(.remove):
                 if let id = manage.picked { takeOffPanel(id) }
-            case .installing, nil: break
+            case .installing, .installed, nil: break
             }
         }
     }
@@ -390,7 +390,7 @@ extension SpotsModel {
         case .row(let row): settingsBook.reveal(row)
         case .spot:
             settingsBook.land(.spotOf(item.id))
-            if manage.isAboutOpen { showAbout(item.id) }
+            readAbout(item.id)
         case .store: showAbout(item.id)
         }
     }
@@ -415,6 +415,11 @@ extension SpotsModel {
         let account = settingsBook.account?.signedIn == true ? settingsBook.account : nil
         let handle = account?.handle.map { AccountHandle($0)?.name ?? $0 }
         return ManageItem(id: Self.accountItem, kind: .account, title: "Account", line: account == nil ? "Sign in to publish spots" : handle.map { "@\($0)" } ?? "Signed in")
+    }
+
+    private func readAbout(_ id: String) {
+        guard let store = arrangeStore, store.about?.id != id else { return }
+        Task { await store.showAbout(id) }
     }
 
     private func showAbout(_ id: String) {

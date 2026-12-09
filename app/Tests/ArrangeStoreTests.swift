@@ -45,8 +45,8 @@ final class ArrangeStoreTests: PanelCase {
 
         let page = try XCTUnwrap(store.page)
         XCTAssertEqual(page.summary, "Tells the time")
-        XCTAssertEqual(page.facts.map(\.name), ["Author", "Updated"])
-        XCTAssertEqual(page.signedLine, "Not signed: no one vouches for this spot")
+        XCTAssertEqual(page.storeFacts.author, "Unsigned")
+        XCTAssertNotNil(page.storeFacts.date)
     }
 
     func testTheStoreGoesWhenArrangeEnds() async throws {
@@ -165,7 +165,7 @@ final class ArrangeStoreTests: PanelCase {
 
         XCTAssertTrue(model.manage.isAboutOpen)
         XCTAssertEqual(model.settingsBook.page, .spotOf("alpha"))
-        try await wait("the store page of alpha", until: { model.arrangeStore?.page?.id == "alpha" })
+        try await wait("the about of alpha", until: { model.arrangeStore?.about?.id == "alpha" })
     }
 
     func testTheLibraryStaysOpenWithItsPageWhileSystemSettingsIsInFront() async throws {

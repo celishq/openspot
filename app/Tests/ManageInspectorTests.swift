@@ -27,30 +27,15 @@ final class ManageInspectorTests: PanelCase {
         try await wait("the store lists clock", until: { !manage.store.isEmpty })
     }
 
-    private func fact(_ name: String) -> String? {
-        manage.pickedItem?.facts.first { $0.name == name }?.value
-    }
-
-    func testAnInstalledSpotsInformationIsKnownBeforeItsPageLoads() async throws {
+    func testYourSpotsPageLoadsItsAboutAtOnce() async throws {
         try await arrange()
 
         model.pick("beta")
 
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
+        try await wait("the about of beta", until: { model.arrangeStore?.about?.id == "beta" })
+        XCTAssertEqual(model.arrangeStore?.about?.storeFacts.author, "Unsigned")
         XCTAssertNotEqual(model.arrangeStore?.page?.id, "beta")
-        XCTAssertEqual(manage.pickedItem?.facts.map(\.name), ["Author", "Location"])
-        XCTAssertEqual(fact("Author"), "No one")
-        XCTAssertEqual(fact("Location"), "Your Spots")
-        XCTAssertEqual(manage.pickedItem?.signedLine, "Not signed: no one vouches for this spot")
-    }
-
-    func testInformationNamesTheAuthorVersionAndDayAndOneSignerLine() {
-        let signed = SpotInformation(author: "@tony", version: "3", updated: "8 Dec", signer: "@tony")
-        XCTAssertEqual(signed.facts.map(\.name), ["Author", "Version", "Updated"])
-        XCTAssertEqual(signed.facts.map(\.value), ["@tony", "3", "8 Dec"])
-        XCTAssertEqual(signed.signedLine, "Signed by @tony")
-        XCTAssertEqual(SpotInformation(isEdited: true).signedLine, "Edited by you, so updates wait")
-        XCTAssertEqual(SpotInformation().facts.map(\.value), ["No one"])
     }
 
     func testAStoreSpotShowsItsPageToGetItWithNoLocation() async throws {
@@ -59,8 +44,6 @@ final class ManageInspectorTests: PanelCase {
         model.show(tab: .store)
         model.pick("clock")
 
-        XCTAssertEqual(manage.pickedItem?.facts.map(\.name), ["Author"])
-        XCTAssertNil(fact("On the Panel"))
         try await wait("the page of clock", until: { model.arrangeStore?.page?.id == "clock" })
     }
 
@@ -83,15 +66,6 @@ final class ManageInspectorTests: PanelCase {
         XCTAssertEqual(manage.pickedItem?.offer, .panel(.add))
         model.pick("openspot:general")
         XCTAssertNil(manage.pickedItem?.offer)
-    }
-
-    func testTheBylineOfAHeroNamesItsAuthor() async throws {
-        var item = ManageItem(id: "clock", kind: .store(Spot(id: "clock", name: "Clock", url: folder)), title: "Clock", line: "")
-        XCTAssertEqual(item.byline(from: nil), "")
-        item.author = "Tony"
-        XCTAssertEqual(item.byline(from: nil), "Tony")
-        item.version = "3"
-        XCTAssertEqual(item.byline(from: nil), "Tony · 3")
     }
 
     func testTheHeroStagesTheCardItsPanelNoteOrTheSearchFieldOfASpotThatCannotGoOnThePanel() {
@@ -134,8 +108,7 @@ final class ManageInspectorTests: PanelCase {
         model.pick("openspot:general")
 
         XCTAssertEqual(model.settingsBook.page, .general)
-        XCTAssertEqual(fact("Location"), "Openspot")
-        XCTAssertNil(fact("Size"))
+        XCTAssertEqual(manage.pickedItem?.location, .openspot)
     }
 
     func testASpotShowsItsSettingsWithItsAboutFoldedAndAStoreSpotShowsItsAboutOpen() async throws {
@@ -148,7 +121,7 @@ final class ManageInspectorTests: PanelCase {
         model.toggleAbout()
         XCTAssertTrue(manage.isAboutOpen)
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
-        try await wait("the store page of beta", until: { model.arrangeStore?.page?.id == "beta" })
+        try await wait("the about of beta", until: { model.arrangeStore?.about?.id == "beta" })
         model.show(tab: .store)
         model.pick("clock")
         XCTAssertTrue(manage.isAboutOpen)

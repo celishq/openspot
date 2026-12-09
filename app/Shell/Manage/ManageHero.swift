@@ -4,32 +4,37 @@ import SwiftUI
 struct ManageHero: PageView {
     let model: SpotsModel
     let item: ManageItem
+    let part: ManagePart
     var wallpaper: CGImage?
 
     var body: some View {
         bare {
-            VStack(alignment: .leading, spacing: SpotTokens.manageHeroGap) {
+            switch part {
+            case .stage:
                 stage
                     .padding(.horizontal, -SpotTokens.pageTileBleed)
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .center, spacing: SpotTokens.manageHeroGap) {
-                        words
-                        Spacer(minLength: 0)
-                        button
+            default:
+                VStack(alignment: .leading, spacing: SpotTokens.manageHeroGap) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .center, spacing: SpotTokens.manageHeroGap) {
+                            words
+                            Spacer(minLength: 0)
+                            button
+                        }
+                        VStack(alignment: .leading, spacing: SpotTokens.settingsHeroGap) {
+                            words
+                            button
+                        }
                     }
-                    VStack(alignment: .leading, spacing: SpotTokens.settingsHeroGap) {
-                        words
-                        button
+                    if let note = item.note {
+                        Text(note)
+                            .font(SpotType.settingsLine)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                if let note = item.note {
-                    Text(note)
-                        .font(SpotType.settingsLine)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                .padding(.bottom, SpotTokens.settingsHeadingGap)
             }
-            .padding(.bottom, SpotTokens.settingsHeadingGap)
         }
     }
 
@@ -40,22 +45,11 @@ struct ManageHero: PageView {
             switch item.stage {
             case .card, .onPanel:
                 if let entry = model.entry(item.id) {
-                    let frame = CGSize(width: SpotTokens.width(columns: entry.size.columns), height: SpotTokens.height(rows: entry.size.rows))
-                    ZStack {
-                        StoreCardPreview(spot: entry.spot, face: entry.state.face, size: entry.size, scale: 1, state: entry.state)
-                            .modifier(ManageLiftedSlot(manage: model.manage, id: item.id, shape: SpotRoundShape(SurfaceEdge(card: entry.size))))
-                            .spotShown(!item.isOnPanel)
-                        Text("On the Panel")
-                            .font(SpotType.settingsLine)
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(.secondary)
-                            .frame(width: frame.width, height: frame.height)
-                            .overlay(SpotRoundShape(radius: SurfaceEdge(card: entry.size).radius).strokeBorder(.tertiary, style: StrokeStyle(lineWidth: SpotTokens.settingsRim, dash: [SpotTokens.manageStageDash])))
-                            .spotShown(item.isOnPanel)
-                    }
-                    .contentShape(Rectangle())
-                    .modifier(ManageItemDrag(model: model, id: item.id))
-                    .modifier(ManageStageWell())
+                    StoreCardPreview(spot: entry.spot, face: entry.state.face, size: entry.size, scale: 1, state: entry.state)
+                        .modifier(ManageLiftedSlot(manage: model.manage, id: item.id, shape: SpotRoundShape(SurfaceEdge(card: entry.size))))
+                        .contentShape(Rectangle())
+                        .modifier(ManageItemDrag(model: model, id: item.id))
+                        .modifier(ManageStageWell())
                 }
             case .searchField(let place):
                 SettingsPlacePicture(place: place, spot: spot, isOn: true, theme: model.settingsBook.looks.first(where: \.isUsed), wallpaper: wallpaper, exampleSize: CGSize(width: SpotTokens.settingsPlaceWindowIcon, height: SpotTokens.settingsPlaceWindowIcon)) {
@@ -78,15 +72,17 @@ struct ManageHero: PageView {
     }
 
     private var words: some View {
-        VStack(alignment: .leading, spacing: SpotTokens.settingsTitleGap) {
-            Text(item.title)
-                .font(SpotType.settingsHero)
-                .foregroundStyle(.primary)
-            let byline = item.byline(from: model.arrangeStore?.page)
-            if !byline.isEmpty {
-                Text(byline)
-                    .font(SpotType.settingsLine)
-                    .foregroundStyle(.secondary)
+        HStack(spacing: SpotTokens.settingsRowGap) {
+            ManageItemIcon(model: model, item: item, side: SpotTokens.settingsCompactTile)
+            VStack(alignment: .leading, spacing: SpotTokens.settingsTitleGap) {
+                Text(item.title)
+                    .font(SpotType.settingsHero)
+                    .foregroundStyle(.primary)
+                if !item.line.isEmpty {
+                    Text(item.line)
+                        .font(SpotType.settingsLine)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         .fixedSize()
@@ -95,22 +91,29 @@ struct ManageHero: PageView {
 
     @ViewBuilder
     private var button: some View {
-        if let offer = item.offer {
-            Button { model.takeOffer() } label: {
-                ZStack {
-                    Text(offer.title)
-                        .spotShown(offer != .installing)
-                    ProgressView()
-                        .controlSize(.small)
-                        .spotShown(offer == .installing)
+        if let action = item.action {
+            if action == .installed {
+                Text(action.title)
+                    .font(SpotType.settingsLine)
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+            } else {
+                Button { model.takeOffer() } label: {
+                    ZStack {
+                        Text(action.title)
+                            .spotShown(action != .installing)
+                        ProgressView()
+                            .controlSize(.small)
+                            .spotShown(action == .installing)
+                    }
                 }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
+                .disabled(action == .installing)
+                .accessibilityLabel(action.title)
+                .fixedSize()
             }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .disabled(offer == .installing)
-            .accessibilityLabel(offer.title)
-            .fixedSize()
         }
     }
 }

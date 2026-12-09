@@ -56,6 +56,24 @@ public struct SettingRows: Equatable, Sendable {
     public static let appName = AppSetting.name
     public static let developerGroup = AppSetting.developerGroup
 
+    public func ownRows(of spot: String) -> [SettingRow] {
+        groups(of: spot).first { $0.id == Self.ownGroup }?.rows ?? []
+    }
+
+    public func openRows(of spot: String, hasPanel: Bool) -> [SpotOpenRow] {
+        let all = rows(of: spot)
+        let open = all.first { $0.kind == .key && $0.key == GlobalKey.Act.open.setting }
+        let panel = hasPanel ? [SpotOpenRow(place: .panel, title: SpotPlace.panel.name, key: open, toggle: nil)] : []
+        let places = SpotPlace.tiles.compactMap { place in
+            all.first { $0.key == place.key }.map { row in
+                SpotOpenRow(place: place, title: place.name, key: row.kind == .key ? row : nil, toggle: row.kind == .key ? nil : row)
+            }
+        }
+        let taken = Set((panel + places).compactMap { $0.key?.item })
+        let commands = all.filter { $0.kind == .key && !taken.contains($0.item) }.map { SpotOpenRow(place: nil, title: $0.title, key: $0, toggle: nil) }
+        return panel + places + commands
+    }
+
     public func groups(of spot: String) -> [Group] {
         let all = rows(of: spot)
         let rows = all.filter { place in !SpotPlace.tiles.contains { $0.key == place.key } }

@@ -19,6 +19,8 @@ public final class Store {
         }
     }
     public private(set) var ask: StoreAsk?
+    public private(set) var about: StorePage?
+    @ObservationIgnored private var aboutOpening: String?
     public private(set) var shown: SampleChoice?
     @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var orders: [StorePlace: [String]] = [:]
@@ -70,6 +72,15 @@ public final class Store {
         list()
         check()
         if let id = page?.id { await load(id) }
+        if let id = about?.id { await showAbout(id) }
+    }
+
+    public func showAbout(_ id: String) async {
+        aboutOpening = id
+        let next = await StorePlace.mine.readPage(id, in: places, opened: nil, tools: tools, now: clock.now())
+        guard aboutOpening == id else { return }
+        aboutOpening = nil
+        if next != about { about = next }
     }
 
     private func check() {

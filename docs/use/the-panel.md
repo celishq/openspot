@@ -65,7 +65,7 @@ The panel then opens at its new place. To center it again, search for Reset Pane
 
 Some spots are more useful outside the panel, such as a timer you want in sight while you work. A spot can also show in
 the menu bar or in a float, if it offers that place. To choose, open the spot's page in Settings and turn on the place
-under Where It Shows.
+under Open It.
 
 - A float shows the spot in a small window at the pointer. A shortcut or a shake opens it, and it stays while you work
   in other apps.
@@ -81,7 +81,7 @@ Links and Snippets start at the top, Spots among the rest, and Openspot's own Se
 spots by name. A spot that shows only in search, such as System Settings, shows its items but not itself.
 
 - To set the order, run `openspot search order <id>...`.
-- To keep a spot and its items out of search, turn off Spot in Search under Where It Shows in its Settings.
+- To keep a spot and its items out of search, turn off Spot in Search under Open It in its Settings.
   `openspot search off <id>` does the same.
 - To keep only a spot's items out, turn off Items in Search. Search still finds the spot by name. Emojis & Symbols
   starts this way.

@@ -2,14 +2,15 @@ import OpenspotCore
 import SwiftUI
 
 extension SettingsView {
+    @ViewBuilder
     func spotPage(of standing: SpotStanding) -> some View {
-        Group {
-            if let inspected {
-                ManageHero(model: model, item: inspected, wallpaper: wallpaper)
-            } else {
-                title(.card, SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsCompactTile), standing.title, standing.detail) {
-                    fix(standing)
-                }
+        if let inspected {
+            ForEach(inspected.parts, id: \.self) { part in
+                self.part(part, of: standing, inspected)
+            }
+        } else {
+            title(.card, SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsCompactTile), standing.title, standing.detail) {
+                fix(standing)
             }
             if let banner = standing.banner {
                 self.banner(standing, banner.title, banner.line)
@@ -22,13 +23,42 @@ extension SettingsView {
                 }
             }
             hiddenGroup(of: standing)
-            if !standing.accesses.isEmpty {
-                group("Permissions") {
-                    lines(standing.accesses.compactMap(book.access.access)) { accessLine($0) }
-                }
+            permissionsGroup(of: standing)
+        }
+    }
+
+    @ViewBuilder
+    private func part(_ part: ManagePart, of standing: SpotStanding, _ item: ManageItem) -> some View {
+        switch part {
+        case .stage, .title:
+            ManageHero(model: model, item: item, part: part, wallpaper: wallpaper)
+        case .banner:
+            if let banner = standing.banner {
+                self.banner(standing, banner.title, banner.line)
             }
-            if let inspected {
-                ManageAbout(model: model, item: inspected)
+        case .settings:
+            let rows = book.rows.ownRows(of: standing.id)
+            if !rows.isEmpty {
+                group(SettingRows.ownGroup) { lines(rows) { settingLine($0) } }
+            }
+        case .openIt:
+            openItGroup(book.rows.openRows(of: standing.id, hasPanel: item.panelAct != nil), item)
+        case .hidden:
+            hiddenGroup(of: standing)
+        case .permissions:
+            permissionsGroup(of: standing)
+        case .about:
+            ManageAbout(model: model, item: item)
+        case .facts:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private func permissionsGroup(of standing: SpotStanding) -> some View {
+        if !standing.accesses.isEmpty {
+            group("Permissions") {
+                lines(standing.accesses.compactMap(book.access.access)) { accessLine($0) }
             }
         }
     }
