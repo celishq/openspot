@@ -55,6 +55,7 @@ public final class LibraryBook {
     @ObservationIgnored private var back: [LibraryStop] = []
     @ObservationIgnored private var here: LibraryStop?
     @ObservationIgnored private var forward: [LibraryStop] = []
+    @ObservationIgnored private var subpage: (owner: String, page: SettingsPage)?
     @ObservationIgnored private var yours = SearchList<LibraryListItem>()
     @ObservationIgnored private var offered = SearchList<LibraryListItem>()
     @ObservationIgnored private var pinned: [LibraryListItem] = []
@@ -285,9 +286,27 @@ public final class LibraryBook {
         settle()
     }
 
+    var settingsPage: SettingsPage? {
+        subpage.flatMap { $0.owner == picked ? $0.page : nil }
+    }
+
+    @discardableResult
+    func go(to page: SettingsPage) -> Bool {
+        guard let picked, page != settingsPage else { return false }
+        let last = leave()
+        subpage = (picked, page)
+        record(from: last)
+        return true
+    }
+
     @discardableResult
     func visit(_ id: String) -> Bool {
         let last = leave()
+        if id == picked, marked.isEmpty, settingsPage != nil {
+            subpage = nil
+            record(from: last)
+            return true
+        }
         let isShown = pick(id)
         record(from: last)
         return isShown
@@ -337,9 +356,10 @@ public final class LibraryBook {
             settle()
             return true
         }
+        if !isKey, ids.count == 1, let id = ids.first { return visit(id) }
         let list = items.map(\.id).filter(ids.contains)
         guard let last = list.last, ids != chosen else { return false }
-        guard list.count > 1 else { return isKey ? pick(last) : visit(last) }
+        guard list.count > 1 else { return pick(last) }
         let next = list.first { !chosen.contains($0) } ?? picked.flatMap { list.contains($0) ? $0 : nil } ?? last
         anchor = next
         mark(list)
@@ -425,7 +445,7 @@ public final class LibraryBook {
     }
 
     private var stop: LibraryStop {
-        LibraryStop(tab: tab, picked: picked)
+        LibraryStop(tab: tab, picked: picked, page: settingsPage)
     }
 
     private func leave() -> LibraryStop {
@@ -446,6 +466,7 @@ public final class LibraryBook {
     private func restore(_ next: LibraryStop) {
         land(on: next.tab, picking: next.picked, start: next.listOffset.map(LibraryListStart.offset) ?? next.picked.map(LibraryListStart.row))
         if next.listOffset != nil { listOffset = next.listOffset }
+        subpage = next.page.flatMap { page in next.picked.map { ($0, page) } }
         here = next
         takeTrail()
     }

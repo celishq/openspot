@@ -19,9 +19,11 @@ extension SpotsModel {
 
     public func choose(_ ids: Set<String>, isKey: Bool = false) {
         asOnePress {
-            library.session.hasListFocus = true
-            guard library.choose(ids, isKey: isKey) else { return }
-            showPicked()
+            revealingPane {
+                library.session.hasListFocus = true
+                guard library.choose(ids, isKey: isKey) else { return }
+                showPicked()
+            }
         }
     }
 

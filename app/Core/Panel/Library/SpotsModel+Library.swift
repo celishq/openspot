@@ -2,13 +2,7 @@ import Foundation
 
 extension SpotsModel {
     public func pick(_ id: String) {
-        asOnePress {
-            revealingPane {
-                library.session.hasListFocus = true
-                guard library.visit(id) else { return }
-                showPicked()
-            }
-        }
+        choose([id])
     }
 
     public func show(layout: LibraryLayout) {
@@ -289,12 +283,28 @@ extension SpotsModel {
     func settingsLanded() {
         asOnePress {
             guard arranging == .library else { return }
-            switch settingsBook.page {
+            let page = settingsBook.page
+            switch page {
             case .top(.attention): library.open(picking: library.installed.first(where: \.needsYou)?.id)
             case .top(let section): library.open(picking: Self.item(of: section))
-            case .accessOf: library.open(picking: Self.item(of: .access))
+            case .accessOf:
+                library.open(picking: Self.item(of: .access))
+                library.go(to: page)
             case .account: library.open(picking: Self.accountItem)
             case .spotOf(let id): library.open(picking: id)
+            }
+            showPicked()
+        }
+    }
+
+    public func openSettingsPage(_ page: SettingsPage) {
+        asOnePress {
+            guard arranging == .library else { return settingsBook.go(page) }
+            switch page {
+            case .top(let section): library.open(picking: Self.item(of: section))
+            case .account: library.open(picking: Self.accountItem)
+            case .spotOf(let id): library.open(picking: id)
+            case .accessOf: guard library.go(to: page) else { return }
             }
             showPicked()
         }
@@ -361,12 +371,13 @@ extension SpotsModel {
         let card = placements.first { visible.indices.contains($0.index) && visible[$0.index].id == item.id }
         let next = card?.index ?? (item.isOffPanel ? -1 : selected)
         if next != selected { selected = next }
+        let page = library.settingsPage
         switch item.kind {
-        case .page(let section): if Self.section(of: settingsBook.page) != section { settingsBook.land(.page(.top(section))) }
-        case .account: if settingsBook.page != .account { settingsBook.land(.account) }
+        case .page(let section): landSettings(on: page ?? .top(section))
+        case .account: landSettings(on: page ?? .account)
         case .row(let row): settingsBook.reveal(row)
         case .spot:
-            if settingsBook.page != .spotOf(item.id) { settingsBook.land(.spotOf(item.id)) }
+            landSettings(on: page ?? .spotOf(item.id))
             readAbout(item.id)
         case .store: showAbout(item.id)
         }
@@ -380,12 +391,8 @@ extension SpotsModel {
         "openspot:\(section.rawValue)"
     }
 
-    private static func section(of page: SettingsPage) -> SettingsPage.Section? {
-        switch page {
-        case .top(let section) where section != .attention: section
-        case .accessOf: .access
-        default: nil
-        }
+    private func landSettings(on page: SettingsPage) {
+        if settingsBook.page != page { settingsBook.land(.page(page)) }
     }
 
     private var accountItem: LibraryListItem {

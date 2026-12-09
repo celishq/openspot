@@ -129,4 +129,26 @@ final class LibraryHistoryTests: PanelCase {
         XCTAssertEqual(library.groups.first { $0.id == group.id }?.isFolded, false)
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
     }
+
+    func testASettingsLinkInsideALibraryPageShowsTheLinkedPageAndBackReturns() async throws {
+        _ = try await arrange()
+        let access = SpotsModel.item(of: .access)
+        model.pick(access)
+
+        model.openSettingsPage(.accessOf(.screen))
+        XCTAssertEqual(library.picked, access)
+        XCTAssertEqual(model.settingsBook.page, .accessOf(.screen))
+        model.openSettingsPage(.spotOf("beta"))
+        XCTAssertEqual(library.picked, "beta")
+        XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
+
+        model.goBack()
+        XCTAssertEqual(library.picked, access)
+        XCTAssertEqual(model.settingsBook.page, .accessOf(.screen))
+        model.goBack()
+        XCTAssertEqual(library.picked, access)
+        XCTAssertEqual(model.settingsBook.page, .top(.access))
+        model.goForward()
+        XCTAssertEqual(model.settingsBook.page, .accessOf(.screen))
+    }
 }

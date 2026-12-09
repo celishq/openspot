@@ -153,6 +153,6 @@ extension SettingsView {
     }
 
     func row<Content: View>(open page: SettingsPage, @ViewBuilder _ content: () -> Content) -> some View {
-        row(action: { book.go(page) }, content)
+        row(action: { inspected == nil ? book.go(page) : model.openSettingsPage(page) }, content)
     }
 }
