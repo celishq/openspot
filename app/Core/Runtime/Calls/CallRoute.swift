@@ -74,6 +74,7 @@ final class CallRoute {
         }
         guard self.stamp != nil, let run, let server = run.server else { return }
         run.server = nil
+        server.end()
         server.stopProcess()
         if run.spot.showsAtLaunch { run.showToEnd(event: .event(EventName.appLaunch, value: nil)) }
     }

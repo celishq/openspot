@@ -138,6 +138,23 @@ final class SpotServeTests: SpotRunsCase {
         try await wait("a new process") { self.pids().count == 2 }
     }
 
+    func testAChangeOfItsFileEndsTheCallsCommandOfTheServerThoughItRunsInAGroupOfItsOwn() async throws {
+        let body = """
+        printf 'out=\\n'
+        /usr/bin/perl -e 'setpgrp(0, 0); print STDERR "$$\\n"; exec @ARGV' openspot calls 2>> '\(path("calls"))' | { IFS= read -r _; printf '\\n---\\nend=\\n---\\n'; /bin/cat >/dev/null; }
+        """
+        try script(toml: "[actions.go]\ntitle = 'Go'", body)
+        let sheet = try sheet()
+        sheet.run(go, item: nil)
+        try await wait("the server") { sheet.server != nil }
+        let calls = try await pid("calls")
+
+        try script(toml: "[actions.go]\ntitle = 'Go'", body + "\ntrue")
+        _ = try scanned()
+
+        try await wait("the end of its calls command") { kill(calls, 0) != 0 }
+    }
+
     func testAServerThatFailsThreeTimesInAMinuteStartsNoMoreUntilItsFileChanges() async throws {
         try serving("if [ \"$1\" = go ] && [ $(wc -l < '\(path("words"))') -gt 1 ]; then exit 3; fi")
         let sheet = try sheet()
