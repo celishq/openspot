@@ -4,7 +4,7 @@ extension SpotsModel {
     public func pick(_ id: String) {
         asOnePress {
             revealingPane {
-                library.hasListFocus = true
+                library.session.hasListFocus = true
                 guard library.visit(id) else { return }
                 showPicked()
             }
@@ -57,12 +57,12 @@ extension SpotsModel {
 
     public func get(_ id: String, at cell: PanelCell? = nil) {
         asOnePress {
-            if let cell { library.dropCells[id] = cell }
             if library.pick(id) { showPicked() }
             guard library.picked == id, let store = libraryStore else { return }
+            let session = library.session
             Task {
-                guard await store.show(id, search: nil), library.picked == id else { return }
-                getPicked()
+                guard await store.show(id, search: nil), library.session === session, library.picked == id else { return }
+                getPicked(at: cell)
             }
         }
     }
@@ -70,7 +70,8 @@ extension SpotsModel {
     public func searchLibrary(_ text: String) {
         asOnePress {
             guard library.search(text, settings: settingsBook.index) else { return }
-            searchFollow.after(.seconds(MotionTokens.searchPause)) { [weak self] in self?.followSearch() }
+            guard library.isSearching else { return library.session.follow.cancel() }
+            library.session.follow.after(.seconds(MotionTokens.searchPause)) { [weak self] in self?.followSearch() }
         }
     }
 
@@ -82,7 +83,7 @@ extension SpotsModel {
 
     func followSearch() {
         asOnePress {
-            searchFollow.cancel()
+            library.session.follow.cancel()
             guard library.followSearch() else { return }
             showPicked()
         }
@@ -93,7 +94,7 @@ extension SpotsModel {
             guard hasSpot(id) else { return }
             arrange()
             guard arranging == .library else { return }
-            library.hasListFocus = false
+            library.session.hasListFocus = false
             library.open(picking: id)
             showPicked()
         }
@@ -143,14 +144,13 @@ extension SpotsModel {
         }
     }
 
-    public func getPicked() {
+    public func getPicked(at cell: PanelCell? = nil) {
         asOnePress {
             guard let item = library.pickedItem, case .store = item.kind, !item.isInstalled, !item.isInstalling, let store = libraryStore, store.page?.id == item.id else { return }
             library.install(item.id, true)
             Task {
-                await store.installPage()
+                await store.installPage(at: cell)
                 library.install(item.id, false)
-                library.dropCells[item.id] = nil
             }
         }
     }
@@ -247,18 +247,18 @@ extension SpotsModel {
     public func showSigners(of id: String) {
         asOnePress {
             guard let page = storePage(id), page.storeFacts.isSigned else { return }
-            library.showSigners(id)
+            library.session.showSigners(id)
         }
     }
 
     public func closeSigners() {
         asOnePress {
-            library.showSigners(nil)
+            library.session.showSigners(nil)
         }
     }
 
     public var signersPage: StorePage? {
-        library.signers.flatMap(storePage)
+        library.session.signers.flatMap(storePage)
     }
 
     private func storePage(_ id: String) -> StorePage? {
@@ -281,9 +281,7 @@ extension SpotsModel {
     func openLibrary() {
         if !settingsBook.isOpen { settingsBook.open(at: nil) }
         takeLibraryItems()
-        library.menuRow = nil
-        library.menuPointer = nil
-        library.reopen()
+        library.reopen(in: LibrarySession(clock: runs.clock))
         library.forgetTrail()
         showPicked()
     }

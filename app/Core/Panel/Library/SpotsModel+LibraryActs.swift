@@ -3,7 +3,7 @@ import Foundation
 extension SpotsModel {
     public func togglePick(_ id: String) {
         asOnePress {
-            library.hasListFocus = true
+            library.session.hasListFocus = true
             guard library.toggle(id) else { return }
             showPicked()
         }
@@ -11,7 +11,7 @@ extension SpotsModel {
 
     public func extendPick(to id: String) {
         asOnePress {
-            library.hasListFocus = true
+            library.session.hasListFocus = true
             guard library.extend(to: id) else { return }
             showPicked()
         }
@@ -19,7 +19,7 @@ extension SpotsModel {
 
     public func choose(_ ids: Set<String>, isKey: Bool = false) {
         asOnePress {
-            library.hasListFocus = true
+            library.session.hasListFocus = true
             guard library.choose(ids, isKey: isKey) else { return }
             showPicked()
         }
@@ -40,7 +40,7 @@ extension SpotsModel {
 
     func lightChange(of id: String) {
         guard arranging == .library, let index = visible.firstIndex(where: { $0.id == id }), let card = placements.first(where: { $0.index == index }) else { return }
-        library.light.flash(card)
+        library.session.light.flash(card)
     }
 
     public func trashChosen() {
@@ -80,7 +80,7 @@ extension SpotsModel {
     public func openRowMenu(at point: CGPoint) {
         asOnePress {
             guard arranging == .library, menu == nil, let id = library.row(at: point) else { return }
-            library.hasListFocus = true
+            library.session.hasListFocus = true
             if library.pick(id) { showPicked() }
             openPickedMenu(at: point)
         }
@@ -94,25 +94,25 @@ extension SpotsModel {
     }
 
     public var menuBounds: CGRect? {
-        arranging == .library && library.menuRow != nil ? library.bounds : nil
+        arranging == .library && library.session.menuRow != nil ? library.bounds : nil
     }
 
     public func restingFrame(of menu: ActionMenu, item: CGRect, bounds: CGRect) -> ActionMenuFrame {
         let shown = menuBounds ?? bounds
-        guard arranging == .library, library.menuRow != nil, let pointer = library.menuPointer else { return ActionMenuFrame(item: item, menu: menu, bounds: shown) }
+        guard arranging == .library, library.session.menuRow != nil, let pointer = library.session.menuPointer else { return ActionMenuFrame(item: item, menu: menu, bounds: shown) }
         return ActionMenuFrame(row: item, pointer: pointer, height: SpotTokens.menuHeight(rows: menu.fullLines) + menu.headRoom, bounds: shown)
     }
 
     var libraryRows: [KeyRow] {
         guard arranging == .library else { return [] }
         return [
-            KeyRow("up", act: { [self] _ in library.hasListFocus ? movePick(by: -1) : nil }),
-            KeyRow("down", act: { [self] _ in library.hasListFocus ? movePick(by: 1) : nil }),
-            KeyRow("k", command: true, act: { [self] _ in library.hasListFocus && library.pickedItem?.spot != nil ? openPickedMenu() : nil }),
+            KeyRow("up", act: { [self] _ in library.session.hasListFocus ? movePick(by: -1) : nil }),
+            KeyRow("down", act: { [self] _ in library.session.hasListFocus ? movePick(by: 1) : nil }),
+            KeyRow("k", command: true, act: { [self] _ in library.session.hasListFocus && library.pickedItem?.spot != nil ? openPickedMenu() : nil }),
             KeyRow(" ", act: { [self] _ in switchPicked() }),
             KeyRow("1", command: true, act: { [self] _ in showLayout(.list) }),
             KeyRow("2", command: true, act: { [self] _ in showLayout(.icon) }),
-            KeyRow("backspace", command: true, act: { [self] _ in library.hasListFocus && library.choice.trashes ? trashPicked() : nil }),
+            KeyRow("backspace", command: true, act: { [self] _ in library.session.hasListFocus && library.choice.trashes ? trashPicked() : nil }),
         ]
     }
 
@@ -140,8 +140,8 @@ extension SpotsModel {
     @discardableResult
     private func openPickedMenu(at point: CGPoint? = nil, from trigger: CGRect? = nil) -> Bool {
         guard let id = library.picked, let entry = entries.first(where: { $0.id == id && $0.item == nil }), let row = trigger ?? library.rect(ofRow: id) else { return false }
-        library.menuRow = row
-        library.menuPointer = point
+        library.session.menuRow = row
+        library.session.menuPointer = point
         openMenu(on: Target(entry: entry, item: nil))
         return true
     }

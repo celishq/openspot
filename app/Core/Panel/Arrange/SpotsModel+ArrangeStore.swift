@@ -22,8 +22,8 @@ extension SpotsModel {
     private func makeStore() -> Store {
         Store(
             places: files, changed: { [weak self] in await self?.spotsChanged() },
-            installed: { [weak self] id in
-                if case .placed(let off) = self?.showInstalled(id) { return off } else { return [] }
+            installed: { [weak self] id, cell in
+                if case .placed(let off) = self?.showInstalled(id, at: cell) { return off } else { return [] }
             },
             toast: { [weak self] in self?.toast($0) },
             listed: { [weak self] in self?.takeLibraryItems() }

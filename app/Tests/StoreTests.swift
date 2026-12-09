@@ -20,7 +20,7 @@ final class StoreTests: XCTestCase {
         try "#!/bin/sh\npbcopy\n".writeScript(to: examples.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = { clipboard = '' }")
         try "#!/bin/sh\n".writeScript(to: spots.appendingPathComponent("mine.spot/mine.sh"), toml: "title = 'Mine'")
         store = Store(places: places, changed: { [weak self] in self?.changes += 1 },
-            installed: { [weak self] id in
+            installed: { [weak self] id, _ in
                 self?.landed.append(id)
                 return self?.movedOff ?? []
             },

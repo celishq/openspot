@@ -36,13 +36,14 @@ public final class Store {
     @ObservationIgnored private let clock: RunClock
     @ObservationIgnored private let tools: SwiftBuild
     @ObservationIgnored private let changed: @MainActor () async -> Void
-    @ObservationIgnored private let installed: @MainActor (String) async -> [String]
+    @ObservationIgnored private let installed: @MainActor (String, PanelCell?) async -> [String]
+    @ObservationIgnored private var clashCell: PanelCell?
     @ObservationIgnored private let toast: @MainActor (ToastNote) -> Void
     @ObservationIgnored private let listed: @MainActor () -> Void
 
     public init(
         places: AppPlaces, clock: RunClock = RunClock(), tools: URL = URL(fileURLWithPath: "/usr/bin", isDirectory: true), changed: @escaping @MainActor () async -> Void = {},
-        installed: @escaping @MainActor (String) async -> [String] = { _ in [] }, toast: @escaping @MainActor (ToastNote) -> Void = { _ in },
+        installed: @escaping @MainActor (String, PanelCell?) async -> [String] = { _, _ in [] }, toast: @escaping @MainActor (ToastNote) -> Void = { _ in },
         listed: @escaping @MainActor () -> Void = {}
     ) {
         self.places = places
@@ -246,16 +247,18 @@ public final class Store {
         if choice != shown { shown = choice }
     }
 
-    public func installPage() async {
+    public func installPage(at cell: PanelCell? = nil) async {
         guard let page else { return }
         let id = page.id
         switch await Self.review(id, at: place, places, opened: opened, tools: tools, now: clock.now()) {
         case .success(let review?) where review.lines != page.trust:
             await load(id)
             toast("\(review.name) changed after you opened its page, so Openspot added nothing. Read it again.")
-        case .success(let review?) where review.clashes: ask = .clash(review)
+        case .success(let review?) where review.clashes:
+            clashCell = cell
+            ask = .clash(review)
         case .success(let review?):
-            await act(landing: review.install.landing(nil)) { try await review.install.run(nil, isConfirmed: true) }
+            await act(landing: review.install.landing(nil), at: cell) { try await review.install.run(nil, isConfirmed: true) }
         case .success(nil): toast("\(id) is one of your spots already.")
         case .failure(let error): toast(.failure(SpotsModel.reason(error)))
         }
@@ -298,7 +301,7 @@ public final class Store {
         case .clash(let review):
             guard let clash else { return }
             self.ask = nil
-            await act(landing: review.install.landing(clash)) { try await review.install.run(clash, isConfirmed: true) }
+            await act(landing: review.install.landing(clash), at: clashCell) { try await review.install.run(clash, isConfirmed: true) }
         case .update(let change):
             self.ask = nil
             await act { try await update.run(change.id, isConfirmed: true, reviewed: change.reviewed) }
@@ -359,11 +362,11 @@ public final class Store {
     }
 
     @discardableResult
-    private func act(landing id: String? = nil, _ work: @escaping @Sendable () async throws -> String) async -> Bool {
+    private func act(landing id: String? = nil, at cell: PanelCell? = nil, _ work: @escaping @Sendable () async throws -> String) async -> Bool {
         switch await Self.run(work) {
         case .success(let said):
             await changed()
-            let off = if let id { await installed(id) } else { [String]() }
+            let off = if let id { await installed(id, cell) } else { [String]() }
             await read()
             let moved = off.isEmpty ? "" : " Moved \(off.joined(separator: ", ")) off the panel."
             toast(ToastNote(words: said.trimmingCharacters(in: .newlines) + moved))

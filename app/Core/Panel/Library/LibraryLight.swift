@@ -4,13 +4,11 @@ import Observation
 @MainActor
 @Observable
 public final class LibraryLight {
-    public private(set) var spot: String?
     public private(set) var cells: [PanelCell] = []
     public private(set) var changed: SpotPlacement?
     public private(set) var flashes = 0
 
-    func point(_ next: String?, cells nextCells: [PanelCell] = []) {
-        if next != spot { spot = next }
+    func point(_ nextCells: [PanelCell]) {
         if nextCells != cells { cells = nextCells }
     }
 

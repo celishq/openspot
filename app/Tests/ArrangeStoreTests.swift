@@ -148,7 +148,7 @@ final class ArrangeStoreTests: PanelCase {
 
         model.showSigners(of: "alpha")
 
-        XCTAssertNil(model.library.signers)
+        XCTAssertNil(model.library.session.signers)
         XCTAssertNil(model.signersPage)
     }
 

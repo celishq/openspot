@@ -493,8 +493,8 @@ final class ArrangeTests: PanelCase {
 
         model.configChanged(.value(spot: "b", caller: nil), to: model.files.config.readKept())
 
-        XCTAssertEqual(model.library.light.changed, card)
-        XCTAssertEqual(model.library.light.flashes, 1)
+        XCTAssertEqual(model.library.session.light.changed, card)
+        XCTAssertEqual(model.library.session.light.flashes, 1)
         XCTAssertFalse(host.motions.contains(.fade))
         XCTAssertGreaterThan(MotionTokens.flash, MotionTokens.fadeOut)
     }

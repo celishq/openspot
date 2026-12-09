@@ -7,7 +7,7 @@ struct LibraryLiftedSlot: ViewModifier {
     let shape: SpotRoundShape
 
     func body(content: Content) -> some View {
-        let isLifted = library.lifted == id
+        let isLifted = library.session.lifted == id
         content
             .spotShown(!isLifted)
             .background { shape.fill(SpotTheme.ink.opacity(SpotTheme.track)).spotShown(isLifted) }

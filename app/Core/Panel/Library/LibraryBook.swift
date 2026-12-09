@@ -12,13 +12,7 @@ public final class LibraryBook {
     public private(set) var overview = LibraryOverview()
     @ObservationIgnored private var isCleared = false
     @ObservationIgnored private var installing: Set<String> = []
-    public let light = LibraryLight()
-    @ObservationIgnored var hasListFocus = false
-    @ObservationIgnored var menuRow: CGRect?
-    @ObservationIgnored var menuPointer: CGPoint?
-    @ObservationIgnored var drag: LibraryDrag?
-    public private(set) var lifted: String?
-    @ObservationIgnored var dropCells: [String: PanelCell] = [:]
+    public private(set) var session = LibrarySession()
     @ObservationIgnored private var anchor: String?
     @ObservationIgnored private var rows: [String: CGRect] = [:]
     @ObservationIgnored private var keptBounds: CGRect?
@@ -31,7 +25,6 @@ public final class LibraryBook {
     @ObservationIgnored private var paneMotions = 0
     public private(set) var isPaneShown = true
     public private(set) var isListShown = true
-    public private(set) var signers: String?
     public private(set) var paneWidth = SpotTokens.libraryPaneWidth
     public private(set) var listStart = LibraryListStart.top
     @ObservationIgnored private var listOffset: CGFloat?
@@ -142,10 +135,6 @@ public final class LibraryBook {
         if place.origin != panelOrigin { panelOrigin = place.origin }
     }
 
-    func showSigners(_ id: String?) {
-        if id != signers { signers = id }
-    }
-
     func showList(_ isShown: Bool) {
         if isShown != isListShown { isListShown = isShown }
     }
@@ -158,10 +147,6 @@ public final class LibraryBook {
         let pane = isPaneShown ? paneWidth : 0
         let columns = CGRect(x: 0, y: 0, width: max(content.width - pane, 0), height: content.height)
         return columns.insetBy(dx: SpotTokens.libraryRowPadding, dy: SpotTokens.libraryRowPadding)
-    }
-
-    func lift(_ id: String?) {
-        if id != lifted { lifted = id }
     }
 
     func endDrag() {
@@ -233,7 +218,9 @@ public final class LibraryBook {
         listOffset = offset
     }
 
-    func reopen() {
+    func reopen(in next: LibrarySession) {
+        session.end()
+        session = next
         followsSearch = false
         take(query: "")
         found = .none
@@ -546,8 +533,13 @@ public final class LibraryBook {
         }
         found = next
         regroup()
-        followsSearch = true
+        followsSearch = isSearching
         return true
+    }
+
+    func close() {
+        session.end()
+        session = LibrarySession()
     }
 
     private func take(query text: String) {

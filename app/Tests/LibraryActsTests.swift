@@ -308,7 +308,7 @@ final class LibraryActsTests: PanelCase {
         model.point(at: .panel(CGPoint(x: rect.midX, y: rect.midY)))
 
         XCTAssertEqual(model.selected, index)
-        XCTAssertNil(library.light.spot)
+        XCTAssertEqual(library.session.light.cells, [])
         XCTAssertEqual(library.picked, "alpha")
         XCTAssertEqual(model.settingsBook.page, page)
     }

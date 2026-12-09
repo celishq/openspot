@@ -82,4 +82,28 @@ final class LibrarySearchFollowTests: PanelCase {
         XCTAssertEqual(library.meter.listBuilds, lists)
         XCTAssertEqual(library.meter.queryFolds, folds + 3)
     }
+
+    func testClearingTheSearchKeepsThePick() async throws {
+        try await arrange()
+        model.searchLibrary("al")
+        model.pick("alto")
+
+        model.searchLibrary("")
+        clock.advance(by: MotionTokens.searchPause)
+
+        XCTAssertNotEqual(model.takeSearchKey(ActionKey(name: "down"), editing: .none), .follow)
+        XCTAssertFalse(model.library.session.follow.isPending)
+        XCTAssertEqual(library.picked, "alto")
+    }
+
+    func testClosingWithinThePauseLeavesThePick() async throws {
+        try await arrange()
+        let session = model.library.session
+        model.searchLibrary("alt")
+
+        model.endArranging()
+
+        XCTAssertFalse(session.follow.isPending)
+        XCTAssertEqual(library.picked, "beta")
+    }
 }

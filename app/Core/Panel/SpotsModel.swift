@@ -180,7 +180,6 @@ public final class SpotsModel {
     @ObservationIgnored var showLength: TimeInterval?
     @ObservationIgnored var heldArrivals: [(value: Thing, id: String, until: Date?)] = []
     @ObservationIgnored let attachmentEnd: Delay
-    @ObservationIgnored let searchFollow: Delay
     public var isWarming = false
     public var isAsking = false
 
@@ -256,7 +255,6 @@ public final class SpotsModel {
         didSet { takeShade() }
     }
     public internal(set) var floatOutline: String?
-    @ObservationIgnored var pointedPlace: (spot: String, place: SpotPlace)?
     @ObservationIgnored var pointedLook: ListedTheme?
     @ObservationIgnored var panePreview: PanePreview?
     public private(set) var panelShade = PanelShade()
@@ -264,7 +262,7 @@ public final class SpotsModel {
     private func takeShade() {
         var next = PanelShade()
         if let menuSession, openSheetID == nil {
-            let isRowMenu = arranging == .library && library.menuRow != nil
+            let isRowMenu = arranging == .library && library.session.menuRow != nil
             let leaving = isChipMenu ? -1 : isRowMenu ? visible.firstIndex { $0.id == menuSession.target.entry.id } ?? -1 : selected
             next = PanelShade(over: placements, leaving: leaving, isOn: menuSession.isGrown)
         } else if let menuDemo {
@@ -403,7 +401,6 @@ public final class SpotsModel {
         toasts = Toasts(clock: runs.clock)
         waitLine = WaitLine(clock: runs.clock)
         attachmentEnd = Delay(clock: runs.clock)
-        searchFollow = Delay(clock: runs.clock)
         self.runs.secrets = files.secrets
         self.runs.onReport = { [weak self] id, report in self?.take(report, of: id) }
         self.runs.onScheduleAsk = { [weak self] id in self?.askSchedule(of: id) }

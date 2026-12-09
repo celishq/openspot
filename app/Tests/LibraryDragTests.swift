@@ -62,12 +62,12 @@ final class LibraryDragTests: PanelCase {
 
         XCTAssertEqual(model.carry?.entry.id, "wide")
         XCTAssertEqual(model.carry?.isOverPanel, true)
-        XCTAssertEqual(Set(model.library.light.cells), [cell, PanelCell(row: cell.row, column: cell.column + 1)])
+        XCTAssertEqual(Set(model.library.session.light.cells), [cell, PanelCell(row: cell.row, column: cell.column + 1)])
         model.dropItem(at: point(at: cell))
 
         XCTAssertEqual(place(of: "wide")?.cell, cell)
         XCTAssertEqual(place(of: "wide")?.size, .wide)
-        XCTAssertEqual(model.library.light.cells, [])
+        XCTAssertEqual(model.library.session.light.cells, [])
     }
 
     func testATileLiftsTheCardItShowsFromItsOwnPlaceAtItsOwnSizeAndGrowsToItsSizeOverThePanel() async throws {
@@ -114,15 +114,15 @@ final class LibraryDragTests: PanelCase {
     func testASpotPickedUpFromTheListOrTheDetailsLeavesAnEmptySlotAtItsSourceUntilItIsDropped() async throws {
         try await arrange()
         let away = CGPoint(x: SpotTokens.panelOrigin().x - 2 * SpotTokens.cell, y: 40)
-        XCTAssertNil(model.library.lifted)
+        XCTAssertNil(model.library.session.lifted)
 
         model.dragItem("wide", to: away)
-        XCTAssertEqual(model.library.lifted, "wide")
+        XCTAssertEqual(model.library.session.lifted, "wide")
         model.dropItem(at: away)
 
-        XCTAssertNil(model.library.lifted)
+        XCTAssertNil(model.library.session.lifted)
         model.dragItem("alpha", to: away)
-        XCTAssertNil(model.library.lifted)
+        XCTAssertNil(model.library.session.lifted)
     }
 
     func testADropOffThePanelLeavesTheSpotOffIt() async throws {
@@ -131,7 +131,7 @@ final class LibraryDragTests: PanelCase {
 
         model.dragItem("wide", to: away)
         XCTAssertEqual(model.carry?.isOverPanel, false)
-        XCTAssertEqual(model.library.light.cells, [])
+        XCTAssertEqual(model.library.session.light.cells, [])
         model.dropItem(at: away)
 
         XCTAssertNil(place(of: "wide"))
@@ -173,13 +173,13 @@ final class LibraryDragTests: PanelCase {
         let cell = try freeCell
 
         model.dragItem("wide", to: point(at: cell))
-        let own = (lifted: model.library.lifted, isOver: model.carry?.isOverPanel, light: Set(model.library.light.cells))
+        let own = (lifted: model.library.session.lifted, isOver: model.carry?.isOverPanel, light: Set(model.library.session.light.cells))
         model.dropItem(at: point(at: cell))
         let landed = try XCTUnwrap(place(of: "wide"))
         XCTAssertTrue(model.takeOff("wide"))
         model.show(tab: .store)
         model.dragItem("ticker", to: point(at: cell))
-        let store = (lifted: model.library.lifted, isOver: model.carry?.isOverPanel, light: Set(model.library.light.cells))
+        let store = (lifted: model.library.session.lifted, isOver: model.carry?.isOverPanel, light: Set(model.library.session.light.cells))
         model.dropItem(at: point(at: cell))
 
         XCTAssertEqual(own.lifted, "wide")
@@ -197,9 +197,8 @@ final class LibraryDragTests: PanelCase {
         nonisolated(unsafe) var isTold = false
         withObservationTracking {
             _ = model.carry
-            _ = model.library.light.cells
-            _ = model.library.light.spot
-            _ = model.library.lifted
+            _ = model.library.session.light.cells
+            _ = model.library.session.lifted
             _ = model.visible
         } onChange: { isTold = true }
 
@@ -222,4 +221,30 @@ final class LibraryDragTests: PanelCase {
         XCTAssertNil(place(of: "wide"))
     }
 
+    func testAClosedAndReopenedLibraryHasNoLiftedRowNoStaleDropCellAndNoPlacePreview() async throws {
+        try await arrange()
+        try await wait("Discover lists the store", until: { !model.library.store.isEmpty })
+        let cell = try freeCell
+        let away = CGPoint(x: SpotTokens.panelOrigin().x - 2 * SpotTokens.cell, y: 40)
+        model.pick("wide")
+        model.previewPlace(.float)
+        XCTAssertEqual(model.floatOutline, "wide")
+        model.dragItem("wide", to: away)
+        XCTAssertEqual(model.library.session.lifted, "wide")
+        model.endArranging()
+        model.arrange()
+        XCTAssertNil(model.library.session.lifted)
+        XCTAssertNil(model.floatOutline)
+        model.show(tab: .store)
+        model.dragItem("clock", to: point(at: cell))
+        model.dropItem(at: point(at: cell))
+
+        model.endArranging()
+        model.arrange()
+        try await wait("the store lists clock again", until: { model.library.items.contains { $0.id == "clock" } })
+        model.get("clock")
+
+        try await wait("clock installs", until: { place(of: "clock") != nil })
+        XCTAssertNotEqual(place(of: "clock")?.cell, cell)
+    }
 }

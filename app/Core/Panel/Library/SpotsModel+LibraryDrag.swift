@@ -3,28 +3,28 @@ import Foundation
 extension SpotsModel {
     public func dragItem(_ id: String, to point: CGPoint, from start: CGPoint? = nil) {
         guard arranging == .library, gesture == nil else { return }
-        if library.drag?.id != id {
+        if library.session.drag?.id != id {
             guard var (drag, lifted) = lifted(id) else { return }
             if let start, let (fit, source) = source(of: id) { drag.hold(start, of: fit, at: source) }
             lifted.scale = drag.scale
             lifted.grab = drag.grab
-            library.drag = drag
+            library.session.drag = drag
             tip = nil
             if !library.isPaneShown { showPane(true) }
             lift.origin = drag.corner(at: point)
             change(.move) {
                 if landing == id { landing = nil }
                 carry = lifted
-                library.lift(id)
+                library.session.lift(id)
             }
         }
-        guard var drag = library.drag, carry?.entry.id == id else { return }
+        guard var drag = library.session.drag, carry?.entry.id == id else { return }
         let corner = drag.corner(at: point)
         if lift.origin != corner { lift.origin = corner }
         let cell = cell(at: point, for: drag)
         guard cell != drag.cell else { return }
         drag.cell = cell
-        library.drag = drag
+        library.session.drag = drag
         let isOver = cell != nil
         if carry?.isOverPanel != isOver {
             change(.move) {
@@ -32,7 +32,7 @@ extension SpotsModel {
                 carry?.scale = isOver ? 1 : drag.scale
             }
         }
-        library.light.point(id, cells: cell.map { cells(of: id, size: drag.size, at: $0) } ?? [])
+        library.session.light.point(cell.map { cells(of: id, size: drag.size, at: $0) } ?? [])
     }
 
     public func samples(of id: String) -> SpotSamples? {
@@ -54,10 +54,9 @@ extension SpotsModel {
 
     public func dropItem(at point: CGPoint) {
         asOnePress {
-            guard let drag = library.drag else { return }
-            library.drag = nil
-            library.lift(nil)
-            library.light.point(nil)
+            guard let drag = library.session.drag else { return }
+            library.session.drag = nil
+            endItemDrag()
             guard arranging == .library, carry?.entry.id == drag.id, let cell = cell(at: point, for: drag) else { return dropCarry() }
             if drag.isStore {
                 dropCarry()
@@ -68,10 +67,14 @@ extension SpotsModel {
     }
 
     func cancelItemDrag() {
-        guard library.drag != nil else { return }
-        library.lift(nil)
-        library.light.point(nil)
+        guard library.session.drag != nil else { return }
+        endItemDrag()
         dropCarry()
+    }
+
+    private func endItemDrag() {
+        library.session.lift(nil)
+        library.session.light.point([])
     }
 
     func cells(of id: String, size: SpotSize, at cell: PanelCell) -> [PanelCell] {

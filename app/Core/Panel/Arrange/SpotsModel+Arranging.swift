@@ -102,6 +102,7 @@ extension SpotsModel {
                 library.settlePane()
                 saveColumns()
                 undockPanel()
+                library.close()
             }
             change(moving ? .move : nil, {
                 if libraryDock != .away { libraryDock = libraryDock.isOverPane ? .movingOut : .away }

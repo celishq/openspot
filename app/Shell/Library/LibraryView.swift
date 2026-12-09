@@ -50,7 +50,7 @@ struct LibraryView: View {
         }
         .onDrop(of: [.fileURL], delegate: LibrarySpotDrop(model: model))
         .overlay(alignment: .topLeading) { LibraryLayers(model: model) }
-        .sheet(isPresented: Binding(get: { library.signers != nil }, set: { [model] in if !$0 { model.closeSigners() } })) {
+        .sheet(isPresented: Binding(get: { library.session.signers != nil }, set: { [model] in if !$0 { model.closeSigners() } })) {
             LibrarySigners(model: model)
         }
         .id(SpotLoadedTheme.shared.layout)

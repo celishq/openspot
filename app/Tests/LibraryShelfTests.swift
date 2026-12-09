@@ -55,7 +55,7 @@ final class LibraryShelfTests: XCTestCase {
     func testAnUpdateThatLandsKeepsItsRowInTheUpdatesSectionWithItsNewMarkUntilTheLibraryOpensAgain() {
         let book = LibraryBook()
         book.take(installed: [item("a", hasUpdate: true), item("b", hasUpdate: true), item("c")], store: [])
-        book.reopen()
+        book.reopen(in: LibrarySession())
 
         book.take(installed: [item("a", isInstalled: true), item("b", hasUpdate: true), item("c")], store: [])
         XCTAssertEqual(book.groups.first?.items.map(\.id), ["a", "b"])
@@ -65,7 +65,7 @@ final class LibraryShelfTests: XCTestCase {
         XCTAssertEqual(book.groups.first?.items.map(\.id), ["a", "b"])
         XCTAssertEqual(book.groups.first?.updatesAll, false)
 
-        book.reopen()
+        book.reopen(in: LibrarySession())
         XCTAssertFalse(book.groups.contains { $0.title == "Updates" })
     }
 }
