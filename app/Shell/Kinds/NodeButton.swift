@@ -35,7 +35,7 @@ private struct ButtonDrawing: View {
     let look: SpotPart.Look?
     let size: CGSize
     let isCard: Bool
-    let call: ScriptCall?
+    let call: Call?
     let keepsIconColumn: Bool
     let onPress: () -> Void
     @Environment(\.spotSurfaceEdge) private var surface

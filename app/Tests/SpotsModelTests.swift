@@ -699,11 +699,11 @@ final class SpotsModelTests: PanelCase {
         model.press("faces")
         try await wait("the glyphs") { !host.glyphLists.isEmpty }
         let run = try XCTUnwrap(model.runsByID["faces"])
-        try await wait("the end of the first read") { run.calls.isEmpty }
+        try await wait("the end of the first read") { run.calls.filter(\.isRunning).isEmpty }
 
         run.show(need: .change)
         try await wait("the second read") { (try? String(contentsOfFile: calls, encoding: .utf8))?.count == 4 }
-        try await wait("the end of the second read") { run.calls.isEmpty }
+        try await wait("the end of the second read") { run.calls.filter(\.isRunning).isEmpty }
 
         XCTAssertEqual(host.glyphLists.count, 2)
         XCTAssertTrue(host.glyphLists[0].withUnsafeBufferPointer { first in host.glyphLists[1].withUnsafeBufferPointer { $0.baseAddress == first.baseAddress } })

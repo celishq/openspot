@@ -19,7 +19,7 @@ final class CallMessageTests: SpotRunsCase {
         try await wait("the show") { self.text("calls").hasSuffix("\n\n") && !sheet.isShowing }
         sheet.answer("milk")
 
-        try await wait("the answer") { self.text("calls").contains("search\n") && sheet.calls.isEmpty }
+        try await wait("the answer") { self.text("calls").contains("search\n") && sheet.calls.filter(\.isRunning).isEmpty }
         XCTAssertEqual(text("calls"), "show\ninput.openspot.event=openspot.spot.change\n\nsearch\ninput.openspot.query=milk\n\n")
     }
 
@@ -42,10 +42,10 @@ final class CallMessageTests: SpotRunsCase {
         try await wait("the route") { !sheet.isShowing }
 
         sheet.pick(try XCTUnwrap(sheet.list.all.first))
-        try await wait("the pick") { self.text("calls").hasSuffix("\n\n") && sheet.calls.isEmpty }
+        try await wait("the pick") { self.text("calls").hasSuffix("\n\n") && sheet.calls.filter(\.isRunning).isEmpty }
         sheet.set(try XCTUnwrap(sheet.panel?.parts.first { $0.id == "search" }), to: "milk")
 
-        try await wait("the field") { self.text("calls").contains("input.openspot.value=milk") && sheet.calls.isEmpty }
+        try await wait("the field") { self.text("calls").contains("input.openspot.value=milk") && sheet.calls.filter(\.isRunning).isEmpty }
         XCTAssertEqual(text("calls"), """
         press
         input.openspot.item=a

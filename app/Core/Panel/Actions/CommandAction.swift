@@ -33,7 +33,7 @@ public struct CommandAction: Equatable, Sendable {
 
     public static let newKey = ActionKey(name: "n", isCommand: true)
 
-    @MainActor static func stop(_ run: ScriptCall) -> CommandAction {
+    @MainActor static func stop(_ run: Call) -> CommandAction {
         CommandAction(kind: .stop(run.id), title: "Stop \(run.title)", scope: .spot, after: .stay)
     }
 

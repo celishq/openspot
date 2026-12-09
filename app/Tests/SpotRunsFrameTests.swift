@@ -17,7 +17,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
         sheet.press(try XCTUnwrap(sheet.panel?.parts.first))
 
         try await wait("the new picture") { sheet.panel?.parts.map(\.id) == ["only"] }
-        try await wait("the end of each call") { sheet.calls.isEmpty }
+        try await wait("the end of each call") { sheet.calls.filter(\.isRunning).isEmpty }
         XCTAssertEqual(log(), ["show", "go"])
     }
 
@@ -55,7 +55,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
         runs.panelOpened()
         sheet.open {}
 
-        try await wait("the merged picture") { sheet.panel?.parts.map(\.id) == ["a", "b", "c"] && sheet.calls.isEmpty }
+        try await wait("the merged picture") { sheet.panel?.parts.map(\.id) == ["a", "b", "c"] && sheet.calls.filter(\.isRunning).isEmpty }
         XCTAssertEqual(sheet.panel?.parts.map(\.title), ["A", "B2", "C"])
         XCTAssertEqual(sheet.panel?.tree.children, ["a", "b", "c"])
     }
@@ -66,7 +66,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
         runs.panelOpened()
         sheet.open {}
 
-        try await wait("the two rows") { sheet.list.shown.map(\.run) == ["a", "b"] && sheet.calls.isEmpty }
+        try await wait("the two rows") { sheet.list.shown.map(\.run) == ["a", "b"] && sheet.calls.filter(\.isRunning).isEmpty }
         XCTAssertEqual(sheet.list.shown.map(\.title), ["A", "B"])
     }
 
@@ -76,7 +76,7 @@ final class SpotRunsFrameTests: SpotRunsCase {
         runs.panelOpened()
         sheet.open {}
 
-        try await wait("the second picture") { sheet.panel?.parts.map(\.id) == ["t"] && sheet.calls.isEmpty }
+        try await wait("the second picture") { sheet.panel?.parts.map(\.id) == ["t"] && sheet.calls.filter(\.isRunning).isEmpty }
         XCTAssertEqual(sheet.list.shown.map(\.run), [])
     }
 
@@ -89,11 +89,11 @@ final class SpotRunsFrameTests: SpotRunsCase {
         """)
         let sheet = try sheet()
         sheet.open {}
-        try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.isEmpty }
+        try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.filter(\.isRunning).isEmpty }
 
         sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
 
-        try await wait("the running call") { sheet.calls.first?.status?.title == "Other" }
+        try await wait("the running call") { sheet.calls.filter(\.isRunning).first?.status?.title == "Other" }
         XCTAssertEqual(sheet.list.shown.map(\.run), ["a"])
         XCTAssertEqual(sheet.state.title, "Script")
         openGate()
@@ -108,12 +108,12 @@ final class SpotRunsFrameTests: SpotRunsCase {
         """)
         let sheet = try sheet()
         sheet.open {}
-        try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.isEmpty }
+        try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.filter(\.isRunning).isEmpty }
 
         sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
 
-        try await wait("the progress") { sheet.calls.first?.status?.fill == 0.4 }
-        XCTAssertEqual(sheet.calls.first?.status, CallStatus(title: "Copying", detail: "2 of 5", icon: .symbol("sparkles"), fill: 0.4))
+        try await wait("the progress") { sheet.calls.filter(\.isRunning).first?.status?.fill == 0.4 }
+        XCTAssertEqual(sheet.calls.filter(\.isRunning).first?.status, CallStatus(title: "Copying", detail: "2 of 5", icon: .symbol("sparkles"), fill: 0.4))
         XCTAssertEqual(sheet.list.shown.map(\.run), ["a"])
         openGate()
     }
@@ -127,12 +127,12 @@ final class SpotRunsFrameTests: SpotRunsCase {
         """)
         let sheet = try sheet()
         sheet.open {}
-        try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.isEmpty }
+        try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.filter(\.isRunning).isEmpty }
 
         sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
 
         try await wait("the gauge") { sheet.panel?.parts.map(\.id) == ["g"] }
-        XCTAssertNil(sheet.calls.first?.status?.fill)
+        XCTAssertNil(sheet.calls.filter(\.isRunning).first?.status?.fill)
         openGate()
     }
 
@@ -142,11 +142,11 @@ final class SpotRunsFrameTests: SpotRunsCase {
         """)
         let sheet = try sheet()
         sheet.open {}
-        try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.isEmpty }
+        try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.filter(\.isRunning).isEmpty }
 
         sheet.show(need: .change)
 
-        try await wait("the empty answer") { sheet.list.shown.isEmpty && sheet.calls.isEmpty }
+        try await wait("the empty answer") { sheet.list.shown.isEmpty && sheet.calls.filter(\.isRunning).isEmpty }
         XCTAssertFalse(sheet.spot.keepsRecent)
     }
 
@@ -161,16 +161,16 @@ final class SpotRunsFrameTests: SpotRunsCase {
         """)
         let sheet = try sheet()
         sheet.open {}
-        try await wait("the parts") { sheet.panel != nil && sheet.calls.isEmpty }
+        try await wait("the parts") { sheet.panel != nil && sheet.calls.filter(\.isRunning).isEmpty }
         let parts = try XCTUnwrap(sheet.panel?.parts)
 
         sheet.set(parts[0], to: "true")
         try await wait("the call of a") { self.log().contains("a") }
         sheet.set(parts[1], to: "true")
-        try await wait("the answer of b") { self.log().contains("b") && sheet.calls.count == 1 }
+        try await wait("the answer of b") { self.log().contains("b") && sheet.calls.filter(\.isRunning).count == 1 }
         openGate()
 
-        try await wait("the read after a") { self.log().last == "show" && sheet.calls.isEmpty }
+        try await wait("the read after a") { self.log().last == "show" && sheet.calls.filter(\.isRunning).isEmpty }
         XCTAssertEqual(sheet.panel?.parts.map(\.value), ["true", "true"])
     }
 }

@@ -13,7 +13,7 @@ public struct SheetContent {
     public let selectedPart: () -> String?
     public let nudge: () -> SheetParts.Nudge
     public let menuOpening: () -> SheetParts.MenuOpening?
-    public let act: (SpotPart) -> ScriptCall?
+    public let act: (SpotPart) -> Call?
     public let create: () -> CommandAction?
 
     @MainActor
@@ -37,7 +37,7 @@ public struct SheetContent {
     init(
         panel: SheetParts?, list: ItemList, state: SpotState, top: SheetTop, form: FormDraft?, recording: String?, keys: KeyRecording,
         selection: @escaping () -> Int, selectedPart: @escaping () -> String?, nudge: @escaping () -> SheetParts.Nudge,
-        menuOpening: @escaping () -> SheetParts.MenuOpening?, act: @escaping (SpotPart) -> ScriptCall?, create: @escaping () -> CommandAction?
+        menuOpening: @escaping () -> SheetParts.MenuOpening?, act: @escaping (SpotPart) -> Call?, create: @escaping () -> CommandAction?
     ) {
         self.panel = panel
         self.list = list

@@ -14,7 +14,7 @@ extension NodeContext {
         if isCard { host.slot(part.id, nil) } else { host.press(part) }
     }
 
-    @MainActor func call(of part: SpotPart) -> ScriptCall? {
+    @MainActor func call(of part: SpotPart) -> Call? {
         isCard ? nil : host.act(of: part)
     }
 

@@ -41,7 +41,7 @@ final class WelcomeLaunchTests: PanelCase {
     }
 
     private var hasEnded: Bool {
-        model.runsByID[Self.welcome]?.calls.isEmpty == true
+        model.runsByID[Self.welcome]?.calls.filter(\.isRunning).isEmpty == true
     }
 
     private var focus: String? {

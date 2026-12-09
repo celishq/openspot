@@ -91,17 +91,17 @@ final class SpotRunsWantTests: SpotRunsCase {
         let sheet = try sheet()
         runs.panelOpened()
         sheet.open {}
-        try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.isEmpty }
+        try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.filter(\.isRunning).isEmpty }
         XCTAssertEqual(log(), ["show"])
         time += 5
         runs.raise(.clock)
-        try await wait("the read from the number") { self.log() == ["show", "every"] && sheet.calls.isEmpty }
+        try await wait("the read from the number") { self.log() == ["show", "every"] && sheet.calls.filter(\.isRunning).isEmpty }
 
         runs.panelClosed()
         XCTAssertTrue(sheet.isOpen)
         time += 5
         runs.raise(.clock)
-        XCTAssertTrue(sheet.calls.isEmpty)
+        XCTAssertTrue(sheet.calls.filter(\.isRunning).isEmpty)
         XCTAssertEqual(log(), ["show", "every"])
 
         time += 5
@@ -117,7 +117,7 @@ final class SpotRunsWantTests: SpotRunsCase {
         try await wait("the row") { sheet.list.shown.count == 1 }
 
         runs.panelClosed()
-        XCTAssertTrue(sheet.calls.isEmpty)
+        XCTAssertTrue(sheet.calls.filter(\.isRunning).isEmpty)
         openGate()
         try await allEnded()
         XCTAssertTrue(exists("went-on"))
@@ -136,7 +136,7 @@ final class SpotRunsWantTests: SpotRunsCase {
         try await wait("the row") { sheet.list.shown.count == 1 }
 
         runs.panelClosed()
-        XCTAssertTrue(sheet.calls.isEmpty)
+        XCTAssertTrue(sheet.calls.filter(\.isRunning).isEmpty)
         openGate()
         try await allEnded()
 
@@ -207,7 +207,7 @@ final class SpotRunsWantTests: SpotRunsCase {
         try await wait("the read of the menu bar spot") { self.log("pulls").count == 1 }
         runs.panelOpened()
         sheet.open {}
-        try await wait("the first read of the sheet") { self.log().count == 1 && sheet.calls.isEmpty }
+        try await wait("the first read of the sheet") { self.log().count == 1 && sheet.calls.filter(\.isRunning).isEmpty }
 
         time += 1
 

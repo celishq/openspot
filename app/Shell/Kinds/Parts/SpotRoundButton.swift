@@ -8,7 +8,7 @@ struct SpotRoundButton: View {
 
     let icon: Icon
     let label: String
-    var act: ScriptCall?
+    var act: Call?
     var size: CGFloat = SpotTokens.glyph
     var look = Look.plain
     let action: () -> Void

@@ -51,7 +51,7 @@ public final class SpotRun {
         var keeping: String?
         var showsAfter = true
         var undo: SpotState?
-        var ended: ((ScriptCall.End) -> Void)?
+        var ended: ((Call.End) -> Void)?
         var first: FirstFrame?
         var started: Date?
         var closes = false
@@ -62,27 +62,6 @@ public final class SpotRun {
         case ask(Ask)
         case act(Act)
         case form(CheckedContinuation<Frame?, Error>)
-    }
-
-    struct Call {
-        var message: Message
-        let key: String
-        var limit: TimeInterval?
-        var event: ShowEvent?
-        var purpose: Purpose
-        var chain: [String] = []
-        var isPressed = true
-        var install: InstallGrant?
-        var isPreviewed = false
-
-        var handler: String {
-            message.handler
-        }
-
-        var isByPerson: Bool {
-            if case .ask = purpose { return false }
-            return isPressed
-        }
     }
 
     static let answerAge: TimeInterval = 5
@@ -242,14 +221,14 @@ public final class SpotRun {
     public internal(set) var failure: String?
     public internal(set) var failedItem: String?
     var isNew = false
-    @ObservationIgnored var made: [ScriptCall] = []
+    @ObservationIgnored public internal(set) var calls: [Call] = []
     @ObservationIgnored var server: SpotServer?
     @ObservationIgnored public internal(set) var partsAnswers = 0
-    @ObservationIgnored var actCalls: [ScriptCall] = []
+    @ObservationIgnored var actCalls: [Call] = []
     @ObservationIgnored var held: (route: String?, asking: String)?
     @ObservationIgnored var subject: [TextBlock.Field]?
     var answerHeader: SpotState.Header?
-    public internal(set) var acts: [ScriptCall] = [] {
+    public internal(set) var acts: [Call] = [] {
         didSet { if acts.first?.status?.detail != oldValue.first?.status?.detail { settle() } }
     }
     @ObservationIgnored public var onReport: (Report) -> Void = { _ in }

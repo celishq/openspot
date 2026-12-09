@@ -20,7 +20,7 @@ private struct FieldDrawing: View {
     let part: SpotPart
     let size: CGSize
     let isCard: Bool
-    let call: ScriptCall?
+    let call: Call?
     let isRecording: Bool
     let keys: KeyRecording?
     let focus: FocusState<String?>.Binding?

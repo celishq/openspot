@@ -50,7 +50,7 @@ public final class SpotRuns {
     @ObservationIgnored private var panel: Set<String> = []
     @ObservationIgnored private var menuBar: Set<String> = []
     public private(set) var menuBarMarks: [(id: String, mark: MenuBarMark)] = []
-    @ObservationIgnored public private(set) var acts: [(id: String, call: ScriptCall)] = []
+    @ObservationIgnored public private(set) var acts: [(id: String, call: Call)] = []
     public private(set) var runningSummary: String?
     public private(set) var actSpot: String?
     @ObservationIgnored let clockWatch: DueWatch
@@ -79,7 +79,7 @@ public final class SpotRuns {
     @ObservationIgnored private(set) var processes: [ScriptProcess] = []
     @ObservationIgnored var loaded: [String: (stamp: FileStamp?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: FileStamp] = [:]
-    @ObservationIgnored var standIn: ((SpotRun) -> (OpenCall) -> Void)?
+    @ObservationIgnored var standIn: ((SpotRun) -> (Call) -> Void)?
     @ObservationIgnored public var api: CommandAPI? {
         didSet {
             api?.system.onChange { [weak self] accesses in
@@ -366,7 +366,7 @@ public final class SpotRuns {
         return lines
     }
 
-    private static func isQuiet(_ event: ShowEvent?, _ end: ScriptCall.End) -> Bool {
+    private static func isQuiet(_ event: ShowEvent?, _ end: Call.End) -> Bool {
         guard event?.isFrequent == true else { return false }
         if case .failed = end { return false }
         return true
@@ -381,7 +381,7 @@ public final class SpotRuns {
     }
 
     @discardableResult
-    func record(_ spot: Spot, _ handler: String, input: String?, frames: [String], errors: String, end: ScriptCall.End, event: ShowEvent?, started: Date, begin: Date) -> CallLog.Record? {
+    func record(_ spot: Spot, _ handler: String, input: String?, frames: [String], errors: String, end: Call.End, event: ShowEvent?, started: Date, begin: Date) -> CallLog.Record? {
         guard records(spot) else { return nil }
         let record = CallLog.Record(
             spot: spot.id,
@@ -398,7 +398,7 @@ public final class SpotRuns {
         return record
     }
 
-    func process(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables given: [String: String], call: OpenCall?) -> Frames {
+    func process(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables given: [String: String], call: Call?) -> Frames {
         let caller = links.issue(for: spot, reason: reason, keepsFix: true)
         caller.attach(call, as: RunLink.Request(call))
         let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)

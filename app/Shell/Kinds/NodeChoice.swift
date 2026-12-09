@@ -21,7 +21,7 @@ private struct ChoiceDrawing: View {
     let look: SpotPart.Look?
     let size: CGSize
     let isCard: Bool
-    let call: ScriptCall?
+    let call: Call?
     let keepsIconColumn: Bool
     let menuOpening: () -> SheetParts.MenuOpening?
     let onSet: (String) -> Void

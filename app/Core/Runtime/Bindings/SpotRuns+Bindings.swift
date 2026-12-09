@@ -76,7 +76,7 @@ extension SpotRuns {
     }
 
     func settlePushed(of id: String) {
-        guard pushed.isWaiting(for: id), let run = byID[id], !run.showsSheet, run.calls.allSatisfy(\.isStopped) else { return }
+        guard pushed.isWaiting(for: id), let run = byID[id], !run.showsSheet, run.calls.allSatisfy({ !$0.isRunning || $0.isStopped }) else { return }
         pushed.end(id, .cancelled)
     }
 

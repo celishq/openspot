@@ -4,7 +4,7 @@ import SwiftUI
 struct NodeLine<Trailing: View>: View {
     let part: SpotPart
     let size: CGSize
-    var call: ScriptCall?
+    var call: Call?
     var keepsIconColumn = false
     @ViewBuilder let trailing: Trailing
 

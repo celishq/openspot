@@ -24,13 +24,13 @@ final class WireTests: SpotRunsCase {
         let count = calls.count
         try await act()
         let found = { self.calls.dropFirst(count).first { $0.hasPrefix("args=\(handler)\n") || $0 == "args=\(handler)" } }
-        try await wait("the call of \(handler)") { found() != nil && run.calls.isEmpty }
+        try await wait("the call of \(handler)") { found() != nil && run.calls.filter(\.isRunning).isEmpty }
         return try XCTUnwrap(found())
     }
 
     private func opened(_ run: SpotRun) async throws {
         run.open {}
-        try await wait("the sheet") { run.panel != nil && run.list.all.count == 1 && run.calls.isEmpty }
+        try await wait("the sheet") { run.panel != nil && run.list.all.count == 1 && run.calls.filter(\.isRunning).isEmpty }
     }
 
     func testTheShowsOfASheetAndItsPartsSendTheirHandlerAndInputs() async throws {
@@ -152,7 +152,7 @@ final class WireTests: SpotRunsCase {
     func testTheClockSendsEveryAndTheTextOfASearchedSheet() async throws {
         menuBar.insert("script")
         let sheet = try spot("every = 1\n\"openspot.sheet.text\" = true")
-        try await wait("the first tick") { self.calls.count == 1 && sheet.calls.isEmpty }
+        try await wait("the first tick") { self.calls.count == 1 && sheet.calls.filter(\.isRunning).isEmpty }
         let tick = calls[0]
         try await opened(sheet)
         _ = try await sent("openspot.sheet.text", by: sheet) { sheet.search("ab") }

@@ -19,18 +19,18 @@ final class LiveRunMenuTests: PanelCase {
         let action = CommandAction(id: "work", title: "Sum up", scope: .spot)
         run.run(action, item: nil)
         run.run(action, item: nil)
-        try await wait("two live runs past their calls") { self.log("pids").count == 2 && run.liveActs.count == 2 && run.calls.isEmpty }
+        try await wait("two live runs past their calls") { self.log("pids").count == 2 && run.calls.filter { $0.isLive && $0.isAct }.count == 2 && run.calls.filter(\.isRunning).isEmpty }
         let entry = try XCTUnwrap(model.entries.first { $0.id == "work" })
 
         model.openMenu(on: SpotsModel.Target(entry: entry, item: nil))
         XCTAssertEqual(rows.filter { $0 == "Stop Sum up" }.count, 2)
         let first = try XCTUnwrap(rows.firstIndex(of: "Stop Sum up"))
-        let stopped = try XCTUnwrap(run.liveActs.first?.process)
+        let stopped = try XCTUnwrap(run.calls.filter { $0.isLive && $0.isAct }.first?.process)
         model.pressMenu(row: first)
 
-        try await wait("the stop of one run") { run.liveActs.count == 1 && !stopped.isRunning }
+        try await wait("the stop of one run") { run.calls.filter { $0.isLive && $0.isAct }.count == 1 && !stopped.isRunning }
         XCTAssertEqual((try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.filter { $0.hasPrefix("term-") }.count, 1)
         FileManager.default.createFile(atPath: path("release"), contents: Data())
-        try await wait("the end of the other run") { run.liveActs.isEmpty }
+        try await wait("the end of the other run") { run.calls.filter { $0.isLive && $0.isAct }.isEmpty }
     }
 }

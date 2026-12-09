@@ -1,40 +1,26 @@
 import Foundation
 
 extension SpotRun {
-    public var calls: [ScriptCall] {
-        made.filter { !$0.isEnded }
-    }
-
-    public var live: [ScriptCall] {
-        made.filter { $0.process != nil }
-    }
-
-    public var liveActs: [ScriptCall] {
-        live.filter(\.isAct)
-    }
-
-    func hold(_ process: ScriptProcess, of call: OpenCall) {
-        let made = call.made
-        let handler = call.request.handler
-        made.title = (try? spot.action(handler)).flatMap(\.title) ?? (handler == ScriptEntry.press.name ? spot.name : handler)
-        made.process = process
+    func hold(_ process: ScriptProcess, of call: Call) {
+        let handler = call.handler
+        call.title = (try? spot.action(handler)).flatMap(\.title) ?? (handler == ScriptEntry.press.name ? spot.name : handler)
+        call.process = process
         process.onExit { [weak self] _ in
-            Task { @MainActor in self?.release(made) }
+            Task { @MainActor in self?.release(call) }
         }
     }
 
-    public func stop(liveRun id: UUID) {
-        guard let call = live.first(where: { $0.id == id }) else { return }
-        if !call.isEnded { stop(call) }
+    public func stop(_ call: Call) {
+        if !call.isEnded { halt(call) }
         call.process?.stop()
     }
 
     func stopLive() {
-        live.forEach { stop(liveRun: $0.id) }
+        calls.filter(\.isLive).forEach(stop)
     }
 
-    private func release(_ call: ScriptCall) {
+    private func release(_ call: Call) {
         call.process = nil
-        if call.isEnded { made.removeAll { $0 === call } }
+        if call.isEnded { calls.removeAll { $0 === call } }
     }
 }

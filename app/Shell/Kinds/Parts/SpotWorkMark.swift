@@ -2,7 +2,7 @@ import OpenspotCore
 import SwiftUI
 
 struct SpotWorkMark: View {
-    let call: ScriptCall?
+    let call: Call?
     var side = SpotTokens.glyph
     var stops = false
     @Environment(\.spotIsOnSolid) private var isOnSolid

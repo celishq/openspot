@@ -68,7 +68,7 @@ extension SpotsModel {
         return next
     }
 
-    func endAttachment(of id: String, _ end: ScriptCall.End) {
+    func endAttachment(of id: String, _ end: Call.End) {
         guard let chip = attachments.chips.first(where: { $0.source == id }), chip.isLoading else { return }
         switch end {
         case .failed(SpotError.timedOut): failAttachment(Failure(chip.appName.map { "\($0) didn't answer" } ?? "No answer"), of: id)

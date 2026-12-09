@@ -49,7 +49,7 @@ final class SpotRunStateTests: XCTestCase {
         await link.frame("text=a\nvalue=A\n", of: link.sent[0])
         await link.end(link.sent[0])
 
-        XCTAssertTrue(link.sent[0].made.isStopped)
+        XCTAssertTrue(link.sent[0].isStopped)
         XCTAssertEqual(sheet.list.shown.count, 0)
         XCTAssertFalse(sheet.list.isLoading)
     }
@@ -64,7 +64,7 @@ final class SpotRunStateTests: XCTestCase {
         clock.advance(by: 0.1)
 
         try await wait("the search") { link.sent.count == 2 }
-        XCTAssertEqual(link.sent[1].request.message.text, "input.openspot.value=rep\n")
+        XCTAssertEqual(link.sent[1].message.text, "input.openspot.value=rep\n")
     }
 
     func testAStoppedSearchChangesNothing() async throws {
@@ -78,7 +78,7 @@ final class SpotRunStateTests: XCTestCase {
         await link.frame("item=b\ntitle=B\n\nitem=c\ntitle=C\n", of: link.sent[1])
         await link.end(link.sent[1])
 
-        XCTAssertTrue(link.sent[1].made.isStopped)
+        XCTAssertTrue(link.sent[1].isStopped)
         XCTAssertEqual(sheet.list.shown.map(\.run), ["a"])
     }
 
@@ -99,7 +99,7 @@ final class SpotRunStateTests: XCTestCase {
         await link.frame("frame=\nclass=gap-inner\n\nfield=a\ntitle=old\nvalue=x\n", of: link.sent[1])
         await link.end(link.sent[1])
 
-        XCTAssertEqual(link.sent.dropFirst().map { call in call.request.message.inputs.last { $0.key == "openspot.value" }?.value }, ["old", "new"])
+        XCTAssertEqual(link.sent.dropFirst().map { call in call.message.inputs.last { $0.key == "openspot.value" }?.value }, ["old", "new"])
         XCTAssertEqual(sheet.panel?.parts.first?.title, "new")
         XCTAssertEqual(sheet.panel?.parts.first?.value, "new")
     }
@@ -125,7 +125,7 @@ final class SpotRunStateTests: XCTestCase {
 
         XCTAssertEqual(sheet.list.shown.count, 0)
         XCTAssertFalse(sheet.isShowing)
-        XCTAssertTrue(sheet.calls.isEmpty)
+        XCTAssertTrue(sheet.calls.filter(\.isRunning).isEmpty)
     }
 
     func testAToggleThatFailsIsUndone() async throws {
@@ -173,7 +173,7 @@ final class SpotRunStateTests: XCTestCase {
         clock.advance(by: 0.1)
 
         try await wait("the shown work") { !sheet.acts.isEmpty }
-        XCTAssertEqual(sheet.acts.map(\.id), [link.sent[0].made.id])
+        XCTAssertEqual(sheet.acts.map(\.id), [link.sent[0].id])
     }
 
     private func inMenuBar(triggers: Manifest.Triggers = Manifest.Triggers()) -> (SpotRun, FakeLink) {
@@ -196,10 +196,10 @@ final class SpotRunStateTests: XCTestCase {
         sheet.open {}
         sheet.show(need: .clock, event: .event("openspot.clipboard.change", value: nil))
         await link.end(link.sent[first])
-        XCTAssertEqual(link.sent.dropFirst(first).map(\.request.event?.name), ["openspot.panel.open", "openspot.sheet.open"])
+        XCTAssertEqual(link.sent.dropFirst(first).map(\.event?.name), ["openspot.panel.open", "openspot.sheet.open"])
         await link.end(link.sent[first + 1])
 
-        XCTAssertEqual(link.sent.dropFirst(first).map(\.request.event?.name), ["openspot.panel.open", "openspot.sheet.open", "openspot.clipboard.change"])
+        XCTAssertEqual(link.sent.dropFirst(first).map(\.event?.name), ["openspot.panel.open", "openspot.sheet.open", "openspot.clipboard.change"])
     }
 
     func testASheetThatClosesDuringAReadGetsNoReadForItsOpen() async throws {
@@ -209,8 +209,8 @@ final class SpotRunStateTests: XCTestCase {
         sheet.close()
         await link.end(link.sent[first])
 
-        XCTAssertFalse(link.sent[first].made.isStopped)
-        XCTAssertEqual(link.sent.dropFirst(first).map(\.request.event?.name), ["openspot.panel.open"])
+        XCTAssertFalse(link.sent[first].isStopped)
+        XCTAssertEqual(link.sent.dropFirst(first).map(\.event?.name), ["openspot.panel.open"])
     }
 
     func testWorkShorterThanItsPauseTellsNoReaderOfTheWorkOrTheMenuBar() async throws {
@@ -225,6 +225,29 @@ final class SpotRunStateTests: XCTestCase {
         await link.end(link.sent[0])
 
         XCTAssertEqual(told, [])
+    }
+
+    func testAFrameOfACallTellsOnlyTheReaderOfItsStatus() async throws {
+        let (sheet, link) = sheet(kind: .launch, triggers: Manifest.Triggers())
+        sheet.pressCard()
+        let call = link.sent[0]
+        nonisolated(unsafe) var told: Set<String> = []
+        let reads: [String: () -> Void] = [
+            "status": { _ = call.status },
+            "stopped": { _ = call.isStopped },
+            "title": { _ = call.title },
+            "process": { _ = call.process },
+            "calls": { _ = sheet.calls.filter(\.isRunning) },
+            "acts": { _ = sheet.acts },
+            "state": { _ = sheet.shownState },
+            "summary": { _ = self.runs.runningSummary },
+        ]
+        for (name, read) in reads { withObservationTracking(read) { told.insert(name) } }
+
+        await link.frame("frame=\ntitle=Copying\ndetail=1 of 3\n", of: call)
+
+        XCTAssertEqual(call.status?.detail, "1 of 3")
+        XCTAssertEqual(told, ["status"])
     }
 
     func testWorkPastItsPauseShowsInTheRunningSummaryUntilItEnds() async throws {
@@ -377,7 +400,7 @@ final class SpotRunStateTests: XCTestCase {
 
         let form = try await answer
         XCTAssertEqual(form?.fields.map(\.name), ["a"])
-        XCTAssertTrue(sheet.calls.isEmpty)
+        XCTAssertTrue(sheet.calls.filter(\.isRunning).isEmpty)
     }
 
     func testAStoppedFormCallAnswersNothing() async throws {
@@ -386,7 +409,7 @@ final class SpotRunStateTests: XCTestCase {
         async let answer = sheet.form(action, item: nil)
         try await wait("the form call") { link.sent.count == 2 }
 
-        sheet.stop(link.sent[1].made)
+        sheet.halt(link.sent[1])
         await link.end(link.sent[1])
 
         let form = try await answer

@@ -6,7 +6,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
     let menu: ActionMenu
     let frame: ActionMenuFrame
     var isSettled = true
-    var act: (ActionMenu.Row) -> ScriptCall? = { _ in nil }
+    var act: (ActionMenu.Row) -> Call? = { _ in nil }
     let onPress: (Int) -> Void
     var onPoint: (Int) -> Void = { _ in }
     var onSearch: @MainActor @Sendable (String) -> Void = { _ in }

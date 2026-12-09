@@ -49,7 +49,7 @@ final class SpotServeTests: SpotRunsCase {
         sheet.run(go, item: nil)
         sheet.run(go, item: nil)
 
-        try await wait("the served calls") { self.log("words") == ["go", "go", "go"] && sheet.calls.isEmpty }
+        try await wait("the served calls") { self.log("words") == ["go", "go", "go"] && sheet.calls.filter(\.isRunning).isEmpty }
         XCTAssertEqual(pids().count, 1)
     }
 
@@ -58,8 +58,8 @@ final class SpotServeTests: SpotRunsCase {
         let sheet = try sheet()
         try await served(sheet)
 
-        sheet.stop(liveRun: try XCTUnwrap(sheet.liveActs.first).id)
-        try await wait("the end of the server") { sheet.server == nil && sheet.live.isEmpty }
+        sheet.stop(try XCTUnwrap(sheet.calls.first { $0.isLive && $0.isAct }))
+        try await wait("the end of the server") { sheet.server == nil && !sheet.calls.contains(where: \.isLive) }
         sheet.run(go, item: nil)
 
         try await wait("a new process") { self.pids().count == 2 && self.log("words") == ["go", "go"] }
@@ -123,14 +123,14 @@ final class SpotServeTests: SpotRunsCase {
             sheet.run(go, item: nil)
             try await wait("server \(round)") { sheet.server != nil }
             sheet.run(go, item: nil)
-            try await wait("the failure of server \(round)") { sheet.server == nil && sheet.live.isEmpty }
+            try await wait("the failure of server \(round)") { sheet.server == nil && !sheet.calls.contains(where: \.isLive) }
             try FileManager.default.removeItem(atPath: path("words"))
         }
         try await wait("the toast") { told.contains { $0.contains("failed 3 times in one minute") } }
         sheet.run(go, item: nil)
 
         XCTAssertEqual(pids().count, 3)
-        XCTAssertTrue(sheet.calls.isEmpty)
+        XCTAssertTrue(sheet.calls.filter(\.isRunning).isEmpty)
     }
 
     func testASpotThatHearsTheLaunchServesFromIt() async throws {

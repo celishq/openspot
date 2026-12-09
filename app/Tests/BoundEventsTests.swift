@@ -30,7 +30,7 @@ final class BoundEventsTests: SpotRunsCase {
         run.pressCard()
         try await wait("the end of the emit") { self.log("done").count == 1 }
         try await allEnded()
-        try await wait("the end of the call in the sheet") { run.calls.isEmpty }
+        try await wait("the end of the call in the sheet") { run.calls.filter(\.isRunning).isEmpty }
     }
 
     func testAnEmitCallsTheHandlerOfEachSpotThatBindsTheEmitterAndListensToTheEvent() async throws {

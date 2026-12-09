@@ -3,7 +3,6 @@ import Foundation
 extension SpotRun {
     @discardableResult
     func send(_ call: Call) -> Bool {
-        var call = call
         if case .ask = call.purpose {} else {
             if let action = try? spot.action(call.handler) {
                 do {
@@ -19,7 +18,8 @@ extension SpotRun {
             }
             acted()
         }
-        return callRoute.send(OpenCall(call, started: runs.clock.now()))
+        call.started = runs.clock.now()
+        return callRoute.send(call)
     }
 
     private func preview(_ call: Call, title: String) {
@@ -32,7 +32,7 @@ extension SpotRun {
         answered = nil
         var message = call.message
         message.inputs.append(Message.dryRun)
-        var read = Call(message: message, key: Self.dryRunKey, limit: runs.showLimit, event: .sheet, purpose: .ask(.show(generation: partsGeneration, reports: true, query: "")))
+        let read = Call(message: message, key: Self.dryRunKey, limit: runs.showLimit, event: .sheet, purpose: .ask(.show(generation: partsGeneration, reports: true, query: "")))
         read.isPreviewed = true
         send(read)
         onReport(.dryRun)
@@ -42,7 +42,7 @@ extension SpotRun {
         guard let previewed = dryRun else { return }
         dryRun = nil
         answered = nil
-        var call = Call(message: previewed.message, key: previewed.key, purpose: .act(Act(started: runs.clock.now())))
+        let call = Call(message: previewed.message, key: previewed.key, purpose: .act(Act(started: runs.clock.now())))
         call.isPreviewed = true
         send(call)
     }
@@ -60,10 +60,10 @@ extension SpotRun {
         }
     }
 
-    private func refusal(of lines: Frame, in call: OpenCall) -> SpotError? {
+    private func refusal(of lines: Frame, in call: Call) -> SpotError? {
         if let message = lines.root?.value(RootKey.error) { return .failed(1, message) }
         let outputs = lines.outputs
-        guard lines.isOut, let action = try? spot.action(call.request.handler), let fault = action.fault(in: outputs) else { return nil }
+        guard lines.isOut, let action = try? spot.action(call.handler), let fault = action.fault(in: outputs) else { return nil }
         return .fault(fault)
     }
 
@@ -78,12 +78,12 @@ extension SpotRun {
         }
     }
 
-    func take(_ text: String, _ lines: Frame, of call: OpenCall) async {
+    func take(_ text: String, _ lines: Frame, of call: Call) async {
         if call.answered == nil { call.answered = Date().timeIntervalSince(call.begin) }
         if call.refusal == nil { call.refusal = refusal(of: lines, in: call) }
         if lines.isOut || lines.root?.value(RootKey.error) != nil { runs.answerPushed(lines, from: spot.id) }
-        call.made.take(lines)
-        switch call.request.purpose {
+        call.take(lines)
+        switch call.purpose {
         case .ask(let ask):
             if lines.isPicture {
                 await takeAnswer(lines, frame: text, to: ask, keeping: call.hasAnswer ? typedPart : nil)
@@ -107,7 +107,7 @@ extension SpotRun {
             if lines.isPicture {
                 if await takePicture(lines, frame: text, of: act) {
                     call.marks.insert(.picture)
-                    drewFrame(call.made)
+                    drewFrame(call)
                 }
             } else {
                 takeEffects(frame: text)
@@ -125,28 +125,28 @@ extension SpotRun {
         }
     }
 
-    func take(answers text: String?, to query: String, of call: OpenCall, _ end: ScriptCall.End, errors: String) {
+    func take(answers text: String?, to query: String, of call: Call, _ end: Call.End, errors: String) {
         takeAnswers(text.map { Frame(text: $0).answers } ?? [], to: query, isStopped: Self.isStop(end))
         call.hasAnswer = text != nil
         finish(call, end, errors: errors)
     }
 
-    func takeEnd(of call: OpenCall, _ end: ScriptCall.End) async {
-        guard case .ended = end, !call.hasAnswer, case .ask(let ask) = call.request.purpose else { return }
+    func takeEnd(of call: Call, _ end: Call.End) async {
+        guard case .ended = end, !call.hasAnswer, case .ask(let ask) = call.purpose else { return }
         call.hasAnswer = true
         await takeAnswer((call.pushed ?? call.lastHead)?.withoutEffects() ?? .empty, frame: "", to: ask)
     }
 
-    private static func isStop(_ end: ScriptCall.End) -> Bool {
+    private static func isStop(_ end: Call.End) -> Bool {
         if case .stopped = end { return true }
         return false
     }
 
-    func finish(_ call: OpenCall, _ end: ScriptCall.End, errors: String = "") {
+    func finish(_ call: Call, _ end: Call.End, errors: String = "") {
         var end = end
         if case .ended = end, let refusal = call.refusal { end = .failed(refusal) }
         let silent = Self.silentFailure(of: call, end, errors: errors)
-        let failed = silent.map { ScriptCall.End.failed($0) } ?? end
+        let failed = silent.map { Call.End.failed($0) } ?? end
         if OwnedSheet.owner(of: spot.id) == nil {
             runs.usage.called(spot, call.outcome(failed), at: runs.clock.now())
         }
@@ -156,14 +156,14 @@ extension SpotRun {
         runs.settlePushed(of: spot.id)
     }
 
-    func ranOn(after call: OpenCall, _ end: ScriptCall.End, errors: String) {
+    func ranOn(after call: Call, _ end: Call.End, errors: String) {
         log(call, end, errors: errors)
         if case .failed(let error) = end { fail(error) }
     }
 
-    func lose(_ call: OpenCall, _ end: ScriptCall.End, errors: String = "") {
+    func lose(_ call: Call, _ end: Call.End, errors: String = "") {
         log(call, end, errors: errors)
-        switch call.request.purpose {
+        switch call.purpose {
         case .ask(.answer(let query)):
             takeAnswers([], to: query, isStopped: true)
         case .ask:
@@ -171,26 +171,25 @@ extension SpotRun {
         case .act(let act):
             act.first?.end(.stopped)
             if let undo = act.undo { state = undo }
-            callEnded(call.made)
+            callEnded(call)
         case .form(let waiting):
-            callEnded(call.made)
+            callEnded(call)
             answer(waiting, of: call, end)
         }
     }
 
-    private func log(_ call: OpenCall, _ end: ScriptCall.End, errors: String) {
+    private func log(_ call: Call, _ end: Call.End, errors: String) {
         guard isLogged else { return }
-        let request = call.request
         let values = fieldValues
-        var sent = message(of: request, values: values)
+        var sent = message(of: call, values: values)
         sent.settings = []
-        let record = runs.record(spot, sent.handler, input: values.hiding(sent.text), frames: call.frames.map(values.hiding), errors: values.hiding(errors), end: end, event: request.event, started: call.made.started, begin: call.begin)
+        let record = runs.record(spot, sent.handler, input: values.hiding(sent.text), frames: call.frames.map(values.hiding), errors: values.hiding(errors), end: end, event: call.event, started: call.started, begin: call.begin)
         guard let record, case .failed(let error) = end else { return }
         let text = fieldValues.hiding(SpotError.line(of: error, by: spot.name))
         if text != failure { runs.keep(failure: text, record, of: spot) }
     }
 
-    private func answer(_ waiting: CheckedContinuation<Frame?, Error>, of call: OpenCall, _ end: ScriptCall.End) {
+    private func answer(_ waiting: CheckedContinuation<Frame?, Error>, of call: Call, _ end: Call.End) {
         switch end {
         case .stopped: waiting.resume(returning: nil)
         case .ended: waiting.resume(returning: call.form.selecting(call.selected))
@@ -198,17 +197,17 @@ extension SpotRun {
         }
     }
 
-    private func ended(_ call: OpenCall, _ end: ScriptCall.End) {
-        let purpose = call.request.purpose
+    private func ended(_ call: Call, _ end: Call.End) {
+        let purpose = call.purpose
         if case .form(let waiting) = purpose {
-            callEnded(call.made)
+            callEnded(call)
             return answer(waiting, of: call, end)
         }
         if case .act(let act) = purpose {
             if case .stopped = end { act.first?.end(.stopped) } else { act.first?.end(.done) }
         }
         let isAnswer = if case .ask(let ask) = purpose { ask.isAnswer } else { false }
-        if case .ended = end, failure != nil, !isAnswer, failedItem == nil || Self.item(of: call.request.message) == failedItem {
+        if case .ended = end, failure != nil, !isAnswer, failedItem == nil || Self.item(of: call.message) == failedItem {
             failure = nil
             failedItem = nil
         }
@@ -245,14 +244,14 @@ extension SpotRun {
             answered = nil
             if let undo = act.undo { state = undo }
             showHeld()
-            let item = Self.item(of: call.request.message)
+            let item = Self.item(of: call.message)
             fail(error, tells: act.tells, item: item)
             if act.tells, runs.isPanelOpen, let started = act.started, runs.clock.now().timeIntervalSince(started) < MotionTokens.refusalWindow { onReport(.refused(item)) }
             if act.showsAfter { showOnce() }
         default:
             break
         }
-        callEnded(call.made)
+        callEnded(call)
         if case .act(let act) = purpose { act.ended?(end) }
         showAgainIfAsked()
     }

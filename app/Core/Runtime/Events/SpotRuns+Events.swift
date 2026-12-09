@@ -21,7 +21,7 @@ extension SpotRuns {
         openPanel(showsToEnd: showsToEnd, over: front, feedsAttachment: feedsAttachment)
     }
 
-    func pickAttachment(_ id: String, over front: String?, ended: @escaping (ScriptCall.End) -> Void) {
+    func pickAttachment(_ id: String, over front: String?, ended: @escaping (Call.End) -> Void) {
         byID[id]?.pickAttachment(over: front, ended: ended)
     }
 

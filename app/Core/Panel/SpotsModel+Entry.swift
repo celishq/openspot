@@ -129,7 +129,7 @@ extension SpotsModel {
             run?.shownState ?? fixedState
         }
 
-        @MainActor public var act: ScriptCall? {
+        @MainActor public var act: Call? {
             run?.acts.first
         }
 

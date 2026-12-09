@@ -120,7 +120,7 @@ final class SpotRunTests: XCTestCase {
 
         try await FrameParses.$meter.withValue(parses) {
             sheet.show(need: .change)
-            try await wait("the second answer") { !sheet.isShowing && sheet.calls.isEmpty }
+            try await wait("the second answer") { !sheet.isShowing && sheet.calls.filter(\.isRunning).isEmpty }
         }
 
         XCTAssertEqual(told, [])
@@ -136,7 +136,7 @@ final class SpotRunTests: XCTestCase {
 
         try await FrameParses.$meter.withValue(parses) {
             sheet.show(need: .change)
-            try await wait("the second answer") { !sheet.isShowing && sheet.calls.isEmpty }
+            try await wait("the second answer") { !sheet.isShowing && sheet.calls.filter(\.isRunning).isEmpty }
         }
 
         XCTAssertNil(sheet.shownFrame)
@@ -150,7 +150,7 @@ final class SpotRunTests: XCTestCase {
         try await wait("the first answer") { sheet.list.all.map(\.title) == ["1"] && !sheet.isShowing }
 
         sheet.show(need: .change)
-        try await wait("the same frame") { !sheet.isShowing && sheet.calls.isEmpty }
+        try await wait("the same frame") { !sheet.isShowing && sheet.calls.filter(\.isRunning).isEmpty }
         try "2".write(toFile: path("n"), atomically: true, encoding: .utf8)
         sheet.show(need: .change)
 
@@ -327,7 +327,7 @@ final class SpotRunTests: XCTestCase {
 
         sheet.open(waits: true) { isOpened = true }
         sheet.close()
-        try await wait("the end of the read") { sheet.calls.isEmpty }
+        try await wait("the end of the read") { sheet.calls.filter(\.isRunning).isEmpty }
 
         XCTAssertFalse(isOpened)
     }
@@ -355,7 +355,7 @@ final class SpotRunTests: XCTestCase {
         var lowest = 1
         try await wait("the end of the read") {
             lowest = min(lowest, sheet.list.shown.count)
-            return sheet.calls.isEmpty
+            return sheet.calls.filter(\.isRunning).isEmpty
         }
 
         XCTAssertEqual(lowest, 1)
@@ -386,7 +386,7 @@ final class SpotRunTests: XCTestCase {
         sheet.open {}
         try await wait("the first frame") { sheet.panel != nil }
         sheet.close()
-        XCTAssertTrue(sheet.calls.isEmpty)
+        XCTAssertTrue(sheet.calls.filter(\.isRunning).isEmpty)
         FileManager.default.createFile(atPath: path("release"), contents: Data())
         let pid = try XCTUnwrap(Int32(try String(contentsOfFile: path("pid"), encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
         try await wait("the end of the script") { kill(pid, 0) != 0 }
@@ -496,7 +496,7 @@ final class SpotRunTests: XCTestCase {
         sheet.close()
 
         sheet.open {}
-        try await wait("the answer on open") { !sheet.isShowing && sheet.calls.isEmpty }
+        try await wait("the answer on open") { !sheet.isShowing && sheet.calls.filter(\.isRunning).isEmpty }
 
         XCTAssertEqual(sheet.list.query, "rep")
         XCTAssertEqual(sheet.list.shown.map(\.title), ["rep"])

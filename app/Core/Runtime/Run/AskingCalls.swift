@@ -2,7 +2,7 @@ import Foundation
 
 @MainActor
 final class AskingCalls {
-    private var calls: [ScriptCall] = []
+    private var calls: [Call] = []
 
     nonisolated deinit {}
 
@@ -10,18 +10,18 @@ final class AskingCalls {
         calls.contains { !$0.isStopped }
     }
 
-    func open(_ call: OpenCall, in run: SpotRun) {
-        if case .ask(let ask) = call.request.purpose, !ask.isAnswer { calls.append(call.made) }
-        run.track(call.made)
+    func open(_ call: Call, in run: SpotRun) {
+        if case .ask(let ask) = call.purpose, !ask.isAnswer { calls.append(call) }
+        run.track(call)
     }
 
-    func close(_ call: OpenCall, _ end: ScriptCall.End, errors: String, in run: SpotRun?) async {
+    func close(_ call: Call, _ end: Call.End, errors: String, in run: SpotRun?) async {
         await run?.takeEnd(of: call, end)
-        drop(call.made)
+        drop(call)
         run?.finish(call, end, errors: errors)
     }
 
-    func drop(_ call: ScriptCall) {
+    func drop(_ call: Call) {
         calls.removeAll { $0 === call }
     }
 

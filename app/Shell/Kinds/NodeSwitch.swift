@@ -22,7 +22,7 @@ private struct SwitchDrawing: View {
     let colour: SpotColor?
     let size: CGSize
     let isCard: Bool
-    let call: ScriptCall?
+    let call: Call?
     let keepsIconColumn: Bool
     let onSet: (String) -> Void
     @Environment(\.spotIsOnSolid) private var isOnSolid

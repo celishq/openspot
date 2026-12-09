@@ -6,8 +6,8 @@ extension SpotRun {
         FrameSource(spot) != .host && runs.records(spot)
     }
 
-    static func silentFailure(of call: OpenCall, _ end: ScriptCall.End, errors: String) -> SpotError? {
-        guard case .ended = end, case .ask(.show) = call.request.purpose, call.answered == nil else { return nil }
+    static func silentFailure(of call: Call, _ end: Call.End, errors: String) -> SpotError? {
+        guard case .ended = end, case .ask(.show) = call.purpose, call.answered == nil else { return nil }
         return errors.split(whereSeparator: \.isNewline).last { !$0.allSatisfy(\.isWhitespace) }.map { SpotError.failed(0, String($0)) }
     }
 

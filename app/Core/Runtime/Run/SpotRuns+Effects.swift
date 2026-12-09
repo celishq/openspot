@@ -7,7 +7,7 @@ extension SpotRuns {
         return true
     }
 
-    func take(_ effect: SpotEffect, of spot: String, call: OpenCall?) {
+    func take(_ effect: SpotEffect, of spot: String, call: Call?) {
         guard let run = byID[spot] else { return }
         if let call, run.isOutOfDate(call) { return }
         run.take(effect, of: call)

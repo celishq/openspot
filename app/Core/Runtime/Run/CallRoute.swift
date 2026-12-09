@@ -11,7 +11,7 @@ final class CallRoute {
     private static let failureWindow: TimeInterval = 60
 
     weak var run: SpotRun?
-    var standIn: ((OpenCall) -> Void)?
+    var standIn: ((Call) -> Void)?
     private let runs: SpotRuns
     private let asking = AskingCalls()
     private var failures: [Date] = []
@@ -33,7 +33,7 @@ final class CallRoute {
     }
 
     @discardableResult
-    func send(_ call: OpenCall) -> Bool {
+    func send(_ call: Call) -> Bool {
         guard let run else { return false }
         if let standIn {
             asking.open(call, in: run)
@@ -43,7 +43,7 @@ final class CallRoute {
         return isInline ? sendInline(call, in: run) : sendFrames(call, in: run)
     }
 
-    func close(_ call: OpenCall, _ end: ScriptCall.End) async {
+    func close(_ call: Call, _ end: Call.End) async {
         await asking.close(call, end, errors: "", in: run)
     }
 
@@ -71,32 +71,30 @@ final class CallRoute {
         asking.dropAll()
     }
 
-    private func sendFrames(_ call: OpenCall, in run: SpotRun) -> Bool {
-        let request = call.request
-        let made = call.made
+    private func sendFrames(_ call: Call, in run: SpotRun) -> Bool {
         let spot = run.spot
-        let message = run.message(of: request, values: run.fieldValues)
+        let message = run.message(of: call, values: run.fieldValues)
         let frames: SpotRuns.Frames
         if let server = run.server {
-            server.caller?.reason = request.event?.name
+            server.caller?.reason = call.event?.name
             server.caller?.attach(call, as: RunLink.Request(call))
             let (stream, halt) = server.open(message)
             frames = (stream, halt, nil)
         } else {
             guard case .allowed = retry else { return false }
-            frames = runs.frames(of: spot, message, limit: request.limit, reason: request.event?.name, variables: [:], call: call)
+            frames = runs.frames(of: spot, message, limit: call.limit, reason: call.event?.name, variables: [:], call: call)
         }
         let (stream, halt, process) = frames
-        made.halt = halt
+        call.halt = halt
         if let process { run.hold(process, of: call) }
         asking.open(call, in: run)
         Task { [weak self, weak run, runs, asking] in
-            var end = ScriptCall.End.ended
+            var end = Call.End.ended
             var isEnded = false
             var after: String?
             do {
                 for try await printed in stream {
-                    guard !made.isStopped || isEnded else { break }
+                    guard !call.isStopped || isEnded else { break }
                     var frame = printed
                     if isEnded, let server = run?.server, server.process === process {
                         guard let outside = server.answer(printed) else { continue }
@@ -106,15 +104,15 @@ final class CallRoute {
                     let next = await FrameStream.next(frame, after: isEnded ? after : call.drawn)
                     if isEnded { after = next.drawn } else { call.drawn = next.drawn }
                     let lines = await runs.intake(next.text, of: spot)
-                    guard !made.isStopped || isEnded else { break }
+                    guard !call.isStopped || isEnded else { break }
                     guard let run else { continue }
                     if isEnded {
                         await run.take(next.text, lines)
                         continue
                     }
                     if !lines.isMark || !lines.marks.hasEnd { await run.take(next.text, lines, of: call) }
-                    if case .ask(.show) = request.purpose, lines.isPicture, !run.isWanted, !run.spot.showsAtLaunch, !made.isStopped { run.stop(made) }
-                    guard lines.marks.hasEnd, !made.isStopped else { continue }
+                    if case .ask(.show) = call.purpose, lines.isPicture, !run.isWanted, !run.spot.showsAtLaunch, !call.isStopped { run.halt(call) }
+                    guard lines.marks.hasEnd, !call.isStopped else { continue }
                     isEnded = true
                     await asking.close(call, .ended, errors: "", in: run)
                 }
@@ -131,7 +129,7 @@ final class CallRoute {
                 if case .failed = end { self?.failedAfterEnd() }
                 return run?.ranOn(after: call, end, errors: process?.errors ?? "") ?? ()
             }
-            await asking.close(call, made.isStopped ? .stopped : end, errors: process?.errors ?? "", in: run)
+            await asking.close(call, call.isStopped ? .stopped : end, errors: process?.errors ?? "", in: run)
         }
         return true
     }
@@ -147,11 +145,10 @@ final class CallRoute {
         run.onReport(.toast(.failure(text)))
     }
 
-    private func sendInline(_ call: OpenCall, in run: SpotRun) -> Bool {
-        let request = call.request
-        let message = run.message(of: request, values: run.fieldValues)
-        let inline = InlineCall(arguments: [message.handler], input: message.text, reason: request.event?.name, limit: runs.limit(of: message.handler, given: request.limit), opened: call, request: RunLink.Request(call))
-        call.made.halt = { inline.stop() }
+    private func sendInline(_ call: Call, in run: SpotRun) -> Bool {
+        let message = run.message(of: call, values: run.fieldValues)
+        let inline = InlineCall(arguments: [message.handler], input: message.text, reason: call.event?.name, limit: runs.limit(of: message.handler, given: call.limit), opened: call, request: RunLink.Request(call))
+        call.halt = { inline.stop() }
         asking.open(call, in: run)
         runs.script(of: run.spot).send(inline)
         runs.meter.inlineSends += 1
@@ -162,7 +159,7 @@ final class CallRoute {
             }
             if let outcome { self.take(outcome, of: call) }
         }
-        switch request.purpose {
+        switch call.purpose {
         case .ask(.answer) where runs.answerWaits != nil: runs.answerWaits?.append(wait)
         case .form: wait(.now())
         default: wait(.now() + runs.frameWait)
@@ -170,29 +167,28 @@ final class CallRoute {
         return true
     }
 
-    private func take(_ outcome: InlineCall.Outcome, of call: OpenCall) {
-        let made = call.made
+    private func take(_ outcome: InlineCall.Outcome, of call: Call) {
         guard let run else {
-            asking.drop(made)
+            asking.drop(call)
             return
         }
         var text: String?
-        var end = ScriptCall.End.stopped
+        var end = Call.End.stopped
         switch outcome {
-        case .frame(let frame) where !made.isStopped:
+        case .frame(let frame) where !call.isStopped:
             text = frame
             end = .ended
-        case .failed(let error) where !made.isStopped:
+        case .failed(let error) where !call.isStopped:
             end = .failed(error)
         default:
             break
         }
         call.frames = text.map { [$0] } ?? []
         let errors = Self.errors(of: end)
-        if case .ask(.answer(let query)) = call.request.purpose {
+        if case .ask(.answer(let query)) = call.purpose {
             return run.take(answers: text, to: query, of: call, end, errors: errors)
         }
-        if case .ask(.search(let query)) = call.request.purpose, let text, run.takes(search: text, to: query, of: call, end, errors: errors) {
+        if case .ask(.search(let query)) = call.purpose, let text, run.takes(search: text, to: query, of: call, end, errors: errors) {
             return
         }
         let first = end
@@ -200,13 +196,13 @@ final class CallRoute {
             var end = first
             if let run, let text {
                 let lines = await runs.intake(text, of: run.spot)
-                if made.isStopped { end = .stopped } else { await run.take(text, lines, of: call) }
+                if call.isStopped { end = .stopped } else { await run.take(text, lines, of: call) }
             }
             await asking.close(call, end, errors: errors, in: run)
         }
     }
 
-    private static func errors(of end: ScriptCall.End) -> String {
+    private static func errors(of end: Call.End) -> String {
         guard case .failed(let error) = end else { return "" }
         return SpotRuns.reason(error) + "\n"
     }

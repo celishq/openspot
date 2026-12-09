@@ -7,11 +7,11 @@ public final class CallLog: Sendable {
         public let input: String?
         public let frames: [String]
         public let errors: String
-        public let end: ScriptCall.End
+        public let end: Call.End
         public let started: Date
         public let seconds: Double
 
-        public init(spot: String, arguments: [String], input: String?, frames: [String], errors: String, end: ScriptCall.End, started: Date, seconds: Double) {
+        public init(spot: String, arguments: [String], input: String?, frames: [String], errors: String, end: Call.End, started: Date, seconds: Double) {
             self.spot = spot
             self.arguments = arguments
             self.input = input

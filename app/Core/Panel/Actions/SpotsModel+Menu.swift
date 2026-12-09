@@ -161,7 +161,7 @@ extension SpotsModel {
         let bound = boundHistory(of: spot).flatMap { entry($0) }
         let history: [CommandAction] = bound.map { [.history(titled: $0.spot.name)] } ?? (runsByID[Self.timelineSpot] != nil && spot.id != Self.timelineSpot ? [.history] : [])
         let commands = spot.opensToKeys || spot.soleCommand != nil ? [] : spot.commands.map(CommandAction.command)
-        let stops = runsByID[spot.id]?.liveActs.map(CommandAction.stop) ?? []
+        let stops = runsByID[spot.id]?.calls.filter { $0.isLive && $0.isAct }.map(CommandAction.stop) ?? []
         return opens + history + commands + stops + hides
     }
 

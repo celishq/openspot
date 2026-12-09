@@ -29,7 +29,7 @@ final class BindingsTests: SpotRunsCase {
         _ = try scanned()
         let asker = try XCTUnwrap(runs.byID["asker"])
         asker.pressCard()
-        try await wait("the end of the run") { self.log("done").count == 1 && asker.calls.isEmpty }
+        try await wait("the end of the run") { self.log("done").count == 1 && asker.calls.filter(\.isRunning).isEmpty }
     }
 
     func testABindingIsReadAndAWrongOneFailsTheLoadWithALineThatNamesIt() throws {

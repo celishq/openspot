@@ -4,8 +4,8 @@ import os
 extension SpotRun {
     static let appLog = Logger(subsystem: Bundle.main.bundleIdentifier ?? "openspot", category: "spots")
 
-    func track(_ call: ScriptCall) {
-        made.append(call)
+    func track(_ call: Call) {
+        calls.append(call)
         guard call.isAct else { return }
         actCalls.append(call)
         Task { [weak self, sleep = runs.clock.sleep] in
@@ -27,21 +27,21 @@ extension SpotRun {
         runs.showActs()
     }
 
-    func callEnded(_ call: ScriptCall) {
+    func callEnded(_ call: Call) {
         forget(call)
         startWaitingFiles()
         startWaitingKey()
     }
 
-    func drewFrame(_ call: ScriptCall) {
+    func drewFrame(_ call: Call) {
         guard let index = actCalls.firstIndex(where: { $0 === call }) else { return }
         actCalls.remove(at: index)
         showActs()
     }
 
-    func forget(_ call: ScriptCall) {
+    func forget(_ call: Call) {
         call.end()
-        made.removeAll { $0 === call && $0.process == nil }
+        calls.removeAll { $0 === call && !$0.isLive }
         drewFrame(call)
     }
 
@@ -84,7 +84,7 @@ extension SpotRun {
         spot.triggers.searchesSheet ? .script : lines?.search ?? .local
     }
 
-    func takes(search text: String, to query: String, of call: OpenCall, _ end: ScriptCall.End, errors: String) -> Bool {
+    func takes(search text: String, to query: String, of call: Call, _ end: Call.End, errors: String) -> Bool {
         let lines = Frame(text: text, kinds: spot.kinds)
         guard lines.root?.value(RootKey.error.rawValue) == nil, lines.errors.isEmpty else { return false }
         call.hasAnswer = true

@@ -7,12 +7,12 @@ public final class RunLink: @unchecked Sendable, Equatable {
         let chain: [String]
         let handler: String
 
-        @MainActor init?(_ call: OpenCall?) {
-            guard let request = call?.request else { return nil }
-            isByPerson = request.isByPerson
-            install = request.install
-            chain = request.chain
-            handler = request.handler
+        @MainActor init?(_ call: Call?) {
+            guard let call else { return nil }
+            isByPerson = call.isByPerson
+            install = call.install
+            chain = call.chain
+            handler = call.handler
         }
     }
 
@@ -24,7 +24,7 @@ public final class RunLink: @unchecked Sendable, Equatable {
     private var fixValue: URL?
     private var groupValue: (id: pid_t, start: UInt64)?
     private var endedValue = false
-    private var callValue: OpenCall?
+    private var callValue: Call?
     private var requestValue: Request?
     private weak var processValue: ScriptProcess?
 
@@ -44,11 +44,11 @@ public final class RunLink: @unchecked Sendable, Equatable {
     }
 
     @MainActor
-    var call: OpenCall? {
+    var call: Call? {
         lock.withLock { callValue }
     }
 
-    func attach(_ call: OpenCall?, as request: Request?) {
+    func attach(_ call: Call?, as request: Request?) {
         lock.withLock {
             callValue = call
             requestValue = request

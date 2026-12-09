@@ -5,7 +5,7 @@ extension SpotRun {
         guard let generation = panel?.set(value, of: part.id) else { return }
         if part.isEditable { editing = part.id }
         let key = Self.key(part: part.id)
-        if let older = running(key) { stop(older) }
+        if let older = running(key) { halt(older) }
         let keeping = part.isEditable ? part.id : nil
         let handler = part.act?.word ?? part.id
         let send: () -> Void = { [weak self] in self?.change(handler, to: value, key: key, generation: generation, keeping: keeping, closes: false, waits: false) }
@@ -35,15 +35,15 @@ extension SpotRun {
         running(Self.cardKey) != nil
     }
 
-    public var cardAct: ScriptCall? {
+    public var cardAct: Call? {
         shown(Self.cardKey)
     }
 
-    public func act(of part: SpotPart) -> ScriptCall? {
+    public func act(of part: SpotPart) -> Call? {
         shown(Self.key(part: part.id))
     }
 
-    public func act(of row: ActionMenu.Row, item: SpotItem?) -> ScriptCall? {
+    public func act(of row: ActionMenu.Row, item: SpotItem?) -> Call? {
         if let action = row.action { return shown(Self.key(of: acting(action, item: item))) }
         return shown(item.map { Self.key(of: picking($0)) } ?? Self.cardKey)
     }
@@ -87,7 +87,7 @@ extension SpotRun {
     }
 
     func startWaitingFiles() {
-        guard !waitingFiles.isEmpty, !calls.contains(where: \.isAct) else { return }
+        guard !waitingFiles.isEmpty, !calls.contains(where: { $0.isRunning && $0.isAct }) else { return }
         act(waitingFiles.removeFirst(), key: Self.cardKey)
     }
 
@@ -110,7 +110,7 @@ extension SpotRun {
         let next = state.withLevel(value)
         guard next.level != state.level else { return }
         state = next
-        if let older = running(Self.levelKey) { stop(older) }
+        if let older = running(Self.levelKey) { halt(older) }
         after(Self.sliderPause, key: Self.levelKey) { [weak self] in
             guard let self else { return }
             act(Self.level(state.level ?? 0, of: state.control ?? ""), key: Self.levelKey)
@@ -186,7 +186,7 @@ extension SpotRun {
         press(offer.message(for: value))
     }
 
-    func pickAttachment(over front: String?, ended: @escaping (ScriptCall.End) -> Void) {
+    func pickAttachment(over front: String?, ended: @escaping (Call.End) -> Void) {
         let event = ShowEvent.event(EventName.attachmentPick, value: front)
         let message = event.message()
         stopPick()
@@ -194,7 +194,7 @@ extension SpotRun {
     }
 
     func stopPick() {
-        if let pick = running(Self.key(call: EventName.attachmentPick, item: nil)) { stop(pick) }
+        if let pick = running(Self.key(call: EventName.attachmentPick, item: nil)) { halt(pick) }
     }
 
     public func change(setting name: String) async throws -> CallAnswer {
@@ -255,7 +255,7 @@ extension SpotRun {
         ItemForm(output: output).flatMap { $0.fields.isEmpty ? nil : $0 }
     }
 
-    public func stop(_ call: ScriptCall) {
+    func halt(_ call: Call) {
         call.stop()
         forget(call)
     }
@@ -271,12 +271,12 @@ extension SpotRun {
         "call:\(([handler] + (item.map { [$0] } ?? [])).joined(separator: "\n"))"
     }
 
-    private func shown(_ key: String) -> ScriptCall? {
+    private func shown(_ key: String) -> Call? {
         acts.first { $0.key == key }
     }
 
-    func running(_ key: String) -> ScriptCall? {
-        calls.first { $0.key == key }
+    func running(_ key: String) -> Call? {
+        calls.first { $0.isRunning && $0.key == key }
     }
 
     func after(_ pause: Duration, key: String, _ work: @escaping () -> Void) {

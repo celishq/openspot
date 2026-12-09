@@ -258,7 +258,7 @@ final class ItemsTests: PanelCase {
 
         let run = try XCTUnwrap(model.runs.byID["items"])
         model.run(try XCTUnwrap(actions.first { $0.id == "star" }), on: SpotsModel.Target(entry: entry, item: try item("a")))
-        try await wait("the end of the star") { self.calls.contains("star a") && run.calls.isEmpty }
+        try await wait("the end of the star") { self.calls.contains("star a") && run.calls.filter(\.isRunning).isEmpty }
         XCTAssertEqual(host.dismissals, 0)
         model.run(try XCTUnwrap(actions.first { $0.id == "delete" }), on: SpotsModel.Target(entry: entry, item: try item("a")))
 

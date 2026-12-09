@@ -30,7 +30,7 @@ final class RunLinkTests: SpotRunsCase {
         run.pressCard()
         try await wait("the end of the call") { self.log("done").count == 1 }
         try await allEnded()
-        try await wait("the end of the call in the sheet") { run.calls.isEmpty }
+        try await wait("the end of the call in the sheet") { run.calls.filter(\.isRunning).isEmpty }
     }
 
     func testACallOfASpotReachesTheAppThatRanItWhateverItsConfigVariableNames() async throws {
