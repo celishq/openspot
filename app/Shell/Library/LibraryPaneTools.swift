@@ -21,7 +21,7 @@ struct LibraryPaneTools: ToolbarContent {
             .accessibilityLabel("Panel")
         }
         ToolbarItem {
-            ManageIconButton(title: "Pack", symbol: "rectangle.compress.vertical", isOn: false) { model.packPanel() }
+            ManageIconButton(title: "Pack", symbol: "rectangle.compress.vertical") { model.packPanel() }
                 .toolbarItemLeast()
         }
         ToolbarSpacer(.fixed)
