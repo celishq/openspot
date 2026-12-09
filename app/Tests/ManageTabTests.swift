@@ -69,17 +69,19 @@ final class ManageTabTests: PanelCase {
         XCTAssertEqual(manage.tab, .library)
     }
 
-    func testTheLibraryListsOnlyYourSpotsThenOpenspotsSettingsFoldedAndASettingsPageUnfoldsThem() async throws {
+    func testTheLibraryListsOpenspotsSettingsUnfoldedFirstThenYourSpotsAndASettingsPageUnfoldsThem() async throws {
         try await arrange()
 
-        XCTAssertEqual(manage.groups.map(\.title), ["On the Panel", "Openspot"])
-        XCTAssertEqual(manage.groups.last?.isFolded, true)
-        XCTAssertEqual(manage.groups.last?.items.first?.id, "account")
+        XCTAssertEqual(manage.groups.map(\.title), ["Openspot", "On the Panel"])
+        XCTAssertEqual(manage.groups.first?.isFolded, false)
+        XCTAssertEqual(manage.groups.first?.items.first?.id, "account")
         XCTAssertFalse(manage.items.contains { $0.opensAbout })
         XCTAssertEqual(manage.picked, "alpha")
+        model.fold("pinned")
+        XCTAssertEqual(manage.groups.first?.isFolded, true)
         XCTAssertTrue(model.openSettings())
         XCTAssertEqual(manage.picked, "openspot:general")
-        XCTAssertEqual(manage.groups.last?.isFolded, false)
+        XCTAssertEqual(manage.groups.first?.isFolded, false)
     }
 
     func testImportAddsAFolderOfSpotsToTheStoreTab() async throws {

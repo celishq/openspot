@@ -461,9 +461,10 @@ public final class ManageBook {
         }
         let shown = listed.filter { !$0.items.isEmpty }
         let shownPins = tab != .library ? [] : isSearching ? found.pinned : pinned
-        let next = (shown + (shownPins.isEmpty ? [] : [ManageGroup(id: Self.pinnedGroup, title: "Openspot", items: shownPins)])).map { group in
+        let pins = shownPins.isEmpty ? [] : [ManageGroup(id: Self.pinnedGroup, title: "Openspot", items: shownPins)]
+        let next = (isSearching ? shown + pins : pins + shown).map { group in
             var group = group
-            group.isFolded = !group.title.isEmpty && folded.contains(group.id) != (group.id == Self.pinnedGroup && !isSearching)
+            group.isFolded = !group.title.isEmpty && folded.contains(group.id)
             return group
         }
         let other = !isSearching ? 0 : tab == .library ? found.store.count : found.yours.count + found.settings.count + found.pinned.count

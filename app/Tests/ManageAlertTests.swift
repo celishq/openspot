@@ -23,20 +23,20 @@ final class ManageAlertTests: XCTestCase {
     func testNeedsYouAndUpdatesLeadTheListEachWithItsCountAndHoldTheirSpotsAlone() {
         let book = book()
 
-        XCTAssertEqual(book.groups.map(\.title), ["Needs You", "Updates", "On the Panel", "Openspot"])
-        XCTAssertEqual(book.groups.map(\.count), [2, 1, nil, nil])
-        XCTAssertEqual(book.groups[0].items.map(\.id), ["b", "d"])
-        XCTAssertEqual(book.groups[1].items.map(\.id), ["c"])
-        XCTAssertEqual(book.groups[2].items.map(\.id), ["a"])
+        XCTAssertEqual(book.groups.map(\.title), ["Openspot", "Needs You", "Updates", "On the Panel"])
+        XCTAssertEqual(book.groups.map(\.count), [nil, 2, 1, nil])
+        XCTAssertEqual(book.groups[1].items.map(\.id), ["b", "d"])
+        XCTAssertEqual(book.groups[2].items.map(\.id), ["c"])
+        XCTAssertEqual(book.groups[3].items.map(\.id), ["a"])
     }
 
     func testEachGroupingKeepsTheAlertSectionsFirstAndASearchShowsNone() {
         let book = book()
 
         book.show(ManageGrouping.location)
-        XCTAssertEqual(book.groups.map(\.title), ["Needs You", "Updates", "Your Spots", "Openspot"])
+        XCTAssertEqual(book.groups.map(\.title), ["Openspot", "Needs You", "Updates", "Your Spots"])
         book.show(ManageGrouping.none)
-        XCTAssertEqual(book.groups.map(\.title), ["Needs You", "Updates", "", "Openspot"])
+        XCTAssertEqual(book.groups.map(\.title), ["Openspot", "Needs You", "Updates", ""])
         book.search("a", rows: [])
         XCTAssertFalse(book.groups.contains { $0.count != nil })
     }
