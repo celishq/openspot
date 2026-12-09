@@ -163,4 +163,19 @@ final class LibraryHistoryTests: PanelCase {
         XCTAssertEqual(library.picked, "gamma")
         XCTAssertEqual(model.settingsBook.page, .spotOf("gamma"))
     }
+
+    func testASecondOpenInLibraryForTheSameSpotScrollsAgain() async throws {
+        _ = try await arrange()
+        model.openPage(ofSpot: "gamma")
+        library.keep(listOffset: 500)
+        nonisolated(unsafe) var isTold = false
+        withObservationTracking {
+            _ = library.listGoes
+        } onChange: { isTold = true }
+
+        model.openPage(ofSpot: "gamma")
+
+        XCTAssertTrue(isTold)
+        XCTAssertEqual(library.listStart, .row("gamma"))
+    }
 }

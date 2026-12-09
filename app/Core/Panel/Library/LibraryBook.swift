@@ -26,7 +26,8 @@ public final class LibraryBook {
     public private(set) var isPaneShown = true
     public private(set) var isListShown = true
     public private(set) var paneWidth = SpotTokens.libraryPaneWidth
-    public private(set) var listStart = LibraryListStart.top
+    @ObservationIgnored public private(set) var listStart = LibraryListStart.top
+    public private(set) var listGoes = 0
     @ObservationIgnored private var listOffset: CGFloat?
     @ObservationIgnored private var wasOpen = false
     public private(set) var query = ""
@@ -208,8 +209,13 @@ public final class LibraryBook {
         guard !key.isCommand, editing != .text else { return nil }
         if key.name == "escape" { return query.isEmpty ? .close : .clear }
         if followsSearch, ["down", "up", "return"].contains(key.name) { return .follow }
-        guard editing == .none, key.name.count == 1, let typed = key.name.first, !typed.isWhitespace, !typed.isNewline else { return nil }
+        guard editing == .none, isListShown, key.name.count == 1, let typed = key.name.first, !typed.isWhitespace, !typed.isNewline else { return nil }
         return .focus
+    }
+
+    private func go(to start: LibraryListStart) {
+        listStart = start
+        listGoes += 1
     }
 
     func focusSearch() {
@@ -236,7 +242,7 @@ public final class LibraryBook {
         anchor = picked
         mark([])
         let start = listOffset.map(LibraryListStart.offset) ?? .top
-        if start != listStart { listStart = start }
+        go(to: start)
         settle()
     }
 
@@ -263,7 +269,7 @@ public final class LibraryBook {
         anchor = picked
         mark([])
         let start = state.listOffset.map(LibraryListStart.offset) ?? .top
-        if start != listStart { listStart = start }
+        go(to: start)
         settle()
     }
 
@@ -284,7 +290,7 @@ public final class LibraryBook {
         if chosen != picked { picked = chosen }
         anchor = chosen
         mark([])
-        if let start, listStart != start { listStart = start }
+        if let start { go(to: start) }
         settle()
     }
 

@@ -312,4 +312,34 @@ final class LibraryActsTests: PanelCase {
         XCTAssertEqual(library.picked, "alpha")
         XCTAssertEqual(model.settingsBook.page, page)
     }
+
+    private func typeInSearch(_ key: ActionKey) -> Bool {
+        model.takeSearchKey(key, editing: .search) != nil || model.handleKey(key, editing: .search)
+    }
+
+    func testKeysTypedWhileTheSearchEditsChangeNothing() async throws {
+        try await arrange()
+        model.pick("beta")
+        let selected = model.selected
+        let placements = model.placements
+        let onPanel = library.installed.map(\.isOnPanel)
+        let keys = [space, ActionKey(name: "backspace", isCommand: true), down, ActionKey(name: "up"), ActionKey(name: "left"), ActionKey(name: "right"), ActionKey(name: "left", isShift: true), ActionKey(name: "down", isShift: true)]
+
+        let taken = keys.filter(typeInSearch).map(\.name)
+
+        XCTAssertEqual(taken, [])
+        XCTAssertEqual(library.picked, "beta")
+        XCTAssertEqual(model.selected, selected)
+        XCTAssertEqual(model.placements, placements)
+        XCTAssertEqual(library.installed.map(\.isOnPanel), onPanel)
+        XCTAssertNotNil(model.entry("beta"))
+    }
+
+    func testALetterWithTheListHiddenAsksTheSearchForNoFocus() async throws {
+        try await arrange()
+
+        model.showList(false)
+
+        XCTAssertNil(model.takeSearchKey(ActionKey(name: "a"), editing: .none))
+    }
 }

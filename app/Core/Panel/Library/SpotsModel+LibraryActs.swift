@@ -24,6 +24,11 @@ extension SpotsModel {
         }
     }
 
+    public func handleKey(_ key: ActionKey, editing: LibraryEditing) -> Bool {
+        guard arranging != .library || editing == .none || key.name == "escape" || key.isCommand && key.name.count == 1 else { return false }
+        return handleKey(key)
+    }
+
     public func takeSearchKey(_ key: ActionKey, editing: LibraryEditing) -> LibrarySearchTurn? {
         guard arranging == .library, menu == nil, !hasLibraryPage, gesture == nil, carry == nil, let turn = library.searchTurn(of: key, editing: editing) else { return nil }
         asOnePress {
