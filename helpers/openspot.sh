@@ -180,12 +180,41 @@ openspot_calls() {
     trap '/usr/bin/pkill -P $$ -f "openspot calls" 2>/dev/null' EXIT
     IFS= read -r _openspot_ready || _openspot_ready=refused
     printf '\n---\nend=\n---\n'
-    [ -n "$_openspot_ready" ] || _openspot_answer
+    [ -n "$_openspot_ready" ] || _openspot_stops | _openspot_answer
   }
 }
 
+# Passes each line that `openspot calls` prints on, and at a block `stop=<n>` stops each program that the helper runs for
+# call <n>, while it answers that call.
+_openspot_stops() {
+  while IFS= read -r _openspot_line; do
+    case $_openspot_line in
+      stop=*) _openspot_stop "${_openspot_line#stop=}" ;;
+      *) printf '%s\n' "$_openspot_line" ;;
+    esac
+  done
+}
+
+# Stops each program that the shell which answers call <n> has started, when it answers that call now, as its mark shows.
+_openspot_stop() {
+  case $1 in '' | *[!0-9]*) return ;; esac
+  _openspot_runner=$(/usr/bin/pgrep -lf "^/bin/sleep $_openspot_mark 0\.$$ 0\.[0-9]+ 0\.$1\$" | /usr/bin/awk '{ sub(/^0\./, "", $5); print $5; exit }')
+  [ -z "$_openspot_runner" ] || for _openspot_child in $(/usr/bin/pgrep -P "$_openspot_runner"); do _openspot_end "$_openspot_child"; done
+}
+
+# Ends a process and each process that it started.
+_openspot_end() {
+  for _openspot_grandchild in $(/usr/bin/pgrep -P "$1"); do _openspot_end "$_openspot_grandchild"; done
+  kill "$1" 2>/dev/null
+}
+
+# The seconds of the mark that shows which call the helper answers, a `sleep` that names the script, the shell that
+# answers and the call.
+_openspot_mark=999999
+
 # Answers each word that `openspot calls` prints with the function of `openspot_calls`, with the link of its call.
 _openspot_answer() {
+  _openspot_self=$(exec /bin/sh -c 'echo $PPID')
   while _openspot_next; do
     set --
     _openspot_left=$_openspot_args
@@ -200,7 +229,9 @@ _openspot_answer() {
     printf 'call=%s\n---\n' "$_openspot_call"
     OPENSPOT_LINK=${_openspot_link:-$_openspot_own}
     export OPENSPOT_LINK
+    _openspot_held=$(/bin/sleep "$_openspot_mark" "0.$$" "0.$_openspot_self" "0.$_openspot_call" </dev/null >/dev/null 2>&1 & echo $!)
     "$_openspot_main" "$@" </dev/null
+    kill "$_openspot_held" 2>/dev/null
     printf '\n---\nend=%s\n---\n' "$_openspot_call"
   done
 }

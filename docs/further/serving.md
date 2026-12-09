@@ -50,6 +50,9 @@ bar.
 When you close the panel, `openspot.panel.away` comes, and CPU trend exits. It costs your Mac nothing until you open the
 panel again.
 
+`main` answers one word at a time. When nobody wants the answer to a word anymore, such as a search that a newer one
+replaced, `openspot_calls` stops each program that `main` started for it, and `main` goes on.
+
 The word arrives as `$1`, and `value` reads its inputs. [The shell helper](../reference/protocol.md#the-shell-helper)
 lists each function.
 

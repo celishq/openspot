@@ -144,6 +144,7 @@ An event that runs `show` is a read, and an event with a handler of its own is a
 | `openspot.app.front`        | act  | When another app comes to the front. |
 | `openspot.app.update`       | act  | When Openspot has downloaded an update. |
 | `openspot.app.launch`       | act  | Once when Openspot starts. |
+| `openspot.panel.away`       | read | To a [server](#serve-later-calls), when nothing shows your spot anymore. |
 | `openspot.access.change`    | act  | When a macOS permission turns on or off, once Openspot has read it before. |
 | `openspot.spot.install`     | act  | Once after an install; see [After an install](#after-an-install). |
 | `openspot.screen.wake`      | act  | When the screen wakes. |
@@ -277,15 +278,21 @@ title=Done
 ---
 ```
 
-Openspot stops a process:
+Each way a call or a process ends, and what your program gets:
 
-- when people press Stop in the card's `⌘K` menu;
-- when the spot is removed;
-- when Openspot quits or crashes;
-- when a run has printed nothing by its limit;
-- for a process that [serves later calls](#serve-later-calls), when its file changes;
-- for a read before its `end=`, when nobody wants its answer anymore: a newer read of the same kind replaces it, or the
-  panel closes.
+| What happens                                                        | What your program gets                                  |
+| ------------------------------------------------------------------- | ------------------------------------------------------- |
+| It prints `end=<n>`.                                                | Nothing. The call ends, and the process goes on.        |
+| It exits.                                                           | Nothing. Its first word ends as with `end=0`, and each later call that's still open fails. |
+| Nobody wants the first word's answer before its `end=`: a newer read of the same kind replaces a read, or the panel closes. | A stop of the process. |
+| Nobody wants a later call's answer.                                 | A block `stop=<n>`; see [What comes in](#what-comes-in). |
+| Nothing shows your spot anymore.                                    | The word `openspot.panel.away`, for a server. Nothing ends. |
+| A run prints nothing by its limit.                                  | A stop of the process, and the call fails.              |
+| People press Stop in the card's `⌘K` menu.                          | A stop of the process.                                  |
+| The spot is removed, or the file of a server changes.               | A stop of the process.                                  |
+| Openspot quits or crashes.                                          | A stop of the process.                                  |
+
+A call that's open when its process stops fails, and Openspot drops each frame that comes for it after its end.
 
 An act keeps running when the panel closes, and so does any run after its `end=`. Two presses of one action run two
 processes. While an act's process runs, after its `end=` too, its card shows that it runs, unless the process

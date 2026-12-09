@@ -296,6 +296,23 @@ final class ShellHelperTests: XCTestCase {
         XCTAssertEqual(printed.filter { $0.hasPrefix("end=") }, ["end=\n", "end=1\n", "end=2\n"])
     }
 
+    func testAStopEndsTheProgramsOfItsRunningCallAndTheNextCallRuns() async throws {
+        let name = UUID().uuidString
+        let mark = Int.random(in: 1000...9999)
+        let url = folder.appendingPathComponent(name).appendingPathComponent(name)
+        let tools = folder.appendingPathComponent("stop-tools")
+        let calls = "echo; printf 'call=1\\nlink=held-\(name)\\narg=slow\\n\\n'; until /usr/bin/pgrep -qf 'sleep 20.\(mark)'; do :; done; printf 'stop=1\\n\\ncall=2\\narg=quick\\n\\n'"
+        try "#!/bin/sh\n[ \"$1\" = calls ] && { \(calls); }\n".writeScript(to: tools.appendingPathComponent("openspot"))
+        try "#!/bin/sh\nPATH='\(tools.path)':$PATH\n. \"$OPENSPOT_SH\"\nmain() { case $1 in slow) /bin/sleep 20.\(mark); printf 'slow=%s\\n' $? ;; quick) printf 'quick=1\\n' ;; esac; }\nopenspot_calls main\n".writeScript(to: url)
+
+        for shell in ["/bin/sh", "/bin/dash"] {
+            let printed = try await ScriptProcess.output(url: URL(fileURLWithPath: shell), arguments: [url.path], input: "", limit: 60)
+
+            XCTAssertTrue(printed.contains("quick=1\n"), "\(shell) \(printed)")
+            XCTAssertFalse(printed.contains("slow=0"), "\(shell) \(printed)")
+        }
+    }
+
     func testServeKeepsAnEmptyFirstArgument() async throws {
         let url = try script("main() { printf 'count=%s|%s\\n' \"$#\" \"$2\"; }\nopenspot_calls main \"$@\"", stays: true)
         var printed: [String] = []
