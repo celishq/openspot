@@ -120,8 +120,9 @@ confirm = "Resetting the glasses."
 
 ## Work for minutes
 
-Use this when an action runs long, such as an agent that writes a summary. Answer at once, then work, then print the
-result. Recap is a spot that asks an agent to sum up your notes:
+To run a long job, such as an agent that writes a summary, print `end=` at once, then work, then print the result.
+You don't need to [keep your spot running](../further/serving.md) for this. Recap is a spot that asks an agent to sum
+up your notes:
 
 ```toml
 main = "recap.sh"
@@ -143,9 +144,9 @@ case "$1" in
 esac
 ```
 
-`end=` ends the call, so people and the caller go on at once. The agent runs in the foreground, with what it writes sent
-to files, so the run lives until the agent ends. The last frame then updates Recap's card. Each press runs one more
-process. [How a run ends](../reference/protocol.md#how-a-run-ends) says when Openspot stops one.
+`end=` ends the call, so you and the caller go on at once. The agent runs in the foreground and writes to files, so the
+run lives until the agent ends. Its last frame then updates Recap's card. Each press starts one more run.
+[How a run ends](../reference/protocol.md#how-a-run-ends) says when Openspot stops one.
 
 ## Run it from the card
 

@@ -50,10 +50,10 @@ These words are for the developer pages. [The model](SPOTS.md#the-model) shows h
 | program     | The script or binary that Openspot runs, or a `.js` file that runs inside the app.         |
 | word        | The argument Openspot runs the program with, such as `show` or `press`. Each action has one. |
 | call        | One word sent to a spot and its answer, numbered while it runs, such as `call=7`.          |
-| run         | One start of a program, from its first word until it exits. A run can answer more than one call. |
+| run         | One start of a program, from its first word until it exits. One run can answer many calls. |
 | read        | A call that asks what to show, such as `show` or a search. Openspot stops a read that nobody wants. |
 | act         | A call that does something, such as a press. An act keeps running when the panel closes.   |
-| link        | What tells Openspot which spot and which run an `openspot` command comes from.               |
+| link        | What tells Openspot which spot and run an `openspot` command comes from.                    |
 | serve       | To answer later calls in the same process, after the first word, through `openspot calls`. |
 | server      | The one process of a spot that serves its later calls.                                       |
 | use         | A permission as a spot declares it, in `[uses]`, such as `clipboard`.                       |

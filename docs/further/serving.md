@@ -1,16 +1,19 @@
 # Keep your spot running
 
-Most spots start fresh for each answer and forget everything between runs. A spot that serves answers its first word,
-then keeps running and answers each later word in the same process. So it can hold things in memory, or pay for a slow
-start only once.
+To keep a value in memory between the words of your spot, or to pay for a slow start only once, keep your program
+running and let it answer each later word. This is called serving.
+
+Most spots don't need it. Openspot starts your program for each word, and that's enough. A long job, such as an agent
+or Caffeinate, doesn't need it either: it prints `end=` and keeps working, as
+[Work for minutes](../act/actions.md#work-for-minutes) shows.
 
 The examples on this page come from CPU trend, a spot that draws a chart of the CPU over the last minutes. The chart
 grows while the panel is open.
 
 ## Keep a value in memory
 
-Use this when your spot builds something up over time, such as a chart of the last minutes. CPU trend keeps its points
-in a variable, and hears the event that brings each point:
+To keep a value, hold it in a variable and end your script with `openspot_calls`. CPU trend keeps its points in a
+variable, and hears the event that brings each point:
 
 ```toml
 main = "cpu-trend.sh"
@@ -40,17 +43,19 @@ openspot_calls main "$@"
 
 ![CPU trend: a bar chart of the CPU over the last minutes, out of 100%](../images/cpu-trend.png)
 
-`openspot_calls main "$@"` runs `main` for the first word, such as `show`, and ends that call. Then it asks Openspot
-for each later word, such as `openspot.system.load`, and runs `main` for it in the same process. So `points` lives on
-between them, and every 5 seconds the chart gains a bar. When you close the panel, `openspot.panel.away` comes, and
-CPU trend exits, so it costs your Mac nothing until you open the panel again.
+`openspot_calls main "$@"` runs `main` for the first word, such as `show`. Then it runs `main` again for each later
+word, such as `openspot.system.load`, in the same process. So `points` lives on, and every 5 seconds the chart gains a
+bar.
+
+When you close the panel, `openspot.panel.away` comes, and CPU trend exits. It costs your Mac nothing until you open the
+panel again.
 
 The word arrives as `$1`, and `value` reads its inputs. [The shell helper](../reference/protocol.md#the-shell-helper)
 lists each function.
 
 ## Try it in Terminal
 
-You can try CPU trend before it ever runs in the panel. Outside a run of Openspot, `openspot_calls` answers the one
+To try your spot before it runs in the panel, run it in Terminal. Outside Openspot, `openspot_calls` answers the one
 word and ends:
 
 ```sh
@@ -64,8 +69,8 @@ openspot spot run cpu-trend show
 
 ## Without the helper
 
-A Swift program has [a helper of its own](swift.md#serve-later-calls-in-swift). A program with no helper runs
-`openspot calls` and answers each block it prints, as [Serve later calls](../reference/protocol.md#serve-later-calls)
+To serve from Swift, use [the Swift helper](swift.md#serve-later-calls-in-swift). To serve from any other language, run
+`openspot calls` and answer each block it prints, as [Serve later calls](../reference/protocol.md#serve-later-calls)
 shows.
 
 ## See also

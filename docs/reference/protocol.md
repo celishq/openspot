@@ -30,7 +30,7 @@ The protocol has these parts:
 | [The words](#the-words)                      | When each word comes, its mode and its inputs. |
 | [How a run ends](#how-a-run-ends)            | Failures and time limits.                      |
 | [The link](#the-link)                        | How a command finds your spot, and the variables. |
-| [Serve later calls](#serve-later-calls)        | The lines of a spot that keeps running.        |
+| [Serve later calls](#serve-later-calls)      | The lines of a spot that keeps running.        |
 | [The shell helper](#the-shell-helper)        | The functions of `$OPENSPOT_SH`.               |
 | [Versions](#versions)                        | What each version keeps.                       |
 
@@ -249,9 +249,9 @@ stderr.
 - A program that your script starts reads the script's stdin. To stop that, close it with `</dev/null`, as in
   `curl "$url" </dev/null`.
 
-A run lives until its program exits. A frame `end=` ends the call: the caller gets the last frame before it as the
-answer, and the panel goes on. The exit counts as `end=` for a program that never prints it. After `end=`, each frame
-updates your spot's card. [`openspot spot log`](commands-build.md#spot-log) keeps the call up to its `end=`, and then
+A run lives until your program exits. To answer before then, print a frame `end=`. It ends the call: the caller gets the
+last frame before it as the answer, and the panel goes on. If your program never prints `end=`, its exit counts as one.
+After `end=`, each frame updates your spot's card. [`openspot spot log`](commands-build.md#spot-log) keeps the call up to its `end=`, and then
 one more record of what came after it, or of the exit when it failed.
 
 ```ini
@@ -326,12 +326,12 @@ Your login shell's paths aren't on it.
 
 ## Serve later calls
 
-A program may answer its first word, end the call with `end=`, and keep running to answer later words of its spot.
+Your program can answer its first word, end the call with `end=`, and keep running to answer your spot's later words.
 [Keep your spot running](../further/serving.md) shows a spot that does.
 
 ### What comes in
 
-The program runs `openspot calls`, which prints each later call as one block: `call=` with a number, `link=` with the
+Your program runs `openspot calls`, which prints each later call as one block: `call=` with a number, `link=` with the
 link of the call, `arg=` with the word, then its inputs and settings, and a blank line.
 
 ```ini
@@ -346,13 +346,13 @@ input.openspot.memory=40
   that comes right after the end reaches this process and starts no second one.
 - Set `OPENSPOT_LINK` to the call's `link=` while you answer it, so that each `openspot` command of the call has the
   rights of that call, such as a press of a person. The link ends with the call.
-- A block `stop=7` asks the program to stop that call.
-- `openspot.panel.away` comes when nothing shows the spot anymore. Exit then, unless your spot has work to finish.
+- A block `stop=7` asks your program to stop that call.
+- `openspot.panel.away` comes when nothing shows your spot anymore. Exit then, unless your spot has work to finish.
 - `openspot calls` prints calls until it ends. Then the next word starts your program again.
 
 ### What goes out
 
-The program answers on its own stdout in frames, each ended by `---`.
+Your program answers on its own stdout in frames, each ended by `---`.
 
 ```ini
 call=7
@@ -368,7 +368,7 @@ end=7
 - `---` ends a frame. Openspot draws it, and the call goes on.
 - `end=<n>` ends the call. Its last frame is its answer, and the caller stops waiting.
 - The first word is call 0, so `end=0` ends it as `end=` does.
-- A call that's still open when the program or its `openspot calls` ends fails.
+- A call that's still open when your program or its `openspot calls` ends fails.
 - A frame outside a call, such as a new list after `end=7`, shows at once while the panel stays open.
 - After a press that closes the panel, a frame outside a call waits until the panel has closed, so the panel closes on
   the list it had. A list printed inside that press's call is its answer, and keeps the panel open on it.
