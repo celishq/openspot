@@ -305,13 +305,16 @@ extension SpotsModel {
     }
 
     func settingsLanded() {
-        guard arranging == .full else { return }
-        switch settingsBook.page {
-        case .top(.attention): manage.open(picking: manage.installed.first(where: \.needsYou)?.id)
-        case .top(let section): manage.open(picking: Self.item(of: section))
-        case .accessOf: manage.open(picking: Self.item(of: .access))
-        case .account: manage.open(picking: Self.accountItem)
-        case .spotOf(let id): manage.open(picking: id)
+        asOnePress {
+            guard arranging == .full else { return }
+            switch settingsBook.page {
+            case .top(.attention): manage.open(picking: manage.installed.first(where: \.needsYou)?.id)
+            case .top(let section): manage.open(picking: Self.item(of: section))
+            case .accessOf: manage.open(picking: Self.item(of: .access))
+            case .account: manage.open(picking: Self.accountItem)
+            case .spotOf(let id): manage.open(picking: id)
+            }
+            showPicked()
         }
     }
 
@@ -380,10 +383,10 @@ extension SpotsModel {
         if next != selected { selected = next }
         switch item.kind {
         case .page(let section): if Self.section(of: settingsBook.page) != section { settingsBook.land(.page(.top(section))) }
-        case .account: settingsBook.land(.account)
+        case .account: if settingsBook.page != .account { settingsBook.land(.account) }
         case .row(let row): settingsBook.reveal(row)
         case .spot:
-            settingsBook.land(.spotOf(item.id))
+            if settingsBook.page != .spotOf(item.id) { settingsBook.land(.spotOf(item.id)) }
             readAbout(item.id)
         case .store: showAbout(item.id)
         }

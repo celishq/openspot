@@ -100,8 +100,9 @@ extension SpotsModel {
             return false
         }
         return asOnePress {
+            let wasOpen = settingsBook.isOpen
             arrange()
-            settingsBook.open(at: place ?? .general)
+            settingsBook.open(at: place ?? .general, reads: wasOpen)
             settingsLanded()
             return true
         }

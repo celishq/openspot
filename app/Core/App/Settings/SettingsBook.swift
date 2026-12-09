@@ -83,13 +83,14 @@ public final class SettingsBook {
         return SettingValue(text.flatMap { $0.isEmpty && (row.kind != .files || row.default == nil) ? nil : $0 } ?? row.default ?? "", of: row.kind)
     }
 
-    func open(at place: SettingsPlace?) {
+    func open(at place: SettingsPlace?, reads: Bool = true) {
+        let opens = !isOpen
         isOpen = true
         if let place {
             land(place)
             landing = lacks(place) ? place : nil
         }
-        if place != nil || !isAhead { refresh() }
+        if reads && place != nil || opens && !isAhead || landing != nil && !isReading { refresh() }
     }
 
     func readAhead() {
