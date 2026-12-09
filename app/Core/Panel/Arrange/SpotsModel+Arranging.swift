@@ -28,10 +28,7 @@ extension SpotsModel {
             guard openSheetID == nil else { return }
             leaveMenu()
             missedSearch.drop()
-            if mode == .full {
-                libraryLanding = []
-                openArrangeStore()
-            }
+            if mode == .full { openArrangeStore() }
             change(.move) {
                 arranging = mode
                 query = ""
@@ -51,9 +48,8 @@ extension SpotsModel {
 
     private func moveIntoLibrary() {
         asOnePress {
-            guard arranging == .full, !isPanelOverPane else { return landLibrary() }
+            guard arranging == .full, !isPanelOverPane else { return }
             change(.move, { isPanelOverPane = true }, completion: { [self] in
-                landLibrary()
                 guard arranging == .full, !isPanelInLibrary else { return }
                 isPanelInLibrary = true
                 host.nextFrame { [self] in
@@ -62,17 +58,6 @@ extension SpotsModel {
                 }
             })
         }
-    }
-
-    func libraryLanded() async {
-        guard libraryLanding != nil else { return }
-        await withCheckedContinuation { libraryLanding?.append($0) }
-    }
-
-    private func landLibrary() {
-        let waiting = libraryLanding ?? []
-        libraryLanding = nil
-        waiting.forEach { $0.resume() }
     }
 
     func arrangeByKey() {
@@ -131,7 +116,6 @@ extension SpotsModel {
             let wasFull = arranging == .full
             endPlacePreview()
             if wasFull {
-                landLibrary()
                 manage.settlePane()
                 saveColumns()
                 host.dock(false)

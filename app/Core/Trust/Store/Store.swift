@@ -39,12 +39,11 @@ public final class Store {
     @ObservationIgnored private let installed: @MainActor (String) async -> [String]
     @ObservationIgnored private let toast: @MainActor (ToastNote) -> Void
     @ObservationIgnored private let listed: @MainActor () -> Void
-    @ObservationIgnored private let landed: @MainActor () async -> Void
 
     public init(
         places: AppPlaces, clock: RunClock = RunClock(), tools: URL = URL(fileURLWithPath: "/usr/bin", isDirectory: true), changed: @escaping @MainActor () async -> Void = {},
         installed: @escaping @MainActor (String) async -> [String] = { _ in [] }, toast: @escaping @MainActor (ToastNote) -> Void = { _ in },
-        listed: @escaping @MainActor () -> Void = {}, landed: @escaping @MainActor () async -> Void = {}
+        listed: @escaping @MainActor () -> Void = {}
     ) {
         self.places = places
         self.clock = clock
@@ -53,7 +52,6 @@ public final class Store {
         self.installed = installed
         self.toast = toast
         self.listed = listed
-        self.landed = landed
     }
 
     public func state(of source: StoreSource) -> StoreState {
@@ -67,7 +65,6 @@ public final class Store {
     public func read() async {
         let shelf = await Self.read(places, opened: opened, orders: orders, now: clock.now())
         reads += 1
-        await landed()
         if shelf.tookUpdates { await changed() }
         if sources != shelf.sources { sources = shelf.sources }
         if states != shelf.states { states = shelf.states }
@@ -115,7 +112,7 @@ public final class Store {
             match()
         }
         guard let id else {
-            if text == nil, wanted == nil, place == .mine, page == nil, let home = sources.first(where: \.isBuiltIn) { move(to: .source(home)) }
+            if text == nil { openHome() }
             return true
         }
         guard let found = placesInOrder.first(where: { place in shelves[place]?.all.contains { $0.id == id } == true }) else { return false }
@@ -123,6 +120,11 @@ public final class Store {
         move(to: found)
         await load(id)
         return page?.id == id
+    }
+
+    func openHome() {
+        guard wanted == nil, place == .mine, page == nil, let home = sources.first(where: \.isBuiltIn) else { return }
+        move(to: .source(home))
     }
 
     public func show(source text: String) async -> Bool {

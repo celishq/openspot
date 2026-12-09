@@ -36,11 +36,13 @@ final class ArrangeStoreTests: PanelCase {
         try await wait("the store lists its spots", until: { Set(listed) == ["clock", "paste"] })
     }
 
-    func testNoStoreContentReachesTheLibraryUntilThePanelsMoveIntoItEnds() async throws {
-        model.isShown = true
+    func testTheStoreIsReadAheadSoItsListIsInThePressAndNothingReachesTheLibraryAfterIt() async throws {
+        model.panelWillShow()
+        let store = try XCTUnwrap(model.storeAhead)
+        try await wait("the store reads its shelves ahead", until: { store.reads > 0 })
         host.heldEnds = []
+
         model.arrange()
-        let store = try XCTUnwrap(model.arrangeStore)
         nonisolated(unsafe) var writes = 0
         withObservationTracking({
             _ = store.cards
@@ -48,13 +50,15 @@ final class ArrangeStoreTests: PanelCase {
             _ = model.manage.store
         }, onChange: { writes += 1 })
 
-        try await wait("the store has read its shelves", until: { store.reads > 0 })
+        XCTAssertTrue(model.arrangeStore === store)
+        XCTAssertEqual(Set(listed), ["clock", "paste"])
+        XCTAssertEqual(Set(model.manage.store.map(\.id)), ["clock", "paste"])
         try await wait("the move has started", until: { model.isPanelOverPane })
-        XCTAssertEqual(writes, 0)
-
         host.heldEnds?.forEach { $0() }
         host.heldEnds = nil
-        try await wait("the store lists its spots", until: { Set(listed) == ["clock", "paste"] })
+        try await wait("the panel lands", until: { model.isPanelInLibrary })
+        XCTAssertEqual(store.reads, 1)
+        XCTAssertEqual(writes, 0)
     }
 
     func testASampleThatChangesTellsNoReaderOfTheLibraryList() async throws {

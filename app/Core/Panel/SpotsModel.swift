@@ -318,7 +318,6 @@ public final class SpotsModel {
     public internal(set) var isPanelInLibrary = false
     public internal(set) var isPanelOverPane = false
     @ObservationIgnored var isOpeningLibrary = false
-    @ObservationIgnored var libraryLanding: [CheckedContinuation<Void, Never>]?
     public var showsBackdrop: Bool { arranging != .full }
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
@@ -366,6 +365,7 @@ public final class SpotsModel {
     @ObservationIgnored public weak var store: Store?
     public internal(set) var arrangeStore: Store?
     @ObservationIgnored var storeOpening: Task<Void, Never>?
+    @ObservationIgnored var storeAhead: Store?
     @ObservationIgnored public let manage = ManageBook()
     @ObservationIgnored private var load = SpotLoad.empty
     @ObservationIgnored private var loading: Task<Void, Never>?
@@ -653,6 +653,7 @@ public final class SpotsModel {
             readLocks()
             readGrant()
             settingsBook.readRows()
+            readLibraryAhead()
             finishPick()
             resumePark()
             selected = firstCard

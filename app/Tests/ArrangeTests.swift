@@ -118,13 +118,16 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.docks, [true, false])
     }
 
-    func testNoSettingsContentReachesTheLibraryUntilThePanelsMoveIntoItEnds() async throws {
+    func testTheSettingsFactsAreReadAheadSoNoneReachTheLibraryAfterThePress() async throws {
         try await spots(["a"])
         model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
-        model.isShown = true
-        host.heldEnds = []
-        model.arrange()
+        model.panelWillShow()
         let book = model.settingsBook
+        try await wait("the book reads its facts ahead", until: { book.spots.standing("a") != nil && !book.isReading })
+        let builds = book.builds
+        host.heldEnds = []
+
+        model.arrange()
         nonisolated(unsafe) var writes = 0
         withObservationTracking({
             _ = book.spots
@@ -133,13 +136,13 @@ final class ArrangeTests: PanelCase {
             _ = model.manage.items
         }, onChange: { writes += 1 })
 
-        try await wait("the book has built its facts", until: { book.builds > 0 })
+        XCTAssertTrue(model.manage.items.contains { $0.id == "a" })
         try await wait("the move has started", until: { model.isPanelOverPane })
-        XCTAssertEqual(writes, 0)
-
         host.heldEnds?.forEach { $0() }
         host.heldEnds = nil
-        try await wait("the book takes its facts", until: { book.spots.standing("a") != nil })
+        try await wait("the panel lands", until: { model.isPanelInLibrary })
+        XCTAssertEqual(book.builds, builds)
+        XCTAssertEqual(writes, 0)
     }
 
     func testTheFloatingPanelLeavesOnlyAFrameAfterThePaneShowsTheLandedPanel() async throws {

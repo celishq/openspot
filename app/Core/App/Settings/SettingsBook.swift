@@ -37,6 +37,7 @@ public final class SettingsBook {
     @ObservationIgnored private var readID = 0
     @ObservationIgnored private var building: Task<Void, Never>?
     @ObservationIgnored private(set) var builds = 0
+    @ObservationIgnored private var isAhead = false
     @ObservationIgnored var copiedWords: ClipboardLoan?
 
     public init() {}
@@ -88,13 +89,21 @@ public final class SettingsBook {
             land(place)
             landing = lacks(place) ? place : nil
         }
-        refresh()
+        if place != nil || !isAhead { refresh() }
+    }
+
+    func readAhead() {
+        guard !isOpen, !isAhead, reading == nil, let api = model?.runs.api else { return }
+        isAhead = true
+        build()
+        startReading(api.system.reads(.all, in: api))
     }
 
     public func closed() {
         isOpen = false
         recording = nil
         landing = nil
+        if reading != nil || building != nil { isAhead = false }
         reading?.cancel()
         reading = nil
         building?.cancel()
@@ -102,13 +111,17 @@ public final class SettingsBook {
     }
 
     public func refresh(_ scope: SystemFacts.Scope = .all) {
+        if !isOpen { isAhead = false }
         guard isOpen, scope == .all || !isReading, let api = model?.runs.api else { return }
         build()
         startReading(api.system.reads(scope, in: api))
     }
 
     func rebuild() {
-        guard isOpen else { return }
+        guard isOpen else {
+            isAhead = false
+            return
+        }
         build()
     }
 
@@ -154,8 +167,6 @@ public final class SettingsBook {
             let built = await Self.facts(basis, api: api)
             guard let self, !Task.isCancelled else { return }
             builds += 1
-            await model.libraryLanded()
-            guard !Task.isCancelled else { return }
             take(built.facts, index: built.index)
             if let account = built.facts.account, let id = account.id {
                 let places = model.files
