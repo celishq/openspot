@@ -374,7 +374,7 @@ final class SpotRunTests: XCTestCase {
         try await wait("the row") { second.list.shown.count == 1 }
     }
 
-    func testClosingEndsTheCallOfAScriptThatKeepsPrintingAndItsLaterFrameChangesNothing() async throws {
+    func testClosingStopsAScriptThatKeepsPrinting() async throws {
         let sheet = try make("""
         echo $$ > '\(path("pid"))'
         printf 'frame=\\nclass=gap-inner\\ntitle=Sheet\\n\\ntext=a\\nvalue=0\\n---\\n'
@@ -387,11 +387,11 @@ final class SpotRunTests: XCTestCase {
         try await wait("the first frame") { sheet.panel != nil }
         sheet.close()
         XCTAssertTrue(sheet.calls.filter(\.isRunning).isEmpty)
-        FileManager.default.createFile(atPath: path("release"), contents: Data())
         let pid = try XCTUnwrap(Int32(try String(contentsOfFile: path("pid"), encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
         try await wait("the end of the script") { kill(pid, 0) != 0 }
+        FileManager.default.createFile(atPath: path("release"), contents: Data())
 
-        XCTAssertTrue(exists("went-on"))
+        XCTAssertFalse(exists("went-on"))
         XCTAssertEqual(sheet.panel?.parts.first?.title, "0")
     }
 

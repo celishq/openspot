@@ -154,7 +154,7 @@ How often Openspot runs `search` depends on how your spot runs:
 | A JavaScript file             | At each key, inside the app.                                        |
 | Any other program             | Once typing pauses for 100 ms, with only the latest query.          |
 
-For any other program, Openspot also ends the earlier run before it starts the next.
+For any other program, Openspot also stops the earlier run before it starts the next; see [How a run ends](#how-a-run-ends).
 
 ### What each word gets
 
@@ -262,9 +262,11 @@ title=Done
 ---
 ```
 
-Openspot stops a process only when people press Stop in the card's `⌘K` menu, when the spot is removed, when Openspot
-quits, when a run has printed nothing by its limit, or, for a process that [serves later calls](#serve-later-calls), when
-its file changes. A panel that closes and a call that ends stop nothing, and two presses run two processes.
+Openspot stops a process when people press Stop in the card's `⌘K` menu, when the spot is removed, when Openspot quits,
+when a run has printed nothing by its limit, and, for a process that [serves later calls](#serve-later-calls), when its
+file changes. It also stops a read, such as `show` or a search, before its `end=` when nobody wants its
+answer anymore: a newer read of the same kind replaces it, or the panel closes. An action keeps running when the panel
+closes, and so does any run after its `end=`. Two presses of one action run two processes.
 After the program exits, Openspot leaves the programs it started alone. A stop sends `SIGTERM` to the process group, and
 `SIGKILL` 2 seconds later.
 

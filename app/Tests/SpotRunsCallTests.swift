@@ -222,7 +222,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         try await wait("the rows") { sheet.list.shown.count == 1 }
     }
 
-    func testAReadEndsItsCallWhenThePanelThatWantedItClosesAndRunsOnUnheard() async throws {
+    func testAReadStopsWhenThePanelThatWantedItCloses() async throws {
         try script(toml: "places = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=a\\ntitle=A\\n---\\n'\n\(untilRelease)\nprintf 'item=b\\ntitle=B\\n---\\n'\ntouch '\(path("went-on"))'")
         let sheet = try sheet()
         runs.panelOpened()
@@ -230,10 +230,10 @@ final class SpotRunsCallTests: SpotRunsCase {
 
         runs.panelClosed()
         XCTAssertEqual(sheet.calls.filter(\.isRunning).count, 0)
-        openGate()
         try await allEnded()
+        openGate()
 
-        XCTAssertTrue(exists("went-on"))
+        XCTAssertFalse(exists("went-on"))
         XCTAssertEqual(sheet.list.shown.map(\.run), ["a"])
     }
 
@@ -248,16 +248,16 @@ final class SpotRunsCallTests: SpotRunsCase {
         try await wait("the row") { sheet.list.shown.count == 1 }
     }
 
-    func testAStreamThatNothingWantsEndsItsCallAtItsFirstFrameAndRunsOn() async throws {
+    func testAStreamThatNothingWantsStopsAtItsFirstFrame() async throws {
         try script(toml: "", "printf 'item=a\\ntitle=A\\n---\\n'\n\(untilRelease)\ntouch '\(path("went-on"))'")
         let sheet = try sheet()
 
         sheet.show()
         try await wait("the row and the end of the call") { sheet.list.shown.count == 1 && sheet.calls.filter(\.isRunning).isEmpty }
-        openGate()
         try await allEnded()
+        openGate()
 
-        XCTAssertTrue(exists("went-on"))
+        XCTAssertFalse(exists("went-on"))
     }
 
     func testAProcessThatEndedIsLetGoWithNoLaterCall() async throws {

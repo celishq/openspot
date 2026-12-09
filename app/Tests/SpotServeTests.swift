@@ -181,6 +181,38 @@ final class SpotServeTests: SpotRunsCase {
         XCTAssertEqual(log("words"), [EventName.appLaunch, EventName.appLaunch])
     }
 
+    func testAReadThatANewerReadReplacesStopsSoItNeverServesAndALaterWordIsAnswered() async throws {
+        menuBar = ["script"]
+        try script(toml: "[on]\n\"openspot.sheet.text\" = true\n[actions.go]\ntitle = 'Go'", """
+        . "$OPENSPOT_SH"
+        main() {
+          echo "$1 $(value openspot.value)" >> '\(path("words"))'
+          case "$1" in
+            openspot.sheet.text)
+              gate='\(path("gate"))-'$(value openspot.value)
+              n=0; while [ ! -f "$gate" ] && [ $n -lt 1500 ]; do sleep 0.02; n=$((n + 1)); done
+              printf 'item=a\\ntitle=A\\n' ;;
+            go) printf 'out=\\n' ;;
+          esac
+        }
+        openspot_calls main "$@"
+        """)
+        let sheet = try sheet()
+        sheet.search("a")
+        try await wait("the older read") { self.log("words") == ["openspot.sheet.text a"] }
+        let older = try await pid("pids")
+
+        sheet.search("ab")
+        try await wait("the newer read") { self.log("words").count == 2 }
+        FileManager.default.createFile(atPath: path("gate") + "-a", contents: Data())
+        try await wait("the end of the older read") { kill(older, 0) != 0 || sheet.server != nil }
+        FileManager.default.createFile(atPath: path("gate") + "-ab", contents: Data())
+        try await wait("the server") { sheet.server != nil && sheet.calls.filter(\.isRunning).isEmpty }
+        sheet.run(go, item: nil)
+
+        try await wait("the answer to go") { self.log("words").contains("go ") && sheet.calls.filter(\.isRunning).isEmpty }
+    }
+
     func testAServerHearsWhenNothingShowsItAndMayEnd() async throws {
         try serving(toml: "places = ['card']\n[on]\n\"openspot.panel.open\" = true")
         let sheet = try sheet()

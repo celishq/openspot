@@ -87,7 +87,7 @@ final class CallRoute {
     private func follow(_ frames: SpotRuns.Frames, of call: Call, in run: SpotRun) -> Bool {
         let spot = run.spot
         let (stream, halt, process) = frames
-        call.halt = halt
+        call.halt = if let process, !call.isAct { process.stop } else { halt }
         if let process { run.hold(process, of: call) }
         asking.open(call, in: run)
         Task { [weak self, weak run, runs, asking] in
