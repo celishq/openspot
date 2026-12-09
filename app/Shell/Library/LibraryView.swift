@@ -12,11 +12,13 @@ struct LibraryView: View {
         let columns = manage.columns
         NavigationSplitView {
             ManageView(model: model, drawsGlass: drawsGlass)
-                .safeAreaInset(edge: .top, spacing: 0) { ManageTabBar(model: model) }
                 .toolbar(removing: .sidebarToggle)
                 .searchable(text: Binding(get: { manage.query }, set: { model.searchManage($0) }), placement: .sidebar)
                 .searchFocused($isSearching)
-                .toolbar { ManageViewToolbar(model: model) }
+                .toolbar {
+                    ManageTabToolbar(model: model)
+                    ManageViewToolbar(model: model)
+                }
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(list: $0) }
                 .navigationSplitViewColumnWidth(min: SpotTokens.manageContentMin, ideal: columns.list(in: SpotTokens.libraryWindowSize.width), max: SpotTokens.manageContentMax)
         } detail: {

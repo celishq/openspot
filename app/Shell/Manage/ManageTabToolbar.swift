@@ -1,12 +1,12 @@
 import OpenspotCore
 import SwiftUI
 
-struct ManageTabBar: View {
+struct ManageTabToolbar: ToolbarContent {
     let model: SpotsModel
 
-    var body: some View {
+    var body: some ToolbarContent {
         let manage = model.manage
-        HStack(spacing: SpotTokens.manageRowGap) {
+        ToolbarItemGroup {
             ForEach(ManageTab.allCases, id: \.self) { tab in
                 ManageIconButton(title: tab.title, symbol: tab.symbol, isOn: manage.tab == tab) { model.show(tab: tab) }
                     .overlay(alignment: .topTrailing) {
@@ -19,7 +19,5 @@ struct ManageTabBar: View {
                     }
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, SpotTokens.manageRowGap)
     }
 }
