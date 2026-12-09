@@ -159,7 +159,7 @@ final class CallRoute {
         let inline = InlineCall(arguments: [message.handler], input: message.text, limit: runs.limit(of: message.handler, given: call.limit), opened: call, request: RunLink.Request(call))
         call.onCancel = { inline.cancel() }
         asking.open(call, in: run)
-        runs.script(of: run.spot).send(inline)
+        _ = runs.send(inline, to: run.spot)
         runs.meter.inlineSends += 1
         let wait = { (deadline: DispatchTime) in
             self.runs.meter.countWait(until: deadline)
