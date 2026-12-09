@@ -19,7 +19,7 @@ them.
    click the author.
 3. Click Get.
 
-Openspot copies the spot at once, because its page is the review, and Get turns into Installed.
+Openspot copies the spot at once, because its page is the review, and Get turns into Open in Library, which opens its page in the Library tab.
 [The review before an add](../../TRUST.md#the-review-before-an-add) says what the page shows.
 
 ### Install by a drag

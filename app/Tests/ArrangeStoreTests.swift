@@ -173,6 +173,22 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertEqual(model.manage.pickedItem?.offer, .panel(.add))
     }
 
+    func testTheStorePageOfASpotYouHaveOpensItsOwnPageInTheLibrary() async throws {
+        try await arrange()
+        try await wait("Discover lists the store", until: { !model.manage.store.isEmpty })
+        model.openStorePage("clock")
+        try await wait("the page of clock", until: { model.arrangeStore?.page?.id == "clock" })
+        model.takeOffer()
+        try await wait("clock is yours", until: { model.manage.pickedItem?.action == .openInLibrary })
+        XCTAssertEqual(model.manage.pickedItem?.action?.title, "Open in Library")
+
+        model.takeAction()
+
+        XCTAssertEqual(model.manage.tab, .library)
+        XCTAssertEqual(model.manage.picked, "clock")
+        XCTAssertEqual(model.manage.pickedItem?.isYours, true)
+    }
+
     func testEachLineOfWhatAStoreSpotCanDoHasItsOwnSymbol() async throws {
         try await arrange()
         let store = try XCTUnwrap(model.arrangeStore)

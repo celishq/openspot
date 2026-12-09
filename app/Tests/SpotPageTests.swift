@@ -81,7 +81,7 @@ final class SpotPageTests: XCTestCase {
         XCTAssertEqual(offered.action, .installing)
         offered.isInstalled = true
         offered.isOnPanel = true
-        XCTAssertEqual(offered.action, .installed)
+        XCTAssertEqual(offered.action, .openInLibrary)
         offered.hasUpdate = true
         XCTAssertEqual(offered.action, .update)
     }

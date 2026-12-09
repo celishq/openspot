@@ -176,8 +176,15 @@ extension SpotsModel {
                 if let id = manage.picked { addToPanel(id) }
             case .panel(.remove):
                 if let id = manage.picked { takeOffPanel(id) }
-            case .installing, .installed, nil: break
+            case .installing, .openInLibrary, nil: break
             }
+        }
+    }
+
+    public func takeAction() {
+        asOnePress {
+            guard let item = manage.pickedItem else { return }
+            if item.action == .openInLibrary { openPage(ofSpot: item.id) } else { takeOffer() }
         }
     }
 

@@ -52,7 +52,7 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
 
     public var action: ManageOffer? {
         switch kind {
-        case .store where isInstalled && fix == nil && !hasUpdate: .installed
+        case .store where isInstalled && fix == nil && !hasUpdate: .openInLibrary
         case .spot, .store:
             switch offer {
             case .panel: nil

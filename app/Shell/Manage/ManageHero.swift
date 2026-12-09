@@ -103,13 +103,14 @@ struct ManageHero: PageView {
     @ViewBuilder
     private var button: some View {
         if let action = item.action {
-            if action == .installed {
-                Text(action.title)
-                    .font(SpotType.settingsLine)
-                    .foregroundStyle(.secondary)
+            if action == .openInLibrary {
+                Button(action.title) { model.takeAction() }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.large)
                     .fixedSize()
             } else {
-                Button { model.takeOffer() } label: {
+                Button { model.takeAction() } label: {
                     ZStack {
                         Text(action.title)
                             .spotShown(action != .installing)
