@@ -12,7 +12,6 @@ public struct Manifest: Equatable, Sendable {
     static let scriptsTable = "scripts"
     static let mainKey = "main"
     static let protocolKey = "protocol"
-    static let protocolMajor = 1
     static let filesKey = "files"
 
     private struct Script {
@@ -33,6 +32,9 @@ public struct Manifest: Equatable, Sendable {
                     written.append(key)
                     try takeUses(reasons.sorted { $0.key < $1.key })
                     continue
+                }
+                if key == Manifest.protocolKey, case .number(let number)? = value {
+                    throw SpotError.fault("\(Manifest.fileName): protocol = \(number) is a number with a point, so a version such as 1.10 reads as 1.1. Write it as a text, such as protocol = \"\(number)\".")
                 }
                 written.append(key)
                 var texts = try Manifest.texts(key, value).filter { !$0.isEmpty }

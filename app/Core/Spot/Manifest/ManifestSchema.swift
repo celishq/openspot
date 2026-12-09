@@ -26,7 +26,7 @@ public enum ManifestSchema {
         for key in Manifest.keys { properties[key] = reference("texts") }
         properties[Manifest.mainKey] = ["type": "string"]
         properties["build"] = ["type": "string"]
-        properties[Manifest.protocolKey] = ["type": "number", "minimum": 1]
+        properties[Manifest.protocolKey] = ["type": ["integer", "string"], "pattern": #"^[0-9]+(\.[0-9]+)?$"#, "minimum": 1]
         properties[Manifest.filesKey] = ["type": "array", "items": ["type": "string"]]
         properties["state"] = ["enum": [SpotFile.draft]]
         properties["size"] = ["enum": SpotSize.all.map(\.name)]

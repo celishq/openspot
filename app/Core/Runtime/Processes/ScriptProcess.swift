@@ -77,7 +77,7 @@ public final class ScriptProcess: @unchecked Sendable {
         let data = dataFolder(config: config, dataName: dataName)
         try? FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
         let path = SearchPath.adding(SearchPath.system, to: ([helpers] + [base["PATH"]].compactMap { $0 }).joined(separator: ":"))
-        var environment = base.merging(["PATH": path, "LC_ALL": locale, "OPENSPOT_DATA": data.path, "OPENSPOT_CONFIG": config.path], uniquingKeysWith: { _, new in new })
+        var environment = base.merging(["PATH": path, "LC_ALL": locale, "OPENSPOT_DATA": data.path, "OPENSPOT_CONFIG": config.path, ProtocolVersion.variable: ProtocolVersion.current.text], uniquingKeysWith: { _, new in new })
         let shell = contents.appendingPathComponent("Resources/openspot.sh").path
         if FileManager.default.fileExists(atPath: shell) { environment["OPENSPOT_SH"] = shell }
         let swift = contents.appendingPathComponent("Resources/openspot.swift").path

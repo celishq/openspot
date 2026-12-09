@@ -212,7 +212,11 @@
         },
         "protocol" : {
           "minimum" : 1,
-          "type" : "number"
+          "pattern" : "^[0-9]+(\\.[0-9]+)?$",
+          "type" : [
+            "integer",
+            "string"
+          ]
         },
         "settings" : {
           "additionalProperties" : {
@@ -444,7 +448,11 @@
     },
     "protocol" : {
       "minimum" : 1,
-      "type" : "number"
+      "pattern" : "^[0-9]+(\\.[0-9]+)?$",
+      "type" : [
+        "integer",
+        "string"
+      ]
     },
     "scripts" : {
       "additionalProperties" : {

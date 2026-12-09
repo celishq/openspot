@@ -22,12 +22,13 @@ public struct SpotFile: Equatable, Sendable {
 
     public init(script url: URL, manifest: Manifest, id: String, isApp: Bool = false) throws {
         let name = manifest.title ?? Self.name(of: url)
-        if let version = manifest.protocolVersion {
-            guard let number = Double(version), number >= 1 else {
-                throw SpotError.fault("\(name) has protocol = \(version). Write the number of the protocol, such as protocol = \(Manifest.protocolMajor).")
+        if let written = manifest.protocolVersion {
+            let current = ProtocolVersion.current.major
+            guard let version = ProtocolVersion(text: written), version.major >= 1 else {
+                throw SpotError.fault("\(name) has protocol = \(written). Write the number of the protocol, such as protocol = \(current).")
             }
-            guard Int(number) <= Manifest.protocolMajor else {
-                throw SpotError.fault("\(name) is written for protocol \(version), and this Openspot runs protocol \(Manifest.protocolMajor). Update Openspot.")
+            guard version.major <= current else {
+                throw SpotError.fault("\(name) is written for protocol \(written), and this Openspot runs protocol \(current). Update Openspot.")
             }
         }
         if let action = manifest.actions.first(where: { !isApp && $0.appKey == "offers" }) {

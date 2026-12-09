@@ -335,6 +335,7 @@ Your program gets these variables:
 | `OPENSPOT_SH`     | The path of the shell helper.                                      |
 | `OPENSPOT_SWIFT`  | The path of the [Swift helper](../further/swift.md#serve-later-calls-in-swift). |
 | `OPENSPOT_LINK`   | The link of the first word, which the `openspot` command uses.     |
+| `OPENSPOT_PROTOCOL` | The version of the protocol that Openspot speaks, as `<major>.<minor>`, such as `1.0`. |
 
 The `openspot` command is on the `PATH`. [On macOS](protocol-macos.md#variables) gives the rest of the `PATH` and the
 locale.
@@ -429,7 +430,9 @@ end=7
 
 ## Versions
 
-This is protocol `1`. A spot without the [`protocol`](spot-toml.md#protocol) key is protocol 1.
+This is protocol `1.0`. A spot without the [`protocol`](spot-toml.md#protocol) key is protocol 1. A version is two whole
+numbers, the major and the minor, so 1.10 comes after 1.9. Your program reads the version of Openspot in
+`OPENSPOT_PROTOCOL`.
 
 ### What a version may change
 

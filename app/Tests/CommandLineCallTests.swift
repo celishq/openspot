@@ -302,5 +302,6 @@ final class CommandLineCallTests: XCTestCase {
 
         XCTAssertEqual(environment["PATH"]?.hasPrefix("/A/Openspot.app/Contents/Helpers:/usr/bin:"), true)
         XCTAssertEqual(environment["HOME"], "/h")
+        XCTAssertEqual(environment["OPENSPOT_PROTOCOL"], "1.0")
     }
 }

@@ -1396,6 +1396,7 @@
 		D7B5EA51617BEF04765735BF /* SpotRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 219823E93CA99DFE48597265 /* SpotRing.swift */; };
 		D7CBBAAB1E360EEBA9D9EA62 /* CommandIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05EA46F1BE68701EFEE8698F /* CommandIndex.swift */; };
 		D7E76053A99C4AA71A70B77E /* AppSpotInputTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C4A126DC0E9B87D9BCD2FE4 /* AppSpotInputTests.swift */; };
+		D7E7A32BDCF19835388AF7F9 /* ProtocolVersion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6D9F787A44D0005F2A2D279 /* ProtocolVersion.swift */; };
 		D81371BCEA7BA1D45FF16691 /* SpotsModelDragTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AECA7E4958B376D25475BDFB /* SpotsModelDragTests.swift */; };
 		D8187D5031D18D92C5AB3B7A /* SpotServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C5DDCE1FFB523E956B828AA /* SpotServer.swift */; };
 		D8AF994BAB780D3D202A6E72 /* SpotClipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F442C00EB92417701FEE471 /* SpotClipboard.swift */; };
@@ -2879,6 +2880,7 @@
 		A65969113514763ED91BA3B9 /* SpotsFolderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotsFolderTests.swift; sourceTree = "<group>"; };
 		A668BA3B508FE526519C0949 /* Manifest+Action.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manifest+Action.swift"; sourceTree = "<group>"; };
 		A6A60201790497FB910FDD38 /* HexColor+Contrast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HexColor+Contrast.swift"; sourceTree = "<group>"; };
+		A6D9F787A44D0005F2A2D279 /* ProtocolVersion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolVersion.swift; sourceTree = "<group>"; };
 		A6E0B4816FA459ABFDA4CCAF /* SpotBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotBackdrop.swift; sourceTree = "<group>"; };
 		A71B77356DC3C3E02FC5B814 /* AccountUnlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountUnlock.swift; sourceTree = "<group>"; };
 		A73EE865D4CDC1AFAA41DF75 /* SpotHandleArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotHandleArea.swift; sourceTree = "<group>"; };
@@ -5372,6 +5374,7 @@
 				DC9CA68606DF94D2C046DF0D /* Manifest+Parameter.swift */,
 				29C5612DB3D153F309F75E9E /* Manifest+Share.swift */,
 				B4941DC06C66C612D7E254B7 /* ManifestSchema.swift */,
+				A6D9F787A44D0005F2A2D279 /* ProtocolVersion.swift */,
 				115CD3D1EE27BC568378F710 /* ReservedWord.swift */,
 				57277E8763AA7C556E8C0F58 /* SchemaCommand.swift */,
 				F98D84CB5959D90175605B01 /* ValueType.swift */,
@@ -6935,6 +6938,7 @@
 				4B74DFF26FED29EBD0B900A0 /* PromptCommand+Work.swift in Sources */,
 				34F9F9B166C7FAF2A0E2A9DA /* PromptCommand.swift in Sources */,
 				80219EBC26EB925A6529F2A1 /* Proofs.swift in Sources */,
+				D7E7A32BDCF19835388AF7F9 /* ProtocolVersion.swift in Sources */,
 				DF21C710F4AC7362C010322C /* Publication.swift in Sources */,
 				AB948BA6158F20D2ACA76128 /* PushedRuns.swift in Sources */,
 				EFC63FAE7F10BD6DBD4C74EE /* ReadRefusal.swift in Sources */,

@@ -40,9 +40,22 @@ final class SpotTablesTests: XCTestCase {
 
     func testASpotOfANewerMajorProtocolIsRefusedWithUpdateOpenspot() throws {
         XCTAssertEqual(try unknownKeys(of: "protocol = 1"), [])
-        XCTAssertEqual(try unknownKeys(of: "protocol = 1.4"), [])
+        XCTAssertEqual(try unknownKeys(of: "protocol = '1.4'"), [])
+        XCTAssertThrowsError(try Manifest.test("protocol = 1.4", main: "probe.sh"))
         XCTAssertEqual(fault(of: "title = 'T'\nprotocol = 2"), "T is written for protocol 2, and this Openspot runs protocol 1. Update Openspot.")
         XCTAssertEqual(fault(of: "title = 'T'\nprotocol = 'one'"), "T has protocol = one. Write the number of the protocol, such as protocol = 1.")
+        XCTAssertEqual(fault(of: "title = 'T'\nprotocol = '1.x'"), "T has protocol = 1.x. Write the number of the protocol, such as protocol = 1.")
+        XCTAssertNil(fault(of: "title = 'T'\nprotocol = '1.10'"))
+        XCTAssertEqual(fault(of: "title = 'T'\nprotocol = '2.0'"), "T is written for protocol 2.0, and this Openspot runs protocol 1. Update Openspot.")
+    }
+
+    func testAVersionOfTheProtocolIsTwoWholeNumbers() {
+        XCTAssertEqual(ProtocolVersion(text: "1.10"), ProtocolVersion(major: 1, minor: 10))
+        XCTAssertNotEqual(ProtocolVersion(text: "1.10"), ProtocolVersion(text: "1.1"))
+        XCTAssertEqual(ProtocolVersion(text: "1"), ProtocolVersion(major: 1, minor: 0))
+        XCTAssertNil(ProtocolVersion(text: "1.2.3"))
+        XCTAssertNil(ProtocolVersion(text: "1.-2"))
+        XCTAssertNil(ProtocolVersion(text: ""))
     }
 
     func testAnUnknownKeyIsLoggedOnceAndCheckFailsOnIt() async throws {

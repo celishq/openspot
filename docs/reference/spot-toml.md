@@ -191,9 +191,11 @@ Openspot writes it on the first share. It stays the same when you rename the fol
 
 ### protocol
 
-Number. Default: `1`.
+A whole number or a text. Default: `1`.
 
-The version of the protocol the spot speaks. Openspot refuses a newer major version and asks people to update.
+The version of the protocol the spot speaks: a major version, such as `1`, or a text of the major and the minor version,
+such as `"1.2"`. Openspot reads each as a whole number, so `"1.10"` is newer than `"1.9"`. It refuses a newer major
+version and asks people to update.
 
 ### Names
 
