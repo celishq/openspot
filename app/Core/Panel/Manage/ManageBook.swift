@@ -74,6 +74,10 @@ public final class ManageBook {
         !query.isEmpty
     }
 
+    public var listTools: [ManageListTool] {
+        isListShown ? ManageListTool.allCases : []
+    }
+
     public var shownLayout: ManageLayout {
         isSearching ? .list : layout
     }

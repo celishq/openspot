@@ -26,6 +26,6 @@ struct ManageViewToolbar: ToolbarContent {
             .disabled(manage.isSearching)
             .help("View")
         }
-        .hidden(!manage.isListShown)
+        .hidden(!manage.listTools.contains(.view))
     }
 }

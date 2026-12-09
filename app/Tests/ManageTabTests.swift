@@ -109,4 +109,15 @@ final class ManageTabTests: PanelCase {
         model.searchManage("")
         XCTAssertNil(manage.elsewhere)
     }
+
+    func testTheTabSwitchAndTheViewMenuLeaveTheToolbarWithTheListColumn() async throws {
+        try await arrange()
+        XCTAssertEqual(manage.listTools, [.tabs, .view])
+
+        model.showList(false)
+
+        XCTAssertEqual(manage.listTools, [])
+        model.showList(true)
+        XCTAssertEqual(manage.listTools, [.tabs, .view])
+    }
 }
