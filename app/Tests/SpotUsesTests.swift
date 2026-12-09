@@ -164,8 +164,8 @@ final class SpotUsesTests: SpotRunsCase {
         XCTAssertEqual(toasts, ["Openspot stopped Script from using `spots`, which its spot.toml does not name."])
     }
 
-    func testAChildThatOutlivesItsSpotsProcessIsStillTheSpot() async throws {
-        try script(toml: TestSpot.command, "( \(untilRelease); OPENSPOT_CONFIG='\(config.path)' '\(client.path)' setting list > /dev/null; echo done >> '\(path("done"))' ) > /dev/null 2>&1 &")
+    func testAChildThatOutlivesItsSpotsProcessIsNoLongerTheSpot() async throws {
+        try script(toml: TestSpot.command, "( \(untilRelease); OPENSPOT_CONFIG='\(config.path)' '\(client.path)' setting list > /dev/null; echo $? >> '\(path("done"))' ) > /dev/null 2>&1 &")
         _ = try scanned()
         try XCTUnwrap(runs.byID["script"]).pressCard()
         try await wait("the start of the call") { self.log().count == 1 }
@@ -174,7 +174,8 @@ final class SpotUsesTests: SpotRunsCase {
         openGate()
 
         try await wait("the call of the child") { self.log("done").count == 1 }
-        try await wait("the toast") { !self.toasts.isEmpty }
+        XCTAssertNotEqual(log("done"), ["0"])
+        XCTAssertTrue(toasts.isEmpty)
     }
 
     func testAReadIsKnownFromTheAppsRecordAndNotFromTheVariables() async throws {
