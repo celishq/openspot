@@ -1,14 +1,18 @@
 import Foundation
 
 extension SpotRun {
+    public var processes: [SpotProcess] {
+        (server.map { [$0] } ?? []) + workers
+    }
+
     var serving: SpotProcess? {
-        processes.first(where: \.isServing)
+        server?.isServing == true ? server : nil
     }
 
     func hold(_ process: SpotProcess) {
-        guard !processes.contains(where: { $0 === process }) else { return }
-        processes.append(process)
-        if processes.count > Self.processLimit { stop(processes.removeFirst()) }
+        guard server !== process, !workers.contains(where: { $0 === process }) else { return }
+        workers.append(process)
+        if workers.count > Self.processLimit { stop(workers.removeFirst()) }
         onReport(.processes)
         process.script.onExit { [weak self, weak process] _ in
             Task { @MainActor in
@@ -20,6 +24,8 @@ extension SpotRun {
 
     func serve(by process: SpotProcess, _ server: SpotServer) {
         hold(process)
+        workers.removeAll { $0 === process }
+        self.server = process
         process.server = server
         showActs()
     }
@@ -39,7 +45,8 @@ extension SpotRun {
     }
 
     private func release(_ process: SpotProcess) {
-        processes.removeAll { $0 === process }
+        workers.removeAll { $0 === process }
+        if server === process { server = nil }
         showActs()
         onReport(.processes)
     }

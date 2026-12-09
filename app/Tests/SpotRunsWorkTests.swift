@@ -522,7 +522,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
 
         sheet.stop(try XCTUnwrap(sheet.processes.first(where: \.isAct)))
         try await wait("the end of the script") { kill(parent, 0) != 0 }
-        try await wait("the end seen by its process") { self.runs.processes.allSatisfy { !$0.script.isRunning } }
+        try await wait("the end seen by its process") { sheet.processes.allSatisfy { !$0.script.isRunning } }
         runs.quit()
 
         XCTAssertNotEqual(kill(child, 0), 0)

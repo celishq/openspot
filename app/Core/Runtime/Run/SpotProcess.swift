@@ -27,7 +27,7 @@ public final class SpotProcess: Identifiable {
     }
 
     var works: Bool {
-        isAct && first?.isStopped == false && server == nil
+        isAct && first?.isStopped == false
     }
 
     func stop() {

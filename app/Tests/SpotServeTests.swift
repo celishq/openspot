@@ -55,6 +55,21 @@ final class SpotServeTests: SpotRunsCase {
         XCTAssertEqual(pids().count, 1)
     }
 
+    func testWorkersOverTheLimitLeaveTheServerServing() async throws {
+        try serving()
+        let sheet = try sheet()
+        try await served(sheet)
+        let server = try XCTUnwrap(sheet.serving)
+
+        for _ in 0...SpotRun.processLimit {
+            sheet.hold(SpotProcess(script: ScriptProcess(url: URL(fileURLWithPath: "/bin/sleep"), arguments: ["30"]), link: CallLink(spot: sheet.spot), first: nil, title: "Work"))
+        }
+
+        XCTAssertTrue(sheet.serving === server)
+        sheet.run(go, item: nil)
+        try await wait("the served word") { self.log("words") == ["go", "go"] && sheet.calls.isEmpty }
+    }
+
     func testAWordRightAfterTheFirstEndsReachesTheServerThoughItsCallsCommandIsSlowToConnect() async throws {
         let tools = folder.appendingPathComponent("slow")
         let client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")

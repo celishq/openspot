@@ -55,6 +55,7 @@ extension SpotCheck {
         let run = runs.run(for: script)
         let (stream, _, started) = runs.frames(of: script, word, limit: limit, reason: word.handler, variables: [:], call: nil)
         guard let process = started else { return nil }
+        run.hold(process)
         Task { @MainActor in
             var owner = CallOwner()
             do {

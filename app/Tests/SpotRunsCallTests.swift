@@ -331,7 +331,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         sheet.show()
 
         try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.isEmpty }
-        try await wait("no process kept") { self.runs.processes.isEmpty }
+        try await wait("no process kept") { sheet.processes.isEmpty }
     }
 
     func testAStoppedReadChangesNothing() async throws {

@@ -21,7 +21,7 @@ extension SpotRun {
 
     func showActs() {
         let time = runs.clock.now()
-        let working = calls.filter(\.isAct) + processes.compactMap(\.first).filter { first in !calls.contains { $0 === first } }
+        let working = calls.filter(\.isAct) + workers.compactMap(\.first).filter { first in !calls.contains { $0 === first } }
         let shown = working.filter { works($0) && time.timeIntervalSince($0.started) >= Self.actPause }.sorted { $0.order < $1.order }
         guard !shown.elementsEqual(acts, by: ===) else { return }
         acts = shown
@@ -40,10 +40,8 @@ extension SpotRun {
     }
 
     func works(_ call: Call) -> Bool {
-        guard call.isAct, !call.marks.contains(.drawn) else { return false }
-        let process = processes.first { $0.first === call }
-        if process?.server != nil { return false }
-        return calls.contains { $0 === call } || process?.works == true
+        guard call.isAct, !call.marks.contains(.drawn), server?.first !== call else { return false }
+        return calls.contains { $0 === call } || workers.first { $0.first === call }?.works == true
     }
 
     func forget(_ call: Call) {

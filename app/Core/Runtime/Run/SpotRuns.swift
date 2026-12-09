@@ -76,7 +76,6 @@ public final class SpotRuns {
         lastSearch = search
         return search
     }
-    @ObservationIgnored private(set) var processes: [SpotProcess] = []
     @ObservationIgnored public var sentry: Sentry?
     @ObservationIgnored var loaded: [String: (stamp: FileStamp?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: FileStamp] = [:]
@@ -285,7 +284,7 @@ public final class SpotRuns {
         loadWatch?.cancel()
         loadWatch = nil
         opening.end()
-        let live = sentry == nil ? processes.map(\.script).filter(\.needsFinish) : []
+        let live = sentry == nil ? byID.values.flatMap(\.processes).map(\.script).filter(\.needsFinish) : []
         byID.values.forEach { $0.prepareToQuit() }
         live.forEach { $0.stop() }
         let deadline = Date().addingTimeInterval(stopPause)
@@ -414,7 +413,6 @@ public final class SpotRuns {
         let title = (try? spot.action(message.handler)).flatMap(\.title) ?? spot.name
         let process = SpotProcess(script: script, link: callLink, first: call, title: title)
         let stream = script.start()
-        keep(process)
         return (stream, { script.detach() }, process)
     }
 
@@ -467,15 +465,5 @@ public final class SpotRuns {
 
     private func guarded(_ process: ScriptProcess, by sentry: Sentry) {
         process.onStart { group in sentry.keep(group) }
-    }
-
-    private func keep(_ process: SpotProcess) {
-        dropFinished()
-        processes.append(process)
-    }
-
-
-    func dropFinished() {
-        processes.removeAll { !$0.script.needsFinish }
     }
 }

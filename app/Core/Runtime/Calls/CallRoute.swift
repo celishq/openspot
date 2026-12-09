@@ -139,7 +139,6 @@ final class CallRoute {
             } catch {
                 end = .failed(error)
             }
-            runs.dropFinished()
             let served = process?.server
             if let served {
                 if case .failed(let error) = end { served.end(failing: error) } else { served.end() }
