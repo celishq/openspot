@@ -127,7 +127,7 @@ final class CallRoute {
             }
             if let failed = process?.failedFrame { call.frames.append(failed) }
             guard !isEnded else {
-                if case .failed = end { self?.failedAfterEnd() }
+                if case .failed = end, call.hasServed { self?.failedAfterEnd() }
                 return run?.ranOn(after: call, end, errors: process?.errors ?? "") ?? ()
             }
             await asking.close(call, call.isStopped ? .stopped : end, errors: process?.errors ?? "", in: run)

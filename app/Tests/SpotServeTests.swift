@@ -207,6 +207,19 @@ final class SpotServeTests: SpotRunsCase {
         XCTAssertTrue(sheet.calls.filter(\.isRunning).isEmpty)
     }
 
+    func testASpotThatFailsAfterItsEndThreeTimesWithNoServerRunsAgain() async throws {
+        try script(toml: "[actions.go]\ntitle = 'Go'", "printf 'out=\\n---\\nend=\\n---\\n'\nexit 3")
+        let sheet = try sheet()
+
+        for round in 1...3 {
+            sheet.run(go, item: nil)
+            try await wait("the failure of run \(round)") { self.pids().count == round && !sheet.calls.contains(where: \.isLive) }
+        }
+        sheet.run(go, item: nil)
+
+        try await wait("a fourth run") { self.pids().count == 4 }
+    }
+
     func testASpotThatHearsTheLaunchServesFromIt() async throws {
         menuBar = []
         try serving(toml: "[on]\n\"openspot.app.launch\" = true")
