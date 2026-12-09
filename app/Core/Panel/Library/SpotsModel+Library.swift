@@ -13,15 +13,13 @@ extension SpotsModel {
 
     public func show(tab: LibraryTab) {
         asOnePress {
-            guard library.show(tab) else { return }
-            showPicked()
+            library.show(tab)
         }
     }
 
     public func show(grouping: LibraryGrouping) {
         asOnePress {
-            guard library.show(grouping) else { return }
-            showPicked()
+            library.show(grouping)
         }
     }
 
@@ -33,25 +31,19 @@ extension SpotsModel {
 
     public func goBack() {
         asOnePress {
-            revealingPane {
-                guard library.goBack() else { return }
-                showPicked()
-            }
+            revealingPane { library.goBack() }
         }
     }
 
     public func goForward() {
         asOnePress {
-            revealingPane {
-                guard library.goForward() else { return }
-                showPicked()
-            }
+            revealingPane { library.goForward() }
         }
     }
 
     public func get(_ id: String, at cell: PanelCell? = nil) {
         asOnePress {
-            if library.pick(id) { showPicked() }
+            library.pick(id)
             guard library.picked == id, let store = libraryStore else { return }
             let session = library.session
             Task {
@@ -78,8 +70,7 @@ extension SpotsModel {
     func followSearch() {
         asOnePress {
             library.session.follow.cancel()
-            guard library.followSearch() else { return }
-            showPicked()
+            library.followSearch()
         }
     }
 
@@ -90,7 +81,6 @@ extension SpotsModel {
             guard arranging == .library else { return }
             library.session.hasListFocus = false
             library.open(picking: id)
-            showPicked()
         }
     }
 
@@ -99,7 +89,6 @@ extension SpotsModel {
             arrange()
             guard arranging == .library else { return }
             library.open(picking: id, in: library.store.contains { $0.id == id } ? .store : .library)
-            showPicked()
         }
     }
 
@@ -166,7 +155,6 @@ extension SpotsModel {
         asOnePress {
             guard arranging == .library else { return }
             library.open(picking: library.store.first { !$0.isInstalled }?.id, in: .store)
-            showPicked()
         }
     }
 
@@ -277,7 +265,6 @@ extension SpotsModel {
         takeLibraryItems()
         library.reopen(in: LibrarySession(clock: runs.clock))
         library.forgetTrail()
-        showPicked()
     }
 
     func settingsLanded() {
@@ -293,7 +280,6 @@ extension SpotsModel {
             case .account: library.open(picking: Self.accountItem)
             case .spotOf(let id): library.open(picking: id)
             }
-            showPicked()
         }
     }
 
@@ -304,9 +290,8 @@ extension SpotsModel {
             case .top(let section): library.open(picking: Self.item(of: section))
             case .account: library.open(picking: Self.accountItem)
             case .spotOf(let id): library.open(picking: id)
-            case .accessOf: guard library.go(to: page) else { return }
+            case .accessOf: library.go(to: page)
             }
-            showPicked()
         }
     }
 
@@ -357,13 +342,16 @@ extension SpotsModel {
             return item
         }
         let settings = Self.sections.map { LibraryListItem(id: Self.item(of: $0), kind: .page($0), title: $0.title, line: $0.summary) }
-        let wasOff = library.pickedItem?.isOffPanel == true
-        let moved = library.take(installed: yours, store: offered, pinned: [accountItem] + settings)
-        if moved { return showPicked() }
-        if !wasOff, library.pickedItem?.isOffPanel == true, selected != -1 { selected = -1 }
+        library.take(installed: yours, store: offered, pinned: [accountItem] + settings)
+        if pressDepth == 0 { takePick() }
     }
 
-    func showPicked() {
+    func takePick() {
+        if library.isPickStale { showPicked() }
+    }
+
+    private func showPicked() {
+        library.tookPick()
         defer { takePanePreview() }
         library.meter.pageLoads += 1
         guard arranging == .library else { return }

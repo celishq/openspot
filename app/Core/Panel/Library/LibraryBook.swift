@@ -56,6 +56,7 @@ public final class LibraryBook {
     @ObservationIgnored private var here: LibraryStop?
     @ObservationIgnored private var forward: [LibraryStop] = []
     @ObservationIgnored private var subpage: (owner: String, page: SettingsPage)?
+    @ObservationIgnored private(set) var isPickStale = false
     @ObservationIgnored private var yours = SearchList<LibraryListItem>()
     @ObservationIgnored private var offered = SearchList<LibraryListItem>()
     @ObservationIgnored private var pinned: [LibraryListItem] = []
@@ -222,6 +223,7 @@ public final class LibraryBook {
     func reopen(in next: LibrarySession) {
         session.end()
         session = next
+        isPickStale = true
         followsSearch = false
         take(query: "")
         found = .none
@@ -295,6 +297,7 @@ public final class LibraryBook {
         guard let picked, page != settingsPage else { return false }
         let last = leave()
         subpage = (picked, page)
+        isPickStale = true
         record(from: last)
         return true
     }
@@ -304,6 +307,7 @@ public final class LibraryBook {
         let last = leave()
         if id == picked, marked.isEmpty, settingsPage != nil {
             subpage = nil
+            isPickStale = true
             record(from: last)
             return true
         }
@@ -467,6 +471,7 @@ public final class LibraryBook {
         land(on: next.tab, picking: next.picked, start: next.listOffset.map(LibraryListStart.offset) ?? next.picked.map(LibraryListStart.row))
         if next.listOffset != nil { listOffset = next.listOffset }
         subpage = next.page.flatMap { page in next.picked.map { ($0, page) } }
+        isPickStale = true
         here = next
         takeTrail()
     }
@@ -558,6 +563,10 @@ public final class LibraryBook {
         return true
     }
 
+    func tookPick() {
+        isPickStale = false
+    }
+
     func close() {
         session.end()
         session = LibrarySession()
@@ -591,6 +600,7 @@ public final class LibraryBook {
         next.settingsCount = rows.total
     }
 
+    @discardableResult
     func followSearch() -> Bool {
         guard followsSearch else { return false }
         followsSearch = false
@@ -614,7 +624,10 @@ public final class LibraryBook {
         var item = list.first { $0.id == picked }
         let isInstalling = item.map { installing.contains($0.id) } ?? false
         item?.isInstalling = isInstalling
-        if item != pickedItem { pickedItem = item }
+        if item != pickedItem {
+            pickedItem = item
+            isPickStale = true
+        }
         let nextChosen = marked.isEmpty ? Set(picked.map { [$0] } ?? []) : Set(marked)
         if nextChosen != chosen { chosen = nextChosen }
         let nextChoice = LibraryChoice(chosenItems)

@@ -9,6 +9,7 @@ extension SpotsModel {
     func asOnePress<T>(_ work: () -> T) -> T {
         pressDepth += 1
         defer {
+            if pressDepth == 1 { takePick() }
             if pressDepth == 1, hintIsStale || peekPane.isPeeking { takePeek() }
             if pressDepth == 1, hintIsStale { takeHint() }
             pressDepth -= 1

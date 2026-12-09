@@ -32,6 +32,7 @@ extension SpotsModel {
     func revealingPane(_ act: () -> Void) {
         let before = panePreview
         act()
+        takePick()
         guard arranging == .library, !library.isPaneShown, panePreview != before, panePreview?.isInPane == true else { return }
         showPane(true)
     }

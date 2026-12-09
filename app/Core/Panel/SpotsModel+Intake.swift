@@ -60,14 +60,17 @@ extension SpotsModel {
         }
     }
 
-    public var libraryDrop: SpotDrop? {
-        incomingDrop.isOverLibrary ? incomingDrop.spot : nil
-    }
-
     public func dragOverLibrary(_ isOver: Bool) {
         asOnePress {
             if isOver != incomingDrop.isOverLibrary { incomingDrop.isOverLibrary = isOver }
+            takeLibraryDrop()
         }
+    }
+
+    private func takeLibraryDrop() {
+        let next = incomingDrop.isOverLibrary ? incomingDrop.spot : nil
+        guard next != libraryDrop else { return }
+        change(.fade) { libraryDrop = next }
     }
 
     public var spotDrop: SpotDrop? {
@@ -78,12 +81,14 @@ extension SpotsModel {
         let old = spotDrop
         write()
         followSpotDrop(from: old)
+        takeLibraryDrop()
     }
 
     private func endDrag() {
         if incomingDrop.isOverLibrary { incomingDrop.isOverLibrary = false }
         incomingDrop.paths = []
         read([])
+        takeLibraryDrop()
     }
 
     public func drop(_ paths: [String], on id: String, in place: SheetPlace = .panel) -> Bool {

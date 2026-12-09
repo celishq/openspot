@@ -4,16 +4,14 @@ extension SpotsModel {
     public func togglePick(_ id: String) {
         asOnePress {
             library.session.hasListFocus = true
-            guard library.toggle(id) else { return }
-            showPicked()
+            library.toggle(id)
         }
     }
 
     public func extendPick(to id: String) {
         asOnePress {
             library.session.hasListFocus = true
-            guard library.extend(to: id) else { return }
-            showPicked()
+            library.extend(to: id)
         }
     }
 
@@ -21,8 +19,7 @@ extension SpotsModel {
         asOnePress {
             revealingPane {
                 library.session.hasListFocus = true
-                guard library.choose(ids, isKey: isKey) else { return }
-                showPicked()
+                library.choose(ids, isKey: isKey)
             }
         }
     }
@@ -83,7 +80,8 @@ extension SpotsModel {
         asOnePress {
             guard arranging == .library, menu == nil, let id = library.row(at: point) else { return }
             library.session.hasListFocus = true
-            if library.pick(id) { showPicked() }
+            library.pick(id)
+            takePick()
             openPickedMenu(at: point)
         }
     }
@@ -119,7 +117,7 @@ extension SpotsModel {
     }
 
     func movePick(by step: Int) -> Bool {
-        if library.move(by: step) { showPicked() }
+        library.move(by: step)
         return true
     }
 

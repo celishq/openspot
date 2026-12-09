@@ -17,7 +17,6 @@ struct LibraryCover<Value: Equatable, Content: View>: View {
         }
         .frame(width: area.width, height: area.height)
         .offset(x: area.minX, y: area.minY)
-        .animation(SpotMotion.fade(isShown: shown != nil), value: shown)
         .allowsHitTesting(false)
     }
 }

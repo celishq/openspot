@@ -23,7 +23,7 @@ extension SpotsModel {
         if lift.origin != corner { lift.origin = corner }
         let isOver = drag.holds(movedBy: translation)
         if carry?.isOverPanel != isOver { carry?.isOverPanel = isOver }
-        if arranging == .library { library.showHideDrop() }
+        if arranging == .library, !library.hidesOnDrop { change(.fade) { library.showHideDrop() } }
         let target = drag.holds(movedBy: translation) ? drag.cell(movedBy: moved) : drag.home
         follow(target, of: drag)
     }
@@ -45,6 +45,11 @@ extension SpotsModel {
         }
     }
 
+    private func endHideDrop() {
+        guard library.hidesOnDrop else { return }
+        change(.fade) { library.endDrag() }
+    }
+
     public var isOverHideDrop: Bool {
         library.hidesOnDrop && carry?.isOverPanel == false
     }
@@ -52,7 +57,7 @@ extension SpotsModel {
     public func dropSpot(by translation: CGSize) {
         asOnePress {
             guard let drag else { return }
-            library.endDrag()
+            endHideDrop()
             let isOut = arranging == .library && !drag.holds(movedBy: translation)
             if isOut, let entry = visible.first(where: { $0.id == drag.id }), takesOffPanel(entry) {
                 stopDragWait()
@@ -74,7 +79,7 @@ extension SpotsModel {
 
     public func cancelDrag() {
         guard let drag else { return }
-        library.endDrag()
+        endHideDrop()
         stopDragWait()
         pointerMove = nil
         change(.move, {

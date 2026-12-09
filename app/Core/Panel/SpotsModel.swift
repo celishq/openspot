@@ -258,6 +258,7 @@ public final class SpotsModel {
     @ObservationIgnored var pointedLook: ListedTheme?
     @ObservationIgnored var panePreview: PanePreview?
     public private(set) var panelShade = PanelShade()
+    public internal(set) var libraryDrop: SpotDrop?
 
     private func takeShade() {
         var next = PanelShade()
