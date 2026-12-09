@@ -223,6 +223,7 @@ public final class SpotRun {
     public internal(set) var failedItem: String?
     var isNew = false
     @ObservationIgnored public internal(set) var calls: [Call] = []
+    @ObservationIgnored public internal(set) var live: [Call] = []
     @ObservationIgnored var sent = 0
     @ObservationIgnored var drawn: [String: Int] = [:]
     @ObservationIgnored var server: SpotServer? {

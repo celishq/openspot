@@ -5,6 +5,7 @@ extension SpotRun {
         let handler = call.handler
         call.title = (try? spot.action(handler)).flatMap(\.title) ?? spot.name
         call.process = process
+        live.append(call)
         process.onExit { [weak self] _ in
             Task { @MainActor in self?.release(call) }
         }
@@ -16,11 +17,11 @@ extension SpotRun {
     }
 
     func stopLive() {
-        calls.filter(\.isLive).forEach(stop)
+        live.forEach(stop)
     }
 
     private func release(_ call: Call) {
         call.process = nil
-        if call.isEnded { calls.removeAll { $0 === call } }
+        live.removeAll { $0 === call }
     }
 }

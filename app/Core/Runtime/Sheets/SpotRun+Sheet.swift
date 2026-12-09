@@ -170,7 +170,7 @@ extension SpotRun {
         showsAgain = false
         sheetAgain = false
         eventAgain = nil
-        calls.filter(\.isRunning).forEach(halt)
+        calls.forEach(halt)
     }
 
     private func stopUnwantedShow() {

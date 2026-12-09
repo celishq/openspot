@@ -36,7 +36,7 @@ final class SpotUsesTests: SpotRunsCase {
         run.pressCard()
         try await wait("the call") { self.log("done").count == count + 1 }
         try await allEnded()
-        try await wait("the end of the call in the sheet") { run.calls.filter(\.isRunning).isEmpty }
+        try await wait("the end of the call in the sheet") { run.calls.isEmpty }
     }
 
     func testAnUndeclaredUseIsRefusedWithItsFixAndShowsOneToastADay() async throws {

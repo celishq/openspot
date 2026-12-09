@@ -34,7 +34,7 @@ final class EditSheetTests: PanelCase {
         let done = try XCTUnwrap(run.panel?.parts.first { $0.id == "done" })
 
         model.pressPart(done)
-        try await wait("the call of done") { run.calls.filter(\.isRunning).contains { $0.handler == "done" } }
+        try await wait("the call of done") { run.calls.contains { $0.handler == "done" } }
         XCTAssertEqual(host.dismissals, 0)
         FileManager.default.createFile(atPath: release.path, contents: Data())
 

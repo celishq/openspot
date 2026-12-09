@@ -87,7 +87,7 @@ extension SpotRun {
     }
 
     func startWaitingFiles() {
-        guard !waitingFiles.isEmpty, !calls.contains(where: { $0.isRunning && $0.isAct }) else { return }
+        guard !waitingFiles.isEmpty, !calls.contains(where: \.isAct) else { return }
         act(waitingFiles.removeFirst(), key: Self.cardKey)
     }
 
@@ -276,7 +276,7 @@ extension SpotRun {
     }
 
     func running(_ key: String) -> Call? {
-        calls.first { $0.isRunning && $0.key == key }
+        calls.first { $0.key == key }
     }
 
     func after(_ pause: Duration, key: String, _ work: @escaping () -> Void) {

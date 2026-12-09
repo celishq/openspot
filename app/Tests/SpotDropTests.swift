@@ -182,7 +182,7 @@ final class SpotDropTests: XCTestCase {
 
         XCTAssertTrue(sheet.drop(paths: paths))
 
-        try await wait("the call") { sheet.calls.filter(\.isRunning).isEmpty && self.log().count == 1 }
+        try await wait("the call") { sheet.calls.isEmpty && self.log().count == 1 }
         let lines = try String(contentsOfFile: path("arguments"), encoding: .utf8).split(separator: "\n").map(String.init)
         XCTAssertEqual(lines, paths.map { "input.file=\($0)" })
         XCTAssertEqual(log(), ["drop " + paths.joined(separator: " ")])
@@ -210,7 +210,7 @@ final class SpotDropTests: XCTestCase {
         XCTAssertFalse(sheet.drop(paths: []))
 
         XCTAssertEqual(log(), [])
-        XCTAssertTrue(sheet.calls.filter(\.isRunning).isEmpty)
+        XCTAssertTrue(sheet.calls.isEmpty)
     }
 
     private func busySheet() async throws -> SpotRun {
@@ -221,7 +221,7 @@ final class SpotDropTests: XCTestCase {
         esac
         """)
         sheet.open {}
-        try await wait("the action") { sheet.spot.frameActions.count == 1 && sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the action") { sheet.spot.frameActions.count == 1 && sheet.calls.isEmpty }
         sheet.run(try XCTUnwrap(sheet.spot.frameActions.first), item: nil)
         try await wait("the call") { self.log() == ["show", "work"] }
         return sheet
@@ -234,7 +234,7 @@ final class SpotDropTests: XCTestCase {
         XCTAssertTrue(sheet.drop(paths: [file]))
 
         XCTAssertEqual(log(), ["show", "work"])
-        XCTAssertEqual(sheet.calls.filter(\.isRunning).map(\.handler), ["work"])
+        XCTAssertEqual(sheet.calls.map(\.handler), ["work"])
 
         FileManager.default.createFile(atPath: path("release"), contents: Data())
         try await wait("the drop") { self.log().contains("drop \(file)") }
@@ -246,7 +246,7 @@ final class SpotDropTests: XCTestCase {
         let file = file("a.mov")
         XCTAssertTrue(sheet.drop(paths: [file]))
 
-        sheet.halt(try XCTUnwrap(sheet.calls.filter(\.isRunning).first))
+        sheet.halt(try XCTUnwrap(sheet.calls.first))
 
         try await wait("the drop") { self.log().contains("drop \(file)") }
         XCTAssertFalse(exists("worked"))
@@ -259,10 +259,10 @@ final class SpotDropTests: XCTestCase {
         XCTAssertTrue(sheet.drop(paths: [first]))
         try await wait("the first drop") { self.log() == ["drop \(first)"] }
         XCTAssertTrue(sheet.drop(paths: [second]))
-        XCTAssertEqual(sheet.calls.filter(\.isRunning).count, 1)
+        XCTAssertEqual(sheet.calls.count, 1)
         XCTAssertEqual(log(), ["drop \(first)"])
 
-        sheet.stop(try XCTUnwrap(sheet.calls.first { $0.isLive && $0.isAct }))
+        sheet.stop(try XCTUnwrap(sheet.live.first(where: \.isAct)))
 
         try await wait("the second drop") { self.log() == ["drop \(first)", "drop \(second)"] }
     }
@@ -277,7 +277,7 @@ final class SpotDropTests: XCTestCase {
         var failures: [String] = []
         sheet.onReport = { if case .toast(let note) = $0, note.kind == .failure, note.fix == nil { failures.append(note.words) } }
         sheet.open {}
-        try await wait("the action") { sheet.spot.frameActions.count == 1 && sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the action") { sheet.spot.frameActions.count == 1 && sheet.calls.isEmpty }
         sheet.run(try XCTUnwrap(sheet.spot.frameActions.first), item: nil)
         let file = file("a.mov")
 
@@ -308,7 +308,7 @@ final class SpotDropTests: XCTestCase {
         XCTAssertTrue(sheet.drop(paths: [second]))
         try await wait("the first drop") { self.log() == ["drop \(first)"] }
         XCTAssertEqual(self.log(), ["drop \(first)"])
-        XCTAssertEqual(sheet.calls.filter(\.isRunning).count, 1)
+        XCTAssertEqual(sheet.calls.count, 1)
 
         FileManager.default.createFile(atPath: path("release"), contents: Data())
         try await wait("the second drop") { self.log() == ["drop \(first)", "drop \(second)"] }
@@ -360,7 +360,7 @@ final class SpotDropTests: XCTestCase {
         XCTAssertTrue(sheet.isCardRunning)
         try await wait("the call") { self.log().count == 1 }
 
-        sheet.stop(try XCTUnwrap(sheet.calls.first { $0.isLive && $0.isAct }))
+        sheet.stop(try XCTUnwrap(sheet.live.first(where: \.isAct)))
 
         XCTAssertFalse(sheet.isCardRunning)
         try await allEnded()
@@ -397,9 +397,9 @@ final class SpotDropTests: XCTestCase {
         XCTAssertTrue(sheet.drop(paths: [file("a.mov")]))
 
         runs.panelClosed()
-        XCTAssertEqual(sheet.calls.filter(\.isRunning).first?.isAct, true)
+        XCTAssertEqual(sheet.calls.first?.isAct, true)
 
-        try await wait("the end of the work") { self.exists("done") && sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the end of the work") { self.exists("done") && sheet.calls.isEmpty }
         XCTAssertEqual(failures, [])
     }
 
@@ -412,10 +412,10 @@ final class SpotDropTests: XCTestCase {
 
         XCTAssertTrue(sheet.drop(paths: [file("a.mov")]))
 
-        try await wait("the frame") { sheet.calls.filter(\.isRunning).first?.status != nil }
-        XCTAssertEqual(sheet.calls.filter(\.isRunning).first?.handler, "drop")
-        XCTAssertEqual(sheet.calls.filter(\.isRunning).first?.status?.title, "42%")
-        XCTAssertEqual(sheet.calls.filter(\.isRunning).first?.status?.fill, 0.42)
+        try await wait("the frame") { sheet.calls.first?.status != nil }
+        XCTAssertEqual(sheet.calls.first?.handler, "drop")
+        XCTAssertEqual(sheet.calls.first?.status?.title, "42%")
+        XCTAssertEqual(sheet.calls.first?.status?.fill, 0.42)
         FileManager.default.createFile(atPath: path("release"), contents: Data())
         try await wait("the toast") { toasts == ["Done"] }
         XCTAssertEqual(frames.last, "frame=\ntitle=42%\nprogress=0.42\n")
@@ -439,11 +439,11 @@ final class SpotDropTests: XCTestCase {
         esac
         """)
         sheet.open {}
-        try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.isEmpty }
         XCTAssertTrue(sheet.drop(paths: [file("a.mov")]))
         try await wait("the call") { self.log().count == 2 }
 
-        sheet.stop(try XCTUnwrap(sheet.calls.first { $0.isLive && $0.isAct }))
+        sheet.stop(try XCTUnwrap(sheet.live.first(where: \.isAct)))
         try await allEnded()
 
         XCTAssertFalse(exists("went-on"))

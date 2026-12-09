@@ -58,7 +58,7 @@ final class CallLogTests: SpotRunsCase {
         let sheet = try sheet()
 
         sheet.show(event: .clock)
-        try await wait("the end of the timed read") { self.log().count == 1 && sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the end of the timed read") { self.log().count == 1 && sheet.calls.isEmpty }
         time += 10
         sheet.show(event: .panel)
         try await wait("the record of the panel read") { self.log.text(of: "script").contains("title=openspot.panel.open") }

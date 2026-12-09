@@ -171,7 +171,7 @@ final class DrawSpotTests: XCTestCase {
         try await wait("the toast") { !self.toasts.isEmpty }
         XCTAssertEqual(toasts, ["This board is gone."])
         try await wait("the end of the call") { self.ended(["press", "0:gone"]) }
-        try await wait("no call") { sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("no call") { sheet.calls.isEmpty }
     }
 
     func testABoardThatFailsToLoadIsNotOpenedAndItsFileStaysAsItWas() async throws {
@@ -185,7 +185,7 @@ final class DrawSpotTests: XCTestCase {
 
         try await wait("the end of the call") { self.ended(["press", "0:plan"]) }
         XCTAssertEqual(toasts, ["Draw cannot read this board. Its file stays as it is."])
-        try await wait("no call") { sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("no call") { sheet.calls.isEmpty }
         runs.quit()
         let program = try await program(of: spot)
         try await wait("the end of Draw") { self.processes(of: program).isEmpty }
@@ -203,7 +203,7 @@ final class DrawSpotTests: XCTestCase {
 
         sheet.pick(try row("flows", in: sheet))
         try await wait("the rows of the next turn, which the call that waits prints") { sheet.list.shown.first?.run == "1:new" }
-        let held = try XCTUnwrap(sheet.calls.filter(\.isRunning).first)
+        let held = try XCTUnwrap(sheet.calls.first)
         sheet.close()
         runs.panelClosed()
 
@@ -211,13 +211,13 @@ final class DrawSpotTests: XCTestCase {
         sheet.open {}
         sheet.pick(try row("plan", in: sheet))
         try await wait("the end of the second open") { self.ended(["press", "1:plan"]) }
-        try await wait("only the call that waits") { sheet.calls.filter(\.isRunning).map(\.id) == [held.id] }
+        try await wait("only the call that waits") { sheet.calls.map(\.id) == [held.id] }
         XCTAssertEqual(processes(of: program), first)
         XCTAssertTrue(sheet.acts.isEmpty)
 
         sheet.pick(SpotItem(title: "New board", run: "1:new"))
         try await wait("the end of the new board's call") { self.ended(["press", "1:new"]) }
-        try await wait("only the call that waits") { sheet.calls.filter(\.isRunning).map(\.id) == [held.id] }
+        try await wait("only the call that waits") { sheet.calls.map(\.id) == [held.id] }
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: boards.path).filter { $0.hasSuffix(".json") }.count, 3)
 
         sheet.close()
@@ -225,7 +225,7 @@ final class DrawSpotTests: XCTestCase {
         sheet.stop(held)
 
         try await wait("the end of Draw") { self.processes(of: program).isEmpty }
-        XCTAssertTrue(sheet.calls.filter(\.isRunning).isEmpty)
+        XCTAssertTrue(sheet.calls.isEmpty)
         XCTAssertEqual(try figures(of: boards.appendingPathComponent("flows.json")), 1)
     }
 
@@ -285,7 +285,7 @@ final class DrawSpotTests: XCTestCase {
         XCTAssertEqual(try title(of: file), "Flows")
         XCTAssertEqual(try shownFiles(), ["flows.json"])
         try await wait("the end of the second open") { self.ended(["press", "0:new"]) }
-        XCTAssertTrue(second.calls.filter(\.isRunning).isEmpty)
+        try await wait("the end of the read after it") { second.calls.isEmpty }
     }
 
     func testTheCallThatOpensTheStudioShowsNoWork() async throws {
@@ -311,19 +311,19 @@ final class DrawSpotTests: XCTestCase {
         try await wait("the sleep of the work that shows after a second") { clock.sleepCount > 0 }
         clock.advance(by: 5)
 
-        XCTAssertEqual(run.calls.filter(\.isRunning).map(\.id), [held.id])
+        XCTAssertEqual(run.calls.map(\.id), [held.id])
 
         run.pick(try row("flows", in: run))
         XCTAssertEqual(link.sent.last.flatMap { SpotRun.item(of: $0.message) }, "1:flows")
         XCTAssertFalse(held.isStopped)
         await link.end(try XCTUnwrap(link.sent.last))
         for read in link.sent.dropFirst() where read.handler == ScriptEntry.show.name { await link.end(read) }
-        XCTAssertEqual(run.calls.filter(\.isRunning).map(\.id), [held.id])
+        XCTAssertEqual(run.calls.map(\.id), [held.id])
         XCTAssertTrue(run.acts.isEmpty)
         XCTAssertNil(runs.runningSummary)
 
         await link.end(held)
-        for read in link.sent.dropFirst() where read.handler == ScriptEntry.show.name && run.calls.filter(\.isRunning).contains(where: { $0 === read }) { await link.end(read) }
-        XCTAssertTrue(run.calls.filter(\.isRunning).isEmpty)
+        for read in link.sent.dropFirst() where read.handler == ScriptEntry.show.name && run.calls.contains(where: { $0 === read }) { await link.end(read) }
+        XCTAssertTrue(run.calls.isEmpty)
     }
 }

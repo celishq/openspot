@@ -17,7 +17,7 @@ final class AttachmentReadTests: AttachmentCase {
     }
 
     private var isReading: Bool {
-        model.runsByID["tab"]?.calls.contains(where: \.isRunning) == true
+        model.runsByID["tab"]?.calls.isEmpty == false
     }
 
     private func refuseSafari() throws {

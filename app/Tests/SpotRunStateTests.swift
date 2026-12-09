@@ -125,7 +125,7 @@ final class SpotRunStateTests: XCTestCase {
 
         XCTAssertEqual(sheet.list.shown.count, 0)
         XCTAssertFalse(sheet.isShowing)
-        XCTAssertTrue(sheet.calls.filter(\.isRunning).isEmpty)
+        XCTAssertTrue(sheet.calls.isEmpty)
     }
 
     func testAToggleThatFailsIsUndone() async throws {
@@ -237,7 +237,7 @@ final class SpotRunStateTests: XCTestCase {
             "stopped": { _ = call.isStopped },
             "title": { _ = call.title },
             "process": { _ = call.process },
-            "calls": { _ = sheet.calls.filter(\.isRunning) },
+            "calls": { _ = sheet.calls },
             "acts": { _ = sheet.acts },
             "state": { _ = sheet.shownState },
             "summary": { _ = self.runs.runningSummary },
@@ -400,7 +400,7 @@ final class SpotRunStateTests: XCTestCase {
 
         let form = try await answer
         XCTAssertEqual(form?.fields.map(\.name), ["a"])
-        XCTAssertTrue(sheet.calls.filter(\.isRunning).isEmpty)
+        XCTAssertTrue(sheet.calls.isEmpty)
     }
 
     func testAStoppedFormCallAnswersNothing() async throws {

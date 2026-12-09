@@ -70,7 +70,7 @@ final class CallInputTests: SpotRunsCase {
         let row = try XCTUnwrap(sheet.list.all.first)
 
         sheet.run(CommandAction(id: "join", title: "Join"), item: row)
-        try await wait("the action") { self.text("input").contains("join\ninput.openspot.item=a") && sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the action") { self.text("input").contains("join\ninput.openspot.item=a") && sheet.calls.isEmpty }
         sheet.pick(row)
 
         try await wait("the pick") { self.text("input").contains("press\ninput.openspot.item=a") && self.text("input").hasSuffix("\n\n") }

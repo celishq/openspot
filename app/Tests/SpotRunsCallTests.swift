@@ -32,7 +32,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         var answer: CallAnswer?
 
         sheet.pick(try XCTUnwrap(sheet.list.selectedItem)) { answer = $0 }
-        try await wait("the end of the call") { answer != nil && sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the end of the call") { answer != nil && sheet.calls.isEmpty }
         runs.panelClosed()
         clock.advance(by: 1)
         openGate()
@@ -58,7 +58,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         runs.onCall = { records.append($0) }
         let go = CommandAction(id: "go", title: "Go", scope: .spot)
         sheet.run(go, item: nil)
-        try await wait("the end of the first call") { self.exists("first") && sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the end of the first call") { self.exists("first") && sheet.calls.isEmpty }
         sheet.run(go, item: nil)
         try await wait("the newer picture") { sheet.list.shown.map(\.run) == ["new"] }
 
@@ -93,7 +93,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         XCTAssertEqual(sheet.reading.value?.title, "A")
         XCTAssertTrue(sheet.reading.isStale)
 
-        XCTAssertFalse(sheet.calls.filter(\.isRunning).isEmpty)
+        XCTAssertFalse(sheet.calls.isEmpty)
         openGate()
         try await wait("the end of the work") { self.exists("done") }
     }
@@ -108,7 +108,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         let sheet = try sheet()
         var failures: [String] = []
         sheet.onReport = { if case .toast(let note) = $0, note.kind == .failure, note.fix == nil { failures.append(note.words) } }
-        try await wait("the value") { sheet.reading.value?.title == "3" && sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the value") { sheet.reading.value?.title == "3" && sheet.calls.isEmpty }
         XCTAssertFalse(sheet.reading.isStale)
         XCTAssertEqual(runs.menuBarMarks.first?.mark.isStale, false)
 
@@ -255,7 +255,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         try await wait("the first frame") { sheet.list.shown.count == 1 }
 
         runs.panelClosed()
-        XCTAssertEqual(sheet.calls.filter(\.isRunning).count, 0)
+        XCTAssertEqual(sheet.calls.count, 0)
         try await allEnded()
         openGate()
 
@@ -279,7 +279,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         let sheet = try sheet()
 
         sheet.show()
-        try await wait("the row and the end of the call") { sheet.list.shown.count == 1 && sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the row and the end of the call") { sheet.list.shown.count == 1 && sheet.calls.isEmpty }
         try await allEnded()
         openGate()
 
@@ -292,7 +292,7 @@ final class SpotRunsCallTests: SpotRunsCase {
 
         sheet.show()
 
-        try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.isEmpty }
         try await wait("no process kept") { self.runs.processes.isEmpty }
     }
 
@@ -306,9 +306,9 @@ final class SpotRunsCallTests: SpotRunsCase {
         var ended = 0
         runs.onCall = { _ in ended += 1 }
         sheet.open {}
-        try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the row") { sheet.list.shown.count == 1 && sheet.calls.isEmpty }
         sheet.show(need: .change)
-        XCTAssertFalse(sheet.calls.filter(\.isRunning).isEmpty)
+        XCTAssertFalse(sheet.calls.isEmpty)
 
         sheet.close()
         try await wait("the end of the stopped read") { ended == 2 }
@@ -339,18 +339,18 @@ final class SpotRunsCallTests: SpotRunsCase {
         sheet.onReport = { if case .toast(let note) = $0 { toasts.append(note.words) } }
         let frames = FrameLog(sheet)
         sheet.open {}
-        try await wait("the part") { sheet.panel != nil && sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the part") { sheet.panel != nil && sheet.calls.isEmpty }
 
         sheet.press(try XCTUnwrap(sheet.panel?.parts.first))
         try await wait("the first frame") { sheet.panel?.parts.map(\.title) == ["half"] }
-        let call = try XCTUnwrap(sheet.calls.filter(\.isRunning).first)
+        let call = try XCTUnwrap(sheet.calls.first)
         XCTAssertTrue(call.isAct)
         XCTAssertEqual(call.handler, "go")
         sheet.close()
         runs.panelClosed()
-        XCTAssertEqual(sheet.calls.filter(\.isRunning).count, 1)
+        XCTAssertEqual(sheet.calls.count, 1)
 
-        try await wait("the end of the work") { self.exists("done") && sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the end of the work") { self.exists("done") && sheet.calls.isEmpty }
         XCTAssertEqual(toasts, ["Started", "Done"])
         XCTAssertEqual(frames.last, "frame=\nclass=gap-inner\n\ntext=bar\nvalue=done\n")
         XCTAssertEqual(sheet.panel?.parts.map(\.title) ?? ["done"], ["done"])
@@ -387,7 +387,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         sheet.open {}
         try await wait("the part") { sheet.panel != nil }
         sheet.press(try XCTUnwrap(sheet.panel?.parts.first))
-        try await wait("the progress") { sheet.calls.filter(\.isRunning).first?.status?.fill == 0.5 }
+        try await wait("the progress") { sheet.calls.first?.status?.fill == 0.5 }
         sheet.close()
         runs.panelClosed()
         XCTAssertNil(sheet.panel)
@@ -395,7 +395,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         sheet.open {}
 
         try await wait("the read") { sheet.panel?.parts.last?.title == "idle" }
-        XCTAssertEqual(sheet.calls.filter(\.isRunning).filter(\.isAct).first?.status?.fill, 0.5)
+        XCTAssertEqual(sheet.calls.filter(\.isAct).first?.status?.fill, 0.5)
     }
 
     func testANewValueEndsTheOlderCallOfThatPartWhoseLateFrameChangesNothing() async throws {
@@ -419,7 +419,7 @@ final class SpotRunsCallTests: SpotRunsCase {
 
         try await wait("the new call of a") { sheet.panel?.parts[2].title == "new" }
         openGate()
-        try await wait("the end of b") { self.exists("b") && sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the end of b") { self.exists("b") && sheet.calls.isEmpty }
         try await allEnded()
         XCTAssertTrue(exists("new-a"))
         XCTAssertTrue(exists("old-a"))
@@ -442,7 +442,7 @@ final class SpotRunsCallTests: SpotRunsCase {
 
         sheet.set(parts[0], to: "true")
         sheet.set(parts[1], to: "true")
-        try await wait("the read after the older call") { sheet.calls.filter(\.isRunning).isEmpty && self.log().count >= 4 }
+        try await wait("the read after the older call") { sheet.calls.isEmpty && self.log().count >= 4 }
 
         XCTAssertEqual(sheet.panel?.parts[1].value, "true")
     }
@@ -475,7 +475,7 @@ final class SpotRunsCallTests: SpotRunsCase {
             time += 1
             try press()
             try await wait("the second call of the \(name)") { self.log(name) == ["show", "go", "go"] }
-            XCTAssertEqual(run.calls.filter(\.isRunning).count, 2, name)
+            XCTAssertEqual(run.calls.count, 2, name)
             run.close()
         }
         openGate()

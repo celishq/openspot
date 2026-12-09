@@ -42,7 +42,7 @@ final class ScheduleTests: SpotRunsCase {
     }
 
     private func ended(_ name: String) -> Bool {
-        runs.byID[name]?.calls.filter(\.isRunning).isEmpty == true
+        runs.byID[name]?.calls.isEmpty == true
     }
 
     private var firstDue: TimeInterval {

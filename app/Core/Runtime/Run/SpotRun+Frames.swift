@@ -41,7 +41,7 @@ extension SpotRun {
 
     func forget(_ call: Call) {
         call.end()
-        calls.removeAll { $0 === call && !$0.isLive }
+        calls.removeAll { $0 === call }
         drewFrame(call)
     }
 

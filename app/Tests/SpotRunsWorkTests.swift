@@ -17,12 +17,12 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try script(toml: "[on]\n\"openspot.panel.open\" = true", "printf 'frame=\\ntitle=Same\\n'")
         let sheet = try sheet()
         sheet.show(need: .change)
-        try await wait("the first read") { self.log().count == 1 && sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the first read") { self.log().count == 1 && sheet.calls.isEmpty }
         nonisolated(unsafe) var changed = false
         withObservationTracking { _ = sheet.acts; _ = sheet.cardAct; _ = sheet.shownState } onChange: { changed = true }
 
         sheet.show(need: .change)
-        try await wait("the second read") { self.log().count == 2 && sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the second read") { self.log().count == 2 && sheet.calls.isEmpty }
 
         XCTAssertFalse(changed)
     }
@@ -32,7 +32,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         let sheet = try sheet()
 
         sheet.pressCard()
-        try await wait("the frame") { sheet.calls.filter(\.isRunning).first?.status != nil }
+        try await wait("the frame") { sheet.calls.first?.status != nil }
         time += 0.9
         XCTAssertTrue(sheet.acts.isEmpty)
         XCTAssertNil(sheet.cardAct)
@@ -42,7 +42,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
 
         time += 0.1
         try await wait("the shown work") { !sheet.acts.isEmpty }
-        XCTAssertEqual(sheet.acts.map(\.id), sheet.calls.filter(\.isRunning).map(\.id))
+        XCTAssertEqual(sheet.acts.map(\.id), sheet.calls.map(\.id))
         XCTAssertNotNil(runs.runningSummary)
         XCTAssertEqual(runs.actSpot, "script")
     }
@@ -53,7 +53,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         XCTAssertEqual(SpotsModel.Entry(spot: sheet.spot, run: sheet).glyph, .symbol(sheet.spot.symbol))
 
         sheet.pressCard()
-        try await wait("the frame") { sheet.calls.filter(\.isRunning).first?.status != nil }
+        try await wait("the frame") { sheet.calls.first?.status != nil }
         time += 1
 
         try await wait("the working glyph") { SpotsModel.Entry(spot: sheet.spot, run: sheet).glyph == .working(.symbol("sparkles")) }
@@ -69,7 +69,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try await wait("the first call") { self.log() == ["a"] }
         time += 2
         sheet.pressKey("a")
-        XCTAssertEqual(sheet.calls.filter(\.isRunning).map(\.isStopped), [false])
+        XCTAssertEqual(sheet.calls.map(\.isStopped), [false])
         XCTAssertEqual(log(), ["a"])
 
         touch("go")
@@ -81,7 +81,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         let sheet = try sheet()
 
         sheet.pressCard()
-        try await wait("the end") { sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the end") { sheet.calls.isEmpty }
         time += 5
 
         XCTAssertTrue(sheet.acts.isEmpty)
@@ -95,7 +95,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         sheet.show()
         time += 5
 
-        XCTAssertEqual(sheet.calls.filter(\.isRunning).count, 1)
+        XCTAssertEqual(sheet.calls.count, 1)
         XCTAssertTrue(sheet.acts.isEmpty)
         XCTAssertNil(runs.runningSummary)
         XCTAssertNil(runs.actSpot)
@@ -145,7 +145,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try script(toml: "title = 'Encode'\ndetail = 'Videos'", "printf 'frame=\\ntitle=42%%\\ndetail=2 min left\\n---\\n'\nwhile [ ! -e '\(path("end"))' ]; do sleep 0.02; done")
         let sheet = try sheet()
         sheet.pressCard()
-        try await wait("the frame") { sheet.calls.filter(\.isRunning).first?.status != nil }
+        try await wait("the frame") { sheet.calls.first?.status != nil }
         XCTAssertEqual(sheet.shownState.title, "Encode")
 
         time += 1
@@ -155,7 +155,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         XCTAssertEqual(sheet.state.subtitle, "Videos")
 
         touch("end")
-        try await wait("the end") { sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the end") { sheet.calls.isEmpty }
         XCTAssertEqual(sheet.shownState.title, "Encode")
         XCTAssertEqual(sheet.shownState.subtitle, "Videos")
     }
@@ -164,7 +164,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try script(toml: "title = 'Encode'\ndetail = 'Videos'", "printf 'frame=\\ntitle=42%%\\n---\\n'\nsleep 30")
         let sheet = try sheet()
         sheet.pressCard()
-        try await wait("the frame") { sheet.calls.filter(\.isRunning).first?.status != nil }
+        try await wait("the frame") { sheet.calls.first?.status != nil }
         time += 1
 
         try await wait("the shown work") { sheet.shownState.title == "42%" }
@@ -177,11 +177,11 @@ final class SpotRunsWorkTests: SpotRunsCase {
         var ended = 0
         runs.onCall = { _ in ended += 1 }
         sheet.pressCard()
-        try await wait("the frame") { sheet.calls.filter(\.isRunning).first?.status != nil }
+        try await wait("the frame") { sheet.calls.first?.status != nil }
         time += 1
         try await wait("the shown work") { sheet.shownState.title == "42%" }
 
-        sheet.halt(try XCTUnwrap(sheet.calls.filter(\.isRunning).first))
+        sheet.halt(try XCTUnwrap(sheet.calls.first))
 
         XCTAssertTrue(sheet.acts.isEmpty)
         XCTAssertEqual(sheet.shownState.title, "Encode")
@@ -189,7 +189,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         XCTAssertNil(runs.runningSummary)
         XCTAssertNil(runs.actSpot)
         try await wait("the end of the press") { ended == 1 }
-        XCTAssertTrue(sheet.calls.filter(\.isRunning).isEmpty)
+        XCTAssertTrue(sheet.calls.isEmpty)
         XCTAssertEqual(log(), ["press"])
     }
 
@@ -201,7 +201,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         let z = try XCTUnwrap(runs.byID["z"])
 
         z.pressCard()
-        try await wait("the frame") { z.calls.filter(\.isRunning).first?.status != nil }
+        try await wait("the frame") { z.calls.first?.status != nil }
         time += 1
         a.pressCard()
         try await wait("the summary") { self.runs.runningSummary == "\(z.spot.name) is running" }
@@ -211,7 +211,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try await wait("the summary of both") { self.runs.runningSummary == "2 running. \(z.spot.name) is the oldest" }
         XCTAssertEqual(runs.actSpot, "z")
 
-        z.halt(try XCTUnwrap(z.calls.filter(\.isRunning).first))
+        z.halt(try XCTUnwrap(z.calls.first))
         XCTAssertEqual(runs.runningSummary, "\(a.spot.name) is running")
         XCTAssertEqual(runs.actSpot, "a")
     }
@@ -227,13 +227,13 @@ final class SpotRunsWorkTests: SpotRunsCase {
         let sheet = try sheet()
         sheet.open {}
         try await wait("the parts") { sheet.panel != nil }
-        try await wait("the end of the read") { sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the end of the read") { sheet.calls.isEmpty }
         let parts = try XCTUnwrap(sheet.panel?.parts)
 
         sheet.press(parts[1])
         time += 1
         sheet.press(parts[0])
-        try await wait("both frames") { sheet.calls.filter(\.isRunning).count == 2 && sheet.calls.filter(\.isRunning).allSatisfy { $0.status != nil } }
+        try await wait("both frames") { sheet.calls.count == 2 && sheet.calls.allSatisfy { $0.status != nil } }
         time += 1
 
         try await wait("both shown") { sheet.acts.count == 2 }
@@ -280,7 +280,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         time += 1
 
         XCTAssertNil(sheet.act(of: go))
-        XCTAssertEqual(sheet.calls.filter(\.isRunning).count, 1)
+        XCTAssertEqual(sheet.calls.count, 1)
     }
 
     func testARunningActionOrPickShowsOnItsRowOfTheMenu() async throws {
@@ -328,7 +328,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try await wait("the call") { self.log() == ["press"] }
         sheet.pressCard()
         try await wait("the second call") { self.log() == ["press", "press"] }
-        XCTAssertEqual(sheet.calls.filter(\.isRunning).filter { $0.handler == ScriptEntry.press.name }.count, 2)
+        XCTAssertEqual(sheet.calls.filter { $0.handler == ScriptEntry.press.name }.count, 2)
         openGate()
         try await allEnded()
         XCTAssertEqual(log("went-on").filter { $0 == ScriptEntry.press.name }.count, 2)
@@ -350,7 +350,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         time += 0.9
         sheet.press(part)
 
-        XCTAssertEqual(sheet.calls.filter(\.isRunning).filter(\.isAct).count, 2)
+        XCTAssertEqual(sheet.calls.filter(\.isAct).count, 2)
         try await wait("the end of the work") { self.log("done").count == 2 }
         try await wait("the read after the work") { Array(self.log().prefix(3)) == ["show", "go", "go"] && self.log().last == "show" }
     }
@@ -374,7 +374,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         sheet.run(action, item: nil)
         sheet.pick(item)
 
-        XCTAssertEqual(sheet.calls.filter(\.isRunning).filter(\.isAct).count, 4)
+        XCTAssertEqual(sheet.calls.filter(\.isAct).count, 4)
         try await wait("the end of the work") { self.log("action").count == 2 && self.log("pick").count == 2 }
     }
 
@@ -387,7 +387,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         sheet.pressCard()
         sheet.pressCard()
 
-        XCTAssertEqual(sheet.calls.filter(\.isRunning).filter(\.isAct).count, 2)
+        XCTAssertEqual(sheet.calls.filter(\.isAct).count, 2)
         try await wait("the end of the work") { self.log("done").count == 2 && !sheet.isCardRunning }
     }
 
@@ -404,9 +404,9 @@ final class SpotRunsWorkTests: SpotRunsCase {
         let action = try XCTUnwrap(sheet.spot.frameActions.first)
 
         async let first = sheet.form(action, item: nil)
-        try await wait("the call") { sheet.calls.filter(\.isRunning).contains(where: \.isAct) }
+        try await wait("the call") { sheet.calls.contains(where: \.isAct) }
         async let second = sheet.form(action, item: nil)
-        try await wait("the second call") { sheet.calls.filter(\.isRunning).count { $0.isAct } == 2 }
+        try await wait("the second call") { sheet.calls.count { $0.isAct } == 2 }
 
         openGate()
         let forms = try await [first, second]
@@ -422,12 +422,12 @@ final class SpotRunsWorkTests: SpotRunsCase {
         """)
         let sheet = try sheet()
         sheet.open {}
-        try await wait("the read") { sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the read") { sheet.calls.isEmpty }
         let item = SpotItem(title: "A", run: "a")
         let press = CommandAction(id: ScriptEntry.press.name, title: item.title)
 
         guard case .form(let form) = await sheet.answer(toPick: item) else { return XCTFail("the press asked with no form") }
-        try await wait("the end of the press") { sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the end of the press") { sheet.calls.isEmpty }
         var draft = FormDraft(form: form)
         draft.set("y", for: "name")
         let again = try await sheet.submit(press, item: item, draft: draft)
@@ -471,13 +471,13 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try await wait("the part") { sheet.panel != nil }
         let deaf = try XCTUnwrap(runs.byID["deaf"])
         deaf.pressCard()
-        let call = try XCTUnwrap(deaf.calls.filter(\.isRunning).first)
+        let call = try XCTUnwrap(deaf.calls.first)
         let pid = try await pid("deaf-pid")
 
         runs.quit()
 
         XCTAssertTrue(call.isStopped)
-        XCTAssertTrue(deaf.calls.filter(\.isRunning).isEmpty)
+        XCTAssertTrue(deaf.calls.isEmpty)
         try await wait("the stop") { self.exists("stopped") }
         try await wait("the end of the deaf script") { kill(pid, 0) != 0 }
         XCTAssertFalse(exists("deaf-ended"))
@@ -502,7 +502,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         let child = try await pid("pid")
         let parent = try await pid("script")
 
-        sheet.stop(try XCTUnwrap(sheet.calls.first { $0.isLive && $0.isAct }))
+        sheet.stop(try XCTUnwrap(sheet.live.first(where: \.isAct)))
         try await wait("the end of the script") { kill(parent, 0) != 0 }
         try await wait("the end seen by its process") { self.runs.processes.allSatisfy { !$0.isRunning } }
         runs.quit()
@@ -514,7 +514,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         try script(toml: "[on]\n\"openspot.panel.open\" = true", "[ \"$1\" = show ] && printf 'field=power\ntype=bool\\nclass=card:flex\\nvalue=false\\n'\n[ \"$1\" = power ] && \(TestSpot.input("value")) > '\(path("value"))'\n[ \"$1\" = power ] && sleep 30\nexit 0")
         let sheet = try sheet()
         runs.panelOpened()
-        try await wait("the kind") { sheet.spot.kind == .toggle && sheet.calls.filter(\.isRunning).isEmpty }
+        try await wait("the kind") { sheet.spot.kind == .toggle && sheet.calls.isEmpty }
         sheet.pressCard()
         XCTAssertEqual(sheet.state.on, true)
         try await wait("the call with its value") { self.log() == ["show", "power"] && (try? String(contentsOfFile: self.path("value"), encoding: .utf8)) == "true\n" }
@@ -539,7 +539,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         runs.quit()
 
         try await wait("the end of the read") { ended == 1 }
-        XCTAssertTrue(sheet.calls.filter(\.isRunning).isEmpty)
+        XCTAssertTrue(sheet.calls.isEmpty)
         XCTAssertEqual(log(), ["show", "show"])
     }
 }

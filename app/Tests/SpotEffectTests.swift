@@ -169,7 +169,7 @@ final class SpotEffectTests: PanelCase {
         let run = try XCTUnwrap(model.runsByID["flow"])
         try press("late")
         try await wait("the call to wait") { self.log("codes").contains("up") }
-        let call = try XCTUnwrap(run.calls.filter(\.isRunning).first { $0.handler == "late" })
+        let call = try XCTUnwrap(run.calls.first { $0.handler == "late" })
 
         run.halt(call)
         openGate()
