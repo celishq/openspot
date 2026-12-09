@@ -10,6 +10,7 @@ extension SpotRuns {
         }
         let server = SpotServer(process: process, caller: caller, send: calls)
         run.server = server
+        calls("\n")
         await withTaskCancellationHandler {
             await server.over()
         } onCancel: {

@@ -14,7 +14,7 @@ final class ServedSpot: @unchecked Sendable {
         mkfifo(folder.appendingPathComponent("words").path, 0o600)
         try """
         #!/bin/sh
-        [ "$1" = calls ] && exec /bin/cat '\(folder.appendingPathComponent("words").path)'
+        [ "$1" = calls ] && { echo; exec /bin/cat '\(folder.appendingPathComponent("words").path)'; }
         PATH=${PATH#*:} exec openspot "$@"
         """.writeScript(to: tools.appendingPathComponent("openspot"))
         var variables = variables

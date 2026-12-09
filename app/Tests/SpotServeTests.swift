@@ -53,6 +53,31 @@ final class SpotServeTests: SpotRunsCase {
         XCTAssertEqual(pids().count, 1)
     }
 
+    func testAWordRightAfterTheFirstEndsReachesTheServerThoughItsCallsCommandIsSlowToConnect() async throws {
+        let tools = folder.appendingPathComponent("slow")
+        let client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
+        mkfifo(path("gate"), 0o600)
+        try "#!/bin/sh\nif [ \"$1\" = calls ]; then : > '\(path("waiting"))'; read _ < '\(path("gate"))'; fi\nexec '\(client.path)' \"$@\"\n".writeScript(to: tools.appendingPathComponent("openspot"))
+        var environment = ProcessInfo.processInfo.environment
+        environment["PATH"] = tools.path + ":/usr/bin:/bin"
+        runs.quit()
+        runs = runs(environment: environment)
+        takeCalls()
+        try serving()
+        let sheet = try sheet()
+
+        sheet.run(go, item: nil)
+        try await wait("the calls command at its gate") { self.exists("waiting") }
+        let gate = try XCTUnwrap(FileHandle(forWritingAtPath: path("gate")))
+        gate.write(Data("\n".utf8))
+        try gate.close()
+        try await wait("the end of the first word") { self.log("words") == ["go"] && sheet.calls.filter(\.isRunning).isEmpty }
+        sheet.run(go, item: nil)
+
+        try await wait("the second word") { self.log("words") == ["go", "go"] && sheet.calls.filter(\.isRunning).isEmpty }
+        XCTAssertEqual(pids().count, 1)
+    }
+
     func testAStopOfTheServerEndsItAndTheNextWordStartsTheProgramAgain() async throws {
         try serving()
         let sheet = try sheet()

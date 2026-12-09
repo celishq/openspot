@@ -71,8 +71,8 @@ file changes. [Serve later calls](../reference/protocol.md#serve-later-calls) ha
 
 The shell helper hides how each word reaches CPU trend. A Swift program has a helper of its own; see
 [Serve later calls in Swift](swift.md#serve-later-calls-in-swift). Use this when your program has no helper. Answer the
-first word as any run does, and print `end=` and `---`. Then run `openspot calls`, which prints each later call as one
-block:
+first word as any run does. Then run `openspot calls`, and once it prints its first line, a blank line, print `end=` and
+`---`. `openspot calls` then prints each later call as one block:
 
 ```ini
 call=7

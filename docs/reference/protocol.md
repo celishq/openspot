@@ -328,6 +328,8 @@ input.openspot.cpu=12
 input.openspot.memory=40
 ```
 
+- `openspot calls` first prints a blank line once it serves. Read it before you end the first word, so that a word
+  that comes right after the end reaches this process and starts no second one.
 - A block `stop=7` asks the program to stop that call.
 - `openspot.panel.away` comes when nothing shows the spot anymore. Exit then, unless your spot has work to finish.
 - `openspot calls` prints calls until it ends. Then the next word starts your program again.

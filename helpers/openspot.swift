@@ -18,18 +18,20 @@ enum Openspot {
     /// The number of the first word's call.
     static let firstID = "0"
 
-    /// Hands the first word, when the run has one, then each call and each stop that `openspot calls` prints, to the main
-    /// queue, then the end of the serving.
+    /// Hands the first word, when the run has one, once `openspot calls` serves or has failed, then each call and each
+    /// stop that it prints, to the main queue, then the end of the serving.
     static func calls(call: @escaping (Call) -> Void, stop: @escaping (String) -> Void, end: @escaping () -> Void) {
         let arguments = Array(CommandLine.arguments.dropFirst())
+        let lines = calls()
         if !arguments.isEmpty {
             var input: [String] = []
             while let line = readLine() { input.append(line) }
+            _ = lines?.readLine()
             first.withLock { $0 = true }
             let given = Call(id: firstID, arguments: arguments, input: input)
             DispatchQueue.main.async { call(given) }
         }
-        guard let lines = calls() else { return ended(end) }
+        guard let lines else { return ended(end) }
         Thread {
             var id: String?
             var stopped: String?

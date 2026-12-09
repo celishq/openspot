@@ -15,7 +15,7 @@ final class ShellHelperTests: XCTestCase {
         var served = ""
         if stays {
             let tools = folder.appendingPathComponent("calls-tools")
-            try "#!/bin/sh\n[ \"$1\" = calls ] && exec /bin/cat <&4\n".writeScript(to: tools.appendingPathComponent("openspot"))
+            try "#!/bin/sh\n[ \"$1\" = calls ] && { echo; exec /bin/cat <&4; }\n".writeScript(to: tools.appendingPathComponent("openspot"))
             served = "PATH='\(tools.path)':$PATH\nexec 4<&0 </dev/null\n"
         }
         try "#!\(shell)\n\(served). \"$OPENSPOT_SH\"\n\(body)\n".writeScript(to: url)
