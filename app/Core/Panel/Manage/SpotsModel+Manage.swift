@@ -3,9 +3,11 @@ import Foundation
 extension SpotsModel {
     public func pick(_ id: String) {
         asOnePress {
-            manage.hasListFocus = true
-            guard manage.pick(id) else { return }
-            showPicked()
+            revealingPane {
+                manage.hasListFocus = true
+                guard manage.pick(id) else { return }
+                showPicked()
+            }
         }
     }
 
@@ -53,15 +55,19 @@ extension SpotsModel {
 
     public func goBack() {
         asOnePress {
-            guard manage.goBack() else { return }
-            showPicked()
+            revealingPane {
+                guard manage.goBack() else { return }
+                showPicked()
+            }
         }
     }
 
     public func goForward() {
         asOnePress {
-            guard manage.goForward() else { return }
-            showPicked()
+            revealingPane {
+                guard manage.goForward() else { return }
+                showPicked()
+            }
         }
     }
 
@@ -267,6 +273,18 @@ extension SpotsModel {
 
     public func showPane(_ isShown: Bool) {
         manage.showPane(isShown)
+    }
+
+    func revealingPane(_ act: () -> Void) {
+        let before = paneDemo
+        act()
+        let after = paneDemo
+        guard arranging == .full, !manage.isPaneShown, after != before, after.0 != nil || after.1 != nil || after.2 != nil else { return }
+        manage.showPane(true)
+    }
+
+    private var paneDemo: (PlaceDemo?, Thing.ContentType?, Theme.Colours?) {
+        (placeDemo, menuDemo?.type, previewedLook)
     }
 
     func saveColumns() {

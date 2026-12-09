@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotsModel {
     public func preview(_ look: ListedTheme?) {
-        asOnePress { preview(look: shownPage == .look ? look : nil) }
+        asOnePress { revealingPane { preview(look: shownPage == .look ? look : nil) } }
     }
 
     private func preview(look: ListedTheme?) {
@@ -15,9 +15,11 @@ extension SpotsModel {
 
     public func showDemo(of type: Thing.ContentType) {
         asOnePress {
-            guard type != demoType else { return }
-            demoType = type
-            takePagePreview()
+            revealingPane {
+                guard type != demoType else { return }
+                demoType = type
+                takePagePreview()
+            }
         }
     }
 

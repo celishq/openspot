@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotsModel {
     public func previewPlace(_ place: SpotPlace?) {
-        asOnePress { showPlace(place) }
+        asOnePress { revealingPane { showPlace(place) } }
     }
 
     func showPlace(_ place: SpotPlace?) {

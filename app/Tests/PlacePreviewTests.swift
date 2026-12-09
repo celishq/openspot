@@ -88,6 +88,23 @@ final class PlacePreviewTests: PanelCase {
         XCTAssertNil(model.placeDemo)
     }
 
+    func testAPickOrAPreviewThatShowsSomethingNewInThePaneOpensItWhenHidden() async throws {
+        try script("sum", toml: "title = 'Sum'\nplaces = ['search']", "")
+        try await arrange()
+        model.togglePane()
+
+        model.previewPlace(.menuBar)
+        XCTAssertFalse(model.manage.isPaneShown)
+        model.previewPlace(.search)
+        XCTAssertTrue(model.manage.isPaneShown)
+        model.togglePane()
+        model.previewPlace(nil)
+        model.pick("beta")
+        XCTAssertFalse(model.manage.isPaneShown)
+        model.pick("sum")
+        XCTAssertTrue(model.manage.isPaneShown)
+    }
+
     func testTheContextMenuGrowsTheMenuOfAThingTheSpotTakesWithItsAction() async throws {
         try await arrange()
 
