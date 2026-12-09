@@ -103,8 +103,7 @@ final class CallRoute {
             do {
                 for try await printed in stream {
                     guard !call.isStopped || isEnded else { break }
-                    let read = await Frame.reading(printed, kinds: spot.kinds)
-                    runs.served = (spot.id, printed, read)
+                    let read = await runs.reading(printed, of: spot)
                     let (taker, ended) = process == nil ? (CallOwner.first, []) : owner.take(read.marks)
                     let server = self?.server.flatMap { $0.process === process ? $0 : nil }
                     if taker == nil || taker == CallOwner.first { runs.add(printed, to: &call.frames) }
@@ -113,7 +112,7 @@ final class CallRoute {
                     } else if !read.isMark, taker == CallOwner.first {
                         let next = await FrameStream.next(printed, after: call.drawn)
                         call.drawn = next.drawn
-                        let lines = await runs.intake(next.text, of: spot)
+                        let lines = await runs.intake(next.text, read: next.text == printed ? read : nil, of: spot)
                         guard !call.isStopped else { break }
                         if let run {
                             await run.take(next.text, lines, of: call)
@@ -122,7 +121,7 @@ final class CallRoute {
                     } else if !read.isMark {
                         let next = await FrameStream.next(printed, after: after)
                         after = next.drawn
-                        let lines = await runs.intake(next.text, of: spot)
+                        let lines = await runs.intake(next.text, read: next.text == printed ? read : nil, of: spot)
                         await run?.take(next.text, lines, after: call, order: max(call.order, server?.newest ?? 0))
                     }
                     for id in ended where id != CallOwner.first { server?.close(id) }

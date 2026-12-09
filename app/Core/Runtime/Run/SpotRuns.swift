@@ -78,7 +78,6 @@ public final class SpotRuns {
     }
     @ObservationIgnored private(set) var processes: [ScriptProcess] = []
     @ObservationIgnored public var sentry: Sentry?
-    @ObservationIgnored var served: (spot: String, text: String, frame: Frame)?
     @ObservationIgnored var loaded: [String: (stamp: FileStamp?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: FileStamp] = [:]
     @ObservationIgnored public var api: CommandAPI? {
@@ -356,13 +355,17 @@ public final class SpotRuns {
         updateClock()
     }
 
-    func intake(_ frame: String, of spot: Spot?) async -> Frame {
+    func reading(_ frame: String, of spot: Spot?) async -> Frame {
         let id = spot?.id
-        let known = served.flatMap { $0.spot == id && $0.text == frame ? $0.frame : nil }
-        let shown = known ?? id.flatMap { byID[$0] }.flatMap { $0.shownFrame == frame ? $0.lastAnswer : nil }
-        let lines = if let shown { shown } else { await Frame.reading(frame, kinds: spot?.kinds ?? BlockKind.all) }
-        if shown == nil, let id, !lines.unknownKeys.isEmpty { UnknownKeyLog.shared.tell(lines.unknownKeys, of: id, in: "a block") }
-        guard let id, opening.moving == id else { return lines }
+        if let shown = id.flatMap({ byID[$0] }).flatMap({ $0.shownFrame == frame ? $0.lastAnswer : nil }) { return shown }
+        let lines = await Frame.reading(frame, kinds: spot?.kinds ?? BlockKind.all)
+        if let id, !lines.unknownKeys.isEmpty { UnknownKeyLog.shared.tell(lines.unknownKeys, of: id, in: "a block") }
+        return lines
+    }
+
+    func intake(_ frame: String, read: Frame? = nil, of spot: Spot?) async -> Frame {
+        let lines = if let read { read } else { await reading(frame, of: spot) }
+        guard let id = spot?.id, opening.moving == id else { return lines }
         byID[id]?.hear(lines)
         await opening.waitForMotion(of: id)
         byID[id]?.hear(nil)
