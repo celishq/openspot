@@ -119,7 +119,7 @@ struct SpotSheetLayer: View {
     }
 
     private var closedRect: CGRect {
-        let field = SpotTokens.fieldRect(room: 0)
+        let field = model.fieldRect
         return isInstall ? field : frame ?? field
     }
 

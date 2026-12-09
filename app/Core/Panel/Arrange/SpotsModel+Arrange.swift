@@ -71,7 +71,7 @@ extension SpotsModel {
         if lift.origin != corner { lift.origin = corner }
         if pin?.id != id {
             guard let entry = shelf.offPanel.first(where: { $0.id == id }) else { return }
-            let panel = SpotTokens.panelOrigin()
+            let panel = panelOrigin()
             let lifted = SpotPin(
                 id: id,
                 start: CGPoint(x: origin.x - panel.x, y: origin.y - panel.y),

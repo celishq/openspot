@@ -47,7 +47,7 @@ extension SpotsModel {
             guard let drag else { return }
             let isOut = host.isPointerOverWindow || (arranging == .full && !drag.holds(movedBy: translation))
             if isOut, let entry = visible.first(where: { $0.id == drag.id }), takesOffPanel(entry) {
-                let corner = SpotTokens.panelOrigin(scrollOffset: panelScroll)
+                let corner = panelOrigin(scrollOffset: panelScroll)
                 let slot = shelf.slot(at: CGPoint(x: corner.x + drag.homeRect.minX + translation.width, y: corner.y + drag.homeRect.minY + translation.height), size: entry.size)
                 stopDragWait()
                 pointerMove = nil
@@ -100,7 +100,7 @@ extension SpotsModel {
     }
 
     private var windowInPanel: CGRect {
-        let origin = SpotTokens.panelOrigin()
+        let origin = panelOrigin()
         return windowInFrame.offsetBy(dx: -origin.x, dy: -origin.y)
     }
 
@@ -109,7 +109,7 @@ extension SpotsModel {
     }
 
     private func inWindow(_ point: CGPoint) -> CGPoint {
-        let origin = SpotTokens.panelOrigin()
+        let origin = panelOrigin()
         return CGPoint(x: point.x + origin.x, y: point.y + origin.y)
     }
 

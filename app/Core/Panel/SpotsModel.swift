@@ -101,13 +101,14 @@ public final class SpotsModel {
         }
     }
     public internal(set) var backdropSheet: SpotRun?
-    public private(set) var panelHeight = SpotTokens.contentHeight(panelHeight: 0)
+    public private(set) var panelHeight = SpotTokens.contentHeight(panelHeight: 0, fieldRoom: 0)
+    public internal(set) var fieldRoom: CGFloat = 0
 
     func takePlacements() {
         let free = panel.freeCells(around: placements)
         if free != freeCells { freeCells = free }
         let shown = content.isFixed && isArranging ? panel.height + laidOutTop : SpotPlacement.height(of: placements)
-        let height = SpotTokens.contentHeight(panelHeight: max(shown, laidOutTop))
+        let height = SpotTokens.contentHeight(panelHeight: max(shown, laidOutTop), fieldRoom: fieldRoom)
         if height != panelHeight { panelHeight = height }
         takeShade()
     }
