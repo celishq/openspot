@@ -60,7 +60,7 @@ final class DictateExampleTests: RepoSpotsCase {
         var left = ends
         while !left.isEmpty, let frame = try await frames.next() {
             seen.append(frame)
-            if let end = FrameRoot(text: frame).end { left.remove(end) }
+            if let end = CallMarks(text: frame).ends.first { left.remove(end) }
         }
         return seen
     }
@@ -82,7 +82,7 @@ final class DictateExampleTests: RepoSpotsCase {
 
         let frames = try await frames(script, sending: "call=1\narg=show\n\ncall=2\narg=press\ninput.openspot.item=a\n\ncall=3\narg=delete\ninput.openspot.item=b\n\n", until: ["1", "2", "3"])
 
-        let first = Array(frames.prefix { FrameRoot(text: $0).end != "1" })
+        let first = Array(frames.prefix { CallMarks(text: $0).ends.first != "1" })
         XCTAssertEqual(rows(first).map(\.run), ["b", "a"])
         XCTAssertEqual(rows(first).map(\.title), ["Second, with a back\\slash", "First words"])
         XCTAssertEqual(first.map { Frame(text: $0) }.last { !$0.items.isEmpty }?.openTitle, "Copy")

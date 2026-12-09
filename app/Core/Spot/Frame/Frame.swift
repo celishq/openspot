@@ -33,9 +33,7 @@ public struct Frame: Equatable, Sendable {
     public private(set) var hotkeys = false
     public private(set) var opensPeek = false
     public private(set) var recents = true
-    public private(set) var ends: [String] = []
-    public private(set) var hasEnd = false
-    public private(set) var start: String?
+    public private(set) var marks = CallMarks()
     public private(set) var select: String?
     public let isPicture: Bool
     public let isMark: Bool
@@ -146,13 +144,11 @@ public struct Frame: Equatable, Sendable {
                 }
             } else if index == frame.index {
                 root = block
-                take(marks: block)
-            } else if RootKey.isMark(block) {
-                take(marks: block)
-            } else {
+            } else if !RootKey.isMark(block) {
                 errors.append(block.firstLine)
             }
         }
+        marks = CallMarks(blocks: blocks, root: frame.index)
         partIDs = tree.partIDs(shownIn: Self.sheetPlaces)
         if partIDs.contains(where: { tree.node($0)?.source != nil }) {
             rows = listedRows.map { $0.fields.flatMap { [$0.key, $0.value] } }
@@ -233,9 +229,7 @@ public struct Frame: Equatable, Sendable {
     public func withoutEffects() -> Frame {
         var output = self
         output.select = nil
-        output.ends = []
-        output.hasEnd = false
-        output.start = nil
+        output.marks = CallMarks()
         return output
     }
 
@@ -273,12 +267,6 @@ public struct Frame: Equatable, Sendable {
         if case .toggle? = control?.control { return .toggle }
         if control != nil { return .slider }
         return .list
-    }
-
-    private mutating func take(marks block: TextBlock) {
-        if let end = block.value(RootKey.end) { ends.append(end) }
-        if block.fields.contains(where: { $0.key == RootKey.end.rawValue }) { hasEnd = true }
-        start = block.value(RootKey.call) ?? start
     }
 
     private mutating func take(action id: String, _ block: TextBlock) {

@@ -59,12 +59,11 @@ final class SpotServer {
     }
 
     func answer(_ frame: String) -> String? {
-        let marks = TextBlock.blocks(in: frame).filter(RootKey.isMark)
-        let root = FrameRoot(text: frame)
-        let start = (marks.lazy.compactMap { $0.value(RootKey.call) }.first ?? root.block?.value(RootKey.call)).flatMap(Int.init)
-        let ends = (marks.compactMap { $0.value(RootKey.end) } + [root.end].compactMap { $0 }).compactMap(Int.init)
-        let isMark = root.isMark
-        if let start { printing = start }
+        let blocks = TextBlock.blocks(in: frame)
+        let root = FrameRoot(blocks: blocks, kinds: BlockKind.all)
+        let marks = CallMarks(blocks: blocks, root: root.index)
+        let ends = marks.ends.compactMap(Int.init)
+        if let start = marks.start.flatMap(Int.init) { printing = start }
         let target = ends.first ?? printing
         defer {
             for id in ends {
@@ -73,7 +72,7 @@ final class SpotServer {
                 if printing == id { printing = nil }
             }
         }
-        if isMark { return nil }
+        if root.isMark { return nil }
         guard let target else { return frame }
         pending[target]?.yield(frame)
         return nil

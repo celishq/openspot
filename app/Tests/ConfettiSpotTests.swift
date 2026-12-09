@@ -26,7 +26,7 @@ final class ConfettiSpotTests: RepoSpotsCase {
         var seen: [String] = []
         for try await frame in frames {
             seen.append(frame)
-            if FrameRoot(text: frame).end == end { break }
+            if CallMarks(text: frame).ends.first == end { break }
         }
         return seen
     }

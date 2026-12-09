@@ -24,7 +24,7 @@ final class SpotFrames: @unchecked Sendable {
     }
 
     var ends: [String] {
-        all.compactMap { FrameRoot(text: $0).end }
+        all.flatMap { CallMarks(text: $0).ends }
     }
 
     private func take(_ frame: String) {

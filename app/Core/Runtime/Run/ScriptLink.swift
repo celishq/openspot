@@ -118,9 +118,9 @@ final class ScriptLink {
                         await run.take(next.text, lines)
                         continue
                     }
-                    if !lines.isMark || !lines.hasEnd { await run.take(next.text, lines, of: call) }
+                    if !lines.isMark || !lines.marks.hasEnd { await run.take(next.text, lines, of: call) }
                     if case .ask(.show) = request.purpose, lines.isPicture, !run.isWanted, !run.spot.showsAtLaunch, !made.isStopped { run.stop(made) }
-                    guard lines.hasEnd, !made.isStopped else { continue }
+                    guard lines.marks.hasEnd, !made.isStopped else { continue }
                     isEnded = true
                     await asking.close(call, .ended, errors: "", in: run)
                 }

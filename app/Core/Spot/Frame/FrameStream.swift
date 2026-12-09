@@ -4,13 +4,8 @@ struct FrameStream: Sendable {
     let text: String
     let drawn: String?
 
-    init(_ text: String, after drawn: String?, apart: Set<String> = []) {
+    init(_ text: String, after drawn: String?) {
         let blocks = TextBlock.blocks(in: text)
-        guard !blocks.contains(where: { $0.value(RootKey.end).map(apart.contains) == true }) else {
-            self.text = text
-            self.drawn = drawn
-            return
-        }
         let drawing = blocks.filter(Self.draws)
         guard !drawing.isEmpty, let base = drawn, !blocks.contains(where: RootKey.starts) else {
             self.text = text
@@ -37,8 +32,8 @@ struct FrameStream: Sendable {
         self.drawn = whole
     }
 
-    @concurrent static func next(_ text: String, after drawn: String?, apart: Set<String> = []) async -> FrameStream {
-        FrameStream(text, after: drawn, apart: apart)
+    @concurrent static func next(_ text: String, after drawn: String?) async -> FrameStream {
+        FrameStream(text, after: drawn)
     }
 
     private static func draws(_ block: TextBlock) -> Bool {
