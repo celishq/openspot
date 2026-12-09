@@ -21,6 +21,15 @@ link    for each openspot command the program starts
 
 The words run, read, act, link and server mean what [the glossary](../../GLOSSARY.md#what-a-spot-is-made-of) says.
 
+Your program and Openspot need four things from each other, and each has one way:
+
+| Need                          | Way                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------- |
+| A request comes in            | The word in argv and its inputs on stdin, then the end of stdin. See [The words](#the-words). |
+| An answer goes out            | Frames on stdout, with `end=` when the caller can go on. Stderr and the exit code say why a run failed. See [The answer](#the-answer). |
+| Your program reaches Openspot | The `openspot` command, from your program or any program it starts. `openspot calls` gets later words this way. See [The link](#the-link). |
+| A process ends                | It lives until it exits. Openspot stops a read that nobody wants, and Stop, the spot's removal and Openspot's end stop the rest. See [How a run ends](#how-a-run-ends). |
+
 The protocol has these parts:
 
 | Part                                         | Holds                                          |

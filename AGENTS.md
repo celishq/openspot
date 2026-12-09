@@ -53,6 +53,7 @@
 - One primary type per file. The filename matches it. A file of extensions is named `Type+Topic.swift`.
   `scripts/check-files.sh` fails on a file that breaks this.
 - Nouns own their data. Verbs are methods on the noun that owns the data.
+- A new spot feature is a new frame key, block or `openspot` command, never a new channel between a spot and Openspot. [The protocol](docs/reference/protocol.md) lists the four it has.
 - A toast or a failure line follows [Write a message](docs/reference/commands.md#write-a-message).
 - Text that a person reads in the app, and every doc, follows the [Apple Style Guide](https://help.apple.com/applestyleguide/):
   Return, not Enter, keys as symbols, such as `⌘K`, and "your" for what is the person's. A doc speaks to "you", in verbs
