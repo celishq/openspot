@@ -26,11 +26,11 @@ struct ManageSectionTitle: View {
             if let note = group.note {
                 SettingsInfo(text: note)
             }
-            Spacer(minLength: 0)
             if let count = group.count {
                 Text("\(count)")
                     .monospacedDigit()
             }
+            Spacer(minLength: 0)
         }
     }
 }
