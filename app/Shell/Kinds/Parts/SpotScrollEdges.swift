@@ -14,12 +14,12 @@ struct SpotScrollEdges: Equatable {
         ], startPoint: edge, endPoint: edge == .top ? .bottom : .top)
     }
 
-    @MainActor func gradient(height: CGFloat) -> LinearGradient {
-        LinearGradient(stops: levels(height: height).map { .init(color: SpotTheme.mask.opacity($0.strength), location: $0.location) }, startPoint: .top, endPoint: .bottom)
+    @MainActor func gradient(height: CGFloat, start: CGFloat = SpotTokens.halo + SpotTokens.cell) -> LinearGradient {
+        LinearGradient(stops: levels(height: height, start: start).map { .init(color: SpotTheme.mask.opacity($0.strength), location: $0.location) }, startPoint: .top, endPoint: .bottom)
     }
 
-    @MainActor private func levels(height: CGFloat) -> [(location: CGFloat, strength: Double)] {
-        let start = (SpotTokens.halo + SpotTokens.cell) / SpotTokens.windowHeight
+    @MainActor private func levels(height: CGFloat, start edge: CGFloat) -> [(location: CGFloat, strength: Double)] {
+        let start = edge / SpotTokens.windowHeight
         let end = (height - SpotTokens.halo - SpotTokens.hintBlock) / SpotTokens.windowHeight
         let length = SpotTokens.scrollFadeLength / SpotTokens.windowHeight
         return [

@@ -47,7 +47,11 @@ struct SpotFieldView: View {
     }
 
     private var panelPlace: CGRect {
-        SpotTokens.fieldRect(room: 0)
+        model.fieldRect
+    }
+
+    private var height: CGFloat {
+        SpotTokens.cell + (isInSheet ? 0 : model.fieldRoom)
     }
 
     private var glass: some View {
@@ -70,14 +74,15 @@ struct SpotFieldView: View {
                     .offset(x: glyphLeft, y: top)
                     .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                 searchText
-                    .frame(width: textWidth, height: SpotTokens.cell, alignment: .leading)
+                    .frame(width: textWidth, height: height, alignment: .leading)
                     .transaction { $0.animation = nil }
                     .modifier(SpotPileFade(model: model, isOn: !isInSheet, width: textWidth, pileLeft: Self.attachmentLeft - fieldTextLeft))
                     .modifier(SpotAttachmentCover(model: model))
                     .offset(x: fieldTextLeft, y: top)
                     .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                 SpotSlashMark(model: model, lines: lines)
-                    .frame(width: textWidth, height: SpotTokens.cell, alignment: .leading)
+                    .frame(width: textWidth, height: height, alignment: .leading)
+                    .transaction { $0.animation = nil }
                     .modifier(SpotPileFade(model: model, isOn: !isInSheet, width: textWidth, pileLeft: Self.attachmentLeft - fieldTextLeft))
                     .modifier(SpotAttachmentCover(model: model))
                     .offset(x: fieldTextLeft, y: top)
@@ -110,7 +115,8 @@ struct SpotFieldView: View {
         .background(alignment: .topLeading) {
             if !isGlass {
                 Color.clear
-                    .frame(width: Self.rect.width, height: Self.rect.height)
+                    .frame(width: Self.rect.width, height: height)
+                    .transaction { $0.animation = nil }
                     .contentShape(Rectangle())
                     .onContinuousHover(coordinateSpace: .named(SpotsView.windowSpace)) { phase in
                         if case .active = phase { model.point(at: .field) }
@@ -126,7 +132,7 @@ struct SpotFieldView: View {
     private func dragsPanel(at point: CGPoint) -> Bool {
         guard !isInSheet else { return false }
         guard !model.query.isEmpty else { return true }
-        return !CGRect(x: fieldTextLeft, y: SpotTokens.halo, width: textWidth, height: SpotTokens.cell).contains(point)
+        return !CGRect(x: fieldTextLeft, y: SpotTokens.halo, width: textWidth, height: height).contains(point)
     }
 
     static func sheetRow(top: SheetTop) -> CGRect {
@@ -170,6 +176,10 @@ struct SpotFieldView: View {
     private var searchText: some View {
             SpotSearchText(model: model, sheetWord: isOpen ? sheetWord : nil, lines: lines)
                 .textFieldStyle(.plain)
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    if !isInSheet { model.takeFieldRoom(max(0, height - SpotType.inputLine)) }
+                }
                 .focused($isFocused)
                 .onKeyPress(keys: [.return, Self.enter]) { press in
                     guard press.modifiers.isDisjoint(with: [.command, .option, .control]), !Self.isComposing else { return .ignored }
