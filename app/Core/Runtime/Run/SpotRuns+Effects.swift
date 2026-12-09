@@ -3,6 +3,7 @@ import Foundation
 extension SpotRuns {
     func take(_ effect: SpotEffect, from caller: SpotCaller?) -> Bool {
         guard let caller else { return takeFromPerson(effect) }
+        guard !caller.hasEnded else { return true }
         take(effect, of: caller.spot.id, call: caller.call)
         return true
     }

@@ -2,9 +2,12 @@ import Foundation
 
 public final class SpotCallers: @unchecked Sendable {
     static let tokenLimit = 4096
+    static let endedLimit = 1024
 
     private let lock = NSLock()
     private var tokens: [String: SpotCaller] = [:]
+    private var ended: [String: SpotCaller] = [:]
+    private var endedOrder: [String] = []
     private weak var api: CommandAPI?
 
     private static let sandboxCheck: (@convention(c) (pid_t, UnsafePointer<CChar>?, Int32) -> Int32)? =
@@ -28,7 +31,13 @@ public final class SpotCallers: @unchecked Sendable {
 
     func revoke(_ caller: SpotCaller) {
         caller.end()
-        lock.withLock { if tokens[caller.link] === caller { tokens[caller.link] = nil } }
+        lock.withLock {
+            guard tokens[caller.link] === caller else { return }
+            tokens[caller.link] = nil
+            ended[caller.link] = caller
+            endedOrder.append(caller.link)
+            if endedOrder.count > Self.endedLimit { ended[endedOrder.removeFirst()] = nil }
+        }
     }
 
     var tokenCount: Int {
@@ -49,6 +58,11 @@ public final class SpotCallers: @unchecked Sendable {
 
     public func caller(linked link: String, peer: pid_t) -> SpotCaller? {
         caller(linked: link, of: caller(of: peer))
+    }
+
+    func endedCaller(linked link: String, of identity: SpotCaller?) -> SpotCaller? {
+        guard let identity, let caller = lock.withLock({ ended[link] }), caller.spot.id == identity.spot.id else { return nil }
+        return caller
     }
 
     func caller(linked link: String, of identity: SpotCaller?) -> SpotCaller? {

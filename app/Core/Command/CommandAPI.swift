@@ -32,7 +32,8 @@ public final class CommandAPI: @unchecked Sendable {
         var request = request
         let identity = caller ?? runs.callers.caller(of: peer)
         let linked = request.link.flatMap { runs.callers.caller(linked: $0, of: identity) }
-        request.caller = linked ?? identity
+        let ended = request.link.flatMap { runs.callers.endedCaller(linked: $0, of: identity) }
+        request.caller = linked ?? ended ?? identity
         request.isFromGroup = linked == nil
         return request
     }
