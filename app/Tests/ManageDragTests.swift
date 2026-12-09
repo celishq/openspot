@@ -13,6 +13,7 @@ final class ManageDragTests: PanelCase {
 
     override func setUpFolder() throws {
         try "#!/bin/sh\necho one\n".writeScript(to: shop.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
+        try "#!/bin/sh\necho one\n".writeScript(to: shop.appendingPathComponent("ticker.spot/ticker.sh"), toml: "title = 'Ticker'\nsize = 'wide'")
     }
 
     private func arrange() async throws {
@@ -134,6 +135,28 @@ final class ManageDragTests: PanelCase {
         model.dropItem(at: point(at: cell))
 
         try await wait("clock lands on the cell under the pointer", until: { place(of: "clock")?.cell == cell })
+    }
+
+    func testAStoreSpotDraggedOnThePanelLiftsLightsAndLandsAsYourOwnSpotOfItsSizeDoes() async throws {
+        try await arrange()
+        try await wait("Discover lists the store", until: { model.manage.store.contains { $0.id == "ticker" } })
+        let cell = try freeCell
+
+        model.dragItem("wide", to: point(at: cell))
+        let own = (lifted: model.manage.lifted, isOver: model.carry?.isOverPanel, light: Set(model.manage.light.cells))
+        model.dropItem(at: point(at: cell))
+        let landed = try XCTUnwrap(place(of: "wide"))
+        XCTAssertTrue(model.takeOff("wide"))
+        model.show(tab: .store)
+        model.dragItem("ticker", to: point(at: cell))
+        let store = (lifted: model.manage.lifted, isOver: model.carry?.isOverPanel, light: Set(model.manage.light.cells))
+        model.dropItem(at: point(at: cell))
+
+        XCTAssertEqual(own.lifted, "wide")
+        XCTAssertEqual(store.lifted, "ticker")
+        XCTAssertEqual(store.isOver, own.isOver)
+        XCTAssertEqual(store.light, own.light)
+        try await wait("ticker lands where wide landed", until: { place(of: "ticker")?.cell == landed.cell && place(of: "ticker")?.size == landed.size })
     }
 
     func testAStepInsideTheSameCellTellsNoReaderOfTheCarryOrTheLight() async throws {

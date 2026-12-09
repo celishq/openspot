@@ -42,9 +42,14 @@ struct StorePreview: View {
             switch isHero && shown?.size == .sheet ? .card(samples.size) : shown?.size ?? .card(samples.size) {
             case .card(let size):
                 let card = shown.map { samples.card(of: $0.sample, for: page.spot) }
-                StoreCardPreview(spot: page.spot, face: card?.face ?? samples.face, size: size, scale: 1, state: card)
+                let preview = StoreCardPreview(spot: page.spot, face: card?.face ?? samples.face, size: size, scale: 1, state: card)
                     .contentShape(Rectangle())
                     .onTapGesture { if sizes.contains(.sheet) { store.show(size: .sheet) } }
+                if isHero, let model {
+                    preview.modifier(ManageCardLift(model: model, id: page.id, size: size))
+                } else {
+                    preview
+                }
             case .sheet:
                 if let model, let sample = shown.flatMap({ samples.sample($0.sample) }) {
                     StoreSheetPreview(model: model, spot: page.spot, output: sample.frame)

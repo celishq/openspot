@@ -46,9 +46,7 @@ struct ManageHero: PageView {
             case .card:
                 if let entry = model.entry(item.id) {
                     StoreCardPreview(spot: entry.spot, face: entry.state.face, size: entry.size, scale: 1, state: entry.state)
-                        .modifier(ManageLiftedSlot(manage: model.manage, id: item.id, shape: SpotRoundShape(SurfaceEdge(card: entry.size))))
-                        .contentShape(Rectangle())
-                        .modifier(ManageItemDrag(model: model, id: item.id))
+                        .modifier(ManageCardLift(model: model, id: item.id, size: entry.size))
                         .modifier(ManageStageWell())
                 }
             case .onPanel:
@@ -71,10 +69,9 @@ struct ManageHero: PageView {
         case .store(let spot):
             if let store = model.arrangeStore, let page = store.page, page.id == item.id {
                 StorePreview(store: store, model: model, page: page, isHero: true)
-                    .contentShape(Rectangle())
-                    .modifier(ManageItemDrag(model: model, id: item.id))
             } else if let samples = model.samples(of: item.id) {
                 StoreCardPreview(spot: spot, face: samples.face, size: samples.size, scale: 1)
+                    .modifier(ManageCardLift(model: model, id: item.id, size: samples.size))
                     .modifier(ManageStageWell())
             }
         case .page, .account, .row:
