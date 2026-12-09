@@ -9,12 +9,12 @@ final class ServedSpot: @unchecked Sendable {
 
     init(url: URL, name: String, folder: URL, variables: [String: String], base: [String: String]) throws {
         self.folder = folder
-        let tools = folder.appendingPathComponent("serve-tools")
+        let tools = folder.appendingPathComponent("words-tools")
         try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
         mkfifo(folder.appendingPathComponent("words").path, 0o600)
         try """
         #!/bin/sh
-        [ "$1" = serve ] && exec /bin/cat '\(folder.appendingPathComponent("words").path)'
+        [ "$1" = words ] && exec /bin/cat '\(folder.appendingPathComponent("words").path)'
         PATH=${PATH#*:} exec openspot "$@"
         """.writeScript(to: tools.appendingPathComponent("openspot"))
         var variables = variables

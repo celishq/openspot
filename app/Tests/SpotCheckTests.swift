@@ -23,9 +23,9 @@ final class SpotCheckTests: XCTestCase {
     func testASpotThatServesAndNeverExitsWhenNothingShowsItIsAFault() async throws {
         let serve = ". \"$OPENSPOT_SH\"\nmain() { echo item=a; echo title=A; }\n"
         let idle = folder.appendingPathComponent("idle.spot/idle.sh")
-        try "#!/bin/sh\n\(serve)openspot_serve main \"$@\"\n".writeScript(to: idle, toml: "main = 'idle.sh'")
-        try "#!/bin/sh\n\(serve)[ \"$1\" = openspot.panel.away ] && exit 0\nopenspot_serve main \"$@\"\n".writeScript(to: folder.appendingPathComponent("away.spot/away.sh"), toml: "main = 'away.sh'")
-        try "#!/bin/sh\n\(serve)openspot_serve main \"$@\"\n".writeScript(to: folder.appendingPathComponent("clock.spot/clock.sh"), toml: "main = 'clock.sh'\n[on]\n\"openspot.app.launch\" = true")
+        try "#!/bin/sh\n\(serve)openspot_listen main \"$@\"\n".writeScript(to: idle, toml: "main = 'idle.sh'")
+        try "#!/bin/sh\n\(serve)[ \"$1\" = openspot.panel.away ] && exit 0\nopenspot_listen main \"$@\"\n".writeScript(to: folder.appendingPathComponent("away.spot/away.sh"), toml: "main = 'away.sh'")
+        try "#!/bin/sh\n\(serve)openspot_listen main \"$@\"\n".writeScript(to: folder.appendingPathComponent("clock.spot/clock.sh"), toml: "main = 'clock.sh'\n[on]\n\"openspot.app.launch\" = true")
         try "".writeScript(to: folder.appendingPathComponent("swift.spot/swift"), toml: "main = 'swift'")
         try "Link.listen { _ in } stop: { _ in } end: {}\n".write(to: folder.appendingPathComponent("swift.spot/main.swift"), atomically: true, encoding: .utf8)
 

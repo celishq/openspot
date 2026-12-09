@@ -47,7 +47,7 @@ final class ActionCallTests: SpotRunsCase {
                 broken) printf 'error=The disk is full\\n' ;;
               esac
             }
-            openspot_serve main "$@"
+            openspot_listen main "$@"
             """)
         case .inline:
             let url = folder.spotFile("\(mode)", extension: "js")

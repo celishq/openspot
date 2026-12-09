@@ -1,8 +1,8 @@
 # The shell helper of Openspot. `. "$OPENSPOT_SH"` gives `esc`, `value`, `openspot_value`, `openspot_input`, `openspot_kv`,
-# `openspot_item`, `openspot_items`, `openspot_words`, `openspot_group`, `openspot_serve`, `openspot_keep` and `openspot_paste`.
+# `openspot_item`, `openspot_items`, `openspot_words`, `openspot_group`, `openspot_listen`, `openspot_keep` and `openspot_paste`.
 # Loading starts `cat` once, and each function starts `sed`, `tr` or `awk` only above 1 KB, where a shell loop is too slow.
 
-# All of stdin, read once now, because each `$(value id)` runs in a subshell that would lose it. `openspot_serve` fills
+# All of stdin, read once now, because each `$(value id)` runs in a subshell that would lose it. `openspot_listen` fills
 # it again with the stdin of each later word.
 _openspot_stdin=$(/bin/cat; printf x)
 _openspot_stdin=${_openspot_stdin%x}
@@ -142,7 +142,7 @@ _openspot_decode() {
   done
 }
 
-# Reads the next call block that `openspot serve` prints, and fails at its end (protocol: Serve more words). It sets `_openspot_call`,
+# Reads the next call block that `openspot words` prints, and fails at its end (protocol: Serve more words). It sets `_openspot_call`,
 # `_openspot_args` with one written argument on each line, and `_openspot_stdin` with the other lines of the block, the stdin
 # of the call. A stop block gives no call.
 _openspot_next() {
@@ -167,18 +167,18 @@ _openspot_next() {
 # the function for each word, one at a time, with an empty stdin, and prints `call=<n>` before its output and `end=<n>`
 # after it. A function that exits on a word ends the serving, and the next word starts the script again. A function
 # that fails on the first word ends the run with its code.
-openspot_serve() {
+openspot_listen() {
   _openspot_main=$1
   shift
   "$_openspot_main" "$@" </dev/null || return
   printf '\n---\nend=\n---\n'
-  openspot serve </dev/null 2>/dev/null | {
-    trap '/usr/bin/pkill -P $$ -f "openspot serve" 2>/dev/null' EXIT
+  openspot words </dev/null 2>/dev/null | {
+    trap '/usr/bin/pkill -P $$ -f "openspot words" 2>/dev/null' EXIT
     _openspot_answer
   }
 }
 
-# Answers each word that `openspot serve` prints with the function of `openspot_serve`.
+# Answers each word that `openspot words` prints with the function of `openspot_listen`.
 _openspot_answer() {
   while _openspot_next; do
     set --

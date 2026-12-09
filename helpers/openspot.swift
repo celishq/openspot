@@ -13,12 +13,12 @@ struct Call {
 }
 
 /// The two ways of a spot that serves (protocol: Serve more words): the first word, from the arguments and stdin, as
-/// call 0, and each later word that `openspot serve` prints, all answered on stdout. Each frame is one write.
+/// call 0, and each later word that `openspot words` prints, all answered on stdout. Each frame is one write.
 enum Link {
     /// The number of the first word's call.
     static let firstID = "0"
 
-    /// Hands the first word, when the run has one, then each call and each stop that `openspot serve` prints, to the main
+    /// Hands the first word, when the run has one, then each call and each stop that `openspot words` prints, to the main
     /// queue, then the end of the serving.
     static func listen(call: @escaping (Call) -> Void, stop: @escaping (String) -> Void, end: @escaping () -> Void) {
         let arguments = Array(CommandLine.arguments.dropFirst())
@@ -29,13 +29,13 @@ enum Link {
             let given = Call(id: firstID, arguments: arguments, input: input)
             DispatchQueue.main.async { call(given) }
         }
-        guard let words = serve() else { return ended(end) }
+        guard let lines = words() else { return ended(end) }
         Thread {
             var id: String?
             var stopped: String?
             var arguments: [String] = []
             var input: [String] = []
-            while let line = words.readLine() {
+            while let line = lines.readLine() {
                 if line.isEmpty {
                     if let id {
                         let next = Call(id: id, arguments: arguments, input: input)
@@ -68,11 +68,11 @@ enum Link {
         if !isOpen { DispatchQueue.main.async(execute: end) }
     }
 
-    /// Starts `openspot serve`, and gives the lines that it prints, or nil when it cannot start.
-    private static func serve() -> Lines? {
+    /// Starts `openspot words`, and gives the lines that it prints, or nil when it cannot start.
+    private static func words() -> Lines? {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-        process.arguments = ["openspot", "serve"]
+        process.arguments = ["openspot", "words"]
         process.standardInput = FileHandle.nullDevice
         let output = Pipe()
         process.standardOutput = output

@@ -31,9 +31,9 @@ Sends one of your spot's [events](spot-toml.md#eventsname) and returns at once.
 
 - [Tell other spots what happened](../connect/other-spots.md#tell-other-spots-what-happened) shows it at work.
 
-### serve
+### words
 
-`openspot serve`
+`openspot words`
 
 Prints each later word of your spot as one block, for your program to answer on its own stdout, until it ends. It runs
 only in a run of your spot, after the first word has ended, and one process of a spot serves at a time.
