@@ -8,7 +8,7 @@ enum SpotCommandLine {
     static func run(_ call: CommandLineCall, words: [String]) -> Never {
         enterBundle()
         let output = CommandOutput { text, isError in (isError ? FileHandle.standardError : FileHandle.standardOutput).write(Data(text.utf8)) }
-        if call.rule.flags.contains(.startsScripts) { TerminalStop.watch() }
+        if call.rule.flags.contains(.startsScripts) { ProcessGroups.watch() }
         var info = stat()
         let isPiped = fstat(0, &info) == 0 && (info.st_mode & S_IFMT == S_IFIFO || info.st_mode & S_IFMT == S_IFREG)
         let request = CommandRequest(arguments: words, folder: FileManager.default.currentDirectoryPath, isPiped: isPiped)

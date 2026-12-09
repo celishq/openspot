@@ -1,14 +1,37 @@
 import Foundation
 
 public final class Sentry: @unchecked Sendable {
-    public let pid: pid_t
-    private let input: FileHandle
+    private static let restartLimit = 16
+
+    private let program: URL
+    private let parent: pid_t
     private let lock = NSLock()
-    private let exit: DispatchSourceProcess
+    private var input: FileHandle?
+    private var exit: DispatchSourceProcess?
+    private var started: pid_t = 0
+    private var restarts = 0
 
     public init?(program: URL, parent: pid_t = getpid()) {
+        self.program = program
+        self.parent = parent
+        guard start() else { return nil }
+    }
+
+    public var pid: pid_t {
+        lock.withLock { started }
+    }
+
+    func keep(_ group: ProcessGroups.Group) {
+        send("+\(group.id) \(group.start)\n")
+    }
+
+    func drop(_ group: pid_t) {
+        send("-\(group)\n")
+    }
+
+    private func start() -> Bool {
         var ends: [Int32] = [0, 0]
-        guard pipe(&ends) == 0 else { return nil }
+        guard pipe(&ends) == 0 else { return false }
         _ = fcntl(ends[1], F_SETFD, FD_CLOEXEC)
         var actions: posix_spawn_file_actions_t?
         posix_spawn_file_actions_init(&actions)
@@ -23,34 +46,41 @@ public final class Sentry: @unchecked Sendable {
         posix_spawnattr_setpgroup(&attributes, 0)
         let words = [program.path, String(parent)].map { strdup($0) } + [nil]
         defer { words.forEach { free($0) } }
-        var started: pid_t = 0
-        let code = posix_spawn(&started, program.path, &actions, &attributes, words, environ)
+        var id: pid_t = 0
+        let code = posix_spawn(&id, program.path, &actions, &attributes, words, environ)
         close(ends[0])
         guard code == 0 else {
             close(ends[1])
-            return nil
+            return false
         }
         signal(SIGPIPE, SIG_IGN)
-        pid = started
-        input = FileHandle(fileDescriptor: ends[1], closeOnDealloc: true)
-        exit = DispatchSource.makeProcessSource(identifier: started, eventMask: .exit, queue: .global(qos: .utility))
-        exit.setEventHandler { [started] in
+        let watch = DispatchSource.makeProcessSource(identifier: id, eventMask: .exit, queue: .global(qos: .utility))
+        watch.setEventHandler { [self] in
             var status: Int32 = 0
-            while waitpid(started, &status, 0) == -1, errno == EINTR {}
+            while waitpid(id, &status, 0) == -1, errno == EINTR {}
+            restart()
         }
-        exit.resume()
+        lock.withLock {
+            started = id
+            input = FileHandle(fileDescriptor: ends[1], closeOnDealloc: true)
+            exit?.cancel()
+            exit = watch
+        }
+        watch.resume()
+        return true
     }
 
-    public func keep(_ group: pid_t) {
-        guard group > 1, group != getpgrp() else { return }
-        send("+\(group) \(ProcessStart.of(group))\n")
-    }
-
-    public func drop(_ group: pid_t) {
-        send("-\(group)\n")
+    private func restart() {
+        let mayStart = lock.withLock {
+            restarts += 1
+            input = nil
+            return restarts <= Self.restartLimit
+        }
+        guard mayStart, start() else { return }
+        ProcessGroups.live.forEach(keep)
     }
 
     private func send(_ line: String) {
-        lock.withLock { try? input.write(contentsOf: Data(line.utf8)) }
+        lock.withLock { try? input?.write(contentsOf: Data(line.utf8)) }
     }
 }

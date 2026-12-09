@@ -15,8 +15,8 @@ extension SpotRuns {
         run.serve(by: process, server)
         let apart = peer > 0 ? getpgid(peer) : 0
         let guards = apart > 0 && apart != callLink.group?.id
-        if guards { sentry?.keep(apart) }
-        defer { if guards { sentry?.drop(apart) } }
+        if guards { ProcessGroups.enter(apart) }
+        defer { if guards { ProcessGroups.leave(apart) } }
         calls("\n")
         run.callRoute.onServe()
         run.callRoute.settle()

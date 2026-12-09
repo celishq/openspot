@@ -48,7 +48,7 @@ func run() -> Never {
         Task { @MainActor in
             guard let sentry = Sentry(program: URL(fileURLWithPath: arguments[2])) else { exit(2) }
             let runs = SpotRuns(cache: SpotCache(folder: folder.appendingPathComponent("cache")), timeline: folder.appendingPathComponent("timeline"))
-            runs.sentry = sentry
+            ProcessGroups.guarded(by: sentry)
             print(sentry.pid)
             fflush(stdout)
             Task { _ = try? await runs.answer(of: spot, "go", input: "go") }

@@ -76,7 +76,6 @@ public final class SpotRuns {
         lastSearch = search
         return search
     }
-    @ObservationIgnored public var sentry: Sentry?
     @ObservationIgnored var loaded: [String: (stamp: FileStamp?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: FileStamp] = [:]
     @ObservationIgnored public var api: CommandAPI? {
@@ -284,11 +283,8 @@ public final class SpotRuns {
         loadWatch?.cancel()
         loadWatch = nil
         opening.end()
-        let live = sentry == nil ? byID.values.flatMap(\.processes).map(\.script).filter(\.needsFinish) : []
         byID.values.forEach { $0.prepareToQuit() }
-        live.forEach { $0.stop() }
-        let deadline = Date().addingTimeInterval(stopPause)
-        live.forEach { $0.finish(by: deadline) }
+        ProcessGroups.end(pause: stopPause)
         loaded.keys.forEach { dropScript(of: $0) }
         usage.flush()
     }
@@ -408,7 +404,6 @@ public final class SpotRuns {
         callLink.attach(call)
         let script = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
         track(script, of: spot.id, callLink: callLink)
-        if let sentry { guarded(script, by: sentry) }
         script.fix = { callLink.takeFix() }
         let title = (try? spot.action(message.handler)).flatMap(\.title) ?? spot.name
         let process = SpotProcess(script: script, link: callLink, first: call, title: title)
@@ -461,9 +456,5 @@ public final class SpotRuns {
     private func track(_ process: ScriptProcess, of spot: String, callLink: CallLink) {
         usage.track(process, of: spot)
         links.attach(process, to: callLink)
-    }
-
-    private func guarded(_ process: ScriptProcess, by sentry: Sentry) {
-        process.onStart { group in sentry.keep(group) }
     }
 }

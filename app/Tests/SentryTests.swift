@@ -70,6 +70,32 @@ final class SentryTests: XCTestCase {
         try await wait("the end of the sentry") { kill(sentry, 0) != 0 }
     }
 
+    func testAQuitAfterTheSentryWasKilledLeavesNoProcessOfItsSpots() async throws {
+        let (parent, quit, sentry, folder) = try await openspot(running: "trap '' TERM\n/bin/sleep 60 </dev/null >/dev/null 2>&1 &\necho $$ > PIDS.part && mv PIDS.part PIDS\nwait")
+        try await wait("the program") { self.pids(in: folder).count == 1 }
+        let group = pids(in: folder)[0]
+
+        kill(sentry, SIGKILL)
+        try await wait("a new sentry") { self.children(of: parent.processIdentifier).contains { $0 != sentry } }
+        let next = try XCTUnwrap(children(of: parent.processIdentifier).first { $0 != sentry })
+        addTeardownBlock { kill(next, SIGKILL) }
+        try quit.write(contentsOf: Data("quit\n".utf8))
+
+        try await wait("the quit of Openspot") { !parent.isRunning }
+        try await wait("the end of the spot's group") { kill(-group, 0) != 0 }
+        try await wait("the end of the new sentry") { kill(next, 0) != 0 }
+    }
+
+    private func children(of parent: pid_t) -> [pid_t] {
+        var found = [pid_t](repeating: 0, count: 64)
+        let count = proc_listchildpids(parent, &found, Int32(found.count * MemoryLayout<pid_t>.size))
+        return found.prefix(max(0, Int(count))).filter { child in
+            var name = [CChar](repeating: 0, count: 64)
+            proc_name(child, &name, UInt32(name.count))
+            return String(cString: name) == "openspot-sentry"
+        }
+    }
+
     func testTheSentryLeavesAGroupWhoseLeaderStartedAtAnotherTimeAlone() async throws {
         let parent = Process()
         parent.executableURL = URL(fileURLWithPath: "/bin/sleep")

@@ -3,7 +3,6 @@ import Foundation
 public final class ScriptProcess: @unchecked Sendable {
     private static let exitPause: TimeInterval = 1
     private static let errorsPause: TimeInterval = 0.5
-    private static let forcePause: TimeInterval = 0.1
 
     private let url: URL
     private let name: String?
@@ -140,7 +139,7 @@ public final class ScriptProcess: @unchecked Sendable {
         if !hasInput { try? input.fileHandleForWriting.close() }
         try? output.fileHandleForWriting.close()
         try? errors.fileHandleForWriting.close()
-        TerminalStop.enter(started)
+        ProcessGroups.enter(started)
         let (wasStopped, starts) = lock.withLock {
             id = started
             return (stopped, startHandlers)
@@ -243,19 +242,6 @@ public final class ScriptProcess: @unchecked Sendable {
         !lock.withLock { ended }
     }
 
-    var needsFinish: Bool {
-        lock.withLock { !ended || lateKill != nil }
-    }
-
-    func finish(by deadline: Date) {
-        _ = waitForExit(seconds: deadline.timeIntervalSinceNow)
-        while hasGroup, Date() < deadline { Thread.sleep(forTimeInterval: Self.forcePause) }
-        guard hasGroup else { return }
-        deliver(SIGTERM)
-        Thread.sleep(forTimeInterval: Self.forcePause)
-        deliver(SIGKILL)
-    }
-
     private func closeInput() {
         let handle = input.fileHandleForWriting
         writes.async { try? handle.close() }
@@ -296,11 +282,6 @@ public final class ScriptProcess: @unchecked Sendable {
             lateKill = nil
             if id > 0 { kill(-id, SIGKILL) }
         }
-    }
-
-    private var hasGroup: Bool {
-        let id = lock.withLock { self.id }
-        return id > 0 && kill(-id, 0) == 0
     }
 
     private func deliver(_ number: Int32) {
@@ -457,7 +438,7 @@ public final class ScriptProcess: @unchecked Sendable {
         let time = read ?? ProcessTime(usage)
         let handlers = lock.withLock {
             if kill(-started, 0) != 0 {
-                TerminalStop.leave(started)
+                ProcessGroups.leave(started)
                 lateKill = nil
                 id = 0
             }
