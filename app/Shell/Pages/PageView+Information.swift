@@ -7,13 +7,10 @@ extension PageView {
         if !page.sentences.isEmpty {
             group("What It Can Do") {
                 ForEach(page.sentences, id: \.words) { sentence in
-                    Label {
+                    HStack(spacing: SpotTokens.settingsRowGap) {
+                        SettingsTile(symbol: sentence.symbol, color: sentence.access.map(SpotTheme.settings) ?? SpotTheme.settings(.general), side: SpotTokens.settingsRowTile)
                         Text(sentence.words)
                             .fixedSize(horizontal: false, vertical: true)
-                    } icon: {
-                        Image(systemName: sentence.symbol)
-                            .foregroundStyle(.secondary)
-                            .frame(width: SpotTokens.storeMarkerWidth)
                     }
                 }
             }

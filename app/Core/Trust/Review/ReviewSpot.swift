@@ -68,10 +68,10 @@ public struct ReviewSpot: Equatable, Sendable {
             ReviewLine(title: "Binds", words: bindings.map(\.shown)),
             ReviewLine(title: ReviewLine.filesTitle, words: spot.files.map(\.path))
         ].filter { !$0.words.isEmpty }
-        sentences = uses.map { ReviewSentence(symbol: $0.symbol, words: $0.deed) }
+        sentences = (uses.filter(\.isAboutYourData) + uses.filter { !$0.isAboutYourData }).map(ReviewSentence.init(use:))
             + (uses.isEmpty && canAlso.isEmpty ? [ReviewSentence(symbol: "checkmark.shield", words: "Uses no Mac features")] : [])
             + (needs.isEmpty ? [] : [ReviewSentence(symbol: "shippingbox", words: "Needs the Command Line Tools to build its views")])
-            + (switches.isEmpty ? [] : [ReviewSentence(symbol: "lock.shield", words: "Asks for \(MacAccess.names(switches))")])
+            + (switches.isEmpty ? [] : [ReviewSentence(symbol: "lock.shield", words: "Asks to \(MacAccess.wish(switches))")])
             + (ran.isEmpty ? [ReviewSentence(symbol: "hand.tap", words: quiet)] : ran.map { ReviewSentence(symbol: "clock.arrow.circlepath", words: $0.sentence) })
             + bindings.map { ReviewSentence(symbol: "link", words: "Calls the spot \($0.binding.spot)" + ($0.shown.hasSuffix("which is not installed") ? ", which is not installed" : "")) }
             + found.map { ReviewSentence(symbol: $0.symbol, words: $0.sentence) }
