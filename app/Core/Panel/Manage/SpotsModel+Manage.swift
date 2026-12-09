@@ -241,15 +241,6 @@ extension SpotsModel {
         }
     }
 
-    public func importSpots(link text: String) {
-        asOnePress {
-            let given = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            Task {
-                if StoreSource.namesOneSpot(given) { _ = await showStore(source: given) } else { await addStore(given) }
-            }
-        }
-    }
-
     private func addStore(_ given: String) async {
         do {
             let source = try await StoreSource.read(given, keptIn: files.config.keptStores, fetch: files.fetch)

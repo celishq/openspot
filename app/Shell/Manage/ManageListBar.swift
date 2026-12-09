@@ -4,7 +4,6 @@ import SwiftUI
 struct ManageListBar: View {
     let model: SpotsModel
     @State private var asksLink = false
-    @State private var link = ""
 
     var body: some View {
         switch model.manage.tab {
@@ -16,7 +15,7 @@ struct ManageListBar: View {
                         model.importSpots(from: url)
                     }
                 }
-                Button("GitHub Link…") { asksLink = true }
+                Button("GitHub Repository…") { asksLink = true }
             } label: {
                 Label("Import…", systemImage: "square.and.arrow.down")
                     .foregroundStyle(.secondary)
@@ -26,18 +25,10 @@ struct ManageListBar: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .help("Add spots from a folder, a .spot file or a GitHub link")
+            .help("Add spots from a folder, a .spot file or a GitHub repository")
             .padding(SpotTokens.settingsAccountInset)
-            .alert("Import from GitHub", isPresented: $asksLink) {
-                TextField("github.com/owner/repo", text: $link)
-                Button("Cancel", role: .cancel) { link = "" }
-                Button("Import") {
-                    let given = link
-                    link = ""
-                    model.importSpots(link: given)
-                }
-            } message: {
-                Text("A link to a repository adds its spots to the Store. A link to one spot opens it, so you can review it before you get it.")
+            .sheet(isPresented: $asksLink) {
+                if let store = model.arrangeStore { StoreLinkForm(store: store, isShown: $asksLink) }
             }
         case .library:
             button("New Spot…", symbol: "plus", help: "Make a spot of your own") { model.openNewSpot() }

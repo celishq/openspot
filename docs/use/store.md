@@ -88,13 +88,13 @@ folder, has Copy Link.
 
 The Openspot store isn't the only one. A friend or a team can keep their spots in a folder or a GitHub repository.
 
-To get spots from a folder, a `.spot` file or a GitHub link, click Import… in the bar at the bottom of the Store tab's
+To get spots from a folder, a `.spot` file or a GitHub repository, click Import… in the bar at the bottom of the Store tab's
 list:
 
 - Choose Folder or Spot File… to pick a folder of spots or one `.spot` file. A folder adds its spots to the Store. A file
   opens its page, where Get is the review.
-- Choose GitHub Link… to type a link. A link to a repository adds its spots to the Store. A link to one spot opens its
-  page. A link never installs a spot by itself.
+- Choose GitHub Repository… to paste a link to a public repository, and optionally a folder in it, then click Add. Its
+  spots join the Store, and Openspot checks it for a new commit once an hour. A link never installs a spot by itself.
 
 To open one `.spot` file, you can also drag it onto the Library window, or onto the panel.
 
