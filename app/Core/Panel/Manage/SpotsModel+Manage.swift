@@ -442,6 +442,7 @@ extension SpotsModel {
 
     private func showAbout(_ id: String) {
         guard let store = arrangeStore, store.page?.id != id else { return }
+        store.showKept(id)
         Task { _ = await store.show(id, search: nil) }
     }
 }

@@ -25,6 +25,9 @@ public final class Store {
     @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var orders: [StorePlace: [String]] = [:]
     @ObservationIgnored private var opening: String?
+    @ObservationIgnored private var wanted: String?
+    @ObservationIgnored private var pages: [String: (card: StoreCard, page: StorePage)] = [:]
+    @ObservationIgnored private var readingAhead: Task<Void, Never>?
     @ObservationIgnored private var opened: StoreSource?
     @ObservationIgnored private var checking: Task<Void, Never>?
     @ObservationIgnored private let places: AppPlaces
@@ -71,6 +74,8 @@ public final class Store {
         match()
         list()
         check()
+        pages = pages.filter { id, kept in home(of: id)?.card == kept.card }
+        readAhead()
         if let id = page?.id { await load(id) }
         if let id = about?.id { await showAbout(id) }
     }
@@ -95,14 +100,16 @@ public final class Store {
     }
 
     public func show(_ id: String?, search text: String?) async -> Bool {
-        await read()
+        if let id { wanted = id }
+        if id.flatMap(home(of:)) == nil || text != nil { await read() }
+        if let id, wanted != id { return false }
         if let text {
             query = text
             move(to: places(matching: SearchQuery(text: text)).first ?? .mine)
             match()
         }
         guard let id else {
-            if text == nil, place == .mine, page == nil, let home = sources.first(where: \.isBuiltIn) { move(to: .source(home)) }
+            if text == nil, wanted == nil, place == .mine, page == nil, let home = sources.first(where: \.isBuiltIn) { move(to: .source(home)) }
             return true
         }
         guard let found = placesInOrder.first(where: { place in shelves[place]?.all.contains { $0.id == id } == true }) else { return false }
@@ -156,7 +163,47 @@ public final class Store {
     }
 
     public func open(_ id: String) async {
+        wanted = id
         await load(id)
+    }
+
+    @discardableResult
+    public func showKept(_ id: String) -> Bool {
+        wanted = id
+        guard let kept = pages[id], let home = home(of: id), home.card == kept.card else { return false }
+        move(to: home.place)
+        page = kept.page
+        show(kept.page.samples.first)
+        return true
+    }
+
+    func keeps(_ id: String) -> Bool {
+        pages[id] != nil
+    }
+
+    func kept(_ id: String) -> StorePage? {
+        pages[id]?.page
+    }
+
+    private func home(of id: String) -> (place: StorePlace, card: StoreCard)? {
+        for place in placesInOrder {
+            if let card = shelves[place]?.all.first(where: { $0.id == id }) { return (place, card) }
+        }
+        return nil
+    }
+
+    private func readAhead() {
+        guard readingAhead == nil else { return }
+        let due = offered.map(\.id).filter { pages[$0] == nil }
+        guard !due.isEmpty else { return }
+        readingAhead = Task { [weak self] in
+            for id in due {
+                guard let self, self.pages[id] == nil, let home = self.home(of: id) else { continue }
+                let next = await home.place.readPage(id, in: self.places, opened: self.opened, tools: self.tools, now: self.clock.now())
+                if let next, self.home(of: id)?.card == home.card { self.pages[id] = (home.card, next) }
+            }
+            self?.readingAhead = nil
+        }
     }
 
     func load(_ id: String) async {
@@ -164,8 +211,10 @@ public final class Store {
         let next = await place.readPage(id, in: places, opened: opened, tools: tools, now: clock.now())
         guard opening == id else { return }
         opening = nil
+        if let next, let home = home(of: id), home.place == place { pages[id] = (home.card, next) }
+        guard wanted == nil || wanted == id else { return }
         let choice = page?.id == next?.id ? next?.samples.kept(shown) : next?.samples.first
-        page = next
+        if next != page { page = next }
         show(choice)
         for author in next?.authors ?? [] { Task.detached(priority: .utility) { [places] in await places.refreshHandle(of: author.account, handle: author.handle) } }
     }

@@ -60,6 +60,29 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertNil(model.signersPage)
     }
 
+    func testAStorePageReadAheadShowsAtThePressThatPicksIt() async throws {
+        try await arrange()
+        let store = try XCTUnwrap(model.arrangeStore)
+        try await wait("the store reads its pages ahead", until: { store.keeps("clock") && store.keeps("paste") })
+        model.show(tab: .store)
+
+        model.pick("paste")
+
+        XCTAssertEqual(store.page?.id, "paste")
+        XCTAssertEqual(store.page?.spot.name, "Paste")
+    }
+
+    func testAKeptStorePageGoesWhenItsSpotChanges() async throws {
+        try await arrange()
+        let store = try XCTUnwrap(model.arrangeStore)
+        try await wait("the store reads its pages ahead", until: { store.keeps("paste") })
+
+        try "#!/bin/sh\necho one\n".writeScript(to: shop.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\ndetail = 'Pastes again'")
+        await store.read()
+
+        try await wait("the store reads the changed page", until: { store.keeps("paste") && store.kept("paste")?.summary == "Pastes again" })
+    }
+
     func testTheStoreGoesWhenArrangeEnds() async throws {
         try await arrange()
         try await wait("the store lists its spots", until: { !listed.isEmpty })
