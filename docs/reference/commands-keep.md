@@ -167,7 +167,7 @@ Adds an [entry](../remember/timeline.md) to your spot's timeline and prints its 
 
 `openspot timeline get <id>`
 
-Prints the whole value of an entry: its text, its link, or a line for each file. Needs `timeline`.
+Prints the whole value of an entry: its text, its URL, or a line for each file. Needs `timeline`.
 
 ## timeline list
 

@@ -11,7 +11,7 @@ openspot timeline list --fold 6h
 | Command                                               | Does                                                                          |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `openspot timeline add [<key>=<value>...]`            | Adds an entry and prints its id. It needs `timeline` in `[uses]`, and works in a show. |
-| `openspot timeline get <id>`                          | Prints the whole value of an entry: its text, its link, or the path of each file on a line. |
+| `openspot timeline get <id>`                          | Prints the whole value of an entry: its text, its URL, or the path of each file on a line. |
 | `openspot timeline list [flags]`                      | Prints an item for each entry of your spot's timeline, newest first. Each item holds the entry's `kind`, `what` it holds, such as `3 lines`, and `look`, the icon to show. |
 | `openspot timeline forget <id>`                       | Takes an entry out of the timeline.                                           |
 | `openspot timeline restore <id>`                      | Brings back an entry forgotten in the last 10 minutes.                        |

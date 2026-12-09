@@ -44,7 +44,7 @@ esac
 Page Title never names Active App, the source that attaches the tab. Openspot matches the two by the kind of value: an
 action shows under the attachment when it has a `title` and one required input of the attachment's kind:
 
-- `url` for a link
+- `url` for a URL
 - `text` for words
 - `[file]` for files
 - [`attachment`](#take-any-kind) for any kind
@@ -78,7 +78,7 @@ People can take your spot's actions out of these menus with its
 
 ## Take any kind
 
-Copy title needs a link. An action that keeps whatever people hand it, such as a note to self, works on a link, words
+Copy title needs a URL. An action that keeps whatever people hand it, such as a note to self, works on a URL, words
 or files alike. Give it an input of type `attachment`. An input named `page` comes as `input.page.url=`,
 `input.page.text=`, or `input.page.file=` once for each file. A timer of the action takes the same:
 

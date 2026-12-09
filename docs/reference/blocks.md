@@ -202,7 +202,7 @@ value=Milk, bread, eggs and tea
 - `wait` says what the press does, such as Reading the page. With no `wait`, the item shows Loading… after a moment
   while its press prints a form.
 - With `close=false`, Openspot runs `show` again after the press.
-- With no peek of its own, the item's peek shows its whole `text`, the link and host of `url`, the image or thumbnail
+- With no peek of its own, the item's peek shows its whole `text`, the address and host of `url`, the image or thumbnail
   of `file`, or the colour of `icon=#rrggbb`, with `title` and `detail` under it. A `.mov`, `.mp4` or `.m4v` plays muted
   on a loop once the peek is open, and `⌘K` pauses it.
 - `selected=true` selects the item when the list opens with no words typed, in place of the first item.

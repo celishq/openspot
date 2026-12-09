@@ -50,8 +50,16 @@ These words are for the developer pages. [The model](SPOTS.md#the-model) shows h
 | program     | The script or binary that Openspot runs, or a `.js` file that runs inside the app.         |
 | word        | The argument Openspot runs the program with, such as `show` or `press`. Each action has one. |
 | use         | A permission as a spot declares it, in `[uses]`, such as `clipboard`.                       |
-| event       | News that a spot sends or hears, such as `openspot.panel.open`. No one answers it.          |
+| event       | News that a spot sends or hears, such as `openspot.power.change`. It runs a word of its own name, and no one answers it. |
 | binding     | Another spot that a spot may call or hear, named in `[bindings]`.                           |
+| run         | One start of a spot's program for a word, until it exits, with each program it starts. One run can answer many calls. |
+| process     | One program that runs on the system: a spot's program, or one that it starts. A run holds its processes, and they end with it. |
+| call        | One word sent to a spot's program, and its answer, until its end. The first word of a run is call 0. |
+| read        | A call that asks what to show, such as `show` or `search`. It changes nothing, and Openspot stops one that nobody wants. |
+| act         | A call that may change the Mac, such as a press, or the word that an event runs. It keeps running when nobody waits for it. |
+| token       | The secret that names one call and carries its rights. It ends when its call ends.           |
+| link        | What an `openspot` command carries to Openspot: the token of a call, from a process of a spot's run. |
+| server      | The one process of a spot that takes its later calls and events, through `openspot calls`.   |
 | frame       | What the program prints for Openspot to draw: a list of blocks.                             |
 | block       | One part of a frame, such as an `item`, a `button` or a `field`. Each starts with its kind. |
 | class       | A word that sets how a block looks or where it shows, such as `card:hidden`.                |
