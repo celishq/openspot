@@ -35,12 +35,16 @@ final class DictateExampleTests: RepoSpotsCase {
         return tools
     }
 
-    private func staying(in folder: URL, size: Int = 300_000) async throws -> ScriptProcess {
+    private func prepared(_ folder: URL) throws {
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("data"), withIntermediateDirectories: true)
+        _ = try tools(in: folder)
+    }
+
+    private func served(in folder: URL, first: String = "show", input: String? = nil, size: Int = 300_000) async throws -> ServedSpot {
         let program = try await Self.program.value
-        let data = folder.appendingPathComponent("data")
-        try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
-        let tools = try tools(in: folder)
-        return ScriptProcess(url: program, name: spotFile.path, mode: .stays, variables: ["OPENSPOT_DATA": data.path, "DICTATE_SIZE": String(size)], base: ["PATH": "\(tools.path):/usr/bin:/bin", "HOME": folder.path])
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("data"), withIntermediateDirectories: true)
+        if !FileManager.default.fileExists(atPath: folder.appendingPathComponent("tools/openspot").path) { _ = try tools(in: folder) }
+        return try ServedSpot(program: program, name: spotFile.path, first: first, input: input, home: folder, variables: ["OPENSPOT_DATA": folder.appendingPathComponent("data").path, "DICTATE_SIZE": String(size)])
     }
 
     private func source(in folder: URL) throws -> Data {
@@ -49,20 +53,10 @@ final class DictateExampleTests: RepoSpotsCase {
         return bytes
     }
 
-    private func frames(_ script: ScriptProcess, sending blocks: String, until ends: Set<String>) async throws -> [String] {
-        var frames = script.start().makeAsyncIterator()
-        script.send(text: blocks)
-        return try await Self.collect(&frames, until: ends)
-    }
-
-    private static func collect(_ frames: inout AsyncThrowingStream<String, Error>.Iterator, until ends: Set<String>) async throws -> [String] {
-        var seen: [String] = []
-        var left = ends
-        while !left.isEmpty, let frame = try await frames.next() {
-            seen.append(frame)
-            if let end = FrameRoot(text: frame).end { left.remove(end) }
-        }
-        return seen
+    private func frames(_ script: ServedSpot, sending blocks: String = "", until ends: Set<String>) async throws -> [String] {
+        if !blocks.isEmpty { script.send(text: blocks) }
+        try await wait("the ends \(ends.sorted())") { ends.isSubset(of: Set(script.frames.ends)) }
+        return script.all
     }
 
     private func helper(_ arguments: [String]) async throws -> String {
@@ -75,14 +69,17 @@ final class DictateExampleTests: RepoSpotsCase {
 
     func testTheSheetListsPastTextsNewestFirstAndCopiesOrDeletesOne() async throws {
         let folder = try temporaryFolder()
-        let script = try await staying(in: folder)
-        defer { script.stop() }
+        try prepared(folder)
         try Data().write(to: folder.appendingPathComponent("data/\(Self.model)"))
         try "item=b\ntitle=Second\nspot=dictate\nat=2026-11-27T10:00:00+01:00\nkind=text\ntext=Second, with a back\\\\slash\n\nitem=a\ntitle=First words\nspot=dictate\nat=2026-11-27T09:00:00+01:00\nkind=text\ntext=First words\n".write(to: folder.appendingPathComponent("timeline"), atomically: true, encoding: .utf8)
 
-        let frames = try await frames(script, sending: "call=1\narg=show\n\ncall=2\narg=press\ninput.openspot.item=a\n\ncall=3\narg=delete\ninput.openspot.item=b\n\n", until: ["1", "2", "3"])
+        let script = try await served(in: folder)
+        defer { script.stop() }
+        _ = try await frames(script, until: ["0"])
 
-        let first = Array(frames.prefix { FrameRoot(text: $0).end != "1" })
+        let frames = try await frames(script, sending: "call=2\ntoken=t2\narg=press\ninput.openspot.item=a\n\ncall=3\ntoken=t3\narg=delete\ninput.openspot.item=b\n\n", until: ["0", "2", "3"])
+
+        let first = Array(frames.prefix { FrameRoot(text: $0).end != "0" })
         XCTAssertEqual(rows(first).map(\.run), ["b", "a"])
         XCTAssertEqual(rows(first).map(\.title), ["Second, with a back\\slash", "First words"])
         XCTAssertEqual(first.map { Frame(text: $0) }.last { !$0.items.isEmpty }?.openTitle, "Copy")
@@ -94,11 +91,13 @@ final class DictateExampleTests: RepoSpotsCase {
 
     func testWithNoEngineTheSheetOffersToCopyItsInstallCommandFirst() async throws {
         let folder = try temporaryFolder()
-        let script = try await staying(in: folder)
-        defer { script.stop() }
+        try prepared(folder)
         try FileManager.default.removeItem(at: folder.appendingPathComponent("tools/whisper-server"))
+        let script = try await served(in: folder)
+        defer { script.stop() }
+        _ = try await frames(script, until: ["0"])
 
-        let frames = try await frames(script, sending: "call=1\narg=show\n\ncall=2\narg=press\ninput.openspot.item=engine\n\n", until: ["1", "2"])
+        let frames = try await frames(script, sending: "call=2\ntoken=t2\narg=press\ninput.openspot.item=engine\n\n", until: ["0", "2"])
         let offer = rows(Array(frames.prefix(2))).first
 
         XCTAssertEqual(offer?.run, "engine")
@@ -112,10 +111,11 @@ final class DictateExampleTests: RepoSpotsCase {
     func testWithNoModelTheSheetOffersTheDownloadWhichLandsWholeWithItsProgressOnTheCard() async throws {
         let folder = try temporaryFolder()
         let bytes = try source(in: folder)
-        let script = try await staying(in: folder)
+        let script = try await served(in: folder)
         defer { script.stop() }
+        _ = try await frames(script, until: ["0"])
 
-        let frames = try await frames(script, sending: "call=1\narg=show\n\ncall=2\narg=press\ninput.openspot.item=whisper\n\n", until: ["1", "2"])
+        let frames = try await frames(script, sending: "call=2\ntoken=t2\narg=press\ninput.openspot.item=whisper\n\n", until: ["0", "2"])
         let offer = rows(Array(frames.prefix(2))).first
 
         XCTAssertEqual(offer?.run, "whisper")
@@ -135,17 +135,15 @@ final class DictateExampleTests: RepoSpotsCase {
         let folder = try temporaryFolder()
         let bytes = try source(in: folder)
         FileManager.default.createFile(atPath: folder.appendingPathComponent("break").path, contents: Data())
-        let script = try await staying(in: folder)
-        defer { script.stop() }
+        try prepared(folder)
         try whisperServer(in: folder)
         let part = folder.appendingPathComponent("data/\(Self.model).part")
+        let script = try await served(in: folder, first: "press", input: "input.openspot.item=whisper\n")
+        defer { script.stop() }
 
-        var frames = script.start().makeAsyncIterator()
-        script.send(text: "call=1\narg=press\ninput.openspot.item=whisper\n\n")
-        _ = try await Self.collect(&frames, until: ["1"])
+        _ = try await frames(script, until: ["0"])
         let kept = try Data(contentsOf: part)
-        script.send(text: "call=2\narg=dictate\n\n")
-        _ = try await Self.collect(&frames, until: ["2"])
+        _ = try await frames(script, sending: "call=2\ntoken=t2\narg=dictate\n\n", until: ["2"])
 
         XCTAssertTrue(toasts(in: folder).contains { $0.hasPrefix("Openspot cannot download the speech model.") })
         XCTAssertEqual(kept.count, 100_000)
@@ -158,21 +156,19 @@ final class DictateExampleTests: RepoSpotsCase {
         let folder = try temporaryFolder()
         _ = try source(in: folder)
         FileManager.default.createFile(atPath: folder.appendingPathComponent("hold").path, contents: Data())
-        let script = try await staying(in: folder)
+        let script = try await served(in: folder)
         defer { script.stop() }
         let pidFile = folder.appendingPathComponent("curl.pid")
+        _ = try await frames(script, until: ["0"])
 
-        var frames = script.start().makeAsyncIterator()
-        script.send(text: "call=1\narg=press\ninput.openspot.item=whisper\n\n")
+        script.send(text: "call=1\ntoken=t1\narg=press\ninput.openspot.item=whisper\n\n")
         try await wait("curl") { FileManager.default.fileExists(atPath: pidFile.path) }
         let curl = try XCTUnwrap(pid_t(try read("curl.pid", in: folder).trimmingCharacters(in: .whitespacesAndNewlines)))
         defer { kill(curl, SIGKILL) }
-        script.send(text: "call=2\narg=show\n\n")
-        let during = try await Self.collect(&frames, until: ["2"])
-        script.send(text: "stop=1\n\n")
-        _ = try await Self.collect(&frames, until: ["1"])
-        script.send(text: "call=3\narg=show\n\n")
-        let after = try await Self.collect(&frames, until: ["3"])
+        let during = try await frames(script, sending: "call=2\ntoken=t2\narg=show\n\n", until: ["2"])
+        _ = try await frames(script, sending: "stop=1\n\n", until: ["1"])
+        let count = script.all.count
+        let after = Array(try await frames(script, sending: "call=3\ntoken=t3\narg=show\n\n", until: ["3"]).dropFirst(count))
 
         XCTAssertNotEqual(kill(curl, 0), 0)
         XCTAssertEqual(rows(during).first?.title, "Downloading speech model")
@@ -193,10 +189,10 @@ final class DictateExampleTests: RepoSpotsCase {
     func testADownloadOfTheWrongSizeLandsNothingAndSaysSo() async throws {
         let folder = try temporaryFolder()
         _ = try source(in: folder)
-        let script = try await staying(in: folder, size: 250_000)
+        let script = try await served(in: folder, first: "press", input: "input.openspot.item=whisper\n", size: 250_000)
         defer { script.stop() }
 
-        _ = try await frames(script, sending: "call=1\narg=press\ninput.openspot.item=whisper\n\n", until: ["1"])
+        _ = try await frames(script, until: ["0"])
 
         XCTAssertTrue(toasts(in: folder).contains { $0.hasPrefix("The speech model came in the wrong size") })
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("data/\(Self.model)").path))
@@ -207,18 +203,16 @@ final class DictateExampleTests: RepoSpotsCase {
         let folder = try temporaryFolder()
         _ = try source(in: folder)
         FileManager.default.createFile(atPath: folder.appendingPathComponent("hold").path, contents: Data())
-        let script = try await staying(in: folder)
-        defer { script.stop() }
+        try prepared(folder)
         try whisperServer(in: folder)
         let pidFile = folder.appendingPathComponent("curl.pid")
+        let script = try await served(in: folder, first: "dictate")
+        defer { script.stop() }
 
-        var frames = script.start().makeAsyncIterator()
-        script.send(text: "call=1\narg=dictate\n\n")
         try await wait("curl") { FileManager.default.fileExists(atPath: pidFile.path) }
         let curl = try XCTUnwrap(pid_t(try read("curl.pid", in: folder).trimmingCharacters(in: .whitespacesAndNewlines)))
         defer { kill(curl, SIGKILL) }
-        script.send(text: "call=2\narg=press\ninput.openspot.item=whisper\n\n")
-        _ = try await Self.collect(&frames, until: ["1", "2"])
+        _ = try await frames(script, sending: "call=2\ntoken=t2\narg=press\ninput.openspot.item=whisper\n\n", until: ["0", "2"])
 
         XCTAssertNotEqual(kill(curl, 0), 0)
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("data/\(Self.model).part").path))
@@ -277,18 +271,19 @@ final class DictateExampleTests: RepoSpotsCase {
         XCTAssertEqual(board.string(forType: .string), "Mine")
     }
 
-    func testTheEndOfStdinEndsTheSpotAndItsWhisperServer() async throws {
+    func testAwayEndsTheSpotAndItsWhisperServer() async throws {
         let folder = try temporaryFolder()
-        let script = try await staying(in: folder)
-        defer { script.stop() }
+        try prepared(folder)
         try whisperServer(in: folder)
+        let script = try await served(in: folder, first: "serve")
+        defer { script.stop() }
 
-        _ = try await frames(script, sending: "call=1\narg=serve\n\n", until: ["1"])
+        _ = try await frames(script, until: ["0"])
         let server = try await server(in: folder)
         defer { kill(server, SIGKILL) }
-        script.end()
+        script.send(text: "event=openspot.panel.away\n\n")
 
-        try await wait("the end of the spot and its server") { !script.isRunning && kill(server, 0) != 0 }
+        try await wait("the end of the spot and its server") { !script.process.isRunning && kill(server, 0) != 0 }
     }
 
     func testThePillShowsTheKeyOfTheCommandAsTheMacWritesIt() async throws {

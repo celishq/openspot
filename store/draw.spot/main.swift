@@ -1,7 +1,7 @@
 #!/usr/bin/env swift
 import AppKit
 
-// Draw is one process that Openspot keeps: it answers the sheet, and it is the board window.
+// Draw is one process that serves the calls of its sheet while it shows, and it is the board window.
 let environment = ProcessInfo.processInfo.environment
 guard let data = environment["OPENSPOT_DATA"] else {
     FileHandle.standardError.write(Data("Draw runs inside Openspot, which gives it the folder of its boards.\n".utf8))

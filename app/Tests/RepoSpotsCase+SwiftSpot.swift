@@ -15,11 +15,11 @@ extension RepoSpotsCase {
     func typechecks(_ name: String) async throws {
         let spot = source(of: name)
         let sources = try FileManager.default.contentsOfDirectory(atPath: spot.appendingPathComponent("sources").path).filter { $0.hasSuffix(".swift") }
-        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: ["-typecheck", "-module-name", "Spot", spot.appendingPathComponent("main.swift").path] + sources.map { spot.appendingPathComponent("sources/\($0)").path }, limit: 300, base: TestEnvironment.values)
+        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: ["-typecheck", "-module-name", "Spot", spot.appendingPathComponent("main.swift").path] + sources.map { spot.appendingPathComponent("sources/\($0)").path } + [try XCTUnwrap(ProcessInfo.processInfo.environment["OPENSPOT_SWIFT"])], limit: 300, base: TestEnvironment.values)
     }
 
-    func staying(_ program: URL, as name: String, home: URL, variables: [String: String] = [:]) -> ScriptProcess {
-        ScriptProcess(url: program, name: source(of: name).appendingPathComponent(name).path, mode: .stays, variables: variables, base: ["PATH": "\(home.appendingPathComponent("tools").path):/usr/bin:/bin", "HOME": home.path])
+    func served(_ program: URL, as name: String, first: String = "show", input: String? = nil, home: URL, variables: [String: String] = [:]) throws -> ServedSpot {
+        try ServedSpot(program: program, name: source(of: name).appendingPathComponent(name).path, first: first, input: input, home: home, variables: variables)
     }
 
     func notes(in folder: URL) -> String {

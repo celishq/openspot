@@ -1,8 +1,9 @@
 #!/usr/bin/env swift
 
-// Openspot builds this file with the Swift files of `dictate/`, and keeps one process while the sheet shows, while the
-// menu bar shows Dictate, or while a dictation or the download of the speech model runs. Each of those two is one call
-// that stays open until it ends. A second press of the Dictate key finishes a dictation, and a second press of the card
+// Openspot builds this file with the Swift files of `dictate/` and its Swift helper. One process serves the calls of
+// Dictate while the sheet shows, while the menu bar shows Dictate, or while a dictation or the download of the speech
+// model runs, and exits once none of those holds. A dictation and a download are each one call that stays open until
+// it ends. A second press of the Dictate key finishes a dictation, and a second press of the card
 // or of the download item stops it. The texts stay in the timeline, and the model and the place of the pill in the
 // data folder.
 //
@@ -18,7 +19,9 @@ let install = "brew install whisper-cpp"
 var dictation: Dictation?
 var download: Download?
 /// The call that holds the dictation or the download that runs.
-var held: String?
+var held: Call?
+/// Whether nothing shows Dictate anymore.
+var isAway = false
 /// The last texts that the timeline holds, newest first.
 var past: [Past] = []
 /// Whether Keep history is on, as the newest call said.
@@ -32,7 +35,7 @@ func readPast() {
 /// Keeps a text that the person dictated in the timeline, and shows it at the top of the sheet at once.
 func remember(_ text: String) {
     guard keeps else { return }
-    let new = Past(id: "new-\(Int(Date().timeIntervalSince1970 * 1000))", text: Link.value(text), at: Date())
+    let new = Past(id: "new-\(Int(Date().timeIntervalSince1970 * 1000))", text: Openspot.value(text), at: Date())
     past = Array(([new] + past).prefix(Past.limit))
     Tool.run(["openspot", "timeline", "add", "text=\(text)"]) { code, id, _ in
         let kept = id.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -88,17 +91,24 @@ func sheet(downloading share: Double? = nil) -> String {
 
 /// Ends the held call and shows the items that it changed.
 func release() {
-    guard let id = held else { return }
+    guard let call = held else { return }
     held = nil
-    Link.end(id)
-    Link.frame(sheet())
+    Openspot.end(call)
+    Openspot.frame(sheet(), for: nil)
+    if isAway { quit() }
+}
+
+/// Stops the speech engine and exits.
+func quit() {
+    download?.pause()
+    whisper.stop()
+    exit(0)
 }
 
 /// Shows the share of the download on the card while its call runs, in a whole sheet whose root holds the share, so that
 /// the card shows the call as running.
-func show(_ share: Double, in id: String) {
-    Link.start(id)
-    Link.frame(sheet(downloading: share))
+func show(_ share: Double, in call: Call) {
+    Openspot.frame(sheet(downloading: share), for: call)
 }
 
 /// Shows a toast with `openspot notify`, then calls `done`.
@@ -107,11 +117,10 @@ func toast(_ text: String, then done: @escaping () -> Void = {}) {
 }
 
 /// Downloads the model in a call that stays open until the model lands. The items come before the call's own output.
-func fetch(in id: String, saying words: String? = nil) {
-    held = id
-    download = Download(to: model, progress: { share in show(share, in: id) }) { end in
+func fetch(in call: Call, saying words: String? = nil) {
+    held = call
+    download = Download(to: model, progress: { share in show(share, in: call) }) { end in
         download = nil
-        Link.start(id)
         switch end {
         case .landed: toast("Dictate is ready. Press your Dictate key to speak.", then: release)
         case .failed: toast("Openspot cannot download the speech model. Press Download again to go on from where it stopped.", then: release)
@@ -119,47 +128,46 @@ func fetch(in id: String, saying words: String? = nil) {
         case .stopped: release()
         }
     }
-    Link.frame(sheet())
-    show(download?.share ?? 0, in: id)
+    Openspot.frame(sheet(), for: nil)
+    show(download?.share ?? 0, in: call)
     if let words { toast(words) }
 }
 
 /// A press of the Dictate key, or Return on the card: starts a dictation in this call, or finishes the one that runs.
-func dictate(_ id: String) {
+func dictate(_ call: Call) {
     if let dictation, dictation.phase != .idle {
         dictation.toggle()
-        return answer(id)
+        return answer(call)
     }
     guard Tool.path(of: "whisper-server") != nil else {
-        return toast("Openspot cannot find the speech engine. Install it with `\(install)`.") { answer(id) }
+        return toast("Openspot cannot find the speech engine. Install it with `\(install)`.") { answer(call) }
     }
     guard FileManager.default.fileExists(atPath: model.path) else {
-        guard let download else { return fetch(in: id, saying: "Dictate is downloading its speech model of 1.6 GB.") }
-        return toast("Dictate is downloading its speech model: \(Int(download.share * 100))%.") { answer(id) }
+        guard let download else { return fetch(in: call, saying: "Dictate is downloading its speech model of 1.6 GB.") }
+        return toast("Dictate is downloading its speech model: \(Int(download.share * 100))%.") { answer(call) }
     }
     if dictation == nil { dictation = Dictation(whisper: whisper, folder: data, heard: remember, ended: release) }
-    held = id
-    Link.start(id)
+    held = call
+    Openspot.start(call)
     dictation?.start()
 }
 
 /// Answers a call with one frame, or none, and ends it.
-func answer(_ id: String, _ frame: String? = nil) {
-    Link.start(id)
-    if let frame { Link.frame(frame) }
-    Link.end(id)
+func answer(_ call: Call, _ frame: String? = nil) {
+    if let frame { Openspot.frame(frame, for: call) }
+    Openspot.end(call)
 }
 
 /// Copies a past text.
-func copy(_ item: String, in id: String) {
-    guard let text = past.first(where: { $0.id == item })?.text else { return answer(id) }
-    copy(text: text, saying: "Copied", in: id)
+func copy(_ item: String, in call: Call) {
+    guard let text = past.first(where: { $0.id == item })?.text else { return answer(call) }
+    copy(text: text, saying: "Copied", in: call)
 }
 
 /// Copies a text, then shows the toast, or why the copy failed.
-func copy(text: String, saying words: String, in id: String) {
-    Tool.run(["openspot", "clipboard", "copy"], input: Link.plain(text)) { code, _, fault in
-        toast(code == 0 ? words : fault.trimmingCharacters(in: .whitespacesAndNewlines)) { answer(id) }
+func copy(text: String, saying words: String, in call: Call) {
+    Tool.run(["openspot", "clipboard", "copy"], input: Openspot.plain(text)) { code, _, fault in
+        toast(code == 0 ? words : fault.trimmingCharacters(in: .whitespacesAndNewlines)) { answer(call) }
     }
 }
 
@@ -170,45 +178,47 @@ func delete(_ item: String) {
 }
 
 func serve() {
-    Link.listen { call in
+    Openspot.calls { call in
         let row = call.value("input.openspot.item") ?? ""
         if let setting = call.value("setting.history") { keeps = setting != "false" }
-        switch call.arguments.first {
+        switch call.word {
         case "show":
             readPast()
-            answer(call.id, sheet())
+            answer(call, sheet())
         case "dictate":
-            dictate(call.id)
+            dictate(call)
         case "press" where row == "whisper" && download == nil && !FileManager.default.fileExists(atPath: model.path):
-            fetch(in: call.id)
+            fetch(in: call)
         case "press" where row == "whisper" && download != nil:
             download?.stop()
-            answer(call.id)
+            answer(call)
         case "press" where row == "engine":
-            copy(text: install, saying: "Copied. Paste it in Terminal to install the speech engine.", in: call.id)
+            copy(text: install, saying: "Copied. Paste it in Terminal to install the speech engine.", in: call)
         case "press" where row != "whisper":
-            copy(row, in: call.id)
+            copy(row, in: call)
         case "delete":
             delete(row)
-            answer(call.id, sheet())
+            answer(call, sheet())
         case "serve":
             // Starts Whisper with no recording, as a recording does, for a test.
             whisper.start()
-            answer(call.id)
+            answer(call)
         default:
-            answer(call.id)
+            answer(call)
         }
     } stop: { id in
-        guard id == held else { return }
+        guard id == held?.id else { return }
         if let download {
             download.stop()
         } else {
             dictation?.stop()
         }
+    } event: { event in
+        guard event.name == "openspot.panel.away" else { return }
+        isAway = true
+        if held == nil { quit() }
     } end: {
-        download?.pause()
-        whisper.stop()
-        exit(0)
+        quit()
     }
     NSApplication.shared.setActivationPolicy(.accessory)
     NSApplication.shared.run()

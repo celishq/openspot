@@ -30,12 +30,11 @@ final class GridExampleTests: RepoSpotsCase {
         """]
     }
 
-    private func grid(in folder: URL, pick: String = "", openspot: String = "echo \"$*\" >> '%@/calls'") async throws -> (ScriptProcess, SpotFrames) {
+    private func grid(in folder: URL, input: String? = nil, pick: String = "", openspot: String = "echo \"$*\" >> '%@/calls'") async throws -> ServedSpot {
         try "#!/bin/sh\n[ \"$1\" = notify ] && { shift; echo \"$*\" >> '\(folder.path)/toasts'; exit 0; }\n\(openspot.replacingOccurrences(of: "%@", with: folder.path))\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
         try "#!/bin/sh\necho \"$*\" >> '\(folder.path)/opened'\n".writeScript(to: folder.appendingPathComponent("tools/open"))
         let program = try await swiftSpot("grid", in: folder, standIns: standIn(folder))
-        let script = staying(program, as: "grid", home: folder, variables: ["GRID_PICK": pick])
-        return (script, SpotFrames(script.start()))
+        return try served(program, as: "grid", input: input, home: folder, variables: ["GRID_PICK": pick])
     }
 
     private func calls(in folder: URL) -> String {
@@ -92,11 +91,11 @@ final class GridExampleTests: RepoSpotsCase {
 
     func testAPressHoldsItsCallUntilThePickAndMovesTheFrontWindowToTheBlock() async throws {
         let folder = try temporaryFolder()
-        let (script, frames) = try await grid(in: folder, pick: "0 0 2 5")
+        let script = try await grid(in: folder, pick: "0 0 2 5")
         defer { script.stop() }
 
-        script.send(text: "call=1\narg=place\n\n")
-        try await wait("the end of the press") { frames.ends == ["1"] }
+        script.send(text: "call=1\ntoken=t1\narg=place\n\n")
+        try await wait("the end of the press") { script.ends == ["1"] }
 
         XCTAssertEqual(calls(in: folder), "window move 0 0 3/6 1\n")
         XCTAssertEqual(notes(in: folder), "show\nland\n")
@@ -106,11 +105,11 @@ final class GridExampleTests: RepoSpotsCase {
     func testAMoveWithoutAccessibilityOpensItsSettingsAndShowsNoFailure() async throws {
         let folder = try temporaryFolder()
         let refused = "echo help=\(Self.link)\necho 'Openspot cannot move the window.' >&2\nexit 1"
-        let (script, frames) = try await grid(in: folder, pick: "0 0 2 5", openspot: refused)
+        let script = try await grid(in: folder, pick: "0 0 2 5", openspot: refused)
         defer { script.stop() }
 
-        script.send(text: "call=1\narg=place\n\n")
-        try await wait("the end of the press") { frames.ends == ["1"] }
+        script.send(text: "call=1\ntoken=t1\narg=place\n\n")
+        try await wait("the end of the press") { script.ends == ["1"] }
 
         XCTAssertEqual(try read("opened", in: folder), "\(Self.link)\n")
         XCTAssertEqual(toasts(in: folder), [])
@@ -118,11 +117,11 @@ final class GridExampleTests: RepoSpotsCase {
 
     func testAMoveThatFailsForAnotherReasonSaysWhy() async throws {
         let folder = try temporaryFolder()
-        let (script, frames) = try await grid(in: folder, pick: "0 0 2 5", openspot: "echo 'Openspot cannot find a window to move.' >&2\nexit 1")
+        let script = try await grid(in: folder, pick: "0 0 2 5", openspot: "echo 'Openspot cannot find a window to move.' >&2\nexit 1")
         defer { script.stop() }
 
-        script.send(text: "call=1\narg=place\n\n")
-        try await wait("the end of the press") { frames.ends == ["1"] }
+        script.send(text: "call=1\ntoken=t1\narg=place\n\n")
+        try await wait("the end of the press") { script.ends == ["1"] }
 
         XCTAssertEqual(toasts(in: folder), ["Openspot cannot find a window to move."])
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("opened").path))
@@ -130,11 +129,11 @@ final class GridExampleTests: RepoSpotsCase {
 
     func testAPressThatThePersonCancelsMovesNothing() async throws {
         let folder = try temporaryFolder()
-        let (script, frames) = try await grid(in: folder, pick: "cancel")
+        let script = try await grid(in: folder, pick: "cancel")
         defer { script.stop() }
 
-        script.send(text: "call=1\narg=place\n\n")
-        try await wait("the end of the press") { frames.ends == ["1"] }
+        script.send(text: "call=1\ntoken=t1\narg=place\n\n")
+        try await wait("the end of the press") { script.ends == ["1"] }
 
         XCTAssertEqual(calls(in: folder), "")
         XCTAssertEqual(notes(in: folder), "show\n")
@@ -142,14 +141,14 @@ final class GridExampleTests: RepoSpotsCase {
 
     func testASecondPressWhileThePanelShowsEndsAtOnceAndAStopHidesThePanel() async throws {
         let folder = try temporaryFolder()
-        let (script, frames) = try await grid(in: folder)
+        let script = try await grid(in: folder)
         defer { script.stop() }
 
-        script.send(text: "call=1\narg=place\n\ncall=2\narg=place\n\n")
-        try await wait("the end of the second press") { frames.ends == ["2"] }
+        script.send(text: "call=1\ntoken=t1\narg=place\n\ncall=2\ntoken=t2\narg=place\n\n")
+        try await wait("the end of the second press") { script.ends == ["2"] }
         XCTAssertEqual(notes(in: folder), "show\n")
         script.send(text: "stop=1\n\n")
-        try await wait("the end of the first press") { frames.ends == ["2", "1"] }
+        try await wait("the end of the first press") { script.ends == ["2", "1"] }
 
         XCTAssertEqual(notes(in: folder), "show\nhide\n")
         XCTAssertEqual(calls(in: folder), "")
@@ -157,27 +156,54 @@ final class GridExampleTests: RepoSpotsCase {
 
     func testOnlyAShowOfAnOpenOfThePanelWarmsThePanel() async throws {
         let folder = try temporaryFolder()
-        let (script, frames) = try await grid(in: folder)
+        let script = try await grid(in: folder)
         defer { script.stop() }
-
-        script.send(text: "call=1\narg=show\n\n")
-        try await wait("the end of the plain read") { frames.ends == ["1"] }
+        try await wait("the first read") { script.frames.ends == ["0"] }
         XCTAssertEqual(notes(in: folder), "")
-        script.send(text: "call=2\narg=show\ninput.openspot.event=openspot.panel.open\n\n")
-        try await wait("the end of the read") { frames.ends == ["1", "2"] }
+
+        script.send(text: "call=1\ntoken=t1\narg=show\n\n")
+        try await wait("the end of the plain read") { script.ends == ["1"] }
+        XCTAssertEqual(notes(in: folder), "")
+        script.send(text: "call=2\ntoken=t2\narg=show\ninput.openspot.event=openspot.panel.open\n\n")
+        try await wait("the end of the read") { script.ends == ["1", "2"] }
 
         XCTAssertEqual(notes(in: folder), "warm\n")
     }
 
-    func testTheEndOfStdinEndsTheSpotWhileThePanelShows() async throws {
+    func testAnOpenOfThePanelStartsTheSpotWarmAndItsPressShowsTheGrid() async throws {
         let folder = try temporaryFolder()
-        let (script, frames) = try await grid(in: folder)
+        let script = try await grid(in: folder, input: "input.openspot.event=openspot.panel.open\n")
+        defer { script.stop() }
+        try await wait("the warm grid") { self.notes(in: folder) == "warm\n" && script.frames.ends == ["0"] }
+
+        script.send(text: "call=1\ntoken=t1\narg=place\n\n")
+
+        try await wait("the grid") { self.notes(in: folder) == "warm\nshow\n" }
+        XCTAssertTrue(script.process.isRunning)
+    }
+
+    func testAwayEndsTheSpotOnceTheGridHides() async throws {
+        let folder = try temporaryFolder()
+        let script = try await grid(in: folder)
         defer { script.stop() }
 
-        script.send(text: "call=1\narg=place\n\n")
+        script.send(text: "call=1\ntoken=t1\narg=place\n\nevent=openspot.panel.away\n\n")
+        try await wait("the grid") { self.notes(in: folder) == "show\n" }
+        XCTAssertFalse(script.ended)
+        script.send(text: "stop=1\n\n")
+
+        try await wait("the end of the spot") { !script.process.isRunning && script.ended }
+    }
+
+    func testTheEndOfTheCallsEndsTheSpotWhileThePanelShows() async throws {
+        let folder = try temporaryFolder()
+        let script = try await grid(in: folder)
+        defer { script.stop() }
+
+        script.send(text: "call=1\ntoken=t1\narg=place\n\n")
         try await wait("the panel") { self.notes(in: folder) == "show\n" }
         script.end()
 
-        try await wait("the end of the spot") { !script.isRunning && frames.ended }
+        try await wait("the end of the spot") { !script.process.isRunning && script.ended }
     }
 }

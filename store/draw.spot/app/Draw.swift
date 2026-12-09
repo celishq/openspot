@@ -2,8 +2,8 @@ import AppKit
 
 /// Draw as Openspot runs it: one process that answers each call of the sheet, and shows the board window. The call
 /// that opens the window waits until the window closes, which is what keeps the process when the sheet is gone. Draw
-/// ends when the window closes, when that call is stopped, when Openspot closes stdin, and when it is told to end.
-/// Each of them saves the changed boards first.
+/// ends when the window closes, when that call is stopped, when its calls end, when nothing shows it and no window
+/// shows, and when it is told to end. Each of them saves the changed boards first.
 @MainActor
 final class Draw: NSObject, NSApplicationDelegate {
     /// What Draw says when another Draw holds the boards.
@@ -63,7 +63,7 @@ final class Draw: NSObject, NSApplicationDelegate {
     }
 
     /// Answers one call, or ends Draw when the calls are over.
-    func take(_ call: Call?) {
+    func take(_ call: Word?) {
         switch call {
         case .ask(let id, let arguments, let input):
             let argument = arguments.dropFirst().first ?? input["input.openspot.item"]
@@ -87,6 +87,8 @@ final class Draw: NSObject, NSApplicationDelegate {
             }
         case .stop(let id):
             if id == held { end() }
+        case .away:
+            if held == nil { end() }
         case nil:
             end()
         }

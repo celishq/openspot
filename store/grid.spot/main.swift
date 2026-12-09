@@ -1,20 +1,25 @@
 #!/usr/bin/env swift
 
-// Openspot builds this file with the Swift files of `grid/`, and keeps one process while the panel shows, so a press
-// shows the grid at once. The call of a press stays open until the person picks a block or hides the grid, and the
+// Openspot builds this file with the Swift files of `grid/` and its Swift helper. An open of the panel starts it, so it
+// warms the grid and serves the later calls of Grid while the panel shows, and a press shows the grid at once. It exits
+// once nothing shows Grid and no grid shows. The call of a press stays open until the person picks a block or hides the grid, and the
 // pick moves the front window with `openspot window move`. A move that Accessibility refuses opens its settings.
 import AppKit
 
 let grid = Grid()
 var shown: String?
+var isAway = false
 
 /// Moves the front window to the block, then ends the call. Without Accessibility it opens the settings page that the
 /// move names, and shows no failure.
-func move(to pick: Pick, call: String) {
+func move(to pick: Pick, call: Call) {
     let move = Process()
     let output = Pipe()
     move.executableURL = URL(fileURLWithPath: "/usr/bin/env")
     move.arguments = ["openspot", "window", "move", pick.text]
+    var environment = ProcessInfo.processInfo.environment
+    environment["OPENSPOT_LINK"] = call.token
+    move.environment = environment
     move.standardInput = FileHandle.nullDevice
     move.standardOutput = output
     move.standardError = output
@@ -25,14 +30,20 @@ func move(to pick: Pick, call: String) {
     do { try move.run() } catch { moved(status: 1, text: "", call: call) }
 }
 
-func moved(status: Int32, text: String, call: String) {
+func moved(status: Int32, text: String, call: Call) {
     grid.land()
     let lines = text.split(separator: "\n").map(String.init)
-    guard status != 0 else { return Link.end(call) }
+    guard status != 0 else { return done(call) }
     guard let link = lines.first(where: { $0.hasPrefix("help=") }).map({ String($0.dropFirst(5)) }) else {
-        return run(["openspot", "notify", lines.last ?? "Openspot cannot move the window."]) { Link.end(call) }
+        return Openspot.run(["notify", lines.last ?? "Openspot cannot move the window."], for: call) { _, _, _ in done(call) }
     }
-    run(["open", link]) { Link.end(call) }
+    run(["open", link]) { done(call) }
+}
+
+/// Ends the call of a press, and exits when nothing shows Grid anymore.
+func done(_ call: Call) {
+    Openspot.end(call)
+    if isAway, shown == nil { exit(0) }
 }
 
 /// Runs a command, then calls `done` on the main queue.
@@ -77,26 +88,28 @@ if arguments.first == "pick" {
     exit(0)
 }
 
-Link.listen { call in
-    Link.start(call.id)
-    switch call.arguments.first {
+Openspot.calls { call in
+    Openspot.start(call)
+    switch call.word {
     case "show":
-        if call.input("openspot.event") == "openspot.panel.open" { grid.warm() }
-        Link.end(call.id)
+        if call.value("input.openspot.event") == "openspot.panel.open" { grid.warm() }
+        Openspot.end(call)
     case "place":
-        guard shown == nil else { return Link.end(call.id) }
+        guard shown == nil else { return Openspot.end(call) }
         shown = call.id
         grid.show { pick in
             shown = nil
-            guard let pick else { return Link.end(call.id) }
-            move(to: pick, call: call.id)
+            guard let pick else { return done(call) }
+            move(to: pick, call: call)
         }
-    default: Link.end(call.id)
+    default: Openspot.end(call)
     }
 } stop: { id in
     if id == shown { grid.hide() }
-} end: {
-    exit(0)
+} event: { event in
+    guard event.name == "openspot.panel.away" else { return }
+    isAway = true
+    if shown == nil { exit(0) }
 }
 NSApplication.shared.setActivationPolicy(.accessory)
 NSApplication.shared.run()

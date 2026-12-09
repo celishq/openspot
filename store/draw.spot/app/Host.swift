@@ -1,7 +1,7 @@
 import Foundation
 
-/// Openspot at the other end of stdin and stdout. It writes each call as a block of lines and a blank line, and takes
-/// each frame that Draw prints.
+/// Openspot at the other end, through its Swift helper: the calls, stops and events of Draw, and each frame that Draw
+/// prints on stdout.
 final class Host: @unchecked Sendable {
     private let lock = NSLock()
     private let output: FileHandle
@@ -34,24 +34,18 @@ final class Host: @unchecked Sendable {
         while waitpid(child, &status, 0) < 0, errno == EINTR {}
     }
 
-    /// Reads the blocks of stdin on a thread of its own and hands each call to `take` on the main thread. It hands nil
-    /// when stdin closes, which is how Openspot says that it no longer wants Draw.
-    func listen(_ take: @escaping @MainActor @Sendable (Call?) -> Void) {
-        let reading = Thread {
-            var lines: [String] = []
-            while let line = readLine(strippingNewline: true) {
-                if !line.isEmpty {
-                    lines.append(line)
-                    continue
-                }
-                let call = Call(lines: lines)
-                lines = []
-                if let call { DispatchQueue.main.async { take(call) } }
-            }
-            DispatchQueue.main.async { take(nil) }
+    /// Hands each call, stop and `away` to `take` on the main thread, then nil when the calls end.
+    func listen(_ take: @escaping @MainActor @Sendable (Word?) -> Void) {
+        Openspot.calls { call in
+            MainActor.assumeIsolated { take(Word(call)) }
+        } stop: { id in
+            MainActor.assumeIsolated { take(Int(id).map(Word.stop)) }
+        } event: { event in
+            guard event.name == "openspot.panel.away" else { return }
+            MainActor.assumeIsolated { take(.away) }
+        } end: {
+            MainActor.assumeIsolated { take(nil) }
         }
-        reading.name = "draw.host"
-        reading.start()
     }
 
     /// Prints one frame.

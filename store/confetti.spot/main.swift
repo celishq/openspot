@@ -1,7 +1,8 @@
 #!/usr/bin/env swift
 
-// Openspot builds this file with the Swift files of `confetti/`, and keeps one process while a call plays: the call
-// ends when the last piece leaves the screens, so no process of Confetti runs at rest. The key that plays it is the key
+// Openspot builds this file with the Swift files of `confetti/` and its Swift helper. A call plays until the last piece
+// leaves the screens, and this process serves each later call while one plays, so it exits once nothing plays and
+// nothing shows Confetti, and no process of Confetti runs at rest. The key that plays it is the key
 // of Play in its Settings, and its look is the setting `look`, which holds the title or the id of a look.
 import AppKit
 
@@ -42,18 +43,24 @@ struct Shelf {
 
 let shelf = Shelf()
 var plays: [String: Play] = [:]
+var isAway = false
 
 /// Plays the look until its last piece leaves, then ends the call. A look that cannot play ends it with a toast.
-func play(_ id: String, call: String) {
+func play(_ id: String, call: Call) {
     let (look, faults) = Look.read(shelf.file(of: id))
     if let fault = faults.first {
-        Link.toast("\(shelf.title(of: id)) cannot play. \(fault)")
-        return Link.end(call)
+        return Openspot.run(["notify", "\(shelf.title(of: id)) cannot play. \(fault)"], for: call) { _, _, _ in done(call) }
     }
-    plays[call] = Play(look) {
-        plays[call] = nil
-        Link.end(call)
+    plays[call.id] = Play(look) {
+        plays[call.id] = nil
+        done(call)
     }
+}
+
+/// Ends a call, and exits when nothing plays and nothing shows Confetti anymore.
+func done(_ call: Call) {
+    Openspot.end(call)
+    if isAway, plays.isEmpty { exit(0) }
 }
 
 /// Answers the Look row of Settings: with no value, a form with a choice of each look; with one, keeps it and plays it.
@@ -62,35 +69,29 @@ func look(_ call: Call) {
     let current = shelf.chosen(call.value("setting.look"))
     guard shelf.ids.contains(picked) else {
         var form = "form=look\ntitle=Look\n\nfield=look\ntype=choice\ntitle=Look\nvalue=\(current)\n"
-        for id in shelf.ids { form += "\noption=\(id)\nparent=look\ntitle=\(Link.value(shelf.title(of: id)))\n" }
-        Link.frame(form)
-        return Link.end(call.id)
+        for id in shelf.ids { form += "\noption=\(id)\nparent=look\ntitle=\(Openspot.value(shelf.title(of: id)))\n" }
+        Openspot.frame(form, for: call)
+        return done(call)
     }
-    let keep = Process()
-    keep.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-    keep.arguments = ["openspot", "setting", "set", "look", shelf.title(of: picked)]
-    keep.standardInput = FileHandle.nullDevice
-    keep.standardOutput = FileHandle.nullDevice
-    keep.terminationHandler = { _ in
-        DispatchQueue.main.async {
-            plays.values.forEach { $0.stop() }
-            play(picked, call: call.id)
-        }
+    Openspot.run(["setting", "set", "look", shelf.title(of: picked)], for: call) { _, _, _ in
+        plays.values.forEach { $0.stop() }
+        play(picked, call: call)
     }
-    do { try keep.run() } catch { Link.end(call.id) }
 }
 
-Link.listen { call in
-    Link.start(call.id)
-    switch call.arguments.first {
-    case "play": play(shelf.chosen(call.value("setting.look")), call: call.id)
+Openspot.calls { call in
+    Openspot.start(call)
+    switch call.word {
+    case "play": play(shelf.chosen(call.value("setting.look")), call: call)
     case "look": look(call)
-    default: Link.end(call.id)
+    default: done(call)
     }
 } stop: { id in
     plays[id]?.stop()
-} end: {
-    exit(0)
+} event: { event in
+    guard event.name == "openspot.panel.away" else { return }
+    isAway = true
+    if plays.isEmpty { exit(0) }
 }
 NSApplication.shared.setActivationPolicy(.accessory)
 NSApplication.shared.run()
