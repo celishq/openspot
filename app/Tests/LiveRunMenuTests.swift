@@ -33,4 +33,29 @@ final class LiveRunMenuTests: PanelCase {
         FileManager.default.createFile(atPath: path("release"), contents: Data())
         try await wait("the end of the other run") { run.calls.filter { $0.isLive && $0.isAct }.isEmpty }
     }
+
+    func testTheCardMenuStopsAServerWhoseFirstWordWasARead() async throws {
+        let client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
+        try BuiltClient.copy(to: client)
+        takeCalls()
+        try script("trend", toml: "title = 'Trend'\n[on]\n\"openspot.panel.open\" = true", """
+        PATH='\(client.deletingLastPathComponent().path)':$PATH
+        echo $$ >> '\(path("pids"))'
+        . "$OPENSPOT_SH"
+        main() { printf 'text=t\\nvalue=1\\n'; }
+        openspot_calls main "$@"
+        """)
+        await model.reload()
+        let run = try XCTUnwrap(model.runsByID["trend"])
+        model.panelWillShow()
+        try await wait("the server past its first word") { run.server != nil && run.calls.filter(\.isRunning).isEmpty }
+        let pid = try XCTUnwrap(Int32(log("pids").first ?? ""))
+        let entry = try XCTUnwrap(model.entries.first { $0.id == "trend" })
+
+        model.openMenu(on: SpotsModel.Target(entry: entry, item: nil))
+        let stop = try XCTUnwrap(rows.firstIndex(of: "Stop Trend"))
+        model.pressMenu(row: stop)
+
+        try await wait("the end of the server") { kill(pid, 0) != 0 && run.server == nil }
+    }
 }

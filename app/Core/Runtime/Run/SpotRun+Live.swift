@@ -3,7 +3,7 @@ import Foundation
 extension SpotRun {
     func hold(_ process: ScriptProcess, of call: Call) {
         let handler = call.handler
-        call.title = (try? spot.action(handler)).flatMap(\.title) ?? (handler == ScriptEntry.press.name ? spot.name : handler)
+        call.title = (try? spot.action(handler)).flatMap(\.title) ?? spot.name
         call.process = process
         process.onExit { [weak self] _ in
             Task { @MainActor in self?.release(call) }
