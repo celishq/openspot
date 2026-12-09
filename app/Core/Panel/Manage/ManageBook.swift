@@ -29,6 +29,7 @@ public final class ManageBook {
     @ObservationIgnored public internal(set) var columns = LibraryColumns()
     public private(set) var isPaneShown = true
     public private(set) var isListShown = true
+    public private(set) var signers: String?
     public private(set) var paneWidth = SpotTokens.libraryPaneWidth
     public private(set) var opened: String?
     public private(set) var listStart = ManageListStart.top
@@ -106,6 +107,10 @@ public final class ManageBook {
     func showPane(_ isShown: Bool) {
         columns.isPaneShown = isShown
         if isShown != isPaneShown { isPaneShown = isShown }
+    }
+
+    func showSigners(_ id: String?) {
+        if id != signers { signers = id }
     }
 
     func showList(_ isShown: Bool) {

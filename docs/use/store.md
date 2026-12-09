@@ -15,7 +15,8 @@ them.
 1. Look through its sections: Featured, New, Updates when one waits, then More. A spot you have shows Installed, or
    Update.
 2. Click a spot. Its details show its card in each size and sample, with its name and Get under it, then a strip of
-   its author, version, size and when it runs, then what it does and what it can do.
+   its author, version, size and when it runs, then what it does and what it can do. To see who signed each version,
+   click the author.
 3. Click Get.
 
 Openspot copies the spot at once, because its page is the review, and Get turns into Installed.

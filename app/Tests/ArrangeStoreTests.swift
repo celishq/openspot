@@ -49,6 +49,17 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertNotNil(page.storeFacts.date)
     }
 
+    func testAnUnsignedSpotOpensNoSigningHistory() async throws {
+        try await arrange()
+        model.pick("alpha")
+        try await wait("the about of alpha", until: { model.arrangeStore?.about?.id == "alpha" })
+
+        model.showSigners(of: "alpha")
+
+        XCTAssertNil(model.manage.signers)
+        XCTAssertNil(model.signersPage)
+    }
+
     func testTheStoreGoesWhenArrangeEnds() async throws {
         try await arrange()
         try await wait("the store lists its spots", until: { !listed.isEmpty })

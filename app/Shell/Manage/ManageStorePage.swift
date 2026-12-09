@@ -16,7 +16,7 @@ struct ManageStorePage: PageView {
                     ManageHero(model: model, item: item, part: part)
                 case .facts:
                     if let page {
-                        bare { StoreFactsStrip(page: page) }
+                        bare { StoreFactsStrip(model: model, page: page) }
                     }
                 case .about:
                     if let store, let page {

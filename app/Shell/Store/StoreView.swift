@@ -13,7 +13,7 @@ struct StoreView: PageView {
                         .padding(.horizontal, -SpotTokens.pageTileBleed)
                         .padding(.bottom, SpotTokens.settingsHeadingGap)
                 }
-                bare { StoreFactsStrip(page: page) }
+                bare { StoreFactsStrip(model: model, page: page) }
                 StoreAbout(store: store, page: page)
                     .id(page.id)
             }

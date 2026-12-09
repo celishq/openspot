@@ -47,6 +47,9 @@ struct LibraryView: View {
             }
         }
         .overlay(alignment: .topLeading) { LibraryLayers(model: model) }
+        .sheet(isPresented: Binding(get: { manage.signers != nil }, set: { [model] in if !$0 { model.closeSigners() } })) {
+            ManageSigners(model: model)
+        }
         .id(SpotLoadedTheme.shared.layout)
     }
 

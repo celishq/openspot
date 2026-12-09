@@ -2,12 +2,14 @@ import OpenspotCore
 import SwiftUI
 
 struct ManageFactStrip: View {
+    let model: SpotsModel?
+    let id: String
     let facts: StoreFacts
     let showsRuns: Bool
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            cell("Author", facts.author, facts.isSigned ? "Signed" : "")
+            author
             Divider()
             cell("Version", facts.version, facts.date ?? "")
             Divider()
@@ -19,6 +21,36 @@ struct ManageFactStrip: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, SpotTokens.settingsGroupGap)
+    }
+
+    @ViewBuilder
+    private var author: some View {
+        let cell = VStack(spacing: SpotTokens.settingsLineGap) {
+            Text("Author")
+                .font(SpotType.settingsCap)
+                .foregroundStyle(.secondary)
+            HStack(spacing: SpotTokens.manageRowPadding) {
+                ForEach(facts.signers, id: \.account) { signer in
+                    ChopFace(key: signer.account, chop: signer.chop, side: SpotTokens.chopFactSide, showsSeal: false, tilts: false)
+                }
+                Text(facts.author)
+                    .font(SpotType.settingsGroup)
+                    .lineLimit(1)
+            }
+            Text(facts.isSigned ? "Signed" : "")
+                .font(SpotType.settingsLine)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, SpotTokens.settingsGroupGap)
+        .frame(maxWidth: .infinity)
+        if facts.isSigned, let model {
+            Button { model.showSigners(of: id) } label: { cell.contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .help("Show who signed each version")
+        } else {
+            cell
+        }
     }
 
     private func cell(_ name: String, _ value: String, _ line: String) -> some View {

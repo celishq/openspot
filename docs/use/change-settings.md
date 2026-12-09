@@ -12,8 +12,9 @@ Appearance, Privacy and Context Menu, then lists your spots, with New Spot… in
 details in the middle show its settings. A search keeps each of these rows that it matches. A spot's details start with its live card, which you can drag onto
 the panel, then its name and its line, with Update or Allow… when one waits. A spot that can't go on
 the panel, such as Clipboard, shows the search field it works from in place of its card. Its settings come next, then
-Open It, then About, which says what it does and what it can do, and shows its author, its version and date, and its size.
-The toolbar holds Back, Forward and ⋯, and names the spot once you scroll past its card. The search at the top of the list finds your spots and each row of
+Open It, then About, which says what it does and what it can do, and shows its author with the author's chop, its version and
+date, and its size. To see who signed each version, click the author. The toolbar holds Back,
+Forward and ⋯, and names the spot once you scroll past its card. The search at the top of the list finds your spots and each row of
 Settings, and the Store tab's search finds the spots of the Store:
 
 | Page            | Holds                                                                                          |

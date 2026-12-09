@@ -11,6 +11,7 @@ public struct PanelScene: Equatable, Sendable {
     public let grouping: ManageGrouping?
     public let hidesPane: Bool
     public let hidesList: Bool
+    public let showsSigners: Bool
     public let menuAt: CGPoint?
     public let actionsAt: CGPoint?
     public let isSmallest: Bool
@@ -20,7 +21,7 @@ public struct PanelScene: Equatable, Sendable {
     public let folded: [String]
     public let dragFrom: CGPoint?
 
-    public init(arranging: ArrangeMode? = nil, search: String? = nil, isLight: Bool = false, at: String? = nil, showsStore: Bool = false, tab: ManageTab? = nil, view: ManageLayout? = nil, grouping: ManageGrouping? = nil, hidesPane: Bool = false, hidesList: Bool = false, menuAt: CGPoint? = nil, actionsAt: CGPoint? = nil, isSmallest: Bool = false, dragged: String? = nil, dragAt: CGPoint? = nil, place: SpotPlace? = nil, folded: [String] = [], dragFrom: CGPoint? = nil) {
+    public init(arranging: ArrangeMode? = nil, search: String? = nil, isLight: Bool = false, at: String? = nil, showsStore: Bool = false, tab: ManageTab? = nil, view: ManageLayout? = nil, grouping: ManageGrouping? = nil, hidesPane: Bool = false, hidesList: Bool = false, showsSigners: Bool = false, menuAt: CGPoint? = nil, actionsAt: CGPoint? = nil, isSmallest: Bool = false, dragged: String? = nil, dragAt: CGPoint? = nil, place: SpotPlace? = nil, folded: [String] = [], dragFrom: CGPoint? = nil) {
         self.arranging = arranging
         self.search = search
         self.isLight = isLight
@@ -31,6 +32,7 @@ public struct PanelScene: Equatable, Sendable {
         self.grouping = grouping
         self.hidesPane = hidesPane
         self.hidesList = hidesList
+        self.showsSigners = showsSigners
         self.menuAt = menuAt
         self.actionsAt = actionsAt
         self.isSmallest = isSmallest

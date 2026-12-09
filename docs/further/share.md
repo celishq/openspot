@@ -54,7 +54,8 @@ A spot copied into the store by hand doesn't install; see
 
 On the other side, your friend has `Ports.spot` in a message. To add a shared spot, your friend double-clicks
 `Ports.spot`, drops it on the panel, or pastes it with `⌘V`. The Store opens at its page. It shows your readme, the
-trust lines, and under Signed By your chop, your name and your versions, with each other signer below.
+trust lines, and your chop beside your name as its author. A click on your name shows Signed By, with your versions
+and each other signer below.
 
 The page is [the review](../../TRUST.md#the-review-before-an-add). Install adds the file as they saw it. A `.zip` of
 the spot, as a messenger may send it, opens the same way; see [The layout](../reference/spot-file.md#the-layout).

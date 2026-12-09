@@ -23,7 +23,7 @@ struct ManageAbout: PageView {
         if let page {
             canDoGroup(page)
             Section {
-                ManageFactStrip(facts: page.storeFacts, showsRuns: false)
+                ManageFactStrip(model: model, id: page.id, facts: page.storeFacts, showsRuns: false)
                 if item.isEdited, let store {
                     HStack {
                         Text("Edited by you, so updates wait")
