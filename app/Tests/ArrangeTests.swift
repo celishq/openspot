@@ -349,7 +349,7 @@ final class ArrangeTests: PanelCase {
     func testUndoTakesBackEachChangeOfTheLayoutMadeInArrange() async throws {
         try await arrangeWithOff(["zeta"], on: ["a", "b"])
         let home = place(of: "b")?.cell
-        XCTAssertFalse(model.canUndoArrange)
+        XCTAssertFalse(model.settingsBook.undo.canUndo)
 
         model.moveSpot("b", to: PanelCell(row: model.panel.rows - 1, column: 0))
         model.takeOffPanel("a")
@@ -359,7 +359,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertTrue(order.contains("a"))
         model.undoArrange()
         XCTAssertEqual(place(of: "b")?.cell, home)
-        XCTAssertFalse(model.canUndoArrange)
+        XCTAssertFalse(model.settingsBook.undo.canUndo)
     }
 
     func testEachChangeOfThePanelInTheLibraryIsToldAndUndoneAndRedoneByTheWindowsUndo() async throws {
@@ -410,13 +410,15 @@ final class ArrangeTests: PanelCase {
 
     func testANewArrangeStartsWithNothingToUndo() async throws {
         try await arrangeWithOff([], on: ["a", "b"])
-        model.moveSpot("b", to: PanelCell(row: model.panel.rows - 1, column: 0))
-        XCTAssertTrue(model.canUndoArrange)
+        let moved = PanelCell(row: model.panel.rows - 1, column: 0)
+        model.moveSpot("b", to: moved)
+        XCTAssertTrue(model.settingsBook.undo.canUndo)
 
         model.endArranging(moving: false)
         model.arrange()
+        model.undoArrange()
 
-        XCTAssertFalse(model.canUndoArrange)
+        XCTAssertEqual(place(of: "b")?.cell, moved)
     }
 
     func testPlusPutsASpotOffThePanelInTheFirstFreeCellAndMovesNoOtherCard() async throws {

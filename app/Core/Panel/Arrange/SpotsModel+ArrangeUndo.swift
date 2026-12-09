@@ -1,8 +1,6 @@
 import Foundation
 
 extension SpotsModel {
-    static let arrangeUndoLimit = 50
-
     public func packPanel() {
         asOnePress {
             guard isArranging, gesture == nil, !visible.isEmpty else { return }
@@ -18,26 +16,9 @@ extension SpotsModel {
 
     public func undoArrange() {
         asOnePress {
-            guard isArranging, gesture == nil, let last = arrangeUndo.popLast() else { return }
-            let next: KeptConfig
-            do {
-                next = try files.config.change(from: kept) { $0.arrangement = last }
-            } catch {
-                arrangeUndo.append(last)
-                return toast(.failure("Openspot could not undo. \(Self.reason(error))"))
-            }
-            change(.move) {
-                reload(patching: nil, to: next)
-                takeUndoState()
-            }
+            guard isArranging, gesture == nil, settingsBook.undo.canUndo else { return }
+            settingsBook.undo.undo()
         }
-    }
-
-    func rememberArrangement() {
-        guard isArranging, arrangeUndo.last != arrangement else { return }
-        arrangeUndo.append(arrangement)
-        if arrangeUndo.count > Self.arrangeUndoLimit { arrangeUndo.removeFirst() }
-        takeUndoState()
     }
 
     var panelSnapshot: PanelSnapshot {
@@ -45,8 +26,9 @@ extension SpotsModel {
     }
 
     func tell(_ change: PanelChange, undoing before: PanelSnapshot) {
-        guard arranging == .full else { return }
+        guard isArranging else { return }
         keepUndo(of: before, named: change.title)
+        guard arranging == .full else { return }
         toast(ToastNote(words: change.words, fix: .undo), undo: { [weak self] in self?.settingsBook.undo.undo() })
     }
 
@@ -81,12 +63,5 @@ extension SpotsModel {
 
     func forgetArrangements() {
         settingsBook.undo.removeAllActions(withTarget: self)
-        arrangeUndo = []
-        takeUndoState()
-    }
-
-    private func takeUndoState() {
-        let next = !arrangeUndo.isEmpty
-        if canUndoArrange != next { canUndoArrange = next }
     }
 }

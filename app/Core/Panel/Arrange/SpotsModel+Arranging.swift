@@ -88,7 +88,6 @@ extension SpotsModel {
         asOnePress {
             guard let entry = visible.first(where: { $0.id == id }), takesOffPanel(entry) else { return }
             let before = panelSnapshot
-            rememberArrangement()
             let next: KeptConfig
             do {
                 next = try files.config.change(from: kept) { $0.arrangement.set(isOnPanel: false, of: id) }
@@ -195,7 +194,6 @@ extension SpotsModel {
     @discardableResult
     func save(_ change: PanelChange, _ edit: (inout SpotChoices) -> Void) -> Bool {
         let before = panelSnapshot
-        rememberArrangement()
         do {
             try write(.spots) { edit(&$0.arrangement) }
         } catch {
