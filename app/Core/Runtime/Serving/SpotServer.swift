@@ -33,7 +33,7 @@ final class SpotServer {
         if let call { newest = max(newest, call.order) }
         let link = call.flatMap { call in callLink.flatMap { links?.lend(call, within: $0) } }
         lent[id] = link
-        send(message.block(id: id, link: link))
+        send(message.block(id: id, token: link))
         return (stream, { [weak self] in self?.cancel(id) })
     }
 

@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# Each word runs in a process of its own. A hold answers its word, ends the call with `end=`, and then runs `caffeinate`
+# Each word runs in a process of its own. A hold answers its word, ends the call with `end=0`, and then runs `caffeinate`
 # in the foreground, so its run stays live until `caffeinate` ends: a Stop in the card's menu, Turn off, a new hold or a
 # quit of Openspot ends the run and `caffeinate` with it. The file `hold` in the spot's data names the run that holds,
 # with its end, its pick and the name of the process it watches. With the lid on, a hold also runs
@@ -207,7 +207,7 @@ narrowed() {
 }
 
 # Holds the Mac awake in this run for the duration picked, or for the seconds given after it, or until it is stopped:
-# it answers the word with the card and `end=`, shows the sheet, and then runs `caffeinate` in the foreground. A hold
+# it answers the word with the card and `end=0`, shows the sheet, and then runs `caffeinate` in the foreground. A hold
 # on a process of a terminal also ends when that terminal stays quiet, and says so. With the display off, the display may sleep and the
 # screen lock. A lid that the Mac refuses turns the lid off, and the toast says why.
 hold() {
@@ -231,7 +231,7 @@ hold() {
   elif [ $# -lt 2 ]; then openspot notify "$(toast "$picked")"
   fi
   root
-  printf -- '---\nend=\n---\n'
+  printf -- '---\nend=0\n---\n'
   root
   sheet
   printf -- '\n---\n'
@@ -479,7 +479,7 @@ item=$(given input.openspot.item)
 page=$(given input.openspot.route)
 case "$1 ${item:-$page}" in
   'press off')
-    printf 'end=\n---\n'
+    printf 'end=0\n---\n'
     release
     openspot notify 'Caffeinate is off'
     ;;

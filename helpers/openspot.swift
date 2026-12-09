@@ -55,8 +55,8 @@ enum Openspot {
                     (id, link, stopped, arguments, input) = (nil, nil, nil, [], [])
                 } else if line.hasPrefix("call=") {
                     id = String(line.dropFirst(5))
-                } else if line.hasPrefix("link=") {
-                    link = String(line.dropFirst(5))
+                } else if line.hasPrefix("token=") {
+                    link = String(line.dropFirst(6))
                 } else if line.hasPrefix("stop=") {
                     stopped = String(line.dropFirst(5))
                 } else if line.hasPrefix("arg=") {

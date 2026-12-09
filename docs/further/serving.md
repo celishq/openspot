@@ -4,7 +4,7 @@ To keep a value in memory between the words of your spot, or to pay for a slow s
 running and let it answer each later word. This is called serving.
 
 Most spots don't need it. Openspot starts your program for each word, and that's enough. A long job, such as an agent
-or Caffeinate, doesn't need it either: it prints `end=` and keeps working, as
+or Caffeinate, doesn't need it either: it prints `end=0` and keeps working, as
 [Work for minutes](../act/actions.md#work-for-minutes) shows.
 
 The examples on this page come from CPU trend, a spot that draws a chart of the CPU over the last minutes. The chart

@@ -37,7 +37,7 @@ final class SwiftHelperTests: XCTestCase {
         defer { script.stop() }
         let frames = script.start()
 
-        script.send(text: "call=1\nlink=LA\narg=a\n\ncall=2\nlink=LB\narg=b\n\n")
+        script.send(text: "call=1\ntoken=LA\narg=a\n\ncall=2\ntoken=LB\narg=b\n\n")
 
         for try await frame in frames where CallMarks(text: frame).ends.contains("2") { break }
         try await wait("the three commands") { self.links(in: folder).count == 3 }

@@ -56,7 +56,8 @@ The protocol has these parts:
 - Openspot cuts terminal escapes, such as a colour code, from what your program prints.
 - `\n` and `\\` are a new line and a backslash inside a value. A backslash before anything else is an error:
   `openspot check` reports it, and Openspot shows the backslash as it came.
-- An empty value is no value.
+- A key with an empty value is there, and its value is empty. A block draws an empty value as none, and a key with
+  an empty value in a later frame clears that key.
 - The same key again adds one more value of a list, such as each `keywords=` of an item. A value never holds a list.
 - A value from data, such as a file name, must not add a line. Print it with `esc` or `openspot_kv` of the
   [shell helper](#the-shell-helper), or make sure it has no new line.
@@ -264,8 +265,8 @@ stderr.
 - The Timeline keeps each failure with the whole run, under `spot:<id>` and `tag:failure`.
 - The caller of an action gets the exit codes of [How a command ends](commands.md#how-a-command-ends).
 
-A run lives until your program exits. To answer before then, print a frame `end=`. It ends the call: the caller gets the
-last frame before it as the answer, and the panel goes on. If your program never prints `end=`, its exit counts as one.
+A run lives until your program exits. To answer before then, print a frame `end=0`. It ends the call: the caller gets the
+last frame before it as the answer, and the panel goes on. If your program never prints `end=0`, its exit counts as one.
 After `end=`, each frame updates your spot's card. [`openspot spot log`](commands-build.md#spot-log) keeps the call up to its `end=`, and then
 one more record of what came after it, or of the exit when it failed.
 
@@ -273,7 +274,7 @@ one more record of what came after it, or of the exit when it failed.
 out=
 
 ---
-end=
+end=0
 ---
 frame=
 title=Done
@@ -340,17 +341,17 @@ locale.
 
 ## Serve later calls
 
-Your program can answer its first word, end the call with `end=`, and keep running to answer your spot's later words.
+Your program can answer its first word, end the call with `end=0`, and keep running to answer your spot's later words.
 [Keep your spot running](../further/serving.md) shows a spot that does.
 
 ### What comes in
 
-Your program runs `openspot calls`, which prints each later call as one block: `call=` with a number, `link=` with the
-link of the call, `arg=` with the word, then its inputs and settings, and a blank line.
+Your program runs `openspot calls`, which prints each later call as one block: `call=` with a number, `token=` with
+the link of the call, `arg=` with the word, then its inputs and settings, and a blank line.
 
 ```ini
 call=7
-link=6F1C2E9A-…
+token=6F1C2E9A-…
 arg=openspot.system.load
 input.openspot.cpu=12
 input.openspot.memory=40
@@ -358,7 +359,7 @@ input.openspot.memory=40
 
 - `openspot calls` first prints a blank line once it serves. Read it before you end the first word, so that a word
   that comes right after the end reaches this process and starts no second one.
-- Set `OPENSPOT_LINK` to the call's `link=` while you answer it, so that each `openspot` command of the call has the
+- Set `OPENSPOT_LINK` to the call's `token=` while you answer it, so that each `openspot` command of the call has the
   rights of that call.
 - A block `stop=7` asks your program to stop that call.
 - `openspot.panel.away` comes when nothing shows your spot anymore. Exit then, unless your spot has work to finish.
@@ -382,7 +383,7 @@ end=7
 - A frame with no `call=` belongs to the first word while it's open, and else to no call.
 - `---` ends a frame. Openspot draws it, and the call goes on.
 - A block `end=<n>` ends the call. Its last frame is its answer, and the caller stops waiting.
-- The first word is call 0, so `end=0` ends it.
+- The first word is call 0, so `end=0` ends it. `end=` with no number is the same as `end=0`.
 - Openspot drops a frame or an `end=` for a call that isn't open, such as one it stopped or one that ended.
 - A call that's still open when your program or its `openspot calls` ends fails.
 - A frame of no call, such as a new list after `end=7`, shows at once while the panel stays open.

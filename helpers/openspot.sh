@@ -154,7 +154,7 @@ _openspot_next() {
     case $_openspot_line in
       '') [ -z "$_openspot_call" ] || return 0 ;;
       call=*) _openspot_call=${_openspot_line#call=} ;;
-      link=*) _openspot_link=${_openspot_line#link=} ;;
+      token=*) _openspot_link=${_openspot_line#token=} ;;
       arg=*)
         [ "$_openspot_count" = 0 ] || _openspot_args=$_openspot_args$_openspot_nl
         _openspot_args=$_openspot_args${_openspot_line#arg=}
@@ -167,7 +167,7 @@ _openspot_next() {
 }
 
 # Runs a function with the arguments of the run, and with its stdin in memory for `value` and `openspot_input`, then
-# starts `openspot calls`, ends the call with `end=` once it serves or has failed, and serves each later word of the
+# starts `openspot calls`, ends the call with `end=0` once it serves or has failed, and serves each later word of the
 # spot in this process (protocol: Serve later calls). It runs the function for each word, one at a time, with an empty
 # stdin, and prints `call=<n>` before its output and `end=<n>` after it. A function that exits on a word ends the
 # serving, and the next word starts the script again. A function that fails on the first word ends the run with its
@@ -179,7 +179,7 @@ openspot_calls() {
   openspot calls </dev/null 2>/dev/null | {
     trap '/usr/bin/pkill -P $$ -f "openspot calls" 2>/dev/null' EXIT
     IFS= read -r _openspot_ready || _openspot_ready=refused
-    printf '\n---\nend=\n---\n'
+    printf '\n---\nend=0\n---\n'
     [ -n "$_openspot_ready" ] || _openspot_stops | _openspot_answer | _openspot_tags
   }
 }

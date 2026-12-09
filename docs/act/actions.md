@@ -120,7 +120,7 @@ confirm = "Resetting the glasses."
 
 ## Work for minutes
 
-To run a long job, such as an agent that writes a summary, print `end=` at once, then work, then print the result.
+To run a long job, such as an agent that writes a summary, print `end=0` at once, then work, then print the result.
 You don't need to [keep your spot running](../further/serving.md) for this. Recap is a spot that asks an agent to sum
 up your notes:
 
@@ -137,14 +137,14 @@ title = "Sum up my notes"
 #!/bin/sh
 case "$1" in
   recap)
-    printf 'out=\n\n---\nend=\n---\n'
+    printf 'out=\n\n---\nend=0\n---\n'
     claude -p "Sum up these notes in three lines." <"$OPENSPOT_DATA/notes.txt" >"$OPENSPOT_DATA/recap.txt" 2>>"$OPENSPOT_DATA/agent.log"
     printf 'frame=\ntitle=Recap\n\ntext=recap\nvalue=%s\n---\n' "$(tr '\n' ' ' <"$OPENSPOT_DATA/recap.txt")"
     ;;
 esac
 ```
 
-`end=` ends the call, so you and the caller go on at once. The agent runs in the foreground and writes to files, so the
+`end=0` ends the call, so you and the caller go on at once. The agent runs in the foreground and writes to files, so the
 run lives until the agent ends. Its last frame then updates Recap's card. Each press starts one more run.
 [How a run ends](../reference/protocol.md#how-a-run-ends) says when Openspot stops one.
 

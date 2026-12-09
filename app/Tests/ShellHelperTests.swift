@@ -74,7 +74,7 @@ final class ShellHelperTests: XCTestCase {
             let stayed = try await output(of: stays, shell: shell, input: "call=1\na=1\n\ncall=2\na=2\n\n", base: base)
             _ = try await output(of: stopped, shell: shell, input: "call=1\n\(Self.large)\n\n", base: base)
 
-            XCTAssertEqual(ran, "1\nend=\n", shell)
+            XCTAssertEqual(ran, "1\nend=0\n", shell)
             XCTAssertTrue(stayed.contains("1\n") && stayed.contains("2\n"), stayed)
             XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: temp.path), [], shell)
         }
@@ -293,7 +293,7 @@ final class ShellHelperTests: XCTestCase {
         for try await frame in ScriptProcess(url: url, input: words, limit: 60).start() { printed.append(frame) }
 
         XCTAssertEqual(printed.map(Self.untagged).filter { $0.hasPrefix("got=") || $0.hasPrefix("over=") }, ["got=||\n\n", "got=show|Song|held\n\n", "got=go||\n\n", "over=1\n"])
-        XCTAssertEqual(printed.filter { $0.hasPrefix("end=") }, ["end=\n", "end=1\n", "end=2\n"])
+        XCTAssertEqual(printed.filter { $0.hasPrefix("end=") }, ["end=0\n", "end=1\n", "end=2\n"])
     }
 
     func testAStopEndsTheProgramsOfItsRunningCallAndTheNextCallRuns() async throws {
@@ -301,7 +301,7 @@ final class ShellHelperTests: XCTestCase {
         let mark = Int.random(in: 1000...9999)
         let url = folder.appendingPathComponent(name).appendingPathComponent(name)
         let tools = folder.appendingPathComponent("stop-tools")
-        let calls = "echo; printf 'call=1\\nlink=held-\(name)\\narg=slow\\n\\n'; until /usr/bin/pgrep -qf 'sleep 20.\(mark)'; do :; done; printf 'stop=1\\n\\ncall=2\\narg=quick\\n\\n'"
+        let calls = "echo; printf 'call=1\\ntoken=held-\(name)\\narg=slow\\n\\n'; until /usr/bin/pgrep -qf 'sleep 20.\(mark)'; do :; done; printf 'stop=1\\n\\ncall=2\\narg=quick\\n\\n'"
         try "#!/bin/sh\n[ \"$1\" = calls ] && { \(calls); }\n".writeScript(to: tools.appendingPathComponent("openspot"))
         try "#!/bin/sh\nPATH='\(tools.path)':$PATH\n. \"$OPENSPOT_SH\"\nmain() { case $1 in slow) /bin/sleep 20.\(mark); printf 'slow=%s\\n' $? ;; quick) printf 'quick=1\\n' ;; esac; }\nopenspot_calls main\n".writeScript(to: url)
 
