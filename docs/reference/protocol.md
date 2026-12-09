@@ -263,15 +263,20 @@ title=Done
 ---
 ```
 
-Openspot stops a process when people press Stop in the card's `⌘K` menu, when the spot is removed, when Openspot quits
-or crashes,
-when a run has printed nothing by its limit, and, for a process that [serves later calls](#serve-later-calls), when its
-file changes. It also stops a read, such as `show` or a search, before its `end=` when nobody wants its
-answer anymore: a newer read of the same kind replaces it, or the panel closes. An action keeps running when the panel
-closes, and so does any run after its `end=`. Two presses of one action run two processes. While an action's process
-runs, after its `end=` too, its card shows that it runs, unless the process [serves later calls](#serve-later-calls).
-After the program exits, Openspot leaves the programs it started alone. A stop sends `SIGTERM` to the process group, and
-`SIGKILL` 2 seconds later.
+Openspot stops a process:
+
+- when people press Stop in the card's `⌘K` menu;
+- when the spot is removed;
+- when Openspot quits or crashes;
+- when a run has printed nothing by its limit;
+- for a process that [serves later calls](#serve-later-calls), when its file changes;
+- for a read, such as `show` or a search, before its `end=`, when nobody wants its answer anymore: a newer read of the
+  same kind replaces it, or the panel closes.
+
+An action keeps running when the panel closes, and so does any run after its `end=`. Two presses of one action run two
+processes. While an action's process runs, after its `end=` too, its card shows that it runs, unless the process
+[serves later calls](#serve-later-calls). After the program exits, Openspot leaves the programs it started alone. A stop
+sends `SIGTERM` to the process group, and `SIGKILL` 2 seconds later.
 
 | Run                                 | Limit to its first frame       |
 | ----------------------------------- | ------------------------------ |
@@ -360,6 +365,8 @@ end=7
 - A frame `call=7` starts the answer to that call. Each frame after it belongs to the call until a frame `end=7`.
 - `---` ends a frame. Openspot draws it, and the call goes on.
 - `end=<n>` ends the call. Its last frame is its answer, and the caller stops waiting.
+- The first word is call 0, so `end=0` ends it as `end=` does.
+- A call that's still open when the program or its `openspot calls` ends fails.
 - A frame outside a call, such as a new list after `end=7`, shows at once while the panel stays open.
 - After a press that closes the panel, a frame outside a call waits until the panel has closed, so the panel closes on
   the list it had. A list printed inside that press's call is its answer, and keeps the panel open on it.
@@ -371,9 +378,8 @@ end=7
 - `openspot calls` fails in a run whose first word Openspot stopped before its `end=`, such as a press that a newer
   press replaced, since Openspot no longer reads what it prints.
 - The calls of a server have no time limit.
-- Openspot stops the process when people stop it in the card's ⌘K menu, when its file changes and when Openspot quits.
-  After a change of its file, the next word starts it again, and a spot that hears `openspot.app.launch` starts again at
-  once.
+- Openspot stops a server as [How a run ends](#how-a-run-ends) says. After a change of its file, the next word starts it
+  again, and a spot that hears `openspot.app.launch` starts again at once.
 - A server that fails 3 times in one minute starts no more until its file changes.
 - With `"openspot.app.launch" = true` in [`[on]`](spot-toml.md#on), it starts when Openspot starts, and serves until it
   quits.

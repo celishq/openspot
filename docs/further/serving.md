@@ -59,8 +59,8 @@ openspot spot run cpu-trend show
 
 ## Know when it runs
 
-Openspot sends `openspot.panel.away` when nothing shows your spot anymore. Exit then, unless your spot has work to
-finish. [When a server runs](../reference/protocol.md#when-a-server-runs) says when Openspot starts and stops it.
+[What comes in](../reference/protocol.md#what-comes-in) says when `openspot.panel.away` comes, and
+[When a server runs](../reference/protocol.md#when-a-server-runs) says when Openspot starts and stops your spot.
 
 ## Without the helper
 
