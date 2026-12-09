@@ -15,8 +15,9 @@ public struct PanelScene: Equatable, Sendable {
     public let isSmallest: Bool
     public let dragged: String?
     public let dragAt: CGPoint?
+    public let place: SpotPlace?
 
-    public init(arranging: ArrangeMode? = nil, search: String? = nil, isLight: Bool = false, at: String? = nil, showsStore: Bool = false, tab: ManageTab? = nil, view: ManageLayout? = nil, grouping: ManageGrouping? = nil, hidesPane: Bool = false, menuAt: CGPoint? = nil, actionsAt: CGPoint? = nil, isSmallest: Bool = false, dragged: String? = nil, dragAt: CGPoint? = nil) {
+    public init(arranging: ArrangeMode? = nil, search: String? = nil, isLight: Bool = false, at: String? = nil, showsStore: Bool = false, tab: ManageTab? = nil, view: ManageLayout? = nil, grouping: ManageGrouping? = nil, hidesPane: Bool = false, menuAt: CGPoint? = nil, actionsAt: CGPoint? = nil, isSmallest: Bool = false, dragged: String? = nil, dragAt: CGPoint? = nil, place: SpotPlace? = nil) {
         self.arranging = arranging
         self.search = search
         self.isLight = isLight
@@ -31,5 +32,6 @@ public struct PanelScene: Equatable, Sendable {
         self.isSmallest = isSmallest
         self.dragged = dragged
         self.dragAt = dragAt
+        self.place = place
     }
 }

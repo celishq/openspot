@@ -133,7 +133,7 @@ extension SpotsModel {
         lay(laid.enumerated().map { $0.element.reindexed($0.offset) }, top: top)
     }
 
-    private func searchSize(of entry: Entry) -> SpotSize {
+    func searchSize(of entry: Entry) -> SpotSize {
         if entry.role == .answer, entry.size != .strip { return entry.size }
         return entry.item == nil && entry.size.rows == 2 ? SpotSize(columns: panel.columns, rows: 2) : panel.row
     }

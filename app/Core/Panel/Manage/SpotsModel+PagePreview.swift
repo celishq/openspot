@@ -26,10 +26,17 @@ extension SpotsModel {
         return section
     }
 
+    private var demoOrder: ContextMenuOrder? {
+        if shownPage == .contextMenu { return contextMenuOrders.first { $0.type == demoType } ?? contextMenuOrders.first }
+        guard let place = previewedPlace, place.preview == .contextMenu else { return nil }
+        return contextMenuOrders.first { $0.actions.contains { action in
+            if case .take(let spot, _) = action.action.kind { spot == place.spot } else { false }
+        } }
+    }
+
     func takePagePreview() {
-        let page = shownPage
-        if page != .look { preview(look: nil) }
-        guard page == .contextMenu, let order = contextMenuOrders.first(where: { $0.type == demoType }) ?? contextMenuOrders.first else {
+        if shownPage != .look { preview(look: nil) }
+        guard let order = demoOrder else {
             if menuDemo != nil { menuDemo = nil }
             return
         }
@@ -44,7 +51,7 @@ extension SpotsModel {
     }
 
     func takeDemoMenu() {
-        guard let demo = menuDemo, let order = contextMenuOrders.first(where: { $0.type == demoType }) ?? contextMenuOrders.first else { return }
+        guard let demo = menuDemo, let order = demoOrder else { return }
         let menu = ActionMenu.preview(of: order)
         if demo.type != order.type || demo.menu != menu { menuDemo = MenuDemo(type: order.type, menu: menu, isGrown: demo.isGrown) }
     }

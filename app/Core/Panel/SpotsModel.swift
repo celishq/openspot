@@ -252,6 +252,11 @@ public final class SpotsModel {
         didSet { takeShade() }
     }
     public internal(set) var demoType = Thing.ContentType.file
+    public internal(set) var placeDemo: PlaceDemo? {
+        didSet { takeShade() }
+    }
+    public internal(set) var floatOutline: String?
+    @ObservationIgnored var previewedPlace: (spot: String, preview: PlacePreview)?
     @ObservationIgnored var previewedLook: Theme.Colours?
     public private(set) var panelShade = PanelShade()
 
@@ -263,6 +268,8 @@ public final class SpotsModel {
             next = PanelShade(over: placements, leaving: leaving, isOn: menuSession.isGrown)
         } else if let menuDemo {
             next = PanelShade(over: placements, under: MenuDemo.place.rect, isOn: menuDemo.isGrown)
+        } else if let placeDemo {
+            next = PanelShade(over: placements, under: placeDemo.covers, isOn: true)
         }
         if next != panelShade { panelShade = next }
     }

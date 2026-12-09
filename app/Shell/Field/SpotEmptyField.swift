@@ -6,6 +6,6 @@ struct SpotEmptyField: ViewModifier {
     let isHidden: Bool
 
     func body(content: Content) -> some View {
-        content.spotShown(model.searchText.isEmpty && !isHidden)
+        content.spotShown(model.searchText.isEmpty && !isHidden && model.placeDemo?.query.isEmpty != false)
     }
 }

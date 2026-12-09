@@ -349,6 +349,7 @@ extension SpotsModel {
 
     func showPicked() {
         defer { takePagePreview() }
+        if previewedPlace?.spot != manage.picked { endPlacePreview() }
         lightPicked()
         guard arranging == .full else { return }
         guard let item = manage.pickedItem else { return }

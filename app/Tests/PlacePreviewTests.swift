@@ -1,0 +1,136 @@
+import XCTest
+@testable import OpenspotCore
+
+@MainActor
+final class PlacePreviewTests: PanelCase {
+    private var configText: String {
+        (try? String(contentsOf: folder.appendingPathComponent("config/config.toml"), encoding: .utf8)) ?? ""
+    }
+
+    private func arrange() async throws {
+        let keep = "[actions.keep]\ntitle = 'Keep Fruit'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }"
+        try script("fruit", toml: "title = 'Fruit'\nplaces = ['card', 'search', 'menubar', 'menu']\n" + keep, "printf 'item=a\\ntitle=Apple pie\\n\\nitem=b\\ntitle=Apple tart\\n\\nitem=c\\ntitle=Banana\\n'")
+        try script("beta", toml: "title = 'Beta'", "")
+        await model.reload()
+        model.arrange()
+        model.pick("fruit")
+    }
+
+    private var marks: [String] {
+        model.runs.menuBarMarks.map(\.id)
+    }
+
+    func testEachPlaceGivesOnePreviewOnTheMacOrInThePane() {
+        XCTAssertEqual(PlacePreview(.menuBar), .menuBarIcon)
+        XCTAssertEqual(PlacePreview(.float), .floatOutline)
+        XCTAssertEqual(PlacePreview(.search), .search)
+        XCTAssertEqual(PlacePreview(.searchItems), .searchItems)
+        XCTAssertEqual(PlacePreview(.attachment), .field)
+        XCTAssertEqual(PlacePreview(.menu), .contextMenu)
+        XCTAssertNil(PlacePreview(.panel))
+        XCTAssertEqual(SpotPlace.allCases.compactMap(PlacePreview.init).filter(\.isInPane), [.search, .searchItems, .field, .contextMenu])
+    }
+
+    func testSearchShowsTheFieldWithTheSpotsNameTypedAndItsRowOverAHiddenPanelUntilThePointerLeaves() async throws {
+        try await arrange()
+        let placements = model.placements
+        let config = configText
+
+        model.previewPlace(.search)
+
+        let demo = try XCTUnwrap(model.placeDemo)
+        XCTAssertEqual(demo.query, "Fru")
+        XCTAssertEqual(demo.rows.map(\.id), ["fruit"])
+        XCTAssertEqual(demo.placements.count, 1)
+        XCTAssertTrue(placements.allSatisfy { model.panelShade.hides($0.index) })
+        model.previewPlace(nil)
+        XCTAssertNil(model.placeDemo)
+        XCTAssertFalse(model.panelShade.isOn)
+        XCTAssertFalse(model.panelShade.hides(0))
+        XCTAssertEqual(model.placements, placements)
+        XCTAssertEqual(configText, config)
+    }
+
+    func testSearchRowsTypeTheStartOfAnItemAndShowTheSpotsItemsThatHoldIt() async throws {
+        try await arrange()
+        try await wait("the items to load") { self.model.runsByID["fruit"]?.list.shown.count == 3 }
+
+        model.previewPlace(.searchItems)
+
+        XCTAssertEqual(model.placeDemo?.query, "App")
+        XCTAssertEqual(model.placeDemo?.rows.compactMap(\.item?.title), ["Apple pie", "Apple tart"])
+    }
+
+    func testTheSearchFieldPlaceShowsTheSpotsChipInTheFieldAndHidesNoCard() async throws {
+        try await arrange()
+
+        model.previewPlace(.attachment)
+
+        XCTAssertNotNil(model.placeDemo?.chip)
+        XCTAssertEqual(model.placeDemo?.query, "")
+        XCTAssertEqual(model.placeDemo?.rows.count, 0)
+        XCTAssertFalse(model.panelShade.hides(0))
+    }
+
+    func testTheContextMenuGrowsTheMenuOfAThingTheSpotTakesWithItsAction() async throws {
+        try await arrange()
+
+        model.previewPlace(.menu)
+
+        XCTAssertEqual(model.menuDemo?.type, .link)
+        XCTAssertTrue(model.menuDemo?.menu.shown.map(\.title).contains("Keep Fruit") == true)
+        model.previewPlace(nil)
+        XCTAssertNil(model.menuDemo)
+    }
+
+    func testTheMenuBarShowsTheSpotsIconWithAPulseUntilThePointerLeavesUnlessItsSwitchIsOn() async throws {
+        try await arrange()
+        let config = configText
+        XCTAssertFalse(marks.contains("fruit"))
+
+        model.previewPlace(.menuBar)
+
+        XCTAssertTrue(marks.contains("fruit"))
+        XCTAssertEqual(model.runs.previewedMark, "fruit")
+        model.previewPlace(nil)
+        XCTAssertFalse(marks.contains("fruit"))
+        XCTAssertNil(model.runs.previewedMark)
+        XCTAssertEqual(configText, config)
+
+        _ = try model.files.config.change { $0.arrangement.set(isInMenuBar: true, of: "fruit") }
+        await model.reload()
+        model.previewPlace(.menuBar)
+        model.previewPlace(nil)
+        XCTAssertTrue(marks.contains("fruit"))
+    }
+
+    func testFloatOutlinesWhereTheFloatWouldOpenUntilThePointerLeaves() async throws {
+        try await arrange()
+
+        model.previewPlace(.float)
+
+        XCTAssertEqual(model.floatOutline, "fruit")
+        XCTAssertFalse(model.runs.floating.contains("fruit"))
+        model.previewPlace(nil)
+        XCTAssertNil(model.floatOutline)
+    }
+
+    func testAPreviewEndsWhenThePickChangesOrTheLibraryCloses() async throws {
+        try await arrange()
+        model.previewPlace(.search)
+
+        model.pick("beta")
+
+        XCTAssertNil(model.placeDemo)
+        model.pick("fruit")
+        model.previewPlace(.menuBar)
+        model.previewPlace(.float)
+        XCTAssertFalse(marks.contains("fruit"))
+        XCTAssertEqual(model.floatOutline, "fruit")
+        model.leavePlace(.menuBar)
+        XCTAssertEqual(model.floatOutline, "fruit")
+        model.endArranging(moving: false)
+        XCTAssertNil(model.floatOutline)
+        XCTAssertNil(model.placeDemo)
+    }
+}

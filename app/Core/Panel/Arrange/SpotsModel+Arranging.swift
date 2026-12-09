@@ -107,6 +107,7 @@ extension SpotsModel {
             guard isArranging else { return }
             stopDragWait()
             let wasFull = arranging == .full
+            endPlacePreview()
             if wasFull {
                 manage.light.hover(false)
                 saveColumns()

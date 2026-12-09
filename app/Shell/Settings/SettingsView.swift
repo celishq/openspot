@@ -16,7 +16,6 @@ struct SettingsView: PageView {
     @State var isDeveloperOpen = false
     @State var isUnsetFolded = true
     @State var wallpaper: CGImage?
-    @State var shownPlace: SpotPlace?
 
     var book: SettingsBook {
         model.settingsBook

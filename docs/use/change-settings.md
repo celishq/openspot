@@ -32,6 +32,9 @@ Settings, and the Store tab's search finds the spots of the Store:
 - To change a shortcut, click it and press the new one. Press Esc to keep the old one, or `⌫` to remove it. A shortcut
   can be a key combination such as `ctrl+option+k`, a shake, or a tap of one modifier key, such as `option`.
 - A switch takes effect at once.
+- To see a place before you turn it on, point at its row under Where It Shows. Menu Bar shows the spot's icon in the
+  menu bar, and Float outlines where the float opens; click Try to open it. Search, Items in Search, Search Field and
+  Context Menu show that moment on the panel beside the page. Pointing changes nothing.
 - A text field keeps its value when you press Return. An empty field removes the value.
 
 ## Find a setting

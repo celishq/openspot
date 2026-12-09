@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotsModel {
     public func float(_ id: String) {
-        float(id, isHung: false)
+        asOnePress { float(id, isHung: false) }
     }
 
     func float(_ id: String, isHung: Bool) {

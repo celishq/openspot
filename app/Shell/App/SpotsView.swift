@@ -86,6 +86,7 @@ struct SpotsView: View {
                 SpotMenuLayer(model: model, item: item, fieldIsInSheet: fieldIsInSheet)
             }
             SpotMenuDemoLayer(model: model)
+            SpotPlaceDemoLayer(model: model)
             SpotPeekLayer(model: model, item: item)
         }
         .background(alignment: .topLeading) { SpotBackdrop(model: model, motion: motion) }

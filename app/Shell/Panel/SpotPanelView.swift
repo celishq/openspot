@@ -36,10 +36,13 @@ struct SpotPanelView: View {
         }
         return ZStack(alignment: .topLeading) {
             if model.isArranging {
-                PanelSlots(cells: model.freeCells)
-                ManageSlotLight(light: model.manage.light)
-                landing(of: drag, in: placements)
-                    .frame(width: frame.width, height: height)
+                ZStack(alignment: .topLeading) {
+                    PanelSlots(cells: model.freeCells)
+                    ManageSlotLight(light: model.manage.light)
+                    landing(of: drag, in: placements)
+                        .frame(width: frame.width, height: height)
+                }
+                .modifier(SpotPlaceDemoHide(model: model))
             }
             ForEach(Array(zip(placements, cards)), id: \.1.id) { placement, card in
                 let entry = model.visible[placement.index]
@@ -72,6 +75,7 @@ struct SpotPanelView: View {
             }
             if model.isArranging {
                 ManagePickLight(light: model.manage.light)
+                    .modifier(SpotPlaceDemoHide(model: model))
             }
         }
         .frame(width: frame.width, height: height, alignment: .topLeading)

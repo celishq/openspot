@@ -52,6 +52,10 @@ enum SpotArrangePicture {
                 try? await Task.sleep(for: .milliseconds(300))
                 if let index = model.menu?.shown.firstIndex(where: { !$0.children.isEmpty }) { model.point(at: .menuRow(index)) }
             }
+            if let place = scene.place {
+                try? await Task.sleep(for: .milliseconds(500))
+                model.previewPlace(place)
+            }
             if let id = scene.dragged, let point = scene.dragAt {
                 try? await Task.sleep(for: .milliseconds(500))
                 drag(id, to: point, in: model)
