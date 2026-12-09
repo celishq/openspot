@@ -63,7 +63,7 @@ build = "cargo build --release --target aarch64-apple-darwin && cargo build --re
 ## Call openspot from a program
 
 Uptime only prints its answer. To do more, your program runs `openspot` commands as a script does, such as with Swift's
-`Process`. Each one carries the link of its run; see [The link](../reference/protocol.md#the-link).
+`Process`. Each one carries the link of its call; see [The link](../reference/protocol.md#the-link).
 
 ## Serve later calls in Swift
 

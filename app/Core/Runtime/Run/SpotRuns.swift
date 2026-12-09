@@ -28,7 +28,7 @@ public final class SpotRuns {
     let inlineIdle: TimeInterval
     let frameWait: DispatchTimeInterval
     public nonisolated let usage: StatsLog
-    public nonisolated let links: RunLinks
+    public nonisolated let links: CallLinks
     @ObservationIgnored let clock: RunClock
     @ObservationIgnored public var fetch = Fetch()
     public nonisolated let cache: SpotCache
@@ -122,7 +122,7 @@ public final class SpotRuns {
         stats: URL? = nil,
         timers: URL? = nil,
         schedule: URL? = nil,
-        links: RunLinks = RunLinks(),
+        links: CallLinks = CallLinks(),
         cache: SpotCache? = nil,
         timeline: URL? = nil
     ) {
@@ -404,15 +404,15 @@ public final class SpotRuns {
     }
 
     func process(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables given: [String: String], call: Call?) -> Frames {
-        let runLink = links.issue(for: spot, request: call.map(RunLink.Request.init) ?? RunLink.Request(reason: reason), keepsFix: true)
-        runLink.runs = self
-        runLink.attach(call)
+        let callLink = links.issue(for: spot, request: call.map(CallLink.Request.init) ?? CallLink.Request(reason: reason), keepsFix: true)
+        callLink.runs = self
+        callLink.attach(call)
         let script = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
-        track(script, of: spot.id, runLink: runLink)
+        track(script, of: spot.id, callLink: callLink)
         if let sentry { guarded(script, by: sentry) }
-        script.fix = { runLink.takeFix() }
+        script.fix = { callLink.takeFix() }
         let title = (try? spot.action(message.handler)).flatMap(\.title) ?? spot.name
-        let process = SpotProcess(script: script, link: runLink, first: call, title: title)
+        let process = SpotProcess(script: script, link: callLink, first: call, title: title)
         let stream = script.start()
         keep(process)
         return (stream, { script.detach() }, process)
@@ -460,9 +460,9 @@ public final class SpotRuns {
         onReport(refusal.spot, .toast(ToastNote(words: refusal.toast)))
     }
 
-    private func track(_ process: ScriptProcess, of spot: String, runLink: RunLink) {
+    private func track(_ process: ScriptProcess, of spot: String, callLink: CallLink) {
         usage.track(process, of: spot)
-        links.attach(process, to: runLink)
+        links.attach(process, to: callLink)
     }
 
     private func guarded(_ process: ScriptProcess, by sentry: Sentry) {

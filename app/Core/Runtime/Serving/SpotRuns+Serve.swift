@@ -1,8 +1,8 @@
 import Foundation
 
 extension SpotRuns {
-    func serve(_ id: String, by runLink: RunLink, peer: pid_t, calls: @escaping @Sendable (String) -> Void) async -> CommandAnswer {
-        guard let run = byID[id], let process = processes.first(where: { $0.script === runLink.process }) else {
+    func serve(_ id: String, by callLink: CallLink, peer: pid_t, calls: @escaping @Sendable (String) -> Void) async -> CommandAnswer {
+        guard let run = byID[id], let process = processes.first(where: { $0.script === callLink.process }) else {
             return CommandAnswer(errors: "`openspot calls` prints calls only in a run that Openspot started.\n", code: 2)
         }
         guard !process.script.isDetached, !process.script.isStopped else {
@@ -11,10 +11,10 @@ extension SpotRuns {
         guard run.serving == nil else {
             return CommandAnswer(errors: "\(run.spot.name) already serves its calls in another process.\n", code: 2)
         }
-        let server = SpotServer(runLink: runLink, links: links, send: calls)
+        let server = SpotServer(callLink: callLink, links: links, send: calls)
         run.serve(by: process, server)
         let apart = peer > 0 ? getpgid(peer) : 0
-        let guards = apart > 0 && apart != runLink.group?.id
+        let guards = apart > 0 && apart != callLink.group?.id
         if guards { sentry?.keep(apart) }
         defer { if guards { sentry?.drop(apart) } }
         calls("\n")

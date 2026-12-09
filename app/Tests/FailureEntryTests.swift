@@ -17,8 +17,8 @@ final class FailureEntryTests: PanelCase {
 
     private func listed(_ words: [String]) async throws -> [TextBlock] {
         let api = try XCTUnwrap(model.runs.api)
-        let caller = RunLink(spot: try XCTUnwrap(model.runsByID["reader"]?.spot))
-        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["timeline", "list", "--all"] + words, folder: folder.path, runLink: caller), input: { "" }))
+        let caller = CallLink(spot: try XCTUnwrap(model.runsByID["reader"]?.spot))
+        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["timeline", "list", "--all"] + words, folder: folder.path, callLink: caller), input: { "" }))
         let answer = await work()
         XCTAssertEqual(answer.code, 0, answer.errors)
         return TextBlock.blocks(in: answer.output)

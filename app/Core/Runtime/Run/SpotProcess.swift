@@ -5,11 +5,11 @@ public final class SpotProcess: Identifiable {
     public let id = UUID()
     public let title: String
     let script: ScriptProcess
-    let link: RunLink
+    let link: CallLink
     let first: Call?
     var server: SpotServer?
 
-    init(script: ScriptProcess, link: RunLink, first: Call?, title: String) {
+    init(script: ScriptProcess, link: CallLink, first: Call?, title: String) {
         self.script = script
         self.link = link
         self.first = first

@@ -30,7 +30,7 @@ public final class CommandAPI: @unchecked Sendable {
         guard let runs else { return request }
         var request = request
         let linked = request.link.flatMap { runs.links.link($0, peer: peer) }
-        request.runLink = linked ?? runs.links.link(of: peer)
+        request.callLink = linked ?? runs.links.link(of: peer)
         request.isFromGroup = linked == nil
         request.peer = peer
         return request
@@ -43,12 +43,12 @@ public final class CommandAPI: @unchecked Sendable {
 
     private func values(of request: CommandRequest) -> (spot: String?, reason: String?) {
         guard runs != nil else { return (places.environment[CallWords.spotVariable], nil) }
-        let spot = request.runLink?.spot.id
-        return (spot?.isEmpty == false ? spot : nil, request.runLink?.reason)
+        let spot = request.callLink?.spot.id
+        return (spot?.isEmpty == false ? spot : nil, request.callLink?.reason)
     }
 
     private func caller(of request: CommandRequest) -> Spot? {
-        runs == nil ? nil : request.runLink?.spot
+        runs == nil ? nil : request.callLink?.spot
     }
 
     public func admit(_ call: CommandLineCall, request: CommandRequest) -> CommandLineCall {
@@ -85,10 +85,10 @@ public final class CommandAPI: @unchecked Sendable {
             mac: mac, api: self, request: request, places: places, app: app, runs: runs, account: account, secrets: places.secrets, trash: places.trash, raise: raise, caller: caller,
             spot: spot, isInShow: reason != nil, input: input, output: output, calendar: calendar, reminders: reminders, nouns: nouns
         ))
-        guard let work, let runLink = request.runLink, caller != nil else { return work }
+        guard let work, let callLink = request.callLink, caller != nil else { return work }
         return {
             let answer = await work()
-            runLink.note(answer.code == 0 ? nil : answer.fix)
+            callLink.note(answer.code == 0 ? nil : answer.fix)
             return answer
         }
     }

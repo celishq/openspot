@@ -283,6 +283,39 @@ final class SpotServeTests: SpotRunsCase {
         XCTAssertEqual(log("result"), ["wrote"])
     }
 
+    func testTwoCallsOfAServerThatOverlapKeepTheRightsOfEach() async throws {
+        try script(toml: "[actions.go]\ntitle = 'Go'", """
+        . "$OPENSPOT_SH"
+        main() {
+          write() { if printf hi | openspot file write "$1"; then echo "$1 wrote" >> '\(path("result"))'; else echo "$1 refused" >> '\(path("result"))'; fi; }
+          case "$1" in
+            go)
+              if [ -f '\(path("served"))' ]; then
+                \(untilRelease)
+                write act
+              fi
+              touch '\(path("served"))'
+              printf 'out=\\n' ;;
+            show)
+              write read
+              printf 'item=a\\ntitle=A\\n' ;;
+          esac
+        }
+        openspot_calls main "$@"
+        """)
+        let sheet = try sheet()
+        sheet.run(go, item: nil)
+        try await wait("the server") { sheet.serving != nil && sheet.calls.isEmpty }
+        sheet.run(go, item: nil)
+        sheet.show()
+        try await wait("the act and the read open at once") { sheet.calls.count == 2 }
+
+        openGate()
+
+        try await wait("the act and the read") { self.log("result").count == 2 }
+        XCTAssertEqual(log("result"), ["act wrote", "read refused"])
+    }
+
     func testAServerThatFailsThreeTimesInAMinuteStartsNoMoreUntilItsFileChanges() async throws {
         try serving("if [ \"$1\" = go ] && [ $(wc -l < '\(path("words"))') -gt 1 ]; then exit 3; fi")
         let sheet = try sheet()

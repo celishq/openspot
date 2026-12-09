@@ -3,7 +3,7 @@ import Foundation
 
 enum TestEnvironment {
     @TaskLocal static var values = ProcessInfo.processInfo.environment
-    @TaskLocal static var links = RunLinks()
+    @TaskLocal static var links = CallLinks()
 
     static func with<T>(_ changes: [String: String?], isolation: isolated (any Actor)? = #isolation, _ body: () async throws -> T) async rethrows -> T {
         var changed = values

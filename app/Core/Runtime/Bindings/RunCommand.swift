@@ -53,16 +53,16 @@ enum RunCommand: NounCommand {
 
     func work(in context: CallContext) -> CommandAPI.Work? {
         guard case .run(let name, let action, let inputs, let out, let stdin) = self else { return nil }
-        guard let runs = context.runs, let runLink = context.request.runLink, context.linked != nil else {
+        guard let runs = context.runs, let callLink = context.request.callLink, context.linked != nil else {
             return { CommandAnswer(errors: "`openspot run` runs only in a run of a spot.\n", code: 2) }
         }
-        let spot = runLink.spot
+        let spot = callLink.spot
         guard let binding = spot.bindings.first(where: { $0.name == name }) else {
             return { CommandAnswer(errors: "\(spot.name) has no binding \(name). Add it to the [bindings] of its spot.toml, such as \(name) = { spot = \"<id>\" }.\n", code: 2) }
         }
         let run = BoundRun(binding: binding, action: action, inputs: inputs, out: out, stdin: stdin.map { name in (name, context.input) })
         return { [app = context.app] in
-            let end = await runs.run(run, from: runLink, app: app)
+            let end = await runs.run(run, from: callLink, app: app)
             switch end {
             case .values(let values):
                 let output = out.map { name in values.filter { $0.key == name }.map { $0.value + "\n" }.joined() }

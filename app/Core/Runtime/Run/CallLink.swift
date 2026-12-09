@@ -1,6 +1,6 @@
 import Foundation
 
-public final class RunLink: @unchecked Sendable, Equatable {
+public final class CallLink: @unchecked Sendable, Equatable {
     struct Request: Sendable {
         var reason: String?
         var isByPerson = false
@@ -39,7 +39,7 @@ public final class RunLink: @unchecked Sendable, Equatable {
         requestValue = request
     }
 
-    public static func == (left: RunLink, right: RunLink) -> Bool {
+    public static func == (left: CallLink, right: CallLink) -> Bool {
         left === right
     }
 

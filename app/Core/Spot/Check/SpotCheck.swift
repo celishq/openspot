@@ -4,14 +4,14 @@ public struct SpotCheck: Sendable {
     public let folder: SpotsFolder
     public let timeout: TimeInterval
     public let views: ViewLibrary
-    let links: RunLinks?
+    let links: CallLinks?
     let environment: [String: String]
 
     public init(folder: SpotsFolder, timeout: TimeInterval = 10, views: ViewLibrary = .standard(), environment: [String: String] = ProcessInfo.processInfo.environment) {
         self.init(folder: folder, timeout: timeout, views: views, links: nil, environment: environment)
     }
 
-    init(folder: SpotsFolder, timeout: TimeInterval = 10, views: ViewLibrary = .standard(), links: RunLinks?, environment: [String: String] = ProcessInfo.processInfo.environment) {
+    init(folder: SpotsFolder, timeout: TimeInterval = 10, views: ViewLibrary = .standard(), links: CallLinks?, environment: [String: String] = ProcessInfo.processInfo.environment) {
         self.environment = environment
         self.folder = folder
         self.timeout = timeout
@@ -76,7 +76,7 @@ public struct SpotCheck: Sendable {
         }
         let libraries = await viewFaults
         guard !Task.isCancelled else { return findings }
-        let runs = await SpotRuns(environment: environment, links: links ?? RunLinks())
+        let runs = await SpotRuns(environment: environment, links: links ?? CallLinks())
         for script in scan.scripts where script.hasSheet {
             guard !Task.isCancelled else { return findings }
             func found(_ fault: String) -> Finding { Finding(spot: script.id, file: script.url.path, fault: fault) }

@@ -64,7 +64,7 @@ class BuiltInCase: XCTestCase {
             "OPENSPOT_CORE": root.appendingPathComponent("core").path,
             "OPENSPOT_STORE": root.appendingPathComponent("store").path
         ]) { _, new in new }
-        TestEnvironment.$values.withValue(environment) { TestEnvironment.$links.withValue(RunLinks()) { super.invokeTest() } }
+        TestEnvironment.$values.withValue(environment) { TestEnvironment.$links.withValue(CallLinks()) { super.invokeTest() } }
     }
 
     override func setUp() async throws {

@@ -35,8 +35,8 @@ final class RemindersPanelTests: AttachmentCase {
 
     private func answer(_ words: [String]) async throws -> String {
         let api = try XCTUnwrap(model.runs.api)
-        let caller = RunLink(spot: try XCTUnwrap(model.runsByID["reminders"]?.spot))
-        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: folder.path, runLink: caller), input: { "" }))
+        let caller = CallLink(spot: try XCTUnwrap(model.runsByID["reminders"]?.spot))
+        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: folder.path, callLink: caller), input: { "" }))
         return await work().output
     }
 

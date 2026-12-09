@@ -300,11 +300,14 @@ These limits are defaults; see [Versions](#versions).
 ## The link
 
 Your program reaches Openspot only through the `openspot` command. Each `openspot` command your program starts, and each
-one that a program it starts runs, carries the link of its run, so Openspot knows which spot and which run asks.
+one that a program it starts runs, carries the link of its call, so Openspot knows which spot and which call asks. A
+command has the rights of the call whose link it carries, such as a press of a person.
 
-- The link is `OPENSPOT_LINK`, which each process your program starts inherits. Don't read or write it yourself: what it
-  holds may change.
-- Openspot takes the link only from a process in the process group it started your program in, or from one that such a
+- Each call has its own link. The first word's link is `OPENSPOT_LINK`, which each process your program starts inherits.
+  Don't read or write it yourself, except to [serve later calls](#what-comes-in): what it holds may change.
+- The first word's link lasts until your program exits, so work after its `end=` can still run `openspot`. The link of
+  a later call ends with that call.
+- Openspot takes a link only from a process in the process group it started your program in, or from one that such a
   process started, and only until your program exits, even when a program it started in the background still runs.
   So an app your spot opens can't use it.
 - While your program runs, a process that dropped the link is still known by the process group Openspot started it in,
@@ -320,7 +323,7 @@ Your program gets these variables:
 | `OPENSPOT_DATA`   | The folder where your spot keeps what lasts.                       |
 | `OPENSPOT_SH`     | The path of the shell helper.                                      |
 | `OPENSPOT_SWIFT`  | The path of the [Swift helper](../further/swift.md#serve-later-calls-in-swift). |
-| `OPENSPOT_LINK`   | The link of the run, which the `openspot` command uses.            |
+| `OPENSPOT_LINK`   | The link of the first word, which the `openspot` command uses.     |
 | `PATH`            | See below.                                                         |
 | `LC_ALL`          | `en_US.UTF-8`.                                                     |
 
@@ -354,7 +357,7 @@ input.openspot.memory=40
 - `openspot calls` first prints a blank line once it serves. Read it before you end the first word, so that a word
   that comes right after the end reaches this process and starts no second one.
 - Set `OPENSPOT_LINK` to the call's `link=` while you answer it, so that each `openspot` command of the call has the
-  rights of that call, such as a press of a person. The link ends with the call.
+  rights of that call.
 - A block `stop=7` asks your program to stop that call.
 - `openspot.panel.away` comes when nothing shows your spot anymore. Exit then, unless your spot has work to finish.
 - `openspot calls` prints calls until it ends. Then the next word starts your program again.

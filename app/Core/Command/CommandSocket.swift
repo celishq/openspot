@@ -8,7 +8,7 @@ public final class CommandSocket: @unchecked Sendable {
 
     private let path: String
     private let source: any DispatchSourceRead
-    private weak var links: RunLinks?
+    private weak var links: CallLinks?
 
     public convenience init?(folder: URL, api: CommandAPI) {
         self.init(folder: folder, api: api, limits: CommandConnection.Limits())
@@ -76,7 +76,7 @@ public final class CommandSocket: @unchecked Sendable {
             return link.end(fault(StrangerCode.value, "Openspot takes this link only from a process of its run, until its program exits.", id: asked.id))
         }
         let output = CommandOutput { text, isError in link.notify(isError ? "stderr" : "stdout", text: text) }
-        guard let work = api.work(for: request, input: { await link.stdin() }, isSandboxed: RunLinks.isSandboxedApart(peer), output: output) else {
+        guard let work = api.work(for: request, input: { await link.stdin() }, isSandboxed: CallLinks.isSandboxedApart(peer), output: output) else {
             return link.end(fault(aloneCode, "Run this call in a process of its own.", id: request.id))
         }
         let stop = CommandStop()

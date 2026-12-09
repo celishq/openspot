@@ -38,7 +38,7 @@ final class StatsLogTests: SpotRunsCase {
         let caller = runs.links.issue(for: spot("a", "Alpha", uses: [.spots]).builtIn())
 
         for arguments in [["quiet"], ["flood", "go"]] {
-            _ = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run"] + arguments, folder: folder.path, runLink: caller), input: { "" }))()
+            _ = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run"] + arguments, folder: folder.path, callLink: caller), input: { "" }))()
         }
 
         XCTAssertEqual(runs.usage.counts["quiet"]?.failures.kinds, ["timeout": 1])

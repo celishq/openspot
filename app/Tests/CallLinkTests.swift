@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class RunLinkTests: SpotRunsCase {
+final class CallLinkTests: SpotRunsCase {
     private var config: URL!
     private var elsewhere: URL!
     private var client: URL!
@@ -138,8 +138,42 @@ final class RunLinkTests: SpotRunsCase {
         XCTAssertNil(tone)
     }
 
+    func testTheLinkOfAServedCallIsRefusedOnceItsCallEndsThoughItsProcessRuns() async throws {
+        let go = CommandAction(id: "go", title: "Go", scope: .spot)
+        let late = CommandAction(id: "late", title: "Late", scope: .spot)
+        try script(toml: "[actions.go]\ntitle = 'Go'\n[actions.late]\ntitle = 'Late'", """
+        PATH='\(client.deletingLastPathComponent().path)':$PATH
+        . "$OPENSPOT_SH"
+        main() {
+          case "$1" in
+            go) printf %s "$OPENSPOT_LINK" > '\(path("link"))' ;;
+            late)
+              OPENSPOT_LINK="$(cat '\(path("link"))')" \(call("setting set tone stale")) 2>> '\(path("errors"))'; echo $? >> '\(path("codes"))'
+              \(call("setting set tone own")) 2>> '\(path("errors"))'; echo $? >> '\(path("codes"))' ;;
+          esac
+          printf 'out=\\n'
+        }
+        openspot_calls main "$@"
+        """)
+        let sheet = try sheet()
+        sheet.run(go, item: nil)
+        try await wait("the server") { sheet.serving != nil && sheet.calls.isEmpty }
+        let first = try String(contentsOfFile: path("link"), encoding: .utf8)
+        sheet.run(go, item: nil)
+        try await wait("the served call") { sheet.calls.isEmpty && (try? String(contentsOfFile: self.path("link"), encoding: .utf8)) != first }
+
+        sheet.run(late, item: nil)
+
+        try await wait("both calls of the late word") { self.log("codes").count == 2 }
+        XCTAssertNotEqual(log("codes").first, "0")
+        XCTAssertEqual(log("codes").last, "0", log("errors").joined(separator: "\n"))
+        XCTAssertEqual(tone, "own")
+        sheet.stopProcesses()
+        try await allEnded()
+    }
+
     func testARunWhoseProcessNeverStartsKeepsNoGrant() async throws {
-        let links = RunLinks()
+        let links = CallLinks()
         let spot = Spot(id: "gone", name: "Gone", url: folder.appendingPathComponent("gone.sh"), dataName: "gone")
         let process = ScriptProcess(url: spot.url)
         links.attach(process, to: links.issue(for: spot))

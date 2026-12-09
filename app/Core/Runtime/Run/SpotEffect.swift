@@ -11,9 +11,9 @@ enum SpotEffect: Equatable, Sendable {
 extension SpotEffect {
     func work(in context: CallContext, name: String) -> CommandAPI.Work {
         guard let runs = context.runs else { return CommandAnswer.notRunning(name) }
-        let runLink = context.request.runLink
+        let callLink = context.request.callLink
         return {
-            guard await runs.take(self, from: runLink) else {
+            guard await runs.take(self, from: callLink) else {
                 return CommandAnswer(errors: "The panel shows no sheet. Open a spot, then run `openspot \(name)` again.\n", code: 1)
             }
             return CommandAnswer()

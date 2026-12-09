@@ -53,7 +53,7 @@ These words are for the developer pages. [The model](SPOTS.md#the-model) shows h
 | run         | One start of a program, from its first word until it exits. One run can answer many calls. |
 | read        | A call that asks what to show, such as `show` or a search. Openspot stops a read that nobody wants. |
 | act         | A call that does something, such as a press. An act keeps running when the panel closes.   |
-| link        | What tells Openspot which spot and run an `openspot` command comes from.                    |
+| link        | What tells Openspot which spot and call an `openspot` command comes from, and so its rights. |
 | serve       | To answer later calls in the same process, after the first word, through `openspot calls`. |
 | server      | The one process of a spot that serves its later calls.                                       |
 | use         | A permission as a spot declares it, in `[uses]`, such as `clipboard`.                       |

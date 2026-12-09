@@ -5,8 +5,8 @@ final class SpotServer {
     static let pendingLimit = 64
     static let unanswered = SpotError.fault("It stopped serving before it answered.")
 
-    let runLink: RunLink?
-    private let links: RunLinks?
+    let callLink: CallLink?
+    private let links: CallLinks?
     private var isAway = false
     private let send: @Sendable (String) -> Void
     private var count = 0
@@ -16,8 +16,8 @@ final class SpotServer {
     private var ended: [CheckedContinuation<Void, Never>] = []
     private(set) var isOver = false
 
-    init(runLink: RunLink? = nil, links: RunLinks? = nil, send: @escaping @Sendable (String) -> Void) {
-        self.runLink = runLink
+    init(callLink: CallLink? = nil, links: CallLinks? = nil, send: @escaping @Sendable (String) -> Void) {
+        self.callLink = callLink
         self.links = links
         self.send = send
     }
@@ -31,7 +31,7 @@ final class SpotServer {
         pending[id] = continuation
         if pending.count > Self.pendingLimit, let oldest = pending.keys.min() { cancel(oldest) }
         if let call { newest = max(newest, call.order) }
-        let link = call.flatMap { call in runLink.flatMap { links?.lend(call, within: $0) } }
+        let link = call.flatMap { call in callLink.flatMap { links?.lend(call, within: $0) } }
         lent[id] = link
         send(message.block(id: id, link: link))
         return (stream, { [weak self] in self?.cancel(id) })

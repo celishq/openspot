@@ -56,7 +56,7 @@ final class FailureFixTests: SpotRunsCase {
     }
 
     func testOnlyTheCallerOfAOnceCallKeepsAFixAfterItsRelease() throws {
-        let links = RunLinks()
+        let links = CallLinks()
         let spot = Spot(id: "s", name: "S", url: URL(fileURLWithPath: "/s.sh"))
         let fix = try XCTUnwrap(URL(string: "x-apple.systempreferences:accessibility"))
         let staying = links.issue(for: spot)

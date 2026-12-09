@@ -163,7 +163,7 @@ final class CallRoute {
 
     private func sendInline(_ call: Call, in run: SpotRun) -> Bool {
         let message = run.message(of: call, values: run.fieldValues)
-        let inline = InlineCall(arguments: [message.handler], input: message.text, limit: runs.limit(of: message.handler, given: call.limit), opened: call, request: RunLink.Request(call))
+        let inline = InlineCall(arguments: [message.handler], input: message.text, limit: runs.limit(of: message.handler, given: call.limit), opened: call, request: CallLink.Request(call))
         call.onCancel = { inline.cancel() }
         open(call, in: run)
         _ = runs.send(inline, to: run.spot)

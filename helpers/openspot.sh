@@ -142,7 +142,7 @@ _openspot_decode() {
   done
 }
 
-# The link of the run, which each call that brings no link of its own keeps.
+# The link of the first word, which each call that brings no link of its own keeps.
 _openspot_own=${OPENSPOT_LINK-}
 
 # Reads the next call block that `openspot calls` prints, and fails at its end (protocol: Serve later calls). It sets `_openspot_call`,
