@@ -139,7 +139,7 @@ extension SpotRun {
     func stopShows() {
         if let show = running(Self.showKey), !keepsEventRun { cancel(show) }
         if let answer = running(Self.answerKey) { cancel(answer) }
-        callRoute.end()
+        callRoute.dropScript()
     }
 
     private var isInView: Bool {
@@ -156,10 +156,6 @@ extension SpotRun {
 
     private var keepsEventRun: Bool {
         spot.hearsEventsHidden && shownEvent?.isEvent == true
-    }
-
-    func settleScript() {
-        callRoute.settle()
     }
 
     func prepareToQuit() {

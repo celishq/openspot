@@ -288,7 +288,7 @@ final class ShellHelperTests: XCTestCase {
         openspot_calls main "$@"
         printf 'over=1\\n'
         """, stays: true)
-        let words = Message(ScriptEntry.show.name, inputs: [.init(key: "a", value: "held")], given: "event=music.track\nevent.value=Song\n").block(id: 1) + Message.stopEvent(id: 1) + Message("go").block(id: 2)
+        let words = Message(ScriptEntry.show.name, inputs: [.init(key: "a", value: "held")], given: "event=music.track\nevent.value=Song\n").block(id: 1) + Message.stopBlock(id: 1) + Message("go").block(id: 2)
         var printed: [String] = []
         for try await frame in ScriptProcess(url: url, input: words, limit: 60).start() { printed.append(frame) }
 

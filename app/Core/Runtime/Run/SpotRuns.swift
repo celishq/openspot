@@ -351,7 +351,7 @@ public final class SpotRuns {
         guard next != panel else { return }
         panel = next
         guard isPanelOpen else { return }
-        byID.values.forEach { $0.settleScript() }
+        byID.values.forEach { $0.callRoute.settle() }
         updateClock()
     }
 

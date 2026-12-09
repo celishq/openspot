@@ -186,7 +186,7 @@ extension SpotRuns {
             }
         }
         byID.keys.filter(isOnPanel).forEach(want)
-        byID.values.forEach { $0.settleScript() }
+        byID.values.forEach { $0.callRoute.settle() }
     }
 
     private func wake() {
@@ -195,7 +195,7 @@ extension SpotRuns {
             run.clockShown = time
             run.show(need: .clock, event: .clock)
         }
-        byID.values.forEach { $0.settleScript() }
+        byID.values.forEach { $0.callRoute.settle() }
         updateClock()
         scheduleTimers()
         runSchedule()

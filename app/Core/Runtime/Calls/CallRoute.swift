@@ -73,7 +73,7 @@ final class CallRoute {
     }
 
     func restart() {
-        end()
+        dropScript()
         if let server {
             self.server = nil
             server.end()
@@ -83,7 +83,7 @@ final class CallRoute {
         retry = .allowed
     }
 
-    func end() {
+    func dropScript() {
         guard let run, server == nil, FrameSource(run.spot).isInline else { return }
         runs.dropScript(of: run.spot.id)
         asking.dropAll()

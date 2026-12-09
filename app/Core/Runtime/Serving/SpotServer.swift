@@ -81,7 +81,7 @@ final class SpotServer {
 
     private func cancel(_ id: Int) {
         guard pending[id] != nil else { return }
-        send(Message.stopEvent(id: id))
+        send(Message.stopBlock(id: id))
         close(id)
     }
 

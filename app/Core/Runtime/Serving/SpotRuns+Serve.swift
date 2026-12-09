@@ -19,7 +19,7 @@ extension SpotRuns {
         if guards { sentry?.keep(apart) }
         defer { if guards { sentry?.drop(apart) } }
         calls("\n")
-        run.settleScript()
+        run.callRoute.settle()
         await withTaskCancellationHandler {
             await server.over()
         } onCancel: {
