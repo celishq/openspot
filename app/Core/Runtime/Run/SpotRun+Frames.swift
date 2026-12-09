@@ -5,7 +5,7 @@ extension SpotRun {
     static let appLog = Logger(subsystem: Bundle.main.bundleIdentifier ?? "openspot", category: "spots")
 
     func track(_ call: ScriptCall) {
-        calls.append(call)
+        made.append(call)
         guard call.isAct else { return }
         actCalls.append(call)
         Task { [weak self, sleep = runs.clock.sleep] in
@@ -40,7 +40,8 @@ extension SpotRun {
     }
 
     func forget(_ call: ScriptCall) {
-        calls.removeAll { $0 === call }
+        call.end()
+        made.removeAll { $0 === call && $0.process == nil }
         drewFrame(call)
     }
 

@@ -502,7 +502,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         let child = try await pid("pid")
         let parent = try await pid("script")
 
-        sheet.stop(try XCTUnwrap(sheet.liveActs.first))
+        sheet.stop(liveRun: try XCTUnwrap(sheet.liveActs.first).id)
         try await wait("the end of the script") { kill(parent, 0) != 0 }
         try await wait("the end seen by its process") { self.runs.processes.allSatisfy { !$0.isRunning } }
         runs.quit()

@@ -18,6 +18,9 @@ public final class ScriptCall: Identifiable {
     @ObservationIgnored let key: String
     @ObservationIgnored var halt: () -> Void = {}
     @ObservationIgnored private(set) var heard = 0
+    @ObservationIgnored public internal(set) var title = ""
+    @ObservationIgnored public internal(set) var process: ScriptProcess?
+    @ObservationIgnored private(set) var isEnded = false
 
     public let isAct: Bool
 
@@ -41,5 +44,9 @@ public final class ScriptCall: Identifiable {
         guard !isStopped else { return }
         isStopped = true
         halt()
+    }
+
+    func end() {
+        isEnded = true
     }
 }

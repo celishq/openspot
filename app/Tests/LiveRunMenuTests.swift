@@ -25,7 +25,7 @@ final class LiveRunMenuTests: PanelCase {
         model.openMenu(on: SpotsModel.Target(entry: entry, item: nil))
         XCTAssertEqual(rows.filter { $0 == "Stop Sum up" }.count, 2)
         let first = try XCTUnwrap(rows.firstIndex(of: "Stop Sum up"))
-        let stopped = try XCTUnwrap(run.liveActs.first).process
+        let stopped = try XCTUnwrap(run.liveActs.first?.process)
         model.pressMenu(row: first)
 
         try await wait("the stop of one run") { run.liveActs.count == 1 && !stopped.isRunning }
