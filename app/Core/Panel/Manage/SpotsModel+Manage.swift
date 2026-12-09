@@ -11,22 +11,6 @@ extension SpotsModel {
         }
     }
 
-    public func openAccount() {
-        asOnePress {
-            guard arranging == .full else { return }
-            manage.hasListFocus = false
-            manage.open(picking: Self.accountItem)
-            showPicked()
-        }
-    }
-
-    public func toggleAbout() {
-        asOnePress {
-            guard manage.toggleAbout() else { return }
-            showPicked()
-        }
-    }
-
     public func show(layout: ManageLayout) {
         asOnePress {
             guard manage.show(layout) else { return }
@@ -68,28 +52,6 @@ extension SpotsModel {
                 guard manage.goForward() else { return }
                 showPicked()
             }
-        }
-    }
-
-    public func openItem(_ id: String) {
-        asOnePress {
-            manage.hasListFocus = true
-            guard manage.openItem(id) else { return }
-            showPicked()
-        }
-    }
-
-    public func closeItem() {
-        asOnePress {
-            guard manage.closeItem() else { return }
-            showPicked()
-        }
-    }
-
-    public func toggleInspector() {
-        asOnePress {
-            guard arranging == .full else { return }
-            manage.toggleInspector()
         }
     }
 
@@ -140,7 +102,7 @@ extension SpotsModel {
         asOnePress {
             arrange()
             guard arranging == .full else { return }
-            manage.open(picking: id, showsAbout: true, in: manage.store.contains { $0.id == id } ? .store : .library)
+            manage.open(picking: id, in: manage.store.contains { $0.id == id } ? .store : .library)
             showPicked()
         }
     }

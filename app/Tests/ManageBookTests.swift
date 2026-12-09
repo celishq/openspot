@@ -60,17 +60,15 @@ final class ManageBookTests: PanelCase {
         XCTAssertTrue(ManageOverview(installed: [item("calm")], store: []).isEmpty)
     }
 
-    func testAReopenShowsThePickItsAboutAndTheScrollItWasLeftAtAndAnOpenForASpotPicksIt() async throws {
+    func testAReopenShowsThePickAndTheScrollItWasLeftAtAndAnOpenForASpotPicksIt() async throws {
         try await arrange()
         model.pick("beta")
-        model.toggleAbout()
         manage.keep(listOffset: 120)
 
         model.endArranging(moving: false)
         model.arrange()
 
         XCTAssertEqual(manage.picked, "beta")
-        XCTAssertTrue(manage.isAboutOpen)
         XCTAssertEqual(manage.listStart, .offset(120))
         model.endArranging(moving: false)
         model.openPage(ofSpot: "alpha")
@@ -131,9 +129,6 @@ final class ManageBookTests: PanelCase {
         model.searchManage("al")
         XCTAssertEqual(manage.title, "Results")
         model.searchManage("")
-        model.openItem("beta")
-        XCTAssertEqual(manage.title, "Beta")
-        model.closeItem()
         XCTAssertEqual(manage.title, "Library")
     }
 
@@ -180,16 +175,14 @@ final class ManageBookTests: PanelCase {
         XCTAssertEqual(manage.picked, "beta")
         XCTAssertEqual(manage.pickedItem?.title, "Beta")
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
-        model.toggleAbout()
-        XCTAssertTrue(manage.isAboutOpen)
         model.pick("alpha")
-        XCTAssertFalse(manage.isAboutOpen)
+        XCTAssertEqual(model.settingsBook.page, .spotOf("alpha"))
     }
 
     func testTheAccountIsARowOfTheList() async throws {
         try await arrange()
 
-        model.openAccount()
+        model.pick("account")
 
         XCTAssertEqual(manage.picked, "account")
         XCTAssertEqual(model.settingsBook.page, .account)
@@ -217,7 +210,6 @@ final class ManageBookTests: PanelCase {
 
         XCTAssertEqual(model.arranging, .full)
         XCTAssertEqual(manage.picked, "beta")
-        XCTAssertFalse(manage.isAboutOpen)
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
     }
 
@@ -235,15 +227,14 @@ final class ManageBookTests: PanelCase {
         XCTAssertTrue(model.visible.contains { $0.id == "beta" })
     }
 
-    func testManageKeepsItsOpenedPageWhenArrangeEnds() async throws {
+    func testManageKeepsItsPickWhenArrangeEnds() async throws {
         try await arrange()
-        model.openItem("beta")
+        model.pick("beta")
 
         model.endArranging(moving: false)
 
         XCTAssertFalse(model.settingsBook.isOpen)
         model.arrange()
-        XCTAssertEqual(manage.opened, "beta")
         XCTAssertEqual(manage.picked, "beta")
     }
 

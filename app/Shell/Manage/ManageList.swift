@@ -37,9 +37,7 @@ struct ManageList: View {
             }
         }
         .listStyle(.sidebar)
-        .contextMenu(forSelectionType: String.self, menu: { _ in }, primaryAction: { ids in
-            if ids.count == 1, let id = ids.first { model.openItem(id) }
-        })
+        .contextMenu(forSelectionType: String.self) { _ in }
         .modifier(ManageScroll(manage: manage))
         .overlay {
             if manage.isEmpty, manage.elsewhere == nil {

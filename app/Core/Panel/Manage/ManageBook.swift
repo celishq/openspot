@@ -11,7 +11,6 @@ public final class ManageBook {
     public private(set) var choice = ManageChoice()
     public private(set) var overview = ManageOverview()
     @ObservationIgnored private var isCleared = false
-    public private(set) var isAboutOpen = false
     @ObservationIgnored private var installing: String?
     public let light = ManageLight()
     @ObservationIgnored var hasListFocus = false
@@ -33,11 +32,9 @@ public final class ManageBook {
     public private(set) var isListShown = true
     public private(set) var signers: String?
     public private(set) var paneWidth = SpotTokens.libraryPaneWidth
-    public private(set) var opened: String?
     public private(set) var listStart = ManageListStart.top
     @ObservationIgnored private var listOffset: CGFloat?
     @ObservationIgnored private var wasOpen = false
-    public private(set) var hidesInspector = false
     public private(set) var query = ""
     public private(set) var isSearching = false
     public private(set) var title = "Library"
@@ -73,10 +70,6 @@ public final class ManageBook {
 
     public init() {}
 
-    public var listTools: [ManageListTool] {
-        isListShown ? ManageListTool.allCases : []
-    }
-
     public var shownLayout: ManageLayout {
         isSearching ? .list : layout
     }
@@ -84,10 +77,6 @@ public final class ManageBook {
     func install(_ id: String?) {
         installing = id
         settle()
-    }
-
-    public var showsInspector: Bool {
-        !hidesInspector && opened == nil
     }
 
     public func keep(row id: String, at rect: CGRect?) {
@@ -264,12 +253,11 @@ public final class ManageBook {
 
     private func turn(to next: ManageTab) {
         followsSearch = false
-        kept[tab] = ManageTabState(picked: picked, opened: opened, isAboutOpen: isAboutOpen, listOffset: listOffset, folded: folded)
+        kept[tab] = ManageTabState(picked: picked, listOffset: listOffset, folded: folded)
         let state = kept[next] ?? ManageTabState()
         tab = next
         folded = state.folded
         listOffset = state.listOffset
-        if state.opened != opened { opened = state.opened }
         reshelve()
         regroup()
         let chosen = state.picked.flatMap { id in items.contains { $0.id == id } ? id : nil } ?? firstListed
@@ -279,21 +267,19 @@ public final class ManageBook {
         let start = state.listOffset.map(ManageListStart.offset) ?? .top
         if start != listStart { listStart = start }
         settle()
-        if picked == state.picked, state.isAboutOpen != isAboutOpen { isAboutOpen = state.isAboutOpen }
     }
 
-    func open(picking id: String? = nil, showsAbout: Bool = false, in home: ManageTab = .library) {
+    func open(picking id: String? = nil, in home: ManageTab = .library) {
         let last = leave()
-        land(on: home, picking: id, opened: showsAbout ? id : nil, showsAbout: showsAbout, start: id.map(ManageListStart.row))
+        land(on: home, picking: id, start: id.map(ManageListStart.row))
         record(from: last)
     }
 
-    private func land(on home: ManageTab, picking id: String?, opened shown: String?, showsAbout: Bool, start: ManageListStart?) {
+    private func land(on home: ManageTab, picking id: String?, start: ManageListStart?) {
         followsSearch = false
         if home != tab { turn(to: home) }
         take(query: "")
         found = .none
-        if shown != opened { opened = shown }
         regroup()
         unfold(id)
         let chosen = id ?? firstListed
@@ -302,8 +288,6 @@ public final class ManageBook {
         mark([])
         if let start, listStart != start { listStart = start }
         settle()
-        let about = pickedItem.map { $0.opensAbout || showsAbout && $0.spot != nil } ?? false
-        if about != isAboutOpen { isAboutOpen = about }
     }
 
     @discardableResult
@@ -383,13 +367,6 @@ public final class ManageBook {
         return pick(list[min(max(index + step, 0), list.count - 1)])
     }
 
-    @discardableResult
-    func toggleAbout() -> Bool {
-        guard pickedItem?.spot != nil else { return false }
-        isAboutOpen.toggle()
-        return true
-    }
-
     var chosenItems: [ManageItem] {
         let list = items
         guard !marked.isEmpty else { return list.filter { $0.id == picked } }
@@ -416,8 +393,6 @@ public final class ManageBook {
     func show(_ next: ManageLayout) -> Bool {
         guard next != layout else { return false }
         layout = next
-        if opened != nil { opened = nil }
-        retitle()
         return true
     }
 
@@ -428,27 +403,6 @@ public final class ManageBook {
         reshelve()
         regroup()
         settle()
-        return true
-    }
-
-    @discardableResult
-    func openItem(_ id: String) -> Bool {
-        guard items.contains(where: { $0.id == id }) else { return false }
-        let last = leave()
-        if opened != id { opened = id }
-        if picked != id { picked = id }
-        settle()
-        record(from: last)
-        return true
-    }
-
-    @discardableResult
-    func closeItem() -> Bool {
-        guard opened != nil else { return false }
-        let last = leave()
-        opened = nil
-        retitle()
-        record(from: last)
         return true
     }
 
@@ -476,7 +430,7 @@ public final class ManageBook {
     }
 
     private var stop: ManageStop {
-        ManageStop(tab: tab, picked: picked, opened: opened, isAboutOpen: isAboutOpen)
+        ManageStop(tab: tab, picked: picked)
     }
 
     private func leave() -> ManageStop {
@@ -495,7 +449,7 @@ public final class ManageBook {
     }
 
     private func restore(_ next: ManageStop) {
-        land(on: next.tab, picking: next.picked, opened: next.opened, showsAbout: next.isAboutOpen, start: next.listOffset.map(ManageListStart.offset) ?? next.picked.map(ManageListStart.row))
+        land(on: next.tab, picking: next.picked, start: next.listOffset.map(ManageListStart.offset) ?? next.picked.map(ManageListStart.row))
         if next.listOffset != nil { listOffset = next.listOffset }
         here = next
         takeTrail()
@@ -567,10 +521,6 @@ public final class ManageBook {
         fold(group.id)
     }
 
-    func toggleInspector() {
-        hidesInspector.toggle()
-    }
-
     @discardableResult
     func search(_ text: String, settings index: SettingsIndex) -> Bool {
         guard text != query else { return false }
@@ -599,7 +549,7 @@ public final class ManageBook {
     }
 
     private func retitle() {
-        let next = isSearching ? "Results" : opened != nil ? pickedItem?.title ?? "Library" : "Library"
+        let next = isSearching ? "Results" : "Library"
         if next != title { title = next }
     }
 
@@ -643,13 +593,11 @@ public final class ManageBook {
         var item = list.first { $0.id == picked }
         let isInstalling = installing != nil && item?.id == installing
         item?.isInstalling = isInstalling
-        if item?.id != pickedItem?.id, item?.opensAbout != isAboutOpen { isAboutOpen = item?.opensAbout ?? false }
         if item != pickedItem { pickedItem = item }
         let nextChosen = marked.isEmpty ? Set(picked.map { [$0] } ?? []) : Set(marked)
         if nextChosen != chosen { chosen = nextChosen }
         let nextChoice = ManageChoice(chosenItems)
         if nextChoice != choice { choice = nextChoice }
-        retitle()
         return moved
     }
 

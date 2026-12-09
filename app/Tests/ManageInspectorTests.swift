@@ -113,47 +113,15 @@ final class ManageInspectorTests: PanelCase {
         XCTAssertEqual(manage.pickedItem?.location, .openspot)
     }
 
-    func testASpotShowsItsSettingsWithItsAboutFoldedAndAStoreSpotShowsItsAboutOpen() async throws {
+    func testASpotShowsItsSettingsWithItsAboutAndAStoreSpotShowsItsPage() async throws {
         try await arrange()
 
         model.pick("beta")
 
-        XCTAssertNil(manage.opened)
-        XCTAssertFalse(manage.isAboutOpen)
-        model.toggleAbout()
-        XCTAssertTrue(manage.isAboutOpen)
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
         try await wait("the about of beta", until: { model.arrangeStore?.about?.id == "beta" })
         model.show(tab: .store)
         model.pick("clock")
-        XCTAssertTrue(manage.isAboutOpen)
-        model.show(tab: .library)
-        model.pick("openspot:general")
-        XCTAssertFalse(manage.isAboutOpen)
-        model.toggleAbout()
-        XCTAssertFalse(manage.isAboutOpen)
-    }
-
-    func testADoubleClickOpensTheFullPageAndBackReturnsToTheList() async throws {
-        try await arrange()
-
-        model.openItem("beta")
-
-        XCTAssertEqual(manage.opened, "beta")
-        XCTAssertEqual(manage.picked, "beta")
-        XCTAssertFalse(manage.showsInspector)
-        model.closeItem()
-        XCTAssertNil(manage.opened)
-        XCTAssertTrue(manage.showsInspector)
-    }
-
-    func testCommandShiftPHidesTheInspectorAndShowsItAgain() async throws {
-        try await arrange()
-        let key = ActionKey(name: "p", isCommand: true, isShift: true)
-
-        XCTAssertTrue(model.handleKey(key))
-        XCTAssertFalse(manage.showsInspector)
-        XCTAssertTrue(model.handleKey(key))
-        XCTAssertTrue(manage.showsInspector)
+        try await wait("the page of clock", until: { model.arrangeStore?.page?.id == "clock" })
     }
 }

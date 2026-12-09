@@ -130,7 +130,6 @@ extension SpotsModel {
             KeyRow("down", act: { [self] _ in manage.hasListFocus ? movePick(by: 1) : nil }),
             KeyRow("k", command: true, act: { [self] _ in manage.hasListFocus && manage.pickedItem?.spot != nil ? openPickedMenu() : nil }),
             KeyRow(" ", act: { [self] _ in switchPicked() }),
-            KeyRow("p", command: true, shift: true, does: { [self] _ in toggleInspector() }),
             KeyRow("1", command: true, act: { [self] _ in showLayout(.list) }),
             KeyRow("2", command: true, act: { [self] _ in showLayout(.icon) }),
             KeyRow("backspace", command: true, act: { [self] _ in manage.hasListFocus && manage.choice.trashes ? trashPicked() : nil }),

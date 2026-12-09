@@ -465,7 +465,7 @@ final class SpotVerbTests: PanelCase {
         try script("weather", toml: "title = 'Weather'")
         try await model.reloadOnPanel()
         let store = Store(places: model.files)
-        model.store = store
+        model.arrangeStore = store
         await store.read()
         XCTAssertTrue(store.cards.contains { $0.id == "weather" })
 
@@ -480,7 +480,7 @@ final class SpotVerbTests: PanelCase {
         try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("confetti.spot/confetti.sh"), toml: "title = 'Confetti'")
         try await model.reloadOnPanel()
         let store = Store(places: model.files)
-        model.store = store
+        model.arrangeStore = store
         await store.read()
         let before = try XCTUnwrap(store.cards.first { $0.id == "confetti" }).mark
 

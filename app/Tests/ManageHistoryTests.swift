@@ -43,7 +43,7 @@ final class ManageHistoryTests: PanelCase {
         let first = try await arrange()
 
         model.pick("beta")
-        model.openItem("gamma")
+        model.pick("gamma")
         model.show(tab: .store)
         model.openPage(ofSpot: "delta")
 

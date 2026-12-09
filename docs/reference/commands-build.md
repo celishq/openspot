@@ -135,7 +135,7 @@ Draws the sheet of an installed spot, or with `--card` its card, in the dark app
 
 ## render panel
 
-`openspot render panel [--arrange] [--at <id>] [--view <view>] [--group <grouping>] [--store-tab] [--tab <tab>] [--hide-pane] [--hide-list] [--signers] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--point <row,column>] [--smallest] [--search <query>] [--hold] [--light] <file.png>`
+`openspot render panel [--arrange] [--at <id>] [--view <view>] [--group <grouping>] [--tab <tab>] [--hide-pane] [--hide-list] [--signers] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--point <row,column>] [--smallest] [--search <query>] [--hold] [--light] <file.png>`
 
 Draws the panel with each installed spot on it, dark or light.
 
@@ -145,7 +145,7 @@ Draws the panel with each installed spot on it, dark or light.
   shows:
   - `--at` chooses an item, such as `clock`, none of them with `none`, or several with a list such as `clock,notes`.
   - `--view` shows the list as `icon` or `list`, and `--group` groups it by `none`, `location` or `panel`.
-  - `--store-tab` shows that spot's Store tab, and `--tab` opens the tab of the list, `library` or `store`.
+  - `--tab` opens the tab of the list, `library` or `store`.
   - `--hide-pane` draws it without its panel pane, `--hide-list` without its list, `--signers` with the sheet of who
     signed the spot that `--at` names, and `--smallest` at its smallest width.
   - `--menu-at` opens the menu of a right click at a point of the window, and `--actions-at` the ⋯ menu of the details

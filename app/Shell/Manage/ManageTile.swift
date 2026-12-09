@@ -52,8 +52,6 @@ struct ManageTile: View {
             model.togglePick(id)
         } else if flags.contains(.shift) {
             model.extendPick(to: id)
-        } else if (NSApp.currentEvent?.clickCount ?? 1) > 1 {
-            model.openItem(id)
         } else {
             model.pick(id)
         }

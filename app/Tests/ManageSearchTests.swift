@@ -58,8 +58,6 @@ final class ManageSearchTests: PanelCase {
         withObservationTracking { _ = manage.pickedItem } onChange: { told.append("pickedItem") }
         withObservationTracking { _ = manage.choice } onChange: { told.append("choice") }
         withObservationTracking { _ = manage.chosen } onChange: { told.append("chosen") }
-        withObservationTracking { _ = manage.opened } onChange: { told.append("opened") }
-        withObservationTracking { _ = manage.isAboutOpen } onChange: { told.append("isAboutOpen") }
         withObservationTracking { _ = model.settingsBook.page } onChange: { told.append("page") }
 
         for typed in ["a", "al", "alps"] {

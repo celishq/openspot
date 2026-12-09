@@ -317,7 +317,6 @@ public final class SpotsModel {
     public var isArranging: Bool { arranging != nil }
     public internal(set) var isPanelInLibrary = false
     public internal(set) var isPanelOverPane = false
-    @ObservationIgnored var isOpeningLibrary = false
     public var showsBackdrop: Bool { arranging != .full }
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
@@ -362,7 +361,6 @@ public final class SpotsModel {
     @ObservationIgnored public var flashPause: Duration = .milliseconds(1500)
     @ObservationIgnored let flashWatch = Delay()
     @ObservationIgnored private var scanned: [Spot] = []
-    @ObservationIgnored public weak var store: Store?
     public internal(set) var arrangeStore: Store?
     @ObservationIgnored var storeOpening: Task<Void, Never>?
     @ObservationIgnored var storeAhead: Store?
@@ -533,7 +531,7 @@ public final class SpotsModel {
         fileStamps = stamps
         holdAssignedKeys(config)
         if panel != config.panel { panel = config.panel }
-        if let store, Set(scan.spots.map(\.url)) != Set(scanned.map(\.url)) { Task { await store.read() } }
+        if let store = arrangeStore, Set(scan.spots.map(\.url)) != Set(scanned.map(\.url)) { Task { await store.read() } }
         scanned = scan.spots
         if panelSeen == nil { seePanel() }
         if let ids, isOnlyNamed { patchEntries(ids) } else { rebuildEntries() }

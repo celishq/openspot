@@ -81,10 +81,6 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
         isInSearch ? "Works from the search field. It has no card for the panel." : nil
     }
 
-    public var opensAbout: Bool {
-        if case .store = kind { true } else { false }
-    }
-
     public var mark: ManageMark? {
         switch kind {
         case .store: hasUpdate ? .update : isInstalled ? .installed : .get

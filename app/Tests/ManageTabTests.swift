@@ -37,7 +37,7 @@ final class ManageTabTests: PanelCase {
 
         XCTAssertEqual(manage.tab, .store)
         XCTAssertEqual(manage.listStart, .top)
-        XCTAssertTrue(manage.items.allSatisfy { $0.opensAbout })
+        XCTAssertTrue(manage.items.allSatisfy { if case .store = $0.kind { true } else { false } })
         model.pick("paste")
         manage.keep(listOffset: 40)
         model.show(tab: .library)
@@ -75,7 +75,7 @@ final class ManageTabTests: PanelCase {
         XCTAssertEqual(manage.groups.map(\.title), ["Openspot", "On the Panel"])
         XCTAssertEqual(manage.groups.first?.isFolded, false)
         XCTAssertEqual(manage.groups.first?.items.first?.id, "account")
-        XCTAssertFalse(manage.items.contains { $0.opensAbout })
+        XCTAssertFalse(manage.items.contains { if case .store = $0.kind { true } else { false } })
         XCTAssertEqual(manage.picked, "alpha")
         model.fold("pinned")
         XCTAssertEqual(manage.groups.first?.isFolded, true)
@@ -112,12 +112,12 @@ final class ManageTabTests: PanelCase {
 
     func testTheTabSwitchAndTheViewMenuLeaveTheToolbarWithTheListColumn() async throws {
         try await arrange()
-        XCTAssertEqual(manage.listTools, [.tabs, .view])
+        XCTAssertTrue(manage.isListShown)
 
         model.showList(false)
 
-        XCTAssertEqual(manage.listTools, [])
+        XCTAssertFalse(manage.isListShown)
         model.showList(true)
-        XCTAssertEqual(manage.listTools, [.tabs, .view])
+        XCTAssertTrue(manage.isListShown)
     }
 }

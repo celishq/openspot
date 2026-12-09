@@ -37,9 +37,7 @@ extension SpotsModel {
             }
             if mode == .full {
                 openManage()
-                isOpeningLibrary = true
                 host.arrange(true)
-                isOpeningLibrary = false
                 moveIntoLibrary()
             }
             hideAttachments()

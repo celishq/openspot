@@ -92,27 +92,26 @@ final class ManageGridTests: PanelCase {
         try await arrange()
         model.show(tab: .store)
 
-        model.openItem("clock")
+        let first = manage.picked
+        let other = try XCTUnwrap(manage.items.last { $0.id != first }?.id)
+        model.pick(other)
         XCTAssertTrue(manage.canGoBack)
         model.goBack()
-        XCTAssertNil(manage.opened)
+        XCTAssertEqual(manage.picked, first)
         XCTAssertEqual(manage.tab, .store)
         model.goForward()
-        XCTAssertEqual(manage.opened, "clock")
+        XCTAssertEqual(manage.picked, other)
         XCTAssertFalse(manage.canGoForward)
     }
 
-    func testATileOpensItsPageInPlaceAndBackReturnsToTheGrid() async throws {
+    func testATileShowsItsPageBesideTheGrid() async throws {
         try await arrange()
         model.show(layout: .icon)
 
-        model.openItem("beta")
+        model.pick("beta")
 
-        XCTAssertEqual(manage.opened, "beta")
         XCTAssertEqual(manage.picked, "beta")
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
-        model.closeItem()
-        XCTAssertNil(manage.opened)
         XCTAssertEqual(manage.shownLayout, .icon)
     }
 
@@ -120,9 +119,9 @@ final class ManageGridTests: PanelCase {
         try await arrange()
         model.show(tab: .store)
 
-        model.openItem("clock")
+        model.pick("clock")
 
-        XCTAssertEqual(manage.opened, "clock")
+        XCTAssertEqual(manage.picked, "clock")
         try await wait("the page of clock", until: { model.arrangeStore?.page?.id == "clock" })
     }
 

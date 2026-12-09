@@ -16,9 +16,6 @@ struct ManageDetails: View {
                 }
             }
             .environment(\.spotDrawsGlass, drawsGlass)
-        } else {
-            Text("No spot picked")
-                .foregroundStyle(.secondary)
         }
     }
 }

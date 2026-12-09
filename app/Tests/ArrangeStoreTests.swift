@@ -228,7 +228,6 @@ final class ArrangeStoreTests: PanelCase {
         model.tap("alpha")
 
         XCTAssertEqual(model.manage.picked, "alpha")
-        XCTAssertFalse(model.manage.isAboutOpen)
         XCTAssertEqual(model.arranging, .full)
     }
 
@@ -349,11 +348,9 @@ final class ArrangeStoreTests: PanelCase {
         try await arrange()
         try await wait("the store lists its spots", until: { !listed.isEmpty })
         model.openPage(ofSpot: "alpha")
-        XCTAssertFalse(model.manage.isAboutOpen)
 
         model.openStorePage("alpha")
 
-        XCTAssertTrue(model.manage.isAboutOpen)
         XCTAssertEqual(model.settingsBook.page, .spotOf("alpha"))
         try await wait("the about of alpha", until: { model.arrangeStore?.about?.id == "alpha" })
     }

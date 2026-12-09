@@ -59,7 +59,6 @@ extension SpotTokens {
     public static let manageHeadTop: CGFloat = 14
     public static let manageHeadCountInset: CGFloat = 13
     public static let manageHeroGap: CGFloat = 20
-    public static let manageHeroWords: CGFloat = 140
     public static let manageStageDash: CGFloat = 4
     public static let manageOverviewPicks = 3
     public static let manageNewPicks = 4
@@ -312,7 +311,6 @@ extension SpotTokens {
     public static let settingsFoundTile: CGFloat = 24
     public static let settingsPlaceMinWidth: CGFloat = 132
     public static let settingsPlaceHeight: CGFloat = 104
-    public static let settingsPlacePreviewWidth: CGFloat = 264
     public static let settingsPlaceRadius: CGFloat = 10
     public static let settingsPlaceScale: CGFloat = 0.55
     public static let settingsPlaceFieldWidth: CGFloat = 220

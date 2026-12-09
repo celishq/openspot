@@ -19,6 +19,6 @@ struct ManageTabToolbar: ToolbarContent {
             .fixedSize()
             .badge(manage.updateCount)
         }
-        .hidden(!manage.listTools.contains(.tabs))
+        .hidden(!manage.isListShown)
     }
 }
