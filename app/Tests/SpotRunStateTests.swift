@@ -141,15 +141,11 @@ final class SpotRunStateTests: XCTestCase {
         XCTAssertFalse(sheet.isCardRunning)
     }
 
-    func testAToggleStoppedByASecondPressIsUndone() async throws {
+    func testAStoppedToggleIsUndone() async throws {
         let (sheet, link) = sheet(kind: .toggle, triggers: Manifest.Triggers())
         sheet.pressCard()
-        clock.advance(by: 0.5)
-        sheet.pressCard()
-        XCTAssertFalse(link.sent[0].made.isStopped)
 
-        clock.advance(by: 0.5)
-        sheet.pressCard()
+        sheet.stop(link.sent[0].made)
         await link.end(link.sent[0])
 
         XCTAssertTrue(link.sent[0].made.isStopped)

@@ -336,7 +336,7 @@ final class StayMode: ScriptMode {
                 }
                 lastPicture = lines
             }
-            if let record = (printing.map { [$0] } ?? ends).compactMap({ records[$0] }).first(where: \.isAct) {
+            if let record = (printing.map { [$0] } ?? ends).compactMap({ records[$0] }).first(where: { $0.isAct || $0.isReply }) {
                 await run.take(text, lines, of: record.call)
             } else {
                 await run.take(text, lines)

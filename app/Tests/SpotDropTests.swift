@@ -252,7 +252,7 @@ final class SpotDropTests: XCTestCase {
         XCTAssertFalse(exists("worked"))
     }
 
-    func testAWaitingDropRunsAfterASecondPressStopsTheRunningCard() async throws {
+    func testAWaitingDropRunsAfterAStopOfTheRunningCard() async throws {
         let sheet = try sheet(toml: "\(TestSpot.command)\n\n[actions.drop]\ntakes = [\"mov\"]\ninputs.file = { type = '[file]', required = true }", "case \"$2\" in *first.mov) sleep 30 ;; esac")
         let first = file("first.mov")
         let second = file("second.mov")
@@ -262,8 +262,7 @@ final class SpotDropTests: XCTestCase {
         XCTAssertEqual(sheet.calls.count, 1)
         XCTAssertEqual(log(), ["drop \(first)"])
 
-        clock.advance(by: 1)
-        sheet.pressCard()
+        sheet.stop(try XCTUnwrap(sheet.calls.first))
 
         try await wait("the second drop") { self.log() == ["drop \(first)", "drop \(second)"] }
     }
@@ -353,7 +352,7 @@ final class SpotDropTests: XCTestCase {
     private func blocks() -> [String] {
         let text = (try? String(contentsOfFile: path("blocks"), encoding: .utf8)) ?? ""
         return text.components(separatedBy: "\n\n").filter { !$0.isEmpty }.map { block in
-            block.split(separator: "\n").filter { line in !["call=", "input.openspot.event=", "setting."].contains { line.hasPrefix($0) } }.joined(separator: "\n")
+            block.split(separator: "\n").filter { line in !["call=", "token=", "input.openspot.event=", "setting."].contains { line.hasPrefix($0) } }.joined(separator: "\n")
         }
     }
 
@@ -405,14 +404,13 @@ final class SpotDropTests: XCTestCase {
         try await wait("the call") { self.log() == ["press"] }
     }
 
-    func testAPressOnARunningDropStopsIt() async throws {
+    func testTheStopOfARunningDropStopsIt() async throws {
         let sheet = try sheet(toml: "[actions.drop]\ntakes = [\"mov\"]\ninputs.file = { type = '[file]', required = true }", "sleep 5\ntouch '\(path("went-on"))'")
         XCTAssertTrue(sheet.drop(paths: [file("a.mov")]))
         XCTAssertTrue(sheet.isCardRunning)
         try await wait("the call") { self.log().count == 1 }
 
-        clock.advance(by: 1)
-        sheet.pressCard()
+        sheet.stop(process: try XCTUnwrap(sheet.liveActs.first).id)
 
         XCTAssertFalse(sheet.isCardRunning)
         try await allEnded()
