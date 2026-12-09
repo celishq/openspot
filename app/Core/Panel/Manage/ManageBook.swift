@@ -221,11 +221,11 @@ public final class ManageBook {
         return settle()
     }
 
-    public func searchTurn(of key: ActionKey, isTyping: Bool) -> ManageSearchTurn? {
-        guard !key.isCommand, !isTyping else { return nil }
+    public func searchTurn(of key: ActionKey, editing: ManageEditing) -> ManageSearchTurn? {
+        guard !key.isCommand, editing != .text else { return nil }
         if key.name == "escape" { return query.isEmpty ? .close : .clear }
         if followsSearch, ["down", "up", "return"].contains(key.name) { return .follow }
-        guard key.name.count == 1, let typed = key.name.first, !typed.isWhitespace, !typed.isNewline else { return nil }
+        guard editing == .none, key.name.count == 1, let typed = key.name.first, !typed.isWhitespace, !typed.isNewline else { return nil }
         return .focus
     }
 

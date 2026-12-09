@@ -176,7 +176,7 @@ final class ManageGridTests: PanelCase {
         let all = manage.items.map(\.id)
         model.searchManage("beta")
 
-        XCTAssertEqual(model.takeSearchKey(escape, isTyping: false), .clear)
+        XCTAssertEqual(model.takeSearchKey(escape, editing: .none), .clear)
 
         XCTAssertEqual(manage.query, "")
         XCTAssertEqual(manage.items.map(\.id), all)

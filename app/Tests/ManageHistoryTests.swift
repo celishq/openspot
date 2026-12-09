@@ -58,7 +58,7 @@ final class ManageHistoryTests: PanelCase {
 
         _ = model.movePick(by: 1)
         model.searchManage("gam")
-        XCTAssertEqual(model.takeSearchKey(ActionKey(name: "down"), isTyping: false), .follow)
+        XCTAssertEqual(model.takeSearchKey(ActionKey(name: "down"), editing: .none), .follow)
         XCTAssertEqual(manage.picked, "gamma")
         model.choose(["delta"], isKey: true)
         model.pick("alpha")

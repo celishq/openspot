@@ -40,8 +40,8 @@ extension SpotSheetWindow {
             model.releaseKey()
         case .keyDown:
             guard let key = event.actionKey, !textKeeps(key) else { return false }
-            let isTyping = (firstResponder as? NSText).map { !($0.delegate is NSSearchField) } ?? false
-            if let turn = model.takeSearchKey(key, isTyping: isTyping) {
+            let editing = (firstResponder as? NSText).map { $0.delegate is NSSearchField ? ManageEditing.search : .text } ?? .none
+            if let turn = model.takeSearchKey(key, editing: editing) {
                 guard turn == .focus, let field = searchField(in: contentView?.superview) else { return true }
                 makeFirstResponder(field)
                 field.currentEditor()?.moveToEndOfDocument(nil)

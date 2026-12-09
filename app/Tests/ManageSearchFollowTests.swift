@@ -48,13 +48,13 @@ final class ManageSearchFollowTests: PanelCase {
         try await arrange()
 
         model.searchManage("alt")
-        XCTAssertEqual(model.takeSearchKey(ActionKey(name: "down"), isTyping: false), .follow)
+        XCTAssertEqual(model.takeSearchKey(ActionKey(name: "down"), editing: .none), .follow)
 
         XCTAssertEqual(manage.picked, "alto")
         XCTAssertEqual(model.settingsBook.page, .spotOf("alto"))
-        XCTAssertNil(model.takeSearchKey(ActionKey(name: "down"), isTyping: false))
+        XCTAssertNil(model.takeSearchKey(ActionKey(name: "down"), editing: .none))
         model.searchManage("alps")
-        XCTAssertEqual(model.takeSearchKey(ActionKey(name: "return"), isTyping: false), .follow)
+        XCTAssertEqual(model.takeSearchKey(ActionKey(name: "return"), editing: .none), .follow)
         XCTAssertEqual(manage.picked, "alps")
     }
 

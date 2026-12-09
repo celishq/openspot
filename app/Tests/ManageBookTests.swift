@@ -82,18 +82,31 @@ final class ManageBookTests: PanelCase {
         try await arrange()
         let escape = ActionKey(name: "escape")
 
-        XCTAssertEqual(manage.searchTurn(of: ActionKey(name: "a"), isTyping: false), .focus)
-        XCTAssertEqual(manage.searchTurn(of: ActionKey(name: "?"), isTyping: false), .focus)
-        XCTAssertNil(manage.searchTurn(of: ActionKey(name: "a"), isTyping: true))
-        XCTAssertNil(manage.searchTurn(of: ActionKey(name: " "), isTyping: false))
-        XCTAssertNil(manage.searchTurn(of: ActionKey(name: "f", isCommand: true), isTyping: false))
-        XCTAssertNil(manage.searchTurn(of: ActionKey(name: "down"), isTyping: false))
-        XCTAssertNil(manage.searchTurn(of: escape, isTyping: true))
+        XCTAssertEqual(manage.searchTurn(of: ActionKey(name: "a"), editing: .none), .focus)
+        XCTAssertEqual(manage.searchTurn(of: ActionKey(name: "?"), editing: .none), .focus)
+        XCTAssertNil(manage.searchTurn(of: ActionKey(name: "a"), editing: .text))
+        XCTAssertNil(manage.searchTurn(of: ActionKey(name: " "), editing: .none))
+        XCTAssertNil(manage.searchTurn(of: ActionKey(name: "f", isCommand: true), editing: .none))
+        XCTAssertNil(manage.searchTurn(of: ActionKey(name: "down"), editing: .none))
+        XCTAssertNil(manage.searchTurn(of: escape, editing: .text))
         model.searchManage("al")
-        XCTAssertEqual(model.takeSearchKey(escape, isTyping: false), .clear)
+        XCTAssertEqual(model.takeSearchKey(escape, editing: .none), .clear)
         XCTAssertEqual(manage.query, "")
-        XCTAssertEqual(model.takeSearchKey(escape, isTyping: false), .close)
+        XCTAssertEqual(model.takeSearchKey(escape, editing: .none), .close)
         XCTAssertNil(model.arranging)
+    }
+
+    func testALetterTypedInTheSearchIsTypingWhileEscapeTheArrowsAndReturnKeepTheirTurns() async throws {
+        try await arrange()
+
+        XCTAssertNil(manage.searchTurn(of: ActionKey(name: "a"), editing: .search))
+        XCTAssertNil(manage.searchTurn(of: ActionKey(name: "?"), editing: .search))
+        XCTAssertEqual(manage.searchTurn(of: ActionKey(name: "escape"), editing: .search), .close)
+        model.searchManage("al")
+        XCTAssertEqual(manage.searchTurn(of: ActionKey(name: "down"), editing: .search), .follow)
+        XCTAssertEqual(manage.searchTurn(of: ActionKey(name: "return"), editing: .search), .follow)
+        XCTAssertEqual(model.takeSearchKey(ActionKey(name: "escape"), editing: .search), .clear)
+        XCTAssertEqual(manage.query, "")
     }
 
     func testTheAccountAndEachOfOpenspotsSettingsFollowEveryGroupAndFilter() async throws {
