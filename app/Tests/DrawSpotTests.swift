@@ -290,40 +290,48 @@ final class DrawSpotTests: XCTestCase {
 
     func testTheCallThatOpensTheStudioShowsNoWork() async throws {
         let clock = FakeClock()
-        let link = FakeRoute()
-        runs = SpotRuns(clock: clock.value)
-        runs.standIn = { run in
-            link.run = run
-            return link.send
-        }
-        let run = runs.run(for: try draw())
+        runs = SpotRuns(clock: clock.value, stopPause: 0.2)
+        let held = try HeldSpot(program: home.appendingPathComponent("draw.spot/draw")) { [unowned self] in runs }
+        defer { held.endAll() }
+        var spot = try draw()
+        spot.url = held.program
+        let run = runs.run(for: spot)
         runs.panelOpened()
         run.open {}
-        await link.frame("box=list\nrole=list\nrecents=false\n\nitem=0:new\ntitle=New board\n\nitem=0:flows\ntitle=Flows\n", of: link.sent[0])
-        await link.end(link.sent[0])
+        let first = try await held.call(0)
+        held.frame("box=list\nrole=list\nrecents=false\n\nitem=0:new\ntitle=New board\n\nitem=0:flows\ntitle=Flows\n", of: first)
+        held.end(first)
+        try await wait("the boards") { run.list.shown.contains { $0.run == "0:flows" } && run.calls.isEmpty }
 
         run.pick(try row("flows", in: run))
-        let held = try XCTUnwrap(link.sent.last)
-        XCTAssertEqual(SpotRun.item(of: held.message), "0:flows")
-        await link.frame("item=1:new\ntitle=New board\n\nitem=1:flows\ntitle=Flows\n", of: held)
+        let open = try await held.call(1)
+        XCTAssertEqual(SpotRun.item(of: open.message), "0:flows")
+        held.frame("item=1:new\ntitle=New board\n\nitem=1:flows\ntitle=Flows\n", of: open)
+        try await wait("the frame of the open") { run.list.shown.contains { $0.run == "1:flows" } }
         run.close()
         runs.panelClosed()
         try await wait("the sleep of the work that shows after a second") { clock.sleepCount > 0 }
         clock.advance(by: 5)
 
-        XCTAssertEqual(run.calls.map(\.id), [held.id])
+        XCTAssertEqual(run.calls.map(\.id), [open.id])
 
         run.pick(try row("flows", in: run))
-        XCTAssertEqual(link.sent.last.flatMap { SpotRun.item(of: $0.message) }, "1:flows")
-        XCTAssertFalse(held.isStopped)
-        await link.end(try XCTUnwrap(link.sent.last))
-        for read in link.sent.dropFirst() where read.handler == ScriptEntry.show.name { await link.end(read) }
-        XCTAssertEqual(run.calls.map(\.id), [held.id])
+        let again = try await held.call(2)
+        XCTAssertEqual(SpotRun.item(of: again.message), "1:flows")
+        XCTAssertFalse(open.isStopped)
+        held.end(again)
+        try await wait("the end of the second open and its reads") {
+            for read in held.sent.dropFirst() where read.handler == ScriptEntry.show.name { held.end(read) }
+            return run.calls.map(\.id) == [open.id]
+        }
         XCTAssertTrue(run.acts.isEmpty)
         XCTAssertNil(runs.runningSummary)
 
-        await link.end(held)
-        for read in link.sent.dropFirst() where read.handler == ScriptEntry.show.name && run.calls.contains(where: { $0 === read }) { await link.end(read) }
-        XCTAssertTrue(run.calls.isEmpty)
+        held.end(open)
+        try await wait("the end of every call") {
+            for read in held.sent.dropFirst() where read.handler == ScriptEntry.show.name { held.end(read) }
+            return run.calls.isEmpty
+        }
+        runs.quit()
     }
 }

@@ -91,26 +91,43 @@ final class SpotServeTests: SpotRunsCase {
         try await wait("a new process") { self.pids().count == 2 && self.log("words") == ["go", "go"] }
     }
 
+    private func answering(_ answer: String) throws {
+        try script(toml: "[actions.go]\ntitle = 'Go'", """
+        openspot calls </dev/null 2>/dev/null | {
+          read -r ready
+          printf '\\n---\\nend=\\n---\\n'
+          while IFS= read -r line; do
+            case $line in
+              call=*) id=${line#call=} ;;
+              '') [ -z "$id" ] || { \(answer); id=; } ;;
+            esac
+          done
+        }
+        """)
+    }
+
     func testAnAnswerThatEndsInItsRootEndsItsCall() async throws {
-        let server = SpotServer(process: nil) { _ in }
-        let (stream, _) = server.open(Message("show"))
+        try answering("printf 'frame=\\nend=%s\\n\\nout=\\n---\\n' \"$id\"")
+        let sheet = try sheet()
+        sheet.run(go, item: nil)
+        try await wait("the server") { sheet.callRoute.server != nil && sheet.calls.isEmpty }
 
-        XCTAssertNil(server.answer("frame=\nend=1\n\nitem=a\ntitle=A\n"))
+        sheet.run(go, item: nil)
 
-        var frames: [String] = []
-        for try await frame in stream { frames.append(frame) }
-        XCTAssertEqual(frames, ["frame=\nend=1\n\nitem=a\ntitle=A\n"])
+        try await wait("the end of the served call") { sheet.calls.isEmpty }
+        XCTAssertNotNil(sheet.callRoute.server)
+        XCTAssertEqual(pids().count, 1)
     }
 
     func testAnAnswerThatNamesItsCallInItsRootGoesToThatCall() async throws {
-        let server = SpotServer(process: nil) { _ in }
-        let (stream, _) = server.open(Message("press"))
-        var frames = stream.makeAsyncIterator()
+        try answering("printf 'frame=\\ncall=%s\\ntitle=Copying\\ndetail=one\\n---\\n' \"$id\"")
+        let sheet = try sheet()
+        sheet.run(go, item: nil)
+        try await wait("the server") { sheet.callRoute.server != nil && sheet.calls.isEmpty }
 
-        XCTAssertNil(server.answer("frame=\ncall=1\n\nitem=a\ntitle=A\n"))
+        sheet.run(go, item: nil)
 
-        let frame = try await frames.next()
-        XCTAssertEqual(frame, "frame=\ncall=1\n\nitem=a\ntitle=A\n")
+        try await wait("the frame of the served call") { sheet.calls.first?.status?.detail == "one" }
     }
 
     func testAQuitOfOpenspotEndsTheServerAndItsServeCommand() async throws {

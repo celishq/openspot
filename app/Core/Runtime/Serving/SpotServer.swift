@@ -5,7 +5,7 @@ final class SpotServer {
     static let stoppedLimit = 100
     static let pendingLimit = 64
 
-    let process: ScriptProcess?
+    let process: ScriptProcess
     let caller: RunLink?
     private let links: RunLinks?
     private var isAway = false
@@ -19,7 +19,7 @@ final class SpotServer {
     private var ended: [CheckedContinuation<Void, Never>] = []
     private var isOver = false
 
-    init(process: ScriptProcess?, caller: RunLink? = nil, links: RunLinks? = nil, send: @escaping @Sendable (String) -> Void) {
+    init(process: ScriptProcess, caller: RunLink? = nil, links: RunLinks? = nil, send: @escaping @Sendable (String) -> Void) {
         self.process = process
         self.caller = caller
         self.links = links
@@ -76,7 +76,7 @@ final class SpotServer {
     }
 
     func stopProcess() {
-        process?.stop()
+        process.stop()
     }
 
     func answer(_ frame: String) -> String? {

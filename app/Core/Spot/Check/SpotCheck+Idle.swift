@@ -29,14 +29,6 @@ extension SpotCheck {
     }
 
     @MainActor
-    static func servesFromLaunch(_ script: Spot, in runs: SpotRuns, limit: TimeInterval) async -> Bool {
-        guard script.showsAtLaunch, let (server, process) = await served(script, Message(EventName.appLaunch), in: runs, limit: limit) else { return false }
-        server.end()
-        process.stop()
-        return true
-    }
-
-    @MainActor
     private static func served(_ script: Spot, _ word: Message, in runs: SpotRuns, limit: TimeInterval) async -> (SpotServer, ScriptProcess)? {
         guard case .process = FrameSource(script) else { return nil }
         let run = runs.run(for: script)

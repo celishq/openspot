@@ -5,166 +5,170 @@ import XCTest
 final class SpotRunStateTests: XCTestCase {
     private var clock: FakeClock!
     private var runs: SpotRuns!
-    private var links: [String: FakeRoute] = [:]
+    private var held: HeldSpot!
     private var records: [CallLog.Record] = []
 
     override func setUp() async throws {
         clock = FakeClock()
-        runs = SpotRuns(clock: clock.value)
-        runs.standIn = { [unowned self] run in
-            let link = FakeRoute()
-            link.run = run
-            links[run.spot.id] = link
-            return link.send
-        }
+        runs = SpotRuns(clock: clock.value, stopPause: 0.2)
+        held = try HeldSpot(program: try temporaryFolder().appendingPathComponent("script.spot/script.sh")) { [unowned self] in runs }
         runs.onCall = { [unowned self] record in records.append(record) }
     }
 
     override func tearDown() async throws {
+        held.endAll()
         runs.quit()
     }
 
-    private func sheet(kind: SpotKind = .list, triggers: Manifest.Triggers = .sheet, isInline: Bool = false, commands: [Manifest.Action] = []) -> (SpotRun, FakeRoute) {
-        let run = runs.run(for: Spot(id: "script", name: "Script", url: URL(fileURLWithPath: "/script.spot/script.sh"), kind: kind, triggers: triggers, isInline: isInline, commands: commands))
-        return (run, links["script"]!)
+    private func spot(kind: SpotKind = .list, triggers: Manifest.Triggers = .sheet, commands: [Manifest.Action] = []) -> Spot {
+        Spot(id: "script", name: "Script", url: held.program, kind: kind, triggers: triggers, commands: commands)
+    }
+
+    private func sheet(kind: SpotKind = .list, triggers: Manifest.Triggers = .sheet, commands: [Manifest.Action] = []) -> SpotRun {
+        runs.run(for: spot(kind: kind, triggers: triggers, commands: commands))
     }
 
     private func sleeps(_ count: Int = 1) async throws {
         try await wait("\(count) sleeps on the clock") { self.clock.sleepCount == count }
     }
 
-    private func opened(searches: Bool = false, frame: String = "item=a\ntitle=A\n") async -> (SpotRun, FakeRoute) {
-        let (sheet, link) = sheet(triggers: Manifest.Triggers(events: [searches ? EventName.sheetText : EventName.sheetOpen]))
+    private func answer(_ index: Int, with frame: String? = nil, of sheet: SpotRun) async throws {
+        let call = try await held.call(index)
+        if let frame { held.frame(frame, of: call) }
+        held.end(call)
+        try await wait("the end of call \(index)") { !sheet.calls.contains { $0 === call } }
+    }
+
+    private func opened(searches: Bool = false, frame: String = "item=a\ntitle=A\n") async throws -> SpotRun {
+        let sheet = sheet(triggers: Manifest.Triggers(events: [searches ? EventName.sheetText : EventName.sheetOpen]))
         sheet.open {}
-        await link.frame(frame, of: link.sent[0])
-        await link.end(link.sent[0])
-        return (sheet, link)
+        try await answer(0, with: frame, of: sheet)
+        try await wait("the first answer") { sheet.answered != nil }
+        return sheet
     }
 
     func testClosingStopsAReadThatNothingElseWants() async throws {
-        let (sheet, link) = sheet()
+        let sheet = sheet()
 
         sheet.open {}
         sheet.close()
-        await link.frame("text=a\nvalue=A\n", of: link.sent[0])
-        await link.end(link.sent[0])
 
-        XCTAssertTrue(link.sent[0].isStopped)
+        XCTAssertTrue(sheet.calls.isEmpty)
+        try await wait("the end of the read") { !sheet.isShowing && !sheet.list.isLoading }
         XCTAssertEqual(sheet.list.shown.count, 0)
-        XCTAssertFalse(sheet.list.isLoading)
     }
 
     func testATypedTextReachesTheScriptAfterItsPause() async throws {
-        let (sheet, link) = await opened(searches: true)
+        let sheet = try await opened(searches: true)
 
         sheet.search("rep")
         try await sleeps()
         clock.advance(by: 0.2)
-        XCTAssertEqual(link.sent.count, 1)
+        XCTAssertTrue(sheet.calls.isEmpty)
         clock.advance(by: 0.1)
 
-        try await wait("the search") { link.sent.count == 2 }
-        XCTAssertEqual(link.sent[1].message.text, "input.openspot.value=rep\n")
+        let search = try await held.call(1)
+        XCTAssertEqual(search.message.text, "input.openspot.value=rep\n")
     }
 
     func testAStoppedSearchChangesNothing() async throws {
-        let (sheet, link) = await opened(searches: true)
+        let sheet = try await opened(searches: true)
         sheet.search("slow")
         try await sleeps()
         clock.advance(by: 0.3)
-        try await wait("the search") { link.sent.count == 2 }
+        let search = try await held.call(1)
 
         sheet.close()
-        await link.frame("item=b\ntitle=B\n\nitem=c\ntitle=C\n", of: link.sent[1])
-        await link.end(link.sent[1])
+        held.frame("item=b\ntitle=B\n\nitem=c\ntitle=C\n", of: search)
+        try await wait("the end of the search") { sheet.calls.isEmpty && !sheet.isShowing }
 
-        XCTAssertTrue(link.sent[1].isStopped)
+        XCTAssertTrue(search.isStopped)
         XCTAssertEqual(sheet.list.shown.map(\.run), ["a"])
     }
 
     func testAnOlderAnswerDoesNotReplaceANewerChange() async throws {
-        let (sheet, link) = await opened(frame: "frame=\nclass=gap-inner\n\nfield=a\ntitle=start\nvalue=x\n")
+        let sheet = try await opened(frame: "frame=\nclass=gap-inner\n\nfield=a\ntitle=start\nvalue=x\n")
         let part = try XCTUnwrap(sheet.panel?.parts.first)
         sheet.set(part, to: "old")
         try await sleeps()
         clock.advance(by: 0.3)
-        try await wait("the older call") { link.sent.count == 2 }
+        let older = try await held.call(1)
 
         sheet.set(part, to: "new")
         try await sleeps(2)
         clock.advance(by: 0.3)
-        try await wait("the newer call") { link.sent.count == 3 }
-        await link.frame("frame=\nclass=gap-inner\n\nfield=a\ntitle=new\nvalue=x\n", of: link.sent[2])
-        await link.end(link.sent[2])
-        await link.frame("frame=\nclass=gap-inner\n\nfield=a\ntitle=old\nvalue=x\n", of: link.sent[1])
-        await link.end(link.sent[1])
+        let newer = try await held.call(2)
+        held.frame("frame=\nclass=gap-inner\n\nfield=a\ntitle=new\nvalue=x\n", of: newer)
+        held.end(newer)
+        try await wait("the newer answer") { sheet.panel?.parts.first?.title == "new" }
+        held.frame("frame=\nclass=gap-inner\n\nfield=a\ntitle=old\nvalue=x\n", of: older)
+        held.end(older)
+        try await wait("the end of the older process") { older.process == nil }
 
-        XCTAssertEqual(link.sent.dropFirst().map { call in call.message.inputs.last { $0.key == "openspot.value" }?.value }, ["old", "new"])
+        XCTAssertEqual([older, newer].map { call in call.message.inputs.last { $0.key == "openspot.value" }?.value }, ["old", "new"])
         XCTAssertEqual(sheet.panel?.parts.first?.title, "new")
         XCTAssertEqual(sheet.panel?.parts.first?.value, "new")
     }
 
     func testAReadAskedDuringAReadRunsAfterIt() async throws {
-        let (sheet, link) = sheet()
+        let sheet = sheet()
         sheet.show(need: .change)
         sheet.show(need: .change)
-        XCTAssertEqual(link.sent.count, 1)
+        XCTAssertEqual(sheet.calls.count, 1)
 
-        await link.frame("text=a\nvalue=A\n", of: link.sent[0])
-        await link.end(link.sent[0])
+        try await answer(0, with: "text=a\nvalue=A\n", of: sheet)
 
-        XCTAssertEqual(link.sent.count, 2)
+        _ = try await held.call(1)
         XCTAssertTrue(sheet.isShowing)
     }
 
     func testAReadThatPrintsNothingAnswersWithNoRows() async throws {
-        let (sheet, link) = await opened()
+        let sheet = try await opened()
 
         sheet.show(need: .change)
-        await link.end(link.sent[1])
+        try await answer(1, of: sheet)
 
-        XCTAssertEqual(sheet.list.shown.count, 0)
-        XCTAssertFalse(sheet.isShowing)
+        try await wait("the empty answer") { sheet.list.shown.isEmpty && !sheet.isShowing }
         XCTAssertTrue(sheet.calls.isEmpty)
     }
 
     func testAToggleThatFailsIsUndone() async throws {
-        let (sheet, link) = sheet(kind: .toggle, triggers: Manifest.Triggers())
+        let sheet = sheet(kind: .toggle, triggers: Manifest.Triggers())
         var failures: [String] = []
         sheet.onReport = { if case .toast(let note) = $0, note.kind == .failure, note.fix == nil || note.fix == .failures(sheet.spot.id) { failures.append(note.words) } }
 
         sheet.pressCard()
         XCTAssertEqual(sheet.state.on, true)
-        await link.end(link.sent[0], .failed(SpotError.failed(1, "No power")))
+        held.end(try await held.call(0), code: 1, errors: "No power")
 
+        try await wait("the failure") { failures == ["No power"] }
         XCTAssertNotEqual(sheet.state.on, true)
-        XCTAssertEqual(failures, ["No power"])
         XCTAssertFalse(sheet.isCardRunning)
     }
 
     func testAReadFollowsWorkThatDrewNoPicture() async throws {
-        let (sheet, link) = await opened()
+        let sheet = try await opened()
 
         sheet.pick(SpotItem(title: "A", run: "a"))
-        await link.frame("toast=Done\n", of: link.sent[1])
-        await link.end(link.sent[1])
+        try await answer(1, with: "toast=Done\n", of: sheet)
 
-        XCTAssertEqual(link.arguments(), [["show"], ["press", "a"], ["show"]])
+        _ = try await held.call(2)
+        XCTAssertEqual(held.arguments(), [["show"], ["press", "a"], ["show"]])
     }
 
     func testNoReadFollowsWorkThatDrewAPicture() async throws {
-        let (sheet, link) = await opened()
+        let sheet = try await opened()
 
         sheet.pick(SpotItem(title: "A", run: "a"))
-        await link.frame("item=b\ntitle=B\n", of: link.sent[1])
-        await link.end(link.sent[1])
+        try await answer(1, with: "item=b\ntitle=B\n", of: sheet)
 
-        XCTAssertEqual(link.arguments(), [["show"], ["press", "a"]])
-        XCTAssertEqual(sheet.list.shown.map(\.run), ["b"])
+        try await wait("the picture") { sheet.list.shown.map(\.run) == ["b"] }
+        XCTAssertTrue(sheet.calls.isEmpty)
+        XCTAssertEqual(held.arguments(), [["show"], ["press", "a"]])
     }
 
     func testWorkShowsOnceTheClockHasRunOneSecond() async throws {
-        let (sheet, link) = sheet(kind: .launch, triggers: Manifest.Triggers())
+        let sheet = sheet(kind: .launch, triggers: Manifest.Triggers())
 
         sheet.pressCard()
         try await sleeps()
@@ -173,48 +177,54 @@ final class SpotRunStateTests: XCTestCase {
         clock.advance(by: 0.1)
 
         try await wait("the shown work") { !sheet.acts.isEmpty }
-        XCTAssertEqual(sheet.acts.map(\.id), [link.sent[0].id])
+        let press = try await held.call(0)
+        XCTAssertEqual(sheet.acts.map(\.id), [press.id])
     }
 
-    private func inMenuBar(triggers: Manifest.Triggers = Manifest.Triggers()) -> (SpotRun, FakeRoute) {
-        var spot = Spot(id: "script", name: "Script", url: URL(fileURLWithPath: "/script.spot/script.sh"), triggers: triggers)
+    private func inMenuBar(triggers: Manifest.Triggers = Manifest.Triggers()) -> SpotRun {
+        var spot = spot(triggers: triggers)
         spot.places = [.panel, .menuBar]
         runs.take(ScanResult(files: [SpotFile(id: "script", spots: [spot])], refused: []), menuBar: ["script"])
-        return (runs.byID["script"]!, links["script"]!)
+        return runs.byID["script"]!
     }
 
-    private func readInMenuBar() async -> (SpotRun, FakeRoute, Int) {
-        let (sheet, link) = inMenuBar(triggers: Manifest.Triggers(events: [EventName.panelOpen, EventName.sheetOpen, "openspot.clipboard.change"]))
-        for call in link.sent { await link.end(call) }
+    private func readInMenuBar() async throws -> (SpotRun, Int) {
+        let sheet = inMenuBar(triggers: Manifest.Triggers(events: [EventName.panelOpen, EventName.sheetOpen, "openspot.clipboard.change"]))
+        let first = sheet.calls.count
+        for index in 0..<first { try await answer(index, of: sheet) }
         sheet.show(need: .change, event: .panel)
-        return (sheet, link, link.sent.count - 1)
+        return (sheet, first)
     }
 
     func testASheetOpenAndAnEventDuringOneReadEachReadWithTheirOwnReason() async throws {
-        let (sheet, link, first) = await readInMenuBar()
+        let (sheet, first) = try await readInMenuBar()
 
         sheet.open {}
         sheet.show(need: .clock, event: .event("openspot.clipboard.change", value: nil))
-        await link.end(link.sent[first])
-        XCTAssertEqual(link.sent.dropFirst(first).map(\.event?.name), ["openspot.panel.open", "openspot.sheet.open"])
-        await link.end(link.sent[first + 1])
+        try await answer(first, of: sheet)
+        _ = try await held.call(first + 1)
+        XCTAssertEqual(held.sent.dropFirst(first).map(\.event?.name), ["openspot.panel.open", "openspot.sheet.open"])
+        try await answer(first + 1, of: sheet)
+        _ = try await held.call(first + 2)
 
-        XCTAssertEqual(link.sent.dropFirst(first).map(\.event?.name), ["openspot.panel.open", "openspot.sheet.open", "openspot.clipboard.change"])
+        XCTAssertEqual(held.sent.dropFirst(first).map(\.event?.name), ["openspot.panel.open", "openspot.sheet.open", "openspot.clipboard.change"])
     }
 
     func testASheetThatClosesDuringAReadGetsNoReadForItsOpen() async throws {
-        let (sheet, link, first) = await readInMenuBar()
+        let (sheet, first) = try await readInMenuBar()
 
         sheet.open {}
         sheet.close()
-        await link.end(link.sent[first])
+        let read = try await held.call(first)
+        try await answer(first, of: sheet)
 
-        XCTAssertFalse(link.sent[first].isStopped)
-        XCTAssertEqual(link.sent.dropFirst(first).map(\.event?.name), ["openspot.panel.open"])
+        XCTAssertFalse(read.isStopped)
+        XCTAssertTrue(sheet.calls.isEmpty)
+        XCTAssertEqual(held.sent.dropFirst(first).map(\.event?.name), ["openspot.panel.open"])
     }
 
     func testWorkShorterThanItsPauseTellsNoReaderOfTheWorkOrTheMenuBar() async throws {
-        let (sheet, link) = inMenuBar()
+        let sheet = inMenuBar()
         nonisolated(unsafe) var told: [String] = []
         withObservationTracking { _ = sheet.acts } onChange: { told.append("work") }
         withObservationTracking { _ = sheet.shownState } onChange: { told.append("state") }
@@ -222,15 +232,15 @@ final class SpotRunStateTests: XCTestCase {
         withObservationTracking { _ = self.runs.runningSummary } onChange: { told.append("summary") }
 
         sheet.pressCard()
-        await link.end(link.sent[0])
+        try await answer(0, of: sheet)
 
         XCTAssertEqual(told, [])
     }
 
     func testAFrameOfACallTellsOnlyTheReaderOfItsStatus() async throws {
-        let (sheet, link) = sheet(kind: .launch, triggers: Manifest.Triggers())
+        let sheet = sheet(kind: .launch, triggers: Manifest.Triggers())
         sheet.pressCard()
-        let call = link.sent[0]
+        let call = try await held.call(0)
         nonisolated(unsafe) var told: Set<String> = []
         let reads: [String: () -> Void] = [
             "status": { _ = call.status },
@@ -244,14 +254,14 @@ final class SpotRunStateTests: XCTestCase {
         ]
         for (name, read) in reads { withObservationTracking(read) { told.insert(name) } }
 
-        await link.frame("frame=\ntitle=Copying\ndetail=1 of 3\n", of: call)
+        held.frame("frame=\ntitle=Copying\ndetail=1 of 3\n", of: call)
 
-        XCTAssertEqual(call.status?.detail, "1 of 3")
+        try await wait("the status") { call.status?.detail == "1 of 3" }
         XCTAssertEqual(told, ["status"])
     }
 
     func testWorkPastItsPauseShowsInTheRunningSummaryUntilItEnds() async throws {
-        let (sheet, link) = inMenuBar()
+        let sheet = inMenuBar()
         sheet.pressCard()
         try await sleeps()
         nonisolated(unsafe) var told = 0
@@ -261,34 +271,32 @@ final class SpotRunStateTests: XCTestCase {
         try await wait("the summary") { self.runs.runningSummary == "Script is running" }
         XCTAssertEqual(told, 1)
         XCTAssertEqual(runs.actSpot, "script")
-        await link.end(link.sent[0])
+        try await answer(0, of: sheet)
 
         XCTAssertNil(runs.runningSummary)
         XCTAssertTrue(sheet.acts.isEmpty)
     }
 
     func testANewReadingTellsTheReaderOfTheMarksAndTheSameReadingDoesNot() async throws {
-        let (sheet, link) = inMenuBar(triggers: Manifest.Triggers(every: 60))
-        try await wait("the first read") { link.sent.count == 1 }
-        await link.frame("frame=\nclass=gap-inner\n\nnumber=n\nclass=menubar:flex\nvalue=3\n", of: link.sent[0])
-        await link.end(link.sent[0])
+        let sheet = inMenuBar(triggers: Manifest.Triggers(every: 60))
+        try await answer(0, with: "frame=\nclass=gap-inner\n\nnumber=n\nclass=menubar:flex\nvalue=3\n", of: sheet)
+        try await wait("the first reading") { !self.runs.menuBarMarks.isEmpty && !sheet.isShowing }
         nonisolated(unsafe) var told = 0
         withObservationTracking { _ = self.runs.menuBarMarks } onChange: { told += 1 }
 
         sheet.show(need: .change)
-        await link.frame("frame=\nclass=gap-inner\n\nnumber=n\nclass=menubar:flex\nvalue=3\n", of: link.sent[1])
-        await link.end(link.sent[1])
+        try await answer(1, with: "frame=\nclass=gap-inner\n\nnumber=n\nclass=menubar:flex\nvalue=3\n", of: sheet)
+        try await wait("the same reading") { !sheet.isShowing }
         XCTAssertEqual(told, 0)
         sheet.show(need: .change)
-        await link.frame("frame=\nclass=gap-inner\n\nnumber=n\nclass=menubar:flex\nvalue=4\n", of: link.sent[2])
-        await link.end(link.sent[2])
+        try await answer(2, with: "frame=\nclass=gap-inner\n\nnumber=n\nclass=menubar:flex\nvalue=4\n", of: sheet)
 
-        XCTAssertEqual(told, 1)
+        try await wait("the new reading") { told == 1 }
         XCTAssertEqual(runs.menuBarMarks.map(\.id), ["script"])
     }
 
     func testAnOpenPanelWithNothingDueSetsNoWake() async throws {
-        let (sheet, _) = inMenuBar()
+        let sheet = inMenuBar()
 
         runs.raise(.panel)
         sheet.pressCard()
@@ -305,15 +313,10 @@ final class SpotRunStateTests: XCTestCase {
         runs = SpotRuns(clock: RunClock(now: {
             looks += 1
             return fake.now()
-        }, sleep: fake.sleep))
-        runs.standIn = { [unowned self] run in
-            let link = FakeRoute()
-            link.run = run
-            links[run.spot.id] = link
-            return link.send
-        }
-        let (_, link) = inMenuBar(triggers: Manifest.Triggers(every: 60))
-        await link.end(link.sent[0])
+        }, sleep: fake.sleep), stopPause: 0.2)
+        let sheet = inMenuBar(triggers: Manifest.Triggers(every: 60))
+        try await answer(0, of: sheet)
+        try await wait("the end of the read") { !sheet.isShowing }
         let before = looks
 
         runs.raise(.panel)
@@ -322,44 +325,41 @@ final class SpotRunStateTests: XCTestCase {
     }
 
     func testTheClockSleepsUntilTheNextReadIsDue() async throws {
-        let (_, link) = inMenuBar(triggers: Manifest.Triggers(every: 60))
-        await link.end(link.sent[0])
+        let sheet = inMenuBar(triggers: Manifest.Triggers(every: 60))
+        try await answer(0, of: sheet)
         try await wait("the schedule") { self.clock.isSleeping(for: 60) }
 
         clock.advance(by: 59)
         runs.raise(.panel)
-        XCTAssertEqual(link.sent.count, 1)
+        XCTAssertTrue(sheet.calls.isEmpty)
         try await wait("the schedule kept") { self.clock.isSleeping(for: 1) && self.clock.sleepCount == 1 }
         clock.advance(by: 1)
 
-        try await wait("the read from the clock") { link.sent.count == 2 }
+        _ = try await held.call(1)
     }
 
     func testASpotThatComesBackReadsAtOnce() async throws {
-        var spot = Spot(id: "script", name: "Script", url: URL(fileURLWithPath: "/script.spot/script.sh"), triggers: Manifest.Triggers(every: 60))
+        var spot = spot(triggers: Manifest.Triggers(every: 60))
         spot.places = [.panel, .menuBar]
         let scan = ScanResult(files: [SpotFile(id: "script", spots: [spot])], refused: [])
         runs.take(scan, menuBar: ["script"])
-        await links["script"]!.end(links["script"]!.sent[0])
+        try await answer(0, of: try XCTUnwrap(runs.byID["script"]))
         clock.advance(by: 10)
 
         runs.take(ScanResult(files: [], refused: []), menuBar: ["script"])
         runs.take(scan, menuBar: ["script"])
 
-        XCTAssertEqual(links["script"]?.sent.count, 1)
+        XCTAssertEqual(runs.byID["script"]?.calls.count, 1)
     }
 
     func testQuickPressesOfAKeyWaitUpToTheirLimit() async throws {
-        let (sheet, link) = sheet(kind: .launch, triggers: Manifest.Triggers(), commands: Manifest(text: TestSpot.command, folder: "").actions.filter { $0.title != nil })
+        let sheet = sheet(kind: .launch, triggers: Manifest.Triggers(), commands: Manifest(text: TestSpot.command, folder: "").actions.filter { $0.title != nil })
 
         for _ in 0..<10 { sheet.pressKey("go") }
-        var ended = 0
-        while ended < link.sent.count {
-            await link.end(link.sent[ended])
-            ended += 1
-        }
+        for index in 0...SpotRun.waitingLimit { try await answer(index, of: sheet) }
 
-        XCTAssertEqual(link.sent.count, 1 + SpotRun.waitingLimit)
+        try await wait("the end of the presses") { sheet.calls.isEmpty }
+        XCTAssertEqual(held.sent.count, 1 + SpotRun.waitingLimit)
     }
 
     func testWorkThatWakesBeforeItsTimeSleepsForTheTimeLeft() async throws {
@@ -372,14 +372,8 @@ final class SpotRunStateTests: XCTestCase {
                 return
             }
             try await fake.sleep(duration, tolerance)
-        }))
-        runs.standIn = { [unowned self] run in
-            let link = FakeRoute()
-            link.run = run
-            links[run.spot.id] = link
-            return link.send
-        }
-        let (sheet, _) = sheet(kind: .launch, triggers: Manifest.Triggers())
+        }), stopPause: 0.2)
+        let sheet = sheet(kind: .launch, triggers: Manifest.Triggers())
 
         sheet.pressCard()
         try await sleeps()
@@ -389,45 +383,48 @@ final class SpotRunStateTests: XCTestCase {
     }
 
     func testAFormCallAnswersWithItsFrameOfFieldsAndTheRowItNames() async throws {
-        let (sheet, link) = await opened()
+        let sheet = try await opened()
         let action = CommandAction(id: "new", title: "New")
         async let answer = sheet.form(action, item: nil)
-        try await wait("the form call") { link.sent.count == 2 }
+        let call = try await held.call(1)
 
-        await link.frame("form=\ntitle=New\n\nfield=a\ntitle=A\n", of: link.sent[1])
-        await link.frame("toast=Ready\n", of: link.sent[1])
-        await link.end(link.sent[1])
+        held.frame("form=\ntitle=New\n\nfield=a\ntitle=A\n", of: call)
+        held.frame("toast=Ready\n", of: call)
+        held.end(call)
 
         let form = try await answer
         XCTAssertEqual(form?.fields.map(\.name), ["a"])
-        XCTAssertTrue(sheet.calls.isEmpty)
+        try await wait("the end of the call") { sheet.calls.isEmpty }
     }
 
     func testAStoppedFormCallAnswersNothing() async throws {
-        let (sheet, link) = await opened()
+        let sheet = try await opened()
         let action = CommandAction(id: "new", title: "New")
         async let answer = sheet.form(action, item: nil)
-        try await wait("the form call") { link.sent.count == 2 }
+        let call = try await held.call(1)
 
-        sheet.halt(link.sent[1])
-        await link.end(link.sent[1])
+        sheet.halt(call)
+        held.end(call)
 
         let form = try await answer
         XCTAssertNil(form)
     }
 
     func testEachCallIsCountedAndReachesTheLogWithItsFramesAndItsEnd() async throws {
-        let (sheet, link) = await opened()
+        let sheet = try await opened()
 
         sheet.pick(SpotItem(title: "A", run: "a"))
-        await link.frame("toast=Done\n", of: link.sent[1])
-        await link.end(link.sent[1], .failed(SpotError.failed(2, "No")))
+        let press = try await held.call(1)
+        held.frame("toast=Done\n", of: press)
+        held.end(press, code: 2, errors: "No")
 
+        try await wait("the record of the press") { self.records.count == 2 }
         XCTAssertEqual(records.map(\.arguments), [["show"], ["press"]])
-        XCTAssertTrue(records.last?.input?.contains("input.openspot.item=a\n") == true, records.last?.input ?? "")
-        XCTAssertEqual(records.last?.frames, ["toast=Done\n"])
-        XCTAssertEqual(records.last?.ending, "exit 2")
+        XCTAssertTrue(records[1].input?.contains("input.openspot.item=a\n") == true, records[1].input ?? "")
+        XCTAssertEqual(records[1].frames, ["toast=Done\n"])
+        XCTAssertEqual(records[1].ending, "exit 2")
         XCTAssertEqual(runs.usage.counts["script"]?.runs, 2)
         XCTAssertEqual(runs.usage.counts["script"]?.failures.count, 1)
+        _ = sheet
     }
 }

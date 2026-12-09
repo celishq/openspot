@@ -79,7 +79,6 @@ public final class SpotRuns {
     @ObservationIgnored private(set) var processes: [ScriptProcess] = []
     @ObservationIgnored var loaded: [String: (stamp: FileStamp?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: FileStamp] = [:]
-    @ObservationIgnored var standIn: ((SpotRun) -> (Call) -> Void)?
     @ObservationIgnored public var api: CommandAPI? {
         didSet {
             api?.system.onChange { [weak self] accesses in

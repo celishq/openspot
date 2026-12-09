@@ -285,7 +285,6 @@ public final class SpotRun {
         isOn = spot.headerState.active == true
         settle()
         callRoute.run = self
-        callRoute.standIn = runs.standIn?(self)
     }
 
     nonisolated deinit {}
@@ -297,8 +296,7 @@ public final class SpotRun {
             let old = callRoute
             callRoute = CallRoute(runs: runs)
             callRoute.run = self
-            callRoute.standIn = runs.standIn?(self)
-            old.end()
+                old.end()
         }
         shownFrame = nil
         spot = lastAnswer.map(new.taking) ?? new

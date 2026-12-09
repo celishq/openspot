@@ -11,7 +11,6 @@ final class CallRoute {
     private static let failureWindow: TimeInterval = 60
 
     weak var run: SpotRun?
-    var standIn: ((Call) -> Void)?
     var server: SpotServer? {
         didSet { if server != nil { onServe() } }
     }
@@ -35,11 +34,6 @@ final class CallRoute {
     @discardableResult
     func send(_ call: Call) -> Bool {
         guard let run else { return false }
-        if let standIn {
-            asking.open(call, in: run)
-            standIn(call)
-            return true
-        }
         if let server {
             let (stream, halt) = server.open(run.message(of: call, values: run.fieldValues), for: call)
             return follow((stream, halt, nil), of: call, in: run)
@@ -78,7 +72,7 @@ final class CallRoute {
     }
 
     func end() {
-        guard let run, standIn == nil, server == nil, FrameSource(run.spot).isInline else { return }
+        guard let run, server == nil, FrameSource(run.spot).isInline else { return }
         runs.dropScript(of: run.spot.id)
         asking.dropAll()
     }

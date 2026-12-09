@@ -98,10 +98,13 @@ final class SampleSpotsTests: RepoSpotsCase {
 
         for place in ["core", "store"] {
             var serving: [String] = []
-            for spot in try SpotsFolder(url: Repo.root.appendingPathComponent(place)).scan().scripts {
-                if await SpotCheck.servesFromLaunch(spot, in: runs, limit: 30) { serving.append(spot.id) }
-            }
+            let scan = try SpotsFolder(url: Repo.root.appendingPathComponent(place)).scan()
+            let launching = scan.scripts.filter(\.showsAtLaunch).map(\.id)
+            runs.take(scan, menuBar: [])
+            for id in launching { runs.byID[id]?.callRoute.onServe = { serving.append(id) } }
+            runs.launched()
 
+            try await wait("the end of each read of the launch", seconds: 120) { launching.allSatisfy { runs.byID[$0]?.calls.isEmpty != false } }
             XCTAssertEqual(serving, [], place)
         }
     }
