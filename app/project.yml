@@ -49,7 +49,7 @@ targets:
     platform: macOS
     sources:
       - path: Shell
-      - path: Core/Runtime/Run/InlineScript.js
+      - path: Core/Runtime/Inline/InlineScript.js
         buildPhase: resources
       - path: ../helpers/openspot.swift
         buildPhase: resources
@@ -280,7 +280,7 @@ targets:
       - path: Shell/Surface/SpotMotion.swift
       - path: Shell/Theme/SpotHeadingWidth.swift
       - path: Shell/Surface/CGImage+Soft.swift
-      - path: Core/Runtime/Run/InlineScript.js
+      - path: Core/Runtime/Inline/InlineScript.js
         buildPhase: resources
     dependencies:
       - target: OpenspotCore
