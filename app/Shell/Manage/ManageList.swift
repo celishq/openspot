@@ -1,3 +1,4 @@
+import AppKit
 import OpenspotCore
 import SwiftUI
 
@@ -6,7 +7,7 @@ struct ManageList: View {
 
     var body: some View {
         let manage = model.manage
-        List(selection: Binding(get: { manage.chosen }, set: { model.choose($0) })) {
+        List(selection: Binding(get: { manage.chosen }, set: { model.choose($0, isKey: NSApp.currentEvent?.type == .keyDown) })) {
             ForEach(manage.groups) { group in
                 if group.title.isEmpty {
                     rows(of: group)

@@ -5,7 +5,7 @@ extension SpotsModel {
         asOnePress {
             revealingPane {
                 manage.hasListFocus = true
-                guard manage.pick(id) else { return }
+                guard manage.visit(id) else { return }
                 showPicked()
             }
         }

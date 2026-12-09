@@ -17,10 +17,10 @@ extension SpotsModel {
         }
     }
 
-    public func choose(_ ids: Set<String>) {
+    public func choose(_ ids: Set<String>, isKey: Bool = false) {
         asOnePress {
             manage.hasListFocus = true
-            guard manage.choose(ids) else { return }
+            guard manage.choose(ids, isKey: isKey) else { return }
             showPicked()
         }
     }

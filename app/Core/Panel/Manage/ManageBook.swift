@@ -59,6 +59,7 @@ public final class ManageBook {
     public private(set) var installed: [ManageItem] = []
     public private(set) var store: [ManageItem] = []
     @ObservationIgnored private var back: [ManageStop] = []
+    @ObservationIgnored private var here: ManageStop?
     @ObservationIgnored private var forward: [ManageStop] = []
     @ObservationIgnored private var yours = SearchList<ManageItem>()
     @ObservationIgnored private var offered = SearchList<ManageItem>()
@@ -248,9 +249,9 @@ public final class ManageBook {
     @discardableResult
     func show(_ next: ManageTab) -> Bool {
         guard next != tab else { return false }
-        let last = stop
+        let last = leave()
         turn(to: next)
-        visit(from: last)
+        record(from: last)
         return true
     }
 
@@ -275,24 +276,35 @@ public final class ManageBook {
     }
 
     func open(picking id: String? = nil, showsAbout: Bool = false, in home: ManageTab = .library) {
+        let last = leave()
+        land(on: home, picking: id, opened: showsAbout ? id : nil, showsAbout: showsAbout, start: id.map(ManageListStart.row))
+        record(from: last)
+    }
+
+    private func land(on home: ManageTab, picking id: String?, opened shown: String?, showsAbout: Bool, start: ManageListStart?) {
         followsSearch = false
-        let last = stop
         if home != tab { turn(to: home) }
         if !query.isEmpty { query = "" }
         found = .none
-        let shown = showsAbout ? id : nil
         if shown != opened { opened = shown }
-        visit(from: last)
         regroup()
         unfold(id)
         let chosen = id ?? firstListed
         if chosen != picked { picked = chosen }
         anchor = chosen
         mark([])
-        if let id, listStart != .row(id) { listStart = .row(id) }
+        if let start, listStart != start { listStart = start }
         settle()
         let about = pickedItem.map { $0.opensAbout || showsAbout && $0.spot != nil } ?? false
         if about != isAboutOpen { isAboutOpen = about }
+    }
+
+    @discardableResult
+    func visit(_ id: String) -> Bool {
+        let last = leave()
+        let isShown = pick(id)
+        record(from: last)
+        return isShown
     }
 
     @discardableResult
@@ -328,7 +340,7 @@ public final class ManageBook {
     }
 
     @discardableResult
-    func choose(_ ids: Set<String>) -> Bool {
+    func choose(_ ids: Set<String>, isKey: Bool = false) -> Bool {
         if ids.isEmpty {
             guard picked != nil || !marked.isEmpty else { return false }
             followsSearch = false
@@ -341,7 +353,7 @@ public final class ManageBook {
         }
         let list = items.map(\.id).filter(ids.contains)
         guard let last = list.last, ids != chosen else { return false }
-        guard list.count > 1 else { return pick(last) }
+        guard list.count > 1 else { return isKey ? pick(last) : visit(last) }
         let next = list.first { !chosen.contains($0) } ?? picked.flatMap { list.contains($0) ? $0 : nil } ?? last
         anchor = next
         mark(list)
@@ -414,67 +426,69 @@ public final class ManageBook {
     @discardableResult
     func openItem(_ id: String) -> Bool {
         guard items.contains(where: { $0.id == id }) else { return false }
-        let last = stop
+        let last = leave()
         if opened != id { opened = id }
         if picked != id { picked = id }
-        visit(from: last)
         settle()
+        record(from: last)
         return true
     }
 
     @discardableResult
     func closeItem() -> Bool {
         guard opened != nil else { return false }
-        let last = stop
+        let last = leave()
         opened = nil
-        visit(from: last)
+        record(from: last)
         return true
     }
 
     @discardableResult
     func goBack() -> Bool {
         guard let next = back.popLast() else { return false }
-        forward.append(stop)
-        go(to: next)
+        forward.append(leave())
+        restore(next)
         return true
     }
 
     @discardableResult
     func goForward() -> Bool {
         guard let next = forward.popLast() else { return false }
-        back.append(stop)
-        go(to: next)
+        back.append(leave())
+        restore(next)
         return true
     }
 
     func forgetTrail() {
         back = []
         forward = []
+        here = stop
         takeTrail()
     }
 
     private var stop: ManageStop {
-        ManageStop(tab: tab, opened: opened, isAboutOpen: isAboutOpen)
+        ManageStop(tab: tab, picked: picked, opened: opened, isAboutOpen: isAboutOpen)
     }
 
-    private func visit(from last: ManageStop) {
-        guard last != stop else { return }
+    private func leave() -> ManageStop {
+        var left = here ?? stop
+        left.listOffset = listOffset
+        return left
+    }
+
+    private func record(from last: ManageStop) {
+        let next = stop
+        here = next
+        guard !last.isSame(as: next) else { return }
         back.append(last)
         forward = []
         takeTrail()
     }
 
-    private func go(to next: ManageStop) {
-        if next.tab != tab { turn(to: next.tab) }
-        if next.opened != opened { opened = next.opened }
-        if !query.isEmpty { query = "" }
-        found = .none
-        regroup()
-        if let id = next.opened, id != picked { picked = id }
-        anchor = picked
-        mark([])
-        settle()
-        if next.isAboutOpen != isAboutOpen { isAboutOpen = next.isAboutOpen }
+    private func restore(_ next: ManageStop) {
+        land(on: next.tab, picking: next.picked, opened: next.opened, showsAbout: next.isAboutOpen, start: next.listOffset.map(ManageListStart.offset) ?? next.picked.map(ManageListStart.row))
+        if next.listOffset != nil { listOffset = next.listOffset }
+        here = next
         takeTrail()
     }
 
