@@ -61,7 +61,7 @@ its author, version, signer and files. In the toolbar, ⋯ opens its menu, with 
 - To act on several spots at once, ⌘-click or ⇧-click their rows. The details then offer Add to Panel, Remove from
   Panel, Update and Move to Trash, each when it fits at least one of them.
 - To choose no spot, click an empty part of the list. The details then show each spot that needs you, with Allow…, the
-  updates, with Update All, and a few spots from the Store, with Get.
+  updates, and a few spots from the Store, with Get.
 
 ### Update a spot
 
@@ -69,7 +69,8 @@ A spot you installed updates from its store until you edit it. The Store shows t
 "Updated 3 Nov".
 
 Updates, near the top of the list, lists each spot whose newer version waits for your yes. Update names only what the
-new version adds, and Update All updates each one.
+new version adds, and Update All, beside the title of Updates, updates each one. A spot that updated keeps its row
+until you open the Library again.
 
 ### Go back to the store's version
 

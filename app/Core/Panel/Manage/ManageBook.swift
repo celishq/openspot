@@ -45,10 +45,10 @@ public final class ManageBook {
     public private(set) var grouping = ManageGrouping.panel
     public private(set) var tab = ManageTab.library
     public private(set) var updateCount = 0
-    public private(set) var updateAll: String?
     public private(set) var elsewhere: ManageElsewhere?
     @ObservationIgnored private var kept: [ManageTab: ManageTabState] = [:]
     @ObservationIgnored private var folded: Set<String> = []
+    @ObservationIgnored private var heldUpdates: Set<String> = []
     public private(set) var installed: [ManageItem] = []
     public private(set) var store: [ManageItem] = []
     @ObservationIgnored private var back: [ManageStop] = []
@@ -170,6 +170,7 @@ public final class ManageBook {
                 meter.listBuilds += 1
             }
             pinned = nextPinned
+            holdUpdates()
             regroup()
         }
         let listed = Set((installed + store + pinned).map(\.id))
@@ -194,6 +195,8 @@ public final class ManageBook {
         followsSearch = false
         if !query.isEmpty { query = "" }
         if found != .none { found = .none }
+        heldUpdates = []
+        holdUpdates()
         regroup()
         if !wasOpen || !items.isEmpty && !items.contains(where: { $0.id == picked }) { picked = firstListed }
         wasOpen = true
@@ -453,12 +456,12 @@ public final class ManageBook {
         case (.library, false):
             listed = [
                 ManageGroup(title: "Needs You", items: installed.filter(\.needsYou), isCounted: true),
-                ManageGroup(title: "Updates", items: installed.filter { $0.hasUpdate && !$0.needsYou }, isCounted: true),
-            ] + grouping.groups(of: installed.filter { !$0.needsYou && !$0.hasUpdate })
+                ManageGroup(updates: installed.filter { heldUpdates.contains($0.id) && !$0.needsYou }),
+            ] + grouping.groups(of: installed.filter { !$0.needsYou && !heldUpdates.contains($0.id) })
         case (.store, true):
             listed = [ManageGroup(title: ManageLocation.store.title, items: found.store)]
         case (.store, false):
-            listed = ManageShelf.groups(of: store)
+            listed = ManageShelf.groups(of: store, updates: heldUpdates)
         }
         let shown = listed.filter { !$0.items.isEmpty }
         let shownPins = tab != .library ? [] : isSearching ? found.pinned : pinned
@@ -482,6 +485,10 @@ public final class ManageBook {
     }
 
     private static let pinnedGroup = "pinned"
+
+    private func holdUpdates() {
+        heldUpdates.formUnion((installed + store).filter(\.hasUpdate).map(\.id))
+    }
 
     private func unfold(_ id: String?) {
         guard let id, let group = groups.first(where: { $0.isFolded && $0.items.contains { $0.id == id } }) else { return }
@@ -544,9 +551,6 @@ public final class ManageBook {
         if nextChosen != chosen { chosen = nextChosen }
         let nextChoice = ManageChoice(chosenItems)
         if nextChoice != choice { choice = nextChoice }
-        let updates = overview.updates.count
-        let nextUpdateAll = item == nil && nextChoice.count < 2 && updates > 0 ? "Update \(updates) \(updates == 1 ? "Spot" : "Spots")" : nil
-        if nextUpdateAll != updateAll { updateAll = nextUpdateAll }
         return moved
     }
 

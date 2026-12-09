@@ -31,7 +31,6 @@ struct LibraryView: View {
                 .toolbar { LibraryPaneTools(model: model) }
                 .inspectorColumnWidth(min: SpotTokens.libraryPaneWidth, ideal: manage.paneWidth, max: SpotTokens.libraryPaneMax)
         }
-        .toolbar { ManageToolbar(model: model) }
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] rect in
             model.manage.keep(bounds: rect)
         }

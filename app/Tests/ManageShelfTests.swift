@@ -37,17 +37,35 @@ final class ManageShelfTests: XCTestCase {
         XCTAssertEqual(book.groups.map(\.title), ["All"])
     }
 
-    func testUpdateAllShowsOnlyOnTheOverviewAndNamesHowManySpotsItUpdates() {
+    func testTheUpdatesSectionOfEachTabOffersUpdateAllInPlaceOfACount() {
         let book = ManageBook()
-        book.take(installed: [item("a", hasUpdate: true), item("b", hasUpdate: true), item("c")], store: [])
+        book.take(installed: [item("a", hasUpdate: true), item("c")], store: [item("a", hasUpdate: true), item("b")])
         book.open(in: .library)
 
-        XCTAssertNil(book.updateAll)
-        book.choose([])
-        XCTAssertEqual(book.updateAll, "Update 2 Spots")
-        book.take(installed: [item("a", hasUpdate: true), item("c")], store: [])
-        XCTAssertEqual(book.updateAll, "Update 1 Spot")
-        book.take(installed: [item("c")], store: [])
-        XCTAssertNil(book.updateAll)
+        let library = book.groups.first { $0.title == "Updates" }
+        XCTAssertNil(library?.count)
+        XCTAssertEqual(library?.updatesAll, true)
+        book.show(ManageTab.store)
+        let store = book.groups.first { $0.title == "Updates" }
+        XCTAssertNil(store?.count)
+        XCTAssertEqual(store?.updatesAll, true)
+        XCTAssertFalse(book.groups.contains { $0.title != "Updates" && $0.updatesAll })
+    }
+
+    func testAnUpdateThatLandsKeepsItsRowInTheUpdatesSectionWithItsNewMarkUntilTheLibraryOpensAgain() {
+        let book = ManageBook()
+        book.take(installed: [item("a", hasUpdate: true), item("b", hasUpdate: true), item("c")], store: [])
+        book.reopen()
+
+        book.take(installed: [item("a", isInstalled: true), item("b", hasUpdate: true), item("c")], store: [])
+        XCTAssertEqual(book.groups.first?.items.map(\.id), ["a", "b"])
+        XCTAssertEqual(book.groups.first?.items.map(\.mark), [.installed, .update])
+        XCTAssertEqual(book.groups.first?.updatesAll, true)
+        book.take(installed: [item("a", isInstalled: true), item("b", isInstalled: true), item("c")], store: [])
+        XCTAssertEqual(book.groups.first?.items.map(\.id), ["a", "b"])
+        XCTAssertEqual(book.groups.first?.updatesAll, false)
+
+        book.reopen()
+        XCTAssertFalse(book.groups.contains { $0.title == "Updates" })
     }
 }

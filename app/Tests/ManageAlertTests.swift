@@ -20,11 +20,11 @@ final class ManageAlertTests: XCTestCase {
         return book
     }
 
-    func testNeedsYouAndUpdatesLeadTheListEachWithItsCountAndHoldTheirSpotsAlone() {
+    func testNeedsYouWithItsCountAndUpdatesLeadTheListAndHoldTheirSpotsAlone() {
         let book = book()
 
         XCTAssertEqual(book.groups.map(\.title), ["Openspot", "Needs You", "Updates", "On the Panel"])
-        XCTAssertEqual(book.groups.map(\.count), [nil, 2, 1, nil])
+        XCTAssertEqual(book.groups.map(\.count), [nil, 2, nil, nil])
         XCTAssertEqual(book.groups[1].items.map(\.id), ["b", "d"])
         XCTAssertEqual(book.groups[2].items.map(\.id), ["c"])
         XCTAssertEqual(book.groups[3].items.map(\.id), ["a"])

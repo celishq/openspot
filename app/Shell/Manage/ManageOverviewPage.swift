@@ -25,19 +25,9 @@ struct ManageOverviewPage: PageView {
                 }
             }
             if !overview.updates.isEmpty {
-                Section {
+                group("Updates") {
                     lines(overview.updates) { item in
                         line(item) { EmptyView() }
-                    }
-                } header: {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("Updates")
-                            .font(SpotType.settingsGroup)
-                            .foregroundStyle(.primary)
-                        Spacer(minLength: SpotTokens.settingsValueGap)
-                        Button("Update All") { model.updateAll() }
-                            .buttonStyle(.link)
-                            .foregroundStyle(SpotTheme.accent)
                     }
                 }
             }

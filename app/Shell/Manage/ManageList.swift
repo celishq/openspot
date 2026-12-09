@@ -14,8 +14,13 @@ struct ManageList: View {
                     Section(isExpanded: Binding(get: { !group.isFolded }, set: { if $0 == group.isFolded { model.fold(group.id) } })) {
                         rows(of: group)
                     } header: {
-                        ManageSectionTitle(group: group)
-                            .padding(.trailing, SpotTokens.manageHeadCountInset)
+                        HStack(spacing: SpotTokens.manageRowPadding) {
+                            ManageSectionTitle(group: group)
+                            if group.updatesAll {
+                                ManageUpdateAll(model: model)
+                            }
+                        }
+                        .padding(.trailing, SpotTokens.manageHeadCountInset)
                     }
                 }
             }

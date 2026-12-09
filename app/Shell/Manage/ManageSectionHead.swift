@@ -6,9 +6,14 @@ struct ManageSectionHead: View {
     let group: ManageGroup
 
     var body: some View {
-        ManageSectionTitle(group: group, model: model)
-            .font(SpotType.settingsCap)
-            .foregroundStyle(.secondary)
-            .padding(.top, SpotTokens.manageHeadTop)
+        HStack(spacing: SpotTokens.manageRowPadding) {
+            ManageSectionTitle(group: group, model: model)
+            if group.updatesAll {
+                ManageUpdateAll(model: model)
+            }
+        }
+        .font(SpotType.settingsCap)
+        .foregroundStyle(.secondary)
+        .padding(.top, SpotTokens.manageHeadTop)
     }
 }
