@@ -241,7 +241,7 @@ public final class SpotRun {
     @ObservationIgnored let runs: SpotRuns
     @ObservationIgnored let prepare: ([SpotItem], [String]) async -> Void
     @ObservationIgnored var glyphs: (rows: [SpotItem], glyphs: [String]) = ([], [])
-    @ObservationIgnored var callRoute: CallRoute
+    @ObservationIgnored let callRoute: CallRoute
     @ObservationIgnored var answered: Date? {
         didSet { settle() }
     }
@@ -292,12 +292,7 @@ public final class SpotRun {
     public func update(_ new: Spot) {
         let header = spot.headerState
         if new.triggers.search != spot.triggers.search { answer("") }
-        if FrameSource(new).isInline != FrameSource(spot).isInline {
-            let old = callRoute
-            callRoute = CallRoute(runs: runs)
-            callRoute.run = self
-                old.end()
-        }
+        if FrameSource(new).isInline != FrameSource(spot).isInline { callRoute.restart() }
         shownFrame = nil
         spot = lastAnswer.map(new.taking) ?? new
         if reading.label != new.name || reading.headerSymbol != new.headerSymbol {

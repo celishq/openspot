@@ -71,6 +71,17 @@ final class CallRoute {
         if run.spot.showsAtLaunch { run.showToEnd(event: .event(EventName.appLaunch, value: nil)) }
     }
 
+    func restart() {
+        end()
+        if let server {
+            self.server = nil
+            server.end()
+            server.stopProcess()
+        }
+        failures = []
+        retry = .allowed
+    }
+
     func end() {
         guard let run, server == nil, FrameSource(run.spot).isInline else { return }
         runs.dropScript(of: run.spot.id)
