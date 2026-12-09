@@ -8,7 +8,7 @@ extension SpotRuns {
         guard !process.isDetached, !process.isStopped else {
             return CommandAnswer(errors: "Openspot stopped reading this run before its first word ended, so it serves no calls.\n", code: 2)
         }
-        guard run.callRoute.server == nil else {
+        guard run.callRoute.server?.isOver != false else {
             return CommandAnswer(errors: "\(run.spot.name) already serves its calls in another process.\n", code: 2)
         }
         let server = SpotServer(process: process, runLink: runLink, links: links, send: calls)

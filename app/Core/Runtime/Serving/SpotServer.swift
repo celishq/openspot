@@ -17,7 +17,7 @@ final class SpotServer {
     private var lent: [Int: String] = [:]
     private var stopped: [Int] = []
     private var ended: [CheckedContinuation<Void, Never>] = []
-    private var isOver = false
+    private(set) var isOver = false
 
     init(process: ScriptProcess, runLink: RunLink? = nil, links: RunLinks? = nil, send: @escaping @Sendable (String) -> Void) {
         self.process = process

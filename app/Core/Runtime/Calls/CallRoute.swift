@@ -34,6 +34,7 @@ final class CallRoute {
     @discardableResult
     func send(_ call: Call) -> Bool {
         guard let run else { return false }
+        if server?.isOver == true { server = nil }
         if let server {
             let (stream, cancel) = server.open(run.message(of: call, values: run.fieldValues), for: call)
             return follow((stream, cancel, nil), of: call, in: run)

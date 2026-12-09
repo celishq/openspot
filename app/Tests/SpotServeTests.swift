@@ -79,6 +79,17 @@ final class SpotServeTests: SpotRunsCase {
         XCTAssertEqual(pids().count, 1)
     }
 
+    func testAWordAfterItsServerEndedStartsANewProcessThoughTheServeCommandHasNotReturnedYet() async throws {
+        try serving()
+        let sheet = try sheet()
+        try await served(sheet)
+
+        try XCTUnwrap(sheet.callRoute.server).end()
+        sheet.run(go, item: nil)
+
+        try await wait("a new process") { self.pids().count == 2 && self.log("words") == ["go", "go"] }
+    }
+
     func testAStopOfTheServerEndsItAndTheNextWordStartsTheProgramAgain() async throws {
         try serving()
         let sheet = try sheet()
