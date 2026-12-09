@@ -256,8 +256,9 @@ public final class SpotsModel {
         didSet { takeShade() }
     }
     public internal(set) var floatOutline: String?
-    @ObservationIgnored var previewedPlace: (spot: String, preview: PlacePreview)?
-    @ObservationIgnored var previewedLook: Theme.Colours?
+    @ObservationIgnored var pointedPlace: (spot: String, place: SpotPlace)?
+    @ObservationIgnored var pointedLook: ListedTheme?
+    @ObservationIgnored var panePreview: PanePreview?
     public private(set) var panelShade = PanelShade()
 
     private func takeShade() {

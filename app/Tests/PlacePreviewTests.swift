@@ -146,7 +146,7 @@ final class PlacePreviewTests: PanelCase {
 
         for y in stride(from: 20.0, through: 120, by: 1) {
             model.previewPlace(rows.place(at: y))
-            XCTAssertNotNil(model.previewedPlace, "at \(y)")
+            XCTAssertNotNil(model.panePreview, "at \(y)")
         }
 
         XCTAssertEqual(rows.place(at: 44), .menuBar)

@@ -109,7 +109,6 @@ extension SpotsModel {
             guard isArranging else { return }
             stopDragWait()
             let wasFull = arranging == .full
-            endPlacePreview()
             if wasFull {
                 manage.settlePane()
                 saveColumns()
@@ -140,7 +139,7 @@ extension SpotsModel {
                     if arranging != .full { host.arrange(false) }
                 }
             }
-            takePagePreview()
+            takePanePreview()
         }
     }
 

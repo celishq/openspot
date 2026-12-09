@@ -275,18 +275,6 @@ extension SpotsModel {
         }
     }
 
-    func revealingPane(_ act: () -> Void) {
-        let before = paneDemo
-        act()
-        let after = paneDemo
-        guard arranging == .full, !manage.isPaneShown, after != before, after.0 != nil || after.1 != nil || after.2 != nil else { return }
-        manage.settlePane(manage.showPane(true))
-    }
-
-    private var paneDemo: (PlaceDemo?, Thing.ContentType?, Theme.Colours?) {
-        (placeDemo, menuDemo?.type, previewedLook)
-    }
-
     func saveColumns() {
         guard let data = try? JSONEncoder().encode(manage.columns) else { return }
         files.defaults.set(data, forKey: Self.columnsKey)
@@ -372,10 +360,8 @@ extension SpotsModel {
     }
 
     func showPicked() {
-        defer { takePagePreview() }
+        defer { takePanePreview() }
         manage.meter.pageLoads += 1
-        if previewedPlace?.spot != manage.picked { endPlacePreview() }
-        if previewedPlace == nil { showPlace(nil) }
         guard arranging == .full else { return }
         guard let item = manage.pickedItem else { return }
         let card = placements.first { visible.indices.contains($0.index) && visible[$0.index].id == item.id }
