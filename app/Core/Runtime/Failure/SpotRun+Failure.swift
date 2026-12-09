@@ -3,7 +3,7 @@ import os
 
 extension SpotRun {
     var isLogged: Bool {
-        FrameSource(spot) != .host && runs.records(spot)
+        !FrameSource(spot).isHost && runs.records(spot)
     }
 
     static func silentFailure(of call: Call, _ end: Call.End, errors: String) -> SpotError? {

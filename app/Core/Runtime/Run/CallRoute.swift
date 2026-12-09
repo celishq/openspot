@@ -28,19 +28,32 @@ final class CallRoute {
         asking.isAsking
     }
 
-    private var isInline: Bool {
-        standIn == nil && run.map { FrameSource($0.spot) == .inline } == true
+    private func source(of run: SpotRun) -> FrameSource {
+        if let standIn { return .standIn(standIn) }
+        if let server = run.server { return .server(server) }
+        return FrameSource(run.spot)
     }
 
     @discardableResult
     func send(_ call: Call) -> Bool {
         guard let run else { return false }
-        if let standIn {
+        switch source(of: run) {
+        case .standIn(let take):
             asking.open(call, in: run)
-            standIn(call)
+            take(call)
             return true
+        case .inline:
+            return sendInline(call, in: run)
+        case .server(let server):
+            server.caller?.reason = call.event?.name
+            server.caller?.attach(call, as: RunLink.Request(call))
+            let (stream, halt) = server.open(run.message(of: call, values: run.fieldValues))
+            return follow((stream, halt, nil), of: call, in: run)
+        case .process, .host:
+            guard case .allowed = retry else { return false }
+            let message = run.message(of: call, values: run.fieldValues)
+            return follow(runs.frames(of: run.spot, message, limit: call.limit, reason: call.event?.name, variables: [:], call: call), of: call, in: run)
         }
-        return isInline ? sendInline(call, in: run) : sendFrames(call, in: run)
     }
 
     func close(_ call: Call, _ end: Call.End) async {
@@ -66,24 +79,13 @@ final class CallRoute {
     }
 
     func end() {
-        guard isInline, let run else { return }
+        guard let run, source(of: run).isInline else { return }
         runs.dropScript(of: run.spot.id)
         asking.dropAll()
     }
 
-    private func sendFrames(_ call: Call, in run: SpotRun) -> Bool {
+    private func follow(_ frames: SpotRuns.Frames, of call: Call, in run: SpotRun) -> Bool {
         let spot = run.spot
-        let message = run.message(of: call, values: run.fieldValues)
-        let frames: SpotRuns.Frames
-        if let server = run.server {
-            server.caller?.reason = call.event?.name
-            server.caller?.attach(call, as: RunLink.Request(call))
-            let (stream, halt) = server.open(message)
-            frames = (stream, halt, nil)
-        } else {
-            guard case .allowed = retry else { return false }
-            frames = runs.frames(of: spot, message, limit: call.limit, reason: call.event?.name, variables: [:], call: call)
-        }
         let (stream, halt, process) = frames
         call.halt = halt
         if let process { run.hold(process, of: call) }

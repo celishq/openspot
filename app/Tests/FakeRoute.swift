@@ -2,7 +2,7 @@ import Foundation
 @testable import OpenspotCore
 
 @MainActor
-final class FakeLink {
+final class FakeRoute {
     weak var run: SpotRun?
     private(set) var sent: [Call] = []
 

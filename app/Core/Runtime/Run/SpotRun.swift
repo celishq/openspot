@@ -288,7 +288,7 @@ public final class SpotRun {
     public func update(_ new: Spot) {
         let header = spot.headerState
         if new.triggers.search != spot.triggers.search { answer("") }
-        if (FrameSource(new) == .inline) != (FrameSource(spot) == .inline) {
+        if FrameSource(new).isInline != FrameSource(spot).isInline {
             let old = callRoute
             callRoute = CallRoute(runs: runs)
             callRoute.run = self

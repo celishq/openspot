@@ -5,8 +5,6 @@ extension SpotRuns {
 
     func frames(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables: [String: String], call: Call?) -> Frames {
         switch FrameSource(spot) {
-        case .process:
-            return process(of: spot, message, limit: limit, reason: reason, variables: variables, call: call)
         case .host:
             let (sheet, id, base) = (spot.host, spot.id, environment)
             let (stream, halt) = answered { [weak self] in
@@ -31,6 +29,8 @@ extension SpotRuns {
                 inline.stop()
                 halt()
             }, nil)
+        default:
+            return process(of: spot, message, limit: limit, reason: reason, variables: variables, call: call)
         }
     }
 
