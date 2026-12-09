@@ -134,7 +134,7 @@ final class CallRoute {
             }
             runs.dropFinished()
             if let server = self?.server, server.process === process {
-                server.end()
+                if case .failed(let error) = end { server.end(failing: error) } else { server.end() }
                 self?.server = nil
             }
             if let failed = process?.failedFrame { call.frames.append(failed) }

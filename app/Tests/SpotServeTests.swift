@@ -143,6 +143,30 @@ final class SpotServeTests: SpotRunsCase {
         XCTAssertEqual(pids().count, 1)
     }
 
+    func testAServedCallFailsWhenItsCallsCommandEndsBeforeItsAnswer() async throws {
+        try script(toml: "[actions.go]\ntitle = 'Go'", """
+        openspot calls </dev/null 2>/dev/null | {
+          read -r ready
+          printf '\\n---\\nend=\\n---\\n'
+          while IFS= read -r line; do
+            case $line in
+              call=*) /usr/bin/pkill -P $$ -f 'openspot calls' ;;
+            esac
+          done
+        }
+        \(untilRelease)
+        """)
+        let sheet = try sheet()
+        sheet.run(go, item: nil)
+        try await wait("the server") { sheet.callRoute.server != nil && sheet.calls.isEmpty }
+        XCTAssertNil(sheet.failure)
+
+        sheet.run(go, item: nil)
+
+        try await wait("the failure of the served call") { sheet.calls.isEmpty && sheet.failure != nil }
+        openGate()
+    }
+
     func testAnAnswerThatNamesItsCallInItsRootGoesToThatCall() async throws {
         try answering("printf 'frame=\\ncall=%s\\ntitle=Copying\\ndetail=one\\n---\\n' \"$id\"")
         let sheet = try sheet()

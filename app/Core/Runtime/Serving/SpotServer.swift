@@ -4,6 +4,7 @@ import Foundation
 final class SpotServer {
     static let stoppedLimit = 100
     static let pendingLimit = 64
+    static let unanswered = SpotError.fault("It stopped serving before it answered.")
 
     let process: ScriptProcess
     let runLink: RunLink?
@@ -57,13 +58,13 @@ final class SpotServer {
         tell(ShowEvent.event(EventName.panelAway, value: nil).message())
     }
 
-    func end() {
+    func end(failing error: Error = SpotServer.unanswered) {
         isOver = true
         let open = pending.values
         pending = [:]
         lent.values.forEach { links?.revoke($0) }
         lent = [:]
-        open.forEach { $0.finish() }
+        open.forEach { $0.finish(throwing: error) }
         let waiting = ended
         ended = []
         waiting.forEach { $0.resume() }
