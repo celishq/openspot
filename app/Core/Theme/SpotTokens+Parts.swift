@@ -63,6 +63,7 @@ extension SpotTokens {
     public static let manageStageDash: CGFloat = 4
     public static let manageOverviewPicks = 3
     public static let manageNewPicks = 4
+    public static let manageSearchPicks = 5
     public static let manageRowRadius: CGFloat = 8
     public static let manageSwitchWidth: CGFloat = 36
     public static let scrollFadeDistance = 24.0

@@ -3,11 +3,14 @@ import Foundation
 public struct ManageGroup: Identifiable, Equatable, Sendable {
     public static let offPanel = "Off the Panel"
     public static let inSearch = "In Search"
+    static let pinned = "pinned"
+    static let settings = "Settings"
 
     public let id: String
     public let title: String
-    public let items: [ManageItem]
-    public let count: Int?
+    public private(set) var items: [ManageItem]
+    public private(set) var count: Int?
+    public private(set) var more = 0
     public var isFolded = false
     public private(set) var updatesAll = false
 
@@ -21,6 +24,18 @@ public struct ManageGroup: Identifiable, Equatable, Sendable {
     init(updates items: [ManageItem]) {
         self.init(title: "Updates", items: items)
         updatesAll = items.contains(where: \.hasUpdate)
+    }
+
+    public var showAll: String? {
+        more > 0 ? "Show All \(items.count + more)" : nil
+    }
+
+    func narrowed(to shown: [ManageItem], of total: Int) -> ManageGroup {
+        var group = self
+        group.items = shown
+        if count != nil { group.count = total }
+        group.more = total - shown.count
+        return group
     }
 
     public var note: String? {

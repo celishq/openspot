@@ -106,9 +106,14 @@ extension SpotsModel {
 
     public func searchManage(_ text: String) {
         asOnePress {
-            let index = settingsBook.index
-            guard manage.search(text, rows: { index.rows(matching: $0) }) else { return }
+            guard manage.search(text, settings: settingsBook.index) else { return }
             searchFollow.after(.seconds(MotionTokens.searchPause)) { [weak self] in self?.followSearch() }
+        }
+    }
+
+    public func showAll(in group: String) {
+        asOnePress {
+            _ = manage.showAll(in: group)
         }
     }
 
@@ -373,6 +378,7 @@ extension SpotsModel {
                 item.hasUpdate = updates.contains(entry.id)
                 item.canRemove = canRemove(entry.id)
                 item.fix = waiting[entry.id] ?? nil
+                item.search = Self.foundItem(entry).searchText
                 return item
             }
         let had = Dictionary(yours.map { ($0.id, $0) }) { first, _ in first }

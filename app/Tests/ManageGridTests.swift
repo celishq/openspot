@@ -135,10 +135,8 @@ final class ManageGridTests: PanelCase {
         model.searchManage("clock")
 
         XCTAssertEqual(manage.shownLayout, .list)
-        XCTAssertEqual(manage.groups.map(\.title), ["Your Spots", "Settings"])
-        XCTAssertEqual(manage.found.yours.map(\.id), ["clockwork"])
-        XCTAssertEqual(manage.found.store.map(\.id), ["clock"])
-        XCTAssertEqual(manage.found.settings.map(\.id), ["clockwork/hands"])
+        XCTAssertEqual(manage.groups.map(\.title), ["On the Panel", "Settings"])
+        XCTAssertEqual(manage.elsewhere, ManageElsewhere(tab: .store, count: 1))
         XCTAssertEqual(manage.items.map(\.id), ["clockwork", "clockwork/hands"])
         try await wait("the pick to follow the first result") { self.manage.picked == "clockwork" }
         model.show(tab: .store)

@@ -29,6 +29,7 @@ public struct ManageItem: Identifiable, Equatable, Sendable {
     public var updated: String?
     public var published: Date?
     public var isEdited = false
+    public var search: SearchText?
 
     public var spot: Spot? {
         switch kind {

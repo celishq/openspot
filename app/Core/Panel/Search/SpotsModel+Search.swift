@@ -171,7 +171,7 @@ extension SpotsModel {
         runs.raise(.query(query))
     }
 
-    private static func foundItem(_ card: Entry) -> SpotItem {
+    static func foundItem(_ card: Entry) -> SpotItem {
         SpotItem(title: card.state.title, subtitle: [card.state.subtitle, card.spot.name].compactMap { $0 }.joined(separator: " "), run: card.id, keywords: card.spot.keywords)
     }
 

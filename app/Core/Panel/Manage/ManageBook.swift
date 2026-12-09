@@ -39,7 +39,10 @@ public final class ManageBook {
     @ObservationIgnored private var wasOpen = false
     public private(set) var hidesInspector = false
     public private(set) var query = ""
-    public private(set) var found = ManageFound.none
+    @ObservationIgnored private var found = ManageFound.none
+    @ObservationIgnored private var sections: [ManageGroup] = []
+    @ObservationIgnored private var shownAll: Set<String> = []
+    @ObservationIgnored private var settingsIndex = SettingsIndex()
     public private(set) var groups: [ManageGroup] = []
     public private(set) var items: [ManageItem] = []
     public private(set) var isEmpty = true
@@ -189,7 +192,7 @@ public final class ManageBook {
     func take(installed nextInstalled: [ManageItem], store nextStore: [ManageItem], pinned nextPinned: [ManageItem] = []) -> Bool {
         if nextInstalled != installed || nextStore != store || nextPinned != pinned {
             if nextInstalled != installed {
-                yours = SearchList(nextInstalled.filter { $0.spot != nil }, text: { Self.text(of: $0) })
+                yours = SearchList(nextInstalled, text: { Self.text(of: $0) })
                 meter.listBuilds += 1
                 installed = nextInstalled
             }
@@ -204,6 +207,7 @@ public final class ManageBook {
             }
             pinned = nextPinned
             holdUpdates()
+            reshelve()
             regroup()
         }
         let listed = Set((installed + store + pinned).map(\.id))
@@ -227,9 +231,10 @@ public final class ManageBook {
     func reopen() {
         followsSearch = false
         if !query.isEmpty { query = "" }
-        if found != .none { found = .none }
+        found = .none
         heldUpdates = []
         holdUpdates()
+        reshelve()
         regroup()
         if !wasOpen || !items.isEmpty && !items.contains(where: { $0.id == picked }) { picked = firstListed }
         wasOpen = true
@@ -257,6 +262,7 @@ public final class ManageBook {
         folded = state.folded
         listOffset = state.listOffset
         if state.opened != opened { opened = state.opened }
+        reshelve()
         regroup()
         let chosen = state.picked.flatMap { id in items.contains { $0.id == id } ? id : nil } ?? firstListed
         if chosen != picked { picked = chosen }
@@ -273,7 +279,7 @@ public final class ManageBook {
         let last = stop
         if home != tab { turn(to: home) }
         if !query.isEmpty { query = "" }
-        if found != .none { found = .none }
+        found = .none
         let shown = showsAbout ? id : nil
         if shown != opened { opened = shown }
         visit(from: last)
@@ -399,6 +405,7 @@ public final class ManageBook {
     func show(_ next: ManageGrouping) -> Bool {
         guard next != grouping else { return false }
         grouping = next
+        reshelve()
         regroup()
         settle()
         return true
@@ -461,7 +468,7 @@ public final class ManageBook {
         if next.tab != tab { turn(to: next.tab) }
         if next.opened != opened { opened = next.opened }
         if !query.isEmpty { query = "" }
-        if found != .none { found = .none }
+        found = .none
         regroup()
         if let id = next.opened, id != picked { picked = id }
         anchor = picked
@@ -481,43 +488,52 @@ public final class ManageBook {
         return (items.first { !ids.contains($0.id) } ?? items.first)?.id
     }
 
-    private func regroup() {
+    private func reshelve() {
+        meter.shelves += 1
         let listed: [ManageGroup]
-        switch (tab, isSearching) {
-        case (.library, true):
-            listed = [ManageGroup(title: ManageLocation.yours.title, items: found.yours), ManageGroup(title: "Settings", items: found.settings)]
-        case (.library, false):
+        switch tab {
+        case .library:
             listed = [
                 ManageGroup(title: "Needs You", items: installed.filter(\.needsYou), isCounted: true),
                 ManageGroup(updates: installed.filter { heldUpdates.contains($0.id) && !$0.needsYou }),
             ] + grouping.groups(of: installed.filter { !$0.needsYou && !heldUpdates.contains($0.id) })
-        case (.store, true):
-            listed = [ManageGroup(title: ManageLocation.store.title, items: found.store)]
-        case (.store, false):
+        case .store:
             listed = ManageShelf.groups(of: store, updates: heldUpdates)
         }
-        let shown = listed.filter { !$0.items.isEmpty }
-        let shownPins = tab != .library ? [] : isSearching ? found.pinned : pinned
-        let pins = shownPins.isEmpty ? [] : [ManageGroup(id: Self.pinnedGroup, title: "Openspot", items: shownPins)]
-        let next = (isSearching ? shown + pins : pins + shown).map { group in
+        let pins = tab != .library || pinned.isEmpty ? [] : [ManageGroup(id: ManageGroup.pinned, title: "Openspot", items: pinned)]
+        sections = pins + listed.filter { !$0.items.isEmpty }
+        let updates = installed.filter(\.hasUpdate).count
+        if updates != updateCount { updateCount = updates }
+        let nextOverview = ManageOverview(installed: installed, store: store)
+        if nextOverview != overview { overview = nextOverview }
+    }
+
+    private func regroup() {
+        let settings = tab == .library && isSearching ? [ManageGroup(title: ManageGroup.settings, items: found.settings).narrowed(to: found.settings, of: found.settingsCount)] : []
+        let shown = ((isSearching ? sections.map(narrowed) : sections) + settings).filter { !$0.items.isEmpty }
+        let next = shown.map { group in
             var group = group
             group.isFolded = !group.title.isEmpty && folded.contains(group.id)
             return group
         }
-        let other = !isSearching ? 0 : tab == .library ? found.store.count : found.yours.count + found.settings.count + found.pinned.count
+        let other = !isSearching ? 0 : tab == .library ? found.store.count : found.yours.count + found.settingsCount + found.pinned.count
         let nextElsewhere = other > 0 ? ManageElsewhere(tab: tab == .library ? .store : .library, count: other) : nil
         if nextElsewhere != elsewhere { elsewhere = nextElsewhere }
-        let updates = installed.filter(\.hasUpdate).count
-        if updates != updateCount { updateCount = updates }
         if next != groups { groups = next }
-        let nextOverview = ManageOverview(installed: installed, store: store)
-        if nextOverview != overview { overview = nextOverview }
         let flat = next.flatMap(\.items)
         if flat != items { items = flat }
-        if shown.isEmpty != isEmpty { isEmpty = shown.isEmpty }
+        let none = !next.contains { $0.id != ManageGroup.pinned }
+        if none != isEmpty { isEmpty = none }
     }
 
-    private static let pinnedGroup = "pinned"
+    private func narrowed(_ group: ManageGroup) -> ManageGroup {
+        let ranks = found.ranks(of: group, in: tab)
+        let matched = group.items.enumerated()
+            .compactMap { offset, item in ranks[item.id].map { (tier: SearchQuery.tier(of: $0), rank: $0, offset: offset, item: item) } }
+            .sorted { ($0.tier, $0.rank, $0.offset) < ($1.tier, $1.rank, $1.offset) }
+        let shown = shownAll.contains(group.id) ? matched : Array(matched.prefix(SpotTokens.manageSearchPicks))
+        return group.narrowed(to: shown.map(\.item), of: matched.count)
+    }
 
     private func holdUpdates() {
         heldUpdates.formUnion((installed + store).filter(\.hasUpdate).map(\.id))
@@ -533,26 +549,41 @@ public final class ManageBook {
     }
 
     @discardableResult
-    func search(_ text: String, rows: (SearchQuery) -> [SettingRow]) -> Bool {
+    func search(_ text: String, settings index: SettingsIndex) -> Bool {
         guard text != query else { return false }
         query = text
-        if opened != nil { opened = nil }
-        var next: ManageFound
+        settingsIndex = index
+        shownAll = []
+        var next = ManageFound.none
         if isSearching {
             let words = SearchQuery(text: text)
             meter.queryFolds += 1
-            let settings = rows(words).map { ManageItem(id: $0.item, kind: .row($0), title: $0.title, line: $0.name) }
-            next = ManageFound(yours: yours.matching(words), store: offered.matching(words), settings: settings)
-            let matched = Set(pins.matching(words).map(\.id))
-            next.pinned = pinned.filter { matched.contains($0.id) }
-        } else {
-            next = .none
+            next.yours = yours.ranks(words) { $0.id }
+            next.store = offered.ranks(words) { $0.id }
+            next.pinned = pins.ranks(words) { $0.id }
+            findSettings(words, in: &next)
         }
-        if next != found { found = next }
+        found = next
         regroup()
         followsSearch = true
-        settle()
         return true
+    }
+
+    @discardableResult
+    func showAll(in group: String) -> Bool {
+        guard isSearching, !shownAll.contains(group), groups.contains(where: { $0.id == group && $0.more > 0 }) else { return false }
+        shownAll.insert(group)
+        if group == ManageGroup.settings { findSettings(SearchQuery(text: query), in: &found) }
+        regroup()
+        return true
+    }
+
+    private func findSettings(_ words: SearchQuery, in next: inout ManageFound) {
+        let count = shownAll.contains(ManageGroup.settings) ? Int.max : SpotTokens.manageSearchPicks
+        let rows = settingsIndex.rows(matching: words, count: count)
+        meter.rowBuilds += rows.rows.count
+        next.settings = rows.rows.map { ManageItem(id: $0.item, kind: .row($0), title: $0.title, line: $0.name) }
+        next.settingsCount = rows.total
     }
 
     func followSearch() -> Bool {
@@ -588,6 +619,6 @@ public final class ManageBook {
     }
 
     private static func text(of item: ManageItem) -> SearchText {
-        SearchText(title: item.title, subtitle: item.line)
+        item.search ?? SearchText(title: item.title, subtitle: item.line)
     }
 }

@@ -1337,6 +1337,7 @@
 		C83F61737D2E49B48E935500 /* UnlockPassTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01ED13F3AC6E3FCA367E0219 /* UnlockPassTests.swift */; };
 		C844AEF0DF90F3C7795C3F9B /* ManageListStart.swift in Sources */ = {isa = PBXBuildFile; fileRef = 453FC419C623D8A8F77F3339 /* ManageListStart.swift */; };
 		C849E5A68BE1AC1F565B905C /* CallRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC99890CC2A74D1501CD9BB6 /* CallRule.swift */; };
+		C85162B4AC4A3448DF324522 /* ManageSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0D6CE913D10BA5CE881760 /* ManageSearchTests.swift */; };
 		C856759F04D2E43F35191B41 /* SpotCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A23B3D6980ECFB1F076D9C /* SpotCheck.swift */; };
 		C870CBAFEB6970A2CC988C9F /* SpotHintLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F93916DDD4E4ED935810BFC /* SpotHintLine.swift */; };
 		C88742635659640C9FB6CB78 /* UpdateCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEAC537C0FEE988EC09B68E8 /* UpdateCall.swift */; };
@@ -3104,6 +3105,7 @@
 		BAADDABB94F32957CB30CEAE /* SpotClash.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotClash.swift; sourceTree = "<group>"; };
 		BABA5D14EF4472FB9B03AC10 /* SpotOrigin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotOrigin.swift; sourceTree = "<group>"; };
 		BAE51D8BEAC1F240D8E3A2BE /* TestClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestClient.swift; sourceTree = "<group>"; };
+		BB0D6CE913D10BA5CE881760 /* ManageSearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManageSearchTests.swift; sourceTree = "<group>"; };
 		BB1B6EACD42FEEF9CE73B8B8 /* FakeCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeCalendar.swift; sourceTree = "<group>"; };
 		BB318ACC91996B2AFC4236A7 /* PowerSample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PowerSample.swift; sourceTree = "<group>"; };
 		BB4D8E1EAF5CFF83266EA9F5 /* DateReadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateReadTests.swift; sourceTree = "<group>"; };
@@ -4794,6 +4796,7 @@
 				DAD7508CAE70DB0E0F3F0812 /* ManageGridTests.swift */,
 				F3319965A8C93C6E051DA761 /* ManageInspectorTests.swift */,
 				4EC82E304AC5A6D213A66D65 /* ManageSearchFollowTests.swift */,
+				BB0D6CE913D10BA5CE881760 /* ManageSearchTests.swift */,
 				A16DD5C46F9D26381FF0734A /* ManageShelfTests.swift */,
 				E6F2B0FC9EA0A8FE4FDC2B42 /* ManageTabTests.swift */,
 				8133748C453DB8F12662FD5C /* Manifest+Test.swift */,
@@ -8146,6 +8149,7 @@
 				0EAF67C49599022FF6DFF9FE /* ManageGridTests.swift in Sources */,
 				015AADDAA78A5902ABA388B2 /* ManageInspectorTests.swift in Sources */,
 				7C76CE1183CA5CC6C4E7E73D /* ManageSearchFollowTests.swift in Sources */,
+				C85162B4AC4A3448DF324522 /* ManageSearchTests.swift in Sources */,
 				D49475DF46A43D6A64DC5ED8 /* ManageShelfTests.swift in Sources */,
 				219D004E6FCA17D5DD680415 /* ManageTabTests.swift in Sources */,
 				F85AED79995A447FD361F6D6 /* Manifest+Test.swift in Sources */,

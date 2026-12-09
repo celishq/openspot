@@ -49,9 +49,21 @@ struct ManageList: View {
     }
 
     private func rows(of group: ManageGroup) -> some View {
-        ForEach(group.items) { item in
-            ManageRow(model: model, item: item)
-                .tag(item.id)
+        Group {
+            ForEach(group.items) { item in
+                ManageRow(model: model, item: item)
+                    .tag(item.id)
+            }
+            if let showAll = group.showAll {
+                Button { model.showAll(in: group.id) } label: {
+                    Text(showAll)
+                        .foregroundStyle(SpotTheme.accent)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .selectionDisabled()
+            }
         }
     }
 }

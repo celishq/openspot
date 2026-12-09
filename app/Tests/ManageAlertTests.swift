@@ -30,15 +30,16 @@ final class ManageAlertTests: XCTestCase {
         XCTAssertEqual(book.groups[3].items.map(\.id), ["a"])
     }
 
-    func testEachGroupingKeepsTheAlertSectionsFirstAndASearchShowsNone() {
+    func testEachGroupingKeepsTheAlertSectionsFirstAndASearchKeepsThemWithTheirMatches() {
         let book = book()
 
         book.show(ManageGrouping.location)
         XCTAssertEqual(book.groups.map(\.title), ["Openspot", "Needs You", "Updates", "Your Spots"])
         book.show(ManageGrouping.none)
         XCTAssertEqual(book.groups.map(\.title), ["Openspot", "Needs You", "Updates", ""])
-        book.search("a", rows: { _ in [] })
-        XCTAssertFalse(book.groups.contains { $0.count != nil })
+        book.search("d", settings: SettingsIndex())
+        XCTAssertEqual(book.groups.map(\.title), ["Needs You"])
+        XCTAssertEqual(book.groups.map(\.count), [1])
     }
 
     func testAnAlertSectionShowsOnlyWhenItHoldsASpot() {
