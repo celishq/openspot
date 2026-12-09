@@ -1,0 +1,208 @@
+# Other spots and the Store
+
+These commands call other spots, and add, share and review spots and their stores:
+
+```sh
+openspot run picker.pick --out until
+openspot spot list
+openspot store update
+```
+
+## Talk to another spot
+
+Each command here needs the other spot in your `[bindings]`; see [Talk to other spots](../connect/other-spots.md).
+
+### run
+
+`openspot run <binding>.<action> [<name>=<value>...] [--out <name>] [--stdin <name>]`
+
+Runs an action of a spot you bind, waits, and prints its [`out=` block](protocol.md#the-answer).
+
+- `--out <name>` prints only that output, one value a line.
+- It works in a read, but the action it runs can't show a view there.
+- When the action answers with a view, the view shows over your sheet. Until the run ends, each call of that view has
+  your spot's id in `input.openspot.for`.
+
+### emit
+
+`openspot emit <event> [<name>=<value>...]`
+
+Sends one of your spot's [events](spot-toml.md#eventsname) and returns at once.
+
+- [Tell other spots what happened](../connect/other-spots.md#tell-other-spots-what-happened) shows it at work.
+
+
+## Spots and the Store
+
+### spot list
+
+`openspot spot list [--core] [--json]`
+
+Prints an `item=<id>` record for each spot that the app loads.
+
+- Each has its `state=` (`ready`, `access` or `review`) and its `uses=`.
+- `needs=` names each macOS permission it needs that is denied or not asked yet, and `refused=` the uses it was
+  refused.
+- `last.<use>=` is the time of its last call of each use. `access.<use>=` names the permissions that the calls of a use
+  need, and `maybe.<use>=` those they may need.
+- `--core` prints each spot that comes with Openspot, with `own=` when a spot of your spots folder takes its place.
+
+### spot add
+
+`openspot spot add [git url | folder | file.spot | link to one spot] [--yes] [--replace | --keep-both]`
+
+Adds a spot to your spots folder and records it in `spots.lock`. Needs `spots`. Fails in a read.
+
+- A git spot comes at its newest commit. A source that `spots.lock` has already updates its spot.
+- A link to one spot is an https address of a `.spot` file, or a GitHub link to a `.spot` folder, such as
+  `https://github.com/owner/spots/tree/main/clock.spot`, which `store update` keeps up to date.
+- Openspot adds such a link only when someone signed it, and leaves it off the panel.
+- When your spots have its id, `--replace` moves yours to the Trash first, and `--keep-both` adds it under a new id.
+- With no source, it adds each spot of `spots.lock` that is missing, at its commit.
+- An update that needs a new use also needs `--yes`.
+
+### spot allow
+
+`openspot spot allow <id> <use>`
+
+Lets a spot that `spot add` added make the calls of a use that its `spot.toml` doesn't name, and records the use in
+`spots.lock`, as an update with `--yes` does. Only you can run it.
+
+### spot remove
+
+`openspot spot remove <id>`
+
+Moves a spot that `spot add` or `store get` added to the Trash, and drops it from `spots.lock`. Its data stays. Needs
+`spots`. Fails in a read.
+
+### spot delete
+
+`openspot spot delete <id>`
+
+Moves a spot's folder to the Trash, as Remove in its ⌘K menu does. Its data stays. Needs `spots`. Fails in a read.
+
+### spot edit
+
+`openspot spot edit <id>`
+
+Opens the Edit sheet of a spot, as Edit in its ⌘K menu does, or a file that doesn't load in the text editor. Needs
+`spots`. Fails in a read.
+
+### spot prompt
+
+`openspot spot prompt <id>`
+
+Copies a prompt that asks a coding agent to change a spot. Needs `spots`. Fails in a read.
+
+- A spot that comes with Openspot refuses it, and `spot edit`, `spot delete`, `spot remove` and `prompt change` too.
+
+### spot share
+
+`openspot spot share <id>`
+
+Shares a spot, as Share in its ⌘K menu does. Needs `spots`. Fails in a read.
+
+### spot choose
+
+`openspot spot choose <id>`
+
+Asks for files, and drops the chosen ones on a spot that takes them, as a press of its card does. Fails in a read.
+
+### spot review
+
+`openspot spot review <id>`
+
+Shows the whole text of a spot that comes with the app, and what of it runs by itself. Fails in a read.
+
+- For a spot of a store, it opens its page in the Store, which shows the same review above its Install.
+
+### spot verify
+
+`openspot spot verify <file.spot | folder>`
+
+Checks the proof of a spot: that each file is the one its last release signed, and that each release and account event
+is signed and follows the one before.
+
+- It prints who signed it, its version and what it was forked from, or the first fault.
+
+### spot publish
+
+`openspot spot publish <id | folder> <store folder>`
+
+Signs a spot, by its id or its folder, as Share does, with the account of the app, and writes its signed folder into a
+folder of a store, in place of an older copy. Only you can run it.
+
+- Its own folder keeps only the id that Share writes.
+
+### store list
+
+`openspot store list [--json]`
+
+Prints each spot of the store and its `step=`: `get`, or `added` once you have it. Needs `spots`.
+
+- First it updates each spot that `store get` installed and you didn't edit, when its store has a newer version that
+  asks for nothing new.
+- `copy=` marks a spot whose update waits for `--yes` (`update`) and one you edited (`edited`).
+
+### store get
+
+`openspot store get <id> [--yes] [--replace] [--keep-both]`
+
+Installs a spot of a store: copies its folder into your spots folder, where search finds it, and leaves it off the
+panel. Needs `spots`. Fails in a read.
+
+- A spot that the review would warn of prints the review and installs only with `--yes`.
+- When your spots have its id, `--replace` moves yours to the Trash first, and `--keep-both` installs it under a new
+  id, such as `ports-2`, and its own `openspot spot run ports` runs the copy.
+
+### store update
+
+`openspot store update [<id>] [--yes]`
+
+Updates a spot that `store get` installed to the newest version of its store, or each such spot with no id. Needs
+`spots`. Fails in a read.
+
+- An update that asks for a new use, binding or power prints only what it adds and needs `--yes`.
+- A spot you edited takes no update.
+
+### store revert
+
+`openspot store revert <id> [--yes]`
+
+Moves a spot you edited to the Trash and installs the version of its store in its place. Its data stays. Needs `spots`.
+Fails in a read.
+
+- A version that asks for a new use, binding or power prints only what it adds and needs `--yes`.
+
+### store add
+
+`openspot store add <folder or link>`
+
+Adds a folder that holds spot folders, at any depth, as a source of spots, as the Import spot does, so that `store get`
+installs them and `store update` keeps them up to date. Needs `spots`. Fails in a read.
+
+- A link to a public GitHub repository, such as `celishq/openspot/tree/main/examples`, adds each spot folder of the
+  repository at any depth, or only those under the folder that the link names.
+
+### store remove
+
+`openspot store remove <folder or link>`
+
+Removes a store that `store add` added, and deletes the copy that Openspot keeps of a GitHub store. The spots you got
+from it stay. Needs `spots`. Fails in a read.
+
+### store folders
+
+`openspot store folders [--json]`
+
+Prints the built-in store Openspot, then each store that `store add` added, with its name and whether its folder is
+found. Needs `spots`.
+
+### store open
+
+`openspot store open [<id>] [--search <query>] [--file <spot folder or link>]`
+
+Opens the Store tab of the Library when given nothing. Fails in a read.
+
+- An id opens the page of a spot, and `--search` puts its words in the search.
+- `--file` opens the review of a spot folder or of a link to one spot, which it can install.

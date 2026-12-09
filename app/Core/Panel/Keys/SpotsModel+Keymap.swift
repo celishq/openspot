@@ -141,7 +141,7 @@ extension SpotsModel {
             KeyRow("return", shift: nil, does: { [self] _ in runSelected() }),
         ] + Arrow.allCases.map { [self] arrow in
             KeyRow(arrow.rawValue, command: nil, shift: nil) { key in
-                arrow.isSide ? self.moveAlong(by: arrow.dx, toEdge: key.isCommand) : self.moveLine(by: arrow.dy, toEdge: key.isCommand)
+                arrow.isSide ? self.moveAlong(by: arrow.dx, toEdge: key.isCommand) : self.moveLine(by: arrow.dy, toEdge: key.isCommand, isRepeat: key.isRepeat)
             }
         }
     }
@@ -160,11 +160,11 @@ extension SpotsModel {
         return true
     }
 
-    private func moveLine(by step: Int, toEdge: Bool) -> Bool {
+    private func moveLine(by step: Int, toEdge: Bool, isRepeat: Bool) -> Bool {
         if openSheetID == nil {
             moveSelection(dx: 0, dy: step, toEdge: toEdge)
         } else {
-            moveItemLine(by: step, toEdge: toEdge)
+            moveItemLine(by: step, toEdge: toEdge, isRepeat: isRepeat)
         }
         return true
     }
@@ -174,11 +174,13 @@ extension SpotsModel {
     }
 
     private func moveAlong(by step: Int, toEdge: Bool) -> Bool? {
-        guard !sideArrowsEditText else { return false }
         if openSheetID != nil {
-            guard (openItems?.perLine ?? 1) > 1 else { return false }
+            guard let before = openItems?.selected, (openItems?.perLine ?? 1) > 1 else { return false }
             moveItem(by: step, toEdge: toEdge)
-        } else if selectedIsSlider, !toEdge {
+            return openItems?.selected != before
+        }
+        guard !sideArrowsEditText else { return false }
+        if selectedIsSlider, !toEdge {
             adjustSelected(by: Double(5 * step))
         } else {
             moveSelection(dx: step, dy: 0, toEdge: toEdge)

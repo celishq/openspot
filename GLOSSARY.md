@@ -4,6 +4,20 @@ Each thing in Openspot has one name. The docs and the app use only these words, 
 
 ## What you see
 
+Each part sits inside the one above it:
+
+```text
+Openspot
+├── panel: the search field, the cards under it and a hint
+│   ├── attachment: beside the field, and Tab hands it to a spot
+│   ├── card: one spot, which can open a sheet
+│   │   └── sheet: pushes more sheets, and lists items
+│   │       └── item: ⌘K opens its menu, and ⌘P a peek
+│   └── Timeline: a sheet of what you copied and kept
+├── menu bar, float: other places a spot can show
+└── Library: a window of your spots, the Store and Settings, beside the panel
+```
+
 | Word        | Means                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | Openspot    | The app. It opens the panel when you press its shortcut, `⌃Space` by default.               |
@@ -15,8 +29,9 @@ Each thing in Openspot has one name. The docs and the app use only these words, 
 | action      | Something a spot does, such as Copy or Stop. Return runs the first one, and `⌘K` lists all. |
 | menu        | The list of actions that `⌘K` opens on a card, an item or an attachment.                    |
 | attachment  | What you're working on, shown beside the search field, such as the files selected in Finder. Tab hands it to a spot. |
+| toast       | A short note under the menu bar, such as one that undoes a deletion. Click it to undo or fix what it says. |
 | peek        | A quick look at the selected item, card or attachment, which `⌘P` opens.                    |
-| Arrange     | The mode in which you choose which spots sit on the panel, and where.                       |
+| Arrange     | The action that opens the Library, where you choose which spots sit on the panel, and where. |
 | Library     | The window that lists your spots and the Store, with the panel in a pane at its left.       |
 | Store       | The section of the Library that lists the spots you can install.                            |
 | Timeline    | What you copied and what your spots kept, newest first.                                     |
@@ -27,13 +42,13 @@ Each thing in Openspot has one name. The docs and the app use only these words, 
 
 ## What a spot is made of
 
-These words are for the developer pages. Each one is also a key or a command, so it keeps this meaning exactly.
+These words are for the developer pages. [The model](SPOTS.md#the-model) shows how they fit. Each one is also a key or a command, so it keeps this meaning exactly.
 
 | Word        | Means                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | `spot.toml` | The file that names a spot's program, title, icon, uses, actions and events.               |
 | program     | The script or binary that Openspot runs, or a `.js` file that runs inside the app.         |
-| word        | What Openspot runs the program with, such as `show` or `press`. Each action has one.       |
+| word        | The argument Openspot runs the program with, such as `show` or `press`. Each action has one. |
 | use         | A permission as a spot declares it, in `[uses]`, such as `clipboard`.                       |
 | event       | News that a spot sends or hears, such as `openspot.panel.open`. No one answers it.          |
 | binding     | Another spot that a spot may call or hear, named in `[bindings]`.                           |

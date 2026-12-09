@@ -32,6 +32,10 @@ final class StoreSpotTests: BuiltInCase {
         XCTAssertEqual(rows.map(\.title), ["Look in the Store for “pomodoro”"])
     }
 
+    func testItAnswersEachKeyInsideTheApp() throws {
+        XCTAssertEqual(try store.url.pathExtension, SpotFile.inlineExtension)
+    }
+
     func testAPickOfThatRowOpensTheStoreWithTheWordsInItsSearch() async throws {
         try await store.perform("press", input: "input.openspot.item=pomodoro\n", timeout: 60)
 

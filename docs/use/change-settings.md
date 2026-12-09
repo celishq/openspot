@@ -4,8 +4,8 @@ Settings holds every setting of Openspot and of your spots. It's in the Library 
 pane at its left. Close the window to finish, and the panel goes back to its place.
 When a page opens macOS System Settings, for a permission, the Library stays open on the same page behind it.
 
-To open Settings, press `⌘,` in the panel, or search for Settings and press Return. On a card, `⌘,` opens Settings at
-that spot.
+To open Settings, press `⌘,` in the panel, or search for Settings and press Return. To open it at one spot, press `⌘,`
+on its card.
 
 The Library tab of the list at the left starts with Openspot, which holds Account and Openspot's own General, Keyboard,
 Appearance, Privacy and Context Menu, then lists your spots, with New Spot… in the bar at its bottom. Click Openspot to fold it. Choose a row, and the
@@ -18,19 +18,19 @@ Settings, and the Store tab's search finds the spots of the Store:
 
 | Page            | Holds                                                                                          |
 | --------------- | ---------------------------------------------------------------------------------------------- |
-| Account         | The account that signs what you share; see [The account](../../TRUST.md#the-account).         |
-| Needs you       | Each spot that can't run yet, with Allow…. It shows only when something waits.                 |
-| General         | Open at login, Use openspot in Terminal, and Developer, folded: slow motion and handle registries. |
+| Account         | The account that signs what you share; see [Manage your account](account.md).         |
+| Needs You       | Each spot that can't run yet, with Allow…. It shows only when something waits.                 |
+| General         | Open at login, Use openspot in Terminal, Keep your place, Time to undo, and Developer, folded: slow motion and handle registries. |
 | Keyboard        | Every shortcut of Openspot and your spots, on a map. A shortcut that two of them use shows in red. |
 | Appearance      | The themes, on your wallpaper. Click a theme to use it.                                        |
 | Privacy         | What macOS gives Openspot, and the spots that use each permission.                             |
-| Context Menu    | The order of the actions that ⌘K shows on a link, text or a file.                              |
-| A spot          | Its live card, its settings, Where It Shows, its shortcuts and the permissions it uses.      |
+| Context Menu    | The order of the actions that `⌘K` shows on a link, text or a file.                            |
+| A spot          | Its live card, its settings, Where It Shows, its shortcuts and the permissions it uses.        |
 
 ## Change a value
 
-- To change a shortcut, click it and press the new one. Press Esc to keep the old one, or `⌫` to remove it. A shortcut
-  can be a key combination such as `ctrl+option+k`, a shake, or a tap of one modifier key, such as `option`.
+- To change a shortcut, click it and press the new one. To keep the old one, press Esc. To remove it, press `⌫`.
+- A shortcut can be a key combination such as `⌃⌥K`, a shake, or a tap of one modifier key, such as `⌥`.
 - A switch takes effect at once.
 - To see a place before you turn it on, point at its row under Where It Shows. Menu Bar shows the spot's icon in the
   menu bar, and Float outlines where the float opens; click Try to open it. Search, Items in Search, Search Field and
@@ -39,41 +39,48 @@ Settings, and the Store tab's search finds the spots of the Store:
 
 ## Find a setting
 
-- To find a row in any section, type in the search field at the top of the list. Click a result to open its page.
-- The panel's search finds each row too. Press Return on one to open Settings at that row.
-- `openspot app settings --at <where>` opens Settings at a place, such as `access/screen`, `spot/notes` or `keys`.
-- `openspot setting list` prints each row. `openspot setting set` changes the same values: a spot's `menubar`, `open`,
-  `float` and `key.<action>`, and `attachment`, which
-  [Show beside the search field](hand-to-a-spot.md#show-beside-the-search-field) sets.
+With a row for each of your spots, the list grows long. To find a row in any page, type in the search field at the top
+of the list, then click a result to open its page.
+
+- The panel's search finds each row too. To open Settings at a row, press Return on it.
+- In Terminal, `openspot app settings --at <where>` opens Settings at a place, and `openspot setting list` prints each
+  row; see [app settings](../reference/commands-panel.md#app-settings).
+- `openspot setting set` changes the same values: a spot's `menubar`, `open`, `float` and `key.<action>`, and
+  `attachment`, which [Show beside the search field](hand-to-a-spot.md#show-beside-the-search-field) sets.
 
 ## Let a spot use what it needs
 
-A spot runs with every use it declares, or not at all. Needs You, near the top of the list of the Library window, lists each spot that
-can't run, with one line about what it lacks.
+Some spots need a permission from macOS before they can run, such as Screen Recording. A spot runs with every permission
+it asks for, or not at all. Needs You, near the top of the Library tab, lists each spot that can't run, with one line
+about what it lacks.
 
 1. Choose the spot and click Allow… at the top of its details, or press its card in the panel. Openspot shows what the spot needs and why.
 2. Click Allow. The panel hides, and macOS shows its question or its switch.
 3. Turn the permission on. The panel comes back at the next permission, which waits for you to click Allow.
 
-When the last permission is on, a spot with a view opens. Screen Recording needs Openspot to restart, so its step offers Quit
-& Reopen, and Openspot asks again at the same step. Not Now or Esc stops asking. In Terminal, `openspot access grant <id>`
-starts the same steps.
+When the last permission is on, a spot with a view opens.
 
-Allow… also allows a use that a spot tried but its `spot.toml` doesn't name, such as `network`. In Terminal,
+- Screen Recording needs Openspot to restart, so its step offers Quit & Reopen. Openspot asks again at the same step.
+- To stop asking, click Not Now or press Esc.
+- In Terminal, `openspot access grant <id>` starts the same steps.
+
+Allow… also allows what a spot tried but didn't ask for, such as the network. In Terminal,
 `openspot spot allow <id> <use>` does the same.
 
-[Trust in Openspot](../../TRUST.md#needs-attention-and-privacy) explains each state and what Openspot passes to a spot.
+[Trust in Openspot](../../TRUST.md#needs-attention-and-privacy) explains each state of a spot.
 
 ## Start over
 
-Forget everything erases all that Openspot keeps, and quits the app.
+Use this before you pass your Mac on, or to set Openspot up again from the start. Forget everything erases all that
+Openspot keeps, and quits the app.
 
-1. Search for Forget everything and press Return. The sheet lists what goes. Press Esc to keep everything.
-2. Click Forget everything. It waits behind a message that you can undo.
+1. Search for Forget everything and press Return. The sheet lists what goes. To keep everything, press Esc.
+2. Click Forget everything. It waits behind a toast that you can undo.
 3. Use Touch ID or enter your password.
 
 Openspot moves your spots, settings, history and caches to the Trash. It removes your account key and your spots'
 secrets from the Keychain, then quits. The next time you open it, it starts as if for the first time.
 
-Your key also leaves your other Macs, because it syncs through iCloud Keychain. If your account's words aren't backed
-up, the sheet says so, and Back up my words opens your account in Settings.
+> **Important**
+> Your key also leaves your other Macs, because it syncs through iCloud Keychain. If your account's words aren't backed
+> up, the sheet says so, and Back up my words opens your account in Settings.

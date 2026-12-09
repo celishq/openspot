@@ -1,0 +1,226 @@
+# The Mac
+
+These commands reach the Mac's permissions, calendars, reminders, screen, windows and power:
+
+```sh
+openspot calendar events --days 2
+openspot reminders due
+openspot screen shot
+```
+
+## access list
+
+`openspot access list`
+
+Prints an `item=<id>` record for each macOS permission that a spot can need, then `app=`, `path=` and `access=` for
+each app that Openspot reads. Needs `context`.
+
+- The permissions are `accessibility`, `automation`, `screen`, `calendars`, `reminders`, `camera`, `microphone`,
+  `input` and `helper`.
+- Each has its `title=`, its `access=`, the `spots=` that are on and need it for a call they make, and as `maybe=` the
+  spots that need it only for some forms of a call.
+- A permission is `allowed`, `denied`, `unasked`, or `unknown`, as for an app that is closed.
+- The record of the selected text has `app=accessibility`.
+
+## access ask
+
+`openspot access ask <app|accessibility>`
+
+Asks macOS for Openspot's permission for the app, or to Accessibility, when people have not chosen yet, and prints its
+record. Needs `context`. Fails in a read.
+
+## access grant
+
+`openspot access grant [id] [--next] [--end]`
+
+Opens the ask in the panel, which walks people through each macOS permission that a spot lacks, one at a time. Needs
+`spots`.
+
+- With a permission, such as `screen`, it walks them through that one.
+- `--next` takes the step the ask waits on: it asks macOS, which shows its own question or its switch in System
+  Settings, or restarts Openspot for a step that needs it.
+- With no id, it prints the guided grant that runs, or nothing when none runs. `--end` ends it.
+- That print is an `item=grant` block with `spot=`, `title=`, the `ask=` that says what the spot would like to do, the
+  `step=` it waits on and the `allow=` words of its main button.
+- Then it prints an `item=<access>` block for each step, with `title=`, the `icon=` and `color=` it has in Settings,
+  `state=` (`done`, `now` or `next`), the `place=` of its switch in System Settings, `how=`, the line that says where
+  to turn it on when it turns on only there, and `why=` the spot needs it.
+
+## calendar events
+
+`openspot calendar events [--days n] [--all] [--hide id]...`
+
+Prints each event that has not ended through the end of day n as a row. Needs `calendar`.
+
+- [The calendar guide](../../app/Help/calendar.md) has each flag and the fields of a row.
+
+## calendar calendars
+
+`openspot calendar calendars`
+
+Prints each calendar as a row. Needs `calendar`.
+
+## calendar add
+
+`openspot calendar add [--dry-run] <words>...`
+
+Adds an event from words such as `Lunch tomorrow 13:00`, and prints its row. Needs `calendar`. Fails in a read.
+
+- With `--dry-run`, it prints the row, adds nothing and works in a read.
+
+## calendar show
+
+`openspot calendar show <id>`
+
+Opens Calendar on the day of the event of a row. Needs `calendar`. Fails in a read.
+
+## reminders due
+
+`openspot reminders due [--days n] [--hide id]...`
+
+Prints each open reminder that is late or due through the end of day n, and each one done today, as a row. Needs
+`reminders`.
+
+## reminders lists
+
+`openspot reminders lists`
+
+Prints each list of reminders as a row. Needs `reminders`.
+
+## reminders in
+
+`openspot reminders in <list>`
+
+Prints each open reminder of a list, named by its id or its title, as a row. Needs `reminders`.
+
+## reminders add
+
+`openspot reminders add [--dry-run] [--url link] [--notes text] [--at time] [--list list] [--no-alert] <words>...`
+
+Adds a reminder from words such as `Call mom tomorrow 9am`, and prints its row. Needs `reminders`. Fails in a read.
+
+- With `--dry-run`, it prints the row, adds nothing and works in a read.
+
+## reminders move
+
+`openspot reminders move <id> [--dry-run] [--no-alert] <words>...`
+
+Moves a reminder to the time of words such as `in 1 hour`, and prints its row. Needs `reminders`. Fails in a read.
+
+## reminders done
+
+`openspot reminders done <id> [true|false]`
+
+Ticks a reminder, or with `false` opens it again. Needs `reminders`. Fails in a read.
+
+## reminders remove
+
+`openspot reminders remove <id>`
+
+Deletes a reminder. Needs `reminders`. Fails in a read.
+
+## reminders show
+
+`openspot reminders show [<id>]`
+
+Opens Reminders on the reminder of a row, or on its lists with no id. Needs `reminders`. Fails in a read.
+
+## screen sources
+
+`openspot screen sources`
+
+Prints each display, window, microphone and camera as a row, with its source as the id. Needs `screen`.
+
+- [The screen guide](../../app/Help/screen.md) has each source, input and flag of `screen`.
+
+## screen shot
+
+`openspot screen shot [source] [--cursor] [file]`
+
+Takes a picture and prints its path. Needs `screen`. Fails in a read.
+
+## screen record start
+
+`openspot screen record start [source] [input]... [--cursor] [--events file] [file]`
+
+Starts a recording to `.mp4` or `.mov`. Needs `screen`. Fails in a read.
+
+## screen record stop
+
+`openspot screen record stop`
+
+Ends the recording and prints each file, the video first. Needs `screen`. Fails in a read.
+
+## screen record status
+
+`openspot screen record status`
+
+Prints `state=recording` with its files and seconds, or `state=idle`. Needs `screen`.
+
+## window frame
+
+`openspot window frame`
+
+Prints the front window, then the usable area of its screen, as `x y width height` from the top left of the main
+screen. Needs `windows`.
+
+## window move
+
+`openspot window move frame...`
+
+Moves the front window to a frame, `x y width height`. Needs `windows`. Fails in a read.
+
+- `50%`, `1/2` or a number from 0 to 1 is a part of the area, and any other number is points.
+- With more frames, it moves to the frame after the one it holds now.
+
+## color pick
+
+`openspot color pick`
+
+Prints the colour people pick on the screen. Needs `color`. Fails in a read.
+
+## power lid-closed
+
+`openspot power lid-closed`
+
+Keeps the Mac awake with its lid closed while the call runs, and prints `on` once it holds. Needs `power`. Fails in a
+read.
+
+- The screen can still sleep and lock.
+
+## power readings
+
+`openspot power readings [--json]`
+
+Prints one sample of the power of the chip as one block: `watts`, `cpu-watts`, `gpu-watts`, `ane-watts` and
+`thermal-pressure`.
+
+## emoji list
+
+`openspot emoji list [--tone name]`
+
+Prints each emoji as an item, with its name in the language of the Mac.
+
+- An emoji that takes a skin tone has `tones=`, its forms in each tone from none to dark, split by spaces.
+
+## symbols list
+
+`openspot symbols list`
+
+Prints each symbol of the Character Viewer as an item.
+
+## translate text
+
+`openspot translate text [--from code] [--to code]`
+
+Translates the text on stdin.
+
+- It prints `status=unknown` when it can't tell the language of the text, `status=missing` when macOS hasn't
+  downloaded a language, `status=unsupported` when it knows no way between the two, and `status=failed` for any other
+  fault.
+
+## translate languages
+
+`openspot translate languages`
+
+Prints the languages that `translate text` knows.

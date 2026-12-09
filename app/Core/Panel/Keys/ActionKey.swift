@@ -4,11 +4,23 @@ public struct ActionKey: Hashable, Sendable {
     public let name: String
     public let isCommand: Bool
     public let isShift: Bool
+    public let isRepeat: Bool
 
-    public init(name: String, isCommand: Bool = false, isShift: Bool = false) {
+    public init(name: String, isCommand: Bool = false, isShift: Bool = false, isRepeat: Bool = false) {
         self.name = name
         self.isCommand = isCommand
         self.isShift = isShift
+        self.isRepeat = isRepeat
+    }
+
+    public static func == (one: ActionKey, other: ActionKey) -> Bool {
+        one.name == other.name && one.isCommand == other.isCommand && one.isShift == other.isShift
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(name)
+        hasher.combine(isCommand)
+        hasher.combine(isShift)
     }
 
     public init(typed: String, code: UInt16, isCommand: Bool, isShift: Bool, latin: @autoclosure () -> KeyLayout?) {

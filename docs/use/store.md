@@ -3,51 +3,91 @@
 The Store shows the spots you can install. It's the second tab at the top of the list of the Library window, beside
 Library, which holds your spots. A dot on its icon tells you that updates wait.
 
-To open it, click its tab, press the Store card, choose "Look in the Store" at the end of a search, click See All beside
-From the Store when no spot is chosen, or run `openspot store open`. Each opens the Store tab at its first spot.
+To open the Store, click its tab, press the Store card, choose Look in the Store for … at the end of a search, click See
+All beside From the Store when no spot is chosen, or run `openspot store open`. Each opens the Store tab at its first
+spot.
 
-1. Look through its sections: Featured, New, Updates when one waits, then More. It holds the spots of Openspot, which ship
-   with the app, then those of each folder or GitHub link you added. A spot you have shows Installed, or Update.
+## Install a spot
+
+The Store holds the spots of Openspot, which come with the app. Those of each folder or GitHub link you added follow
+them.
+
+1. Look through its sections: Featured, New, Updates when one waits, then More. A spot you have shows Installed, or
+   Update.
 2. Click a spot. Its details show its card in each size and sample, with its name and Get under it, then a few lines
    on what it does, what it can do, and who made and signed it.
-3. Click Get. Openspot copies the spot at once, because its page is the review, and Get turns into Add to Panel or
-   Remove from Panel. Or drag the spot, or its card, onto the panel: it installs the same way and lands on the slot under
-   the pointer.
+3. Click Get.
+
+Openspot copies the spot at once, because its page is the review, and Get turns into Add to Panel or Remove from Panel.
+[The review before an add](../../TRUST.md#the-review-before-an-add) says what the page shows.
+
+### Install by a drag
+
+To install a spot and place it at once, drag the spot, or its card, onto the panel. It installs the same way, and lands
+on the slot under the pointer.
+
+### Install a spot whose id you already have
+
+When you install a spot whose id you already have, Openspot asks, as Finder does:
+
+- Replace moves yours to the Trash.
+- Keep Both installs the new one under a new id, such as `ports-2`.
+- Cancel leaves both as they are.
+
+Your spot's data stays either way.
 
 ## Browse a store
 
-- A store shows each spot as the card of its first sample, or as its icon if it draws no card.
-- The search at the top of the list takes a spot's name or what you want to do, such as "keep my Mac awake". It
-  searches the open tab, and the Library tab searches each row of Settings too. When the other tab also has matches,
-  the list ends with a row such as "2 Results in the Store", which opens that tab with the same search.
-- The View menu, at the top of the list, shows the spots as a list or as a grid. Its Group By sorts your spots into sections
-  by Location or by On the Panel. To fold a section, click its arrow, or its title in the grid.
-- Under a spot's card, the size switch shows it at each size it draws, from 1×1 to 4×2, and as its open sheet. Clicking
-  the card also opens the sheet.
-- The sample menu, or ‹ and ›, shows the spot's other samples. Samples hold made-up data, and showing them runs none of
-  the spot's code.
-- Show Files lists the spot's files. Click one to show it in Finder.
+You rarely know the name of a spot you haven't seen. A store shows each spot as the card of its first sample, or as its
+icon if it draws no card.
+
+- To search, type a spot's name or what you want to do, such as "keep my Mac awake", in the search at the top of the
+  list. It searches the open tab, and the Library tab searches each row of Settings too. When the other tab also has
+  matches, the list ends with a row such as "2 Results in the Store", which opens that tab with the same search.
+- To show the spots as a list or as a grid, use the View menu at the top of the list. Its Group By sorts your spots into
+  sections by Location or by On the Panel. To fold a section, click its arrow, or its title in the grid.
+- To see a spot at another size, use the size switch under its card. It shows each size the spot draws, from 1×1 to
+  4×2, and its open sheet. Clicking the card also opens the sheet.
+- To see other samples, use the sample menu, or ‹ and ›. Samples hold made-up data, and showing them runs none of the
+  spot's code.
+- A spot's page lists its files under Information. To show one in Finder, click it.
 
 ## Manage a spot you have
 
-- Choose it in the list. Its details start with its card and its main button, Add to Panel or Remove from Panel, then
-  show its settings, and Information, at the end, unfolds to show its author, version, signer and files. In the toolbar, ⋯ opens its menu, with
-  Show in Store and Reset to Defaults.
-- Updates, near the top of the list, lists each spot whose newer version waits for your yes. Update names only what the new
-  version adds, and Update All updates each one.
-- To act on several spots at once, ⌘-click or ⇧-click their rows. The details then offer Add to Panel, Remove from Panel,
-  Update and Move to Trash, each when it fits at least one of them.
-- Click an empty part of the list to choose no spot. The details then show each spot that needs you, with Allow…, the
+Once a spot is yours, the Library tab is where you look after it. Choose it in the list. Its details start with its card
+and its main button, Add to Panel or Remove from Panel, then show its settings. Information, at the end, unfolds to show
+its author, version, signer and files. In the toolbar, ⋯ opens its menu, with Show in Store and Reset to Defaults.
+
+- To act on several spots at once, ⌘-click or ⇧-click their rows. The details then offer Add to Panel, Remove from
+  Panel, Update and Move to Trash, each when it fits at least one of them.
+- To choose no spot, click an empty part of the list. The details then show each spot that needs you, with Allow…, the
   updates, with Update All, and a few spots from the Store, with Get.
-- Revert… appears under Information when you've edited the spot. It asks before it moves your copy to the Trash.
-- Copy Link copies the link to an `openspot.sh` page for the spot. It's in the ⋯ menu of a spot from the Openspot store,
-  or from a GitHub link to one `.spot` folder. The page opens the spot in Openspot, or offers the download on a Mac
-  without it.
+
+### Update a spot
+
+A spot you installed updates from its store until you edit it. The Store shows the date of its version, such as
+"Updated 3 Nov".
+
+Updates, near the top of the list, lists each spot whose newer version waits for your yes. Update names only what the
+new version adds, and Update All updates each one.
+
+### Go back to the store's version
+
+Once you edit a spot, the Store says "Edited, updates paused". To go back to the store's version, choose Revert… under
+Information. It asks before it moves your copy to the Trash. The spot's data stays.
+
+### Share a link to a spot
+
+Copy Link, in the ⋯ menu, copies the link to an `openspot.sh` page for the spot. The page opens the spot in Openspot,
+or offers the download on a Mac without it. Only a spot from the Openspot store, or from a GitHub link to one `.spot`
+folder, has Copy Link.
 
 ## Import spots from a folder or a link
 
-The Store shows only the spots of Openspot. To get spots from a folder, click Import… in the bar at the bottom of the Store tab's
-list and choose the folder. To get spots from anywhere else, use the Import spot:
+The Openspot store isn't the only one. A friend or a team can keep their spots in a folder or a GitHub repository.
+
+To get spots from a folder, click Import… in the bar at the bottom of the Store tab's list and choose the folder. To get
+spots from anywhere else, use the Import spot:
 
 1. Search for Import and press Return.
 2. Type a folder, or a link to a public GitHub repository, such as `github.com/celishq/openspot/tree/main/examples`.
@@ -65,14 +105,18 @@ list and choose the folder. To get spots from anywhere else, use the Import spot
 
 ## Open the Store from a link
 
+A link takes someone straight to a spot, or to a search in the Store.
+
 | Link                                | Opens                                                        |
 | ----------------------------------- | ------------------------------------------------------------ |
 | `openspot://store/<id>`             | The page of a spot.                                          |
 | `openspot://store?search=<words>`   | The Store with the words in its search.                      |
 | `openspot://spot/<id>`              | The panel on a spot of yours.                                |
-| `openspot://install?from=<link>`    | The page of one spot, fetched from an https address of a `.spot` file or a GitHub link to a `.spot` folder. Nothing is copied until you press Install. |
+| `openspot://install?from=<link>`    | The page of one spot, from an https address of a `.spot` file or a GitHub link to a `.spot` folder. Nothing is copied until you click Install. |
 
 The Nightly build takes the same links, starting with `openspot-nightly://`.
 
-Everything you do in the Store is also a command, so an agent can do it too: `openspot store list`, `store get`,
-`store update`, `store revert`, `store add`, `store remove` and `store open`.
+## Use the Store from Terminal
+
+Everything you do in the Store is also a command, so your coding agent can do it too: `openspot store list`,
+`store get`, `store update`, `store revert`, `store add`, `store remove` and `store open`.

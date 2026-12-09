@@ -1461,7 +1461,7 @@ final class SpotsModelTests: PanelCase {
         XCTAssertFalse(model.handleKey(ActionKey(name: "left", isCommand: true)))
     }
 
-    func testTheSideArrowsMoveAlongAPanelSheetUntilItsSearchHoldsText() async throws {
+    func testTheSideArrowsMoveAlongAPanelSheetAndGiveWayToItsSearchOnlyAtAnEdge() async throws {
         try script("tiles", toml: "[on]\n\"openspot.sheet.text\" = true", "printf 'box=list\nrole=list\\nclass=grid grid-cols-3\\n\\nitem=a\\nparent=list\\ntitle=Apple\\n\\nitem=b\\nparent=list\\ntitle=Apricot\\n\\nitem=c\\nparent=list\\ntitle=Avocado\\n'")
         try await model.reloadOnPanel()
         model.isShown = true
@@ -1476,13 +1476,20 @@ final class SpotsModelTests: PanelCase {
         XCTAssertTrue(model.handleSearchKey(ActionKey(name: "left", isCommand: true)))
         XCTAssertEqual(model.openItems?.selectedItem?.run, "a")
 
-        model.search("a")
-        try await wait("the typed text") { model.searchText == "a" }
-
         XCTAssertFalse(model.handleSearchKey(ActionKey(name: "left")))
+
+        model.search("a")
+        try await wait("the typed text") { model.searchText == "a" && model.openItems?.shown.count == 3 }
+
+        XCTAssertTrue(model.handleSearchKey(ActionKey(name: "right")))
+        XCTAssertEqual(model.openItems?.selectedItem?.run, "b")
+        XCTAssertTrue(model.handleSearchKey(ActionKey(name: "right", isCommand: true)))
+        XCTAssertEqual(model.openItems?.selectedItem?.run, "c")
         XCTAssertFalse(model.handleSearchKey(ActionKey(name: "right")))
-        XCTAssertFalse(model.handleSearchKey(ActionKey(name: "left", isCommand: true)))
         XCTAssertFalse(model.handleSearchKey(ActionKey(name: "right", isCommand: true)))
+        XCTAssertTrue(model.handleSearchKey(ActionKey(name: "left", isCommand: true)))
+        XCTAssertEqual(model.openItems?.selectedItem?.run, "a")
+        XCTAssertFalse(model.handleSearchKey(ActionKey(name: "left")))
         XCTAssertTrue(model.handleSearchKey(ActionKey(name: "down")))
     }
 

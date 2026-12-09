@@ -3,7 +3,7 @@
 `draft` · `openspot help timeline` prints this guide. It holds what `openspot timeline` and `openspot session` do beyond
 [Keep a timeline](../../docs/remember/timeline.md).
 
-```text
+```sh
 openspot timeline list --search "since:7d tag:work" --limit 5
 openspot timeline list --fold 6h
 ```
