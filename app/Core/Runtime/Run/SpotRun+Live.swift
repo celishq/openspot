@@ -24,5 +24,6 @@ extension SpotRun {
     private func release(_ call: Call) {
         call.process = nil
         live.removeAll { $0 === call }
+        drewFrame(call)
     }
 }

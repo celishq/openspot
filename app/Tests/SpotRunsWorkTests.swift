@@ -47,6 +47,24 @@ final class SpotRunsWorkTests: SpotRunsCase {
         XCTAssertEqual(runs.actSpot, "script")
     }
 
+    func testAnActionThatWorksAfterItsEndShowsAsRunningUntilItsProcessExits() async throws {
+        try script(body: "printf 'frame=\\ndetail=On\\n---\\nend=\\n---\\n'\nwhile [ ! -e '\(path("done"))' ]; do sleep 0.02; done")
+        let sheet = try sheet()
+
+        sheet.pressCard()
+        try await wait("the end of the call") { sheet.calls.isEmpty && !sheet.live.isEmpty }
+        time += 1
+        try await wait("the shown work") { !sheet.acts.isEmpty }
+        XCTAssertTrue(SpotsModel.Entry(spot: sheet.spot, run: sheet).isActive)
+        XCTAssertEqual(runs.actSpot, "script")
+
+        touch("done")
+        try await wait("the end of its process") { sheet.live.isEmpty }
+        XCTAssertTrue(sheet.acts.isEmpty)
+        XCTAssertFalse(SpotsModel.Entry(spot: sheet.spot, run: sheet).isActive)
+        XCTAssertNil(runs.actSpot)
+    }
+
     func testTheIconOfShownWorkIsTheGlyphOfItsSpot() async throws {
         try script(body: "printf 'frame=\\ntitle=Building\\nicon=sparkles\\n---\\n'\nsleep 30")
         let sheet = try sheet()

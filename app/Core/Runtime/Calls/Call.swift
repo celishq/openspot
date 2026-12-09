@@ -69,6 +69,10 @@ public final class Call: Identifiable {
         return true
     }
 
+    var worksOn: Bool {
+        isAct && !isStopped && process != nil && !hasServed
+    }
+
     var isByPerson: Bool {
         isAct && isPressed
     }

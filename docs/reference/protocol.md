@@ -266,7 +266,8 @@ Openspot stops a process when people press Stop in the card's `⌘K` menu, when 
 when a run has printed nothing by its limit, and, for a process that [serves later calls](#serve-later-calls), when its
 file changes. It also stops a read, such as `show` or a search, before its `end=` when nobody wants its
 answer anymore: a newer read of the same kind replaces it, or the panel closes. An action keeps running when the panel
-closes, and so does any run after its `end=`. Two presses of one action run two processes.
+closes, and so does any run after its `end=`. Two presses of one action run two processes. While an action's process
+runs, after its `end=` too, its card shows that it runs, unless the process [serves later calls](#serve-later-calls).
 After the program exits, Openspot leaves the programs it started alone. A stop sends `SIGTERM` to the process group, and
 `SIGKILL` 2 seconds later.
 

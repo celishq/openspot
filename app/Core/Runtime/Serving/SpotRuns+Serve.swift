@@ -10,7 +10,10 @@ extension SpotRuns {
         }
         let server = SpotServer(process: process, runLink: runLink, links: links, send: calls)
         run.callRoute.server = server
-        run.live.filter { $0.process === process }.forEach { $0.hasServed = true }
+        run.live.filter { $0.process === process }.forEach {
+            $0.hasServed = true
+            run.drewFrame($0)
+        }
         calls("\n")
         run.settleScript()
         await withTaskCancellationHandler {

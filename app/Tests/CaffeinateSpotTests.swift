@@ -177,6 +177,22 @@ final class CaffeinateSpotTests: XCTestCase {
         try await wait("the card of the lid") { sheet.shownState.subtitle == "Until off · lid closed" }
     }
 
+    func testTheCardIsSolidWhileAHoldKeepsTheMacAwakeAndPlainOnceItIsTurnedOff() async throws {
+        runs.quit()
+        let clock = FakeClock()
+        runs = SpotRuns(environment: environment, clock: clock.value, stopPause: 0.2)
+        let sheet = try sheet()
+
+        try await pick("0", in: sheet)
+        try await wait("the hold") { self.running().count == 1 && sheet.calls.isEmpty }
+        clock.advance(by: 1)
+        try await wait("the solid card") { SpotsModel.Entry(spot: sheet.spot, run: sheet).isActive }
+
+        try await pick("off", in: sheet)
+        try await wait("the plain card") { !SpotsModel.Entry(spot: sheet.spot, run: sheet).isActive }
+        XCTAssertTrue(running().isEmpty)
+    }
+
     func testTheRunningDurationShowsTheTimeItHasLeft() async throws {
         let sheet = try sheet()
 
