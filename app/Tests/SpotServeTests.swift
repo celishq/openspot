@@ -13,6 +13,7 @@ final class SpotServeTests: SpotRunsCase {
         environment["PATH"] = client.deletingLastPathComponent().path + ":/usr/bin:/bin"
         runs = runs(environment: environment)
         takeCalls()
+        menuBar = ["script"]
     }
 
     @discardableResult
@@ -156,7 +157,6 @@ final class SpotServeTests: SpotRunsCase {
     }
 
     func testEachCallOfAServerKeepsItsOwnReasonThoughALaterCallComesWhileItRuns() async throws {
-        menuBar = ["script"]
         try script(toml: "[actions.go]\ntitle = 'Go'", """
         . "$OPENSPOT_SH"
         main() {
@@ -208,6 +208,7 @@ final class SpotServeTests: SpotRunsCase {
     }
 
     func testASpotThatHearsTheLaunchServesFromIt() async throws {
+        menuBar = []
         try serving(toml: "[on]\n\"openspot.app.launch\" = true")
         let sheet = try sheet()
 
@@ -217,6 +218,7 @@ final class SpotServeTests: SpotRunsCase {
     }
 
     func testAChangeOfItsFileStartsAServerFromTheLaunchAgainAtOnce() async throws {
+        menuBar = []
         try serving(toml: "[on]\n\"openspot.app.launch\" = true")
         let sheet = try sheet()
         runs.launched()
@@ -231,7 +233,6 @@ final class SpotServeTests: SpotRunsCase {
     }
 
     func testAReadThatANewerReadReplacesStopsSoItNeverServesAndALaterWordIsAnswered() async throws {
-        menuBar = ["script"]
         try script(toml: "[on]\n\"openspot.sheet.text\" = true\n[actions.go]\ntitle = 'Go'", """
         . "$OPENSPOT_SH"
         main() {
@@ -262,12 +263,23 @@ final class SpotServeTests: SpotRunsCase {
         try await wait("the answer to go") { self.log("words").contains("go ") && sheet.calls.filter(\.isRunning).isEmpty }
     }
 
+    func testAServerThatStartsWhileNothingShowsItHearsSoAtOnce() async throws {
+        menuBar = []
+        try serving()
+        let sheet = try sheet()
+
+        sheet.run(go, item: nil)
+
+        try await wait("the away word and the end of the server") { self.log("words") == ["go", EventName.panelAway] && sheet.server == nil }
+    }
+
     func testAServerHearsWhenNothingShowsItAndMayEnd() async throws {
+        menuBar = []
         try serving(toml: "places = ['card']\n[on]\n\"openspot.panel.open\" = true")
         let sheet = try sheet()
         runs.take(panel: ["script"])
         runs.panelOpened()
-        try await wait("the server of the panel") { sheet.server != nil }
+        try await wait("the server of the panel past its first word") { sheet.server != nil && sheet.calls.filter(\.isRunning).isEmpty }
 
         runs.panelClosed()
 
