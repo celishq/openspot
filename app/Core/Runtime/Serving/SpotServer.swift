@@ -2,7 +2,6 @@ import Foundation
 
 @MainActor
 final class SpotServer {
-    static let stoppedLimit = 100
     static let pendingLimit = 64
     static let unanswered = SpotError.fault("It stopped serving before it answered.")
 
@@ -15,7 +14,6 @@ final class SpotServer {
     private(set) var newest = 0
     private var pending: [Int: AsyncThrowingStream<String, Error>.Continuation] = [:]
     private var lent: [Int: String] = [:]
-    private var stopped: [Int] = []
     private var ended: [CheckedContinuation<Void, Never>] = []
     private(set) var isOver = false
 
@@ -44,8 +42,6 @@ final class SpotServer {
     func tell(_ message: Message) {
         count += 1
         send(message.block(id: count))
-        stopped.append(count)
-        dropOldStops()
     }
 
     func settle(isWanted: Bool) {
@@ -85,8 +81,6 @@ final class SpotServer {
 
     private func cancel(_ id: Int) {
         guard pending[id] != nil else { return }
-        stopped.append(id)
-        dropOldStops()
         send(Message.stopEvent(id: id))
         close(id)
     }
@@ -94,9 +88,5 @@ final class SpotServer {
     func close(_ id: Int) {
         pending.removeValue(forKey: id)?.finish()
         if let link = lent.removeValue(forKey: id) { links?.revoke(link) }
-    }
-
-    private func dropOldStops() {
-        if stopped.count > Self.stoppedLimit { stopped.removeFirst(stopped.count - Self.stoppedLimit) }
     }
 }
