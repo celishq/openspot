@@ -171,7 +171,6 @@ extension SpotRun {
         sheetAgain = false
         eventAgain = nil
         calls.forEach(stop)
-        link.leave()
     }
 
     private func stopUnwantedShow() {

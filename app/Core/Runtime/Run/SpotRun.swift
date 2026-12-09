@@ -257,7 +257,7 @@ public final class SpotRun {
     @ObservationIgnored let runs: SpotRuns
     @ObservationIgnored let prepare: ([SpotItem], [String]) async -> Void
     @ObservationIgnored var glyphs: (rows: [SpotItem], glyphs: [String]) = ([], [])
-    @ObservationIgnored var link: ScriptMode
+    @ObservationIgnored var link: ScriptLink
     @ObservationIgnored var answered: Date? {
         didSet { settle() }
     }
@@ -294,33 +294,26 @@ public final class SpotRun {
         page = FlowSheet(spot: spot.id)
         self.runs = runs
         self.prepare = prepare
-        link = Self.link(for: spot, runs: runs)
+        link = ScriptLink(runs: runs)
         rows = ItemList(recent: recent, search: Self.search(of: nil, in: spot))
         keptState = spot.headerState
         reading = MetricReading(label: spot.name, headerSymbol: spot.headerSymbol)
         isOn = spot.headerState.active == true
         settle()
         link.run = self
+        link.standIn = runs.standIn?(self)
     }
 
     nonisolated deinit {}
 
-    private static func link(for spot: Spot, runs: SpotRuns) -> ScriptMode {
-        runs.standIn?(spot) ?? runs.mode(of: spot).init(runs: runs)
-    }
-
-    var scriptMode: any ScriptMode.Type {
-        runs.mode(of: spot)
-    }
-
     public func update(_ new: Spot) {
         let header = spot.headerState
         if new.triggers.search != spot.triggers.search { answer("") }
-        let next = runs.mode(of: new)
-        if (next == InlineMode.self) != (scriptMode == InlineMode.self) {
+        if (FrameSource(new) == .inline) != (FrameSource(spot) == .inline) {
             let old = link
-            link = Self.link(for: new, runs: runs)
+            link = ScriptLink(runs: runs)
             link.run = self
+            link.standIn = runs.standIn?(self)
             old.end()
         }
         shownFrame = nil

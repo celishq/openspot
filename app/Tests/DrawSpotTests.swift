@@ -290,9 +290,12 @@ final class DrawSpotTests: XCTestCase {
 
     func testTheCallThatOpensTheStudioShowsNoWork() async throws {
         let clock = FakeClock()
-        let link = FakeMode()
+        let link = FakeLink()
         runs = SpotRuns(clock: clock.value)
-        runs.standIn = { _ in link }
+        runs.standIn = { run in
+            link.run = run
+            return link.send
+        }
         let run = runs.run(for: try draw())
         runs.panelOpened()
         run.open {}

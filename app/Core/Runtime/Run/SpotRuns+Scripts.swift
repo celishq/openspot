@@ -1,11 +1,36 @@
 import Foundation
 
 extension SpotRuns {
-    func mode(of spot: Spot) -> any ScriptMode.Type {
-        if spot.host != nil { return HostMode.self }
-        return switch spot.mode {
-        case .inline: InlineMode.self
-        case .once: OnceMode.self
+    typealias Frames = (stream: AsyncThrowingStream<String, Error>, halt: () -> Void, process: ScriptProcess?)
+
+    func frames(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables: [String: String], call: OpenCall?) -> Frames {
+        switch FrameSource(spot) {
+        case .process:
+            return process(of: spot, message, limit: limit, reason: reason, variables: variables, call: call)
+        case .host:
+            let (sheet, id, base) = (spot.host, spot.id, environment)
+            let (stream, halt) = answered { [weak self] in
+                guard let sheet else { return "" }
+                let answer = try await sheet.answer([message.handler], input: message.text, base: base)
+                for effect in answer.effects { await self?.take(effect, of: id, call: call) }
+                return answer.frame
+            }
+            return (stream, halt, nil)
+        case .inline:
+            let limit = self.limit(of: message.handler, given: limit)
+            let inline = InlineCall(arguments: [message.handler], variables: self.variables(of: spot, given: variables), input: message.text, reason: reason, limit: limit)
+            script(of: spot).send(inline)
+            let (stream, halt) = answered { [clock] in
+                switch await inline.outcome(limit: limit, clock: clock) {
+                case .frame(let text): return text
+                case .failed(let error): throw error
+                case .dropped: return ""
+                }
+            }
+            return (stream, {
+                inline.stop()
+                halt()
+            }, nil)
         }
     }
 

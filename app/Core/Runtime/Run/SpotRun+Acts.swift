@@ -258,7 +258,6 @@ extension SpotRun {
     public func stop(_ call: ScriptCall) {
         call.stop()
         forget(call)
-        link.stop(call)
     }
 
     private static let valueInput = "openspot.value"

@@ -79,7 +79,7 @@ public final class SpotRuns {
     @ObservationIgnored private(set) var processes: [ScriptProcess] = []
     @ObservationIgnored var loaded: [String: (stamp: FileStamp?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: FileStamp] = [:]
-    @ObservationIgnored var standIn: ((Spot) -> ScriptMode)?
+    @ObservationIgnored var standIn: ((SpotRun) -> (OpenCall) -> Void)?
     @ObservationIgnored public var api: CommandAPI? {
         didSet {
             api?.system.onChange { [weak self] accesses in
@@ -324,7 +324,16 @@ public final class SpotRuns {
     }
 
     public func answer(of spot: Spot, _ handler: String, input: String? = nil, limit: TimeInterval? = nil, variables: [String: String] = [:]) async throws -> String {
-        try await mode(of: spot).answer(of: spot, handler, input: input, limit: limit, variables: variables, in: self)
+        let (stream, halt, _) = frames(of: spot, Message(handler, given: input), limit: limit, reason: nil, variables: variables, call: nil)
+        defer { if byID[spot.id] == nil { dropScript(of: spot.id) } }
+        if handler == ScriptEntry.show.name {
+            defer { halt() }
+            for try await frame in stream { return frame }
+            return ""
+        }
+        var frames: [String] = []
+        for try await frame in stream { frames.append(frame) }
+        return frames.joined(separator: "\n")
     }
 
     func isOnPanel(_ id: String) -> Bool {
@@ -389,7 +398,7 @@ public final class SpotRuns {
         return record
     }
 
-    func process(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables given: [String: String], call: OpenCall?) -> ScriptMode.Frames {
+    func process(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables given: [String: String], call: OpenCall?) -> Frames {
         let caller = callers.issue(for: spot, reason: reason, keepsFix: true)
         caller.attach(call, as: SpotCaller.Request(call))
         let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)

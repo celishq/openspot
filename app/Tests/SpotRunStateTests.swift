@@ -5,16 +5,17 @@ import XCTest
 final class SpotRunStateTests: XCTestCase {
     private var clock: FakeClock!
     private var runs: SpotRuns!
-    private var links: [String: FakeMode] = [:]
+    private var links: [String: FakeLink] = [:]
     private var records: [CallLog.Record] = []
 
     override func setUp() async throws {
         clock = FakeClock()
         runs = SpotRuns(clock: clock.value)
-        runs.standIn = { [unowned self] spot in
-            let link = FakeMode()
-            links[spot.id] = link
-            return link
+        runs.standIn = { [unowned self] run in
+            let link = FakeLink()
+            link.run = run
+            links[run.spot.id] = link
+            return link.send
         }
         runs.onCall = { [unowned self] record in records.append(record) }
     }
@@ -23,7 +24,7 @@ final class SpotRunStateTests: XCTestCase {
         runs.quit()
     }
 
-    private func sheet(kind: SpotKind = .list, triggers: Manifest.Triggers = .sheet, mode: SpotMode = .once, commands: [Manifest.Action] = []) -> (SpotRun, FakeMode) {
+    private func sheet(kind: SpotKind = .list, triggers: Manifest.Triggers = .sheet, mode: SpotMode = .once, commands: [Manifest.Action] = []) -> (SpotRun, FakeLink) {
         let run = runs.run(for: Spot(id: "script", name: "Script", url: URL(fileURLWithPath: "/script.spot/script.sh"), kind: kind, triggers: triggers, mode: mode, commands: commands))
         return (run, links["script"]!)
     }
@@ -32,7 +33,7 @@ final class SpotRunStateTests: XCTestCase {
         try await wait("\(count) sleeps on the clock") { self.clock.sleepCount == count }
     }
 
-    private func opened(searches: Bool = false, frame: String = "item=a\ntitle=A\n") async -> (SpotRun, FakeMode) {
+    private func opened(searches: Bool = false, frame: String = "item=a\ntitle=A\n") async -> (SpotRun, FakeLink) {
         let (sheet, link) = sheet(triggers: Manifest.Triggers(events: [searches ? EventName.sheetText : EventName.sheetOpen]))
         sheet.open {}
         await link.frame(frame, of: link.sent[0])
@@ -175,14 +176,14 @@ final class SpotRunStateTests: XCTestCase {
         XCTAssertEqual(sheet.acts.map(\.id), [link.sent[0].made.id])
     }
 
-    private func inMenuBar(triggers: Manifest.Triggers = Manifest.Triggers()) -> (SpotRun, FakeMode) {
+    private func inMenuBar(triggers: Manifest.Triggers = Manifest.Triggers()) -> (SpotRun, FakeLink) {
         var spot = Spot(id: "script", name: "Script", url: URL(fileURLWithPath: "/script.spot/script.sh"), triggers: triggers)
         spot.places = [.panel, .menuBar]
         runs.take(ScanResult(files: [SpotFile(id: "script", spots: [spot])], refused: []), menuBar: ["script"])
         return (runs.byID["script"]!, links["script"]!)
     }
 
-    private func readInMenuBar() async -> (SpotRun, FakeMode, Int) {
+    private func readInMenuBar() async -> (SpotRun, FakeLink, Int) {
         let (sheet, link) = inMenuBar(triggers: Manifest.Triggers(events: [EventName.panelOpen, EventName.sheetOpen, "openspot.clipboard.change"]))
         for call in link.sent { await link.end(call) }
         sheet.show(need: .change, event: .panel)
@@ -282,10 +283,11 @@ final class SpotRunStateTests: XCTestCase {
             looks += 1
             return fake.now()
         }, sleep: fake.sleep))
-        runs.standIn = { [unowned self] spot in
-            let link = FakeMode()
-            links[spot.id] = link
-            return link
+        runs.standIn = { [unowned self] run in
+            let link = FakeLink()
+            link.run = run
+            links[run.spot.id] = link
+            return link.send
         }
         let (_, link) = inMenuBar(triggers: Manifest.Triggers(every: 60))
         await link.end(link.sent[0])
@@ -348,10 +350,11 @@ final class SpotRunStateTests: XCTestCase {
             }
             try await fake.sleep(duration, tolerance)
         }))
-        runs.standIn = { [unowned self] spot in
-            let link = FakeMode()
-            links[spot.id] = link
-            return link
+        runs.standIn = { [unowned self] run in
+            let link = FakeLink()
+            link.run = run
+            links[run.spot.id] = link
+            return link.send
         }
         let (sheet, _) = sheet(kind: .launch, triggers: Manifest.Triggers())
 
