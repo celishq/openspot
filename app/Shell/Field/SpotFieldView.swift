@@ -50,8 +50,8 @@ struct SpotFieldView: View {
         model.fieldRect
     }
 
-    private var room: CGFloat {
-        isInSheet ? 0 : model.fieldRoom
+    private var height: CGFloat {
+        SpotTokens.cell + (isInSheet ? 0 : model.fieldRoom)
     }
 
     private var glass: some View {
@@ -74,14 +74,14 @@ struct SpotFieldView: View {
                     .offset(x: glyphLeft, y: top)
                     .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                 searchText
-                    .frame(width: textWidth, height: SpotTokens.cell + room, alignment: .leading)
+                    .frame(width: textWidth, height: height, alignment: .leading)
                     .transaction { $0.animation = nil }
                     .modifier(SpotPileFade(model: model, isOn: !isInSheet, width: textWidth, pileLeft: Self.attachmentLeft - fieldTextLeft))
                     .modifier(SpotAttachmentCover(model: model))
                     .offset(x: fieldTextLeft, y: top)
                     .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                 SpotSlashMark(model: model, lines: lines)
-                    .frame(width: textWidth, height: SpotTokens.cell + room, alignment: .leading)
+                    .frame(width: textWidth, height: height, alignment: .leading)
                     .transaction { $0.animation = nil }
                     .modifier(SpotPileFade(model: model, isOn: !isInSheet, width: textWidth, pileLeft: Self.attachmentLeft - fieldTextLeft))
                     .modifier(SpotAttachmentCover(model: model))
@@ -115,7 +115,7 @@ struct SpotFieldView: View {
         .background(alignment: .topLeading) {
             if !isGlass {
                 Color.clear
-                    .frame(width: Self.rect.width, height: Self.rect.height + room)
+                    .frame(width: Self.rect.width, height: height)
                     .transaction { $0.animation = nil }
                     .contentShape(Rectangle())
                     .onContinuousHover(coordinateSpace: .named(SpotsView.windowSpace)) { phase in
@@ -132,7 +132,7 @@ struct SpotFieldView: View {
     private func dragsPanel(at point: CGPoint) -> Bool {
         guard !isInSheet else { return false }
         guard !model.query.isEmpty else { return true }
-        return !CGRect(x: fieldTextLeft, y: SpotTokens.halo, width: textWidth, height: SpotTokens.cell + room).contains(point)
+        return !CGRect(x: fieldTextLeft, y: SpotTokens.halo, width: textWidth, height: height).contains(point)
     }
 
     static func sheetRow(top: SheetTop) -> CGRect {

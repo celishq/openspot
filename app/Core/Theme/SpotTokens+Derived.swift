@@ -138,8 +138,8 @@ extension SpotTokens {
 
     public static var panelTop: CGFloat { layout.panelTop }
 
-    public static func panelOrigin(scrollOffset: CGFloat = 0, fieldRoom: CGFloat = 0) -> CGPoint {
-        CGPoint(x: halo, y: panelTop + fieldRoom - scrollOffset)
+    public static func panelOrigin(scrollOffset: CGFloat = 0) -> CGPoint {
+        CGPoint(x: halo, y: panelTop - scrollOffset)
     }
 
     public static var menuTextInset: CGFloat { padding - menuPadding + 4 }

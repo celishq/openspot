@@ -52,7 +52,7 @@ public final class SpotsModel {
         didSet {
             guard query != oldValue else { return }
             noteQuery()
-            if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { noteMiss() }
+            if trimmedQuery.isEmpty { noteMiss() }
             askAnswers()
             showVisible()
             selected = firstCard

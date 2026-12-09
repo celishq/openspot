@@ -6,7 +6,7 @@ public struct SpotSheetCard {
     public let kind: SpotKind
     public let look: SpotsModel.Entry?
     public var state: SpotState
-    public var fieldRoom: CGFloat = 0
+    public var panelTop = SpotTokens.panelTop
 
     @MainActor
     public static func of(_ sheetID: String?, in model: SpotsModel) -> SpotSheetCard? {
@@ -19,17 +19,16 @@ public struct SpotSheetCard {
         let entry = visible[index]
         let face = entry.state.face
         let isDrawn = entry.item == nil && face.draws(on: placement.size)
-        return SpotSheetCard(id: entry.id, placement: placement, kind: entry.kind, look: isDrawn ? entry : nil, state: entry.shownState, fieldRoom: model.fieldRoom)
+        return SpotSheetCard(id: entry.id, placement: placement, kind: entry.kind, look: isDrawn ? entry : nil, state: entry.shownState, panelTop: model.panelTop)
     }
 
     public func frame(scrollOffset: CGFloat) -> CGRect {
-        let origin = SpotTokens.panelOrigin(scrollOffset: scrollOffset, fieldRoom: fieldRoom)
-        return placement.rect.offsetBy(dx: origin.x, dy: origin.y)
+        placement.rect.offsetBy(dx: SpotTokens.halo, dy: panelTop - scrollOffset)
     }
 
     public func isSeen(scrollOffset: CGFloat, panelHeight: CGFloat) -> Bool {
         let middle = frame(scrollOffset: scrollOffset).midY
         let bottom = min(panelHeight, SpotTokens.windowHeight) - SpotTokens.halo - SpotTokens.hintBlock
-        return middle >= SpotTokens.panelTop + fieldRoom && middle <= bottom
+        return middle >= panelTop && middle <= bottom
     }
 }

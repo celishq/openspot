@@ -28,7 +28,7 @@ extension SpotsModel {
 
     func showVisible() {
         visibleUpdates += 1
-        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = trimmedQuery
         guard !text.isEmpty else {
             if slash != nil { slash = nil }
             content = .cards
@@ -146,14 +146,14 @@ extension SpotsModel {
 
     func mayMove(_ id: String) -> Bool {
         guard let entry = entry(id) else { return false }
-        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        guard !trimmedQuery.isEmpty else {
             return entry.isOnPanel != (visible.contains { $0.id == id } || leftOut.contains(id))
         }
         return entry.isFound || entry.spot.joinsSearch
     }
 
     func searchRowsChanged() {
-        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, content != .cards else { return }
+        guard !trimmedQuery.isEmpty, content != .cards else { return }
         showVisible()
     }
 
@@ -179,6 +179,10 @@ extension SpotsModel {
         guard !spotListIsStale else { return }
         let card = card(id: id).flatMap { $0.isFound ? Self.foundItem($0) : nil }
         if spotList.all.first(where: { $0.run == id }) != card { spotListIsStale = true }
+    }
+
+    var trimmedQuery: String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     public var searchText: String {

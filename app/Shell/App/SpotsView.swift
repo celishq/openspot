@@ -46,7 +46,7 @@ struct SpotsView: View {
                 model.panelScrolled(to: offset)
             })
             .modifier(SpotScrollEdgeTracker(edges: Binding(get: { fade.edges }, set: { fade.edges = $0 })))
-            .modifier(PanelFadeMask(fade: fade, height: cardHeight, room: model.fieldRoom))
+            .modifier(PanelFadeMask(fade: fade, height: cardHeight, start: model.fieldRect.maxY))
             .fade(coversPanel ? 0 : 1) { SheetMorph.sheetOpacity(at: $0) }
             .modifier(WindowSpan(panel: model.panel))
             SpotHintLine(model: model, surfaceIsOut: surfaceIsOut, motion: motion)
@@ -188,10 +188,10 @@ private struct FlowFieldHide: ViewModifier {
 private struct PanelFadeMask: ViewModifier {
     let fade: SpotScrollFade
     let height: CGFloat
-    let room: CGFloat
+    let start: CGFloat
 
     func body(content: Content) -> some View {
-        content.mask(fade.edges.gradient(height: height, start: SpotTokens.halo + SpotTokens.cell + room))
+        content.mask(fade.edges.gradient(height: height, start: start))
     }
 }
 
@@ -218,7 +218,7 @@ private struct PanelSelectionFollow: ViewModifier {
         guard model.openSheetID == nil, model.drag == nil, let spot = placements.first(where: { $0.index == model.selected }) else { return }
         let top = model.panelTop + spot.rect.minY
         let window = ScrollWindow(
-            top: SpotTokens.halo + SpotTokens.cell + model.fieldRoom + SpotTokens.scrollFadeLength,
+            top: model.fieldRect.maxY + SpotTokens.scrollFadeLength,
             bottom: SpotTokens.windowHeight - SpotsView.panelBottom - SpotTokens.scrollFadeLength,
             viewHeight: SpotTokens.windowHeight,
             contentHeight: model.panelTop + SpotPlacement.height(of: model.placements) + SpotsView.panelBottom
