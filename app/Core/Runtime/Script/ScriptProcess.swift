@@ -14,6 +14,7 @@ public final class ScriptProcess: @unchecked Sendable {
     private static let exitPause: TimeInterval = 1
     private static let errorsPause: TimeInterval = 0.5
     private static let forcePause: TimeInterval = 0.1
+    private static let settleTries = 50
 
     private let url: URL
     private let name: String?
@@ -41,9 +42,6 @@ public final class ScriptProcess: @unchecked Sendable {
     private var ended = false
     private var lateKill: Int?
     private var limitEnd: Date?
-    private var limitHolds = 0
-    private var heldSince: Date?
-    private var limitTurn = 0
     private var stops = 0
     private var id: pid_t = 0
     private var waitStatus: Int32?
@@ -51,13 +49,14 @@ public final class ScriptProcess: @unchecked Sendable {
     private var exitWatch: DispatchSourceProcess?
     private var exitHandlers: [@Sendable (ProcessTime) -> Void] = []
     private var startHandlers: [@Sendable (pid_t) -> Void] = []
+    private var groupEndHandlers: [@Sendable (pid_t) -> Void] = []
+    private var groupEnded = false
     private let errorText: ErrorTail
     private var unended: String?
     private var reader = SheetFrames()
     var fix: @Sendable () -> URL? = { nil }
     var channel: RunChannel?
     var link: String?
-    var limitsWhole = false
 
     public init(url: URL, name: String? = nil, arguments: [String] = [], mode: Mode = .once(input: nil), limit: TimeInterval? = nil, stopPause: TimeInterval = 2, dataName: String? = nil, variables: [String: String] = [:], withheld: Set<String> = [], errorLimit: Int? = 64 * 1024, sandbox: Sandbox? = nil, base: [String: String]? = nil, folder: URL? = nil, clock: RunClock = RunClock(), stopClock: RunClock = RunClock()) {
         self.name = name
@@ -151,7 +150,6 @@ public final class ScriptProcess: @unchecked Sendable {
         if hasInput { try? input.fileHandleForReading.close() }
         try? output.fileHandleForWriting.close()
         try? errors.fileHandleForWriting.close()
-        TerminalStop.enter(started)
         let (wasStopped, starts) = lock.withLock {
             id = started
             return (stopped, startHandlers)
@@ -168,33 +166,11 @@ public final class ScriptProcess: @unchecked Sendable {
     }
 
     private func armLimit() {
-        let (turn, end) = lock.withLock { (limitTurn, limitEnd) }
-        guard let end else { return }
+        guard let end = lock.withLock({ limitEnd }) else { return }
         clock.after(end.timeIntervalSince(clock.now())) { [weak self] in
-            guard let self, lock.withLock({ (limitsWhole || !hasFrame) && limitHolds == 0 && limitTurn == turn }) else { return }
+            guard let self, !lock.withLock({ hasFrame }) else { return }
             stop(because: SpotError.timedOut)
         }
-    }
-
-    func holdLimit() {
-        lock.withLock {
-            limitHolds += 1
-            guard limitHolds == 1 else { return }
-            heldSince = clock.now()
-            limitTurn += 1
-        }
-    }
-
-    func releaseLimit() {
-        let isFree = lock.withLock {
-            limitHolds = max(0, limitHolds - 1)
-            guard limitHolds == 0, let since = heldSince else { return false }
-            heldSince = nil
-            limitTurn += 1
-            limitEnd = limitEnd?.addingTimeInterval(clock.now().timeIntervalSince(since))
-            return true
-        }
-        if isFree { armLimit() }
     }
 
     public func send(_ message: Message, id: Int) {
@@ -252,29 +228,16 @@ public final class ScriptProcess: @unchecked Sendable {
         lock.withLock { exitHandlers.append(handler) }
     }
 
+    func onGroupEnd(_ handler: @escaping @Sendable (pid_t) -> Void) {
+        lock.withLock { groupEndHandlers.append(handler) }
+    }
+
     var isLive: Bool {
         !lock.withLock { ended }
     }
 
-    var needsFinish: Bool {
-        lock.withLock { !ended || lateKill != nil }
-    }
-
-    func leave() {
-        if case .stays = mode {
-            closeInput()
-        } else {
-            stop()
-        }
-    }
-
-    func finish(by deadline: Date) {
-        _ = waitForExit(seconds: deadline.timeIntervalSinceNow)
-        while hasGroup, Date() < deadline { Thread.sleep(forTimeInterval: Self.forcePause) }
-        guard hasGroup else { return }
-        deliver(SIGTERM)
-        Thread.sleep(forTimeInterval: Self.forcePause)
-        deliver(SIGKILL)
+    var hasGroupEnded: Bool {
+        lock.withLock { groupEnded || id == 0 && endTime != nil }
     }
 
     private func closeInput() {
@@ -290,15 +253,15 @@ public final class ScriptProcess: @unchecked Sendable {
         }
     }
 
-    private func stop(because error: Error?) {
-        let continuation: AsyncThrowingStream<String, Error>.Continuation? = lock.withLock {
-            guard !stopped, !ended else { return nil }
+    func stop(because error: Error?) {
+        let (continuation, isLive): (AsyncThrowingStream<String, Error>.Continuation?, Bool) = lock.withLock {
+            guard !stopped, !groupEnded else { return (nil, false) }
             stopped = true
-            return self.continuation
+            return (ended ? nil : self.continuation, true)
         }
-        guard let continuation else { return }
+        guard isLive else { return }
         stopGroup()
-        continuation.finish(throwing: error)
+        continuation?.finish(throwing: error)
     }
 
     private func stopGroup() {
@@ -312,16 +275,30 @@ public final class ScriptProcess: @unchecked Sendable {
     }
 
     private func killLate(_ stop: Int) {
-        lock.withLock {
-            guard lateKill == stop else { return }
+        let group: pid_t = lock.withLock {
+            guard lateKill == stop else { return 0 }
             lateKill = nil
             if id > 0 { kill(-id, SIGKILL) }
+            return id
         }
+        if group > 0 { settle(group, tries: Self.settleTries) }
     }
 
-    private var hasGroup: Bool {
-        let id = lock.withLock { self.id }
-        return id > 0 && kill(-id, 0) == 0
+    private func settle(_ group: pid_t, tries: Int) {
+        guard kill(-group, 0) == 0, tries > 0 else { return endGroup(group) }
+        stopClock.after(Self.forcePause) { [self] in settle(group, tries: tries - 1) }
+    }
+
+    private func endGroup(_ group: pid_t) {
+        let handlers = lock.withLock {
+            guard !groupEnded else { return [@Sendable (pid_t) -> Void]() }
+            groupEnded = true
+            lateKill = nil
+            id = 0
+            defer { groupEndHandlers = [] }
+            return groupEndHandlers
+        }
+        handlers.forEach { $0(group) }
     }
 
     private func deliver(_ number: Int32) {
@@ -406,6 +383,7 @@ public final class ScriptProcess: @unchecked Sendable {
             return exitHandlers
         }
         handlers.forEach { $0(.zero) }
+        endGroup(0)
     }
 
     private static func named(_ path: String, as name: String?) -> [String] {
@@ -480,12 +458,8 @@ public final class ScriptProcess: @unchecked Sendable {
         repeat { result = wait4(started, &code, 0, &usage) } while result == -1 && errno == EINTR
         if result == -1 { code = 1 << 8 }
         let time = read ?? ProcessTime(usage)
+        let isEmpty = kill(-started, 0) != 0
         let handlers = lock.withLock {
-            if kill(-started, 0) != 0 {
-                TerminalStop.leave(started)
-                lateKill = nil
-                id = 0
-            }
             waitStatus = code
             endTime = time
             defer { exitHandlers = [] }
@@ -493,6 +467,11 @@ public final class ScriptProcess: @unchecked Sendable {
         }
         handlers.forEach { $0(time) }
         exit.signal()
+        if isEmpty {
+            endGroup(started)
+        } else if lock.withLock({ lateKill == nil }) {
+            stopGroup()
+        }
     }
 
     private func waitForExit(seconds: TimeInterval) -> Bool {

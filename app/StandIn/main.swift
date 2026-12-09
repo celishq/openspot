@@ -30,6 +30,26 @@ actor Tally {
 
 func run() -> Never {
     let arguments = CommandLine.arguments
+    if arguments.count > 4, arguments[1] == "spots" {
+        let folder = URL(fileURLWithPath: arguments[4], isDirectory: true)
+        let spot = Spot(id: "work", name: "Work", url: URL(fileURLWithPath: arguments[3]), dataName: "work")
+        Task { @MainActor in
+            guard let sentry = Sentry(program: URL(fileURLWithPath: arguments[2])) else { exit(2) }
+            let runs = SpotRuns(cache: SpotCache(folder: folder.appendingPathComponent("cache")), timeline: folder.appendingPathComponent("timeline"))
+            ProcessGroups.guarded(by: sentry)
+            print(sentry.pid)
+            fflush(stdout)
+            Task { _ = try? await runs.answer(of: spot, "go", input: "go") }
+            Thread.detachNewThread {
+                _ = readLine()
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated { runs.quit() }
+                    exit(0)
+                }
+            }
+        }
+        dispatchMain()
+    }
     let environment = ProcessInfo.processInfo.environment
     guard arguments.count == 3, let folder = environment["STANDIN_FOLDER"] else { exit(2) }
     let capability = Capability(

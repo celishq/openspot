@@ -30,7 +30,7 @@ final class ScriptProcessTests: XCTestCase {
 
         let during = Self.threadCount()
         processes.forEach { $0.stop() }
-        for process in processes { process.finish(by: Date().addingTimeInterval(5)) }
+        try await wait("the end of each process") { processes.allSatisfy(\.hasGroupEnded) }
 
         XCTAssertLessThan(during - before, 16)
     }
@@ -199,7 +199,7 @@ final class ScriptProcessTests: XCTestCase {
 
         process.stop()
         for try await _ in frames { XCTFail("no frame") }
-        try await wait("the end of the stopped process") { !process.isRunning && !process.needsFinish }
+        try await wait("the end of the stopped process") { process.hasGroupEnded }
 
         if exists("script") {
             let script = try await pid("script")
@@ -272,19 +272,6 @@ final class ScriptProcessTests: XCTestCase {
         kill(pid, 0) == 0
     }
 
-    func testATerminalStopEndsTheGroupOfEachScriptThatRuns() async throws {
-        let spot = try writeSpot("long.sh", "#!/bin/sh\n\(writesPid("script"))\n\(deafChild())printf 'a=1\\n---\\n'\n\(String.longLoop)\n")
-        let process = ScriptProcess(url: spot.url, stopPause: 30)
-        var frames = process.start().makeAsyncIterator()
-        _ = try await frames.next()
-        let script = try await pid("script")
-        let child = try await pid("child")
-
-        await Task.detached { TerminalStop.stopEach(pause: Self.stopPause) }.value
-
-        try await wait("the end of the script and its child") { !self.runs(script) && !self.runs(child) }
-    }
-
     func testAScriptAndAChildThatIgnoreTheTerminateSignalAreGoneOnePauseAfterAStop() async throws {
         let spot = try writeSpot("deaf.sh", "#!/bin/sh\n\(marksTerm("script-term"))\n\(writesPid("script"))\n\(deafChild(marking: "child-term"))printf 'a=1\\n---\\n'\n\(String.longLoop)\n")
         let clock = FakeClock()
@@ -327,23 +314,22 @@ final class ScriptProcessTests: XCTestCase {
 
         process.stop()
 
-        try await wait("the reaped process with no late kill") { !process.isRunning && !process.needsFinish }
+        try await wait("the reaped process with no late kill") { process.hasGroupEnded }
     }
 
-    func testAStopLeavesAChildAloneAfterItsCallEndedByItself() async throws {
-        let spot = try writeSpot("away.sh", "#!/bin/sh\n\(deafChild())\n")
+    func testTheEndOfTheLeaderStopsTheChildrenLeftInItsGroup() async throws {
+        let spot = try writeSpot("away.sh", "#!/bin/sh\n\(deafChild())while [ ! -s '\(folder.appendingPathComponent("child").path)' ]; do sleep 0.02; done\n")
         let clock = FakeClock()
         let process = ScriptProcess(url: spot.url, stopPause: Self.stopPause, stopClock: clock.value)
         for try await _ in process.start() {}
         let child = try await pid("child")
         defer { kill(child, SIGKILL) }
 
-        process.stop()
-        XCTAssertFalse(clock.hasTimer(dueIn: Self.stopPause))
+        try await wait("the late kill of the group") { clock.hasTimer(dueIn: Self.stopPause) }
+        XCTAssertTrue(runs(child))
         clock.advance(by: Self.stopPause)
 
-        XCTAssertFalse(process.needsFinish)
-        XCTAssertTrue(runs(child))
+        try await wait("the end of the child") { !self.runs(child) }
     }
 
     func testAnEndClosesTheInputThenStopsThenKillsTheGroupOfAStayingScript() async throws {
@@ -388,12 +374,12 @@ final class ScriptProcessTests: XCTestCase {
         XCTAssertFalse(live.isRunning)
     }
 
-    func testACallGoesOnWhileAChildHoldsItsOutput() async throws {
+    func testTheExitOfTheProgramStopsAChildThatHoldsItsOutput() async throws {
         let spot = try writeSpot("child.sh", "#!/bin/sh\n(sleep 0.3; printf 'late=1\\n') &\nexit 0\n")
 
         let output = try await ScriptProcess.output(url: spot.url, limit: 60)
 
-        XCTAssertEqual(output, "late=1\n")
+        XCTAssertEqual(output, "")
     }
 
     func testACallEndsWhenItsOutputCloses() async throws {
@@ -403,9 +389,9 @@ final class ScriptProcessTests: XCTestCase {
         let output = try await ScriptProcess.output(url: spot.url, limit: 60)
 
         let child = try XCTUnwrap(pid_t(String(contentsOf: pid, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
+        defer { kill(child, SIGKILL) }
         XCTAssertEqual(output, "a=1\n")
-        XCTAssertEqual(kill(child, 0), 0, "the call ended while the child that left its output still runs")
-        kill(child, SIGKILL)
+        try await wait("the stop of the child left by the program") { kill(child, 0) != 0 }
     }
 
     func testAFailureNamesItsCodeAndTheLastLineOfItsStderr() async throws {

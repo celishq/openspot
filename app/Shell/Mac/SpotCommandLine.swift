@@ -8,7 +8,7 @@ enum SpotCommandLine {
     static func run(_ call: CommandLineCall, words: [String]) -> Never {
         enterBundle()
         let output = CommandOutput { text, isError in (isError ? FileHandle.standardError : FileHandle.standardOutput).write(Data(text.utf8)) }
-        if call.rule.flags.contains(.startsScripts) { TerminalStop.watch() }
+        if call.rule.flags.contains(.startsScripts) || call.value is RenderCall { Sentry.guardOpenspot() }
         var info = stat()
         let isPiped = fstat(0, &info) == 0 && (info.st_mode & S_IFMT == S_IFIFO || info.st_mode & S_IFMT == S_IFREG)
         let request = CommandRequest(arguments: words, folder: FileManager.default.currentDirectoryPath, isPiped: isPiped)
@@ -101,7 +101,9 @@ enum SpotCommandLine {
         }
         var answer: Result<String, Error>?
         Task {
-            do { answer = .success(try await SpotRuns().answer(of: spot, ScriptEntry.show.name, limit: 10)) } catch { answer = .failure(error) }
+            let runs = SpotRuns()
+            do { answer = .success(try await runs.answer(of: spot, ScriptEntry.show.name, limit: 10)) } catch { answer = .failure(error) }
+            runs.quit()
         }
         while answer == nil { RunLoop.main.run(mode: .default, before: .distantFuture) }
         guard case .success(let text)? = answer, !text.isEmpty else {
