@@ -1,0 +1,207 @@
+frame=
+class=gap-inner
+
+box=items
+role=list
+recents=false
+class=card:hidden
+
+box=head
+class=hidden menubar:flex flex-row gap-inner grow
+
+number=next
+parent=head
+class=grow
+value=12:30
+title=Lunch with Sam · tomorrow
+color=#63DA38
+
+box=sum
+class=hidden small:flex wide:flex square:flex small:grow wide:grow flex-row items-center gap-inner
+
+number=at
+parent=sum
+class=grow text-center wide:hidden square:hidden
+value=3 tasks
+title=Water the plants
+
+number=at-more
+parent=sum
+class=hidden wide:flex square:flex grow
+value=3 tasks
+title=Water the plants
+
+box=list
+class=hidden strip:flex square:flex large:flex gap-0.5 grow
+
+box=row1
+parent=list
+class=hidden strip:flex large:flex h-4 shrink-0 flex-row items-center gap-2
+
+box=row1-mark
+parent=row1
+class=w-3 shrink-0 items-center
+
+text=row1-dot
+parent=row1-mark
+class=size-3 rounded-full border border-current
+color=#34C759
+
+text=row1-title
+parent=row1
+value=Water the plants
+class=grow truncate
+
+box=row2
+parent=list
+class=hidden strip:flex square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
+
+box=row2-mark
+parent=row2
+class=w-3 shrink-0 items-center
+
+text=row2-dot
+parent=row2-mark
+class=size-3 rounded-full border border-current
+color=#FF9500
+
+text=row2-title
+parent=row2
+value=Send the invoice
+class=grow truncate
+
+text=row2-time
+parent=row2
+value=Late
+class=shrink-0 font-detail tabular-nums text-bad
+
+box=row3
+parent=list
+class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
+
+box=row3-mark
+parent=row3
+class=w-3 shrink-0 items-center
+
+text=row3-dot
+parent=row3-mark
+class=size-3 rounded-full border border-current
+color=#AF52DE
+
+text=row3-title
+parent=row3
+value=Call mom
+class=grow truncate
+
+text=row3-time
+parent=row3
+value=18:00
+class=shrink-0 font-detail tabular-nums text-secondary
+
+box=row4
+parent=list
+class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
+
+box=row4-mark
+parent=row4
+class=w-3 shrink-0 items-center self-stretch
+
+text=row4-bar
+parent=row4-mark
+class=w-1 grow rounded-full bg-current
+color=#63DA38
+
+text=row4-title
+parent=row4
+value=Lunch with Sam
+class=grow truncate
+
+text=row4-time
+parent=row4
+value=Thu 12:30
+class=shrink-0 font-detail tabular-nums text-secondary strip:hidden large:hidden
+
+text=row4-span
+parent=row4
+value=Thu 12:30–13:30
+class=hidden strip:flex large:flex shrink-0 font-detail tabular-nums text-secondary
+
+button=press
+parent=items
+title=Open
+
+button=join
+parent=items
+title=Join call
+shortcut=cmd+j
+
+button=copy
+parent=items
+title=Copy Call Link
+
+button=calendars
+parent=items
+title=Choose calendars
+scope=spot
+close=false
+
+item=reminder:r2
+parent=items
+title=Water the plants
+data.title=Water the plants
+detail=Today · Home
+icon=circle
+color=#34C759
+data.done=false
+hides=join
+hides=copy
+
+
+item=reminder:r1
+parent=items
+title=Send the invoice
+data.title=Send the invoice
+detail=Late · Yesterday 18:00 · Tasks
+icon=circle
+color=bad
+color=#FF9500
+data.done=false
+hides=join
+hides=copy
+
+
+item=reminder:r4
+parent=items
+title=Take pills
+data.title=Take pills
+detail=Done · Family
+icon=checkmark.circle.fill
+color=#AF52DE
+data.done=true
+hides=join
+hides=copy
+
+
+item=reminder:r3
+parent=items
+title=Call mom
+data.title=Call mom
+detail=18:00 · Family
+icon=circle
+color=#AF52DE
+data.done=false
+hides=join
+hides=copy
+
+
+item=event:e4
+parent=items
+title=Lunch with Sam
+data.title=Lunch with Sam
+detail=Tomorrow 12:30–13:30 · Home
+icon=calendar
+color=#63DA38
+hides=join
+hides=copy
+
+
