@@ -132,7 +132,7 @@ extension SpotsModel {
         use(target.entry.spot.id)
         noteRun()
         if case .stop(let id) = action.kind {
-            if let run = runsByID[target.entry.id], let call = run.live.first(where: { $0.id == id }) { run.stopProcess(of: call) }
+            if let run = runsByID[target.entry.id], let process = run.processes.first(where: { $0.id == id }) { run.stop(process) }
         } else if action.kind == .fix {
             runChipFix()
         } else if action.kind == .settings {

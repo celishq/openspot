@@ -262,7 +262,7 @@ final class SpotDropTests: XCTestCase {
         XCTAssertEqual(sheet.calls.count, 1)
         XCTAssertEqual(log(), ["drop \(first)"])
 
-        sheet.stopProcess(of: try XCTUnwrap(sheet.live.first(where: \.isAct)))
+        sheet.stop(try XCTUnwrap(sheet.processes.first(where: \.isAct)))
 
         try await wait("the second drop") { self.log() == ["drop \(first)", "drop \(second)"] }
     }
@@ -360,7 +360,7 @@ final class SpotDropTests: XCTestCase {
         XCTAssertTrue(sheet.isCardRunning)
         try await wait("the call") { self.log().count == 1 }
 
-        sheet.stopProcess(of: try XCTUnwrap(sheet.live.first(where: \.isAct)))
+        sheet.stop(try XCTUnwrap(sheet.processes.first(where: \.isAct)))
 
         XCTAssertFalse(sheet.isCardRunning)
         try await allEnded()
@@ -443,7 +443,7 @@ final class SpotDropTests: XCTestCase {
         XCTAssertTrue(sheet.drop(paths: [file("a.mov")]))
         try await wait("the call") { self.log().count == 2 }
 
-        sheet.stopProcess(of: try XCTUnwrap(sheet.live.first(where: \.isAct)))
+        sheet.stop(try XCTUnwrap(sheet.processes.first(where: \.isAct)))
         try await allEnded()
 
         XCTAssertFalse(exists("went-on"))

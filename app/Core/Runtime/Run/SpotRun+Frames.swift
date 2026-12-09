@@ -8,12 +8,11 @@ extension SpotRun {
         calls.append(call)
         if calls.count > Self.callLimit { cancel(calls[0]) }
         guard call.isAct else { return }
-        actCalls.append(call)
         Task { [weak self, sleep = runs.clock.sleep] in
             var left = Self.actPause
             while left > 0 {
                 try? await sleep(.seconds(left), .seconds(left / 10))
-                guard !Task.isCancelled, let self, actCalls.contains(where: { $0 === call }) else { return }
+                guard !Task.isCancelled, let self, works(call) else { return }
                 left = Self.actPause - runs.clock.now().timeIntervalSince(call.started)
             }
             self?.showActs()
@@ -22,7 +21,8 @@ extension SpotRun {
 
     func showActs() {
         let time = runs.clock.now()
-        let shown = actCalls.filter { time.timeIntervalSince($0.started) >= Self.actPause }
+        let working = calls.filter(\.isAct) + processes.compactMap(\.first).filter { first in !calls.contains { $0 === first } }
+        let shown = working.filter { works($0) && time.timeIntervalSince($0.started) >= Self.actPause }.sorted { $0.order < $1.order }
         guard !shown.elementsEqual(acts, by: ===) else { return }
         acts = shown
         runs.showActs()
@@ -35,19 +35,20 @@ extension SpotRun {
     }
 
     func drewFrame(_ call: Call) {
-        guard let index = actCalls.firstIndex(where: { $0 === call }) else { return }
-        actCalls.remove(at: index)
+        call.marks.insert(.drawn)
         showActs()
     }
 
-    func worksOn(_ call: Call) -> Bool {
-        call.isAct && !call.isStopped && call.process != nil && callRoute.server?.process !== call.process
+    func works(_ call: Call) -> Bool {
+        guard call.isAct, !call.marks.contains(.drawn) else { return false }
+        let process = processes.first { $0.first === call }
+        if process?.server != nil { return false }
+        return calls.contains { $0 === call } || process?.works == true
     }
 
     func forget(_ call: Call) {
         calls.removeAll { $0 === call }
-        guard !worksOn(call) else { return }
-        drewFrame(call)
+        showActs()
     }
 
     func take(_ error: Error, of ask: Ask) {

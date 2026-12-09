@@ -52,14 +52,14 @@ final class SpotRunsWorkTests: SpotRunsCase {
         let sheet = try sheet()
 
         sheet.pressCard()
-        try await wait("the end of the call") { sheet.calls.isEmpty && !sheet.live.isEmpty }
+        try await wait("the end of the call") { sheet.calls.isEmpty && !sheet.processes.isEmpty }
         time += 1
         try await wait("the shown work") { !sheet.acts.isEmpty }
         XCTAssertTrue(SpotsModel.Entry(spot: sheet.spot, run: sheet).isActive)
         XCTAssertEqual(runs.actSpot, "script")
 
         touch("done")
-        try await wait("the end of its process") { sheet.live.isEmpty }
+        try await wait("the end of its process") { sheet.processes.isEmpty }
         XCTAssertTrue(sheet.acts.isEmpty)
         XCTAssertFalse(SpotsModel.Entry(spot: sheet.spot, run: sheet).isActive)
         XCTAssertNil(runs.actSpot)
@@ -520,9 +520,9 @@ final class SpotRunsWorkTests: SpotRunsCase {
         let child = try await pid("pid")
         let parent = try await pid("script")
 
-        sheet.stopProcess(of: try XCTUnwrap(sheet.live.first(where: \.isAct)))
+        sheet.stop(try XCTUnwrap(sheet.processes.first(where: \.isAct)))
         try await wait("the end of the script") { kill(parent, 0) != 0 }
-        try await wait("the end seen by its process") { self.runs.processes.allSatisfy { !$0.isRunning } }
+        try await wait("the end seen by its process") { self.runs.processes.allSatisfy { !$0.script.isRunning } }
         runs.quit()
 
         XCTAssertNotEqual(kill(child, 0), 0)

@@ -1,3 +1,4 @@
+import os
 import XCTest
 @testable import OpenspotCore
 
@@ -39,7 +40,7 @@ final class SpotServeTests: SpotRunsCase {
 
     private func served(_ sheet: SpotRun) async throws {
         sheet.run(go, item: nil)
-        try await wait("the first word and its server") { sheet.callRoute.server != nil && self.log("words") == ["go"] }
+        try await wait("the first word and its server") { sheet.serving != nil && self.log("words") == ["go"] }
     }
 
     func testAServerTakesEachLaterWordInItsOneProcess() async throws {
@@ -84,7 +85,7 @@ final class SpotServeTests: SpotRunsCase {
         let sheet = try sheet()
         try await served(sheet)
 
-        try XCTUnwrap(sheet.callRoute.server).end()
+        try XCTUnwrap(sheet.serving?.server).end()
         sheet.run(go, item: nil)
 
         try await wait("a new process") { self.pids().count == 2 && self.log("words") == ["go", "go"] }
@@ -95,8 +96,8 @@ final class SpotServeTests: SpotRunsCase {
         let sheet = try sheet()
         try await served(sheet)
 
-        sheet.stopProcess(of: try XCTUnwrap(sheet.live.first(where: \.isAct)))
-        try await wait("the end of the server") { sheet.callRoute.server == nil && sheet.live.isEmpty }
+        sheet.stop(try XCTUnwrap(sheet.processes.first(where: \.isAct)))
+        try await wait("the end of the server") { sheet.serving == nil && sheet.processes.isEmpty }
         sheet.run(go, item: nil)
 
         try await wait("a new process") { self.pids().count == 2 && self.log("words") == ["go", "go"] }
@@ -132,7 +133,7 @@ final class SpotServeTests: SpotRunsCase {
         let sheet = try sheet()
         sheet.run(go, item: nil)
         let first = try XCTUnwrap(sheet.calls.first)
-        try await wait("the server") { sheet.callRoute.server != nil }
+        try await wait("the server") { sheet.serving != nil }
 
         sheet.run(go, item: nil)
 
@@ -145,12 +146,12 @@ final class SpotServeTests: SpotRunsCase {
         try answering("printf 'frame=\\nend=%s\\n\\nout=\\n---\\n' \"$id\"")
         let sheet = try sheet()
         sheet.run(go, item: nil)
-        try await wait("the server") { sheet.callRoute.server != nil && sheet.calls.isEmpty }
+        try await wait("the server") { sheet.serving != nil && sheet.calls.isEmpty }
 
         sheet.run(go, item: nil)
 
         try await wait("the end of the served call") { sheet.calls.isEmpty }
-        XCTAssertNotNil(sheet.callRoute.server)
+        XCTAssertNotNil(sheet.serving)
         XCTAssertEqual(pids().count, 1)
     }
 
@@ -169,7 +170,7 @@ final class SpotServeTests: SpotRunsCase {
         """)
         let sheet = try sheet()
         sheet.run(go, item: nil)
-        try await wait("the server") { sheet.callRoute.server != nil && sheet.calls.isEmpty }
+        try await wait("the server") { sheet.serving != nil && sheet.calls.isEmpty }
         XCTAssertNil(sheet.failure)
 
         sheet.run(go, item: nil)
@@ -193,7 +194,7 @@ final class SpotServeTests: SpotRunsCase {
         openGate()
 
         try await wait("the refusal") { self.log("code") == ["2"] }
-        XCTAssertNil(sheet.callRoute.server)
+        XCTAssertNil(sheet.serving)
         XCTAssertFalse(log("errors").isEmpty)
     }
 
@@ -201,7 +202,7 @@ final class SpotServeTests: SpotRunsCase {
         try answering("printf 'frame=\\ncall=%s\\ntitle=Copying\\ndetail=one\\n---\\n' \"$id\"")
         let sheet = try sheet()
         sheet.run(go, item: nil)
-        try await wait("the server") { sheet.callRoute.server != nil && sheet.calls.isEmpty }
+        try await wait("the server") { sheet.serving != nil && sheet.calls.isEmpty }
 
         sheet.run(go, item: nil)
 
@@ -229,7 +230,7 @@ final class SpotServeTests: SpotRunsCase {
         try serving("true")
         _ = try scanned()
 
-        try await wait("the end of the old server") { kill(first, 0) != 0 && sheet.callRoute.server == nil }
+        try await wait("the end of the old server") { kill(first, 0) != 0 && sheet.serving == nil }
         sheet.run(go, item: nil)
         try await wait("a new process") { self.pids().count == 2 }
     }
@@ -242,7 +243,7 @@ final class SpotServeTests: SpotRunsCase {
         try script(toml: "[actions.go]\ntitle = 'Go'", body)
         let sheet = try sheet()
         sheet.run(go, item: nil)
-        try await wait("the server") { sheet.callRoute.server != nil }
+        try await wait("the server") { sheet.serving != nil }
         let calls = try await pid("calls")
 
         try script(toml: "[actions.go]\ntitle = 'Go'", body + "\ntrue")
@@ -290,9 +291,9 @@ final class SpotServeTests: SpotRunsCase {
 
         for round in 1...3 {
             sheet.run(go, item: nil)
-            try await wait("server \(round)") { sheet.callRoute.server != nil }
+            try await wait("server \(round)") { sheet.serving != nil }
             sheet.run(go, item: nil)
-            try await wait("the failure of server \(round)") { sheet.callRoute.server == nil && sheet.live.isEmpty }
+            try await wait("the failure of server \(round)") { sheet.serving == nil && sheet.processes.isEmpty }
             try FileManager.default.removeItem(atPath: path("words"))
         }
         try await wait("the toast") { told.contains { $0.contains("failed 3 times in one minute") } }
@@ -308,7 +309,7 @@ final class SpotServeTests: SpotRunsCase {
 
         for round in 1...3 {
             sheet.run(go, item: nil)
-            try await wait("the failure of run \(round)") { self.pids().count == round && sheet.live.isEmpty }
+            try await wait("the failure of run \(round)") { self.pids().count == round && sheet.processes.isEmpty }
         }
         sheet.run(go, item: nil)
 
@@ -319,13 +320,13 @@ final class SpotServeTests: SpotRunsCase {
         try script(toml: "[actions.go]\ntitle = 'Go'", "printf 'out=\\n---\\nend=\\n---\\n'\n\(untilRelease)")
         let sheet = try sheet()
 
-        for _ in 0..<SpotRun.liveLimit { sheet.run(go, item: nil) }
-        try await wait("each process past its call") { self.pids().count == SpotRun.liveLimit && sheet.calls.isEmpty }
-        let oldest = try XCTUnwrap(sheet.live.first?.process)
+        for _ in 0..<SpotRun.processLimit { sheet.run(go, item: nil) }
+        try await wait("each process past its call") { self.pids().count == SpotRun.processLimit && sheet.calls.isEmpty }
+        let oldest = try XCTUnwrap(sheet.processes.first?.script)
 
         sheet.run(go, item: nil)
 
-        try await wait("the stop of the oldest") { !oldest.isRunning && sheet.live.count == SpotRun.liveLimit && self.pids().count == SpotRun.liveLimit + 1 }
+        try await wait("the stop of the oldest") { !oldest.isRunning && sheet.processes.count == SpotRun.processLimit && self.pids().count == SpotRun.processLimit + 1 }
         openGate()
         try await allEnded()
     }
@@ -342,6 +343,18 @@ final class SpotServeTests: SpotRunsCase {
         try await wait("the end of each call") { sheet.calls.isEmpty }
     }
 
+    func testAServerKeepsAtMostItsLimitOfOpenCallsAndStopsTheOldest() async throws {
+        let sent = OSAllocatedUnfairLock<[String]>(initialState: [])
+        let server = SpotServer(send: { line in sent.withLock { $0.append(line) } })
+        let oldest = server.open(Message("go")).stream
+
+        for _ in 0..<SpotServer.pendingLimit { _ = server.open(Message("go")) }
+
+        for try await _ in oldest {}
+        XCTAssertEqual(sent.withLock { $0.filter { $0.hasPrefix("stop=") } }, [Message.stopBlock(id: 1)])
+        server.end()
+    }
+
     func testASpotThatHearsTheLaunchServesFromIt() async throws {
         menuBar = []
         try serving(toml: "[on]\n\"openspot.app.launch\" = true")
@@ -349,7 +362,7 @@ final class SpotServeTests: SpotRunsCase {
 
         runs.launched()
 
-        try await wait("the server from launch") { sheet.callRoute.server != nil && self.log("words").last == EventName.appLaunch }
+        try await wait("the server from launch") { sheet.serving != nil && self.log("words").last == EventName.appLaunch }
     }
 
     func testAChangeOfItsFileStartsAServerFromTheLaunchAgainAtOnce() async throws {
@@ -357,13 +370,13 @@ final class SpotServeTests: SpotRunsCase {
         try serving(toml: "[on]\n\"openspot.app.launch\" = true")
         let sheet = try sheet()
         runs.launched()
-        try await wait("the server from launch") { sheet.callRoute.server != nil }
+        try await wait("the server from launch") { sheet.serving != nil }
         let first = try await pid("pids")
 
         try serving(toml: "[on]\n\"openspot.app.launch\" = true", "true")
         _ = try scanned()
 
-        try await wait("a new server") { kill(first, 0) != 0 && self.pids().count == 2 && sheet.callRoute.server != nil }
+        try await wait("a new server") { kill(first, 0) != 0 && self.pids().count == 2 && sheet.serving != nil }
         XCTAssertEqual(log("words"), [EventName.appLaunch, EventName.appLaunch])
     }
 
@@ -390,9 +403,9 @@ final class SpotServeTests: SpotRunsCase {
         sheet.search("ab")
         try await wait("the newer read") { self.log("words").count == 2 }
         FileManager.default.createFile(atPath: path("gate") + "-a", contents: Data())
-        try await wait("the end of the older read") { kill(older, 0) != 0 || sheet.callRoute.server != nil }
+        try await wait("the end of the older read") { kill(older, 0) != 0 || sheet.serving != nil }
         FileManager.default.createFile(atPath: path("gate") + "-ab", contents: Data())
-        try await wait("the server") { sheet.callRoute.server != nil && sheet.calls.isEmpty }
+        try await wait("the server") { sheet.serving != nil && sheet.calls.isEmpty }
         sheet.run(go, item: nil)
 
         try await wait("the answer to go") { self.log("words").contains("go ") && sheet.calls.isEmpty }
@@ -405,7 +418,7 @@ final class SpotServeTests: SpotRunsCase {
 
         sheet.run(go, item: nil)
 
-        try await wait("the away word and the end of the server") { self.log("words") == ["go", EventName.panelAway] && sheet.callRoute.server == nil }
+        try await wait("the away word and the end of the server") { self.log("words") == ["go", EventName.panelAway] && sheet.serving == nil }
     }
 
     func testAServerHearsWhenNothingShowsItAndMayEnd() async throws {
@@ -414,11 +427,11 @@ final class SpotServeTests: SpotRunsCase {
         let sheet = try sheet()
         runs.take(panel: ["script"])
         runs.panelOpened()
-        try await wait("the server of the panel past its first word") { sheet.callRoute.server != nil && sheet.calls.isEmpty }
+        try await wait("the server of the panel past its first word") { sheet.serving != nil && sheet.calls.isEmpty }
 
         runs.panelClosed()
 
-        try await wait("the end of the server") { sheet.callRoute.server == nil && self.log("words").last == EventName.panelAway }
+        try await wait("the end of the server") { sheet.serving == nil && self.log("words").last == EventName.panelAway }
         try await allEnded()
     }
 }

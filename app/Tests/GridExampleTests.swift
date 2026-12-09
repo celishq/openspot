@@ -70,12 +70,12 @@ final class GridExampleTests: RepoSpotsCase {
 
         runs.take(panel: ["grid"])
         runs.panelOpened()
-        try await wait("the warm grid") { self.notes(in: warm).hasPrefix("warm\n") && grid.callRoute.server != nil }
+        try await wait("the warm grid") { self.notes(in: warm).hasPrefix("warm\n") && grid.serving != nil }
         let warmBefore = starts(in: warm)
         grid.run(place, item: nil)
         try await wait("the grid of the press") { self.notes(in: warm).hasSuffix("show\n") }
         runs.panelClosed()
-        try await wait("the end of the grid after openspot.panel.away") { grid.callRoute.server == nil }
+        try await wait("the end of the grid after openspot.panel.away") { grid.serving == nil }
 
         let cold = try temporaryFolder()
         let (coldRuns, coldGrid) = try await served(in: cold)

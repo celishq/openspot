@@ -500,7 +500,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try await pick("display-row", in: sheet)
 
         try await wait("one new caffeinate") { self.awake().count == 2 && self.running().count == 1 }
-        try await wait("the one run") { sheet.live.filter(\.isAct).count == 1 }
+        try await wait("the one run") { sheet.processes.filter(\.isAct).count == 1 }
         let seconds = try XCTUnwrap(Int(try XCTUnwrap(flags().last?.split(separator: " ").last)))
         XCTAssertEqual(flags().first, "-di -t 7200")
         XCTAssertTrue(flags().last?.hasPrefix("-i -t ") == true)
@@ -516,7 +516,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try await pick("lid-row", in: sheet)
 
         try await wait("one new caffeinate") { self.awake().count == 2 && self.running().count == 1 }
-        try await wait("the one run") { sheet.live.filter(\.isAct).count == 1 }
+        try await wait("the one run") { sheet.processes.filter(\.isAct).count == 1 }
         let seconds = try XCTUnwrap(Int(try XCTUnwrap(flags().last?.split(separator: " ").last)))
         XCTAssertEqual(flags().first, "-di -t 7200")
         XCTAssertTrue(flags().last?.hasPrefix("-di -t ") == true)
@@ -538,7 +538,7 @@ final class CaffeinateSpotTests: XCTestCase {
 
         try await wait("the time left on the card") { sheet.shownState.subtitle == "30m left" }
         XCTAssertEqual(running().count, 1)
-        XCTAssertEqual(sheet.live.filter(\.isAct).count, 1)
+        XCTAssertEqual(sheet.processes.filter(\.isAct).count, 1)
         XCTAssertEqual(sheet.list.all.first?.run, "off")
     }
 
@@ -614,7 +614,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try await pick("off", in: sheet)
 
         try await wait("the end of caffeinate") { self.running().isEmpty }
-        try await wait("the end of the runs") { sheet.live.isEmpty }
+        try await wait("the end of the runs") { sheet.processes.isEmpty }
         try await wait("the rows without Turn off") { sheet.list.all.first?.run == "1800" }
         XCTAssertEqual(lines("toasts").last, "Caffeinate is off")
         XCTAssertEqual(sheet.shownState.subtitle, "Keep your Mac awake")
@@ -628,7 +628,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try await pick("7200", in: sheet)
 
         try await wait("one new caffeinate") { self.awake().count == 2 && self.running().count == 1 }
-        try await wait("the one run") { sheet.live.filter(\.isAct).count == 1 }
+        try await wait("the one run") { sheet.processes.filter(\.isAct).count == 1 }
         XCTAssertEqual(running(), [awake()[1]])
     }
 
@@ -641,7 +641,7 @@ final class CaffeinateSpotTests: XCTestCase {
         sheet.pick(try XCTUnwrap(sheet.list.all.first { $0.title == "2 hours" }))
 
         try await wait("one new caffeinate") { self.awake().count == 2 && self.running().count == 1 }
-        try await wait("the one run") { sheet.live.filter(\.isAct).count == 1 }
+        try await wait("the one run") { sheet.processes.filter(\.isAct).count == 1 }
         try await wait("the toast again") { self.lines("toasts") == ["Caffeinate is on for 2 hours", "Caffeinate is on for 2 hours"] }
         XCTAssertEqual(running(), [awake()[1]])
     }
@@ -651,7 +651,7 @@ final class CaffeinateSpotTests: XCTestCase {
         let sheet = try await holdWithTheLid()
 
         try await wait("the lid let go") { self.lidIsLetGo() }
-        try await wait("the end of the run") { !self.awake().isEmpty && sheet.live.isEmpty }
+        try await wait("the end of the run") { !self.awake().isEmpty && sheet.processes.isEmpty }
         try await wait("the rows without Turn off") { sheet.list.all.first?.run == "1800" }
         XCTAssertEqual(sheet.shownState.subtitle, "Keep your Mac awake")
         XCTAssertEqual(running(), [])
@@ -663,7 +663,7 @@ final class CaffeinateSpotTests: XCTestCase {
 
         try await pick("1800", in: sheet)
 
-        try await wait("the end of the run") { !self.awake().isEmpty && sheet.live.isEmpty }
+        try await wait("the end of the run") { !self.awake().isEmpty && sheet.processes.isEmpty }
         try await wait("the rows without Turn off") { sheet.list.all.first?.run == "1800" }
         XCTAssertEqual(sheet.shownState.subtitle, "Keep your Mac awake")
         XCTAssertEqual(running(), [])

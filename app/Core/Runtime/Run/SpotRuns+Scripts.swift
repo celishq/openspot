@@ -1,7 +1,7 @@
 import Foundation
 
 extension SpotRuns {
-    typealias Frames = (stream: AsyncThrowingStream<String, Error>, cancel: () -> Void, process: ScriptProcess?)
+    typealias Frames = (stream: AsyncThrowingStream<String, Error>, cancel: () -> Void, process: SpotProcess?)
 
     func frames(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables: [String: String], call: Call?) -> Frames {
         switch FrameSource(spot) {

@@ -103,7 +103,7 @@ final class SpotRunStateTests: XCTestCase {
         try await wait("the newer answer") { sheet.panel?.parts.first?.title == "new" }
         held.frame("frame=\nclass=gap-inner\n\nfield=a\ntitle=old\nvalue=x\n", of: older)
         held.end(older)
-        try await wait("the end of the older process") { older.process == nil }
+        try await wait("the end of the older process") { !sheet.processes.contains { $0.first === older } }
 
         XCTAssertEqual([older, newer].map { call in call.message.inputs.last { $0.key == "openspot.value" }?.value }, ["old", "new"])
         XCTAssertEqual(sheet.panel?.parts.first?.title, "new")
@@ -245,8 +245,7 @@ final class SpotRunStateTests: XCTestCase {
         let reads: [String: () -> Void] = [
             "status": { _ = call.status },
             "stopped": { _ = call.isStopped },
-            "title": { _ = call.title },
-            "process": { _ = call.process },
+            "processes": { _ = sheet.processes },
             "calls": { _ = sheet.calls },
             "acts": { _ = sheet.acts },
             "state": { _ = sheet.shownState },

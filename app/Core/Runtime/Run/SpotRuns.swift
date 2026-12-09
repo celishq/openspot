@@ -76,7 +76,7 @@ public final class SpotRuns {
         lastSearch = search
         return search
     }
-    @ObservationIgnored private(set) var processes: [ScriptProcess] = []
+    @ObservationIgnored private(set) var processes: [SpotProcess] = []
     @ObservationIgnored public var sentry: Sentry?
     @ObservationIgnored var loaded: [String: (stamp: FileStamp?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: FileStamp] = [:]
@@ -169,7 +169,7 @@ public final class SpotRuns {
             if floating.remove(id) != nil { onReport(id, .landed) }
             run.close()
             run.stopShows()
-            run.stopLive()
+            run.stopProcesses()
             timeline.drop(reader: id)
         }
         scripts.forEach { run(for: $0).scanned(stamps[$0.id]) }
@@ -285,7 +285,7 @@ public final class SpotRuns {
         loadWatch?.cancel()
         loadWatch = nil
         opening.end()
-        let live = processes.filter(\.needsFinish)
+        let live = processes.map(\.script).filter(\.needsFinish)
         byID.values.forEach { $0.prepareToQuit() }
         live.forEach { $0.leave() }
         let deadline = Date().addingTimeInterval(stopPause)
@@ -408,13 +408,15 @@ public final class SpotRuns {
         let runLink = links.issue(for: spot, request: call.map(RunLink.Request.init) ?? RunLink.Request(reason: reason), keepsFix: true)
         runLink.runs = self
         runLink.attach(call)
-        let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
-        track(process, of: spot.id, runLink: runLink)
-        if let sentry { guarded(process, by: sentry) }
-        process.fix = { runLink.takeFix() }
-        let stream = process.start()
+        let script = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
+        track(script, of: spot.id, runLink: runLink)
+        if let sentry { guarded(script, by: sentry) }
+        script.fix = { runLink.takeFix() }
+        let title = (try? spot.action(message.handler)).flatMap(\.title) ?? spot.name
+        let process = SpotProcess(script: script, link: runLink, first: call, title: title)
+        let stream = script.start()
         keep(process)
-        return (stream, { process.detach() }, process)
+        return (stream, { script.detach() }, process)
     }
 
     func limit(of handler: String, given: TimeInterval?) -> TimeInterval {
@@ -471,13 +473,13 @@ public final class SpotRuns {
         }
     }
 
-    private func keep(_ process: ScriptProcess) {
+    private func keep(_ process: SpotProcess) {
         dropFinished()
         processes.append(process)
     }
 
 
     func dropFinished() {
-        processes.removeAll { !$0.needsFinish }
+        processes.removeAll { !$0.script.needsFinish }
     }
 }

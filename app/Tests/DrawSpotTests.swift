@@ -222,7 +222,7 @@ final class DrawSpotTests: XCTestCase {
 
         sheet.close()
         runs.panelClosed()
-        sheet.stopProcess(of: held)
+        sheet.cancel(held)
 
         try await wait("the end of Draw") { self.processes(of: program).isEmpty }
         XCTAssertTrue(sheet.calls.isEmpty)

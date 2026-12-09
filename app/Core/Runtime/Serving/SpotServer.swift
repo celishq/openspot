@@ -5,7 +5,6 @@ final class SpotServer {
     static let pendingLimit = 64
     static let unanswered = SpotError.fault("It stopped serving before it answered.")
 
-    let process: ScriptProcess
     let runLink: RunLink?
     private let links: RunLinks?
     private var isAway = false
@@ -17,8 +16,7 @@ final class SpotServer {
     private var ended: [CheckedContinuation<Void, Never>] = []
     private(set) var isOver = false
 
-    init(process: ScriptProcess, runLink: RunLink? = nil, links: RunLinks? = nil, send: @escaping @Sendable (String) -> Void) {
-        self.process = process
+    init(runLink: RunLink? = nil, links: RunLinks? = nil, send: @escaping @Sendable (String) -> Void) {
         self.runLink = runLink
         self.links = links
         self.send = send
@@ -69,10 +67,6 @@ final class SpotServer {
     func over() async {
         guard !isOver else { return }
         await withCheckedContinuation { ended.append($0) }
-    }
-
-    func stopProcess() {
-        process.stop()
     }
 
     func yield(_ frame: String, to id: Int) {

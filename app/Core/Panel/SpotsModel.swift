@@ -726,7 +726,7 @@ public final class SpotsModel {
             showPageForm(form, of: id)
         case .dryRun:
             showDryRun(of: id)
-        case .live:
+        case .processes:
             guard let session = menuSession, session.phase != .closing, session.target.entry.id == id, session.target.item == nil, session.menu.parent == nil else { return }
             var answers = session.answers
             asOnePress { remake(session, answers: &answers) }

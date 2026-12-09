@@ -19,19 +19,19 @@ final class LiveRunMenuTests: PanelCase {
         let action = CommandAction(id: "work", title: "Sum up", scope: .spot)
         run.run(action, item: nil)
         run.run(action, item: nil)
-        try await wait("two live runs past their calls") { self.log("pids").count == 2 && run.live.filter(\.isAct).count == 2 && run.calls.isEmpty }
+        try await wait("two live runs past their calls") { self.log("pids").count == 2 && run.processes.filter(\.isAct).count == 2 && run.calls.isEmpty }
         let entry = try XCTUnwrap(model.entries.first { $0.id == "work" })
 
         model.openMenu(on: SpotsModel.Target(entry: entry, item: nil))
         XCTAssertEqual(rows.filter { $0 == "Stop Sum up" }.count, 2)
         let first = try XCTUnwrap(rows.firstIndex(of: "Stop Sum up"))
-        let stopped = try XCTUnwrap(run.live.filter(\.isAct).first?.process)
+        let stopped = try XCTUnwrap(run.processes.filter(\.isAct).first?.script)
         model.pressMenu(row: first)
 
-        try await wait("the stop of one run") { run.live.filter(\.isAct).count == 1 && !stopped.isRunning }
+        try await wait("the stop of one run") { run.processes.filter(\.isAct).count == 1 && !stopped.isRunning }
         XCTAssertEqual((try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.filter { $0.hasPrefix("term-") }.count, 1)
         FileManager.default.createFile(atPath: path("release"), contents: Data())
-        try await wait("the end of the other run") { run.live.filter(\.isAct).isEmpty }
+        try await wait("the end of the other run") { run.processes.filter(\.isAct).isEmpty }
     }
 
     func testAnOpenCardMenuDropsTheStopRowOfARunThatEnds() async throws {
@@ -45,7 +45,7 @@ final class LiveRunMenuTests: PanelCase {
         let action = CommandAction(id: "work", title: "Sum up", scope: .spot)
         run.run(action, item: nil)
         run.run(action, item: nil)
-        try await wait("two live runs past their calls") { self.log("pids").count == 2 && run.live.filter(\.isAct).count == 2 && run.calls.isEmpty }
+        try await wait("two live runs past their calls") { self.log("pids").count == 2 && run.processes.filter(\.isAct).count == 2 && run.calls.isEmpty }
         let entry = try XCTUnwrap(model.entries.first { $0.id == "work" })
         model.openMenu(on: SpotsModel.Target(entry: entry, item: nil))
         XCTAssertEqual(rows.filter { $0 == "Stop Sum up" }.count, 2)
@@ -54,7 +54,7 @@ final class LiveRunMenuTests: PanelCase {
 
         try await wait("one stop row") { self.rows.filter { $0 == "Stop Sum up" }.count == 1 }
         for pid in log("pids") { FileManager.default.createFile(atPath: path("release") + "-" + pid, contents: Data()) }
-        try await wait("the end of the other run") { run.live.filter(\.isAct).isEmpty }
+        try await wait("the end of the other run") { run.processes.filter(\.isAct).isEmpty }
     }
 
     func testTheCardMenuStopsAServerWhoseFirstWordWasARead() async throws {
@@ -71,7 +71,7 @@ final class LiveRunMenuTests: PanelCase {
         await model.reload()
         let run = try XCTUnwrap(model.runsByID["trend"])
         model.panelWillShow()
-        try await wait("the server past its first word") { run.callRoute.server != nil && run.calls.isEmpty }
+        try await wait("the server past its first word") { run.serving != nil && run.calls.isEmpty }
         let pid = try XCTUnwrap(Int32(log("pids").first ?? ""))
         let entry = try XCTUnwrap(model.entries.first { $0.id == "trend" })
 
@@ -79,6 +79,6 @@ final class LiveRunMenuTests: PanelCase {
         let stop = try XCTUnwrap(rows.firstIndex(of: "Stop Trend"))
         model.pressMenu(row: stop)
 
-        try await wait("the end of the server") { kill(pid, 0) != 0 && run.callRoute.server == nil }
+        try await wait("the end of the server") { kill(pid, 0) != 0 && run.serving == nil }
     }
 }

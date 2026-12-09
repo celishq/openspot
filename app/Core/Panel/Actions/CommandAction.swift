@@ -33,8 +33,8 @@ public struct CommandAction: Equatable, Sendable {
 
     public static let newKey = ActionKey(name: "n", isCommand: true)
 
-    @MainActor static func stop(_ run: Call) -> CommandAction {
-        CommandAction(kind: .stop(run.id), title: "Stop \(run.title)", scope: .spot, after: .stay)
+    @MainActor static func stop(_ process: SpotProcess) -> CommandAction {
+        CommandAction(kind: .stop(process.id), title: "Stop \(process.title)", scope: .spot, after: .stay)
     }
 
     public static let peek = CommandAction(kind: .peek, title: "Peek", key: ActionKey(text: "cmd+p"), scope: .item, after: .stay)

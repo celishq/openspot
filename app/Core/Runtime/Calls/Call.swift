@@ -13,6 +13,7 @@ public final class Call: Identifiable {
     enum Mark {
         case picture
         case page
+        case drawn
     }
 
     public let id = UUID()
@@ -31,8 +32,6 @@ public final class Call: Identifiable {
     @ObservationIgnored let begin = Date()
     @ObservationIgnored var onCancel: () -> Void = {}
     @ObservationIgnored private(set) var heard = 0
-    @ObservationIgnored public internal(set) var title = ""
-    @ObservationIgnored public internal(set) var process: ScriptProcess?
     @ObservationIgnored var frames: [String] = []
     @ObservationIgnored var drawn: String?
     @ObservationIgnored var hasAnswer = false

@@ -20,7 +20,7 @@ public final class SpotRun {
         case attachment(Thing, key: String?, lasts: TimeInterval?)
         case attachmentFailed(Failure)
         case dryRun
-        case live
+        case processes
     }
 
     public struct DryRun: Sendable {
@@ -73,7 +73,7 @@ public final class SpotRun {
     static let waitingLimit = 8
     static let drawnLimit = 64
     static let callLimit = 16
-    static let liveLimit = 16
+    static let processLimit = 16
     static let showKey = "show"
     static let searchKey = "search"
     static let moreKey = "more"
@@ -226,11 +226,10 @@ public final class SpotRun {
     public internal(set) var failedItem: String?
     var isNew = false
     @ObservationIgnored public internal(set) var calls: [Call] = []
-    @ObservationIgnored public internal(set) var live: [Call] = []
+    @ObservationIgnored public internal(set) var processes: [SpotProcess] = []
     @ObservationIgnored var sent = 0
     @ObservationIgnored var drawn: [String: Int] = [:]
     @ObservationIgnored public internal(set) var partsAnswers = 0
-    @ObservationIgnored var actCalls: [Call] = []
     @ObservationIgnored var held: (route: String?, asking: String)?
     @ObservationIgnored var subject: [TextBlock.Field]?
     var answerHeader: SpotState.Header?

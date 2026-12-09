@@ -10,7 +10,7 @@ extension SpotCheck {
     static func idleFault(of script: Spot, in runs: SpotRuns, limit: TimeInterval) async -> String? {
         guard !script.showsAtLaunch, let word = idleWord(of: script), let (server, process) = await served(script, word, in: runs, limit: limit) else { return nil }
         server.settle(isWanted: false)
-        let hasExited = await exit(of: process, within: awayLimit, clock: runs.clock)
+        let hasExited = await exit(of: process.script, within: awayLimit, clock: runs.clock)
         server.end()
         process.stop()
         guard !hasExited else { return nil }
@@ -29,7 +29,7 @@ extension SpotCheck {
     }
 
     @MainActor
-    private static func served(_ script: Spot, _ word: Message, in runs: SpotRuns, limit: TimeInterval) async -> (SpotServer, ScriptProcess)? {
+    private static func served(_ script: Spot, _ word: Message, in runs: SpotRuns, limit: TimeInterval) async -> (SpotServer, SpotProcess)? {
         guard case .process = FrameSource(script) else { return nil }
         let run = runs.run(for: script)
         let (stream, _, started) = runs.frames(of: script, word, limit: limit, reason: word.handler, variables: [:], call: nil)
@@ -39,10 +39,10 @@ extension SpotCheck {
         }
         let isServing = await first(within: limit, clock: runs.clock) { done in
             run.callRoute.onServe = { done(true) }
-            process.onExit { _ in done(false) }
+            process.script.onExit { _ in done(false) }
         }
         run.callRoute.onServe = {}
-        guard isServing, let server = run.callRoute.server else {
+        guard isServing, let server = process.server else {
             process.stop()
             return nil
         }
