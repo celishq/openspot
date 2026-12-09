@@ -105,9 +105,11 @@ public struct SpotCheck: Sendable {
                 findings += Self.sampleFaults(of: text, named: file.lastPathComponent, in: script).map { Finding(spot: script.id, file: file.path, fault: $0) }
             }
         }
-        for script in scan.scripts {
-            if let fault = Self.idleFault(of: script) { findings.append(Finding(spot: script.id, file: script.url.path, fault: fault)) }
+        let serving = await SpotRuns(environment: environment, links: links ?? RunLinks())
+        for script in scan.scripts where script.hasSheet && !Task.isCancelled {
+            if let fault = await Self.idleFault(of: script, in: serving, limit: timeout) { findings.append(Finding(spot: script.id, file: script.url.path, fault: fault)) }
         }
+        await serving.quit()
         for script in scan.scripts {
             for key in script.unknownKeys {
                 findings.append(Finding(spot: script.id, file: script.url.path, fault: "\(script.name) has an unknown key in its \(Manifest.fileName): \(key)"))

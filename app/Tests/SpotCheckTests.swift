@@ -20,20 +20,25 @@ final class SpotCheckTests: XCTestCase {
         XCTAssertEqual(json, [["spot": "weather", "file": file.path, "fault": "Weather has an unknown state: huge. Use state = \"draft\" while it is built, or remove it."]])
     }
 
-    func testASpotThatServesAndNeverExitsWhenNothingShowsItIsAFault() async throws {
+    func testASpotThatServesAndStaysAliveAfterThePanelIsAwayIsAFault() async throws {
+        let client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
+        try BuiltClient.copy(to: client)
+        var environment = TestEnvironment.values
+        environment["PATH"] = client.deletingLastPathComponent().path + ":/usr/bin:/bin"
+        let host = SpotRuns(environment: environment)
+        _ = served(CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), app: FakeRunningApp(), runs: host))
+        let spots = folder.appendingPathComponent("spots")
         let serve = ". \"$OPENSPOT_SH\"\nmain() { echo item=a; echo title=A; }\n"
-        let idle = folder.appendingPathComponent("idle.spot/idle.sh")
-        try "#!/bin/sh\n\(serve)openspot_calls main \"$@\"\n".writeScript(to: idle, toml: "main = 'idle.sh'")
-        try "#!/bin/sh\n\(serve)[ \"$1\" = openspot.panel.away ] && exit 0\nopenspot_calls main \"$@\"\n".writeScript(to: folder.appendingPathComponent("away.spot/away.sh"), toml: "main = 'away.sh'")
-        try "#!/bin/sh\n\(serve)openspot_calls main \"$@\"\n".writeScript(to: folder.appendingPathComponent("clock.spot/clock.sh"), toml: "main = 'clock.sh'\n[on]\n\"openspot.app.launch\" = true")
-        try "".writeScript(to: folder.appendingPathComponent("swift.spot/swift"), toml: "main = 'swift'")
-        try "Openspot.calls { _ in } stop: { _ in } end: {}\n".write(to: folder.appendingPathComponent("swift.spot/main.swift"), atomically: true, encoding: .utf8)
+        let idle = spots.appendingPathComponent("idle.spot/idle.sh")
+        try "#!/bin/sh\n# It reads openspot.panel.away like any other word.\n\(serve)openspot_calls main \"$@\"\n".writeScript(to: idle, toml: "main = 'idle.sh'")
+        try "#!/bin/sh\n\(serve)main() { [ \"$1\" = openspot.panel.away ] && exit 0; echo item=a; echo title=A; }\nopenspot_calls main \"$@\"\n".writeScript(to: spots.appendingPathComponent("leave.spot/leave.sh"), toml: "main = 'leave.sh'")
+        try "#!/bin/sh\n# openspot_calls never runs here, and openspot.panel.away never comes.\necho item=a\necho title=A\n".writeScript(to: spots.appendingPathComponent("once.spot/once.sh"), toml: "main = 'once.sh'")
+        defer { host.quit() }
 
-        let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
+        let findings = await SpotCheck(folder: SpotsFolder(url: spots), links: host.links, environment: environment).findings()
 
         XCTAssertEqual(findings.filter { $0.fault.contains("openspot.panel.away") }, [
-            SpotCheck.Finding(spot: "idle", file: idle.path, fault: "Idle serves its calls but never names openspot.panel.away, so its process stays alive while nothing shows it. Exit on that word once it has no work left."),
-            SpotCheck.Finding(spot: "swift", file: folder.appendingPathComponent("swift.spot/swift").path, fault: "Swift serves its calls but never names openspot.panel.away, so its process stays alive while nothing shows it. Exit on that word once it has no work left.")
+            SpotCheck.Finding(spot: "idle", file: idle.path, fault: "Idle serves its calls but is still running after openspot.panel.away, so its process stays alive while nothing shows it. Exit on that word once it has no work left.")
         ])
     }
 

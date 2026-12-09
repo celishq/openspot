@@ -222,7 +222,10 @@ public final class SpotRun {
     public internal(set) var failedItem: String?
     var isNew = false
     @ObservationIgnored public internal(set) var calls: [Call] = []
-    @ObservationIgnored var server: SpotServer?
+    @ObservationIgnored var server: SpotServer? {
+        didSet { if server != nil { onServe() } }
+    }
+    @ObservationIgnored var onServe: () -> Void = {}
     @ObservationIgnored public internal(set) var partsAnswers = 0
     @ObservationIgnored var actCalls: [Call] = []
     @ObservationIgnored var held: (route: String?, asking: String)?

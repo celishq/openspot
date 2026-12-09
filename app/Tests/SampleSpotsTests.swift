@@ -42,11 +42,28 @@ final class SampleSpotsTests: RepoSpotsCase {
         }
     }
 
+    @MainActor
+    private static func host(in folder: URL, environment: [String: String]) throws -> (runs: SpotRuns, client: URL, end: @Sendable () -> Void) {
+        let client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
+        try BuiltClient.copy(to: client)
+        let runs = SpotRuns(environment: environment)
+        let place = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-\(UUID().uuidString)", isDirectory: true)
+        let socket = CommandSocket(folder: place, api: CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), app: FakeRunningApp(), runs: runs))
+        return (runs, client, {
+            socket?.close()
+            try? FileManager.default.removeItem(at: place)
+        })
+    }
+
     func testTheCheckFindsNoFaultInTheSpotsAndTheExamples() async throws {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         try await withPrivateHome { folder in
-            try "#!/bin/sh\ncase \"$1 $2\" in 'app status') echo '{}' ;; 'spot list'|'setting list') echo '[]' ;; esac\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
+            let environment = TestEnvironment.values
+            let (host, client, end) = try await MainActor.run { try Self.host(in: folder, environment: environment) }
+            addTeardownBlock(end)
+            let links = host.links
+            try "#!/bin/sh\ncase \"$1 $2\" in 'calls ') exec '\(client.path)' calls ;; 'app status') echo '{}' ;; 'spot list'|'setting list') echo '[]' ;; esac\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
             let views = ViewLibrary(cache: folder.appendingPathComponent("views"))
             let places = [
                 "spots": SpotsFolder(url: folder.appendingPathComponent("none"), core: root.appendingPathComponent("core")),
@@ -55,21 +72,37 @@ final class SampleSpotsTests: RepoSpotsCase {
             ]
             let found = await withTaskGroup(of: (String, [String]).self) { group in
                 for (name, place) in places {
-                    group.addTask { (name, await SpotCheck(folder: place, timeout: 60, views: views, environment: TestEnvironment.values).faults()) }
+                    group.addTask { (name, await SpotCheck(folder: place, timeout: 60, views: views, links: links, environment: TestEnvironment.values).faults()) }
                 }
                 return await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
             }
+            await host.quit()
             for (name, faults) in found {
                 XCTAssertEqual(faults, [], name)
             }
         }
     }
 
-    func testNoShippedSpotServesFromLaunch() throws {
-        for place in ["core", "store"] {
-            let spots = try SpotsFolder(url: Repo.root.appendingPathComponent(place)).scan().scripts
+    @MainActor
+    func testNoShippedSpotServesFromLaunch() async throws {
+        let folder = try temporaryFolder()
+        var environment = TestEnvironment.values
+        let (host, client, end) = try Self.host(in: folder, environment: environment)
+        addTeardownBlock(end)
+        environment["PATH"] = client.deletingLastPathComponent().path + ":/usr/bin:/bin"
+        let runs = SpotRuns(environment: environment, links: host.links)
+        defer {
+            runs.quit()
+            host.quit()
+        }
 
-            XCTAssertEqual(spots.filter(SpotCheck.servesFromLaunch).map(\.id), [], place)
+        for place in ["core", "store"] {
+            var serving: [String] = []
+            for spot in try SpotsFolder(url: Repo.root.appendingPathComponent(place)).scan().scripts {
+                if await SpotCheck.servesFromLaunch(spot, in: runs, limit: 30) { serving.append(spot.id) }
+            }
+
+            XCTAssertEqual(serving, [], place)
         }
     }
 

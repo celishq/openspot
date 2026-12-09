@@ -1,26 +1,71 @@
 import Foundation
+import os
 
 extension SpotCheck {
-    static let servingMarks = ["openspot_calls", "openspot calls", "Openspot.calls"]
-    static let sourceKinds: Set<String> = ["js", "sh", "swift"]
+    static let awayLimit: TimeInterval = 5
 
-    static func idleFault(of script: Spot) -> String? {
-        guard !script.showsAtLaunch else { return nil }
-        let texts = sources(of: script)
-        guard serves(texts), !texts.contains(where: { $0.contains(EventName.panelAway) }) else { return nil }
-        return "\(script.name) serves its calls but never names \(EventName.panelAway), so its process stays alive while nothing shows it. Exit on that word once it has no work left."
+    @MainActor
+    static func idleFault(of script: Spot, in runs: SpotRuns, limit: TimeInterval) async -> String? {
+        guard !script.showsAtLaunch, let (server, process) = await served(script, ScriptEntry.show.name, in: runs, limit: limit) else { return nil }
+        server.settle(isWanted: false)
+        let hasExited = await exit(of: process, within: awayLimit, clock: runs.clock)
+        process.stop()
+        guard !hasExited else { return nil }
+        return "\(script.name) serves its calls but is still running after \(EventName.panelAway), so its process stays alive while nothing shows it. Exit on that word once it has no work left."
     }
 
-    static func servesFromLaunch(_ script: Spot) -> Bool {
-        script.showsAtLaunch && serves(sources(of: script))
+    @MainActor
+    static func servesFromLaunch(_ script: Spot, in runs: SpotRuns, limit: TimeInterval) async -> Bool {
+        guard script.showsAtLaunch, let (_, process) = await served(script, EventName.appLaunch, in: runs, limit: limit) else { return false }
+        process.stop()
+        return true
     }
 
-    private static func serves(_ texts: [String]) -> Bool {
-        texts.contains { text in servingMarks.contains { text.contains($0) } }
+    @MainActor
+    private static func served(_ script: Spot, _ word: String, in runs: SpotRuns, limit: TimeInterval) async -> (SpotServer, ScriptProcess)? {
+        guard case .process = FrameSource(script) else { return nil }
+        let run = runs.run(for: script)
+        let (stream, _, started) = runs.frames(of: script, Message(word, given: nil), limit: limit, reason: word, variables: [:], call: nil)
+        guard let process = started else { return nil }
+        Task {
+            do { for try await _ in stream {} } catch {}
+        }
+        let isServing = await first(within: limit, clock: runs.clock) { done in
+            run.onServe = { done(true) }
+            process.onExit { _ in done(false) }
+        }
+        run.onServe = {}
+        guard isServing, let server = run.server else {
+            process.stop()
+            return nil
+        }
+        return (server, process)
     }
 
-    private static func sources(of script: Spot) -> [String] {
-        let paths = (try? FileManager.default.subpathsOfDirectory(atPath: script.folder.path)) ?? []
-        return paths.map(script.folder.appendingPathComponent).filter { sourceKinds.contains($0.pathExtension) }.compactMap { try? String(contentsOf: $0, encoding: .utf8) }
+    @MainActor
+    private static func exit(of process: ScriptProcess, within limit: TimeInterval, clock: RunClock) async -> Bool {
+        await first(within: limit, clock: clock) { done in process.onExit { _ in done(true) } }
+    }
+
+    @MainActor
+    private static func first(within limit: TimeInterval, clock: RunClock, _ start: (@escaping @Sendable (Bool) -> Void) -> Void) async -> Bool {
+        let waiting = OSAllocatedUnfairLock<CheckedContinuation<Bool, Never>?>(initialState: nil)
+        let done: @Sendable (Bool) -> Void = { answer in
+            waiting.withLock { held in
+                defer { held = nil }
+                return held
+            }?.resume(returning: answer)
+        }
+        var timer: Task<Void, Never>?
+        let answer = await withCheckedContinuation { continuation in
+            waiting.withLock { $0 = continuation }
+            start(done)
+            timer = Task { @MainActor in
+                try? await clock.sleep(.seconds(limit), nil)
+                done(false)
+            }
+        }
+        timer?.cancel()
+        return answer
     }
 }

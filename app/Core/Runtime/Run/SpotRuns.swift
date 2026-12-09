@@ -400,6 +400,7 @@ public final class SpotRuns {
 
     func process(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables given: [String: String], call: Call?) -> Frames {
         let caller = links.issue(for: spot, reason: reason, keepsFix: true)
+        caller.runs = self
         caller.attach(call, as: RunLink.Request(call))
         let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
         track(process, of: spot.id, caller: caller)

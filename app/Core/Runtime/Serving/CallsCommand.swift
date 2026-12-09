@@ -11,7 +11,7 @@ enum CallsCommand: NounCommand {
     ])
 
     func work(in context: CallContext) -> CommandAPI.Work? {
-        guard let runs = context.runs, let spot = context.linked, let caller = context.request.caller else {
+        guard let spot = context.linked, let caller = context.request.caller, let runs = caller.runs ?? context.runs else {
             return { CommandAnswer(errors: "`openspot calls` \(RunCommand.channelOnly)\n", code: 2) }
         }
         let output = context.output

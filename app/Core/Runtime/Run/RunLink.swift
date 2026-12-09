@@ -27,6 +27,7 @@ public final class RunLink: @unchecked Sendable, Equatable {
     private var callValue: Call?
     private var requestValue: Request?
     private weak var processValue: ScriptProcess?
+    private weak var runsValue: SpotRuns?
 
     init(spot: Spot, reason: String? = nil, keepsFix: Bool = false) {
         self.spot = spot
@@ -76,6 +77,11 @@ public final class RunLink: @unchecked Sendable, Equatable {
     var group: (id: pid_t, start: UInt64)? {
         get { lock.withLock { groupValue } }
         set { lock.withLock { groupValue = newValue } }
+    }
+
+    var runs: SpotRuns? {
+        get { lock.withLock { runsValue } }
+        set { lock.withLock { runsValue = newValue } }
     }
 
     var process: ScriptProcess? {
