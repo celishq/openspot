@@ -172,6 +172,29 @@ final class CallLinkTests: SpotRunsCase {
         try await allEnded()
     }
 
+    func testAPressGivesItsRightsOnlyUntilTheEndOfItsCallThoughItsProcessGoesOn() async throws {
+        mkfifo(path("gate"), 0o600)
+        try script(toml: TestSpot.command, """
+        \(call("spot open script")) 2>> '\(path("errors"))'; echo $? >> '\(path("codes"))'
+        printf 'out=\\n---\\nend=0\\n---\\n'
+        read _ < '\(path("gate"))'
+        \(call("spot open script")) 2>> '\(path("errors"))'; echo $? >> '\(path("codes"))'
+        \(call("setting set tone own")) 2>> '\(path("errors"))'; echo $? >> '\(path("codes"))'
+        """)
+        let sheet = try sheet()
+        sheet.pressCard()
+        try await wait("the end of the press") { self.log("codes") == ["0"] && sheet.calls.isEmpty }
+
+        let gate = try XCTUnwrap(FileHandle(forWritingAtPath: path("gate")))
+        gate.write(Data("\n".utf8))
+        try gate.close()
+
+        try await wait("the calls after the end") { self.log("codes").count == 3 }
+        XCTAssertEqual(log("codes"), ["0", "1", "0"], log("errors").joined(separator: "\n"))
+        XCTAssertEqual(tone, "own")
+        try await allEnded()
+    }
+
     func testARunWhoseProcessNeverStartsKeepsNoGrant() async throws {
         let links = CallLinks()
         let spot = Spot(id: "gone", name: "Gone", url: folder.appendingPathComponent("gone.sh"), dataName: "gone")

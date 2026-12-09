@@ -111,11 +111,15 @@ public final class CallLink: @unchecked Sendable, Equatable {
         }
     }
 
-    func end() {
+    func endCall() {
         lock.withLock {
-            endedValue = true
             callValue = nil
             requestValue = Request(reason: requestValue.reason)
         }
+    }
+
+    func end() {
+        lock.withLock { endedValue = true }
+        endCall()
     }
 }

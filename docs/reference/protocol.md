@@ -318,8 +318,9 @@ command has the rights of the call whose link it carries, such as a press of a p
 
 - Each call has its own link. The first word's link is `OPENSPOT_LINK`, which each process your program starts inherits.
   Don't read or write it yourself, except to [serve later calls](#what-comes-in): what it holds may change.
-- The first word's link lasts until your program exits, so work after its `end=` can still run `openspot`. The link of
-  a later call ends with that call.
+- The first word's link lasts until your program exits, so work after its `end=0` can still run `openspot`. After
+  `end=0` it has only your spot's own rights: what a run that no person started may do. The link of a later call ends
+  with that call.
 - Openspot takes a link only from your program and the programs it starts, and only until your program exits, even
   when a program it started in the background still runs. So an app your spot opens can't use it.
   [On macOS](protocol-macos.md#a-process-and-its-group) says how Openspot knows them.

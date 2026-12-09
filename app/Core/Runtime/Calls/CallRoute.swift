@@ -134,6 +134,7 @@ final class CallRoute {
                     }
                     guard ended.contains(CallOwner.first), !call.isStopped else { continue }
                     isEnded = true
+                    process?.link.endCall()
                     await self?.close(call, .ended)
                 }
             } catch {
