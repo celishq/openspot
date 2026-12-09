@@ -25,7 +25,7 @@ struct LibraryView: View {
                 .navigationSplitViewColumnWidth(min: SpotTokens.manageInspector, ideal: columns.inspector(in: SpotTokens.libraryWindowSize.width), max: SpotTokens.manageInspectorMax)
                 .toolbar { ManageTrailToolbar(model: model) }
         }
-        .inspector(isPresented: Binding(get: { manage.isPaneShown }, set: { if $0 != manage.isPaneShown { model.togglePane() } })) {
+        .inspector(isPresented: Binding(get: { manage.isPaneShown }, set: { [model] in model.showPane($0) })) {
             pane
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
                 .toolbar { LibraryPaneTools(model: model) }

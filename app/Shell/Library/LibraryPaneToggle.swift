@@ -6,7 +6,7 @@ struct LibraryPaneToggle: View {
 
     var body: some View {
         let words = model.manage.isPaneShown ? "Hide Panel" : "Show Panel"
-        Button { withAnimation(SpotMotion.move) { model.togglePane() } } label: { Label(words, systemImage: "sidebar.right") }
+        Button { model.togglePane() } label: { Label(words, systemImage: "sidebar.right") }
             .help(words)
             .accessibilityLabel(words)
     }

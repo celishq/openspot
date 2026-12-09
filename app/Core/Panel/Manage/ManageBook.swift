@@ -26,7 +26,9 @@ public final class ManageBook {
     public private(set) var panelOrigin = CGPoint.zero
     public private(set) var hidesOnDrop = false
     public private(set) var isOverDrop = false
-    @ObservationIgnored public internal(set) var columns = LibraryColumns()
+    @ObservationIgnored public private(set) var columns = LibraryColumns()
+    @ObservationIgnored private var paneMotion: Int?
+    @ObservationIgnored private var paneMotions = 0
     public private(set) var isPaneShown = true
     public private(set) var isListShown = true
     public private(set) var signers: String?
@@ -90,23 +92,44 @@ public final class ManageBook {
     }
 
     func take(_ next: LibraryColumns) {
-        columns = next
-        if next.isPaneShown != isPaneShown { isPaneShown = next.isPaneShown }
-        if next.pane != paneWidth { paneWidth = next.pane }
+        paneMotion = nil
+        lay(next)
     }
 
     func keep(list width: CGFloat) {
+        guard paneMotion == nil, width > 0 else { return }
         columns.list = width
     }
 
-    func fit(pane width: CGFloat) {
+    func keep(pane width: CGFloat) {
+        guard paneMotion == nil, isPaneShown, width > 0 else { return }
         columns.pane = width
-        if width != paneWidth { paneWidth = width }
     }
 
-    func showPane(_ isShown: Bool) {
-        columns.isPaneShown = isShown
-        if isShown != isPaneShown { isPaneShown = isShown }
+    func fit(pane width: CGFloat) {
+        var next = columns
+        next.pane = width
+        lay(next)
+    }
+
+    func showPane(_ isShown: Bool) -> Int {
+        paneMotions += 1
+        paneMotion = paneMotions
+        var next = columns
+        next.isPaneShown = isShown
+        lay(next)
+        return paneMotions
+    }
+
+    func settlePane(_ motion: Int? = nil) {
+        guard motion == nil || motion == paneMotion else { return }
+        paneMotion = nil
+    }
+
+    private func lay(_ next: LibraryColumns) {
+        columns = next
+        if next.isPaneShown != isPaneShown { isPaneShown = next.isPaneShown }
+        if next.pane != paneWidth { paneWidth = next.pane }
     }
 
     func showSigners(_ id: String?) {

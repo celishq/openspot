@@ -132,6 +132,7 @@ extension SpotsModel {
             endPlacePreview()
             if wasFull {
                 landLibrary()
+                manage.settlePane()
                 saveColumns()
                 host.dock(false)
             }

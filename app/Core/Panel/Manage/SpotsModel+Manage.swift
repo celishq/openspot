@@ -262,8 +262,8 @@ extension SpotsModel {
     }
 
     public func keepColumns(list: CGFloat? = nil, pane: CGFloat? = nil) {
-        if let list, list > 0 { manage.keep(list: list) }
-        if let pane, pane > 0 { manage.columns.pane = pane }
+        if let list { manage.keep(list: list) }
+        if let pane { manage.keep(pane: pane) }
     }
 
     func readColumns() {
@@ -272,16 +272,16 @@ extension SpotsModel {
     }
 
     public func togglePane() {
-        asOnePress {
-            guard arranging == .full else { return }
-            manage.showPane(!manage.isPaneShown)
-            if !manage.isPaneShown, tip != nil { tip = nil }
-            saveColumns()
-        }
+        showPane(!manage.isPaneShown)
     }
 
     public func showPane(_ isShown: Bool) {
-        manage.showPane(isShown)
+        asOnePress {
+            guard arranging == .full, isShown != manage.isPaneShown else { return }
+            var motion = 0
+            change(.move, { motion = manage.showPane(isShown) }, completion: { [manage] in manage.settlePane(motion) })
+            if !isShown, tip != nil { tip = nil }
+        }
     }
 
     public func showSigners(of id: String) {
@@ -313,7 +313,7 @@ extension SpotsModel {
         act()
         let after = paneDemo
         guard arranging == .full, !manage.isPaneShown, after != before, after.0 != nil || after.1 != nil || after.2 != nil else { return }
-        manage.showPane(true)
+        manage.settlePane(manage.showPane(true))
     }
 
     private var paneDemo: (PlaceDemo?, Thing.ContentType?, Theme.Colours?) {

@@ -67,6 +67,50 @@ final class LibraryColumnsTests: PanelCase {
         XCTAssertEqual(host.heldDuringArranges, [true, true])
     }
 
+    func testClosingThePaneThenTheWindowOpensTheLibraryWithThePaneClosedAtTheWidthItHadBeforeItFolded() async throws {
+        try script("a", toml: "title = 'A'", "")
+        await model.reload()
+        model.arrange()
+        model.keepColumns(list: 410, pane: 380)
+        host.heldEnds = []
+
+        model.togglePane()
+        model.keepColumns(pane: 120)
+        let ends = host.heldEnds ?? []
+        host.heldEnds = nil
+        ends.forEach { $0() }
+        model.keepColumns(pane: 40)
+        model.endArranging(moving: false)
+        model.arrange()
+
+        XCTAssertFalse(model.manage.isPaneShown)
+        XCTAssertEqual(model.manage.columns, LibraryColumns(list: 410, pane: 380, isPaneShown: false))
+        XCTAssertEqual(model.manage.paneWidth, 380)
+    }
+
+    func testClosingTheWindowWhileThePaneMovesOpensTheLibraryWithThePaneWhereThePressLeftIt() async throws {
+        try script("a", toml: "title = 'A'", "")
+        await model.reload()
+        model.arrange()
+        model.keepColumns(list: 410, pane: 380)
+        model.togglePane()
+        host.heldEnds = []
+
+        model.togglePane()
+        model.keepColumns(pane: 90)
+        model.endArranging(moving: false)
+        let late = host.heldEnds ?? []
+        host.heldEnds = nil
+        model.arrange()
+        late.forEach { $0() }
+
+        XCTAssertTrue(model.manage.isPaneShown)
+        XCTAssertEqual(model.manage.columns, LibraryColumns(list: 410, pane: 380, isPaneShown: true))
+        XCTAssertEqual(model.manage.paneWidth, 380)
+        model.keepColumns(pane: 400)
+        XCTAssertEqual(model.manage.columns.pane, 400)
+    }
+
     func testAStepOfThePaneDividerTellsOnlyTheReaderOfThePanelOriginAndOnlyWhenItMoves() async throws {
         try script("a", toml: "title = 'A'", "")
         await model.reload()
