@@ -29,6 +29,7 @@ struct ManageTile: View {
             }
             .padding(SpotTokens.storeTilePadding)
         }
+        .frame(maxHeight: .infinity, alignment: .top)
         .background(SpotTheme.manageTileFace, in: shape)
         .clipShape(shape)
         .overlay(shape.strokeBorder(SpotTheme.ink.opacity(SpotTheme.settingsRim), lineWidth: SpotTokens.settingsRim))
@@ -73,9 +74,8 @@ struct ManageTile: View {
                     Text("Get")
                         .foregroundStyle(SpotTheme.settingsSelection)
                         .padding(.horizontal, SpotTokens.manageRowPadding)
-                        .padding(.vertical, SpotTokens.manageRowGap)
-                        .background(SpotTheme.ink.opacity(SpotTheme.fill), in: Capsule())
-                        .contentShape(Capsule())
+                        .background { Capsule().fill(SpotTheme.ink.opacity(SpotTheme.fill)).padding(.vertical, -SpotTokens.manageRowGap) }
+                        .contentShape(Capsule().inset(by: -SpotTokens.manageRowGap))
                 }
                 .buttonStyle(.plain)
             }

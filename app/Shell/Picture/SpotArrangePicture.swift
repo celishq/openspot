@@ -29,6 +29,7 @@ enum SpotArrangePicture {
             }
             if let view = scene.view { model.show(layout: view) }
             if let grouping = scene.grouping { model.show(grouping: grouping) }
+            for group in model.manage.groups where scene.folded.contains(group.title) { model.fold(group.id) }
             if scene.showsStore, !model.manage.isAboutOpen { model.toggleAbout() }
             if scene.hidesPane { model.showPane(false) }
             if scene.isSmallest { model.keepColumns(list: SpotTokens.manageContentMin) }
