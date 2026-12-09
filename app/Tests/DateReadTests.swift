@@ -10,7 +10,7 @@ final class DateReadTests: XCTestCase {
     }
 
     private func block(_ words: String, at moment: Date? = nil, choices: TimeChoices = TimeChoices(), languages: [String] = ["en"], region: String = "en_US") -> String {
-        DateCall.block(of: words, now: moment ?? now, zone: berlin, choices: choices, languages: languages, locale: Locale(identifier: region))
+        DateCommand.block(of: words, now: moment ?? now, zone: berlin, choices: choices, languages: languages, locale: Locale(identifier: region))
     }
 
     private func at(_ words: String, at moment: Date? = nil, choices: TimeChoices = TimeChoices()) -> String {
@@ -31,7 +31,7 @@ final class DateReadTests: XCTestCase {
 
     func testWordsThatNameATimePrintItInTheZoneOfTheClock() {
         XCTAssertEqual(read("tomorrow 3pm"), "item=2026-11-12 15:00\ntime=true\n")
-        XCTAssertEqual(DateCall.block(of: "tomorrow 3pm", now: now, zone: TimeZone(identifier: "Asia/Tokyo")!, languages: ["en"], locale: Locale(identifier: "en_US")).split(separator: "\n").prefix(2).map { "\($0)\n" }.joined(), "item=2026-11-12 15:00\ntime=true\n")
+        XCTAssertEqual(DateCommand.block(of: "tomorrow 3pm", now: now, zone: TimeZone(identifier: "Asia/Tokyo")!, languages: ["en"], locale: Locale(identifier: "en_US")).split(separator: "\n").prefix(2).map { "\($0)\n" }.joined(), "item=2026-11-12 15:00\ntime=true\n")
         XCTAssertEqual(read(" dec 25 2026 3pm "), "item=2026-12-25 15:00\ntime=true\n")
     }
 
@@ -42,13 +42,13 @@ final class DateReadTests: XCTestCase {
     }
 
     func testTheCommandTakesTheWordsOfTheDate() {
-        XCTAssertEqual(CommandLineCall(arguments: ["date", "read", "25", "dec"], spot: "own")?.value as? DateCall, .read("25 dec", TimeChoices()))
+        XCTAssertEqual(CommandLineCall(arguments: ["date", "read", "25", "dec"], spot: "own")?.value as? DateCommand, .read("25 dec", TimeChoices()))
         XCTAssertEqual(
-            CommandLineCall(arguments: ["date", "read", "--morning", "9:30", "--evening", "18:00", "--later", "2", "--weekend", "sunday", "tomorrow"], spot: "own")?.value as? DateCall,
+            CommandLineCall(arguments: ["date", "read", "--morning", "9:30", "--evening", "18:00", "--later", "2", "--weekend", "sunday", "tomorrow"], spot: "own")?.value as? DateCommand,
             .read("tomorrow", TimeChoices(morning: 570, evening: 1080, later: 2, weekend: 1))
         )
-        XCTAssertNil(CommandLineCall(arguments: ["date", "read", "--morning", "noon", "tomorrow"], spot: "own")?.value as? DateCall)
-        XCTAssertEqual(CommandLineCall(arguments: ["date", "read"], spot: "own")?.value as? DateCall, .read(nil, TimeChoices()))
+        XCTAssertNil(CommandLineCall(arguments: ["date", "read", "--morning", "noon", "tomorrow"], spot: "own")?.value as? DateCommand)
+        XCTAssertEqual(CommandLineCall(arguments: ["date", "read"], spot: "own")?.value as? DateCommand, .read(nil, TimeChoices()))
     }
 
     func testALengthFromNowNamesATimeAndALengthOfDaysNamesADay() {
@@ -138,7 +138,7 @@ final class DateReadTests: XCTestCase {
     }
 
     func testWithNoWordsEachLineOfStdinGetsABlockOfItsOwn() {
-        let text = DateCall.blocks(of: "tomorrow\nbuy milk\n2h\n", now: now, zone: berlin, languages: ["en"], locale: Locale(identifier: "en_US"))
+        let text = DateCommand.blocks(of: "tomorrow\nbuy milk\n2h\n", now: now, zone: berlin, languages: ["en"], locale: Locale(identifier: "en_US"))
 
         XCTAssertEqual(text, "words=tomorrow\nitem=2026-11-12\ntime=false\nat=2026-11-12T08:00:00+01:00\n\nwords=buy milk\n\nwords=2h\nitem=2026-11-11 16:05\ntime=true\nat=2026-11-11T16:05:00+01:00\n")
     }

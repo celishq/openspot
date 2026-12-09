@@ -18,10 +18,10 @@ public struct CommandNoun: Sendable {
     }
 
     public static let all: [CommandNoun] = [
-        GuideCall.noun, HelpCall.noun, SpotCall.noun, ToastCall.noun, AttachmentCall.noun, SelectCall.noun, RouteCall.noun, SearchCall.noun, StoreCall.noun, CheckCall.noun, RenderCall.noun,
-        PlaygroundCall.noun, ColorCall.noun, FolderCall.noun, FileCall.noun, SettingCall.noun, PromptCall.noun, AppCall.noun, ThemeCall.noun, BatchCall.noun,
-        UpdateCall.noun, VersionCall.noun, AccountCall.noun, ClipboardCall.noun, BrowserCall.noun, SelectionCall.noun, FrontCall.noun, AccessCall.noun, TranslateCall.noun, DateCall.noun, EmojiCall.noun,
-        SymbolsCall.noun, WindowCall.noun, ScreenCall.noun, CalendarCall.noun, RemindersCall.noun, PowerCall.noun, HelperCall.noun, TimerCall.noun, SchemaCall.noun, RunCall.noun, EmitCall.noun, CallsCall.noun, TypesCall.noun, CacheCall.noun, TimelineCall.noun, SessionCall.noun, PanelCall.noun
+        GuideCommand.noun, HelpCommand.noun, SpotCommand.noun, ToastCommand.noun, AttachmentCommand.noun, SelectCommand.noun, RouteCommand.noun, SearchCommand.noun, StoreCommand.noun, CheckCommand.noun, RenderCommand.noun,
+        PlaygroundCommand.noun, ColorCommand.noun, FolderCommand.noun, FileCommand.noun, SettingCommand.noun, PromptCommand.noun, AppCommand.noun, ThemeCommand.noun, BatchCommand.noun,
+        UpdateCommand.noun, VersionCommand.noun, AccountCommand.noun, ClipboardCommand.noun, BrowserCommand.noun, SelectionCommand.noun, FrontCommand.noun, AccessCommand.noun, TranslateCommand.noun, DateCommand.noun, EmojiCommand.noun,
+        SymbolsCommand.noun, WindowCommand.noun, ScreenCommand.noun, CalendarCommand.noun, RemindersCommand.noun, PowerCommand.noun, HelperCommand.noun, TimerCommand.noun, SchemaCommand.noun, RunCommand.noun, EmitCommand.noun, CallsCommand.noun, TypesCommand.noun, CacheCommand.noun, TimelineCommand.noun, SessionCommand.noun, PanelCommand.noun
     ]
 
     func verb(of rest: [String]) -> CommandVerb? {

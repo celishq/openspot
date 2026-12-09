@@ -190,8 +190,8 @@ final class SpotAPITests: XCTestCase {
     }
 
     func testKeySetReadsItsWords() {
-        XCTAssertEqual(CommandLineCall(arguments: ["setting", "set", "--spot", "a", "float"], environment: [:])?.value as? SettingCall, .key(spot: "a", act: .float, key: nil))
-        XCTAssertEqual(CommandLineCall(arguments: ["setting", "set", "--spot", "a", "key.go", "cmd+k"], environment: [:])?.value as? SettingCall, .key(spot: "a", act: .command("go"), key: "cmd+k"))
+        XCTAssertEqual(CommandLineCall(arguments: ["setting", "set", "--spot", "a", "float"], environment: [:])?.value as? SettingCommand, .key(spot: "a", act: .float, key: nil))
+        XCTAssertEqual(CommandLineCall(arguments: ["setting", "set", "--spot", "a", "key.go", "cmd+k"], environment: [:])?.value as? SettingCommand, .key(spot: "a", act: .command("go"), key: "cmd+k"))
         XCTAssertEqual(CommandLineCall(arguments: ["setting", "set", "--spot", "openspot", "panel-key"], environment: [:])?.value as? CallFault, .refused("`panel-key` needs a key, such as `openspot setting set --spot openspot panel-key ctrl+space`."))
     }
 
@@ -273,7 +273,7 @@ final class SpotAPITests: XCTestCase {
 
         XCTAssertEqual(CommandLineCall(arguments: ["app", "quit"], environment: read, reason: "panel")?.value as? CallFault, .refused("`openspot app quit` ends Openspot, so it cannot run in a show. Run it from a pick or an action."))
         XCTAssertEqual(CommandLineCall(arguments: ["update", "install"], environment: read, reason: "panel")?.value as? CallFault, .refused("`openspot update install` restarts Openspot, so it cannot run in a show. Run it from a pick or an action."))
-        XCTAssertEqual(CommandLineCall(arguments: ["app", "status"], environment: read, reason: "panel")?.value as? AppCall, .status(.frame))
+        XCTAssertEqual(CommandLineCall(arguments: ["app", "status"], environment: read, reason: "panel")?.value as? AppCommand, .status(.frame))
     }
 
     func testTheRunningAppOpensASheetAReviewAndAChangeOfASetting() async throws {
@@ -319,8 +319,8 @@ final class SpotAPITests: XCTestCase {
     }
 
     func testThePromptChangeCallTakesTheSpotTheFailureAndTheWords() {
-        XCTAssertEqual(CommandLineCall(arguments: ["prompt", "change", "weather", "Add", "a button"], environment: [:])?.value as? PromptCall, .change(id: "weather", words: "Add a button", failure: nil))
-        XCTAssertEqual(CommandLineCall(arguments: ["prompt", "change", "weather", "--failure", "It broke"], environment: [:])?.value as? PromptCall, .change(id: "weather", words: "", failure: "It broke"))
+        XCTAssertEqual(CommandLineCall(arguments: ["prompt", "change", "weather", "Add", "a button"], environment: [:])?.value as? PromptCommand, .change(id: "weather", words: "Add a button", failure: nil))
+        XCTAssertEqual(CommandLineCall(arguments: ["prompt", "change", "weather", "--failure", "It broke"], environment: [:])?.value as? PromptCommand, .change(id: "weather", words: "", failure: "It broke"))
         XCTAssertEqual(CommandLineCall(arguments: ["prompt", "change"], environment: [:])?.value as? CallFault, .unknown(["prompt", "change"]))
     }
 

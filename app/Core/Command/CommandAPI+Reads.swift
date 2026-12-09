@@ -20,7 +20,7 @@ extension CommandAPI {
         try await settingCalls.rows(of: nil)
     }
 
-    func answer(_ call: any NounCall, as name: String) async -> CommandAnswer {
+    func answer(_ call: any NounCommand, as name: String) async -> CommandAnswer {
         let request = CommandRequest(arguments: name.split(separator: " ").map(String.init), folder: places.config.url.deletingLastPathComponent().path, isPiped: false)
         guard let work = work(for: CommandLineCall(name: name, call: call), request: request, input: { "" }) else {
             return CommandAnswer(errors: "openspot cannot do this: \(name)\n", code: 2)
@@ -28,7 +28,7 @@ extension CommandAPI {
         return await work()
     }
 
-    var settingCalls: SettingCalls {
-        SettingCalls(places: places, app: app, secrets: places.secrets, mac: mac)
+    var settingCalls: SettingCommands {
+        SettingCommands(places: places, app: app, secrets: places.secrets, mac: mac)
     }
 }

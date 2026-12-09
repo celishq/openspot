@@ -10,8 +10,8 @@ public final class CommandAPI: @unchecked Sendable {
     let places: AppPlaces
     let account: Account?
     private(set) weak var runs: SpotRuns?
-    private let calendar: CalendarCalls
-    private let reminders: RemindersCalls
+    private let calendar: CalendarCommands
+    private let reminders: RemindersCommands
     private let nouns: [CommandNoun]
 
     public init(mac: Mac, places: AppPlaces, raise: (@Sendable (AppSignal) async -> Void)? = nil, app: (any RunningApp)? = nil, runs: SpotRuns? = nil, nouns: [CommandNoun] = CommandNoun.all) {
@@ -22,8 +22,8 @@ public final class CommandAPI: @unchecked Sendable {
         self.raise = raise
         self.app = app
         self.nouns = nouns
-        calendar = CalendarCalls(mac: mac.calendar)
-        reminders = RemindersCalls(mac: mac.reminders)
+        calendar = CalendarCommands(mac: mac.calendar)
+        reminders = RemindersCommands(mac: mac.reminders)
     }
 
     public func request(_ request: CommandRequest, from peer: pid_t, caller: SpotCaller? = nil) -> CommandRequest {

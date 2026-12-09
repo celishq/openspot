@@ -47,7 +47,7 @@ final class KeptSystem: @unchecked Sendable {
             automation,
             flags,
             { [self] in await readRefused(in: api) },
-            { [self] in take(.looks(ThemeCall.listed(ThemeFolder(config: api.places.config, builtIn: api.mac.theme)))) },
+            { [self] in take(.looks(ThemeCommand.listed(ThemeFolder(config: api.places.config, builtIn: api.mac.theme)))) },
             { [self] in take(.account(try? (api.account ?? Account(store: api.places.account, allows: { _ in false })).status())) }
         ]
     }

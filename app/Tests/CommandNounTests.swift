@@ -1,7 +1,7 @@
 import XCTest
 @testable import OpenspotCore
 
-private enum BellCall: NounCall {
+private enum BellCommand: NounCommand {
     case ring(String)
     case count
 
@@ -22,7 +22,7 @@ private enum BellCall: NounCall {
 
 @MainActor
 final class CommandNounTests: XCTestCase {
-    private let nouns = CommandNoun.all + [BellCall.noun]
+    private let nouns = CommandNoun.all + [BellCommand.noun]
     private var folder: URL!
     private var runs: SpotRuns!
     private var api: CommandAPI!
@@ -43,7 +43,7 @@ final class CommandNounTests: XCTestCase {
     }
 
     func testANounInOneFolderIsParsedListedAndRun() async throws {
-        XCTAssertEqual(CommandLineCall(arguments: ["bell", "ring", "a", "b"], nouns: nouns)?.value as? BellCall, .ring("a b"))
+        XCTAssertEqual(CommandLineCall(arguments: ["bell", "ring", "a", "b"], nouns: nouns)?.value as? BellCommand, .ring("a b"))
         XCTAssertEqual(CommandLineCall(arguments: ["bell", "ring"], nouns: nouns)?.value as? CallFault, .unknown(["bell", "ring"]))
         XCTAssertEqual(CommandLineCall(arguments: ["bell", "ring", "a"])?.value as? CallFault, .unknown(["bell", "ring", "a"]))
         XCTAssertTrue(CommandLineCall.usage(of: nouns).contains("openspot bell ring <words>...                Rings the bell with the words.\n"))
@@ -78,7 +78,7 @@ final class CommandNounTests: XCTestCase {
             CommandLineCall(arguments: ["bell", "ring", "hi"], reason: "openspot.panel.open", nouns: nouns)?.value as? CallFault,
             .refused("`openspot bell ring` rings a bell, so it cannot run in a show. Run it from a pick or an action.")
         )
-        XCTAssertEqual(CommandLineCall(arguments: ["bell", "count"], reason: "openspot.panel.open", nouns: nouns)?.value as? BellCall, .count)
+        XCTAssertEqual(CommandLineCall(arguments: ["bell", "count"], reason: "openspot.panel.open", nouns: nouns)?.value as? BellCommand, .count)
     }
 
     func testADeclaredUseOfAVerbIsAdmittedAndCountedAndAnUndeclaredOneIsRefused() async throws {

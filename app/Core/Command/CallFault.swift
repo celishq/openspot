@@ -1,6 +1,6 @@
 import Foundation
 
-public enum CallFault: NounCall {
+public enum CallFault: NounCommand {
     case refused(String)
     case undeclared(UseRefusal)
     case unknown([String])

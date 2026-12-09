@@ -301,7 +301,7 @@ public final class SettingsBook {
 
     func write(_ row: SettingRow, to value: String) async {
         pending[row.item] = value
-        await run(SettingCall.setting(row.spot, row.key, to: value.isEmpty ? nil : value), as: "setting set")
+        await run(SettingCommand.setting(row.spot, row.key, to: value.isEmpty ? nil : value), as: "setting set")
     }
 
     public func set(_ row: SettingRow, on isOn: Bool) async {
@@ -322,7 +322,7 @@ public final class SettingsBook {
         let items = items(of: row).filter { $0 != item }
         guard items.isEmpty, row.default != nil else { return await set(row, to: items.joined(separator: "\n")) }
         pending[row.item] = ""
-        await run(SettingCall.setting(row.spot, row.key, to: ""), as: "setting set")
+        await run(SettingCommand.setting(row.spot, row.key, to: ""), as: "setting set")
     }
 
     public func remove(_ row: SettingRow) async {
@@ -332,25 +332,25 @@ public final class SettingsBook {
 
     func erase(_ row: SettingRow) async {
         pending[row.item] = ""
-        await run(SettingCall.removing(row.spot, row.key), as: "setting remove")
+        await run(SettingCommand.removing(row.spot, row.key), as: "setting remove")
     }
 
     public func use(theme name: String) async {
         remember(theme: looks.first(where: \.isUsed)?.name)
-        await run(ThemeCall.use(name), as: "theme use")
+        await run(ThemeCommand.use(name), as: "theme use")
     }
 
     public func duplicate(theme name: String) async {
-        await run(ThemeCall.duplicate(name), as: "theme duplicate")
+        await run(ThemeCommand.duplicate(name), as: "theme duplicate")
     }
 
     public func delete(theme name: String) async {
-        await run(ThemeCall.delete(name), as: "theme delete", says: true)
+        await run(ThemeCommand.delete(name), as: "theme delete", says: true)
     }
 
     public func themePrompt(words: String) async -> String? {
         guard let api = model?.runs.api, let used = looks.first(where: \.isUsed) else { return nil }
-        let answer = await api.answer(PromptCall.theme(used.name, words: words), as: "prompt theme")
+        let answer = await api.answer(PromptCommand.theme(used.name, words: words), as: "prompt theme")
         guard answer.code == 0 else {
             say(answer.errors)
             return nil
@@ -359,22 +359,22 @@ public final class SettingsBook {
     }
 
     public func allow(_ spot: String) async {
-        await run(AccessCall.grant(spot, end: false), as: "access grant")
+        await run(AccessCommand.grant(spot, end: false), as: "access grant")
     }
 
     public func review(_ spot: String, use: SpotUse) async {
-        await run(SpotCall.allow(spot, use: use.rawValue), as: "spot allow")
+        await run(SpotCommand.allow(spot, use: use.rawValue), as: "spot allow")
     }
 
     public func allow(access: MacAccess) async {
-        await run(AccessCall.grant(access.rawValue, end: false), as: "access grant")
+        await run(AccessCommand.grant(access.rawValue, end: false), as: "access grant")
     }
 
     public func say(_ words: String) {
         model?.toast(ToastNote(words: words))
     }
 
-    func run(_ call: any NounCall, as name: String, says: Bool = false) async {
+    func run(_ call: any NounCommand, as name: String, says: Bool = false) async {
         guard let api = model?.runs.api else { return }
         let answer = await api.answer(call, as: name)
         if answer.code != 0, let line = answer.errors.split(separator: "\n").last { model?.toast(.failure(String(line))) }

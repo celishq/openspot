@@ -439,7 +439,7 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(groups.map(\.span.word), ["2026-11-26-afternoon", "2026-11-26-morning", "2026-11-26-night"])
         XCTAssertEqual(afternoon, DateInterval(start: time(14).addingTimeInterval(-1_800), end: time(20).addingTimeInterval(-1_800)))
         XCTAssertNil(DayParts(text: "14,9,20"))
-        XCTAssertEqual(CommandLineCall(arguments: ["timeline", "list", "--parts", "9,14,20"])?.value as? TimelineCall, .list(spot: nil, all: false, query: Timeline.Query(parts: parts)))
+        XCTAssertEqual(CommandLineCall(arguments: ["timeline", "list", "--parts", "9,14,20"])?.value as? TimelineCommand, .list(spot: nil, all: false, query: Timeline.Query(parts: parts)))
     }
 
     func testTheGroupsTakeAPartOfTodayADayOfThisWeekAndAWeekBefore() throws {

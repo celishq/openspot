@@ -17,7 +17,7 @@ enum SpotCommandLine {
                 let answer = await work()
                 output.print(answer.output)
                 output.report(answer.errors)
-                if call.value as? ClipboardCall == .paste(nil) { try? await Task.sleep(for: postedKeysPause) }
+                if call.value as? ClipboardCommand == .paste(nil) { try? await Task.sleep(for: postedKeysPause) }
                 exit(answer.code)
             }
             if call.rule.flags.contains(.events) {
@@ -26,38 +26,38 @@ enum SpotCommandLine {
             }
             dispatchMain()
         }
-        if call.value is RenderCall {
+        if call.value is RenderCommand {
             let theme = ThemeFolder.standard(environment: ProcessInfo.processInfo.environment, builtIn: SpotMac().mac.theme).read()
             SpotLoadedTheme.shared.take(theme)
         }
         switch call.value {
-        case SpotCall.show(let id) as SpotCall:
+        case SpotCommand.show(let id) as SpotCommand:
             SpotShowLink.send(id)
-        case RenderCall.spot(let id, let size?, let sample?, let path, let isLight) as RenderCall:
+        case RenderCommand.spot(let id, let size?, let sample?, let path, let isLight) as RenderCommand:
             SpotCardPicture.run(spot: id, sample: sample, size: size, path: path, isLight: isLight)
-        case RenderCall.spot(let id, let size?, nil, let path, let isLight) as RenderCall:
+        case RenderCommand.spot(let id, let size?, nil, let path, let isLight) as RenderCommand:
             SpotCardPicture.run(spot: id, size: size, path: path, isLight: isLight)
-        case RenderCall.spot(let id, nil, let sample, let path, let isLight) as RenderCall:
+        case RenderCommand.spot(let id, nil, let sample, let path, let isLight) as RenderCommand:
             renderSheet(of: id, sample: sample, to: path, isLight: isLight)
-        case RenderCall.sheet(let path, let view) as RenderCall:
+        case RenderCommand.sheet(let path, let view) as RenderCommand:
             SpotSheetPicture.run(text: standardInput, path: path, view: view)
-        case RenderCall.card(let size, let path) as RenderCall:
+        case RenderCommand.card(let size, let path) as RenderCommand:
             SpotCardPicture.run(text: standardInput, size: size, path: path)
-        case RenderCall.panel(let path, let scene) as RenderCall where scene.arranging == .full:
+        case RenderCommand.panel(let path, let scene) as RenderCommand where scene.arranging == .full:
             SpotArrangePicture.run(path: path, scene: scene)
-        case RenderCall.panel(let path, let scene) as RenderCall:
+        case RenderCommand.panel(let path, let scene) as RenderCommand:
             SpotPanelPicture.run(path: path, scene: scene)
-        case RenderCall.store(let path, let scene) as RenderCall:
+        case RenderCommand.store(let path, let scene) as RenderCommand:
             SpotStorePicture.run(path: path, scene: scene)
-        case RenderCall.settings(let at, let path, let isLight, let isSmallest) as RenderCall:
+        case RenderCommand.settings(let at, let path, let isLight, let isSmallest) as RenderCommand:
             SettingsPicture.run(path: path, at: at, isLight: isLight, isSmallest: isSmallest)
-        case RenderCall.playground(let at, let path, let isLight) as RenderCall:
+        case RenderCommand.playground(let at, let path, let isLight) as RenderCommand:
             PlaygroundPicture.run(path: path, at: at, isLight: isLight)
-        case HelperCall.capability(SpotTranslation.capability.name) as HelperCall:
+        case HelperCommand.capability(SpotTranslation.capability.name) as HelperCommand:
             SpotTranslation.serve()
-        case HelperCall.capability(SpotRecording.capability.name) as HelperCall:
+        case HelperCommand.capability(SpotRecording.capability.name) as HelperCommand:
             SpotRecording.serve()
-        case HelperCall.glyphs(let side, let fontSize, let path) as HelperCall:
+        case HelperCommand.glyphs(let side, let fontSize, let path) as HelperCommand:
             let glyphs = standardInput.split(separator: "\n").map(String.init)
             exit(SpotGlyphBook.write(GlyphBook(glyphs: glyphs, side: side, fontSize: fontSize), to: path) ? 0 : 1)
         default:

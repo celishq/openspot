@@ -3,7 +3,7 @@ import Foundation
 public struct CommandLineCall: Equatable, Sendable {
     public let name: String
     public let rule: CallRule
-    let call: any NounCall
+    let call: any NounCommand
 
     public var value: any Equatable & Sendable {
         call
@@ -19,7 +19,7 @@ public struct CommandLineCall: Equatable, Sendable {
         CommandHelp(nouns: nouns).text
     }
 
-    init(name: String, rule: CallRule = CallRule(), call: any NounCall) {
+    init(name: String, rule: CallRule = CallRule(), call: any NounCommand) {
         self.name = name
         self.rule = rule
         self.call = call
@@ -31,8 +31,8 @@ public struct CommandLineCall: Equatable, Sendable {
         let spot = spot?.isEmpty == true ? nil : spot
         let rest = Array(arguments.dropFirst())
         let unknown = CommandLineCall(name: noun, call: CallFault.unknown(arguments))
-        if noun != HelpCall.noun.name, let last = rest.last, HelpCall.noun.flags.contains(last), nouns.contains(where: { $0.name == noun }) {
-            self.init(name: HelpCall.noun.name, call: HelpCall.verbs(noun, verb: Array(rest.dropLast())))
+        if noun != HelpCommand.noun.name, let last = rest.last, HelpCommand.noun.flags.contains(last), nouns.contains(where: { $0.name == noun }) {
+            self.init(name: HelpCommand.noun.name, call: HelpCommand.verbs(noun, verb: Array(rest.dropLast())))
             return
         }
         guard let found = nouns.first(where: { $0.name == noun }), let verb = found.verb(of: rest),

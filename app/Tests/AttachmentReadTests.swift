@@ -106,7 +106,7 @@ final class AttachmentReadTests: AttachmentCase {
 
         try await wait("the end of the source") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["2"])
-        XCTAssertEqual(log("errors"), [AttachmentCall.oneKind])
+        XCTAssertEqual(log("errors"), [AttachmentCommand.oneKind])
         try await wait("the empty chip") { self.chips.map(\.state) == [.empty("Nothing to attach from Safari")] }
     }
 

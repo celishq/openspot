@@ -162,7 +162,7 @@ final class SettingsBookTests: PanelCase {
         model.openSettings()
         try await wait("the open's read ends") { !book.isReading }
 
-        let answer = await model.runs.api?.answer(SettingCall.setting("cups", "key.fill", to: "cmd+j"), as: "setting set")
+        let answer = await model.runs.api?.answer(SettingCommand.setting("cups", "key.fill", to: "cmd+j"), as: "setting set")
 
         XCTAssertEqual(answer?.code, 0)
         try await wait("the new key shows") { (try? self.row("cups/key.fill"))?.value == "cmd+j" }
@@ -369,7 +369,7 @@ final class SettingsBookTests: PanelCase {
     func testAKeptValueOfTrueOrFalseIsASwitchAndAnyOtherIsText() async throws {
         try script("cups", toml: "title = 'Cups'", "")
         for (key, value) in [("display-on", "false"), ("lid-closed", "true"), ("size", "large")] {
-            _ = await model.runs.api?.answer(SettingCall.setting("cups", key, to: value), as: "setting set")
+            _ = await model.runs.api?.answer(SettingCommand.setting("cups", key, to: value), as: "setting set")
         }
         await read()
 

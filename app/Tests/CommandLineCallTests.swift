@@ -7,73 +7,73 @@ final class CommandLineCallTests: XCTestCase {
     }
 
     func testACapabilityStartsItsHelperWithACallThatTheUsageDoesNotList() {
-        XCTAssertEqual(parsed(["helper", "translate"]) as? HelperCall, .capability("translate"))
+        XCTAssertEqual(parsed(["helper", "translate"]) as? HelperCommand, .capability("translate"))
         XCTAssertFalse(CommandLineCall.usage.contains("helper"))
     }
 
     func testTheAppDrawsAPictureBookWithAHelperCallThatTheUsageDoesNotList() {
-        XCTAssertEqual(parsed(["helper", "glyphs", "24", "19.2", "/tmp/book"]) as? HelperCall, .glyphs(side: 24, fontSize: 19.2, path: "/tmp/book"))
+        XCTAssertEqual(parsed(["helper", "glyphs", "24", "19.2", "/tmp/book"]) as? HelperCommand, .glyphs(side: 24, fontSize: 19.2, path: "/tmp/book"))
         XCTAssertFalse(CommandLineCall.usage.contains("glyphs"))
     }
 
     func testPanelEditOpensEditSpots() {
-        XCTAssertEqual(parsed(["panel", "edit"]) as? PanelCall, .edit)
+        XCTAssertEqual(parsed(["panel", "edit"]) as? PanelCommand, .edit)
     }
 
     func testTimelineAddsListsForgetsAndRestores() {
-        XCTAssertEqual(parsed(["timeline", "add", "text=a"]) as? TimelineCall, .add(["text=a"]))
-        XCTAssertEqual(parsed(["timeline", "list"]) as? TimelineCall, .list(spot: nil, all: false, query: Timeline.Query()))
+        XCTAssertEqual(parsed(["timeline", "add", "text=a"]) as? TimelineCommand, .add(["text=a"]))
+        XCTAssertEqual(parsed(["timeline", "list"]) as? TimelineCommand, .list(spot: nil, all: false, query: Timeline.Query()))
         XCTAssertEqual(
-            parsed(["timeline", "list", "--all", "--within", "1d", "--search", "cafe", "--after", "ab12", "--limit", "5"]) as? TimelineCall,
+            parsed(["timeline", "list", "--all", "--within", "1d", "--search", "cafe", "--after", "ab12", "--limit", "5"]) as? TimelineCommand,
             .list(spot: nil, all: true, query: Timeline.Query(text: "since:1d cafe", after: "ab12", limit: 5))
         )
-        XCTAssertEqual(parsed(["timeline", "list", "--spot", "clipboard"]) as? TimelineCall, .list(spot: "clipboard", all: false, query: Timeline.Query()))
-        XCTAssertEqual(parsed(["timeline", "list", "--all", "--about", "notes"]) as? TimelineCall, .list(spot: nil, all: true, query: Timeline.Query(text: "spot:notes ")))
-        XCTAssertEqual(parsed(["timeline", "get", "ab12"]) as? TimelineCall, .get("ab12"))
-        XCTAssertEqual(parsed(["timeline", "forget", "ab12"]) as? TimelineCall, .forget("ab12"))
-        XCTAssertEqual(parsed(["timeline", "restore", "ab12"]) as? TimelineCall, .restore("ab12"))
+        XCTAssertEqual(parsed(["timeline", "list", "--spot", "clipboard"]) as? TimelineCommand, .list(spot: "clipboard", all: false, query: Timeline.Query()))
+        XCTAssertEqual(parsed(["timeline", "list", "--all", "--about", "notes"]) as? TimelineCommand, .list(spot: nil, all: true, query: Timeline.Query(text: "spot:notes ")))
+        XCTAssertEqual(parsed(["timeline", "get", "ab12"]) as? TimelineCommand, .get("ab12"))
+        XCTAssertEqual(parsed(["timeline", "forget", "ab12"]) as? TimelineCommand, .forget("ab12"))
+        XCTAssertEqual(parsed(["timeline", "restore", "ab12"]) as? TimelineCommand, .restore("ab12"))
     }
 
     func testStoreListsItsSpotsAndGetsOne() {
-        XCTAssertEqual(parsed(["store", "list"]) as? StoreCall, .list(.frame))
-        XCTAssertEqual(parsed(["store", "list", "--json"]) as? StoreCall, .list(.json))
-        XCTAssertEqual(parsed(["store", "get", "timer"]) as? StoreCall, .get("timer", isConfirmed: false))
-        XCTAssertEqual(parsed(["store", "get", "timer", "--replace"]) as? StoreCall, .get("timer", isConfirmed: false, clash: .replace))
-        XCTAssertEqual(parsed(["store", "get", "timer", "--keep-both", "--yes"]) as? StoreCall, .get("timer", isConfirmed: true, clash: .keepBoth))
-        XCTAssertEqual(parsed(["store", "get", "timer", "--yes"]) as? StoreCall, .get("timer", isConfirmed: true))
-        XCTAssertEqual(parsed(["store", "update"]) as? StoreCall, .update(nil, isConfirmed: false))
-        XCTAssertEqual(parsed(["store", "update", "clock", "--yes"]) as? StoreCall, .update("clock", isConfirmed: true))
-        XCTAssertEqual(parsed(["store", "revert", "clock"]) as? StoreCall, .revert("clock", isConfirmed: false))
-        XCTAssertEqual(parsed(["store", "add", "/a"]) as? StoreCall, .add("/a"))
-        XCTAssertEqual(parsed(["store", "remove", "/a"]) as? StoreCall, .remove("/a"))
-        XCTAssertEqual(parsed(["store", "folders", "--json"]) as? StoreCall, .folders(.json))
+        XCTAssertEqual(parsed(["store", "list"]) as? StoreCommand, .list(.frame))
+        XCTAssertEqual(parsed(["store", "list", "--json"]) as? StoreCommand, .list(.json))
+        XCTAssertEqual(parsed(["store", "get", "timer"]) as? StoreCommand, .get("timer", isConfirmed: false))
+        XCTAssertEqual(parsed(["store", "get", "timer", "--replace"]) as? StoreCommand, .get("timer", isConfirmed: false, clash: .replace))
+        XCTAssertEqual(parsed(["store", "get", "timer", "--keep-both", "--yes"]) as? StoreCommand, .get("timer", isConfirmed: true, clash: .keepBoth))
+        XCTAssertEqual(parsed(["store", "get", "timer", "--yes"]) as? StoreCommand, .get("timer", isConfirmed: true))
+        XCTAssertEqual(parsed(["store", "update"]) as? StoreCommand, .update(nil, isConfirmed: false))
+        XCTAssertEqual(parsed(["store", "update", "clock", "--yes"]) as? StoreCommand, .update("clock", isConfirmed: true))
+        XCTAssertEqual(parsed(["store", "revert", "clock"]) as? StoreCommand, .revert("clock", isConfirmed: false))
+        XCTAssertEqual(parsed(["store", "add", "/a"]) as? StoreCommand, .add("/a"))
+        XCTAssertEqual(parsed(["store", "remove", "/a"]) as? StoreCommand, .remove("/a"))
+        XCTAssertEqual(parsed(["store", "folders", "--json"]) as? StoreCommand, .folders(.json))
     }
 
     func testAccountPrintsItsFactsAndReachesTheKey() {
-        XCTAssertEqual(parsed(["account", "show"]) as? AccountCall, .status(.frame))
-        XCTAssertEqual(parsed(["account", "show", "--json"], reason: "openspot.sheet.open") as? AccountCall, .status(.json))
-        XCTAssertEqual(parsed(["account", "new", "tony"]) as? AccountCall, .make(handle: "tony"))
-        XCTAssertEqual(parsed(["account", "sign-out"]) as? AccountCall, .signOut)
-        XCTAssertEqual(parsed(["account", "sync", "off"]) as? AccountCall, .sync(false))
+        XCTAssertEqual(parsed(["account", "show"]) as? AccountCommand, .status(.frame))
+        XCTAssertEqual(parsed(["account", "show", "--json"], reason: "openspot.sheet.open") as? AccountCommand, .status(.json))
+        XCTAssertEqual(parsed(["account", "new", "tony"]) as? AccountCommand, .make(handle: "tony"))
+        XCTAssertEqual(parsed(["account", "sign-out"]) as? AccountCommand, .signOut)
+        XCTAssertEqual(parsed(["account", "sync", "off"]) as? AccountCommand, .sync(false))
         XCTAssertTrue(CommandLineCall.usage.contains("openspot account show [--json]"))
     }
 
     func testEmojiCanNameATone() {
-        XCTAssertEqual(parsed(["emoji", "list"]) as? EmojiCall, .rows(tone: .none))
-        XCTAssertEqual(parsed(["emoji", "list", "--tone", "medium-dark"]) as? EmojiCall, .rows(tone: .mediumDark))
+        XCTAssertEqual(parsed(["emoji", "list"]) as? EmojiCommand, .rows(tone: .none))
+        XCTAssertEqual(parsed(["emoji", "list", "--tone", "medium-dark"]) as? EmojiCommand, .rows(tone: .mediumDark))
     }
 
     func testSymbolsTakeNoOptions() {
-        XCTAssertEqual(parsed(["symbols", "list"]) as? SymbolsCall, .rows)
+        XCTAssertEqual(parsed(["symbols", "list"]) as? SymbolsCommand, .rows)
     }
 
     func testThePlaygroundCanNameAPage() {
-        XCTAssertEqual(parsed(["playground", "open"]) as? PlaygroundCall, .open(nil))
-        XCTAssertEqual(parsed(["playground", "open", "block/text"]) as? PlaygroundCall, .open("block/text"))
+        XCTAssertEqual(parsed(["playground", "open"]) as? PlaygroundCommand, .open(nil))
+        XCTAssertEqual(parsed(["playground", "open", "block/text"]) as? PlaygroundCommand, .open("block/text"))
     }
 
     func testARenderNamesItsFile() {
-        let renders: [([String], RenderCall?)] = [
+        let renders: [([String], RenderCommand?)] = [
             (["render", "sheet", "a.png"], .sheet("a.png", view: nil)),
             (["render", "sheet", "--view", "cups.swift", "a.png"], .sheet("a.png", view: "cups.swift")),
             (["render", "card", "wide", "a.png"], .card(.wide, "a.png")),
@@ -103,13 +103,13 @@ final class CommandLineCallTests: XCTestCase {
             (["render", "spot", "weather", "--sample", "1-sunny", "--card", "wide", "a.png"], .spot(id: "weather", size: .wide, sample: "1-sunny", path: "a.png")),
         ]
         for (arguments, render) in renders {
-            XCTAssertEqual(parsed(arguments) as? RenderCall, render, arguments.joined(separator: " "))
+            XCTAssertEqual(parsed(arguments) as? RenderCommand, render, arguments.joined(separator: " "))
         }
     }
 
     func testTheSpotNounMakesRunsShowsAndLogsOneSpot() {
-        XCTAssertEqual(parsed(["guide"]) as? GuideCall, .map)
-        let calls: [([String], SpotCall?)] = [
+        XCTAssertEqual(parsed(["guide"]) as? GuideCommand, .map)
+        let calls: [([String], SpotCommand?)] = [
             (["spot", "new", "Weather"], .new(name: "Weather", starter: .button)),
             (["spot", "new", "Weather", "--from", "list"], .new(name: "Weather", starter: .list)),
             (["spot", "run", "weather"], .run(id: "weather", arguments: [])),
@@ -131,13 +131,13 @@ final class CommandLineCallTests: XCTestCase {
             (["spot", "stats", "--by", "version", "--openmetrics"], .stats(days: 1, spot: nil, format: .metrics, byVersion: true)),
         ]
         for (arguments, call) in calls {
-            XCTAssertEqual(parsed(arguments) as? SpotCall, call, arguments.joined(separator: " "))
+            XCTAssertEqual(parsed(arguments) as? SpotCommand, call, arguments.joined(separator: " "))
         }
     }
 
     func testACheckCanPrintJSON() {
-        XCTAssertEqual(parsed(["check", "spots", "--json"]) as? CheckCall, .folder(nil, form: .json))
-        XCTAssertEqual(parsed(["check", "spots", "--json", "spots"]) as? CheckCall, .folder("spots", form: .json))
+        XCTAssertEqual(parsed(["check", "spots", "--json"]) as? CheckCommand, .folder(nil, form: .json))
+        XCTAssertEqual(parsed(["check", "spots", "--json", "spots"]) as? CheckCommand, .folder("spots", form: .json))
     }
 
     func testNoArgumentsStartTheApp() {
@@ -145,37 +145,37 @@ final class CommandLineCallTests: XCTestCase {
     }
 
     func testReadsEachCall() {
-        XCTAssertEqual(parsed(["check", "spots"]) as? CheckCall, .folder(nil, form: .frame))
-        XCTAssertEqual(parsed(["check", "spots", "/a"]) as? CheckCall, .folder("/a", form: .frame))
-        XCTAssertEqual(parsed(["color", "pick"]) as? ColorCall, .pick)
-        XCTAssertEqual(parsed(["folder", "pick"]) as? FolderCall, .pick)
-        XCTAssertEqual(parsed(["clipboard", "copy", "/a b.mov"]) as? ClipboardCall, .copy(.file("/a b.mov")))
-        XCTAssertEqual(parsed(["clipboard", "paste"]) as? ClipboardCall, .paste(nil))
-        XCTAssertEqual(parsed(["clipboard", "paste", "a.txt"]) as? ClipboardCall, .paste(.file("a.txt")))
-        XCTAssertEqual(parsed(["clipboard", "paste", "--text", "hi"]) as? ClipboardCall, .paste(.text("hi")))
-        XCTAssertEqual(parsed(["clipboard", "copy"]) as? ClipboardCall, .copy(.input))
-        XCTAssertEqual(parsed(["clipboard", "copy", "--text", "rgb(255 0 0)"]) as? ClipboardCall, .copy(.text("rgb(255 0 0)")))
-        XCTAssertEqual(parsed(["clipboard", "read"]) as? ClipboardCall, .read(within: nil))
-        XCTAssertEqual(parsed(["translate", "languages"]) as? TranslateCall, .languages)
-        XCTAssertEqual(parsed(["translate", "text"]) as? TranslateCall, .text(from: nil, to: nil))
-        XCTAssertEqual(parsed(["translate", "text", "--from", "ru", "--to", "en"]) as? TranslateCall, .text(from: "ru", to: "en"))
-        XCTAssertEqual(parsed(["translate", "text", "--from", "auto", "--to", "en"]) as? TranslateCall, .text(from: nil, to: "en"))
-        XCTAssertEqual(parsed(["--help"]) as? HelpCall, .list)
+        XCTAssertEqual(parsed(["check", "spots"]) as? CheckCommand, .folder(nil, form: .frame))
+        XCTAssertEqual(parsed(["check", "spots", "/a"]) as? CheckCommand, .folder("/a", form: .frame))
+        XCTAssertEqual(parsed(["color", "pick"]) as? ColorCommand, .pick)
+        XCTAssertEqual(parsed(["folder", "pick"]) as? FolderCommand, .pick)
+        XCTAssertEqual(parsed(["clipboard", "copy", "/a b.mov"]) as? ClipboardCommand, .copy(.file("/a b.mov")))
+        XCTAssertEqual(parsed(["clipboard", "paste"]) as? ClipboardCommand, .paste(nil))
+        XCTAssertEqual(parsed(["clipboard", "paste", "a.txt"]) as? ClipboardCommand, .paste(.file("a.txt")))
+        XCTAssertEqual(parsed(["clipboard", "paste", "--text", "hi"]) as? ClipboardCommand, .paste(.text("hi")))
+        XCTAssertEqual(parsed(["clipboard", "copy"]) as? ClipboardCommand, .copy(.input))
+        XCTAssertEqual(parsed(["clipboard", "copy", "--text", "rgb(255 0 0)"]) as? ClipboardCommand, .copy(.text("rgb(255 0 0)")))
+        XCTAssertEqual(parsed(["clipboard", "read"]) as? ClipboardCommand, .read(within: nil))
+        XCTAssertEqual(parsed(["translate", "languages"]) as? TranslateCommand, .languages)
+        XCTAssertEqual(parsed(["translate", "text"]) as? TranslateCommand, .text(from: nil, to: nil))
+        XCTAssertEqual(parsed(["translate", "text", "--from", "ru", "--to", "en"]) as? TranslateCommand, .text(from: "ru", to: "en"))
+        XCTAssertEqual(parsed(["translate", "text", "--from", "auto", "--to", "en"]) as? TranslateCommand, .text(from: nil, to: "en"))
+        XCTAssertEqual(parsed(["--help"]) as? HelpCommand, .list)
     }
 
     func testHelpCanNameTheNounWhoseGuideItPrints() {
-        XCTAssertEqual(parsed(["help"]) as? HelpCall, .list)
-        XCTAssertEqual(parsed(["help", "reminders"]) as? HelpCall, .verbs("reminders", verb: []))
+        XCTAssertEqual(parsed(["help"]) as? HelpCommand, .list)
+        XCTAssertEqual(parsed(["help", "reminders"]) as? HelpCommand, .verbs("reminders", verb: []))
         XCTAssertTrue(CommandLineCall.usage.contains("openspot help [noun [verb]] [--json]"))
         XCTAssertTrue(CommandHelp(nouns: CommandNoun.all).entries.first { $0.command == "openspot help" }?.about.contains("its page of the guide, when it has one.") == true)
         XCTAssertFalse(CommandLineCall.usage.hasSuffix("\n\n"))
     }
 
     func testASettingBelongsToTheSpotThatRunsTheCommand() {
-        XCTAssertEqual(parsed(["setting", "get", "folder"], spot: "repos") as? SettingCall, .get(spot: "repos", key: "folder"))
-        XCTAssertEqual(parsed(["setting", "set", "folder", "/a b"], spot: "repos") as? SettingCall, .set(spot: "repos", key: "folder", value: "/a b"))
-        XCTAssertEqual(parsed(["setting", "set", "folder"], spot: "repos") as? SettingCall, .set(spot: "repos", key: "folder", value: nil))
-        XCTAssertEqual(parsed(["setting", "get", "--spot", "home/coffee", "size"], spot: "repos") as? SettingCall, .get(spot: "home/coffee", key: "size"))
+        XCTAssertEqual(parsed(["setting", "get", "folder"], spot: "repos") as? SettingCommand, .get(spot: "repos", key: "folder"))
+        XCTAssertEqual(parsed(["setting", "set", "folder", "/a b"], spot: "repos") as? SettingCommand, .set(spot: "repos", key: "folder", value: "/a b"))
+        XCTAssertEqual(parsed(["setting", "set", "folder"], spot: "repos") as? SettingCommand, .set(spot: "repos", key: "folder", value: nil))
+        XCTAssertEqual(parsed(["setting", "get", "--spot", "home/coffee", "size"], spot: "repos") as? SettingCommand, .get(spot: "home/coffee", key: "size"))
         XCTAssertEqual(parsed(["setting", "get"], spot: "repos") as? CallFault, .unknown(["setting", "get"]))
         XCTAssertEqual(parsed(["setting", "set", "a", "b", "c"], spot: "repos") as? CallFault, .unknown(["setting", "set", "a", "b", "c"]))
     }
@@ -187,56 +187,56 @@ final class CommandLineCallTests: XCTestCase {
     }
 
     func testAWindowCallReadsItsFrames() {
-        XCTAssertEqual(parsed(["window", "frame"]) as? WindowCall, .frame)
-        XCTAssertEqual(parsed(["window", "move", "-1440", "25", "720", "900"]) as? WindowCall, .move(WindowMove(words: ["-1440", "25", "720", "900"])!))
-        XCTAssertEqual(parsed(["window", "move", "0 0 1/4 1", "0 0 1/3 1"]) as? WindowCall, .move(WindowMove(words: ["0", "0", "1/4", "1", "0", "0", "1/3", "1"])!))
+        XCTAssertEqual(parsed(["window", "frame"]) as? WindowCommand, .frame)
+        XCTAssertEqual(parsed(["window", "move", "-1440", "25", "720", "900"]) as? WindowCommand, .move(WindowMove(words: ["-1440", "25", "720", "900"])!))
+        XCTAssertEqual(parsed(["window", "move", "0 0 1/4 1", "0 0 1/3 1"]) as? WindowCommand, .move(WindowMove(words: ["0", "0", "1/4", "1", "0", "0", "1/3", "1"])!))
         XCTAssertTrue(CommandLineCall.usage.contains("openspot window move frame..."))
     }
 
     func testAScreenCallReadsItsWords() {
-        XCTAssertEqual(parsed(["screen", "sources"]) as? ScreenCall, .sources)
-        XCTAssertEqual(parsed(["screen", "shot"]) as? ScreenCall, .shot(ScreenCapture()))
-        XCTAssertEqual(parsed(["screen", "shot", "window:front", "a.png"]) as? ScreenCall, .shot(ScreenCapture(source: .window(.front), file: "a.png")))
-        XCTAssertEqual(parsed(["screen", "record", "start", "display:1", "mic", "talk.mp4"]) as? ScreenCall, .recordStart(ScreenCapture(source: .display(1), inputs: [.mic(nil)], file: "talk.mp4")))
-        XCTAssertEqual(parsed(["screen", "record", "stop"]) as? ScreenCall, .recordStop)
+        XCTAssertEqual(parsed(["screen", "sources"]) as? ScreenCommand, .sources)
+        XCTAssertEqual(parsed(["screen", "shot"]) as? ScreenCommand, .shot(ScreenCapture()))
+        XCTAssertEqual(parsed(["screen", "shot", "window:front", "a.png"]) as? ScreenCommand, .shot(ScreenCapture(source: .window(.front), file: "a.png")))
+        XCTAssertEqual(parsed(["screen", "record", "start", "display:1", "mic", "talk.mp4"]) as? ScreenCommand, .recordStart(ScreenCapture(source: .display(1), inputs: [.mic(nil)], file: "talk.mp4")))
+        XCTAssertEqual(parsed(["screen", "record", "stop"]) as? ScreenCommand, .recordStop)
     }
 
     func testACalendarCallReadsItsDaysAndHiddenCalendars() {
-        XCTAssertEqual(parsed(["calendar", "events", "--days", "2", "--all", "--hide", "A8E2", "--hide", "B1"]) as? CalendarCall, .events(days: 2, hidden: ["A8E2", "B1"], isAll: true))
-        XCTAssertEqual(parsed(["calendar", "show", "event:3F2A/1794300000"]) as? CalendarCall, .show(id: "event:3F2A/1794300000"))
+        XCTAssertEqual(parsed(["calendar", "events", "--days", "2", "--all", "--hide", "A8E2", "--hide", "B1"]) as? CalendarCommand, .events(days: 2, hidden: ["A8E2", "B1"], isAll: true))
+        XCTAssertEqual(parsed(["calendar", "show", "event:3F2A/1794300000"]) as? CalendarCommand, .show(id: "event:3F2A/1794300000"))
     }
 
     func testARemindersCallReadsItsWords() {
-        XCTAssertEqual(parsed(["reminders", "due", "--days", "2", "--hide", "7D10"]) as? RemindersCall, .due(days: 2, hidden: ["7D10"]))
-        XCTAssertEqual(parsed(["reminders", "done", "reminder:9C41"]) as? RemindersCall, .done(id: "reminder:9C41", isDone: true))
-        XCTAssertEqual(parsed(["reminders", "done", "reminder:9C41", "false"]) as? RemindersCall, .done(id: "reminder:9C41", isDone: false))
-        XCTAssertEqual(parsed(["reminders", "show", "reminder:9C41"]) as? RemindersCall, .show(id: "reminder:9C41"))
-        XCTAssertEqual(parsed(["reminders", "show"]) as? RemindersCall, .show(id: nil))
+        XCTAssertEqual(parsed(["reminders", "due", "--days", "2", "--hide", "7D10"]) as? RemindersCommand, .due(days: 2, hidden: ["7D10"]))
+        XCTAssertEqual(parsed(["reminders", "done", "reminder:9C41"]) as? RemindersCommand, .done(id: "reminder:9C41", isDone: true))
+        XCTAssertEqual(parsed(["reminders", "done", "reminder:9C41", "false"]) as? RemindersCommand, .done(id: "reminder:9C41", isDone: false))
+        XCTAssertEqual(parsed(["reminders", "show", "reminder:9C41"]) as? RemindersCommand, .show(id: "reminder:9C41"))
+        XCTAssertEqual(parsed(["reminders", "show"]) as? RemindersCommand, .show(id: nil))
     }
 
     func testAnAddJoinsItsWords() {
-        XCTAssertEqual(parsed(["calendar", "add", "Lunch", "tomorrow", "13:00"]) as? CalendarCall, .add(words: "Lunch tomorrow 13:00", isDry: false))
-        XCTAssertEqual(parsed(["reminders", "add", "Call mom"]) as? RemindersCall, .add(words: "Call mom", isDry: false))
+        XCTAssertEqual(parsed(["calendar", "add", "Lunch", "tomorrow", "13:00"]) as? CalendarCommand, .add(words: "Lunch tomorrow 13:00", isDry: false))
+        XCTAssertEqual(parsed(["reminders", "add", "Call mom"]) as? RemindersCommand, .add(words: "Call mom", isDry: false))
         XCTAssertEqual(
-            parsed(["reminders", "add", "--url", "https://a.b", "--notes", "n", "--at", "none", "--list", "Openspot", "--no-alert", "Read", "it"]) as? RemindersCall,
+            parsed(["reminders", "add", "--url", "https://a.b", "--notes", "n", "--at", "none", "--list", "Openspot", "--no-alert", "Read", "it"]) as? RemindersCommand,
             .add(words: "Read it", isDry: false, fields: ReminderFields(url: "https://a.b", notes: "n", at: "none", list: "Openspot", isAlerted: false)))
-        XCTAssertEqual(parsed(["reminders", "remove", "reminder:9C41"]) as? RemindersCall, .remove(id: "reminder:9C41"))
-        XCTAssertEqual(parsed(["reminders", "move", "reminder:9C41", "--no-alert", "in", "1", "hour"]) as? RemindersCall, .move(id: "reminder:9C41", words: "in 1 hour", isDry: false, isAlerted: false))
+        XCTAssertEqual(parsed(["reminders", "remove", "reminder:9C41"]) as? RemindersCommand, .remove(id: "reminder:9C41"))
+        XCTAssertEqual(parsed(["reminders", "move", "reminder:9C41", "--no-alert", "in", "1", "hour"]) as? RemindersCommand, .move(id: "reminder:9C41", words: "in 1 hour", isDry: false, isAlerted: false))
     }
 
     func testACallThatOnlyReadsRunsInARead() {
-        XCTAssertEqual(parsed(["clipboard", "read"], spot: "tools", reason: "openspot.panel.open") as? ClipboardCall, .read(within: nil))
-        XCTAssertEqual(parsed(["window", "frame"], spot: "tools", reason: "openspot.panel.open") as? WindowCall, .frame)
-        XCTAssertEqual(parsed(["setting", "set", "folder", "/tmp"], spot: "tools", reason: "openspot.panel.open") as? SettingCall, .set(spot: "tools", key: "folder", value: "/tmp"))
-        XCTAssertEqual(parsed(["screen", "sources"], reason: "panel") as? ScreenCall, .sources)
-        XCTAssertEqual(parsed(["screen", "record", "status"], reason: "timer") as? ScreenCall, .recordStatus)
-        XCTAssertEqual(parsed(["calendar", "events"], reason: "panel") as? CalendarCall, .events(days: 1, hidden: [], isAll: false))
-        XCTAssertEqual(parsed(["calendar", "calendars"], reason: "panel") as? CalendarCall, .calendars)
-        XCTAssertEqual(parsed(["reminders", "due"], reason: "panel") as? RemindersCall, .due(days: 1, hidden: []))
-        XCTAssertEqual(parsed(["reminders", "lists"], reason: "panel") as? RemindersCall, .lists)
-        XCTAssertEqual(parsed(["reminders", "in", "Openspot"], reason: "panel") as? RemindersCall, .open(list: "Openspot"))
-        XCTAssertEqual(parsed(["calendar", "add", "--dry-run", "Lunch tomorrow"], reason: "search") as? CalendarCall, .add(words: "Lunch tomorrow", isDry: true))
-        XCTAssertEqual(parsed(["reminders", "add", "--dry-run", "Call", "mom"], reason: "search") as? RemindersCall, .add(words: "Call mom", isDry: true))
+        XCTAssertEqual(parsed(["clipboard", "read"], spot: "tools", reason: "openspot.panel.open") as? ClipboardCommand, .read(within: nil))
+        XCTAssertEqual(parsed(["window", "frame"], spot: "tools", reason: "openspot.panel.open") as? WindowCommand, .frame)
+        XCTAssertEqual(parsed(["setting", "set", "folder", "/tmp"], spot: "tools", reason: "openspot.panel.open") as? SettingCommand, .set(spot: "tools", key: "folder", value: "/tmp"))
+        XCTAssertEqual(parsed(["screen", "sources"], reason: "panel") as? ScreenCommand, .sources)
+        XCTAssertEqual(parsed(["screen", "record", "status"], reason: "timer") as? ScreenCommand, .recordStatus)
+        XCTAssertEqual(parsed(["calendar", "events"], reason: "panel") as? CalendarCommand, .events(days: 1, hidden: [], isAll: false))
+        XCTAssertEqual(parsed(["calendar", "calendars"], reason: "panel") as? CalendarCommand, .calendars)
+        XCTAssertEqual(parsed(["reminders", "due"], reason: "panel") as? RemindersCommand, .due(days: 1, hidden: []))
+        XCTAssertEqual(parsed(["reminders", "lists"], reason: "panel") as? RemindersCommand, .lists)
+        XCTAssertEqual(parsed(["reminders", "in", "Openspot"], reason: "panel") as? RemindersCommand, .open(list: "Openspot"))
+        XCTAssertEqual(parsed(["calendar", "add", "--dry-run", "Lunch tomorrow"], reason: "search") as? CalendarCommand, .add(words: "Lunch tomorrow", isDry: true))
+        XCTAssertEqual(parsed(["reminders", "add", "--dry-run", "Call", "mom"], reason: "search") as? RemindersCommand, .add(words: "Call mom", isDry: true))
     }
 
     func testACallThatChangesTheMacOrThePlacesOfTheAppIsRefusedInARead() {

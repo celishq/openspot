@@ -28,7 +28,7 @@ extension SettingsBook {
         undo.registerUndo(withTarget: self) { book in
             book.note = SettingsNote(words: "\(book.undo.isUndoing ? "Undid" : "Redid") Theme")
             book.remember(theme: book.looks.first(where: \.isUsed)?.name)
-            Task { await book.run(ThemeCall.use(name), as: "theme use") }
+            Task { await book.run(ThemeCommand.use(name), as: "theme use") }
         }
         undo.setActionName("Theme")
     }

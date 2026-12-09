@@ -151,14 +151,14 @@ final class ClipboardReadTests: XCTestCase {
         let old = try await call(["--within", "60", "--blocks"])
 
         XCTAssertEqual([fresh.output, old.output], ["text=fresh\n", ""])
-        XCTAssertEqual(CommandLineCall(arguments: ["clipboard", "read", "--blocks"])?.value as? ClipboardCall, .read(within: nil, blocks: true))
+        XCTAssertEqual(CommandLineCall(arguments: ["clipboard", "read", "--blocks"])?.value as? ClipboardCommand, .read(within: nil, blocks: true))
     }
 
     func testWithinTakesAnAgeAboveZeroInSecondsOrWithItsUnit() {
         for words in [["--within"], ["--within", "0"], ["--within", "0m"], ["--within", "soon"], ["--within", "2w"], ["--within", "5", "x"]] {
-            XCTAssertNil(CommandLineCall(arguments: ["clipboard", "read"] + words)?.value as? ClipboardCall, words.joined(separator: " "))
+            XCTAssertNil(CommandLineCall(arguments: ["clipboard", "read"] + words)?.value as? ClipboardCommand, words.joined(separator: " "))
         }
-        let ages = ["120", "90s", "2m", "1h", "1d"].map { CommandLineCall(arguments: ["clipboard", "read", "--within", $0])?.value as? ClipboardCall }
+        let ages = ["120", "90s", "2m", "1h", "1d"].map { CommandLineCall(arguments: ["clipboard", "read", "--within", $0])?.value as? ClipboardCommand }
         XCTAssertEqual(ages, [.read(within: 120), .read(within: 90), .read(within: 120), .read(within: 3_600), .read(within: 86_400)])
     }
 }

@@ -16,8 +16,8 @@ struct CallContext {
     let isInShow: Bool
     let input: @Sendable () async -> String
     let output: CommandOutput
-    let calendar: CalendarCalls
-    let reminders: RemindersCalls
+    let calendar: CalendarCommands
+    let reminders: RemindersCommands
     let nouns: [CommandNoun]
 
     var usage: String {

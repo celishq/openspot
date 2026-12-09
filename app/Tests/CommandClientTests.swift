@@ -272,7 +272,7 @@ final class CommandClientTests: XCTestCase {
     }
 
     func testTheHelpFlagsOfTheClientAreThoseOfTheHelpNoun() {
-        XCTAssertEqual(CommandKind.help, Set(HelpCall.noun.flags))
+        XCTAssertEqual(CommandKind.help, Set(HelpCommand.noun.flags))
     }
 
     func testTheListsOfTheClientAreTheFlagsOfTheVerbTable() {

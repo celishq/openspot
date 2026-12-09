@@ -441,8 +441,8 @@ final class InlineScript: @unchecked Sendable {
 
     private func answered(_ arguments: [String], _ answer: CommandAnswer) -> [String: Any] {
         var result: [String: Any] = ["code": answer.code, "output": answer.output, "errors": answer.errors.hasSuffix("\n") ? String(answer.errors.dropLast()) : answer.errors]
-        if arguments.first == RunCall.noun.name, arguments.count > 1, answer.code == 0 {
-            let action = RunCall.target(arguments[1]).flatMap { target in try? bound[target.binding]?.action(target.action) }
+        if arguments.first == RunCommand.noun.name, arguments.count > 1, answer.code == 0 {
+            let action = RunCommand.target(arguments[1]).flatMap { target in try? bound[target.binding]?.action(target.action) }
             let block = TextBlock.blocks(in: answer.output).first { $0.fields.first?.key == RootKey.out }
             result["values"] = Self.values(of: Array(block?.fields.dropFirst() ?? []), prefix: "", types: action?.outputs ?? [])
         }
