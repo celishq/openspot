@@ -34,6 +34,29 @@ final class LiveRunMenuTests: PanelCase {
         try await wait("the end of the other run") { run.live.filter(\.isAct).isEmpty }
     }
 
+    func testAnOpenCardMenuDropsTheStopRowOfARunThatEnds() async throws {
+        try script("work", toml: "title = 'Work'\n[actions.work]\ntitle = 'Sum up'", """
+        echo $$ >> '\(path("pids"))'
+        printf 'out=\\n\\n---\\nend=\\n---\\n'
+        n=0; while [ ! -f '\(path("release"))'-$$ ] && [ $n -lt 1500 ]; do sleep 0.02; n=$((n + 1)); done
+        """)
+        await model.reload()
+        let run = try XCTUnwrap(model.runsByID["work"])
+        let action = CommandAction(id: "work", title: "Sum up", scope: .spot)
+        run.run(action, item: nil)
+        run.run(action, item: nil)
+        try await wait("two live runs past their calls") { self.log("pids").count == 2 && run.live.filter(\.isAct).count == 2 && run.calls.isEmpty }
+        let entry = try XCTUnwrap(model.entries.first { $0.id == "work" })
+        model.openMenu(on: SpotsModel.Target(entry: entry, item: nil))
+        XCTAssertEqual(rows.filter { $0 == "Stop Sum up" }.count, 2)
+
+        FileManager.default.createFile(atPath: path("release") + "-" + (log("pids").first ?? ""), contents: Data())
+
+        try await wait("one stop row") { self.rows.filter { $0 == "Stop Sum up" }.count == 1 }
+        for pid in log("pids") { FileManager.default.createFile(atPath: path("release") + "-" + pid, contents: Data()) }
+        try await wait("the end of the other run") { run.live.filter(\.isAct).isEmpty }
+    }
+
     func testTheCardMenuStopsAServerWhoseFirstWordWasARead() async throws {
         let client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
         try BuiltClient.copy(to: client)

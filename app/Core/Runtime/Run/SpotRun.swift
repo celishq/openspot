@@ -20,6 +20,7 @@ public final class SpotRun {
         case attachment(Thing, key: String?, lasts: TimeInterval?)
         case attachmentFailed(Failure)
         case dryRun
+        case live
     }
 
     public struct DryRun: Sendable {

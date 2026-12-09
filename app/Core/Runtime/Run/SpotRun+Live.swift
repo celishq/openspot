@@ -7,6 +7,7 @@ extension SpotRun {
         call.process = process
         live.append(call)
         if live.count > Self.liveLimit { stopProcess(of: live.removeFirst()) }
+        onReport(.live)
         process.onExit { [weak self] _ in
             Task { @MainActor in self?.release(call) }
         }
@@ -25,5 +26,6 @@ extension SpotRun {
         call.process = nil
         live.removeAll { $0 === call }
         drewFrame(call)
+        onReport(.live)
     }
 }
