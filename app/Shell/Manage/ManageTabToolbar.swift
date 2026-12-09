@@ -17,14 +17,7 @@ struct ManageTabToolbar: ToolbarContent {
             .pickerStyle(.segmented)
             .labelStyle(.iconOnly)
             .fixedSize()
-            .overlay(alignment: .topTrailing) {
-                if manage.updateCount > 0 {
-                    Circle()
-                        .fill(SpotTheme.settingsBadge)
-                        .frame(width: SpotTokens.manageDot, height: SpotTokens.manageDot)
-                        .accessibilityLabel("Updates")
-                }
-            }
+            .badge(manage.updateCount)
         }
     }
 }
