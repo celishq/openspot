@@ -8,7 +8,7 @@ public struct SearchQuery: Equatable, Sendable {
     private let plain: String
 
     public init(text: String, layouts: [KeyLayout] = KeyLayout.enabled) {
-        self.text = text.trimmingCharacters(in: .whitespaces)
+        self.text = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
         plain = FoldedItem.plain(self.text)
         let typed = Form(self.text)
         self.typed = typed
