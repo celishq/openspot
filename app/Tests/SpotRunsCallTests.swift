@@ -68,6 +68,21 @@ final class SpotRunsCallTests: SpotRunsCase {
         XCTAssertEqual(sheet.list.shown.map(\.run), ["new"])
     }
 
+    func testARunThatPrintsAfterItsEndLogsItsCallOnceAndThenOnlyWhatCameAfter() async throws {
+        try script(toml: "[actions.go]\ntitle = 'Go'", "printf 'out=\\n\\n---\\nend=\\n---\\n'\n\(untilRelease)\nprintf 'frame=\\ntitle=Later\\n---\\n'")
+        let sheet = try sheet()
+        var records: [CallLog.Record] = []
+        runs.onCall = { records.append($0) }
+        sheet.run(CommandAction(id: "go", title: "Go", scope: .spot), item: nil)
+        try await wait("the end of the call") { sheet.calls.isEmpty && records.count == 1 }
+
+        openGate()
+
+        try await wait("the record of the exit") { records.contains { $0.frames.contains { $0.contains("Later") } } }
+        XCTAssertEqual(records.count, 2)
+        XCTAssertEqual(records.filter { $0.frames.contains { $0.contains("out=") } }.count, 1)
+    }
+
     func testAReadHasTenSecondsAndAnyOtherRunSixty() async throws {
         XCTAssertEqual(SpotRuns().showLimit, 10)
         XCTAssertEqual(SpotRuns().runLimit, 60)

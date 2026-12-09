@@ -249,7 +249,8 @@ stderr.
 
 A run lives until its program exits. A frame `end=` ends the call: the caller gets the last frame before it as the
 answer, and the panel goes on. The exit counts as `end=` for a program that never prints it. After `end=`, each frame
-updates your spot's card, and the Timeline keeps the whole run.
+updates your spot's card. [`openspot spot log`](commands-build.md#spot-log) keeps the call up to its `end=`, and then
+one more record of what came after it, or of the exit when it failed.
 
 ```ini
 out=

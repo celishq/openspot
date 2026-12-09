@@ -168,8 +168,12 @@ extension SpotRun {
     }
 
     func ranOn(after call: Call, _ end: Call.End, errors: String) {
-        log(call, end, errors: errors)
-        if case .failed(let error) = end { fail(error) }
+        if case .failed(let error) = end {
+            log(call, end, errors: errors)
+            fail(error)
+        } else if !call.frames.isEmpty {
+            log(call, end, errors: errors)
+        }
     }
 
     func lose(_ call: Call, _ end: Call.End, errors: String = "") {
@@ -195,6 +199,7 @@ extension SpotRun {
         var sent = message(of: call, values: values)
         sent.settings = []
         let record = runs.record(spot, sent.handler, input: values.hiding(sent.text), frames: call.frames.map(values.hiding), errors: values.hiding(errors), end: end, event: call.event, started: call.started, begin: call.begin)
+        call.frames = []
         guard let record, case .failed(let error) = end else { return }
         let text = fieldValues.hiding(SpotError.line(of: error, by: spot.name))
         if text != failure { runs.keep(failure: text, record, of: spot) }
