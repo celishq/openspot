@@ -5,8 +5,12 @@ extension SpotsModel {
         placingLibrary { library.keep(window: content) }
     }
 
-    public func keepLibraryPanel(at origin: CGPoint) {
-        placingLibrary { library.keep(panelOrigin: origin) }
+    public func keepLibraryPanel(corner: CGPoint) {
+        placingLibrary { library.keep(panelCorner: corner) }
+    }
+
+    public func keepCanvas(pane: CGSize) {
+        placingLibrary { library.keep(canvas: pane) }
     }
 
     private func placingLibrary(_ edit: () -> Void) {

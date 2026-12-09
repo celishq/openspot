@@ -191,7 +191,7 @@ final class LibraryActsTests: PanelCase {
     func testTheActionsButtonOpensTheMenuUnderItsToolbarAtTheClickWithinTheWindow() async throws {
         try await arrange()
         library.keep(row: "beta", at: CGRect(x: 10, y: 200, width: 260, height: 44))
-        library.keep(panelOrigin: CGPoint(x: 900, y: 40))
+        library.keep(panelCorner: CGPoint(x: 990, y: 130))
         library.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
         model.pick("beta")
         let click = CGPoint(x: 1380 - 900, y: 26 - 40)
@@ -241,7 +241,7 @@ final class LibraryActsTests: PanelCase {
         try await arrange()
         let row = CGRect(x: 600, y: 200, width: 260, height: 44)
         library.keep(row: "beta", at: row)
-        library.keep(panelOrigin: CGPoint(x: 900, y: -40))
+        library.keep(panelCorner: CGPoint(x: 990, y: 50))
 
         model.openRowMenu(at: CGPoint(x: row.midX - 900, y: row.midY + 40))
 

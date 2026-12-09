@@ -14,7 +14,7 @@ extension SpotSheetWindow {
             content: content
         )
         window.titleVisibility = .hidden
-        window.fitColumns()
+        window.contentMaxSize = NSSize(width: LibraryColumns.windowWidths.upperBound, height: .greatestFiniteMagnitude)
         window.isOpaque = true
         window.backgroundColor = .windowBackgroundColor
         window.isMovableByWindowBackground = false
@@ -27,16 +27,6 @@ extension SpotSheetWindow {
             return window.take(event, in: model)
         }
         return window
-    }
-
-    func fitColumns() {
-        let widths = LibraryColumns.windowWidths
-        contentMinSize = NSSize(width: widths.lowerBound, height: SpotTokens.libraryWindowMinSize.height)
-        contentMaxSize = NSSize(width: widths.upperBound, height: .greatestFiniteMagnitude)
-        let content = contentRect(forFrameRect: frame)
-        let width = LibraryColumns.fit(window: content.width, columns: SpotTokens.layout.columns)
-        guard width != content.width else { return }
-        setFrame(frameRect(forContentRect: NSRect(x: content.minX, y: content.minY, width: width, height: content.height)), display: true)
     }
 
     private func take(_ event: NSEvent, in model: SpotsModel) -> Bool {

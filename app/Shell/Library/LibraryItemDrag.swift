@@ -22,7 +22,6 @@ struct LibraryItemDrag: ViewModifier {
     }
 
     private static func onPanel(_ point: CGPoint, in model: SpotsModel) -> CGPoint {
-        let origin = model.library.panelOrigin
-        return CGPoint(x: point.x - origin.x, y: point.y - origin.y)
+        model.library.panelPoint(of: point)
     }
 }

@@ -29,7 +29,7 @@ extension SpotsModel {
         if carry?.isOverPanel != isOver {
             change(.move) {
                 carry?.isOverPanel = isOver
-                carry?.scale = isOver ? 1 : drag.scale
+                carry?.scale = isOver ? library.scale : drag.scale
             }
         }
         library.session.light.point(cell.map { cells(of: id, size: drag.size, at: $0) } ?? [])
@@ -111,7 +111,9 @@ extension SpotsModel {
     private func source(of id: String) -> (CardFit, CGRect)? {
         guard library.shownLayout == .icon, let item = library.items.first(where: { $0.id == id }), let tile = library.rect(ofRow: id) else { return nil }
         guard let fit = stageFit(of: item, in: CGSize(width: tile.width, height: SpotTokens.libraryStage)) else { return nil }
-        return (fit, fit.rect.offsetBy(dx: tile.minX, dy: tile.minY))
+        let source = fit.rect.offsetBy(dx: tile.minX, dy: tile.minY)
+        let scale = library.scale
+        return (fit, CGRect(x: source.minX / scale, y: source.minY / scale, width: source.width / scale, height: source.height / scale))
     }
 
     private func cell(at point: CGPoint, for drag: LibraryDrag) -> PanelCell? {

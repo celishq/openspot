@@ -190,7 +190,8 @@ final class ArrangeTests: PanelCase {
 
     private func openWindow(_ window: CGRect? = nil, copy origin: CGPoint? = nil) {
         model.keepLibrary(window: window ?? content)
-        model.keepLibraryPanel(at: origin ?? copy)
+        let origin = origin ?? copy
+        model.keepLibraryPanel(corner: CGPoint(x: origin.x + SpotTokens.halo, y: origin.y + SpotTokens.halo))
     }
 
     private func screenFrame(of origin: CGPoint, in window: CGRect) -> CGRect {
@@ -227,7 +228,7 @@ final class ArrangeTests: PanelCase {
         let moved = CGRect(x: 260, y: 140, width: 1500, height: 800)
 
         model.keepLibrary(window: moved)
-        model.keepLibraryPanel(at: CGPoint(x: 1005, y: 40))
+        model.keepLibraryPanel(corner: CGPoint(x: 1095, y: 130))
 
         XCTAssertEqual(host.flights.last, screenFrame(of: CGPoint(x: 1005, y: 40), in: moved))
         let flights = host.flights.count
@@ -455,7 +456,7 @@ final class ArrangeTests: PanelCase {
 
     func testACardPickedUpFromThePaneMakesTheListAndTheDetailsOneDropThatHidesItAndLightsWhileThePointerIsOverIt() async throws {
         try await arrangeWithOff(["c"], on: ["a", "b"])
-        model.library.keep(panelOrigin: CGPoint(x: 600, y: 0))
+        model.library.keep(panelCorner: CGPoint(x: 690, y: 90))
         let home = try XCTUnwrap(place(of: "a")).rect
         let panel = SpotTokens.panelOrigin()
         let onList = CGSize(width: 200 - (600 + panel.x + home.midX), height: 0)

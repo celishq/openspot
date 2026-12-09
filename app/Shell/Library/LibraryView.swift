@@ -28,7 +28,7 @@ struct LibraryView: View {
                 .toolbar { LibraryTrailToolbar(model: model) }
         }
         .inspector(isPresented: Binding(get: { library.isPaneShown }, set: { [model] in model.showPane($0) })) {
-            pane
+            LibraryCanvasView(model: model, drawsGlass: drawsGlass)
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
                 .toolbar { LibraryPaneTools(model: model) }
                 .inspectorColumnWidth(min: panes.lowerBound, ideal: library.paneWidth, max: panes.upperBound)
@@ -55,22 +55,5 @@ struct LibraryView: View {
             LibrarySigners(model: model)
         }
         .id(SpotLoadedTheme.shared.layout)
-    }
-
-    private var pane: some View {
-        let size = SpotTokens.libraryPanelSize
-        return ScrollView {
-            ZStack {
-                SpotsView(model: model, drawsMenu: false)
-                    .environment(\.spotDrawsGlass, drawsGlass)
-                    .animation(nil) { $0.spotShown(model.libraryDock.showsCopy) }
-            }
-            .frame(width: size.width, height: size.height)
-            .onGeometryChange(for: CGPoint.self, of: { $0.frame(in: .global).origin }) { [model] corner in
-                model.keepLibraryPanel(at: CGPoint(x: corner.x - SpotTokens.halo, y: corner.y - SpotTokens.halo))
-            }
-            .padding(SpotTokens.libraryMargin)
-            .frame(maxWidth: .infinity)
-        }
     }
 }

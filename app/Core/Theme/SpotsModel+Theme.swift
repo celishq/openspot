@@ -18,10 +18,7 @@ extension SpotsModel {
         guard apply(laidOut ?? Theme.Layout()) else { return }
         showVisible()
         takePlacements()
-        if arranging == .library {
-            library.fit(pane: LibraryColumns.paneWidths.lowerBound)
-            saveColumns()
-        }
+        library.fitCanvas()
         host.widen()
     }
 

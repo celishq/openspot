@@ -72,9 +72,8 @@ enum SpotArrangePicture {
     }
 
     private static func drag(_ id: String, to point: CGPoint, from start: CGPoint?, in model: SpotsModel) {
-        let origin = model.library.panelOrigin
-        let onPanel = CGPoint(x: point.x - origin.x, y: point.y - origin.y)
-        let from = start.map { CGPoint(x: $0.x - origin.x, y: $0.y - origin.y) }
+        let onPanel = model.library.panelPoint(of: point)
+        let from = start.map { model.library.panelPoint(of: $0) }
         guard let index = model.visible.firstIndex(where: { $0.id == id }), model.placements.indices.contains(index) else {
             model.dragItem(id, to: onPanel, from: from)
             return model.dragItem(id, to: onPanel, from: from)

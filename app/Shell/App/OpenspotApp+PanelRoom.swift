@@ -10,7 +10,6 @@ extension OpenspotApp: PanelRoom {
     func widen() {
         SpotLoadedTheme.shared.widen()
         panel?.layOut()
-        library?.fitColumns()
     }
 
     func arrange(_ isOn: Bool) {

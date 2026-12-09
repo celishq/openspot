@@ -13,6 +13,7 @@ extension SpotsModel {
                 gesture = .move(lifted)
                 if landing == id { landing = nil }
                 carry = SpotCarry(entry: entry, size: lifted.start)
+                if arranging == .library { carry?.scale = library.scale }
                 selected = start
             }
         }

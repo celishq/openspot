@@ -3,14 +3,19 @@ import Foundation
 
 public struct LibraryPlace: Equatable, Sendable {
     public var content: CGRect
-    public var origin: CGPoint
+    public var corner: CGPoint
 
-    public init(content: CGRect = .zero, origin: CGPoint = .zero) {
+    public init(content: CGRect = .zero, corner: CGPoint = .zero) {
         self.content = content
-        self.origin = origin
+        self.corner = corner
+    }
+
+    public func origin(at scale: CGFloat) -> CGPoint {
+        CGPoint(x: corner.x - SpotTokens.halo * scale, y: corner.y - SpotTokens.halo * scale)
     }
 
     public var pane: CGRect {
-        CGRect(x: content.minX + origin.x, y: content.maxY - origin.y - SpotTokens.windowHeight, width: SpotTokens.windowWidth, height: SpotTokens.windowHeight)
+        let origin = origin(at: 1)
+        return CGRect(x: content.minX + origin.x, y: content.maxY - origin.y - SpotTokens.windowHeight, width: SpotTokens.windowWidth, height: SpotTokens.windowHeight)
     }
 }

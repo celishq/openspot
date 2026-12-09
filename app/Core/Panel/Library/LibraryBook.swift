@@ -25,6 +25,8 @@ public final class LibraryBook {
     public private(set) var isPaneShown = true
     public private(set) var isListShown = true
     public private(set) var paneWidth = LibraryColumns.paneWidths.lowerBound
+    public private(set) var canvas = LibraryCanvas()
+    public private(set) var scale: CGFloat = 1
     @ObservationIgnored public private(set) var listStart = LibraryListStart.top
     public private(set) var listGoes = 0
     @ObservationIgnored private var listOffset: CGFloat?
@@ -98,10 +100,24 @@ public final class LibraryBook {
         columns.pane = width
     }
 
-    func fit(pane width: CGFloat) {
-        var next = columns
-        next.pane = width
-        lay(next)
+    func keep(canvas pane: CGSize) {
+        guard paneMotion == nil, isPaneShown, pane.width > 0, pane.height > 0 else { return }
+        lay(LibraryCanvas(pane: pane))
+    }
+
+    func fitCanvas() {
+        lay(LibraryCanvas(pane: canvas.pane))
+    }
+
+    private func lay(_ next: LibraryCanvas) {
+        if next != canvas { canvas = next }
+        guard next.scale != scale else { return }
+        scale = next.scale
+        keep(panelCorner: place.corner)
+    }
+
+    public func panelPoint(of point: CGPoint) -> CGPoint {
+        CGPoint(x: (point.x - panelOrigin.x) / scale, y: (point.y - panelOrigin.y) / scale)
     }
 
     func showPane(_ isShown: Bool) -> Int {
@@ -128,8 +144,9 @@ public final class LibraryBook {
         place.content = content
     }
 
-    func keep(panelOrigin origin: CGPoint) {
-        place.origin = origin
+    func keep(panelCorner corner: CGPoint) {
+        place.corner = corner
+        let origin = place.origin(at: scale)
         if origin != panelOrigin { panelOrigin = origin }
     }
 
