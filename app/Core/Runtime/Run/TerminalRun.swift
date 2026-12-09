@@ -60,7 +60,7 @@ public struct TerminalRun {
         }
         let isInShow = called == ScriptEntry.show.name
         if spot.isInline { return await inline(isInShow: isInShow, frame: frame) }
-        let callLink = links?.issue(for: spot, reason: reason(isInShow: isInShow))
+        let callLink = links?.issue(for: spot, request: CallLink.Request(reason: reason(isInShow: isInShow)))
         let process = ScriptProcess(
             spot: spot, sending: message(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil,
             settings: chosen, errorLimit: Self.errorLimit, base: environment, folder: folder

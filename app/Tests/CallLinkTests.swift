@@ -198,12 +198,16 @@ final class CallLinkTests: SpotRunsCase {
     func testARunWhoseProcessNeverStartsKeepsNoGrant() async throws {
         let links = CallLinks()
         let spot = Spot(id: "gone", name: "Gone", url: folder.appendingPathComponent("gone.sh"), dataName: "gone")
-        let process = ScriptProcess(url: spot.url)
-        links.attach(process, to: links.issue(for: spot))
+        weak var issued: CallLink?
+        do {
+            let process = ScriptProcess(url: spot.url)
+            let link = links.issue(for: spot)
+            issued = link
+            links.attach(process, to: link)
+            do { for try await _ in process.start() {} } catch {}
+        }
 
-        do { for try await _ in process.start() {} } catch {}
-
-        try await wait("the end of the grant") { links.grantCount == 0 }
+        try await wait("the end of the grant") { issued == nil }
     }
 
     func testEachRunIsKnownAsItsOwnSpot() async throws {

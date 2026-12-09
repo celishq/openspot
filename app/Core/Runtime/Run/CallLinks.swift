@@ -6,6 +6,8 @@ public final class CallLinks: @unchecked Sendable {
         var group: (id: pid_t, start: UInt64)?
     }
 
+    static let limit = 1024
+
     private let lock = NSLock()
     private var groups: [pid_t: CallLink] = [:]
     private var grants: [String: Grant] = [:]
@@ -24,11 +26,7 @@ public final class CallLinks: @unchecked Sendable {
 
     public init() {}
 
-    public func issue(for spot: Spot, reason: String? = nil, keepsFix: Bool = false) -> CallLink {
-        CallLink(spot: spot, request: CallLink.Request(reason: reason), keepsFix: keepsFix)
-    }
-
-    func issue(for spot: Spot, request: CallLink.Request, keepsFix: Bool = false) -> CallLink {
+    func issue(for spot: Spot, request: CallLink.Request = CallLink.Request(), keepsFix: Bool = false) -> CallLink {
         CallLink(spot: spot, request: request, keepsFix: keepsFix)
     }
 
@@ -39,8 +37,8 @@ public final class CallLinks: @unchecked Sendable {
         link.attach(call)
         link.runs = run.runs
         link.process = run.process
-        link.group = group
         return lock.withLock {
+            guard grants.count < Self.limit else { return nil }
             grants[link.token] = Grant(callLink: link, group: group)
             return place.map { link.token + LinkValue.separator + $0 } ?? link.token
         }
@@ -49,10 +47,6 @@ public final class CallLinks: @unchecked Sendable {
     func revoke(_ value: String) {
         let token = LinkValue.token(of: value)
         lock.withLock { grants[token] = nil }
-    }
-
-    var grantCount: Int {
-        lock.withLock { grants.count }
     }
 
     func serve(at path: String) {
@@ -75,10 +69,12 @@ public final class CallLinks: @unchecked Sendable {
     }
 
     private func grant(_ token: String, to callLink: CallLink, for process: ScriptProcess) {
-        let place = lock.withLock { () -> String? in
+        let place = lock.withLock { () -> String?? in
+            guard grants.count < Self.limit else { return nil }
             grants[token] = Grant(callLink: callLink)
-            return self.place
+            return .some(self.place)
         }
+        guard let place else { return }
         process.link = place.map { token + LinkValue.separator + $0 } ?? token
         process.onStart { [self] group in
             let start = ProcessStart.of(group)
@@ -98,7 +94,7 @@ public final class CallLinks: @unchecked Sendable {
             for (token, grant) in grants where grant.group.map({ kill(-$0.id, 0) != 0 }) ?? false {
                 grants[token] = nil
             }
-            guard !callLink.hasEnded else { return }
+            guard !callLink.hasEnded, groups.count < Self.limit else { return }
             callLink.group = (group, start)
             groups[group] = callLink
         }

@@ -238,10 +238,6 @@ public final class ScriptProcess: @unchecked Sendable {
         if let exited { handler(exited) }
     }
 
-    var isLive: Bool {
-        !lock.withLock { ended }
-    }
-
     private func closeInput() {
         let handle = input.fileHandleForWriting
         writes.async { try? handle.close() }
