@@ -5,11 +5,11 @@ extension SpotRuns {
         guard let run = byID[id], let process = caller.process, processes.contains(where: { $0 === process }) else {
             return CommandAnswer(errors: "`openspot calls` prints calls only in a run that Openspot started.\n", code: 2)
         }
-        guard run.server == nil else {
+        guard run.callRoute.server == nil else {
             return CommandAnswer(errors: "\(run.spot.name) already serves its calls in another process.\n", code: 2)
         }
         let server = SpotServer(process: process, caller: caller, links: links, send: calls)
-        run.server = server
+        run.callRoute.server = server
         run.live.filter { $0.process === process }.forEach { $0.hasServed = true }
         calls("\n")
         run.settleScript()
@@ -18,7 +18,7 @@ extension SpotRuns {
         } onCancel: {
             Task { @MainActor in server.end() }
         }
-        if run.server === server { run.server = nil }
+        if run.callRoute.server === server { run.callRoute.server = nil }
         return CommandAnswer()
     }
 }

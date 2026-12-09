@@ -48,7 +48,7 @@ final class LiveRunMenuTests: PanelCase {
         await model.reload()
         let run = try XCTUnwrap(model.runsByID["trend"])
         model.panelWillShow()
-        try await wait("the server past its first word") { run.server != nil && run.calls.isEmpty }
+        try await wait("the server past its first word") { run.callRoute.server != nil && run.calls.isEmpty }
         let pid = try XCTUnwrap(Int32(log("pids").first ?? ""))
         let entry = try XCTUnwrap(model.entries.first { $0.id == "trend" })
 
@@ -56,6 +56,6 @@ final class LiveRunMenuTests: PanelCase {
         let stop = try XCTUnwrap(rows.firstIndex(of: "Stop Trend"))
         model.pressMenu(row: stop)
 
-        try await wait("the end of the server") { kill(pid, 0) != 0 && run.server == nil }
+        try await wait("the end of the server") { kill(pid, 0) != 0 && run.callRoute.server == nil }
     }
 }

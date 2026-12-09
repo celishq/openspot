@@ -12,6 +12,10 @@ final class CallRoute {
 
     weak var run: SpotRun?
     var standIn: ((Call) -> Void)?
+    var server: SpotServer? {
+        didSet { if server != nil { onServe() } }
+    }
+    var onServe: () -> Void = {}
     private let runs: SpotRuns
     private let asking = AskingCalls()
     private var failures: [Date] = []
@@ -28,25 +32,21 @@ final class CallRoute {
         asking.isAsking
     }
 
-    private func source(of run: SpotRun) -> FrameSource {
-        if let standIn { return .standIn(standIn) }
-        if let server = run.server { return .server(server) }
-        return FrameSource(run.spot)
-    }
-
     @discardableResult
     func send(_ call: Call) -> Bool {
         guard let run else { return false }
-        switch source(of: run) {
-        case .standIn(let take):
+        if let standIn {
             asking.open(call, in: run)
-            take(call)
+            standIn(call)
             return true
-        case .inline:
-            return sendInline(call, in: run)
-        case .server(let server):
+        }
+        if let server {
             let (stream, halt) = server.open(run.message(of: call, values: run.fieldValues), for: call)
             return follow((stream, halt, nil), of: call, in: run)
+        }
+        switch FrameSource(run.spot) {
+        case .inline:
+            return sendInline(call, in: run)
         case .process, .host:
             guard case .allowed = retry else { return false }
             let message = run.message(of: call, values: run.fieldValues)
@@ -59,7 +59,7 @@ final class CallRoute {
     }
 
     func settle() {
-        guard let run, let server = run.server else { return }
+        guard let run, let server else { return }
         server.settle(isWanted: run.isWanted || run.spot.showsAtLaunch)
     }
 
@@ -70,15 +70,15 @@ final class CallRoute {
             retry = .allowed
             failures = []
         }
-        guard self.stamp != nil, let run, let server = run.server else { return }
-        run.server = nil
+        guard self.stamp != nil, let run, let server else { return }
+        self.server = nil
         server.end()
         server.stopProcess()
         if run.spot.showsAtLaunch { run.showToEnd(event: .event(EventName.appLaunch, value: nil)) }
     }
 
     func end() {
-        guard let run, source(of: run).isInline else { return }
+        guard let run, standIn == nil, server == nil, FrameSource(run.spot).isInline else { return }
         runs.dropScript(of: run.spot.id)
         asking.dropAll()
     }
@@ -97,7 +97,7 @@ final class CallRoute {
                 for try await printed in stream {
                     guard !call.isStopped || isEnded else { break }
                     var frame = printed
-                    if isEnded, let server = run?.server, server.process === process {
+                    if isEnded, let server = self?.server, server.process === process {
                         guard let outside = server.answer(printed) else { continue }
                         frame = outside
                     }
@@ -108,7 +108,7 @@ final class CallRoute {
                     guard !call.isStopped || isEnded else { break }
                     guard let run else { continue }
                     if isEnded {
-                        let served = run.server.flatMap { $0.process === process ? $0.newest : nil } ?? 0
+                        let served = self?.server.flatMap { $0.process === process ? $0.newest : nil } ?? 0
                         await run.take(next.text, lines, after: call, order: max(call.order, served))
                         continue
                     }
@@ -122,9 +122,9 @@ final class CallRoute {
                 end = .failed(error)
             }
             runs.dropFinished()
-            if let server = run?.server, server.process === process {
+            if let server = self?.server, server.process === process {
                 server.end()
-                run?.server = nil
+                self?.server = nil
             }
             if let failed = process?.failedFrame { call.frames.append(failed) }
             guard !isEnded else {

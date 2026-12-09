@@ -46,11 +46,11 @@ extension SpotCheck {
             do { for try await _ in stream {} } catch {}
         }
         let isServing = await first(within: limit, clock: runs.clock) { done in
-            run.onServe = { done(true) }
+            run.callRoute.onServe = { done(true) }
             process.onExit { _ in done(false) }
         }
-        run.onServe = {}
-        guard isServing, let server = run.server else {
+        run.callRoute.onServe = {}
+        guard isServing, let server = run.callRoute.server else {
             process.stop()
             return nil
         }

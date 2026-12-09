@@ -4,8 +4,6 @@ enum FrameSource {
     case process
     case host
     case inline
-    case server(SpotServer)
-    case standIn((Call) -> Void)
 
     init(_ spot: Spot) {
         if spot.host != nil {
