@@ -39,7 +39,9 @@ final class HeldSpot {
     }
 
     func frame(_ text: String, of call: Call) {
-        inputs[call.id]?.handle.write(Data((text.hasSuffix("\n") ? text + "---\n" : text + "\n---\n").utf8))
+        guard let handle = inputs[call.id]?.handle else { return }
+        let bytes = Array((text.hasSuffix("\n") ? text + "---\n" : text + "\n---\n").utf8)
+        _ = bytes.withUnsafeBytes { Darwin.write(handle.fileDescriptor, $0.baseAddress, $0.count) }
     }
 
     func end(_ call: Call, code: Int32 = 0, errors: String = "") {
