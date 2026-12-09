@@ -158,15 +158,16 @@ _openspot_decode() {
   done
 }
 
-# Reads the next call block of a staying script from stdin, and fails at the end of stdin (protocol: Without the helper). It sets `_openspot_call`,
+# Reads the next call block of a staying script from stdin, and fails at the end of stdin (protocol: Without the helper). It sets `_openspot_call`, `_openspot_token`,
 # `_openspot_args` with one written argument on each line, and `_openspot_stdin` with the other lines of the block, the stdin
 # of the call. A stop block gives no call.
 _openspot_next() {
-  _openspot_call= _openspot_args= _openspot_stdin= _openspot_count=0
+  _openspot_call= _openspot_token= _openspot_args= _openspot_stdin= _openspot_count=0
   while IFS= read -r _openspot_line; do
     case $_openspot_line in
       '') [ -z "$_openspot_call" ] || return 0 ;;
       call=*) _openspot_call=${_openspot_line#call=} ;;
+      token=*) _openspot_token=${_openspot_line#token=} ;;
       arg=*)
         [ "$_openspot_count" = 0 ] || _openspot_args=$_openspot_args$_openspot_nl
         _openspot_args=$_openspot_args${_openspot_line#arg=}
@@ -201,6 +202,7 @@ openspot_serve() {
       esac
     done
     printf 'call=%s\n---\n' "$_openspot_call"
+    OPENSPOT_LINK=$_openspot_token
     "$_openspot_main" "$@" </dev/null
     printf '\n---\nend=%s\n---\n' "$_openspot_call"
   done

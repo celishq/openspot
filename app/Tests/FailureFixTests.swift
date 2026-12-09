@@ -64,8 +64,8 @@ final class FailureFixTests: SpotRunsCase {
         staying.note(fix)
         once.note(fix)
 
-        callers.release(staying)
-        callers.release(once)
+        callers.revoke(staying)
+        callers.revoke(once)
 
         XCTAssertNil(staying.takeFix())
         XCTAssertEqual(once.takeFix(), fix)

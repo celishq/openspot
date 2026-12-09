@@ -26,8 +26,8 @@ public struct Message: Equatable, Sendable {
         return text.isEmpty && given == nil ? nil : text
     }
 
-    public func block(id: Int) -> String {
-        let call = [TextBlock.Field(key: "call", value: String(id)), TextBlock.Field(key: "arg", value: handler)]
+    public func block(id: Int, token: String? = nil) -> String {
+        let call = [TextBlock.Field(key: "call", value: String(id))] + (token.map { [TextBlock.Field(key: "token", value: $0)] } ?? []) + [TextBlock.Field(key: "arg", value: handler)]
         let fields = text.map { TextBlock.blocks(in: $0).flatMap(\.fields) } ?? []
         return TextBlock(fields: call + fields).text + "\n"
     }

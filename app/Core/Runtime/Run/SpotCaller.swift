@@ -7,8 +7,7 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
         let chain: [String]
         let handler: String
 
-        @MainActor init?(_ call: OpenCall?) {
-            guard let request = call?.request else { return nil }
+        @MainActor init(_ request: SpotRun.Request) {
             isByPerson = request.isByPerson
             install = request.install
             chain = request.chain
@@ -18,78 +17,34 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
 
     public let spot: Spot
     let link = UUID().uuidString
+    let call: UUID?
+    let reason: String?
+    let request: Request?
     let keepsFix: Bool
     private let lock = NSLock()
-    private var reasonValue: String?
     private var fixValue: URL?
     private var channelValue: RunChannel?
-    private var groupValue: (id: pid_t, start: UInt64)?
     private var endedValue = false
-    private var callValue: OpenCall?
-    private var requestValue: Request?
-    private weak var processValue: ScriptProcess?
 
-    init(spot: Spot, reason: String? = nil, keepsFix: Bool = false) {
+    init(spot: Spot, call: UUID? = nil, reason: String? = nil, request: Request? = nil, keepsFix: Bool = false) {
         self.spot = spot
+        self.call = call
+        self.reason = reason
+        self.request = request
         self.keepsFix = keepsFix
-        reasonValue = reason
     }
 
     public static func == (left: SpotCaller, right: SpotCaller) -> Bool {
         left === right
     }
 
-    var reason: String? {
-        get { lock.withLock { reasonValue } }
-        set { lock.withLock { reasonValue = newValue } }
-    }
-
-    @MainActor
-    var call: OpenCall? {
-        lock.withLock { callValue }
-    }
-
-    func attach(_ call: OpenCall?, as request: Request?) {
-        lock.withLock {
-            callValue = call
-            requestValue = request
-        }
-    }
-
-    var request: Request? {
-        lock.withLock { requestValue }
-    }
-
     var install: InstallGrant? {
-        lock.withLock { requestValue?.install }
+        request?.install
     }
 
     var mayOpen: Bool {
-        guard let request = lock.withLock({ requestValue }) else { return false }
+        guard let request else { return false }
         return request.isByPerson || request.install == .open
-    }
-
-    @MainActor
-    func markPage() {
-        call?.marks.insert(.page)
-    }
-
-    var group: (id: pid_t, start: UInt64)? {
-        get { lock.withLock { groupValue } }
-        set { lock.withLock { groupValue = newValue } }
-    }
-
-    var process: ScriptProcess? {
-        get { lock.withLock { processValue } }
-        set { lock.withLock { processValue = newValue } }
-    }
-
-    func holdLimit() {
-        process?.holdLimit()
-    }
-
-    func releaseLimit() {
-        process?.releaseLimit()
     }
 
     var hasEnded: Bool {
@@ -122,8 +77,6 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
     func end() {
         let channel = lock.withLock {
             endedValue = true
-            callValue = nil
-            requestValue = nil
             defer { channelValue = nil }
             return channelValue
         }

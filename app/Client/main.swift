@@ -118,7 +118,7 @@ let handed = named != nil || !app.isApp ? config.map { ["--config", $0] } ?? [] 
 if CommandKind.isPure(arguments) { runAlone(app) }
 let isLive = CommandKind.needsApp(arguments)
 if named == nil { connection = reachRun() }
-let link = connection < 0 ? getenv("OPENSPOT_LINK").map { String(cString: $0) } : nil
+let link = getenv("OPENSPOT_LINK").map { String(cString: $0) }
 if connection < 0 { connection = config.map(reach) ?? -1 }
 if connection < 0 {
     guard isLive, let config else { runAlone(app) }

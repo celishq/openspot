@@ -100,26 +100,27 @@ final class RunChannelTests: SpotRunsCase {
         XCTAssertNotEqual(tone, "stolen")
     }
 
-    func testAChildWithTheLinkClosedInAGroupOfItsOwnReachesTheAppThroughTheToken() async throws {
+    func testAChildWithTheLinkClosedInAGroupOfItsOwnLeavesTheRunThoughItHoldsTheToken() async throws {
         let socket = try XCTUnwrap(CommandSocket(folder: config, api: try XCTUnwrap(runs.api)))
         defer { socket.close() }
         try script(toml: TestSpot.command, "perl -e 'setpgrp(0, 0); exec @ARGV' /bin/sh -c \"OPENSPOT_CONFIG='\(config.path)' '\(client.path)' setting set tone linked 11>&-\" 2> '\(path("errors"))'; echo $? >> '\(path("done"))'")
 
         try await press()
 
-        XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
-        XCTAssertEqual(tone, "linked")
+        XCTAssertEqual(log("done"), ["1"])
+        XCTAssertNil(tone)
     }
 
     func testTheChannelEndsWithTheRun() async throws {
-        try script(toml: TestSpot.command, "( \(untilRelease); \(call("setting set tone late")); echo $? >> '\(path("late"))' ) > /dev/null 2>&1 & echo 0 >> '\(path("done"))'")
+        try script(toml: TestSpot.command, "( \(untilRelease); \(call("setting set tone late")); echo $? >> '\(path("late"))' ) > /dev/null 2>&1 & echo $! > '\(path("child"))'; echo 0 >> '\(path("done"))'")
         try await press()
         try await allEnded()
+        let child = try await pid("child")
 
+        try await wait("the stop of the child left by the program") { kill(child, 0) != 0 }
         openGate()
 
-        try await wait("the late call") { self.log("late").count == 1 }
-        XCTAssertNotEqual(log("late"), ["0"])
+        XCTAssertEqual(log("late"), [])
         XCTAssertNil(tone)
     }
 
@@ -191,10 +192,10 @@ final class RunChannelTests: SpotRunsCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: outside.appendingPathComponent("inline").path))
     }
 
-    func testACallThatTheRunSendsAsItEndsStillReachesItsAppAsTheSpot() async throws {
+    func testACallThatAChildOfTheRunSendsReachesItsAppAsTheSpot() async throws {
         let socket = try XCTUnwrap(CommandSocket(folder: elsewhere, api: try XCTUnwrap(runs.api)))
         defer { socket.close() }
-        try script(toml: TestSpot.command, "( \(call("setting set tone late")); echo $? >> '\(path("done"))' ) > /dev/null 2>&1 &")
+        try script(toml: TestSpot.command, "( \(call("setting set tone late")); echo $? >> '\(path("done"))' ) > /dev/null 2>&1 &\nwait")
 
         _ = try scanned()
         try XCTUnwrap(runs.byID["script"]).pressCard()
@@ -216,7 +217,7 @@ final class RunChannelTests: SpotRunsCase {
     func testExtraDescriptorsSentOnTheChannelAreClosed() async throws {
         let caller = runs.callers.issue(for: Spot(id: "script", name: "Script", url: folder.appendingPathComponent("script.sh")))
         let channel = try XCTUnwrap(runs.callers.channel(for: caller))
-        defer { runs.callers.release(caller) }
+        defer { runs.callers.revoke(caller) }
         let before = try FileManager.default.contentsOfDirectory(atPath: "/dev/fd").count
         for _ in 0..<20 {
             var pair: [Int32] = [-1, -1]

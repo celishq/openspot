@@ -16,7 +16,6 @@ final class InlineScript: @unchecked Sendable {
 
     private struct Waiting {
         let call: InlineCall
-        let caller: SpotCaller?
         var spent: TimeInterval = 0
         var asks = 0
     }
@@ -45,7 +44,7 @@ final class InlineScript: @unchecked Sendable {
     private let base: [String: String]
     private let api: CommandAPI?
     private let callers: SpotCallers?
-    private let caller: SpotCaller?
+    private let caller: SpotCaller
     private var slicing: Int?
     private let sandbox: Sandbox
     private let limit: TimeInterval
@@ -81,11 +80,11 @@ final class InlineScript: @unchecked Sendable {
         self.spent = spent
         self.env = env ?? SpotEnv(spot: spot, cache: .standard(environment: base))
         self.callers = callers
-        caller = callers?.issue(for: spot)
+        caller = SpotCaller(spot: spot)
     }
 
     deinit {
-        if let caller { callers?.release(caller) }
+        caller.end()
     }
 
     var isRunning: Bool {
@@ -127,7 +126,6 @@ final class InlineScript: @unchecked Sendable {
                 if condition.wait(until: idleEnd) { continue }
                 for (token, held) in waiting where held.call.isStopped || held.call.isDone || held.asks == 0 {
                     waiting[token] = nil
-                    if let caller = held.caller { callers?.release(caller) }
                     held.call.finish(.failed(SpotError.failed(1, "\(held.call.arguments.first ?? "A handler") of \(spot.name) waits for a promise that nothing settles, so Openspot ended it.")))
                 }
                 if waiting.isEmpty { break }
@@ -135,7 +133,6 @@ final class InlineScript: @unchecked Sendable {
             }
             if isEnded || calls.isEmpty && settles.isEmpty {
                 let dropped = calls + waiting.values.map(\.call)
-                let held = waiting.values.compactMap(\.caller)
                 let outcome: InlineCall.Outcome = isOverdue ? .failed(SpotError.timedOut) : .dropped
                 calls = []
                 settles = []
@@ -143,7 +140,6 @@ final class InlineScript: @unchecked Sendable {
                 context = nil
                 hasThread = false
                 condition.unlock()
-                held.forEach { callers?.release($0) }
                 dropped.forEach { $0.finish(outcome) }
                 return
             }
@@ -203,7 +199,6 @@ final class InlineScript: @unchecked Sendable {
 
     private func finish(_ token: Int, _ outcome: InlineCall.Outcome) {
         guard let held = waiting.removeValue(forKey: token) else { return }
-        if let caller = held.caller { callers?.release(caller) }
         held.call.finish(outcome)
     }
 
@@ -264,9 +259,7 @@ final class InlineScript: @unchecked Sendable {
         let settings = Self.values(of: fields, prefix: "setting.", types: spot.settings.map(\.parameter))
         let token = nextToken
         nextToken += 1
-        let caller = callers?.issue(for: spot, reason: call.reason)
-        caller?.attach(call.opened, as: call.request)
-        waiting[token] = Waiting(call: call, caller: caller)
+        waiting[token] = Waiting(call: call)
         let done: @convention(block) (JSValue, JSValue) -> Void = { [weak self] isDone, text in
             let text = text.toString() ?? ""
             self?.finish(token, isDone.toBool() ? .frame(text) : .failed(SpotError.failed(1, text)))
@@ -424,7 +417,7 @@ final class InlineScript: @unchecked Sendable {
     }
 
     private func work(_ arguments: [String], input: String?, of held: Waiting?) -> CommandAPI.Work {
-        let caller = held?.caller ?? caller
+        let caller = held?.call.caller ?? caller
         let own = [CallWords.spotVariable: name].merging(held?.call.variables ?? [:]) { _, new in new }
         guard let call = CommandLineCall(arguments: arguments, spot: own[CallWords.spotVariable], reason: held?.call.reason) else {
             return { CommandAnswer(errors: "openspot needs a call, such as version.\n", code: 2) }
@@ -435,7 +428,8 @@ final class InlineScript: @unchecked Sendable {
             return work
         }
         let child = ScriptProcess(url: URL(fileURLWithPath: "/usr/bin/env"), arguments: ["openspot"] + arguments, mode: .once(input: input), dataName: dataName, variables: own, sandbox: sandbox, base: base)
-        child.channel = caller.flatMap { callers?.channel(for: $0) }
+        child.channel = callers?.channel(for: self.caller)
+        child.link = held?.call.caller?.link
         return { await Self.answer(of: child) }
     }
 

@@ -106,7 +106,7 @@ extension SpotCall {
                     throw SpotError.failed(1, "`\(id)` is a draft. Remove `state` from its spot.toml when it works, or run `openspot render spot \(id) <file.png>` to see it.")
                 }
                 guard await app.open(FlowSheet(spot: id, query: query)) else { throw SpotError.failed(1, "Openspot has no spot `\(id)`. Run `openspot spot list` to see each one.") }
-                await spotCaller?.markPage()
+                await runs?.markPage(of: spotCaller)
                 return ""
             }
         case .push(let id, let route, let title, let replace):
@@ -115,7 +115,7 @@ extension SpotCall {
                 guard await app.push(id, route: route, title: title, replace: replace) else {
                     throw SpotError.failed(1, "Openspot has no spot `\(id)`. Run `openspot spot list` to see each one.")
                 }
-                await spotCaller?.markPage()
+                await runs?.markPage(of: spotCaller)
                 return ""
             }
         case .pop(let id, let all):

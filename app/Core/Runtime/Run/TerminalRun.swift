@@ -61,17 +61,21 @@ public struct TerminalRun {
         }
         let isInShow = called == ScriptEntry.show.name
         if spot.mode == .inline { return await inline(isInShow: isInShow, frame: frame) }
-        let caller = callers?.issue(for: spot, reason: reason(isInShow: isInShow))
+        let identity = SpotCaller(spot: spot)
+        let token = callers?.issue(for: spot, call: UUID(), reason: reason(isInShow: isInShow), request: nil)
+        defer { if let token { callers?.revoke(token) } }
         let process = ScriptProcess(
             spot: spot, sending: spot.mode.stays ? nil : message(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil,
             settings: chosen, errorLimit: Self.errorLimit, base: environment, folder: folder
         )
         usage?.track(process, of: spot.id)
-        if let callers, let caller { callers.attach(process, to: caller) }
+        process.link = token?.link
+        process.channel = callers?.channel(for: identity)
+        ProcessGroups.own(process, as: identity)
         return await withTaskCancellationHandler {
             do {
                 let frames = process.start()
-                if spot.mode.stays { process.send(message(isInShow: isInShow), id: Self.callID) }
+                if spot.mode.stays { process.send(text: message(isInShow: isInShow).block(id: Self.callID, token: token?.link)) }
                 for try await text in frames {
                     let head = spot.mode.stays ? FrameRoot(text: text) : nil
                     if head?.isMark != true { frame(text) }
