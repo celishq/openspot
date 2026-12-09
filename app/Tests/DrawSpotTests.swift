@@ -170,8 +170,7 @@ final class DrawSpotTests: XCTestCase {
 
         try await wait("the toast") { !self.toasts.isEmpty }
         XCTAssertEqual(toasts, ["This board is gone."])
-        try await wait("the end of the call") { self.ended(["press", "0:gone"]) }
-        XCTAssertTrue(sheet.calls.isEmpty)
+        try await wait("the end of the call") { self.ended(["press", "0:gone"]) && sheet.calls.isEmpty }
     }
 
     func testABoardThatFailsToLoadIsNotOpenedAndItsFileStaysAsItWas() async throws {
@@ -183,9 +182,8 @@ final class DrawSpotTests: XCTestCase {
 
         sheet.pick(try row("plan", in: sheet))
 
-        try await wait("the end of the call") { self.ended(["press", "0:plan"]) }
+        try await wait("the end of the call") { self.ended(["press", "0:plan"]) && sheet.calls.isEmpty }
         XCTAssertEqual(toasts, ["Draw cannot read this board. Its file stays as it is."])
-        XCTAssertTrue(sheet.calls.isEmpty)
         runs.quit()
         let program = try await program(of: spot)
         try await wait("the end of Draw") { self.processes(of: program).isEmpty }
