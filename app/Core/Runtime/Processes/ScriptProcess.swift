@@ -210,6 +210,10 @@ public final class ScriptProcess: @unchecked Sendable {
         lock.withLock { stopped }
     }
 
+    var isDetached: Bool {
+        lock.withLock { detached }
+    }
+
     public var isRunning: Bool {
         lock.withLock { id > 0 && waitStatus == nil }
     }

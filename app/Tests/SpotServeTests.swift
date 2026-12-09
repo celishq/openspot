@@ -167,6 +167,25 @@ final class SpotServeTests: SpotRunsCase {
         openGate()
     }
 
+    func testARunThatOpenspotStoppedReadingBeforeItsFirstWordEndedCannotServe() async throws {
+        try script(toml: "[actions.go]\ntitle = 'Go'", """
+        \(untilRelease)
+        openspot calls </dev/null >/dev/null 2>'\(path("errors"))'
+        echo $? > '\(path("code"))'
+        """)
+        let sheet = try sheet()
+        sheet.run(go, item: nil)
+        let first = try XCTUnwrap(sheet.calls.first)
+        try await wait("the process") { !self.log("pids").isEmpty }
+
+        sheet.cancel(first)
+        openGate()
+
+        try await wait("the refusal") { self.log("code") == ["2"] }
+        XCTAssertNil(sheet.callRoute.server)
+        XCTAssertFalse(log("errors").isEmpty)
+    }
+
     func testAnAnswerThatNamesItsCallInItsRootGoesToThatCall() async throws {
         try answering("printf 'frame=\\ncall=%s\\ntitle=Copying\\ndetail=one\\n---\\n' \"$id\"")
         let sheet = try sheet()

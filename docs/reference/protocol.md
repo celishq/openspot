@@ -365,6 +365,8 @@ end=7
 
 - One process of a spot serves at a time. Another process's `openspot calls` fails while one serves, so that process
   finishes its first word and then ends.
+- `openspot calls` fails in a run whose first word Openspot stopped before its `end=`, such as a press that a newer
+  press replaced, since Openspot no longer reads what it prints.
 - The calls of a server have no time limit.
 - Openspot stops the process when people stop it in the card's ⌘K menu, when its file changes and when Openspot quits.
   After a change of its file, the next word starts it again, and a spot that hears `openspot.app.launch` starts again at

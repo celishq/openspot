@@ -5,6 +5,9 @@ extension SpotRuns {
         guard let run = byID[id], let process = runLink.process, processes.contains(where: { $0 === process }) else {
             return CommandAnswer(errors: "`openspot calls` prints calls only in a run that Openspot started.\n", code: 2)
         }
+        guard !process.isDetached, !process.isStopped else {
+            return CommandAnswer(errors: "Openspot stopped reading this run before its first word ended, so it serves no calls.\n", code: 2)
+        }
         guard run.callRoute.server == nil else {
             return CommandAnswer(errors: "\(run.spot.name) already serves its calls in another process.\n", code: 2)
         }
