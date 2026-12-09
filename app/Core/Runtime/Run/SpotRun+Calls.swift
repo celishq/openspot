@@ -106,7 +106,7 @@ extension SpotRun {
     func take(_ text: String, _ lines: Frame, of call: Call) async {
         if case .reply(let reply) = call.request.purpose {
             reply.take(text)
-            if reply.isFirst { stop(call.made) }
+            if reply.isFirst, lines.ends.isEmpty, !scriptMode.keepsState { stop(call.made) }
             return
         }
         if call.answered == nil { call.answered = Date().timeIntervalSince(call.begin) }
