@@ -28,7 +28,7 @@ extension SpotsModel {
     func tell(_ change: PanelChange, undoing before: PanelSnapshot) {
         guard isArranging else { return }
         keepUndo(of: before, named: change.title)
-        guard arranging == .full else { return }
+        guard arranging == .library else { return }
         toast(ToastNote(words: change.words, fix: .undo), undo: { [weak self] in self?.settingsBook.undo.undo() })
     }
 

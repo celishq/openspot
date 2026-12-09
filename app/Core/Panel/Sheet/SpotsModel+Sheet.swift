@@ -129,7 +129,7 @@ extension SpotsModel {
     func present(_ id: String, moving: Bool, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
         if let shown = openSheetID, shown != id { stopRecording() }
         runsByID[id]?.open(waits: moving) { [weak self] in
-            guard let self, arranging != .full || id != runs.accessSheet else { return landed(false) }
+            guard let self, arranging != .library || id != runs.accessSheet else { return landed(false) }
             showSheet(id, moving: moving, landed: landed)
         }
     }

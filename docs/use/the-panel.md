@@ -9,7 +9,7 @@ You choose which spots sit on the panel, where the panel opens, and where else a
 The Library window shows every spot you have beside the panel, so you can choose what sits on it.
 
 1. To open it, press `⌘K` on a card and choose Arrange, press the Spots card, or run `openspot panel edit`. The Library
-   window opens at the list of your spots and Openspot's own, and the panel moves into the pane at its left.
+   window opens at the list of your spots and Openspot's own, and the panel moves into the pane at its right.
 2. To find a spot, type in the search field at the top of the window.
 3. To put a spot on the panel, choose it and press Space, or choose Add to Panel in its ⋯ menu. To take it off, press
    Space again, or choose Remove from Panel. You can also drag a row, or a tile's card, onto the panel: the spot lands

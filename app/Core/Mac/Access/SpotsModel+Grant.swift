@@ -67,7 +67,7 @@ extension SpotsModel {
         let ask = runs.accessSheet
         var next = next
         next.inWindow = next.inWindow || grant?.inWindow == true
-            || ask.map { !runs.floating.contains($0) && openSheetID != $0 } == true && settingsBook.isOpen && (isPanelHidden || arranging == .full)
+            || ask.map { !runs.floating.contains($0) && openSheetID != $0 } == true && settingsBook.isOpen && (isPanelHidden || arranging == .library)
         grant = next.step == nil ? nil : next
         keepGrant()
         guard grant != nil else { return true }
@@ -128,7 +128,7 @@ extension SpotsModel {
         frontApp = id
         guard grant != nil else { return }
         if id == Self.settingsApp {
-            if !isPanelHidden, arranging != .full { host.dismiss() }
+            if !isPanelHidden, arranging != .library { host.dismiss() }
             if grantWatch == nil { watchGrant() }
         } else if let watch = grantWatch {
             watch.cancel()

@@ -1,0 +1,21 @@
+import OpenspotCore
+import SwiftUI
+
+struct LibraryListColumn: View {
+    let model: SpotsModel
+    let drawsGlass: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            switch model.library.shownLayout {
+            case .icon:
+                LibraryGrid(model: model)
+            case .list:
+                LibraryList(model: model)
+            }
+            LibraryListBar(model: model)
+        }
+        .environment(\.spotDrawsGlass, drawsGlass)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}

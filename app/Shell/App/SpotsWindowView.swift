@@ -11,7 +11,7 @@ struct SpotsWindowView: View {
             SpotsView(model: model, drawsMenu: model.libraryDock != .docked)
                 .animation(nil) { $0.offset(x: origin.x, y: origin.y) }
                 .offset(model.libraryDock.isOverPane ? .zero : place.home)
-                .spotShown(!model.libraryDock.isOverPane || model.manage.isPaneShown)
+                .spotShown(!model.libraryDock.isOverPane || model.library.isPaneShown)
             if model.libraryDock == .docked {
                 SpotMenuLayer(model: model, item: nil, fieldIsInSheet: false)
                     .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight)

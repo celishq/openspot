@@ -11,9 +11,9 @@ extension SpotsModel {
         }
         let rows: [KeyRow] = [
             .any { [self] key in
-                guard hasArrangePage else { return nil }
+                guard hasLibraryPage else { return nil }
                 guard key.name == "escape" || (key.isCommand && key.name == "w") else { return false }
-                closeArrangePage()
+                closeLibraryPage()
                 return true
             },
             .any { [self] key in
@@ -25,16 +25,16 @@ extension SpotsModel {
                 }
                 return true
             },
-        ] + manageRows + [
+        ] + libraryRows + [
             .any { [self] key in openSheet(on: key) ? true : nil },
         ] + moves + [
             KeyRow("z", command: true, shift: false, act: { [self] _ in
-                guard arranging != .full else { return nil }
+                guard arranging != .library else { return nil }
                 undoArrange()
                 return true
             }),
         ] + steps
-        guard arranging != .full else { return rows }
+        guard arranging != .library else { return rows }
         return rows + [KeyRow("escape", command: nil, shift: nil, words: "Done", does: { [self] _ in endArranging() }), .any { _ in true }]
     }
 }

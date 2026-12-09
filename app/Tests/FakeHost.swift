@@ -215,7 +215,7 @@ final class FakeHost: SpotsHost {
 
     func arrange(_ isOn: Bool) {
         arranged.append(isOn)
-        if isOn, let model { arrangedOrigins.append(model.manage.panelOrigin) }
+        if isOn, let model { arrangedOrigins.append(model.library.panelOrigin) }
         rooms.append(isOn ? "open library" : "close library")
         if isOn { heldDuringArranges.append(model?.holdsFocus ?? false) }
     }
@@ -225,7 +225,7 @@ final class FakeHost: SpotsHost {
 
     func dock(_ isDocked: Bool) {
         docks.append(isDocked)
-        if isDocked, let model { dockedOrigins.append(model.manage.panelOrigin) }
+        if isDocked, let model { dockedOrigins.append(model.library.panelOrigin) }
         rooms.append((isDocked ? "dock" : "undock") + (model?.libraryDock == .docked ? " from the pane" : " from the floating panel"))
     }
 

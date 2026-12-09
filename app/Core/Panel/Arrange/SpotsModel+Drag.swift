@@ -18,12 +18,12 @@ extension SpotsModel {
         }
         pointerMove = translation
         guard let drag else { return }
-        let moved = drag.capped(translation, within: arranging == .full ? .infinite : windowInPanel)
+        let moved = drag.capped(translation, within: arranging == .library ? .infinite : windowInPanel)
         let corner = inWindow(drag.homeRect.offsetBy(dx: moved.width, dy: moved.height).origin)
         if lift.origin != corner { lift.origin = corner }
         let isOver = drag.holds(movedBy: translation)
         if carry?.isOverPanel != isOver { carry?.isOverPanel = isOver }
-        if arranging == .full { manage.showHideDrop() }
+        if arranging == .library { library.showHideDrop() }
         let target = drag.holds(movedBy: translation) ? drag.cell(movedBy: moved) : drag.home
         follow(target, of: drag)
     }
@@ -46,14 +46,14 @@ extension SpotsModel {
     }
 
     public var isOverHideDrop: Bool {
-        manage.hidesOnDrop && carry?.isOverPanel == false
+        library.hidesOnDrop && carry?.isOverPanel == false
     }
 
     public func dropSpot(by translation: CGSize) {
         asOnePress {
             guard let drag else { return }
-            manage.endDrag()
-            let isOut = arranging == .full && !drag.holds(movedBy: translation)
+            library.endDrag()
+            let isOut = arranging == .library && !drag.holds(movedBy: translation)
             if isOut, let entry = visible.first(where: { $0.id == drag.id }), takesOffPanel(entry) {
                 stopDragWait()
                 pointerMove = nil
@@ -74,7 +74,7 @@ extension SpotsModel {
 
     public func cancelDrag() {
         guard let drag else { return }
-        manage.endDrag()
+        library.endDrag()
         stopDragWait()
         pointerMove = nil
         change(.move, {
@@ -127,7 +127,7 @@ extension SpotsModel {
     }
 
     func dropGesture() {
-        manage.endDrag()
+        library.endDrag()
         stopDragWait()
         pointerMove = nil
         if gesture != nil { gesture = nil }

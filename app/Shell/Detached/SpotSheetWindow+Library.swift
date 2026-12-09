@@ -19,7 +19,7 @@ extension SpotSheetWindow {
         window.backgroundColor = .windowBackgroundColor
         window.isMovableByWindowBackground = false
         window.book = model.settingsBook
-        window.library = model
+        window.model = model
         window.keepLibrary()
         window.takesEscape = { true }
         window.takesEvent = { [weak window, weak model] event in
@@ -43,7 +43,7 @@ extension SpotSheetWindow {
         case .keyDown:
             heldKey = nil
             guard let key = event.actionKey, !textKeeps(key) else { return false }
-            let editing = (firstResponder as? NSText).map { $0.delegate is NSSearchField ? ManageEditing.search : .text } ?? .none
+            let editing = (firstResponder as? NSText).map { $0.delegate is NSSearchField ? LibraryEditing.search : .text } ?? .none
             if let turn = model.takeSearchKey(key, editing: editing) {
                 if turn == .focus { heldKey = event }
                 return true
@@ -55,7 +55,7 @@ extension SpotSheetWindow {
         case .leftMouseDown:
             heldKey = nil
         case .rightMouseDown:
-            model.openRowMenu(at: panelPoint(of: event, origin: model.manage.panelOrigin))
+            model.openRowMenu(at: panelPoint(of: event, origin: model.library.panelOrigin))
             return model.menu != nil
         default:
             break

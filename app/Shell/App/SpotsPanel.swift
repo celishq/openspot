@@ -148,7 +148,7 @@ final class SpotsPanel: NSPanel {
 
     private func watchPane(of library: NSWindow, turn: Int) {
         guard isDocked, turn == paneWatch, let model else { return }
-        let origin = withObservationTracking({ model.manage.panelOrigin }, onChange: { [weak self, weak library] in
+        let origin = withObservationTracking({ model.library.panelOrigin }, onChange: { [weak self, weak library] in
             Task { @MainActor in
                 guard let library else { return }
                 self?.watchPane(of: library, turn: turn)

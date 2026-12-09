@@ -46,7 +46,7 @@ public final class SpotsModel {
             showVisible()
             prepareCardGlyphs()
             takeNewCards()
-            takeManageItems()
+            takeLibraryItems()
         }
     }
     public var query = "" {
@@ -264,7 +264,7 @@ public final class SpotsModel {
     private func takeShade() {
         var next = PanelShade()
         if let menuSession, openSheetID == nil {
-            let isRowMenu = arranging == .full && manage.menuRow != nil
+            let isRowMenu = arranging == .library && library.menuRow != nil
             let leaving = isChipMenu ? -1 : isRowMenu ? visible.firstIndex { $0.id == menuSession.target.entry.id } ?? -1 : selected
             next = PanelShade(over: placements, leaving: leaving, isOn: menuSession.isGrown)
         } else if let menuDemo {
@@ -317,7 +317,7 @@ public final class SpotsModel {
     }
     public var isArranging: Bool { arranging != nil }
     public internal(set) var libraryDock = LibraryDock.away
-    public var showsBackdrop: Bool { arranging != .full }
+    public var showsBackdrop: Bool { arranging != .library }
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
     public internal(set) var freeCells: [PanelCell] = []
@@ -359,10 +359,10 @@ public final class SpotsModel {
     @ObservationIgnored public var flashPause: Duration = .milliseconds(1500)
     @ObservationIgnored let flashWatch = Delay()
     @ObservationIgnored private var scanned: [Spot] = []
-    public internal(set) var arrangeStore: Store?
+    public internal(set) var libraryStore: Store?
     @ObservationIgnored var storeOpening: Task<Void, Never>?
     @ObservationIgnored var storeAhead: Store?
-    @ObservationIgnored public let manage = ManageBook()
+    @ObservationIgnored public let library = LibraryBook()
     @ObservationIgnored private var load = SpotLoad.empty
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var lastScan = ScanResult(files: [], refused: [])
@@ -529,7 +529,7 @@ public final class SpotsModel {
         fileStamps = stamps
         holdAssignedKeys(config)
         if panel != config.panel { panel = config.panel }
-        if let store = arrangeStore, Set(scan.spots.map(\.url)) != Set(scanned.map(\.url)) { Task { await store.read() } }
+        if let store = libraryStore, Set(scan.spots.map(\.url)) != Set(scanned.map(\.url)) { Task { await store.read() } }
         scanned = scan.spots
         if panelSeen == nil { seePanel() }
         if let ids, isOnlyNamed { patchEntries(ids) } else { rebuildEntries() }
@@ -744,7 +744,7 @@ public final class SpotsModel {
         case .refused(let item):
             shakes[Self.shakeKey(of: item, in: id), default: 0] += 1
         case .done:
-            if arranging == .full { finishPick() } else if isShown { host.dismiss() } else { runsByID[id]?.showHeld() }
+            if arranging == .library { finishPick() } else if isShown { host.dismiss() } else { runsByID[id]?.showHeld() }
         case .form(let form):
             showPageForm(form, of: id)
         case .dryRun:

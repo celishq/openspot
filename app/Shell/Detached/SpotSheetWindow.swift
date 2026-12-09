@@ -9,7 +9,7 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
     var closed: () -> Void = {}
     var shouldClose: () -> Bool = { true }
     var resized: () -> Void = {}
-    weak var library: SpotsModel?
+    weak var model: SpotsModel?
     private var declared: CGSize?
     var book: SettingsBook?
     private var sidebar: CGFloat?
@@ -108,7 +108,7 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
     }
 
     func keepLibrary() {
-        library?.manage.keep(window: contentLayoutRect.width, top: frame.height - contentLayoutRect.maxY)
+        model?.library.keep(window: contentLayoutRect.width, top: frame.height - contentLayoutRect.maxY)
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {

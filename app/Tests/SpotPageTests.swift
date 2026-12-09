@@ -37,8 +37,8 @@ final class SpotPageTests: XCTestCase {
         let url = URL(fileURLWithPath: "/tmp")
         let spot = Spot(id: "cafe", name: "Cafe", url: url)
 
-        XCTAssertEqual(ManageItem(id: "cafe", kind: .spot(spot), title: "Cafe", line: "").parts, [.stage, .title, .banner, .settings, .openIt, .hidden, .permissions, .about])
-        XCTAssertEqual(ManageItem(id: "cafe", kind: .store(spot), title: "Cafe", line: "").parts, [.stage, .title, .facts, .about])
+        XCTAssertEqual(LibraryListItem(id: "cafe", kind: .spot(spot), title: "Cafe", line: "").parts, [.stage, .title, .banner, .settings, .openIt, .hidden, .permissions, .about])
+        XCTAssertEqual(LibraryListItem(id: "cafe", kind: .store(spot), title: "Cafe", line: "").parts, [.stage, .title, .facts, .about])
     }
 
     func testTheFactsNameEachSignerTheVersionWithItsDateTheSizeWithItsFilesAndWhenItRuns() {
@@ -69,13 +69,13 @@ final class SpotPageTests: XCTestCase {
     func testTheActionPlaceShowsTheStateAndLeavesThePanelToItsSwitch() {
         let url = URL(fileURLWithPath: "/tmp")
         let spot = Spot(id: "cafe", name: "Cafe", url: url)
-        var yours = ManageItem(id: "cafe", kind: .spot(spot), title: "Cafe", line: "")
+        var yours = LibraryListItem(id: "cafe", kind: .spot(spot), title: "Cafe", line: "")
         yours.isOnPanel = true
         XCTAssertNil(yours.action)
         yours.hasUpdate = true
         XCTAssertEqual(yours.action, .update)
 
-        var offered = ManageItem(id: "cafe", kind: .store(spot), title: "Cafe", line: "")
+        var offered = LibraryListItem(id: "cafe", kind: .store(spot), title: "Cafe", line: "")
         XCTAssertEqual(offered.action, .get)
         offered.isInstalling = true
         XCTAssertEqual(offered.action, .installing)

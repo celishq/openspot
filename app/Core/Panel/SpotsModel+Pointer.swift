@@ -21,7 +21,7 @@ extension SpotsModel {
                 let slot = id == nil ? pointedSlot(at: point) : nil
                 if pointedSlot != slot { pointedSlot = slot }
                 if point != nil { arrangeByKey() }
-                guard let index, !menuOwnsPointer, !isArranging || arranging == .full else { return }
+                guard let index, !menuOwnsPointer, !isArranging || arranging == .library else { return }
                 selected = index
             case .field:
                 arrangeByKey()

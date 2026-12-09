@@ -22,7 +22,7 @@ extension OpenspotApp: PanelRoom {
         }
         let window = library ?? SpotSheetWindow.make(library: model, content: LibraryView(model: model))
         window.shouldClose = { [weak self] in
-            guard let self, model.arranging == .full else { return true }
+            guard let self, model.arranging == .library else { return true }
             model.endArranging()
             return false
         }
@@ -32,7 +32,7 @@ extension OpenspotApp: PanelRoom {
             library = nil
         }
         library = window
-        if model.manage.isPaneShown { panel?.fly(to: window.libraryPanelFrame(at: model.manage.panelOrigin)) }
+        if model.library.isPaneShown { panel?.fly(to: window.libraryPanelFrame(at: model.library.panelOrigin)) }
         window.show()
         panel?.orderFrontRegardless()
     }
@@ -42,13 +42,13 @@ extension OpenspotApp: PanelRoom {
             guard let window = library, let panel else { return }
             window.resized = { [weak self, weak window] in
                 guard let self, let window else { return }
-                self.panel?.follow(window, at: self.model.manage.panelOrigin)
+                self.panel?.follow(window, at: self.model.library.panelOrigin)
             }
             panel.dock(in: window)
             return
         }
         library?.resized = {}
-        let pane = library.flatMap { model.manage.isPaneShown ? $0.libraryPanelFrame(at: model.manage.panelOrigin) : nil }
+        let pane = library.flatMap { model.library.isPaneShown ? $0.libraryPanelFrame(at: model.library.panelOrigin) : nil }
         panel?.undock(toward: pane)
     }
 

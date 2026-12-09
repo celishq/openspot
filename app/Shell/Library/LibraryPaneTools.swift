@@ -6,7 +6,7 @@ struct LibraryPaneTools: ToolbarContent {
 
     var body: some ToolbarContent {
         let columns = model.panel.columns
-        if model.manage.isPaneShown {
+        if model.library.isPaneShown {
             ToolbarSpacer(.flexible)
             ToolbarItem {
                 Menu {

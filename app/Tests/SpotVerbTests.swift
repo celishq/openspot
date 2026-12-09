@@ -418,7 +418,7 @@ final class SpotVerbTests: PanelCase {
         _ = try await select("weather")
         model.arrange()
         try await wait("the panel lands in the pane", until: { model.libraryDock == .docked })
-        model.manage.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
+        model.library.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
         model.pick("weather")
         model.showPickedMenu(at: CGPoint(x: 40, y: 20))
         let menu = try XCTUnwrap(model.menu)
@@ -451,7 +451,7 @@ final class SpotVerbTests: PanelCase {
         try await model.reloadOnPanel()
 
         XCTAssertTrue(model.openSettings(at: .spotOf("weather")))
-        XCTAssertEqual(model.arranging, .full)
+        XCTAssertEqual(model.arranging, .library)
         XCTAssertTrue(model.act(.edit, on: "weather"))
         try await wait("the Edit sheet") { model.openSheetID == OwnedSheet.edit.id(of: "weather") }
         XCTAssertTrue(model.act(.delete, on: "weather"))
@@ -465,7 +465,7 @@ final class SpotVerbTests: PanelCase {
         try script("weather", toml: "title = 'Weather'")
         try await model.reloadOnPanel()
         let store = Store(places: model.files)
-        model.arrangeStore = store
+        model.libraryStore = store
         await store.read()
         XCTAssertTrue(store.cards.contains { $0.id == "weather" })
 
@@ -480,7 +480,7 @@ final class SpotVerbTests: PanelCase {
         try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("confetti.spot/confetti.sh"), toml: "title = 'Confetti'")
         try await model.reloadOnPanel()
         let store = Store(places: model.files)
-        model.arrangeStore = store
+        model.libraryStore = store
         await store.read()
         let before = try XCTUnwrap(store.cards.first { $0.id == "confetti" }).mark
 

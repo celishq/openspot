@@ -9,7 +9,7 @@ struct LibraryCover<Value: Equatable, Content: View>: View {
     var body: some View {
         ZStack {
             if let shown {
-                SpotRoundShape(SurfaceEdge.window.inner(by: SpotTokens.manageRowPadding))
+                SpotRoundShape(SurfaceEdge.window.inner(by: SpotTokens.libraryRowPadding))
                     .fill(.regularMaterial)
                     .overlay { content(shown) }
                     .transition(.opacity)

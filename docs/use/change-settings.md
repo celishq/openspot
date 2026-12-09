@@ -1,7 +1,7 @@
 # Change Settings
 
 Settings holds every setting of Openspot and of your spots. It's in the Library window, which holds the panel in a
-pane at its left. Close the window to finish, and the panel goes back to its place.
+pane at its right. Close the window to finish, and the panel goes back to its place.
 When a page opens macOS System Settings, for a permission, the Library stays open on the same page behind it.
 
 To open Settings, press `⌘,` in the panel, or search for Settings and press Return. To open it at one spot, press `⌘,`

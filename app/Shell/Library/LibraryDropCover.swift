@@ -6,7 +6,7 @@ struct LibraryDropCover: View {
     let size: CGSize
 
     var body: some View {
-        LibraryCover(shown: model.libraryDrop, area: model.manage.dropArea(in: size)) { drop in
+        LibraryCover(shown: model.libraryDrop, area: model.library.dropArea(in: size)) { drop in
             VStack(spacing: SpotTokens.settingsHeroGap) {
                 Image(systemName: drop.symbol)
                     .font(SpotType.settingsEmptySymbol)

@@ -29,10 +29,10 @@ public enum RenderCall: NounCall {
         CommandVerb("panel", "[--arrange] [--at <id>] [--view <view>] [--group <grouping>] [--tab <tab>] [--hide-pane] [--hide-list] [--signers] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--point <row,column>] [--smallest] [--search <text>] [--hold] [--light] <file.png>", "Draws the panel with each installed spot on it, dark or light; with --arrange, the Library window with the words of --search in its search, at the item that --at names, such as clock, at none of them with none or at several with a list such as clock,notes, in the view that --view names, icon or list, grouped as --group names, none, location or panel, at the tab of the list that --tab names, library or store, without its panel pane with --hide-pane, without its list with --hide-list, with the sheet of who signed the spot that --at names with --signers, with the menu that a right click opens at the point of the window that --menu-at names, with the ⋯ menu of the details that a click at the point of the window that --actions-at names opens, with its first submenu open, with the spot that --drag names picked up from the pane or the list, or from a tile at the point of the window that --from names, and held at its point of the window, with the sections that --fold names folded, such as Featured,New, with the pointer on the empty slot of the pane at the row and column that --point names, such as 3,1, with the preview of the place of Open It that --place names, such as search or search-items, under the pointer, and at its smallest width with --smallest; with --hold, the panel while ⌘ is held; with only --search, what the search finds.", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             guard !(fit.has("--arrange") && fit.has("--hold")) else { return nil }
-            let arranging: ArrangeMode? = fit.has("--arrange") ? .full : fit.has("--hold") ? .quick : nil
-            let view = fit.value("--view").map { ManageLayout(rawValue: $0) }
-            let grouping = fit.value("--group").map { ManageGrouping(rawValue: $0) }
-            let tab = fit.value("--tab").map { ManageTab(rawValue: $0) }
+            let arranging: ArrangeMode? = fit.has("--arrange") ? .library : fit.has("--hold") ? .quick : nil
+            let view = fit.value("--view").map { LibraryLayout(rawValue: $0) }
+            let grouping = fit.value("--group").map { LibraryGrouping(rawValue: $0) }
+            let tab = fit.value("--tab").map { LibraryTab(rawValue: $0) }
             let place = fit.value("--place").map { SpotPlace(rawValue: $0) }
             let point = { (words: String) -> CGPoint? in
                 let parts = words.split(separator: ",").compactMap { Double($0) }

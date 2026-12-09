@@ -41,7 +41,7 @@ struct SpotPanelView: View {
                     if model.libraryDock == .docked {
                         LibrarySlots(model: model)
                     }
-                    ManageSlotLight(light: model.manage.light)
+                    LibrarySlotLight(light: model.library.light)
                     landing(of: drag, in: placements)
                         .frame(width: frame.width, height: height)
                 }
@@ -77,7 +77,7 @@ struct SpotPanelView: View {
                 .transition(.morphSwap)
             }
             if model.isArranging {
-                ManagePickLight(light: model.manage.light)
+                LibraryPickLight(light: model.library.light)
                     .modifier(SpotPlaceDemoHide(model: model))
             }
         }

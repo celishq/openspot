@@ -38,7 +38,7 @@ final class PanelClickAreaTests: PanelCase {
         host.heldEnds = []
         model.arrange()
 
-        XCTAssertTrue(model.arranging == .full)
+        XCTAssertTrue(model.arranging == .library)
         XCTAssertNil(model.clickArea)
     }
 

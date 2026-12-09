@@ -30,7 +30,7 @@ final class ArrangeTests: PanelCase {
     func testArrangeListsYourSpotsOffThePanelByName() async throws {
         try await arrangeWithOff(["zeta", "alpha", "mango"], on: ["a", "b"])
 
-        XCTAssertTrue(model.arranging == .full)
+        XCTAssertTrue(model.arranging == .library)
         XCTAssertEqual(Set(order), ["a", "b"])
         XCTAssertEqual(offPanel, ["alpha", "mango", "zeta"])
     }
@@ -39,11 +39,11 @@ final class ArrangeTests: PanelCase {
         try await spots(["a"])
 
         model.arrange()
-        XCTAssertTrue(model.arranging == .full)
+        XCTAssertTrue(model.arranging == .library)
         XCTAssertFalse(model.handleKey(ActionKey(name: "s")))
 
         XCTAssertFalse(model.handleKey(escape))
-        XCTAssertEqual(model.arranging, .full)
+        XCTAssertEqual(model.arranging, .library)
         XCTAssertEqual(host.arranged, [true])
     }
 
@@ -86,7 +86,7 @@ final class ArrangeTests: PanelCase {
         model.isShown = true
         model.arrange()
         model.togglePane()
-        XCTAssertFalse(model.manage.isPaneShown)
+        XCTAssertFalse(model.library.isPaneShown)
         host.motions = []
 
         model.endArranging()
@@ -119,7 +119,7 @@ final class ArrangeTests: PanelCase {
     func testThePanelDocksAtTheOriginItsMoveIntoTheLibraryWentTo() async throws {
         try await spots(["a"])
         model.isShown = true
-        model.manage.keep(window: 1400, top: 52)
+        model.library.keep(window: 1400, top: 52)
         host.heldEnds = []
 
         model.arrange()
@@ -158,10 +158,10 @@ final class ArrangeTests: PanelCase {
             _ = book.spots
             _ = book.rows
             _ = book.access
-            _ = model.manage.items
+            _ = model.library.items
         }, onChange: { writes += 1 })
 
-        XCTAssertTrue(model.manage.items.contains { $0.id == "a" })
+        XCTAssertTrue(model.library.items.contains { $0.id == "a" })
         try await wait("the move has started", until: { model.libraryDock == .movingIn })
         host.heldEnds?.forEach { $0() }
         host.heldEnds = nil
@@ -221,7 +221,7 @@ final class ArrangeTests: PanelCase {
 
         model.togglePane()
 
-        XCTAssertFalse(model.manage.isPaneShown)
+        XCTAssertFalse(model.library.isPaneShown)
         XCTAssertNil(model.tip)
     }
 
@@ -276,29 +276,29 @@ final class ArrangeTests: PanelCase {
 
     func testACardPickedUpFromThePaneMakesTheListAndTheDetailsOneDropThatHidesItAndLightsWhileThePointerIsOverIt() async throws {
         try await arrangeWithOff(["c"], on: ["a", "b"])
-        model.manage.keep(panelOrigin: CGPoint(x: 600, y: 0))
+        model.library.keep(panelOrigin: CGPoint(x: 600, y: 0))
         let home = try XCTUnwrap(place(of: "a")).rect
         let panel = SpotTokens.panelOrigin()
         let onList = CGSize(width: 200 - (600 + panel.x + home.midX), height: 0)
         let onDetails = CGSize(width: 500 - (600 + panel.x + home.midX), height: 0)
-        XCTAssertFalse(model.manage.hidesOnDrop)
+        XCTAssertFalse(model.library.hidesOnDrop)
 
         model.dragSpot("a", by: CGSize(width: 2, height: 0))
-        XCTAssertTrue(model.manage.hidesOnDrop)
+        XCTAssertTrue(model.library.hidesOnDrop)
         XCTAssertFalse(model.isOverHideDrop)
-        let area = model.manage.dropArea(in: CGSize(width: 1200, height: 700))
-        XCTAssertEqual(area.maxX, 1200 - model.manage.paneWidth - SpotTokens.manageRowPadding)
-        XCTAssertEqual(area.minY, SpotTokens.manageRowPadding)
+        let area = model.library.dropArea(in: CGSize(width: 1200, height: 700))
+        XCTAssertEqual(area.maxX, 1200 - model.library.paneWidth - SpotTokens.libraryRowPadding)
+        XCTAssertEqual(area.minY, SpotTokens.libraryRowPadding)
         model.dragSpot("a", by: onList)
         XCTAssertTrue(model.isOverHideDrop)
         model.dragSpot("a", by: .zero)
-        XCTAssertTrue(model.manage.hidesOnDrop)
+        XCTAssertTrue(model.library.hidesOnDrop)
         XCTAssertFalse(model.isOverHideDrop)
         model.dragSpot("a", by: onDetails)
         XCTAssertTrue(model.isOverHideDrop)
         model.dropSpot(by: onDetails)
 
-        XCTAssertFalse(model.manage.hidesOnDrop)
+        XCTAssertFalse(model.library.hidesOnDrop)
         XCTAssertFalse(model.isOverHideDrop)
         XCTAssertTrue(offPanel.contains("a"))
     }
@@ -399,12 +399,12 @@ final class ArrangeTests: PanelCase {
 
         model.configChanged(.value(spot: "b", caller: nil), to: model.files.config.readKept())
 
-        XCTAssertEqual(model.manage.light.changed, card)
+        XCTAssertEqual(model.library.light.changed, card)
         XCTAssertEqual(host.motions.last, .fade)
         let ends = host.heldEnds ?? []
         host.heldEnds = nil
         ends.forEach { $0() }
-        XCTAssertNil(model.manage.light.changed)
+        XCTAssertNil(model.library.light.changed)
         XCTAssertEqual(host.motions.last, .fade)
     }
 

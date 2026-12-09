@@ -46,7 +46,7 @@ struct StorePreview: View {
                     .contentShape(Rectangle())
                     .onTapGesture { if sizes.contains(.sheet) { store.show(size: .sheet) } }
                 if isHero, let model {
-                    preview.modifier(ManageCardLift(model: model, id: page.id, size: size))
+                    preview.modifier(LibraryCardLift(model: model, id: page.id, size: size))
                 } else {
                     preview
                 }
@@ -56,7 +56,7 @@ struct StorePreview: View {
                 }
             }
         }
-        .modifier(ManageStageWell())
+        .modifier(LibraryStageWell())
     }
 
     private func title(_ size: SampleSize) -> String {

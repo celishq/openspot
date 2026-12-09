@@ -8,7 +8,7 @@ struct StoreFactsStrip: View {
     var body: some View {
         VStack(spacing: 0) {
             Divider()
-            ManageFactStrip(model: model, id: page.id, facts: page.storeFacts, showsRuns: true)
+            LibraryFactStrip(model: model, id: page.id, facts: page.storeFacts, showsRuns: true)
             Divider()
         }
         .padding(.horizontal, -SpotTokens.pageTileBleed)

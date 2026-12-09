@@ -1,0 +1,68 @@
+import AppKit
+import OpenspotCore
+import SwiftUI
+
+struct LibraryList: View {
+    let model: SpotsModel
+
+    var body: some View {
+        let library = model.library
+        List(selection: Binding(get: { library.chosen }, set: { model.choose($0, isKey: NSApp.currentEvent?.type == .keyDown) })) {
+            ForEach(library.groups) { group in
+                if group.title.isEmpty {
+                    rows(of: group)
+                } else {
+                    Section(isExpanded: Binding(get: { !group.isFolded }, set: { if $0 == group.isFolded { model.fold(group.id) } })) {
+                        rows(of: group)
+                    } header: {
+                        HStack(spacing: SpotTokens.libraryRowPadding) {
+                            LibrarySectionTitle(group: group)
+                            if group.updatesAll {
+                                LibraryUpdateAll(model: model)
+                            }
+                        }
+                        .padding(.trailing, SpotTokens.libraryHeadCountInset)
+                    }
+                }
+            }
+            if let elsewhere = library.elsewhere {
+                Button { model.show(tab: elsewhere.tab) } label: {
+                    Label(elsewhere.title, systemImage: elsewhere.tab.symbol)
+                        .foregroundStyle(SpotTheme.accent)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .selectionDisabled()
+            }
+        }
+        .listStyle(.sidebar)
+        .contextMenu(forSelectionType: String.self) { _ in }
+        .modifier(LibraryScroll(library: library))
+        .overlay {
+            if library.isEmpty, library.elsewhere == nil {
+                Text(library.isSearching ? "No results" : "No spots here")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func rows(of group: LibraryGroup) -> some View {
+        Group {
+            ForEach(group.items) { item in
+                LibraryRow(model: model, item: item)
+                    .tag(item.id)
+            }
+            if let showAll = group.showAll {
+                Button { model.showAll(in: group.id) } label: {
+                    Text(showAll)
+                        .foregroundStyle(SpotTheme.accent)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .selectionDisabled()
+            }
+        }
+    }
+}

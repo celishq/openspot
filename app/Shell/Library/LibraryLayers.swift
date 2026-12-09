@@ -12,7 +12,7 @@ struct LibraryLayers: View {
                     .onTapGesture { model.leaveMenu() }
             }
             GeometryReader { box in
-                SpotArrangePages(model: model, size: box.size)
+                LibraryPages(model: model, size: box.size)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

@@ -49,7 +49,7 @@ extension SpotsModel {
     @discardableResult
     public func showInstalled(_ id: String) -> PanelPlace {
         asOnePress {
-            let dropped = manage.dropCells.removeValue(forKey: id)
+            let dropped = library.dropCells.removeValue(forKey: id)
             let placed = dropped.map { place(id, at: $0) } ?? top(id)
             runs.installed(id, keepsPanel: form != nil || openSheetID != nil)
             if let entry = entry(id), entry.spot.needs.contains(where: { $0.action == nil }) { grantAfterInstall(entry) }

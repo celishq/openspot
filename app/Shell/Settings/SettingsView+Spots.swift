@@ -28,10 +28,10 @@ extension SettingsView {
     }
 
     @ViewBuilder
-    private func part(_ part: ManagePart, of standing: SpotStanding, _ item: ManageItem) -> some View {
+    private func part(_ part: LibraryPart, of standing: SpotStanding, _ item: LibraryListItem) -> some View {
         switch part {
         case .stage, .title:
-            ManageHero(model: model, item: item, part: part, wallpaper: wallpaper)
+            LibraryHero(model: model, item: item, part: part, wallpaper: wallpaper)
         case .banner:
             if let banner = standing.banner {
                 self.banner(standing, banner.title, banner.line)
@@ -48,7 +48,7 @@ extension SettingsView {
         case .permissions:
             permissionsGroup(of: standing)
         case .about:
-            ManageAbout(model: model, item: item)
+            LibraryAbout(model: model, item: item)
         case .facts:
             EmptyView()
         }

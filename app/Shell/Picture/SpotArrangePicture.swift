@@ -18,40 +18,40 @@ enum SpotArrangePicture {
             model.arrange()
             await model.settingsBook.read()
             if let tab = scene.tab {
-                await until { !model.manage.store.isEmpty }
+                await until { !model.library.store.isEmpty }
                 model.show(tab: tab)
             }
             if let at = scene.at {
                 let ids = at == "none" ? [] : at.split(separator: ",").map(String.init)
-                await until { ids.allSatisfy { id in model.manage.items.contains { $0.id == id } } }
+                await until { ids.allSatisfy { id in model.library.items.contains { $0.id == id } } }
                 if ids.count == 1 { model.pick(at) } else { model.choose(Set(ids)) }
-                await until { ids.count != 1 || model.manage.pickedItem?.spot == nil || model.arrangeStore?.page?.id == at || model.arrangeStore?.about?.id == at }
+                await until { ids.count != 1 || model.library.pickedItem?.spot == nil || model.libraryStore?.page?.id == at || model.libraryStore?.about?.id == at }
             }
             if let view = scene.view { model.show(layout: view) }
             if let grouping = scene.grouping { model.show(grouping: grouping) }
-            for group in model.manage.groups where scene.folded.contains(group.title) { model.fold(group.id) }
+            for group in model.library.groups where scene.folded.contains(group.title) { model.fold(group.id) }
             if scene.hidesPane { model.showPane(false) }
             if scene.hidesList { model.showList(false) }
-            if scene.isSmallest { model.keepColumns(list: SpotTokens.manageContentMin) }
+            if scene.isSmallest { model.keepColumns(list: SpotTokens.libraryContentMin) }
             if scene.showsSigners, let at = scene.at { model.showSigners(of: at) }
             let place = SpotsWindowPlace()
             let panel = SpotsWindowView(model: model, place: place).ignoresSafeArea()
             let content = PagePicture.still(LibraryView(model: model).environment(\.spotIsShown, true).overlay(alignment: .topLeading) { panel }.overlay(alignment: .topLeading) { SpotSubmenuPicture(model: model) })
             let window = SpotSheetWindow.make(library: model, remembers: false, content: content)
             if scene.isSmallest { window.setContentSize(SpotTokens.libraryWindowMinSize) }
-            place.left = model.manage.panelOrigin.x
-            place.top = model.manage.panelOrigin.y
+            place.left = model.library.panelOrigin.x
+            place.top = model.library.panelOrigin.y
             PagePicture.save(window, to: path, isLight: scene.isLight, flattensGlass: true)
-            await until { model.manage.bounds != nil }
+            await until { model.library.bounds != nil }
             if let search = scene.search {
-                model.searchManage(search)
+                model.searchLibrary(search)
             }
             if let point = scene.menuAt {
-                let origin = model.manage.panelOrigin
+                let origin = model.library.panelOrigin
                 model.openRowMenu(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y))
             }
             if let point = scene.actionsAt {
-                let origin = model.manage.panelOrigin
+                let origin = model.library.panelOrigin
                 model.showPickedMenu(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y))
                 await until { model.isMenuGrown }
                 if let index = model.menu?.shown.firstIndex(where: { !$0.children.isEmpty }) { model.point(at: .menuRow(index)) }
@@ -76,7 +76,7 @@ enum SpotArrangePicture {
     }
 
     private static func drag(_ id: String, to point: CGPoint, from start: CGPoint?, in model: SpotsModel) {
-        let origin = model.manage.panelOrigin
+        let origin = model.library.panelOrigin
         let onPanel = CGPoint(x: point.x - origin.x, y: point.y - origin.y)
         let from = start.map { CGPoint(x: $0.x - origin.x, y: $0.y - origin.y) }
         guard let index = model.visible.firstIndex(where: { $0.id == id }), model.placements.indices.contains(index) else {

@@ -7,7 +7,7 @@ struct LibrarySlotOffer: View {
 
     var body: some View {
         let offer = model.slotOffer
-        VStack(alignment: .leading, spacing: SpotTokens.manageRowGap) {
+        VStack(alignment: .leading, spacing: SpotTokens.libraryRowGap) {
             if let note = offer?.note {
                 Text(note)
                     .font(SpotType.settingsPageLine)
@@ -25,18 +25,18 @@ struct LibrarySlotOffer: View {
                     .onAppear { isSearching = true }
                 ScrollViewReader { proxy in
                     ScrollView {
-                        LazyVStack(alignment: .leading, spacing: SpotTokens.manageRowGap) {
+                        LazyVStack(alignment: .leading, spacing: SpotTokens.libraryRowGap) {
                             ForEach(offer?.choices ?? []) { item in
                                 Button { model.pickSlot(item.id) } label: {
                                     Label {
                                         Text(item.title)
                                             .lineLimit(1)
                                     } icon: {
-                                        ManageItemIcon(model: model, item: item, side: SpotTokens.manageListIcon)
+                                        LibraryItemIcon(model: model, item: item, side: SpotTokens.libraryListIcon)
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(SpotTokens.manageRowGap)
-                                    .background(SpotTheme.ink.opacity(item.id == offer?.highlighted ? SpotTheme.selectedFill : 0), in: SpotRoundShape(radius: SpotTokens.manageRowRadius))
+                                    .padding(SpotTokens.libraryRowGap)
+                                    .background(SpotTheme.ink.opacity(item.id == offer?.highlighted ? SpotTheme.selectedFill : 0), in: SpotRoundShape(radius: SpotTokens.libraryRowRadius))
                                     .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
@@ -51,7 +51,7 @@ struct LibrarySlotOffer: View {
                 }
             }
         }
-        .padding(SpotTokens.manageRowPadding)
+        .padding(SpotTokens.libraryRowPadding)
         .frame(width: SpotTokens.librarySlotOfferWidth, alignment: .leading)
     }
 }

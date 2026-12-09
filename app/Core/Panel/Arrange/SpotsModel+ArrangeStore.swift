@@ -1,17 +1,17 @@
 import Foundation
 
 extension SpotsModel {
-    func openArrangeStore() {
-        guard arrangeStore == nil else { return }
+    func openLibraryStore() {
+        guard libraryStore == nil else { return }
         let next = storeAhead ?? makeStore()
         storeAhead = nil
-        arrangeStore = next
+        libraryStore = next
         guard next.reads == 0 else { return next.openHome() }
         storeOpening = Task { [weak next] in _ = await next?.show(nil, search: nil) }
     }
 
     func readLibraryAhead() {
-        guard arranging != .full else { return }
+        guard arranging != .library else { return }
         settingsBook.readAhead()
         guard storeAhead == nil else { return }
         let next = makeStore()
@@ -26,7 +26,7 @@ extension SpotsModel {
                 if case .placed(let off) = self?.showInstalled(id) { return off } else { return [] }
             },
             toast: { [weak self] in self?.toast($0) },
-            listed: { [weak self] in self?.takeManageItems() }
+            listed: { [weak self] in self?.takeLibraryItems() }
         )
     }
 }

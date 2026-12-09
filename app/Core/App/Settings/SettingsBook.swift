@@ -210,7 +210,7 @@ public final class SettingsBook {
         if next.access != access { access = next.access }
         if next.spots != spots {
             spots = next.spots
-            model?.takeManageItems()
+            model?.takeLibraryItems()
         }
         if next.rows != rows { rows = next.rows }
         if next.looks != looks { looks = next.looks }

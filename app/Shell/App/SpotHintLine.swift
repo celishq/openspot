@@ -8,7 +8,7 @@ struct SpotHintLine: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            if model.arranging != .full {
+            if model.arranging != .library {
                 hints
             }
         }

@@ -8,50 +8,50 @@ struct LibraryView: View {
     @FocusState private var isSearching: Bool
 
     var body: some View {
-        let manage = model.manage
-        let columns = manage.columns
-        NavigationSplitView(columnVisibility: Binding(get: { manage.isListShown ? .all : .detailOnly }, set: { [model] in model.showList($0 != .detailOnly) })) {
-            ManageView(model: model, drawsGlass: drawsGlass)
-                .searchable(text: Binding(get: { manage.query }, set: { model.searchManage($0) }), placement: .sidebar)
+        let library = model.library
+        let columns = library.columns
+        NavigationSplitView(columnVisibility: Binding(get: { library.isListShown ? .all : .detailOnly }, set: { [model] in model.showList($0 != .detailOnly) })) {
+            LibraryListColumn(model: model, drawsGlass: drawsGlass)
+                .searchable(text: Binding(get: { library.query }, set: { model.searchLibrary($0) }), placement: .sidebar)
                 .searchFocused($isSearching)
-                .onChange(of: manage.searchFocus) { isSearching = true }
+                .onChange(of: library.searchFocus) { isSearching = true }
                 .toolbar {
-                    ManageTabToolbar(model: model)
-                    ManageViewToolbar(model: model)
+                    LibraryTabToolbar(model: model)
+                    LibraryViewToolbar(model: model)
                 }
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(list: $0) }
-                .navigationSplitViewColumnWidth(min: SpotTokens.manageContentMin, ideal: columns.list(in: SpotTokens.libraryWindowSize.width), max: SpotTokens.manageContentMax)
+                .navigationSplitViewColumnWidth(min: SpotTokens.libraryContentMin, ideal: columns.list(in: SpotTokens.libraryWindowSize.width), max: SpotTokens.libraryContentMax)
         } detail: {
-            ManageInspector(model: model, drawsGlass: drawsGlass)
-                .navigationSplitViewColumnWidth(min: SpotTokens.manageInspector, ideal: columns.inspector(in: SpotTokens.libraryWindowSize.width), max: SpotTokens.manageInspectorMax)
-                .toolbar { ManageTrailToolbar(model: model) }
+            LibraryDetails(model: model, drawsGlass: drawsGlass)
+                .navigationSplitViewColumnWidth(min: SpotTokens.libraryInspector, ideal: columns.inspector(in: SpotTokens.libraryWindowSize.width), max: SpotTokens.libraryInspectorMax)
+                .toolbar { LibraryTrailToolbar(model: model) }
         }
-        .inspector(isPresented: Binding(get: { manage.isPaneShown }, set: { [model] in model.showPane($0) })) {
+        .inspector(isPresented: Binding(get: { library.isPaneShown }, set: { [model] in model.showPane($0) })) {
             pane
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
                 .toolbar { LibraryPaneTools(model: model) }
-                .inspectorColumnWidth(min: SpotTokens.libraryPaneWidth, ideal: manage.paneWidth, max: SpotTokens.libraryPaneMax)
+                .inspectorColumnWidth(min: SpotTokens.libraryPaneWidth, ideal: library.paneWidth, max: SpotTokens.libraryPaneMax)
         }
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] rect in
-            model.manage.keep(bounds: rect)
+            model.library.keep(bounds: rect)
         }
         .background {
             Button("Find") { isSearching = true }
                 .keyboardShortcut("f", modifiers: .command)
                 .hidden()
         }
-        .navigationTitle(manage.title)
+        .navigationTitle(library.title)
         .environment(\.spotDrawsGlass, false)
         .overlay {
             GeometryReader { box in
-                ManageHideDrop(model: model, size: box.size)
+                LibraryHideDrop(model: model, size: box.size)
                 LibraryDropCover(model: model, size: box.size)
             }
         }
         .onDrop(of: [.fileURL], delegate: LibrarySpotDrop(model: model))
         .overlay(alignment: .topLeading) { LibraryLayers(model: model) }
-        .sheet(isPresented: Binding(get: { manage.signers != nil }, set: { [model] in if !$0 { model.closeSigners() } })) {
-            ManageSigners(model: model)
+        .sheet(isPresented: Binding(get: { library.signers != nil }, set: { [model] in if !$0 { model.closeSigners() } })) {
+            LibrarySigners(model: model)
         }
         .id(SpotLoadedTheme.shared.layout)
     }
@@ -61,7 +61,7 @@ struct LibraryView: View {
         return ScrollView {
             Color.clear
                 .frame(width: size.width, height: size.height)
-                .padding(SpotTokens.manageMargin)
+                .padding(SpotTokens.libraryMargin)
                 .frame(maxWidth: .infinity)
         }
     }

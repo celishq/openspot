@@ -12,20 +12,20 @@ final class LibraryColumnsTests: PanelCase {
     }
 
     func testEachColumnHasAMostWidthAndTheDetailsStayTheWidest() {
-        XCTAssertGreaterThan(SpotTokens.manageContentMax, SpotTokens.manageContentMin)
+        XCTAssertGreaterThan(SpotTokens.libraryContentMax, SpotTokens.libraryContentMin)
         XCTAssertGreaterThan(SpotTokens.libraryPaneMax, SpotTokens.libraryPaneWidth)
-        XCTAssertGreaterThan(SpotTokens.manageInspectorMax, SpotTokens.manageContentMax)
-        XCTAssertGreaterThan(SpotTokens.manageInspectorMax, SpotTokens.libraryPaneMax)
-        XCTAssertEqual(SpotTokens.libraryWindowMaxWidth, SpotTokens.manageContentMax + SpotTokens.manageInspectorMax + SpotTokens.libraryPaneMax)
-        XCTAssertEqual(LibraryColumns().list(in: 4000), SpotTokens.manageContentMax)
+        XCTAssertGreaterThan(SpotTokens.libraryInspectorMax, SpotTokens.libraryContentMax)
+        XCTAssertGreaterThan(SpotTokens.libraryInspectorMax, SpotTokens.libraryPaneMax)
+        XCTAssertEqual(SpotTokens.libraryWindowMaxWidth, SpotTokens.libraryContentMax + SpotTokens.libraryInspectorMax + SpotTokens.libraryPaneMax)
+        XCTAssertEqual(LibraryColumns().list(in: 4000), SpotTokens.libraryContentMax)
     }
 
     func testTheWindowKeepsTheLeastRoomOfEachColumn() {
-        XCTAssertEqual(SpotTokens.libraryWindowMinSize.width, SpotTokens.libraryPaneWidth + SpotTokens.manageContentMin + SpotTokens.manageInspector)
+        XCTAssertEqual(SpotTokens.libraryWindowMinSize.width, SpotTokens.libraryPaneWidth + SpotTokens.libraryContentMin + SpotTokens.libraryInspector)
     }
 
     func testTheNarrowestDetailsHoldTheWidestCardAtItsRealSize() {
-        XCTAssertGreaterThanOrEqual(SpotTokens.manageInspector, SpotTokens.panelWidth + 2 * (SpotTokens.pageFormInset + SpotTokens.pageTileBleed))
+        XCTAssertGreaterThanOrEqual(SpotTokens.libraryInspector, SpotTokens.panelWidth + 2 * (SpotTokens.pageFormInset + SpotTokens.pageTileBleed))
     }
 
     func testThePanelSitsInThePaneAtTheRightEdgeUnderTheToolbar() {
@@ -33,7 +33,7 @@ final class LibraryColumnsTests: PanelCase {
         let origin = columns.panelOrigin(in: 1600, top: 52)
 
         XCTAssertEqual(origin.x + SpotTokens.halo, 1600 - columns.pane + (columns.pane - SpotTokens.panelWidth) / 2, accuracy: 0.5)
-        XCTAssertEqual(origin.y + SpotTokens.halo, 52 + SpotTokens.manageMargin, accuracy: 0.5)
+        XCTAssertEqual(origin.y + SpotTokens.halo, 52 + SpotTokens.libraryMargin, accuracy: 0.5)
     }
 
     func testTheColumnWidthsAndTheHiddenPaneLastFromOneLibraryToTheNext() async throws {
@@ -41,17 +41,17 @@ final class LibraryColumnsTests: PanelCase {
         await model.reload()
         model.arrange()
 
-        XCTAssertTrue(model.manage.isPaneShown)
+        XCTAssertTrue(model.library.isPaneShown)
         model.keepColumns(list: 410, pane: 380)
         model.togglePane()
-        XCTAssertFalse(model.manage.isPaneShown)
+        XCTAssertFalse(model.library.isPaneShown)
         model.endArranging(moving: false)
         relaunch()
         await model.reload()
         model.arrange()
 
-        XCTAssertEqual(model.manage.columns, LibraryColumns(list: 410, pane: 380, isPaneShown: false))
-        XCTAssertFalse(model.manage.isPaneShown)
+        XCTAssertEqual(model.library.columns, LibraryColumns(list: 410, pane: 380, isPaneShown: false))
+        XCTAssertFalse(model.library.isPaneShown)
     }
 
     func testThePanelHoldsFocusWhileTheLibraryOpensWithItsPaneHidden() async throws {
@@ -63,7 +63,7 @@ final class LibraryColumnsTests: PanelCase {
 
         model.arrange()
 
-        XCTAssertFalse(model.manage.isPaneShown)
+        XCTAssertFalse(model.library.isPaneShown)
         XCTAssertEqual(host.heldDuringArranges, [true, true])
     }
 
@@ -83,9 +83,9 @@ final class LibraryColumnsTests: PanelCase {
         model.endArranging(moving: false)
         model.arrange()
 
-        XCTAssertFalse(model.manage.isPaneShown)
-        XCTAssertEqual(model.manage.columns, LibraryColumns(list: 410, pane: 380, isPaneShown: false))
-        XCTAssertEqual(model.manage.paneWidth, 380)
+        XCTAssertFalse(model.library.isPaneShown)
+        XCTAssertEqual(model.library.columns, LibraryColumns(list: 410, pane: 380, isPaneShown: false))
+        XCTAssertEqual(model.library.paneWidth, 380)
     }
 
     func testClosingTheWindowWhileThePaneMovesOpensTheLibraryWithThePaneWhereThePressLeftIt() async throws {
@@ -104,28 +104,28 @@ final class LibraryColumnsTests: PanelCase {
         model.arrange()
         late.forEach { $0() }
 
-        XCTAssertTrue(model.manage.isPaneShown)
-        XCTAssertEqual(model.manage.columns, LibraryColumns(list: 410, pane: 380, isPaneShown: true))
-        XCTAssertEqual(model.manage.paneWidth, 380)
+        XCTAssertTrue(model.library.isPaneShown)
+        XCTAssertEqual(model.library.columns, LibraryColumns(list: 410, pane: 380, isPaneShown: true))
+        XCTAssertEqual(model.library.paneWidth, 380)
         model.keepColumns(pane: 400)
-        XCTAssertEqual(model.manage.columns.pane, 400)
+        XCTAssertEqual(model.library.columns.pane, 400)
     }
 
     func testAStepOfThePaneDividerTellsOnlyTheReaderOfThePanelOriginAndOnlyWhenItMoves() async throws {
         try script("a", toml: "title = 'A'", "")
         await model.reload()
         model.arrange()
-        let manage = model.manage
-        manage.keep(window: 1400, top: 52)
+        let library = model.library
+        library.keep(window: 1400, top: 52)
         model.keepColumns(pane: 420)
         nonisolated(unsafe) var isWindowTold = false
         nonisolated(unsafe) var isOriginTold = false
         withObservationTracking {
-            _ = manage.isPaneShown
-            _ = manage.items
+            _ = library.isPaneShown
+            _ = library.items
             _ = model.libraryDock
         } onChange: { isWindowTold = true }
-        withObservationTracking { _ = manage.panelOrigin } onChange: { isOriginTold = true }
+        withObservationTracking { _ = library.panelOrigin } onChange: { isOriginTold = true }
 
         model.keepColumns(pane: 420)
 
@@ -134,7 +134,7 @@ final class LibraryColumnsTests: PanelCase {
 
         XCTAssertTrue(isOriginTold)
         XCTAssertFalse(isWindowTold)
-        XCTAssertEqual(manage.panelOrigin, manage.columns.panelOrigin(in: 1400, top: 52))
+        XCTAssertEqual(library.panelOrigin, library.columns.panelOrigin(in: 1400, top: 52))
     }
 
     func testThePaneTakesTheWidthOfThePanelOfTheChosenColumnsAndItsMargins() async throws {
@@ -143,18 +143,18 @@ final class LibraryColumnsTests: PanelCase {
         model.arrange()
         model.keepColumns(pane: 700)
         nonisolated(unsafe) var isPaneTold = false
-        withObservationTracking { _ = model.manage.paneWidth } onChange: { isPaneTold = true }
+        withObservationTracking { _ = model.library.paneWidth } onChange: { isPaneTold = true }
 
         model.set(columns: 8)
 
         XCTAssertTrue(isPaneTold)
-        XCTAssertEqual(model.manage.paneWidth, SpotTokens.panelWidth + 2 * SpotTokens.manageMargin, accuracy: 0.5)
-        XCTAssertEqual(model.manage.columns.pane, model.manage.paneWidth, accuracy: 0.5)
-        let wide = model.manage.paneWidth
+        XCTAssertEqual(model.library.paneWidth, SpotTokens.panelWidth + 2 * SpotTokens.libraryMargin, accuracy: 0.5)
+        XCTAssertEqual(model.library.columns.pane, model.library.paneWidth, accuracy: 0.5)
+        let wide = model.library.paneWidth
 
         model.set(columns: 4)
 
-        XCTAssertLessThan(model.manage.paneWidth, wide)
-        XCTAssertEqual(model.manage.paneWidth, SpotTokens.libraryPaneWidth, accuracy: 0.5)
+        XCTAssertLessThan(model.library.paneWidth, wide)
+        XCTAssertEqual(model.library.paneWidth, SpotTokens.libraryPaneWidth, accuracy: 0.5)
     }
 }

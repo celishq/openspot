@@ -9,16 +9,16 @@ extension SpotsModel {
 
     public func arrange() {
         asOnePress {
-            guard arranging != .full else { return }
+            guard arranging != .library else { return }
             if openSheetID != nil { closeSheet(moving: false) }
             showWindow()
             readColumns()
-            begin(.full)
+            begin(.library)
         }
     }
 
     public func focusLibrary() -> Bool {
-        guard arranging == .full else { return false }
+        guard arranging == .library else { return false }
         host.focusLibrary()
         return true
     }
@@ -28,15 +28,15 @@ extension SpotsModel {
             guard openSheetID == nil else { return }
             leaveMenu()
             missedSearch.drop()
-            if mode == .full { openArrangeStore() }
+            if mode == .library { openLibraryStore() }
             change(.move) {
                 arranging = mode
                 query = ""
                 forgetArrangements()
                 updateVisible()
             }
-            if mode == .full {
-                openManage()
+            if mode == .library {
+                openLibrary()
                 host.arrange(true)
                 moveIntoLibrary()
             }
@@ -46,9 +46,9 @@ extension SpotsModel {
 
     private func moveIntoLibrary() {
         asOnePress {
-            guard arranging == .full, !libraryDock.isOverPane else { return }
+            guard arranging == .library, !libraryDock.isOverPane else { return }
             change(.move, { libraryDock = .movingIn }, completion: { [self] in
-                guard arranging == .full, libraryDock == .movingIn else { return }
+                guard arranging == .library, libraryDock == .movingIn else { return }
                 libraryDock = .docked
                 host.dock(true)
             })
@@ -107,9 +107,9 @@ extension SpotsModel {
         asOnePress {
             guard isArranging else { return }
             stopDragWait()
-            let wasFull = arranging == .full
+            let wasFull = arranging == .library
             if wasFull {
-                manage.settlePane()
+                library.settlePane()
                 saveColumns()
                 host.dock(false)
             }
@@ -125,7 +125,7 @@ extension SpotsModel {
                 pointerMove = nil
                 selected = 0
                 forgetArrangements()
-                arrangeStore = nil
+                libraryStore = nil
                 if settingsBook.isOpen { settingsBook.closed() }
                 updateVisible()
             }, completion: { [self] in
@@ -135,7 +135,7 @@ extension SpotsModel {
             })
             if wasFull {
                 host.nextFrame { [self] in
-                    if arranging != .full { host.arrange(false) }
+                    if arranging != .library { host.arrange(false) }
                 }
             }
             takePanePreview()
