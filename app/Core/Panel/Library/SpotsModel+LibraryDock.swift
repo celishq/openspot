@@ -19,13 +19,19 @@ extension SpotsModel {
     func enterLibrary() {
         asOnePress {
             guard arranging == .library, libraryDock == .away else { return }
-            guard library.isPaneShown else { return settleInLibrary() }
+            guard library.isPaneShown else { return fadeIntoLibrary() }
             host.fly(to: library.place.pane)
             change(.dock(isOpen: true), { libraryDock = .movingIn }, completion: { [self] in
                 guard arranging == .library, libraryDock == .movingIn else { return }
                 settleInLibrary()
             })
         }
+    }
+
+    private func fadeIntoLibrary() {
+        change(.fade, { libraryDock = .faded }, completion: { [self] in
+            if libraryDock == .faded { host.stow(true) }
+        })
     }
 
     func settleInLibrary() {

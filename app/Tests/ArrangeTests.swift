@@ -92,10 +92,49 @@ final class ArrangeTests: PanelCase {
 
         model.endArranging()
 
-        XCTAssertEqual(host.motions, [.move])
+        XCTAssertEqual(host.motions, [.fade])
         XCTAssertEqual(model.libraryDock, .away)
         XCTAssertEqual(host.rooms, ["land", "show", "close library"])
         try await wait("the window closes", until: { host.arranged == [true, false] })
+    }
+
+    func testWithThePaneHiddenTheFloatingPanelFadesOutAsTheLibraryOpensAndInAsItClosesWithNoMove() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+        model.arrange()
+        model.showPane(false)
+        model.endArranging()
+        try await wait("the panel is home", until: { model.libraryDock == .away })
+        host.motions = []
+        host.flights = []
+        host.stows = []
+        host.heldEnds = []
+
+        model.arrange()
+
+        XCTAssertEqual(host.motions.last, .fade)
+        XCTAssertEqual(model.libraryDock, .faded)
+        XCTAssertFalse(model.libraryDock.showsPanel)
+        XCTAssertTrue(model.libraryDock.fades)
+        XCTAssertEqual(host.flights, [])
+        XCTAssertEqual(host.stows, [])
+        let ends = host.heldEnds ?? []
+        host.heldEnds = []
+        ends.forEach { $0() }
+        try await wait("the faded panel is stowed", until: { host.stows == [true] })
+        host.motions = []
+        host.rooms = []
+
+        model.endArranging()
+
+        XCTAssertEqual(host.motions, [.fade])
+        XCTAssertEqual(model.libraryDock, .away)
+        XCTAssertTrue(model.libraryDock.showsPanel)
+        XCTAssertTrue(model.libraryDock.fades)
+        XCTAssertEqual(host.docksAtStow.last, .away)
+        XCTAssertEqual(host.rooms, ["land", "show", "close library"])
+        XCTAssertEqual(host.flights, [])
     }
 
     func testTheFloatingPanelAndTheCopyInThePaneNeverShowTogetherAndNeverBothHide() {
@@ -224,7 +263,7 @@ final class ArrangeTests: PanelCase {
         host.motions = []
 
         model.arrange()
-        XCTAssertEqual(model.libraryDock, .inLibrary)
+        XCTAssertEqual(model.libraryDock, .faded)
         model.showPane(true)
 
         XCTAssertEqual(model.libraryDock, .inLibrary)

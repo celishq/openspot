@@ -7,11 +7,12 @@ struct SpotsWindowView: View {
 
     var body: some View {
         let origin = CGPoint(x: place.left, y: place.top)
+        let dock = model.libraryDock
         ZStack(alignment: .topLeading) {
             SpotsView(model: model)
                 .animation(nil) { $0.offset(x: origin.x, y: origin.y) }
-                .offset(model.libraryDock.isAtRest ? place.home : .zero)
-                .animation(nil) { $0.spotShown(model.libraryDock.showsPanel) }
+                .offset(dock.isAtRest ? place.home : .zero)
+                .animation(dock.fades ? SpotMotion.fade(isShown: dock.showsPanel) : nil) { $0.spotShown(dock.showsPanel) }
             SpotCarriedCard(model: model, windowOrigin: origin)
                 .environment(\.spotIsShown, model.isShown)
             SpotTipView(model: model, windowOrigin: origin)

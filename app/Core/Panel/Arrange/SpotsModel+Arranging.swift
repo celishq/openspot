@@ -106,7 +106,7 @@ extension SpotsModel {
                 leaving = leaveLibrary()
                 library.close()
             }
-            change(moving ? leaving == .movingOut ? .dock(isOpen: false) : .move : nil, {
+            change(moving ? motion(leaving: leaving, wasDocked: wasDocked) : nil, {
                 if libraryDock != leaving { libraryDock = leaving }
                 if slotOffer != nil { slotOffer = nil }
                 if pointedSlot != nil { pointedSlot = nil }
@@ -129,6 +129,11 @@ extension SpotsModel {
             takePanePreview()
             if wasFull { readLibraryAhead() }
         }
+    }
+
+    private func motion(leaving: LibraryDock, wasDocked: Bool) -> PanelMotion {
+        guard wasDocked else { return .move }
+        return leaving == .movingOut ? .dock(isOpen: false) : .fade
     }
 
     func moveSelectedSpot(dx: Int, dy: Int) {

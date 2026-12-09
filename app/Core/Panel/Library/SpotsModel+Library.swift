@@ -216,6 +216,7 @@ extension SpotsModel {
             var motion = 0
             change(.move, {
                 motion = library.showPane(isShown)
+                if isShown, libraryDock == .faded { libraryDock = .inLibrary }
             }, completion: { [library] in library.settlePane(motion) })
             if !isShown, libraryDock == .movingIn { settleInLibrary() }
             if !isShown, tip != nil { tip = nil }
