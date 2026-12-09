@@ -49,7 +49,7 @@ final class SpotServeTests: SpotRunsCase {
         sheet.run(go, item: nil)
         sheet.run(go, item: nil)
 
-        try await wait("the served words") { self.log("words") == ["go", "go", "go"] && sheet.calls.isEmpty }
+        try await wait("the served calls") { self.log("words") == ["go", "go", "go"] && sheet.calls.isEmpty }
         XCTAssertEqual(pids().count, 1)
     }
 

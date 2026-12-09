@@ -65,12 +65,12 @@ until it quits, add `"openspot.app.launch" = true` to `[on]`.
 
 Openspot stops the process when you stop it in the card's ⌘K menu, when its file changes and when Openspot quits. The
 next word then starts it again. A spot that fails 3 times in one minute after its first word starts no more until its
-file changes. [Serve more words](../reference/protocol.md#serve-more-words) has each rule.
+file changes. [Serve later calls](../reference/protocol.md#serve-later-calls) has each rule.
 
 ## Without the helper
 
 The shell helper hides how each word reaches CPU trend. A Swift program has a helper of its own; see
-[Serve more words in Swift](swift.md#serve-more-words-in-swift). Use this when your program has no helper. Answer the
+[Serve later calls in Swift](swift.md#serve-later-calls-in-swift). Use this when your program has no helper. Answer the
 first word as any run does, and print `end=` and `---`. Then run `openspot calls`, which prints each later call as one
 block:
 
@@ -82,7 +82,7 @@ input.openspot.memory=40
 ```
 
 Your program prints `call=7` and `---` on its own stdout, then its answer, then `---`, `end=7` and `---`.
-[Serve more words](../reference/protocol.md#serve-more-words) has each line.
+[Serve later calls](../reference/protocol.md#serve-later-calls) has each line.
 
 ## See also
 

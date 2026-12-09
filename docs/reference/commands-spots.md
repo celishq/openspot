@@ -38,7 +38,7 @@ Sends one of your spot's [events](spot-toml.md#eventsname) and returns at once.
 Prints each later call of your spot as one block, for your program to answer on its own stdout, until it ends. It runs
 only in a run of your spot, after the first word has ended, and one process of a spot serves at a time.
 
-- [Serve more words](protocol.md#serve-more-words) has each line, and
+- [Serve later calls](protocol.md#serve-later-calls) has each line, and
   [Keep your spot running](../further/staying.md) shows it at work.
 
 

@@ -142,7 +142,7 @@ _openspot_decode() {
   done
 }
 
-# Reads the next call block that `openspot calls` prints, and fails at its end (protocol: Serve more words). It sets `_openspot_call`,
+# Reads the next call block that `openspot calls` prints, and fails at its end (protocol: Serve later calls). It sets `_openspot_call`,
 # `_openspot_args` with one written argument on each line, and `_openspot_stdin` with the other lines of the block, the stdin
 # of the call. A stop block gives no call.
 _openspot_next() {
@@ -163,7 +163,7 @@ _openspot_next() {
 }
 
 # Runs a function with the arguments of the run, and with its stdin in memory for `value` and `openspot_input`, then
-# ends the call with `end=` and serves each later word of the spot in this process (protocol: Serve more words). It runs
+# ends the call with `end=` and serves each later word of the spot in this process (protocol: Serve later calls). It runs
 # the function for each word, one at a time, with an empty stdin, and prints `call=<n>` before its output and `end=<n>`
 # after it. A function that exits on a word ends the serving, and the next word starts the script again. A function
 # that fails on the first word ends the run with its code.

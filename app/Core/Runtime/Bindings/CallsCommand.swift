@@ -6,7 +6,7 @@ enum CallsCommand: NounCommand {
     static let noun = CommandNoun("calls", group: .build, verbs: [
         CommandVerb(
             "", "",
-            "Prints each later call of the calling spot for its program to answer on its stdout. Serve more words, in the guide's page of the protocol, has its lines."
+            "Prints each later call of the calling spot for its program to answer on its stdout. Serve later calls, in the guide's page of the protocol, has its lines."
         ) { words in words.none ? Self.calls : nil }
     ])
 

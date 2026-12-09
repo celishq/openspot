@@ -28,7 +28,7 @@ The protocol has these parts:
 | [The words](#the-words)                      | When each word comes, its mode and its inputs. |
 | [How a run ends](#how-a-run-ends)            | Failures and time limits.                      |
 | [The link](#the-link)                        | How a command finds your spot, and the variables. |
-| [Serve more words](#serve-more-words)        | The lines of a spot that keeps running.        |
+| [Serve later calls](#serve-later-calls)        | The lines of a spot that keeps running.        |
 | [The shell helper](#the-shell-helper)        | The functions of `$OPENSPOT_SH`.               |
 | [Versions](#versions)                        | What each version keeps.                       |
 
@@ -263,7 +263,7 @@ title=Done
 ```
 
 Openspot stops a process only when people press Stop in the card's `⌘K` menu, when the spot is removed, when Openspot
-quits, when a run has printed nothing by its limit, or, for a process that [serves more words](#serve-more-words), when
+quits, when a run has printed nothing by its limit, or, for a process that [serves later calls](#serve-later-calls), when
 its file changes. A panel that closes and a call that ends stop nothing, and two presses run two processes.
 After the program exits, Openspot leaves the programs it started alone. A stop sends `SIGTERM` to the process group, and
 `SIGKILL` 2 seconds later.
@@ -297,7 +297,7 @@ Your program gets these variables:
 | `OPENSPOT_ID`     | The id of your spot.                                               |
 | `OPENSPOT_DATA`   | The folder where your spot keeps what lasts.                       |
 | `OPENSPOT_SH`     | The path of the shell helper.                                      |
-| `OPENSPOT_SWIFT`  | The path of the [Swift helper](../further/swift.md#serve-more-words-in-swift). |
+| `OPENSPOT_SWIFT`  | The path of the [Swift helper](../further/swift.md#serve-later-calls-in-swift). |
 | `OPENSPOT_LINK`   | The link of the run, which the `openspot` command uses.            |
 | `PATH`            | See below.                                                         |
 | `LC_ALL`          | `en_US.UTF-8`.                                                     |
@@ -311,7 +311,7 @@ Your program gets these variables:
 
 Your login shell's paths aren't on it.
 
-## Serve more words
+## Serve later calls
 
 A program may answer its first word, end the call with `end=`, and keep running to answer later words of its spot.
 [Keep your spot running](../further/staying.md) shows a spot that does.
@@ -357,7 +357,7 @@ end=7
 
 - One process of a spot serves at a time. Another process's `openspot calls` fails while one serves, so that process
   finishes its first word and then ends.
-- The words of a server have no time limit.
+- The calls of a server have no time limit.
 - Openspot stops the process when people stop it in the card's ⌘K menu, when its file changes and when Openspot quits.
   After a change of its file, the next word starts it again, and a spot that hears `openspot.app.launch` starts again at
   once.
@@ -419,7 +419,7 @@ Protocol 1.0 freezes only what the reference specifies:
 - the [types](spot-toml.md#types) and `spot.toml`;
 - the [words Openspot calls](#the-words);
 - the [rules of each version](#the-rules-of-each-version);
-- the lines of [serving more words](#serve-more-words).
+- the lines of [serving later calls](#serve-later-calls).
 
 These are not frozen:
 

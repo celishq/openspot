@@ -6,7 +6,7 @@ extension SpotRuns {
             return CommandAnswer(errors: "`openspot calls` prints calls only in a run that Openspot started.\n", code: 2)
         }
         guard run.server == nil else {
-            return CommandAnswer(errors: "\(run.spot.name) already serves its words in another process.\n", code: 2)
+            return CommandAnswer(errors: "\(run.spot.name) already serves its calls in another process.\n", code: 2)
         }
         let server = SpotServer(process: process, caller: caller, send: calls)
         run.server = server

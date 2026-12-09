@@ -12,7 +12,7 @@ struct Call {
     }
 }
 
-/// The two ways of a spot that serves (protocol: Serve more words): the first word, from the arguments and stdin, as
+/// The two ways of a spot that serves (protocol: Serve later calls): the first word, from the arguments and stdin, as
 /// call 0, and each later word that `openspot calls` prints, all answered on stdout. Each frame is one write.
 enum Openspot {
     /// The number of the first word's call.

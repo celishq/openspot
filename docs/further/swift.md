@@ -65,7 +65,7 @@ build = "cargo build --release --target aarch64-apple-darwin && cargo build --re
 Uptime only prints its answer. To do more, your program runs `openspot` commands as a script does, such as with Swift's
 `Process`. Each one carries the link of its run; see [The link](../reference/protocol.md#the-link).
 
-## Serve more words in Swift
+## Serve later calls in Swift
 
 `$OPENSPOT_SWIFT` is the Swift helper of Openspot. Add it to the files that `build` compiles, and your program can
 [keep running](staying.md) and answer each later word:

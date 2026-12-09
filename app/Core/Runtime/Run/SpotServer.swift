@@ -6,7 +6,7 @@ final class SpotServer {
 
     let process: ScriptProcess?
     let caller: RunLink?
-    var isAway = false
+    private var isAway = false
     private let send: @Sendable (String) -> Void
     private var count = 0
     private var pending: [Int: AsyncThrowingStream<String, Error>.Continuation] = [:]
@@ -37,6 +37,16 @@ final class SpotServer {
         send(message.block(id: count))
         stopped.append(count)
         dropOldStops()
+    }
+
+    func settle(isWanted: Bool) {
+        guard !isWanted else {
+            isAway = false
+            return
+        }
+        guard !isAway else { return }
+        isAway = true
+        tell(ShowEvent.event(EventName.panelAway, value: nil).message())
     }
 
     func end() {

@@ -32,8 +32,8 @@ final class SpotCheckTests: XCTestCase {
         let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 
         XCTAssertEqual(findings.filter { $0.fault.contains("openspot.panel.away") }, [
-            SpotCheck.Finding(spot: "idle", file: idle.path, fault: "Idle serves its words but never names openspot.panel.away, so its process stays alive while nothing shows it. Exit on that word once it has no work left."),
-            SpotCheck.Finding(spot: "swift", file: folder.appendingPathComponent("swift.spot/swift").path, fault: "Swift serves its words but never names openspot.panel.away, so its process stays alive while nothing shows it. Exit on that word once it has no work left.")
+            SpotCheck.Finding(spot: "idle", file: idle.path, fault: "Idle serves its calls but never names openspot.panel.away, so its process stays alive while nothing shows it. Exit on that word once it has no work left."),
+            SpotCheck.Finding(spot: "swift", file: folder.appendingPathComponent("swift.spot/swift").path, fault: "Swift serves its calls but never names openspot.panel.away, so its process stays alive while nothing shows it. Exit on that word once it has no work left.")
         ])
     }
 

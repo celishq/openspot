@@ -8,7 +8,7 @@ extension SpotCheck {
         guard !script.showsAtLaunch else { return nil }
         let texts = sources(of: script)
         guard serves(texts), !texts.contains(where: { $0.contains(EventName.panelAway) }) else { return nil }
-        return "\(script.name) serves its words but never names \(EventName.panelAway), so its process stays alive while nothing shows it. Exit on that word once it has no work left."
+        return "\(script.name) serves its calls but never names \(EventName.panelAway), so its process stays alive while nothing shows it. Exit on that word once it has no work left."
     }
 
     static func servesFromLaunch(_ script: Spot) -> Bool {

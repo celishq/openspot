@@ -49,13 +49,7 @@ final class CallRoute {
 
     func settle() {
         guard let run, let server = run.server else { return }
-        if run.isWanted || run.spot.showsAtLaunch {
-            server.isAway = false
-            return
-        }
-        guard !server.isAway else { return }
-        server.isAway = true
-        server.tell(ShowEvent.event(EventName.panelAway, value: nil).message())
+        server.settle(isWanted: run.isWanted || run.spot.showsAtLaunch)
     }
 
     func scanned(_ stamp: FileStamp?) {
