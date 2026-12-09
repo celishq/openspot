@@ -28,7 +28,7 @@ extension SpotsModel {
 
     func showVisible() {
         visibleUpdates += 1
-        let text = query.trimmingCharacters(in: .whitespaces)
+        let text = trimmedQuery
         guard !text.isEmpty else {
             if slash != nil { slash = nil }
             content = .cards
@@ -146,14 +146,14 @@ extension SpotsModel {
 
     func mayMove(_ id: String) -> Bool {
         guard let entry = entry(id) else { return false }
-        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else {
+        guard !trimmedQuery.isEmpty else {
             return entry.isOnPanel != (visible.contains { $0.id == id } || leftOut.contains(id))
         }
         return entry.isFound || entry.spot.joinsSearch
     }
 
     func searchRowsChanged() {
-        guard !query.trimmingCharacters(in: .whitespaces).isEmpty, content != .cards else { return }
+        guard !trimmedQuery.isEmpty, content != .cards else { return }
         showVisible()
     }
 
@@ -181,13 +181,16 @@ extension SpotsModel {
         if spotList.all.first(where: { $0.run == id }) != card { spotListIsStale = true }
     }
 
+    var trimmedQuery: String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     public var searchText: String {
         form?.draft.choices?.query ?? openSheet?.query ?? query
     }
 
-    public func search(_ typed: String) {
+    public func search(_ text: String) {
         asOnePress {
-            let text = typed.contains(where: \.isNewline) ? typed.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).joined(separator: " ") : typed
             if form?.draft.choices != nil {
                 form?.draft.search(text)
             } else if let file = SpotPackage.file(in: text) {

@@ -239,7 +239,7 @@ extension SpotsModel {
     }
 
     func showsAttachment(of query: String, in stack: AttachmentStack? = nil) -> Bool {
-        (stack ?? attachments).isOn && !isArranging && !query.trimmingCharacters(in: .whitespaces).hasPrefix("/")
+        (stack ?? attachments).isOn && !isArranging && !query.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("/")
     }
 
     static let thingActionLimit = 5

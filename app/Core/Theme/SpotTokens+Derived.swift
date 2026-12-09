@@ -127,9 +127,9 @@ extension SpotTokens {
         CGFloat(rows) * menuRow + CGFloat(max(rows - 1, 0)) * menuRowGap + 2 * menuPadding
     }
 
-    public static func contentHeight(panelHeight: CGFloat) -> CGFloat {
+    public static func contentHeight(panelHeight: CGFloat, fieldRoom: CGFloat) -> CGFloat {
         let cards = panelHeight > 0 ? rowGap + panelHeight : 0
-        return min(2 * halo + cell + cards + hintBlock, windowHeight)
+        return min(2 * halo + cell + fieldRoom + cards + hintBlock, windowHeight)
     }
 
     static func corner(for size: SpotSize) -> CGFloat {

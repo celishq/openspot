@@ -28,7 +28,7 @@ final class ThemeReloadTests: PanelCase {
         XCTAssertEqual(host.layOuts, [roomy.layout])
         XCTAssertEqual(model.runsByID["list"]?.sheetRect.height, run.height + 14)
         XCTAssertGreaterThan(model.panelHeight, panel)
-        XCTAssertEqual(model.panelHeight, SpotTokens.contentHeight(panelHeight: SpotPlacement.height(of: model.placements)))
+        XCTAssertEqual(model.panelHeight, SpotTokens.contentHeight(panelHeight: SpotPlacement.height(of: model.placements), fieldRoom: 0))
     }
 
     func testAReloadOfTheSizesScrollsThePanelToTheTop() async throws {

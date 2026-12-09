@@ -15,12 +15,29 @@ final class PanelSearchTests: PanelCase {
         model.visible.map(\.id)
     }
 
-    func testANewlineInTheFieldIsASpace() async throws {
+    func testANewlineInTheFieldStaysInTheText() async throws {
         try await showPanel()
 
         model.search("hello\nworld\r\nagain")
 
-        XCTAssertEqual(model.searchText, "hello world again")
+        XCTAssertEqual(model.searchText, "hello\nworld\r\nagain")
+    }
+
+    func testANewlineRanksAsASpace() async throws {
+        try await showPanel()
+
+        model.search("al\n")
+
+        XCTAssertEqual(shown, ["alpha"])
+        XCTAssertEqual(SearchQuery(text: "milk\nbread", layouts: []).text, "milk bread")
+    }
+
+    func testAFieldOfOnlyNewlinesShowsThePanel() async throws {
+        try await showPanel()
+
+        model.search("\n\n")
+
+        XCTAssertEqual(model.content, .cards)
     }
 
     func testAKeyRanksTheSpotsOnceAndShowsThemBeforeTheSetterReturns() async throws {
