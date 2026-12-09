@@ -102,7 +102,7 @@ final class TimerActionTests: PanelCase {
         try script("stay", toml: toml, """
         . "$OPENSPOT_SH"
         main() { printf 'stay %s|%s %s\\n' "$1" "$(value url)" "$(value size)" >> '\(folder.appendingPathComponent("calls").path)'; }
-        openspot_listen main "$@"
+        openspot_calls main "$@"
         """)
         let url = spots.spotFile("inline", extension: "js")
         try "export default {\n  wake({ url, size }) { return `text=a\\nvalue=${url} ${size}\\n` },\n}\n".writeInline(to: url, toml: toml)

@@ -77,7 +77,7 @@ if arguments.first == "pick" {
     exit(0)
 }
 
-Link.listen { call in
+Link.calls { call in
     Link.start(call.id)
     switch call.arguments.first {
     case "place":

@@ -19,7 +19,7 @@ final class Host: @unchecked Sendable {
 
     /// Hands each word of the run to `take` on the main thread, then nil when the words are over.
     func listen(_ take: @escaping @MainActor @Sendable (Word?) -> Void) {
-        Link.listen { call in
+        Link.calls { call in
             MainActor.assumeIsolated { take(Word(call)) }
         } stop: { id in
             MainActor.assumeIsolated { take(Int(id).map(Word.stop)) }

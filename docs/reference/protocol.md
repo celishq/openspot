@@ -286,7 +286,7 @@ one that a program it starts runs, carries the link of its run, so Openspot know
 - Openspot takes the link only from a process in the process group it started your program in, or from one that such a
   process started, and only while a process of that group runs. So an app your spot opens can't use it.
 - A process that dropped the link is still known by the process group Openspot started it in, but it can't use
-  `openspot run`, `openspot emit` or `openspot words`.
+  `openspot run`, `openspot emit` or `openspot calls`.
 - A call that runs in a process of its own, such as one the running app hands back, has only the rights of your spot's
   process.
 
@@ -318,7 +318,7 @@ A program may answer its first word, end the call with `end=`, and keep running 
 
 ### What comes in
 
-The program runs `openspot words`, which prints each later word as one block: `call=` with a number, `arg=` with the
+The program runs `openspot calls`, which prints each later call as one block: `call=` with a number, `arg=` with the
 word, then its inputs and settings, and a blank line.
 
 ```ini
@@ -330,7 +330,7 @@ input.openspot.memory=40
 
 - A block `stop=7` asks the program to stop that call.
 - `openspot.panel.away` comes when nothing shows the spot anymore. Exit then, unless your spot has work to finish.
-- `openspot words` prints words until it ends. Then the next word starts your program again.
+- `openspot calls` prints calls until it ends. Then the next word starts your program again.
 
 ### What goes out
 
@@ -355,7 +355,7 @@ end=7
 
 ### When a server runs
 
-- One process of a spot serves at a time. Another process's `openspot words` fails while one serves, so that process
+- One process of a spot serves at a time. Another process's `openspot calls` fails while one serves, so that process
   finishes its first word and then ends.
 - The words of a server have no time limit.
 - Openspot stops the process when people stop it in the card's ⌘K menu, when its file changes and when Openspot quits.
@@ -387,7 +387,7 @@ end=7
 | `openspot_toggle <file> <line>`              | Adds the line to the file when the file lacks it, and takes it out when it holds it. |
 | `openspot_foot <act> <title> <leave> <title> [wait]` | Prints the buttons at the foot of a sheet: the act on `⌘⏎`, when titled, then one that leaves. |
 | `openspot_paste <text>`                      | Pastes the text into the front app. It needs `paste` in `[uses]`.               |
-| `openspot_listen <function> "$@"`             | Runs the function for the first word, then for each later word; see [Keep your spot running](../further/staying.md). |
+| `openspot_calls <function> "$@"`             | Runs the function for the first word, then for each later word; see [Keep your spot running](../further/staying.md). |
 
 ## Versions
 

@@ -29,7 +29,7 @@ final class ScheduleTests: SpotRunsCase {
         try script("stay", toml: toml, log: "stay", """
         . "$OPENSPOT_SH"
         main() { printf 'text=a\\nvalue=%s|%s\\n' "$(value openspot.cron)" "$(value openspot.late)"; }
-        openspot_listen main "$@"
+        openspot_calls main "$@"
         """)
         let url = folder.spotFile("inline", extension: "js")
         try "export default {\n  schedule({ \"openspot.cron\": cron, \"openspot.late\": late }) { return `text=a\\nvalue=${cron}|${late}\\n` },\n}\n".writeInline(to: url, toml: toml)

@@ -1,7 +1,7 @@
 import Foundation
 
 extension SpotCheck {
-    static let servingMarks = ["openspot_listen", "openspot words", "Link.listen"]
+    static let servingMarks = ["openspot_calls", "openspot calls", "Link.calls"]
     static let sourceKinds: Set<String> = ["js", "sh", "swift"]
 
     static func idleFault(of script: Spot) -> String? {

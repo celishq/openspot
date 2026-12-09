@@ -15,7 +15,7 @@ func close() {
     drawing = nil
 }
 
-Link.listen { call in
+Link.calls { call in
     Link.start(call.id)
     switch call.arguments.first {
     case "draw":

@@ -80,7 +80,7 @@ func look(_ call: Call) {
     do { try keep.run() } catch { Link.end(call.id) }
 }
 
-Link.listen { call in
+Link.calls { call in
     Link.start(call.id)
     switch call.arguments.first {
     case "play": play(shelf.chosen(call.value("setting.look")), call: call.id)

@@ -35,12 +35,12 @@ main() {
   printf 'frame=\nclass=gap-inner\n\nnumber=cpu\nvariant=series\ntitle=CPU\nmax=100\nunit=%%\nclass=h-32\n'
   printf "$points"
 }
-openspot_listen main "$@"
+openspot_calls main "$@"
 ```
 
 ![CPU trend: a bar chart of the CPU over the last minutes, out of 100%](../images/cpu-trend.png)
 
-`openspot_listen main "$@"` runs `main` for the first word, such as `show`, and ends that call. Then it asks Openspot
+`openspot_calls main "$@"` runs `main` for the first word, such as `show`, and ends that call. Then it asks Openspot
 for each later word, such as `openspot.system.load`, and runs `main` for it in the same process. So `points` lives on
 between them, and every 5 seconds the chart gains a bar. When you close the panel, `openspot.panel.away` comes, and
 CPU trend exits, so it costs your Mac nothing until you open the panel again.
@@ -50,7 +50,7 @@ lists each function.
 
 ## Try it in Terminal
 
-You can try CPU trend before it ever runs in the panel. Outside a run of Openspot, `openspot_listen` answers the one
+You can try CPU trend before it ever runs in the panel. Outside a run of Openspot, `openspot_calls` answers the one
 word and ends:
 
 ```sh
@@ -71,7 +71,7 @@ file changes. [Serve more words](../reference/protocol.md#serve-more-words) has 
 
 The shell helper hides how each word reaches CPU trend. A Swift program has a helper of its own; see
 [Serve more words in Swift](swift.md#serve-more-words-in-swift). Use this when your program has no helper. Answer the
-first word as any run does, and print `end=` and `---`. Then run `openspot words`, which prints each later word as one
+first word as any run does, and print `end=` and `---`. Then run `openspot calls`, which prints each later call as one
 block:
 
 ```ini

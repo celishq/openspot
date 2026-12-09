@@ -13,14 +13,14 @@ struct Call {
 }
 
 /// The two ways of a spot that serves (protocol: Serve more words): the first word, from the arguments and stdin, as
-/// call 0, and each later word that `openspot words` prints, all answered on stdout. Each frame is one write.
+/// call 0, and each later word that `openspot calls` prints, all answered on stdout. Each frame is one write.
 enum Link {
     /// The number of the first word's call.
     static let firstID = "0"
 
-    /// Hands the first word, when the run has one, then each call and each stop that `openspot words` prints, to the main
+    /// Hands the first word, when the run has one, then each call and each stop that `openspot calls` prints, to the main
     /// queue, then the end of the serving.
-    static func listen(call: @escaping (Call) -> Void, stop: @escaping (String) -> Void, end: @escaping () -> Void) {
+    static func calls(call: @escaping (Call) -> Void, stop: @escaping (String) -> Void, end: @escaping () -> Void) {
         let arguments = Array(CommandLine.arguments.dropFirst())
         if !arguments.isEmpty {
             var input: [String] = []
@@ -29,7 +29,7 @@ enum Link {
             let given = Call(id: firstID, arguments: arguments, input: input)
             DispatchQueue.main.async { call(given) }
         }
-        guard let lines = words() else { return ended(end) }
+        guard let lines = calls() else { return ended(end) }
         Thread {
             var id: String?
             var stopped: String?
@@ -68,11 +68,11 @@ enum Link {
         if !isOpen { DispatchQueue.main.async(execute: end) }
     }
 
-    /// Starts `openspot words`, and gives the lines that it prints, or nil when it cannot start.
-    private static func words() -> Lines? {
+    /// Starts `openspot calls`, and gives the lines that it prints, or nil when it cannot start.
+    private static func calls() -> Lines? {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-        process.arguments = ["openspot", "words"]
+        process.arguments = ["openspot", "calls"]
         process.standardInput = FileHandle.nullDevice
         let output = Pipe()
         process.standardOutput = output

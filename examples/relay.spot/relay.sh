@@ -54,4 +54,4 @@ listen &
 listener=$!
 trap 'pkill -P "$listener"; kill "$listener"; rm -rf "$state"' EXIT
 trap 'exit' TERM
-openspot_listen main "$@"
+openspot_calls main "$@"

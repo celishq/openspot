@@ -1,0 +1,22 @@
+import Foundation
+
+enum CallsCall: NounCall {
+    case calls
+
+    static let noun = CommandNoun("calls", group: .build, verbs: [
+        CommandVerb(
+            "", "",
+            "Prints each later call of the calling spot for its program to answer on its stdout. `openspot guide the-protocol/serve-more-words` has its lines."
+        ) { words in words.none ? Self.calls : nil }
+    ])
+
+    func work(in context: CallContext) -> CommandAPI.Work? {
+        guard let runs = context.runs, let spot = context.linked, let caller = context.request.caller else {
+            return { CommandAnswer(errors: "`openspot calls` \(RunCall.channelOnly)\n", code: 2) }
+        }
+        let output = context.output
+        return {
+            await runs.serve(spot.id, by: caller, calls: { output.print($0) })
+        }
+    }
+}

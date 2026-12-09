@@ -28,7 +28,7 @@ final class SpotServeTests: SpotRunsCase {
           esac
           \(answer)
         }
-        openspot_listen main "$@"
+        openspot_calls main "$@"
         """)
     }
 

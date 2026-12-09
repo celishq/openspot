@@ -14,8 +14,8 @@ final class ShellHelperTests: XCTestCase {
         let url = folder.appendingPathComponent(name).appendingPathComponent(name)
         var served = ""
         if stays {
-            let tools = folder.appendingPathComponent("words-tools")
-            try "#!/bin/sh\n[ \"$1\" = words ] && exec /bin/cat <&4\n".writeScript(to: tools.appendingPathComponent("openspot"))
+            let tools = folder.appendingPathComponent("calls-tools")
+            try "#!/bin/sh\n[ \"$1\" = calls ] && exec /bin/cat <&4\n".writeScript(to: tools.appendingPathComponent("openspot"))
             served = "PATH='\(tools.path)':$PATH\nexec 4<&0 </dev/null\n"
         }
         try "#!\(shell)\n\(served). \"$OPENSPOT_SH\"\n\(body)\n".writeScript(to: url)
@@ -41,8 +41,8 @@ final class ShellHelperTests: XCTestCase {
     func testEscValueAndServeWorkWhereNoTempFileCanBeWritten() async throws {
         let fence = "(version 1)(allow default)(deny file-write* (subpath \"/private/var/tmp\") (subpath \"/private/tmp\") (subpath \"/private/var/folders\"))"
         let once = try script("printf '[%s][%s][%s]' \"$(esc 'a\\b\nc')\" \"$(value a)\" \"$(value b)\"")
-        let served = try script("main() { printf '%s|%s|' \"$1\" \"$(value secret)\"; openspot_input; /bin/cat; kept=yes; return 3; }\nopenspot_listen main \"$@\"\nprintf '|%s|%s' \"$?\" \"$kept\"")
-        let stays = try script("count=0\nmain() { count=$((count + 1)); printf '%s|%s|%s|%s|' \"$count\" \"$(esc \"$1\")\" \"$#\" \"$(value secret)\"; openspot_input; /bin/cat; }\nopenspot_listen main", stays: true)
+        let served = try script("main() { printf '%s|%s|' \"$1\" \"$(value secret)\"; openspot_input; /bin/cat; kept=yes; return 3; }\nopenspot_calls main \"$@\"\nprintf '|%s|%s' \"$?\" \"$kept\"")
+        let stays = try script("count=0\nmain() { count=$((count + 1)); printf '%s|%s|%s|%s|' \"$count\" \"$(esc \"$1\")\" \"$#\" \"$(value secret)\"; openspot_input; /bin/cat; }\nopenspot_calls main", stays: true)
         let tool = URL(fileURLWithPath: "/usr/bin/sandbox-exec")
         let calls = "call=1\narg=a\\\\b\\nc\narg=\nsecret=hunter2\nb=1\n\ncall=2\n\ncall=3\nsecret=two\n\n"
 
@@ -63,9 +63,9 @@ final class ShellHelperTests: XCTestCase {
     func testServeWritesNothingInTheTempFolderAlsoWhenACallIsStopped() async throws {
         let temp = folder.appendingPathComponent("temp")
         try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
-        let once = try script("main() { printf '%s' \"$(value a)\"; }\nopenspot_listen main")
-        let stays = try script("main() { printf '%s' \"$(value a)\"; }\nopenspot_listen main", stays: true)
-        let stopped = try script("main() { kill -TERM $$; }\nopenspot_listen main", stays: true)
+        let once = try script("main() { printf '%s' \"$(value a)\"; }\nopenspot_calls main")
+        let stays = try script("main() { printf '%s' \"$(value a)\"; }\nopenspot_calls main", stays: true)
+        let stopped = try script("main() { kill -TERM $$; }\nopenspot_calls main", stays: true)
         var base = ProcessInfo.processInfo.environment
         base["TMPDIR"] = temp.path
 
@@ -101,7 +101,7 @@ final class ShellHelperTests: XCTestCase {
     }
 
     func testServeKeepsOneProcessForEachCallWhenTheAppSaysItStays() async throws {
-        let stays = try script("main() { printf '%s|%s;' \"$$\" \"$(value a)\"; }\nopenspot_listen main", stays: true)
+        let stays = try script("main() { printf '%s|%s;' \"$$\" \"$(value a)\"; }\nopenspot_calls main", stays: true)
 
         for shell in ["/bin/sh", "/bin/dash"] {
             let stayed = try await output(of: stays, shell: shell, input: "call=1\na=1\n\ncall=2\na=2\n\n")
@@ -122,7 +122,7 @@ final class ShellHelperTests: XCTestCase {
             raw) printf 'raw=%s|\\n' "$(/bin/cat)" ;;
           esac
         }
-        openspot_listen main
+        openspot_calls main
         """, stays: true)
         var calls = ""
         for id in 1...20 {
@@ -141,8 +141,8 @@ final class ShellHelperTests: XCTestCase {
     }
 
     func testTheFirstWordRunsWithNoProcessOfTheHelperAndLeavesNoneWhenTheFunctionExits() async throws {
-        let stays = try script("main() { /usr/bin/pgrep -P $$ > /dev/null; printf 'none=%s\\n' \"$?\"; }\nopenspot_listen main", stays: true)
-        let once = try script("trap '/usr/bin/pgrep -P $$ > /dev/null; printf none=%s \"$?\"' EXIT\nmain() { exit 0; }\nopenspot_listen main")
+        let stays = try script("main() { /usr/bin/pgrep -P $$ > /dev/null; printf 'none=%s\\n' \"$?\"; }\nopenspot_calls main", stays: true)
+        let once = try script("trap '/usr/bin/pgrep -P $$ > /dev/null; printf none=%s \"$?\"' EXIT\nmain() { exit 0; }\nopenspot_calls main")
 
         for shell in ["/bin/sh", "/bin/dash"] {
             let stayed = try await output(of: stays, shell: shell, input: "call=1\n\(Self.large)\n\n")
@@ -161,7 +161,7 @@ final class ShellHelperTests: XCTestCase {
             *) printf 'got=%s|%s|\\n' "$(value b)" "$(/bin/cat)"; [ -z "$child" ] || kill "$child" ;;
           esac
         }
-        openspot_listen main
+        openspot_calls main
         """, stays: true)
 
         for shell in ["/bin/sh", "/bin/dash"] {
@@ -255,7 +255,7 @@ final class ShellHelperTests: XCTestCase {
     main() {
       printf 'item=t\\ntitle=%s\\n' "$(esc "$#|$1|$2|$(value openspot.event)|$(value input.note)|$(openspot_input)$(cat)")"
     }
-    openspot_listen main "$@"
+    openspot_calls main "$@"
     """
 
     private static func pictures(_ frames: [String]) -> [[TextBlock]] {
@@ -285,7 +285,7 @@ final class ShellHelperTests: XCTestCase {
     func testServeGivesEachCallOnlyItsOwnVariablesAndSkipsAStop() async throws {
         let url = try script("""
         main() { printf 'got=%s|%s|%s\\n' "$1" "$(value event.value)" "$(value input.a)"; }
-        openspot_listen main "$@"
+        openspot_calls main "$@"
         printf 'over=1\\n'
         """, stays: true)
         let words = Message(ScriptEntry.show.name, inputs: [.init(key: "a", value: "held")], given: "event=music.track\nevent.value=Song\n").block(id: 1) + Message.stopEvent(id: 1) + Message("go").block(id: 2)
@@ -297,7 +297,7 @@ final class ShellHelperTests: XCTestCase {
     }
 
     func testServeKeepsAnEmptyFirstArgument() async throws {
-        let url = try script("main() { printf 'count=%s|%s\\n' \"$#\" \"$2\"; }\nopenspot_listen main \"$@\"", stays: true)
+        let url = try script("main() { printf 'count=%s|%s\\n' \"$#\" \"$2\"; }\nopenspot_calls main \"$@\"", stays: true)
         var printed: [String] = []
         for try await frame in ScriptProcess(url: url, mode: .once(input: Message("").block(id: 1)), limit: 60).start() { printed.append(frame) }
 
@@ -305,7 +305,7 @@ final class ShellHelperTests: XCTestCase {
     }
 
     func testOnceServeReturnsTheCodeOfMain() async throws {
-        let url = try script("main() { echo 'No sky' >&2; return 3; }\nopenspot_listen main \"$@\"")
+        let url = try script("main() { echo 'No sky' >&2; return 3; }\nopenspot_calls main \"$@\"")
         let process = ScriptProcess(url: url, arguments: ["show"], limit: 60)
 
         do {

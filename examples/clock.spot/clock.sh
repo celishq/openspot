@@ -26,4 +26,4 @@ tick &
 ticker=$!
 trap 'pkill -P "$ticker"; kill "$ticker"' EXIT
 trap 'exit' TERM
-openspot_listen main "$@"
+openspot_calls main "$@"

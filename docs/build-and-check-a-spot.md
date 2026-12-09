@@ -16,7 +16,7 @@ Take the simplest way that does what your spot needs. Move to the next only when
 | [JavaScript](further/javascript.md) | It must answer as people type, in the same keystroke. | It runs inside Openspot. |
 | [A compiled program](further/swift.md) | It needs a Mac API that no command reaches. | Its tools, and a build after each edit. |
 | [Your own view](further/views.md) | Classes can't draw it, like a chart or a game. | A SwiftUI file, built before it shows. |
-| [`openspot_listen`](further/staying.md) | It must keep state in memory between calls, or it starts slowly. | A process that keeps running. |
+| [`openspot_calls`](further/staying.md) | It must keep state in memory between calls, or it starts slowly. | A process that keeps running. |
 
 When you take a way past the shell script, say why in your answer.
 
