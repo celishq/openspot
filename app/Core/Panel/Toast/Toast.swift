@@ -14,7 +14,6 @@ public final class Toast: Identifiable {
     @ObservationIgnored var fixKey: Shortcut?
     @ObservationIgnored var settle: (@MainActor () -> Void)?
     @ObservationIgnored public internal(set) var lasts = Toasts.duration
-    public internal(set) var left: TimeInterval?
 
     init(id: ToastID, note: ToastNote, lines: ToastLines, mark: ToastMark) {
         self.id = id

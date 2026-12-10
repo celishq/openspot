@@ -48,7 +48,7 @@ struct ToastView: View {
         case .icon(let icon): NodeIcon(icon: icon, side: side)
         case .work: SpotWorkMark(call: nil, side: side * SpotTokens.toastSymbolScale)
         case .symbol(let name): Image(systemName: name)
-        case .countdown: ToastCountdown(toasts: toasts, lasts: toast.lasts, held: toast.left, side: side)
+        case .countdown: ToastCountdown(toasts: toasts, lasts: toast.lasts, side: side)
         }
     }
 

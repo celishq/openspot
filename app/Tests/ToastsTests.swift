@@ -157,14 +157,13 @@ final class ToastsTests: XCTestCase {
         try await show("b")
 
         try await pass(2, sleeps: 1, due: 5)
-        toasts.hold(true)
+        toasts.pause()
         try await wait("no timer sleeps", until: { clock.sleepCount == 0 })
-        XCTAssertEqual(toasts.front?.left, 3)
+        XCTAssertEqual(toasts.countdown, .paused(left: 3))
         clock.advance(by: 60)
         XCTAssertEqual(toasts.count, 2)
 
-        toasts.hold(false)
-        XCTAssertNil(toasts.front?.left)
+        toasts.resume()
         try await pass(2, sleeps: 1, due: 3)
         XCTAssertEqual(toasts.count, 2)
         try await pass(1, sleeps: 1, due: 1)
@@ -190,7 +189,7 @@ final class ToastsTests: XCTestCase {
         toasts.add(ToastNote(words: "Wiping", fix: .undo), settle: { runs += 1 })
         try await wait("it shows", until: { front == "Wiping" })
 
-        XCTAssertEqual(toasts.endsAt, clock.time.addingTimeInterval(Toasts.duration))
+        XCTAssertEqual(toasts.countdown, .running(until: clock.time.addingTimeInterval(Toasts.duration)))
         try await pass(Toasts.duration, sleeps: 1)
         try await wait("it leaves", until: { toasts.count == 0 })
         XCTAssertEqual(runs, 1)
@@ -198,7 +197,7 @@ final class ToastsTests: XCTestCase {
         toasts.add(ToastNote(words: "Wiping", fix: .undo), lasts: 10, settle: { runs += 1 })
         try await wait("it shows", until: { front == "Wiping" })
 
-        XCTAssertEqual(toasts.endsAt, clock.time.addingTimeInterval(10))
+        XCTAssertEqual(toasts.countdown, .running(until: clock.time.addingTimeInterval(10)))
         XCTAssertEqual(toasts.front?.lasts, 10)
         try await pass(10, sleeps: 1)
         try await wait("it leaves", until: { toasts.count == 0 })
@@ -207,16 +206,16 @@ final class ToastsTests: XCTestCase {
 
     func testTheEndOfTheLastToastHoldsWhileItFadesAndItLeavesOnTime() async throws {
         try await show("a")
-        let ends = try XCTUnwrap(toasts.endsAt)
+        let countdown = try XCTUnwrap(toasts.countdown)
 
         try await pass(Toasts.duration, sleeps: 1)
         try await wait("it fades", until: { !toasts.isShown })
 
-        XCTAssertEqual(toasts.endsAt, ends)
+        XCTAssertEqual(toasts.countdown, countdown)
         XCTAssertLessThanOrEqual(try XCTUnwrap(clock.tolerances.first ?? nil), .milliseconds(50))
         try await pass(MotionTokens.fadeOut, sleeps: 1)
         try await wait("the window goes away", until: { window.putAways == 1 })
-        XCTAssertNil(toasts.endsAt)
+        XCTAssertNil(toasts.countdown)
     }
 
     func testAPressOfAToastThatHoldsWorkUndoesIt() async throws {
@@ -244,15 +243,15 @@ final class ToastsTests: XCTestCase {
 
     func testHoverStopsTheEndOfTheShownToastAndShowsWhileThePointerIsOverIt() async throws {
         try await show("a")
-        XCTAssertNotNil(toasts.endsAt)
+        XCTAssertEqual(toasts.countdown, .running(until: clock.time.addingTimeInterval(Toasts.duration)))
         XCTAssertFalse(toasts.isHovered)
 
-        toasts.hold(true)
+        toasts.pause()
 
-        XCTAssertNil(toasts.endsAt)
+        XCTAssertEqual(toasts.countdown, .paused(left: Toasts.duration))
         XCTAssertTrue(toasts.isHovered)
 
-        toasts.hold(false)
+        toasts.resume()
         XCTAssertFalse(toasts.isHovered)
     }
 
