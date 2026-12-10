@@ -115,6 +115,7 @@ extension SpotRun {
                     drewFrame(call.made)
                 }
             } else {
+                if !scriptMode.keepsState, lines.root?.fields.first?.key == RootKey.frame.rawValue { takeState(lines) }
                 takeEffects(frame: text)
             }
         case .form:
@@ -126,6 +127,7 @@ extension SpotRun {
         if lines.isPicture {
             await takePicture(lines, frame: text, of: nil)
         } else {
+            if lines.root?.fields.first?.key == RootKey.frame.rawValue { takeState(lines) }
             takeEffects(frame: text)
         }
     }

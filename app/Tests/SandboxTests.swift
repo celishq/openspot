@@ -7,11 +7,20 @@ final class SandboxTests: SpotRunsCase {
     private var listener: Int32 = -1
     private var port: UInt16 = 0
 
+    private var home: String {
+        (ProcessInfo.processInfo.environment["HOME"] ?? "/tmp") + "/sb-" + folder.lastPathComponent
+    }
+
+    override var environment: [String: String] {
+        super.environment.merging(["HOME": home]) { _, new in new }
+    }
+
     override func setUp() async throws {
         try await super.setUp()
         let home = try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"], "the test scheme gives a private home")
         outside = URL(fileURLWithPath: home, isDirectory: true).appendingPathComponent("careful-\(UUID().uuidString.prefix(8))", isDirectory: true)
         try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(atPath: self.home, withIntermediateDirectories: true)
         listener = socket(AF_INET, SOCK_STREAM, 0)
         var address = sockaddr_in(sin_len: UInt8(MemoryLayout<sockaddr_in>.size), sin_family: sa_family_t(AF_INET), sin_port: 0, sin_addr: in_addr(s_addr: inet_addr("127.0.0.1")), sin_zero: (0, 0, 0, 0, 0, 0, 0, 0))
         var size = socklen_t(MemoryLayout<sockaddr_in>.size)
@@ -28,6 +37,7 @@ final class SandboxTests: SpotRunsCase {
     override func tearDown() async throws {
         close(listener)
         try? FileManager.default.removeItem(at: outside)
+        try? FileManager.default.removeItem(atPath: home)
         try await super.tearDown()
     }
 
@@ -101,7 +111,7 @@ final class SandboxTests: SpotRunsCase {
     }
 
     private func writing() throws -> SpotRun {
-        let home = try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"])
+        let home = self.home
         try FileManager.default.createDirectory(atPath: home + "/.Trash", withIntermediateDirectories: true)
         for name in ["a", "b"] { try FileManager.default.createDirectory(at: outside.appendingPathComponent(name), withIntermediateDirectories: true) }
         try script(toml: "files = ['\(outside.path)/a']", """
@@ -151,11 +161,11 @@ final class SandboxTests: SpotRunsCase {
     }
 
     private func api(folders: String? = nil) throws -> CommandAPI {
-        let home = try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"])
+        let home = self.home
         let places = AppPlaces.test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path, "HOME": home])
         if let folders { _ = try places.config.change { $0.set(setting: "files", of: "script", to: folders) } }
         let api = CommandAPI(mac: Mac(), places: places, app: FakeRunningApp(), runs: runs)
-        runs.api = api
+        listen(api)
         return api
     }
 

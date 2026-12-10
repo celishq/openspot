@@ -16,7 +16,7 @@ stdout  frame=
         title=:3000
         detail=node
 exit    0
-link    fd 11, or the token in OPENSPOT_LINK, for each openspot command the program starts
+link    the process group of the run, for each openspot command the program starts
 ```
 
 The protocol has these parts:
@@ -60,7 +60,8 @@ The first block of an answer starts with one of four keys, which says what the a
 
 Blocks to draw. Its value is the route of its sheet, empty for the first sheet.
 
-The rest of its first block is its [head](blocks.md#the-head).
+The rest of its first block is its [head](blocks.md#the-head). A head alone, with no other block, that an act or a
+job prints changes your card's title and detail at once.
 
 ### form=
 
@@ -238,6 +239,15 @@ in the panel stays, and the panel then doesn't open on your spot. See
 
 ## How a run ends
 
+A run answers when your program exits. A program it started in the background, such as `long-job &`, keeps running
+after the answer, holds the link, and ends on its own. When Openspot quits or crashes, it ends each of them.
+
+- Your spot has one such job at a time. A new one ends the one before.
+- Its card shows as `active` while the job runs, unless your spot prints `active=` itself.
+- Stop in the card's ⌘K menu ends it, and so does a change to your spot or its removal.
+- A frame that it prints after the answer changes your card, as a later frame does. The newest frame shows.
+- What it writes to stderr after the answer goes to your spot's Timeline when it ends.
+
 A run fails when it prints `error=`, exits with a code other than 0, or is a `show` that prints nothing but writes to
 stderr.
 
@@ -253,23 +263,20 @@ Openspot stops a run that goes over its limit:
 | Run                                 | Limit                          |
 | ----------------------------------- | ------------------------------ |
 | `show`                              | 10 seconds to its first block. |
-| Any other run                       | 60 seconds.                    |
+| Any other run                       | 60 seconds with no block; each block starts them again. |
 | A run that waits on people, such as a form | None.                   |
 
 These limits are defaults; see [Versions](#versions).
 
 ## The link
 
-File descriptor 11 is the link to Openspot. Each `openspot` command your program starts takes it, so Openspot knows
-which spot and which run asks.
+Openspot starts each run in a process group of its own. Each `openspot` command a process of that group starts is
+your spot, so Openspot knows which spot and which run asks.
 
-- When a language closes fd 11 in the programs it starts, the command finds your spot by the token in `OPENSPOT_LINK`.
-- Openspot knows the caller by the link, not by the variables of the process.
-- Each process your spot starts inherits the link, so leave fd 11 open. From Swift, start a process with `posix_spawn`,
-  since Foundation's `Process` closes it.
-- An app your spot opens doesn't get the link. The link ends with your spot's process.
-- A process that closed fd 11 is still known by the process group Openspot started it in, but it can't use
-  `openspot run` or `openspot emit`.
+- Openspot knows the caller by its process group, not by the variables of the process.
+- Each process your program starts joins its group, in any language.
+- A process that leaves the group, such as with `setsid`, and an app your spot opens are no longer your spot.
+- The link ends when the last process of the run ends.
 - A call that runs in a process of its own, such as one the running app hands back, has only the rights of your spot's
   process.
 
@@ -280,7 +287,6 @@ Your program gets these variables:
 | `OPENSPOT_ID`     | The id of your spot.                                               |
 | `OPENSPOT_DATA`   | The folder where your spot keeps what lasts.                       |
 | `OPENSPOT_SH`     | The path of the shell helper.                                      |
-| `OPENSPOT_LINK`   | A token of the link.                                               |
 | `OPENSPOT_STAYS`  | `1` when your program stays, with `stay = true`.                   |
 | `PATH`            | See below.                                                         |
 | `LC_ALL`          | `en_US.UTF-8`.                                                     |
@@ -338,7 +344,8 @@ end=7
 ### When a stay runs
 
 - The program runs while the spot shows: while the panel is open with its card, or while it's in the menu bar.
-- When nothing shows the spot, Openspot closes its stdin.
+- When nothing shows the spot, Openspot closes its stdin, and only that. Your program may finish its work, then exit.
+  Until it exits, it is your spot's job, as in [How a run ends](#how-a-run-ends).
 - When people click outside the panel and soon open it again, the sheet shows the last answer at once. Meanwhile,
   Openspot starts the program again and asks it.
 - With `"openspot.app.launch" = true` in [`[on]`](spot-toml.md#on), it runs from when Openspot starts until it quits.

@@ -16,7 +16,8 @@ These rules hold for the core spots in `core/`, the spots of the built-in store 
   new one.
 - A spot keeps its state in `OPENSPOT_DATA`. A folder from `mktemp` that the spot removes is not state.
 - A core or store spot does no work all day: it reads on an event, never on a clock. An example may poll, and its readme
-  says so.
+  says so. The one exception is a [job](../docs/reference/protocol.md#how-a-run-ends) that a person's act started: it may
+  tick while it runs, such as to show the time it has left, and its ticks end with it.
 - A spot's view moves only while `spot.isShown` is true, with SwiftUI's own motion or a moving piece that Openspot
   gives it, such as `spot.media`. [Drawing](../AGENTS.md#drawing) says what each frame may cost.
 - The action that adds to a spot's list is its first item, pinned to the top, with
@@ -39,7 +40,7 @@ edits = "spots"
 | ----------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
 | `edits`                 | `spot.toml` | `edits = "spots"`: its sheet is also the Edit sheet of each spot. |
 | `starts`                | `spot.toml` | `starts = "first-launch"`: its sheet opens in place of the panel when Openspot first starts. `starts = "access"`: its sheet opens when a spot needs a permission of macOS, and draws the grant that `openspot access grant` prints. |
-| `offers`                | an action   | `offers = ["attachments"]` is open to every spot; [spot.toml](../docs/reference/spot-toml.md) says what it does. `offers = ["actions"]`: the action shows in the ⌘K menu of every card, under the spot's name, and a press calls its handler with the card's id as `item`. Origins after a space, such as `["actions mine, core"]`, fit only the cards of the person's spots (`mine`), of the spots that come with Openspot (`core`), or of the app (`builtin`), `off-panel` fits only a spot that is off the panel, such as one that search finds, and `on-panel` only a card on the panel. An action `<offered id>.<name>`, such as `[actions."icon.draw"]`, shows in its submenu. |
+| `offers`                | an action   | `offers = ["attachments"]` is open to every spot; [spot.toml](../docs/reference/spot-toml.md) says what it does. `offers = ["actions"]`: the action shows in the ⌘K menu of every card, under the spot's name, and a press calls its handler with the card's id as `item`. Origins after a space, such as `["actions mine, core"]`, fit only the cards of the person's spots (`mine`), of the spots that come with Openspot (`core`), or of the app (`builtin`), `off-panel` fits only a spot that is off the panel, such as one that search finds, and `on-panel` only a card on the panel, and `running` only a card whose spot left a program running in the background. An action `<offered id>.<name>`, such as `[actions."icon.draw"]`, shows in its submenu. |
 | `when`                  | an action   | In a JavaScript spot, the name of a function that gets the card's spot id and its origin, and returns whether the offered action shows. The ⌘K menu waits 2 ms for it. |
 | `shortcut`              | an action   | The standard key of an offered action, as a button's `shortcut`.                               |
 | `account`               | `uses`      | It may reach the account key; [The commands of each use](../docs/reference/spot-toml.md#the-commands-of-each-use) says how.          |

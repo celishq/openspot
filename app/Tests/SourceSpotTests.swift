@@ -8,7 +8,7 @@ final class SourceSpotTests: AttachmentCase {
     private let board = FakeClipboard()
 
     override func runs(files: AppPlaces) -> SpotRuns {
-        var environment = TestEnvironment.values
+        var environment = runEnvironment
         environment["PATH"] = client.deletingLastPathComponent().path + ":" + (environment["PATH"] ?? "/usr/bin:/bin")
         return SpotRuns(environment: environment, stopPause: stopPause, timeline: files.timeline)
     }

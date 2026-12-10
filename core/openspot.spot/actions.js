@@ -20,6 +20,9 @@ export default {
   async arrange(_, env) {
     await env.panel.edit();
   },
+  async stop({ "openspot.item": item }, env) {
+    await env.spot.stop(item);
+  },
   async delete({ "openspot.item": item }, env) {
     await env.spot.delete(item);
   },

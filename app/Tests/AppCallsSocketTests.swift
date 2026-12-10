@@ -4,7 +4,7 @@ import XCTest
 final class AppCallsSocketTests: XCTestCase {
     private var folder: URL!
     private var outside: URL!
-    private var socket: CommandSocket?
+    private var sockets: [CommandSocket] = []
 
     private var config: URL { folder.appendingPathComponent("config", isDirectory: true) }
     private var spots: URL { config.appendingPathComponent("spots", isDirectory: true) }
@@ -18,12 +18,14 @@ final class AppCallsSocketTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
-        socket?.close()
+        sockets.forEach { $0.close() }
         try? FileManager.default.removeItem(at: outside)
     }
 
     private func listen(app: (any RunningApp)? = nil, runs: SpotRuns? = nil) {
-        socket = CommandSocket(folder: folder, api: CommandAPI(mac: Mac(), places: .test(ProcessInfo.processInfo.environment.merging(["OPENSPOT_CONFIG": config.path, "OPENSPOT_SPOTS": spots.path, "TONE": "warm"]) { _, new in new }), app: app, runs: runs))
+        let home = folder.appendingPathComponent("home")
+        let api = CommandAPI(mac: Mac(), places: .test(ProcessInfo.processInfo.environment.merging(["OPENSPOT_CONFIG": config.path, "OPENSPOT_SPOTS": spots.path, "TONE": "warm", "HOME": home.path]) { _, new in new }), app: app, runs: runs)
+        sockets = [folder, home.appendingPathComponent(".config/openspot")].compactMap { CommandSocket(folder: $0, api: api) }
     }
 
     private func connect() -> SocketConnection {
@@ -34,8 +36,8 @@ final class AppCallsSocketTests: XCTestCase {
         ["jsonrpc": "2.0", "id": 1, "method": "ask", "params": ["argv": argv, "cwd": (cwd ?? folder).path, "piped": piped] as [String: Any]]
     }
 
-    private func ask(_ argv: [String], channel: RunChannel? = nil, cwd: URL? = nil, input: [String]? = nil) throws -> SocketConnection.Exchange {
-        let connection = channel.map(SocketConnection.init(channel:)) ?? connect()
+    private func ask(_ argv: [String], cwd: URL? = nil, input: [String]? = nil) throws -> SocketConnection.Exchange {
+        let connection = connect()
         defer { connection.close() }
         try connection.send(request(argv, cwd: cwd, piped: input != nil))
         return try connection.exchange(input: input ?? [])
@@ -98,11 +100,12 @@ final class AppCallsSocketTests: XCTestCase {
         let runs = await SpotRuns()
         listen(runs: runs)
         let reader = try XCTUnwrap(SpotsFolder(url: spots).scan().scripts.first { $0.id == "reader" })
-        let channel = try XCTUnwrap(runs.callers.channel(for: runs.callers.issue(for: reader)))
-        defer { channel.close() }
+        let caller = runs.callers.issue(for: reader)
 
         let person = try ask(["spot", "run", "writer", "person"])
-        let spot = try ask(["spot", "run", "writer", "spot"], channel: channel)
+        runs.callers.enter(getpgrp(), caller: caller)
+        defer { runs.callers.release(caller) }
+        let spot = try ask(["spot", "run", "writer", "spot"])
 
         XCTAssertEqual(person.stdout, "wrote\n", person.stderr)
         XCTAssertTrue(exists(outside.appendingPathComponent("person")))
@@ -128,7 +131,7 @@ final class AppCallsSocketTests: XCTestCase {
         let go = folder.appendingPathComponent("go")
         let client = BuiltClient.url
         try spot("reader", toml: "", "'\(client.path)' setting get tone > '\(token.path)'; i=0; while [ ! -f '\(go.path)' ] && [ $i -lt 1000 ]; do sleep 0.01; i=$((i+1)); done; printf 'frame=\\ntitle=Reader\\n'")
-        let runs = await SpotRuns()
+        let runs = await SpotRuns(environment: ProcessInfo.processInfo.environment.merging(["HOME": folder.appendingPathComponent("home").path]) { _, new in new })
         listen(runs: runs)
         XCTAssertEqual(try ask(["setting", "set", "--spot", "reader", "tone", "mine"]).code, 0)
         let connection = connect()

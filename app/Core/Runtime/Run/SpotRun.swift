@@ -231,12 +231,17 @@ public final class SpotRun {
             } else {
                 withMutation(keyPath: \.state) { keptState = newValue }
             }
-            if (newValue.active == true) != isOn { isOn = newValue.active == true }
+            if (newValue.active ?? hasJob) != isOn { isOn = newValue.active ?? hasJob }
             if newValue.subtitle != old.subtitle { settle() }
             onReport(.listChange)
         }
     }
     public private(set) var isOn = false
+    @ObservationIgnored var hasJob = false {
+        didSet {
+            if (keptState.active ?? hasJob) != isOn { isOn = keptState.active ?? hasJob }
+        }
+    }
     public internal(set) var reading: MetricReading {
         didSet { runs.showMarks(of: spot.id) }
     }

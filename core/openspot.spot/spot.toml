@@ -69,6 +69,11 @@ title = "Reset Icon"
 close = false
 when = "hasIcon"
 
+[scripts.actions.actions.stop]
+title = "Stop"
+close = false
+offers = ["actions running"]
+
 [scripts.actions.actions.delete]
 title = "Move to Trash"
 shortcut = "cmd+backspace"

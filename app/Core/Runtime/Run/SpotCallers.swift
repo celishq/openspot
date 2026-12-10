@@ -2,9 +2,7 @@ import Foundation
 
 public final class SpotCallers: @unchecked Sendable {
     private let lock = NSLock()
-    private var groups: [pid_t: SpotCaller] = [:]
-    private var links: [String: SpotCaller] = [:]
-    private weak var api: CommandAPI?
+    private var groups: [pid_t: (caller: SpotCaller, start: UInt64)] = [:]
 
     private static let sandboxCheck: (@convention(c) (pid_t, UnsafePointer<CChar>?, Int32) -> Int32)? =
         dlsym(UnsafeMutableRawPointer(bitPattern: -2), "sandbox_check").map { unsafeBitCast($0, to: (@convention(c) (pid_t, UnsafePointer<CChar>?, Int32) -> Int32).self) }
@@ -23,71 +21,52 @@ public final class SpotCallers: @unchecked Sendable {
         SpotCaller(spot: spot, reason: reason, keepsFix: keepsFix)
     }
 
-    func serve(by api: CommandAPI) {
-        lock.withLock { self.api = api }
-    }
-
-    func channel(for caller: SpotCaller) -> RunChannel? {
-        lock.withLock { api }.flatMap { caller.channel(serving: $0) }
-    }
-
     func attach(_ process: ScriptProcess, to caller: SpotCaller) {
-        process.channel = channel(for: caller)
-        process.link = caller.link
-        lock.withLock { links[caller.link] = caller }
         caller.process = process
         process.onStart { [self] group in enter(group, caller: caller) }
-        process.onExit { [self] _ in release(caller) }
+        process.onGroupEnd { [self] in release(caller) }
+    }
+
+    func lend(_ process: ScriptProcess, to caller: SpotCaller) {
+        process.onStart { [self] group in
+            let start = Self.start(of: group)
+            lock.withLock { groups[group] = (caller, start) }
+        }
+        process.onGroupEnd { [self] in drop(caller) }
     }
 
     func enter(_ group: pid_t, caller: SpotCaller) {
         let start = Self.start(of: group)
         lock.withLock {
-            for (other, held) in groups where held.hasEnded && kill(-other, 0) != 0 {
-                groups[other] = nil
-            }
             guard !caller.hasEnded else { return }
             caller.group = (group, start)
-            groups[group] = caller
+            groups[group] = (caller, start)
         }
     }
 
     func release(_ caller: SpotCaller) {
         caller.end()
+        drop(caller)
+    }
+
+    private func drop(_ caller: SpotCaller) {
         lock.withLock {
-            links[caller.link] = nil
-            guard let group = caller.group?.id, kill(-group, 0) != 0 else { return }
-            if groups[group] === caller { groups[group] = nil }
+            for (group, held) in groups where held.caller === caller && kill(-group, 0) != 0 { groups[group] = nil }
         }
     }
 
     public func caller(of peer: pid_t) -> SpotCaller? {
+        let born = Self.start(of: peer)
         let group = getpgid(peer)
-        guard group > 0 else { return nil }
+        guard group > 0, born != 0, Self.start(of: peer) == born else { return nil }
         return lock.withLock {
-            guard let caller = groups[group] else { return nil }
-            guard kill(group, 0) != 0 || Self.start(of: group) == caller.group?.start else {
+            guard let held = groups[group] else { return nil }
+            guard kill(group, 0) != 0 || Self.start(of: group) == held.start else {
                 groups[group] = nil
                 return nil
             }
-            return caller
+            return held.caller
         }
-    }
-
-    public func caller(linked link: String, peer: pid_t) -> SpotCaller? {
-        guard let caller = lock.withLock({ links[link] }), !caller.hasEnded, let group = caller.group?.id, Self.descends(peer, from: group) else { return nil }
-        return caller
-    }
-
-    private static func descends(_ process: pid_t, from ancestor: pid_t) -> Bool {
-        var current = process
-        for _ in 0..<64 {
-            if current == ancestor { return true }
-            var info = proc_bsdinfo()
-            guard current > 1, proc_pidinfo(current, PROC_PIDTBSDINFO, 0, &info, Int32(MemoryLayout<proc_bsdinfo>.size)) == Int32(MemoryLayout<proc_bsdinfo>.size) else { return false }
-            current = pid_t(info.pbi_ppid)
-        }
-        return false
     }
 
     private static func start(of id: pid_t) -> UInt64 {

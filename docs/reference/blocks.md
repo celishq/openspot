@@ -63,7 +63,7 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
 | `detail`   | text             | none             | The line under that title.                      |
 | `icon`     | an icon          | the spot's icon  | The icon of the sheet's header and of the card. |
 | `class`    | classes          | none             | The classes of the whole sheet.                 |
-| `active`   | bool             | `false`          | `true` while your spot's thing is on, such as a timer. |
+| `active`   | bool             | `false`          | `true` while your spot's thing is on, such as a timer. With no value, it is `true` while a program that your spot left running in the background runs. |
 | `progress` | a number, 0 to 1 | none             | How much of the work is done.                   |
 | `wait`     | text             | none             | What Save says while a form is sent.            |
 

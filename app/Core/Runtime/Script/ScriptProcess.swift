@@ -33,6 +33,13 @@ public final class ScriptProcess: @unchecked Sendable {
     private let output = Pipe()
     private let errorOutput = Pipe()
     private let writes = DispatchQueue(label: "openspot.script")
+    private let reading = DispatchQueue(label: "openspot.script.output")
+    private var outputSource: (any DispatchSourceRead)?
+    private var errorSource: (any DispatchSourceRead)?
+    private var buffer = [UInt8](repeating: 0, count: 65_536)
+    private var isAnswered = false
+    private let errorsClosed = DispatchSemaphore(value: 0)
+    private let lastErrors = LastLine()
     private let exit = DispatchSemaphore(value: 0)
     private let lock = NSLock()
     private var continuation: AsyncThrowingStream<String, Error>.Continuation?
@@ -50,14 +57,19 @@ public final class ScriptProcess: @unchecked Sendable {
     private var endTime: ProcessTime?
     private var exitWatch: DispatchSourceProcess?
     private var exitHandlers: [@Sendable (ProcessTime) -> Void] = []
+    private var groupEndHandlers: [@Sendable () -> Void] = []
+    private var jobHandlers: [@Sendable () -> Void] = []
+    private var isInputClosed = false
+    private var groupWatch: GroupWatch?
+    private var isGroupGone = false
     private var startHandlers: [@Sendable (pid_t) -> Void] = []
     private let errorText: ErrorTail
+    private let lateErrorText: ErrorTail
+    private var lateHandlers: [@Sendable (String) -> Void] = []
     private var unended: String?
     private var reader = SheetFrames()
     var fix: @Sendable () -> URL? = { nil }
-    var channel: RunChannel?
-    var link: String?
-    var limitsWhole = false
+    var limitsSilence = false
 
     public init(url: URL, name: String? = nil, arguments: [String] = [], mode: Mode = .once(input: nil), limit: TimeInterval? = nil, stopPause: TimeInterval = 2, dataName: String? = nil, variables: [String: String] = [:], withheld: Set<String> = [], errorLimit: Int? = 64 * 1024, sandbox: Sandbox? = nil, base: [String: String]? = nil, folder: URL? = nil, clock: RunClock = RunClock(), stopClock: RunClock = RunClock()) {
         self.name = name
@@ -67,6 +79,7 @@ public final class ScriptProcess: @unchecked Sendable {
         self.folder = folder
         self.sandbox = sandbox
         errorText = ErrorTail(limit: errorLimit)
+        lateErrorText = ErrorTail(limit: errorLimit)
         self.dataName = dataName
         self.variables = variables
         self.withheld = withheld
@@ -78,7 +91,6 @@ public final class ScriptProcess: @unchecked Sendable {
     }
 
     static let locale = "en_US.UTF-8"
-    static let linkVariable = "OPENSPOT_LINK"
 
     public static func environment(base: [String: String], app: String, dataName: String? = nil) -> [String: String] {
         let contents = URL(fileURLWithPath: app).deletingLastPathComponent().deletingLastPathComponent()
@@ -133,7 +145,6 @@ public final class ScriptProcess: @unchecked Sendable {
             hasInput = given != nil
         }
         var environment = Self.environment(base: base ?? ProcessInfo.processInfo.environment, app: Bundle.main.executablePath ?? "", dataName: dataName).merging(variables) { _, new in new }.merging(mode.variables) { _, new in new }.filter { !withheld.contains($0.key) }
-        environment[Self.linkVariable] = link
         let fence = sandbox?.words(in: environment) ?? []
         let errors = errorOutput
         signal(SIGPIPE, SIG_IGN)
@@ -151,12 +162,13 @@ public final class ScriptProcess: @unchecked Sendable {
         if hasInput { try? input.fileHandleForReading.close() }
         try? output.fileHandleForWriting.close()
         try? errors.fileHandleForWriting.close()
-        TerminalStop.enter(started)
+        Lifeline.shared.enter(started)
         let (wasStopped, starts) = lock.withLock {
             id = started
             return (stopped, startHandlers)
         }
         starts.forEach { $0(started) }
+        follow()
         watchExit(of: started)
         if wasStopped { stopGroup() }
         if let text { writeAndClose(text) }
@@ -164,14 +176,13 @@ public final class ScriptProcess: @unchecked Sendable {
             lock.withLock { limitEnd = clock.now().addingTimeInterval(limit) }
             armLimit()
         }
-        follow(output: output, errors: errors)
     }
 
     private func armLimit() {
         let (turn, end) = lock.withLock { (limitTurn, limitEnd) }
         guard let end else { return }
         clock.after(end.timeIntervalSince(clock.now())) { [weak self] in
-            guard let self, lock.withLock({ (limitsWhole || !hasFrame) && limitHolds == 0 && limitTurn == turn }) else { return }
+            guard let self, lock.withLock({ (limitsSilence || !hasFrame) && limitHolds == 0 && limitTurn == turn }) else { return }
             stop(because: SpotError.timedOut)
         }
     }
@@ -208,13 +219,12 @@ public final class ScriptProcess: @unchecked Sendable {
 
     public func end() {
         closeInput()
-        stopClock.after(stopPause) { [self] in
-            if lock.withLock({ ended && !stopped }) {
-                stopGroup()
-            } else {
-                stop()
-            }
+        let jobs = lock.withLock {
+            isInputClosed = true
+            defer { jobHandlers = [] }
+            return stopped || isGroupGone || id <= 0 ? [] : jobHandlers
         }
+        jobs.forEach { $0() }
     }
 
     public func stop() {
@@ -257,7 +267,32 @@ public final class ScriptProcess: @unchecked Sendable {
     }
 
     var needsFinish: Bool {
-        lock.withLock { !ended || lateKill != nil }
+        lock.withLock { !ended || lateKill != nil || !isGroupGone }
+    }
+
+    func onGroupEnd(_ handler: @escaping @Sendable () -> Void) {
+        lock.withLock { groupEndHandlers.append(handler) }
+    }
+
+    var lateErrors: String {
+        lateErrorText.text
+    }
+
+    func onLateFrame(_ handler: @escaping @Sendable (String) -> Void) {
+        lock.withLock { lateHandlers.append(handler) }
+    }
+
+    func onJob(_ handler: @escaping @Sendable () -> Void) {
+        lock.withLock { jobHandlers.append(handler) }
+    }
+
+    var holdsJob: Bool {
+        lock.withLock { (waitStatus != nil || isInputClosed) && id > 0 && !isGroupGone && !stopped }
+    }
+
+    func endJob() {
+        guard lock.withLock({ id > 0 && !isGroupGone }) else { return }
+        stopGroup()
     }
 
     func leave() {
@@ -329,35 +364,83 @@ public final class ScriptProcess: @unchecked Sendable {
         if id > 0 { kill(-id, number) }
     }
 
-    private func follow(output: Pipe, errors: Pipe) {
-        let errorsRead = DispatchSemaphore(value: 0)
-        let lastErrors = LastLine()
-        let errorText = errorText
-        errors.fileHandleForReading.readabilityHandler = { handle in
-            let data = handle.availableData
-            guard !data.isEmpty else {
-                handle.readabilityHandler = nil
-                errorsRead.signal()
-                return
-            }
-            lastErrors.take(data)
-            errorText.take(data)
+    private func follow() {
+        let sources = [output, errorOutput].map { pipe in
+            let descriptor = pipe.fileHandleForReading.fileDescriptor
+            _ = fcntl(descriptor, F_SETFL, fcntl(descriptor, F_GETFL) | O_NONBLOCK)
+            return DispatchSource.makeReadSource(fileDescriptor: descriptor, queue: reading)
         }
-        output.fileHandleForReading.readabilityHandler = { [self] handle in
-            let data = handle.availableData
-            guard !data.isEmpty else {
-                handle.readabilityHandler = nil
-                return DispatchQueue.global().async { [self] in end(errorsRead: errorsRead, lastErrors: lastErrors) }
+        reading.sync {
+            outputSource = sources[0]
+            errorSource = sources[1]
+        }
+        sources[0].setEventHandler { [self] in drain(isOutput: true) }
+        sources[1].setEventHandler { [self] in drain(isOutput: false) }
+        sources.forEach { $0.resume() }
+    }
+
+    private func drain(isOutput: Bool) {
+        guard let source = isOutput ? outputSource : errorSource else { return }
+        let descriptor = Int32(source.handle)
+        while true {
+            let count = buffer.withUnsafeMutableBytes { read(descriptor, $0.baseAddress, $0.count) }
+            if count > 0 {
+                autoreleasepool { take(Data(buffer[..<count]), isOutput: isOutput) }
+                continue
             }
-            let (frames, isOverLimit) = lock.withLock { (reader.read(data), reader.isOverLimit) }
-            for frame in frames { yield(frame) }
-            if isOverLimit { stop(because: SpotError.tooLarge) }
+            if count < 0, errno == EINTR { continue }
+            guard count == 0 else { return }
+            source.cancel()
+            if isOutput {
+                outputSource = nil
+                DispatchQueue.global().async { [self] in answerAfterOutput() }
+            } else {
+                errorSource = nil
+                errorsClosed.signal()
+            }
+            return
         }
     }
 
-    private func end(errorsRead: DispatchSemaphore, lastErrors: LastLine) {
-        let hasExited = waitForExit(seconds: Self.exitPause)
-        _ = errorsRead.wait(timeout: .now() + Self.errorsPause)
+    private func take(_ data: Data, isOutput: Bool) {
+        guard isOutput else {
+            lastErrors.take(data)
+            if isAnswered { lateErrorText.take(data) }
+            return errorText.take(data)
+        }
+        guard !isAnswered else { return late(lock.withLock { reader.read(data) }) }
+        let (frames, isOverLimit) = lock.withLock { (reader.read(data), reader.isOverLimit) }
+        for frame in frames { yield(frame) }
+        if isOverLimit { stop(because: SpotError.tooLarge) }
+    }
+
+    private func answerAfterOutput() {
+        _ = waitForExit(seconds: Self.exitPause)
+        _ = errorsClosed.wait(timeout: .now() + Self.errorsPause)
+        reading.async { [self] in answer() }
+    }
+
+    private func answerAtExit() {
+        reading.async { [self] in
+            drain(isOutput: true)
+            drain(isOutput: false)
+            answer()
+        }
+    }
+
+    private func late(_ frames: [String]) {
+        let handlers = lock.withLock { lateHandlers }
+        for frame in frames { handlers.forEach { $0(frame) } }
+    }
+
+    private func answer() {
+        guard !isAnswered else {
+            guard outputSource == nil else { return }
+            late(lock.withLock { reader.finish() }.map { [$0] } ?? [])
+            return lock.withLock { lateHandlers = [] }
+        }
+        isAnswered = true
+        let hasExited = lock.withLock { waitStatus != nil }
         let given = fix()
         guard !isStopped else { return lock.withLock { ended = true } }
         if hasExited, exitCode != 0 {
@@ -373,11 +456,15 @@ public final class ScriptProcess: @unchecked Sendable {
     }
 
     private func yield(_ frame: String) {
-        let continuation: AsyncThrowingStream<String, Error>.Continuation? = lock.withLock {
-            guard !stopped else { return nil }
+        let (continuation, rearms): (AsyncThrowingStream<String, Error>.Continuation?, Bool) = lock.withLock {
+            guard !stopped else { return (nil, false) }
             hasFrame = true
-            return self.continuation
+            guard limitsSilence, let limit, limitHolds == 0 else { return (self.continuation, false) }
+            limitTurn += 1
+            limitEnd = clock.now().addingTimeInterval(limit)
+            return (self.continuation, true)
         }
+        if rearms { armLimit() }
         continuation?.yield(frame)
     }
 
@@ -400,12 +487,17 @@ public final class ScriptProcess: @unchecked Sendable {
             try? handle.close()
         }
         closeInput()
-        let handlers = lock.withLock {
+        let (handlers, ends) = lock.withLock {
             endTime = .zero
-            defer { exitHandlers = [] }
-            return exitHandlers
+            isGroupGone = true
+            defer {
+                exitHandlers = []
+                groupEndHandlers = []
+            }
+            return (exitHandlers, groupEndHandlers)
         }
         handlers.forEach { $0(.zero) }
+        ends.forEach { $0() }
     }
 
     private static func named(_ path: String, as name: String?) -> [String] {
@@ -424,13 +516,6 @@ public final class ScriptProcess: @unchecked Sendable {
         }
         posix_spawn_file_actions_adddup2(&actions, output.fileDescriptor, STDOUT_FILENO)
         posix_spawn_file_actions_adddup2(&actions, errors.fileDescriptor, STDERR_FILENO)
-        if let child = channel?.childEnd {
-            if child == ChannelDescriptor.number {
-                posix_spawn_file_actions_addinherit_np(&actions, child)
-            } else {
-                posix_spawn_file_actions_adddup2(&actions, child, ChannelDescriptor.number)
-            }
-        }
         if let folder { posix_spawn_file_actions_addchdir(&actions, folder.path) }
         var attributes: posix_spawnattr_t?
         posix_spawnattr_init(&attributes)
@@ -452,6 +537,26 @@ public final class ScriptProcess: @unchecked Sendable {
             guard code == ENOENT || code == EACCES else { throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO) }
             throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: url.path, NSURLErrorKey: url])
         }
+        return started
+    }
+
+    static func detached(_ words: [String], input: Int32) -> pid_t? {
+        var actions: posix_spawn_file_actions_t?
+        posix_spawn_file_actions_init(&actions)
+        defer { posix_spawn_file_actions_destroy(&actions) }
+        posix_spawn_file_actions_adddup2(&actions, input, STDIN_FILENO)
+        posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0)
+        posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0)
+        var attributes: posix_spawnattr_t?
+        posix_spawnattr_init(&attributes)
+        defer { posix_spawnattr_destroy(&attributes) }
+        posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_CLOEXEC_DEFAULT))
+        posix_spawnattr_setpgroup(&attributes, 0)
+        let arguments = words.map { strdup($0) } + [nil]
+        let pairs = [strdup("PATH=/usr/bin:/bin"), nil]
+        defer { (arguments + pairs).forEach { free($0) } }
+        var started: pid_t = 0
+        guard let path = words.first, posix_spawn(&started, path, &actions, &attributes, arguments, pairs) == 0 else { return nil }
         return started
     }
 
@@ -481,11 +586,6 @@ public final class ScriptProcess: @unchecked Sendable {
         if result == -1 { code = 1 << 8 }
         let time = read ?? ProcessTime(usage)
         let handlers = lock.withLock {
-            if kill(-started, 0) != 0 {
-                TerminalStop.leave(started)
-                lateKill = nil
-                id = 0
-            }
             waitStatus = code
             endTime = time
             defer { exitHandlers = [] }
@@ -493,6 +593,34 @@ public final class ScriptProcess: @unchecked Sendable {
         }
         handlers.forEach { $0(time) }
         exit.signal()
+        answerAtExit()
+        guard kill(-started, 0) == 0 else { return endGroup(started) }
+        let watch = GroupWatch(group: started) { [weak self] in self?.endGroup(started) }
+        let jobs = lock.withLock {
+            groupWatch = watch
+            defer { jobHandlers = [] }
+            return stopped ? [] : jobHandlers
+        }
+        jobs.forEach { $0() }
+        watch.start()
+    }
+
+    private func endGroup(_ started: pid_t) {
+        let ends = lock.withLock {
+            Lifeline.shared.leave(started)
+            lateKill = nil
+            id = 0
+            isGroupGone = true
+            groupWatch = nil
+            jobHandlers = []
+            defer { groupEndHandlers = [] }
+            return groupEndHandlers
+        }
+        reading.async { [self] in
+            drain(isOutput: true)
+            drain(isOutput: false)
+            ends.forEach { $0() }
+        }
     }
 
     private func waitForExit(seconds: TimeInterval) -> Bool {

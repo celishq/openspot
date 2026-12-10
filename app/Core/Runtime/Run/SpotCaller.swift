@@ -17,12 +17,10 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
     }
 
     public let spot: Spot
-    let link = UUID().uuidString
     let keepsFix: Bool
     private let lock = NSLock()
     private var reasonValue: String?
     private var fixValue: URL?
-    private var channelValue: RunChannel?
     private var groupValue: (id: pid_t, start: UInt64)?
     private var endedValue = false
     private var callValue: OpenCall?
@@ -96,15 +94,6 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
         lock.withLock { endedValue }
     }
 
-    func channel(serving api: CommandAPI) -> RunChannel? {
-        lock.withLock {
-            guard !endedValue else { return nil }
-            if let channelValue { return channelValue }
-            channelValue = RunChannel { [self] in CommandSocket.serve($0, caller: self, api) }
-            return channelValue
-        }
-    }
-
     func note(_ fix: URL?) {
         lock.withLock {
             guard !endedValue, keepsFix else { return }
@@ -120,13 +109,10 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
     }
 
     func end() {
-        let channel = lock.withLock {
+        lock.withLock {
             endedValue = true
             callValue = nil
             requestValue = nil
-            defer { channelValue = nil }
-            return channelValue
         }
-        channel?.close()
     }
 }

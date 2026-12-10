@@ -2,7 +2,6 @@ main = "caffeinate.sh"
 icon = "cup.and.saucer.fill"
 detail = "Keep your Mac awake"
 size = "small"
-stay = true
 places = ["card", "menubar"]
 
 [uses]

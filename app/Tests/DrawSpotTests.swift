@@ -13,6 +13,7 @@ final class DrawSpotTests: XCTestCase {
     private var boards: URL!
     private var toasts: [String] = []
     private var records: [CallLog.Record] = []
+    private var sockets: [CommandSocket] = []
 
     override func setUp() async throws {
         home = try temporaryFolder()
@@ -24,6 +25,7 @@ final class DrawSpotTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        sockets.forEach { $0.close() }
         started.forEach { $0.quit() }
         started = []
         runs = nil
@@ -64,7 +66,10 @@ final class DrawSpotTests: XCTestCase {
     private func opened(_ spot: Spot) async throws -> SpotRun {
         runs = SpotRuns(environment: environment, showLimit: 120, stopPause: 20)
         started.append(runs)
-        runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": home.appendingPathComponent(".config/openspot").path], trash: { [home] in try FileManager.default.moveItem(at: $0, to: home!.appendingPathComponent(".Trash/\($0.lastPathComponent)")) }), app: FakeRunningApp(), runs: runs)
+        let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": home.appendingPathComponent(".config/openspot").path], trash: { [home] in try FileManager.default.moveItem(at: $0, to: home!.appendingPathComponent(".Trash/\($0.lastPathComponent)")) }), app: FakeRunningApp(), runs: runs)
+        runs.api = api
+        sockets.forEach { $0.close() }
+        sockets = [CommandSocket(folder: home.appendingPathComponent(".config/openspot"), api: api)].compactMap { $0 }
         let count = records.count
         runs.onCall = { [unowned self] record in records.append(record) }
         let run = runs.run(for: spot)

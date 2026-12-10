@@ -15,7 +15,7 @@ final class RemindersPanelTests: AttachmentCase {
     }
 
     override func runs(files: AppPlaces) -> SpotRuns {
-        let environment = ProcessInfo.processInfo.environment.merging(["PATH": "\(tools.path):/usr/bin:/bin"]) { _, new in new }
+        let environment = runEnvironment.merging(["PATH": "\(tools.path):/usr/bin:/bin"]) { _, new in new }
         return SpotRuns(environment: environment, stopPause: stopPause, timers: folder.appendingPathComponent("config/timers.json"), timeline: files.timeline)
     }
 
@@ -30,7 +30,7 @@ final class RemindersPanelTests: AttachmentCase {
 
     private func use(_ store: FakeReminderStore, clipboard: FakeClipboard? = nil) {
         self.store = store
-        model.runs.api = CommandAPI(mac: Mac(reminders: FakeReminders(opened: { [links] in links.add($0) }, kept: store), clipboard: clipboard, reads: reads), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        listen(CommandAPI(mac: Mac(reminders: FakeReminders(opened: { [links] in links.add($0) }, kept: store), clipboard: clipboard, reads: reads), places: model.files, app: ModelApp(model: model), runs: model.runs))
     }
 
     private func answer(_ words: [String]) async throws -> String {

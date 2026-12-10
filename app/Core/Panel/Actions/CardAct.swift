@@ -5,4 +5,5 @@ public enum CardAct: String, Equatable, Sendable, CaseIterable {
     case prompt
     case share
     case delete
+    case stop
 }

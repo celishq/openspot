@@ -435,7 +435,7 @@ final class InlineScript: @unchecked Sendable {
             return work
         }
         let child = ScriptProcess(url: URL(fileURLWithPath: "/usr/bin/env"), arguments: ["openspot"] + arguments, mode: .once(input: input), dataName: dataName, variables: own, sandbox: sandbox, base: base)
-        child.channel = caller.flatMap { callers?.channel(for: $0) }
+        if let caller { callers?.lend(child, to: caller) }
         return { await Self.answer(of: child) }
     }
 

@@ -58,7 +58,7 @@ final class ArrangeStoreTests: PanelCase {
     func testAfterThePressOnlyTheEndOfTheMoveReachesTheLibrary() async throws {
         try TestSpot(toml: "title = 'Notes'", body: "").write(to: spots.spotFile("notes"))
         await model.reload()
-        model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
         model.isShown = true
         model.panelWillShow()
         let book = model.settingsBook

@@ -49,24 +49,6 @@ func reachStarted(_ app: AppBundle, config: String) -> Int32 {
     fail("Openspot did not start within \(seconds) seconds, so this call did not run. Open Openspot, then run it again.", code: 3)
 }
 
-func reachRun() -> Int32 {
-    guard ChannelDescriptor.isChannel(ChannelDescriptor.number) else { return -1 }
-    SocketOption.quiet(ChannelDescriptor.number)
-    var pair: [Int32] = [-1, -1]
-    guard socketpair(AF_UNIX, SOCK_STREAM, 0, &pair) == 0 else { return -1 }
-    defer { close(pair[1]) }
-    var ready = pollfd(fd: pair[0], events: Int16(POLLIN), revents: 0)
-    var mark: UInt8 = 0
-    guard ChannelDescriptor.send(pair[1], over: ChannelDescriptor.number),
-          poll(&ready, 1, Int32(startWaitSeconds * 1000)) == 1, read(pair[0], &mark, 1) == 1, mark == ChannelDescriptor.ready else {
-        close(pair[0])
-        return -1
-    }
-    _ = fcntl(pair[0], F_SETFD, FD_CLOEXEC)
-    SocketOption.quiet(pair[0])
-    return pair[0]
-}
-
 func reach(_ config: String) -> Int32 {
     guard let real = realpath(config, nil) else { return -1 }
     let path = SocketPath.of(config: String(cString: real))
@@ -85,13 +67,13 @@ func reach(_ config: String) -> Int32 {
     return descriptor
 }
 
-func request(link: String?) -> [UInt8] {
+func request() -> [UInt8] {
     let argv = arguments.map(JSON.quoted).joined(separator: ",")
     var folder = [CChar](repeating: 0, count: Int(PATH_MAX))
     let cwd = getcwd(&folder, folder.count) == nil ? "" : String(decoding: folder.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
     var info = stat()
     let isPiped = fstat(STDIN_FILENO, &info) == 0 && (info.st_mode & S_IFMT == S_IFIFO || info.st_mode & S_IFMT == S_IFREG)
-    let line = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ask\",\"params\":{\"argv\":[\(argv)],\"cwd\":\(JSON.quoted(cwd)),\"piped\":\(isPiped)\(link.map { ",\"link\":\(JSON.quoted($0))" } ?? "")}}\n"
+    let line = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ask\",\"params\":{\"argv\":[\(argv)],\"cwd\":\(JSON.quoted(cwd)),\"piped\":\(isPiped)}}\n"
     return Array(line.utf8)
 }
 
@@ -117,9 +99,7 @@ let config = named ?? app.configFolder()
 let handed = named != nil || !app.isApp ? config.map { ["--config", $0] } ?? [] : []
 if CommandKind.isPure(arguments) { runAlone(app) }
 let isLive = CommandKind.needsApp(arguments)
-if named == nil { connection = reachRun() }
-let link = connection < 0 ? getenv("OPENSPOT_LINK").map { String(cString: $0) } : nil
-if connection < 0 { connection = config.map(reach) ?? -1 }
+connection = config.map(reach) ?? -1
 if connection < 0 {
     guard isLive, let config else { runAlone(app) }
     connection = reachStarted(app, config: config)
@@ -128,7 +108,7 @@ signal(SIGINT) { _ in
     close(connection)
     _exit(130)
 }
-guard deliver(request(link: link), on: connection) else {
+guard deliver(request(), on: connection) else {
     guard !isLive else { fail("Openspot stopped before it took the call. Run the call again.", code: 3) }
     runAlone(app)
 }

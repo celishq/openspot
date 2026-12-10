@@ -86,7 +86,7 @@ final class StatsLogTests: SpotRunsCase {
     func testASpotRunThatASpotStartsCountsItsFailureByItsExitCode() async throws {
         try script("quiet", "exit 124")
         try script("flood", toml: "[actions.go]", "head -c 34000000 /dev/zero | tr '\\0' 'a'")
-        let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path]), app: FakeRunningApp(), runs: runs)
+        let api = CommandAPI(mac: Mac(), places: .test(["HOME": folder.appendingPathComponent("home").path, "OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path]), app: FakeRunningApp(), runs: runs)
         let caller = runs.callers.issue(for: spot("a", "Alpha", uses: [.spots]).builtIn())
 
         for arguments in [["quiet"], ["flood", "go"]] {
