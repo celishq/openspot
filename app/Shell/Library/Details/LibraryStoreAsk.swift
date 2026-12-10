@@ -3,7 +3,6 @@ import SwiftUI
 
 struct LibraryStoreAsk: View {
     let model: SpotsModel
-    let size: CGSize
 
     var body: some View {
         ZStack {
@@ -14,6 +13,6 @@ struct LibraryStoreAsk: View {
                     .transition(.opacity)
             }
         }
-        .frame(width: size.width, height: size.height)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

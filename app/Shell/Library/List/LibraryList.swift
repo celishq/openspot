@@ -15,13 +15,8 @@ struct LibraryList: View {
                     Section(isExpanded: Binding(get: { !group.isFolded }, set: { if $0 == group.isFolded { model.fold(group.id) } })) {
                         rows(of: group)
                     } header: {
-                        HStack(spacing: SpotTokens.libraryRowPadding) {
-                            LibrarySectionTitle(group: group)
-                            if group.updatesAll {
-                                LibraryUpdateAll(model: model)
-                            }
-                        }
-                        .padding(.trailing, SpotTokens.libraryHeadCountInset)
+                        LibrarySectionTitle(group: group, model: model, folds: false)
+                            .padding(.trailing, SpotTokens.libraryHeadCountInset)
                     }
                 }
             }

@@ -3,11 +3,12 @@ import SwiftUI
 
 struct LibrarySectionTitle: View {
     let group: LibraryGroup
-    var model: SpotsModel?
+    let model: SpotsModel
+    var folds = true
 
     var body: some View {
         HStack(spacing: SpotTokens.libraryRowPadding) {
-            if let model {
+            if folds {
                 Button { model.fold(group.id) } label: {
                     HStack(spacing: SpotTokens.libraryRowPadding) {
                         Image(systemName: group.isFolded ? "chevron.right" : "chevron.down")
@@ -31,6 +32,12 @@ struct LibrarySectionTitle: View {
                     .monospacedDigit()
             }
             Spacer(minLength: 0)
+            if group.updatesAll {
+                Button("Update All") { model.updateAll() }
+                    .buttonStyle(.link)
+                    .foregroundStyle(SpotTheme.accent)
+                    .fixedSize()
+            }
         }
     }
 }

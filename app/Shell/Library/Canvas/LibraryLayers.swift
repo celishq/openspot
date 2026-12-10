@@ -16,9 +16,7 @@ struct LibraryLayers: View {
                 .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight)
                 .offset(x: origin.x, y: origin.y)
             PanelOverlays(model: model, origin: origin, scale: model.library.scale)
-            GeometryReader { box in
-                LibraryStoreAsk(model: model, size: box.size)
-            }
+            LibraryStoreAsk(model: model)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea()

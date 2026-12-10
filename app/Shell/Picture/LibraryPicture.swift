@@ -26,7 +26,7 @@ enum LibraryPicture {
             if let at = scene.at {
                 let ids = at == "none" ? [] : at.split(separator: ",").map(String.init)
                 await until { ids.allSatisfy { id in model.library.items.contains { $0.id == id } } }
-                if ids.count == 1 { model.pick(at) } else { model.choose(Set(ids)) }
+                model.choose(Set(ids))
                 await until { ids.count != 1 || model.library.pickedItem?.spot == nil || model.libraryStore?.page?.id == at || model.libraryStore?.about?.id == at }
             }
             if let view = scene.view { model.show(layout: view) }
@@ -112,7 +112,6 @@ enum LibraryPicture {
         let onPanel = model.library.panelPoint(of: point)
         let from = start.map { model.library.panelPoint(of: $0) }
         guard let index = model.visible.firstIndex(where: { $0.id == id }), model.placements.indices.contains(index) else {
-            model.dragItem(id, to: onPanel, from: from)
             return model.dragItem(id, to: onPanel, from: from)
         }
         let home = model.placements[index].rect
