@@ -186,7 +186,7 @@ final class ToastsTests: XCTestCase {
 
     func testAToastThatHoldsWorkRunsItWhenItsTimeOrItsOwnTimeEnds() async throws {
         var runs = 0
-        toasts.add(ToastNote(words: "Wiping", fix: .undo), settle: { runs += 1 })
+        toasts.add(ToastNote(words: "Wiping", fix: .wait), settle: { runs += 1 })
         try await wait("it shows", until: { front == "Wiping" })
 
         XCTAssertEqual(toasts.countdown, .running(until: clock.time.addingTimeInterval(Toasts.duration)))
@@ -194,7 +194,7 @@ final class ToastsTests: XCTestCase {
         try await wait("it leaves", until: { toasts.count == 0 })
         XCTAssertEqual(runs, 1)
 
-        toasts.add(ToastNote(words: "Wiping", fix: .undo), lasts: 10, settle: { runs += 1 })
+        toasts.add(ToastNote(words: "Wiping", fix: .wait), lasts: 10, settle: { runs += 1 })
         try await wait("it shows", until: { front == "Wiping" })
 
         XCTAssertEqual(toasts.countdown, .running(until: clock.time.addingTimeInterval(10)))
@@ -220,7 +220,7 @@ final class ToastsTests: XCTestCase {
 
     func testAPressOfAToastThatHoldsWorkUndoesIt() async throws {
         var runs = 0
-        toasts.add(ToastNote(words: "Wiping", fix: .undo), press: {}, settle: { runs += 1 })
+        toasts.add(ToastNote(words: "Wiping", fix: .wait), press: {}, settle: { runs += 1 })
         try await wait("it shows", until: { front == "Wiping" })
 
         toasts.press(try XCTUnwrap(toasts.queue.first).id)
@@ -232,9 +232,9 @@ final class ToastsTests: XCTestCase {
 
     func testAToastThatHoldsWorkRunsItWhenItIsClosedOrDropped() async throws {
         var runs: [String] = []
-        toasts.add(ToastNote(words: "first", fix: .undo), settle: { runs.append("first") })
+        toasts.add(ToastNote(words: "first", fix: .wait), settle: { runs.append("first") })
         for index in 0..<Toasts.limit { toasts.add("\(index)") }
-        toasts.add(ToastNote(words: "closed", fix: .undo), settle: { runs.append("closed") })
+        toasts.add(ToastNote(words: "closed", fix: .wait), settle: { runs.append("closed") })
 
         toasts.dismiss(try XCTUnwrap(toasts.queue.first).id)
 

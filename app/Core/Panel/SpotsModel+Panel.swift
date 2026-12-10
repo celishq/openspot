@@ -4,7 +4,7 @@ extension SpotsModel {
     public func press(_ key: GlobalKey) {
         asOnePress {
             use(key.spot)
-            if let words = confirmWords(of: key) { return delay(words, of: key.spot) { [weak self] in self?.run(key) } }
+            if let words = confirmWords(of: key) { return wait(words, of: key.spot) { [weak self] in self?.run(key) } }
             run(key)
         }
     }
@@ -205,7 +205,7 @@ extension SpotsModel {
             ?? GlobalKey(spot: entry.id, act: .command(command), trigger: .shake)
         if let words = confirmWords(of: key) {
             hidePanel(after: .close)
-            return delay(words, of: entry.id) { [weak self] in self?.run(key) }
+            return wait(words, of: entry.id) { [weak self] in self?.run(key) }
         }
         hidePanel(after: entry.spot.commands.first { $0.id == command }.map(CommandAction.command)?.after ?? .close)
         run(key)

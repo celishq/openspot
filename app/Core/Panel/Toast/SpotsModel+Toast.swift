@@ -9,8 +9,8 @@ extension SpotsModel {
         host.toast(note, of: spot)
     }
 
-    func delay(_ words: String, of spot: String, undo: (@MainActor @Sendable () -> Void)? = nil, _ work: @escaping @MainActor () -> Void) {
-        toast(ToastNote(words: words, fix: .undo), of: spot, undo: undo, lasts: config.undoTime) { [weak self] in self?.asOnePress(work) }
+    func wait(_ words: String, of spot: String, undo: (@MainActor @Sendable () -> Void)? = nil, _ work: @escaping @MainActor () -> Void) {
+        toast(ToastNote(words: words, fix: .wait), of: spot, undo: undo, lasts: config.undoTime) { [weak self] in self?.asOnePress(work) }
     }
 
     private func press(fixing note: ToastNote, of spot: String) -> @MainActor @Sendable () -> Void {

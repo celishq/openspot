@@ -133,7 +133,7 @@ final class TriggerPanelTests: PanelCase {
         XCTAssertEqual(model.openParts?.parts.first { $0.id == "go" }?.label, "Go")
         XCTAssertEqual(model.runsByID["frame"]?.calls.contains { $0.handler == "go" }, false)
         XCTAssertEqual(host.dismissals, 0)
-        let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .undo })
+        let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait })
         XCTAssertEqual(toast.note.words, "Going")
 
         model.toasts.dismiss(toast.id)

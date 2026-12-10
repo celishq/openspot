@@ -7,7 +7,7 @@ public enum ToastMark: Equatable, Sendable {
     case countdown
 
     init(of note: ToastNote, from spot: Spot?) {
-        if note.fix == .undo {
+        if note.fix == .wait {
             self = .countdown
         } else if case .message(_, let icon?) = note.face {
             self = .icon(spot.map { icon.placed(beside: $0.url) } ?? icon)

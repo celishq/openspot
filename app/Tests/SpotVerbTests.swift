@@ -122,7 +122,7 @@ final class SpotVerbTests: PanelCase {
     }
 
     private func endRemoval() throws {
-        model.toasts.dismiss(try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .undo }).id)
+        model.toasts.dismiss(try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait }).id)
     }
 
     private func select(_ id: String) async throws -> SpotsModel.Target {
@@ -746,7 +746,7 @@ final class SpotVerbTests: PanelCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "backspace", isCommand: true)))
 
         try await wait("the spot leaves") { !model.entries.contains { $0.id == "weather" } }
-        let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .undo })
+        let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait })
         XCTAssertEqual(toast.note.words, "Moved Weather to the Trash.")
         XCTAssertEqual(toast.mark, .countdown)
         model.toasts.press(toast.id)

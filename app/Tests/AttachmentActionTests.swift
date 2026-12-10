@@ -295,7 +295,7 @@ final class AttachmentActionTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
 
-        let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .undo })
+        let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait })
         XCTAssertEqual(toast.note.words, "Approving the pull request")
         XCTAssertEqual(log("review-log"), [])
         model.toasts.dismiss(toast.id)

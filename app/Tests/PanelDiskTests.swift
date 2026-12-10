@@ -267,7 +267,7 @@ final class PanelDiskTests: PanelCase {
         XCTAssertTrue(model.act(.delete, on: "gone"))
 
         XCTAssertNil(model.card(id: "gone"))
-        model.toasts.dismiss(try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .undo }).id)
+        model.toasts.dismiss(try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait }).id)
         XCTAssertEqual(discards.count, 0)
         try await wait("the discard") { self.discards.count > 0 }
         XCTAssertEqual(discards.countOnMain, 0)
