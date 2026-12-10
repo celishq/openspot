@@ -90,7 +90,7 @@ func deliver(_ line: [UInt8], on socket: Int32) -> Bool {
     return true
 }
 
-guard let app = AppBundle() else { fail("openspot cannot find the path of its own program.") }
+guard let app = AppBundle.owner() ?? AppBundle() else { fail("openspot cannot find the path of its own program.") }
 let given = Array(CommandLine.arguments.dropFirst())
 let named = given.count > 1 && given[0] == "--config" ? given[1] : nil
 let words = named == nil ? given : Array(given.dropFirst(2))

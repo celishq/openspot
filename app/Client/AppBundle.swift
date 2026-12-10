@@ -10,8 +10,23 @@ struct AppBundle {
         var path = [CChar](repeating: 0, count: Int(size))
         guard _NSGetExecutablePath(&path, &size) == 0, let real = realpath(path, nil) else { return nil }
         defer { free(real) }
-        contents = Self.parent(of: Self.parent(of: String(cString: real)))
+        self.init(contents: Self.parent(of: Self.parent(of: String(cString: real))))
+    }
+
+    init(contents: String) {
+        self.contents = contents
         isApp = access(contents + "/Info.plist", F_OK) == 0
+    }
+
+    static func owner() -> AppBundle? {
+        var path = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
+        for node in ProcessTree.line(from: getpid()).dropFirst() where proc_pidpath(node.id, &path, UInt32(path.count)) > 0 {
+            let program = String(cString: path)
+            guard let end = program.ranges(of: "/Contents/MacOS/").last else { continue }
+            let app = AppBundle(contents: String(program[..<end.lowerBound]) + "/Contents")
+            if app.isApp, access(app.contents + "/Helpers/openspot", X_OK) == 0 { return app }
+        }
+        return nil
     }
 
     func readProgram() -> String {
