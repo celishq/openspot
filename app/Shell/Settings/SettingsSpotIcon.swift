@@ -11,9 +11,10 @@ struct SettingsSpotIcon: View {
                 .frame(width: side, height: side)
         } else if let glyph = spot.glyph {
             SpotRoundShape(radius: side * SpotTokens.settingsTileCorner)
-                .fill(SpotTheme.settingsSpot(spot.id, symbol: spot.symbol).gradient)
+                .fill(LinearGradient(colors: [SpotTheme.settingsSpot(spot.id, symbol: spot.symbol)], startPoint: .top, endPoint: .bottom))
                 .frame(width: side, height: side)
                 .overlay(Text(glyph).font(SpotType.settingsGlyph(side: side)))
+                .modifier(SettingsTileLight(side: side))
         } else {
             SettingsTile(symbol: spot.symbol, color: SpotTheme.settingsSpot(spot.id, symbol: spot.symbol), side: side)
         }
