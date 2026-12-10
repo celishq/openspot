@@ -79,9 +79,9 @@ public final class CommandSocket: @unchecked Sendable {
             return link.end(fault(strangerCode, "Openspot cannot tell which process sent this call.", id: asked.id))
         }
         let request = api.request(asked, from: peer)
-        let output = CommandOutput(isTerminal: streams.isTerminal) { bytes, isError in streams.write(bytes, isError: isError) }
+        let output = CommandOutput(isTerminal: streams.isTerminal, place: { bytes, isError in streams.write(bytes, isError: isError) }, drain: { await streams.drained() })
         let input: @Sendable () async -> Data = { await streams.read() }
-        guard let work = api.work(for: request, input: { String(decoding: await input(), as: UTF8.self) }, inputBytes: input, isSandboxed: SpotCallers.isSandboxedApart(peer), output: output) else {
+        guard let work = api.work(for: request, input: { String(decoding: await input(), as: UTF8.self) }, inputBytes: input, nextInput: { await streams.next() }, isSandboxed: SpotCallers.isSandboxedApart(peer), output: output) else {
             streams.close()
             return link.end(fault(aloneCode, "Run this call in a process of its own.", id: request.id))
         }

@@ -9,6 +9,8 @@ final class Inlet: @unchecked Sendable {
     private var sources = 0
     private var taken = Data()
     private var readers: [CheckedContinuation<Data, Never>] = []
+    private var chunkReaders: [CheckedContinuation<Data?, Never>] = []
+    private var isStreaming = false
     private var isStarted = false
     private var isEnded = false
     private var isClosed = false
@@ -31,6 +33,18 @@ final class Inlet: @unchecked Sendable {
         }
     }
 
+    func next() async -> Data? {
+        await withCheckedContinuation { reader in
+            queue.async { [self] in
+                isStreaming = true
+                guard taken.isEmpty, !isEnded else { return reader.resume(returning: takeChunk()) }
+                chunkReaders.append(reader)
+                isStarted = true
+                if source == nil { pull() }
+            }
+        }
+    }
+
     func close() {
         guard !isClosed else { return }
         isClosed = true
@@ -40,16 +54,33 @@ final class Inlet: @unchecked Sendable {
 
     private func pull() {
         var buffer = [UInt8](repeating: 0, count: Self.chunk)
-        while !isEnded {
+        while !isEnded, !isFull {
             let count = Darwin.read(descriptor, &buffer, buffer.count)
             if count > 0 {
                 taken.append(contentsOf: buffer[..<count])
             } else if count < 0, errno == EAGAIN {
-                return waitForTheWriter()
+                waitForTheWriter()
+                break
             } else if count == 0 || errno != EINTR {
                 return end()
             }
         }
+        guard isStreaming else { return }
+        if isFull {
+            source?.cancel()
+            source = nil
+        }
+        if !taken.isEmpty, !chunkReaders.isEmpty { chunkReaders.removeFirst().resume(returning: takeChunk()) }
+    }
+
+    private var isFull: Bool {
+        isStreaming && taken.count >= Self.chunk
+    }
+
+    private func takeChunk() -> Data? {
+        guard !taken.isEmpty else { return nil }
+        defer { taken = Data() }
+        return taken
     }
 
     private func waitForTheWriter() {
@@ -73,6 +104,9 @@ final class Inlet: @unchecked Sendable {
         let waiting = readers
         readers = []
         for reader in waiting { reader.resume(returning: taken) }
+        let chunks = chunkReaders
+        chunkReaders = []
+        for reader in chunks { reader.resume(returning: takeChunk()) }
     }
 
     private func release() {

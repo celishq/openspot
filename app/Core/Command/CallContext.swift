@@ -16,6 +16,7 @@ struct CallContext {
     let isInShow: Bool
     let input: @Sendable () async -> String
     let inputBytes: @Sendable () async -> Data
+    let nextInput: @Sendable () async -> Data?
     let output: CommandOutput
     let calendar: CalendarCalls
     let reminders: RemindersCalls

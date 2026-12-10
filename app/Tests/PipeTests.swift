@@ -1,0 +1,101 @@
+import XCTest
+@testable import OpenspotCore
+
+@MainActor
+final class PipeTests: SpotRunsCase {
+    private var client: URL!
+
+    override func setUp() async throws {
+        try await super.setUp()
+        client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
+        try BuiltClient.copy(to: client)
+        takeCalls()
+    }
+
+    private func filter() throws {
+        try script("filter", toml: """
+        [actions.copy]
+        inputs.data = { type = 'pipe', required = true }
+        outputs.data = 'pipe'
+        [actions.ignore]
+        inputs.data = 'pipe'
+        [actions.plain]
+        """, log: "filter-log", """
+        case "$1" in
+          copy) '\(client.path)' pipe in | cat | '\(client.path)' pipe out ;;
+          ignore) true ;;
+          plain) '\(client.path)' pipe in > /dev/null 2> '\(path("pipe-errors"))'; echo $? >> '\(path("pipe-done"))' ;;
+        esac
+        """)
+    }
+
+    private func asker(binds: String = "filter = { spot = 'filter' }", _ line: String) throws {
+        try script("asker", toml: "\(TestSpot.command)\n[bindings]\n\(binds)", log: "asker-log", "\(line) 2> '\(path("errors"))'; echo $? >> '\(path("done"))'")
+    }
+
+    private func press() async throws {
+        _ = try scanned()
+        let asker = try XCTUnwrap(runs.byID["asker"])
+        asker.pressCard()
+        try await wait("the end of the run") { self.log("done").count == 1 && asker.calls.isEmpty }
+    }
+
+    private var bytes: Data {
+        Data((0..<1024).flatMap { _ in (0...255).map(UInt8.init) })
+    }
+
+    func testABoundActionPipesEachByteFromTheCallersStdinToItsStdout() async throws {
+        try bytes.write(to: URL(fileURLWithPath: path("given")))
+        try filter()
+        try asker("'\(client.path)' run filter.copy < '\(path("given"))' > '\(path("out"))'")
+
+        try await press()
+
+        XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: path("out"))), bytes)
+    }
+
+    func testAPipeThroughASpotThatIsNotBoundIsRefused() async throws {
+        try filter()
+        try asker(binds: "", "'\(client.path)' run filter.copy < /dev/null")
+
+        try await press()
+
+        XCTAssertEqual(log("done"), ["2"])
+        XCTAssertEqual(log("errors"), ["Asker has no binding filter. Add it to the [bindings] of its spot.toml, such as filter = { spot = \"<id>\" }."])
+        XCTAssertEqual(log("filter-log"), [])
+    }
+
+    func testPipeInFailsInAnActionWithNoPipe() async throws {
+        try filter()
+        try asker("'\(client.path)' run filter.plain")
+
+        try await press()
+
+        XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
+        XCTAssertEqual(log("pipe-done"), ["2"])
+        XCTAssertEqual(log("pipe-errors"), ["plain has no pipe input in this call. Declare one in its spot.toml, such as inputs.picture = \"pipe\", and run it with openspot run."])
+    }
+
+    func testAnActionThatNeverReadsItsPipeEndsTheCallCleanly() async throws {
+        try filter()
+        try asker("head -c 4000000 /dev/zero | '\(client.path)' run filter.ignore > '\(path("out"))'")
+
+        try await press()
+
+        XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
+        XCTAssertEqual(log("filter-log"), ["ignore"])
+        try await allEnded()
+    }
+
+    func testAReaderThatQuitsEarlyEndsTheChain() async throws {
+        try Data(count: 4_000_000).write(to: URL(fileURLWithPath: path("given")))
+        try filter()
+        try asker("'\(client.path)' run filter.copy < '\(path("given"))' | head -c 10 > '\(path("out"))'")
+
+        try await press()
+
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: path("out"))), Data(count: 10))
+        try await allEnded()
+    }
+}

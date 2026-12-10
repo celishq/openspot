@@ -10,9 +10,11 @@ extension SpotRuns {
         }
         let bound = spotRun.spot
         let action: Manifest.Action
+        let pipe: CallPipe?
         do {
             action = try bound.action(name)
             try action.check.refuse(unknown: run.inputs.map(\.key) + (run.stdin.map { [$0.name] } ?? []))
+            pipe = try run.pipe(for: action)
         } catch {
             return .refused(Self.reason(error))
         }
@@ -39,18 +41,18 @@ extension SpotRuns {
         }
         let inputs: [TextBlock.Field]
         do {
-            inputs = try action.check.checked(await run.given())
+            inputs = try action.check.checked(await run.given(for: action))
         } catch {
             return .refused(Self.reason(error))
         }
         let frame: Frame?
         do {
-            frame = try await spotRun.answer(to: Message(name, inputs: inputs), key: "run:\(UUID().uuidString)", chain: chain, isPressed: call?.isByPerson ?? false)
+            frame = try await spotRun.answer(to: Message(name, inputs: inputs), key: "run:\(UUID().uuidString)", chain: chain, isPressed: call?.isByPerson ?? false, pipe: pipe)
         } catch {
             return .failed(Self.reason(error))
         }
         guard let frame else { return .unanswered("\(run.name) stopped before it answered.") }
-        if frame.isOut { return .values(frame.outputs) }
+        if frame.isOut { return pipe?.output == nil ? .values(frame.outputs) : .piped(frame.outputs) }
         if frame.isPicture {
             guard call?.isByPerson == true else {
                 let handler = call?.handler ?? "a handler"
@@ -59,7 +61,8 @@ extension SpotRuns {
             guard let app else { return .failed("\(run.name) answers with a view, and no app shows it.") }
             return await push(frame, of: spotRun, for: action, from: spot, app: app)
         }
-        return action.outputs.isEmpty ? .values([]) : .unanswered("\(run.name) answered with no values.")
+        guard action.valueOutputs.isEmpty else { return .unanswered("\(run.name) answered with no values.") }
+        return pipe?.output == nil ? .values([]) : .piped([])
     }
 
     private func push(_ frame: Frame, of run: SpotRun, for action: Manifest.Action, from spot: Spot, app: any RunningApp) async -> RunEnd {
