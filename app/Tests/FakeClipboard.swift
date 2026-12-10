@@ -66,6 +66,14 @@ final class FakeClipboard: MacClipboard, MacEvents, @unchecked Sendable {
     }
 
     func copy(text: String) throws { copy(text) }
+    func copy(picture: Data, format: PictureFormat) throws {
+        lock.withLock {
+            imageValue = picture
+            typesValue = [format.rawValue]
+            filesValue = []
+            countValue += 1
+        }
+    }
     var staysHere: Bool { lock.withLock { staysHereValue } }
     func copy(file: URL) throws { copy(file.absoluteString) }
     func text() -> String {

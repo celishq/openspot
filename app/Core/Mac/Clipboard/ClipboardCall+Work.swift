@@ -4,6 +4,17 @@ extension ClipboardCall {
     func work(in context: CallContext) -> CommandAPI.Work? {
         let mac = context.mac.clipboard
         switch self {
+        case .copy(.input):
+            return CommandAnswer.work { [input = context.inputBytes] in
+                let clipboard = try Mac.part(mac, "clipboard")
+                let bytes = await input()
+                if let format = PictureFormat(bytes: bytes) {
+                    try clipboard.copy(picture: bytes, format: format)
+                } else if !bytes.isEmpty {
+                    try clipboard.copy(text: String(decoding: bytes, as: UTF8.self))
+                }
+                return ""
+            }
         case .copy(let given):
             return CommandAnswer.work { [folder = context.folder, input = context.input] in
                 let clipboard = try Mac.part(mac, "clipboard")
