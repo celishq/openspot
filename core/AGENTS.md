@@ -13,7 +13,7 @@ These rules hold for the core spots in `core/`, the spots of the built-in store 
 - A store spot's `readme.md` has one form, in 150 words or fewer and with no heading: one sentence of what you get,
   which does not repeat its `detail`; a list of its tasks, each `- **<Task>.** To <goal>, press <key>.`, the most common
   first; `**Settings:**` with the title of each setting, when it has any; and last what it reads, writes and sends over
-  the network. `RepoSpotSampleTests` checks it.
+  the network. `StorePageTests` checks it.
 - A store spot that draws keeps 2 to 4 samples: its card at its best first, then its main act, then an empty or edge
   state, such as `2-nothing-waiting`. A spot with a recipe in `scripts/samples/` saves each of them from it.
 - A spot may hold comments.

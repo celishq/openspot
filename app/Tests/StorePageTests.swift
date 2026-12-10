@@ -1,7 +1,7 @@
 import XCTest
 @testable import OpenspotCore
 
-final class RepoSpotSampleTests: XCTestCase {
+final class StorePageTests: XCTestCase {
     private var folders: [URL] {
         let root = Repo.root
         return ["store", "examples"].map { root.appendingPathComponent($0) }

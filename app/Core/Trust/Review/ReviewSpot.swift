@@ -68,7 +68,7 @@ public struct ReviewSpot: Equatable, Sendable {
             ReviewLine(title: "Binds", words: bindings.map(\.shown)),
             ReviewLine(title: ReviewLine.filesTitle, words: spot.files.map(\.path))
         ].filter { !$0.words.isEmpty }
-        let reasons = scan.scripts.reduce(into: [SpotUse: String]()) { all, script in all.merge(script.descriptions) { kept, _ in kept } }
+        let reasons = scan.scripts.reduce(into: [SpotUse: String]()) { all, script in all.merge(script.reasons) { kept, _ in kept } }
         sentences = (uses.filter(\.isAboutYourData) + uses.filter { !$0.isAboutYourData }).map { ReviewSentence(use: $0, reason: reasons[$0]) }
             + (uses.isEmpty && canAlso.isEmpty ? [ReviewSentence(symbol: "checkmark.shield", words: "Uses no Mac features")] : [])
             + (needs.isEmpty ? [] : [ReviewSentence(symbol: "shippingbox", words: "Needs the Command Line Tools to build its views")])
