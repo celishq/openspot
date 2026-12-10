@@ -1,0 +1,19 @@
+frame=
+class=gap-inner
+
+chart=chart
+class=h-44 card:hidden
+
+box=spots
+role=list
+recents=false
+class=card:hidden
+
+text=top
+class=hidden card:flex
+value=No spot ran yet
+
+text=top-detail
+class=hidden card:flex font-detail text-secondary
+value=
+

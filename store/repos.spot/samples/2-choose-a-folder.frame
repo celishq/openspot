@@ -1,0 +1,7 @@
+button=press
+title=Choose
+
+item=choose
+title=Choose the folder of your repos
+detail=Repos lists each git repo inside it
+icon=folder.badge.plus
