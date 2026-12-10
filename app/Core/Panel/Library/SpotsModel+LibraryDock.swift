@@ -54,9 +54,8 @@ extension SpotsModel {
     }
 
     func landFromLibrary() {
-        guard libraryDock == .movingOut || libraryDock == .fadingOut else { return }
-        let flew = libraryDock == .movingOut
+        guard libraryDock == .movingOut else { return }
         libraryDock = .away
-        if flew { host.land() }
+        host.land()
     }
 }

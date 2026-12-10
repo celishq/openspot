@@ -48,6 +48,7 @@ extension OpenspotApp: PanelRoom {
 
     func land() {
         panel?.land()
+        if panel?.isVisible == true { panel?.makeKey() }
     }
 
     func focusLibrary() {
