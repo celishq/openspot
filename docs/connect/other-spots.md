@@ -4,7 +4,8 @@ Your spot doesn't have to do everything itself. It can call an action of another
 spots what happened and let them react.
 
 The examples on this page come from three spots. Focus asks Reminders when to start your next session, and when a
-session ends, Streak counts your minutes.
+session ends, Streak counts your minutes. Each section shows only the lines it adds, and
+[the whole spot](#the-whole-spot) of Focus is at the end.
 
 Spots talk in [two ways](../../SPOTS.md#two-ways-to-talk): an action waits for its answer, and an event waits for
 nothing. An action may ask people, with a form or a view. Either way, your spot reaches only the spots it binds in
@@ -29,43 +30,21 @@ sends an event that Streak hears:
 ## Call an action
 
 Use an action of another spot when it already does what you need, such as asking people for a time. Reminders, a spot
-of the Openspot store, draws the time picker. Focus binds it as `picker` in `focus.spot/spot.toml`:
+of the Openspot store, draws the time picker. Focus binds it as `picker` in its `spot.toml`:
 
 ```toml
-main = "focus.sh"
-title = "Focus"
-icon = "timer"
-
-[uses]
-timer = "Reminds you when your next session starts."
-
 [bindings]
 picker = { spot = "reminders" }
-
-[actions.later]
-[actions.start]
-
-[actions.finish]
-title = "Finish Focus"
-
-[events.finished]
-minutes = { type = "number", required = true }
 ```
 
-`focus.sh` runs `pick` through that name, and adds a timer at the time people picked:
+Its `later` action runs `pick` through that name, and adds a timer at the time people picked:
 
-```sh
-#!/bin/sh
-case "$1" in
-  show) printf 'button=later\ntitle=Next session later\nscope=spot\n' ;;
-  later)
-    picked=$(openspot run picker.pick title="Next session" --out until)
-    case $? in 0) ;; 4) exit 0 ;; *) exit 1 ;; esac
-    openspot timer add "$picked" start
-    ;;
-  start) openspot notify "Time to focus" ;;
-  finish) openspot emit finished minutes=25 ;;
-esac
+```sh part
+later)
+  picked=$(openspot run picker.pick title="Next session" --out until)
+  case $? in 0) ;; 4) exit 0 ;; *) exit 1 ;; esac
+  openspot timer add "$picked" start
+  ;;
 ```
 
 To try it, choose Next session later in the `⌘K` menu, and pick Tomorrow in the tiles of Reminders. Tomorrow, a
@@ -93,9 +72,21 @@ In JavaScript, `env.picker.pick()` runs the same action.
 ## Tell other spots what happened
 
 Focus doesn't need to know who counts its minutes, or wait while they do. Use an event when other spots may want to
-react, and your spot shouldn't wait for them. `[events.finished]` declares Focus's event and the type of each value,
-which `openspot emit` checks; see [How a command ends](../reference/commands.md#how-a-command-ends). In JavaScript,
-`env.emit()` sends an event.
+react, and your spot shouldn't wait for them. `[events.finished]` declares Focus's event and the type of each value:
+
+```toml
+[events.finished]
+minutes = { type = "number", required = true }
+```
+
+Its `finish` action sends the event:
+
+```sh part
+finish) openspot emit finished minutes=25 ;;
+```
+
+`openspot emit` checks each value; see [How a command ends](../reference/commands.md#how-a-command-ends). In
+JavaScript, `env.emit()` sends an event.
 
 A spot that listens binds Focus, and names the event in `[on]` as `<binding>.<event>`. Streak listens in
 `streak.spot/spot.toml`:
@@ -112,17 +103,64 @@ focus = { spot = "focus" }
 "focus.finished" = true
 ```
 
-`streak.sh` reads the event's values on stdin:
+`streak.sh` reads the event's values with `value`, from the [shell helper](../reference/protocol.md#the-shell-helper):
 
 ```sh
 #!/bin/sh
+. "$OPENSPOT_SH"
 case "$1" in
-  focus.finished) openspot notify "Nice: $(sed -n 's/^input.minutes=//p') minutes of focus" ;;
+  focus.finished) openspot notify "Nice: $(value minutes) minutes of focus" ;;
 esac
 ```
 
 When you run Finish Focus, a notification says Nice: 25 minutes of focus. Streak's run is a reaction. A press started
 its chain, so it may also open a sheet; see [What a reaction may do](../react/mac-events.md#what-a-reaction-may-do).
+
+## The whole spot
+
+<details>
+<summary>Focus</summary>
+
+`focus.spot/spot.toml`:
+
+```toml
+main = "focus.sh"
+title = "Focus"
+icon = "timer"
+
+[uses]
+timer = "Reminds you when your next session starts."
+
+[bindings]
+picker = { spot = "reminders" }
+
+[actions.later]
+[actions.start]
+
+[actions.finish]
+title = "Finish Focus"
+
+[events.finished]
+minutes = { type = "number", required = true }
+```
+
+`focus.spot/focus.sh`:
+
+```sh
+#!/bin/sh
+case "$1" in
+  show) printf 'button=later\ntitle=Next session later\nscope=spot\n' ;;
+  later)
+    picked=$(openspot run picker.pick title="Next session" --out until)
+    case $? in 0) ;; 4) exit 0 ;; *) exit 1 ;; esac
+    openspot timer add "$picked" start
+    ;;
+  start) openspot notify "Time to focus" ;;
+  finish) openspot emit finished minutes=25 ;;
+esac
+```
+
+</details>
 
 ## See also
 
