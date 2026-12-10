@@ -36,6 +36,30 @@ final class SpotRunsCallTests: SpotRunsCase {
         try await wait("the end of the act") { kill(pid, 0) != 0 }
     }
 
+    func testAnActThatLeavesWorkBehindAnswersAtOnceAndItsWorkOutlivesTheLimitAsItsSpot() async throws {
+        let clock = FakeClock()
+        runs = SpotRuns(runLimit: 0.5, clock: clock.value)
+        try script(toml: "", """
+        case "$1" in
+          show) printf 'frame=\\ntitle=1\\n\\nitem=a\\ntitle=A\\n' ;;
+          press) sh -c 'echo $$ > "\(path("job.new"))"; mv "\(path("job.new"))" "\(path("job"))"; exec sleep 30' & ;;
+        esac
+        """)
+        let sheet = try sheet()
+        sheet.show()
+        try await wait("the row") { sheet.list.shown.count == 1 }
+
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+
+        try await wait("the job") { !self.log("job").isEmpty }
+        let job = try XCTUnwrap(Int32(log("job")[0]))
+        defer { kill(job, SIGKILL) }
+        try await wait("the answer of the act") { sheet.calls.isEmpty }
+        clock.advance(by: 1)
+        XCTAssertEqual(kill(job, 0), 0)
+        XCTAssertEqual(runs.callers.caller(of: job)?.spot.id, sheet.spot.id)
+    }
+
     func testAReadHasTenSecondsAndAnyOtherRunSixty() async throws {
         XCTAssertEqual(SpotRuns().showLimit, 10)
         XCTAssertEqual(SpotRuns().runLimit, 60)

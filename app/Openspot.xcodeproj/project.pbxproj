@@ -1031,6 +1031,7 @@
 		9DFA18B728C6A9DD156C6FC5 /* RenderCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B39BC1D5B78F2E0C02DA12D /* RenderCall.swift */; };
 		9E13561CB9DAD69582F63CC9 /* NodeButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = F13017B4B327B5B125971901 /* NodeButton.swift */; };
 		9E5A03F3F3E95182E93C19CC /* SettingsAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED2436A203F907739FE0AA19 /* SettingsAvatar.swift */; };
+		9E5AF1323D7C55C48192D767 /* GroupWatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0768DC76427B624A9214D87 /* GroupWatch.swift */; };
 		9E9790194A4FB26840D3127A /* TranslatedText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 474F230AFB4FEBAC0752D3A6 /* TranslatedText.swift */; };
 		9EA98C3C5C12E79EC768A76E /* SpotFailureTip.swift in Sources */ = {isa = PBXBuildFile; fileRef = D37B7AE6F005A35E858E0FB3 /* SpotFailureTip.swift */; };
 		9ECF2104E1F9A6C4CD1E0994 /* TextBlock+Patch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 785BB3C9A0814F4E630C66C0 /* TextBlock+Patch.swift */; };
@@ -3164,6 +3165,7 @@
 		C020CEE82A44123132D37C91 /* ReadmeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadmeTests.swift; sourceTree = "<group>"; };
 		C0279EA5341B72AD118BD6B4 /* SpringEnd.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpringEnd.swift; sourceTree = "<group>"; };
 		C057D8A2596ECFD0B6C6734A /* SpotSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotSource.swift; sourceTree = "<group>"; };
+		C0768DC76427B624A9214D87 /* GroupWatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupWatch.swift; sourceTree = "<group>"; };
 		C0A33C148CDF7D5D33D58DAF /* SpotSheetWindow+Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotSheetWindow+Library.swift"; sourceTree = "<group>"; };
 		C0ABD4DC3959E204822BE5FD /* CalendarAddTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarAddTests.swift; sourceTree = "<group>"; };
 		C0EC1C06BF2309842CB5133E /* ColorCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorCall.swift; sourceTree = "<group>"; };
@@ -4476,6 +4478,7 @@
 			isa = PBXGroup;
 			children = (
 				8B0308680FAE5CE053B36659 /* Capability.swift */,
+				C0768DC76427B624A9214D87 /* GroupWatch.swift */,
 				6BB4213C226BB4236C3AE19F /* ProcessTime.swift */,
 				69DF733A9E9A3B0059CB8CA5 /* RunChannel.swift */,
 				4CFC70D63DB58F76D5114D6F /* ScriptProcess.swift */,
@@ -7041,6 +7044,7 @@
 				3EDC3938E239DE9653C00435 /* GlyphBook.swift in Sources */,
 				83CE13FF1C5EBC5DFBA44BD1 /* GlyphKeywords.swift in Sources */,
 				B27E62CD55441FCA225BDA7B /* GrantPlace.swift in Sources */,
+				9E5AF1323D7C55C48192D767 /* GroupWatch.swift in Sources */,
 				665C12F01D06F1F2842D24A5 /* Guide.swift in Sources */,
 				CAA2F6DFFD029A5E9F219782 /* GuideCall.swift in Sources */,
 				9B3F8CCEC141894E0BF5F29E /* GuideTopic.swift in Sources */,

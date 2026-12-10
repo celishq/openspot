@@ -37,7 +37,7 @@ public final class SpotCallers: @unchecked Sendable {
         lock.withLock { links[caller.link] = caller }
         caller.process = process
         process.onStart { [self] group in enter(group, caller: caller) }
-        process.onExit { [self] _ in release(caller) }
+        process.onGroupEnd { [self] in release(caller) }
     }
 
     func enter(_ group: pid_t, caller: SpotCaller) {

@@ -111,7 +111,7 @@ final class RunChannelTests: SpotRunsCase {
         XCTAssertEqual(tone, "linked")
     }
 
-    func testTheChannelEndsWithTheRun() async throws {
+    func testALaterCallOfWorkThatOutlivesItsRunIsStillItsSpot() async throws {
         try script(toml: TestSpot.command, "( \(untilRelease); \(call("setting set tone late")); echo $? >> '\(path("late"))' ) > /dev/null 2>&1 & echo 0 >> '\(path("done"))'")
         try await press()
         try await allEnded()
@@ -119,8 +119,8 @@ final class RunChannelTests: SpotRunsCase {
         openGate()
 
         try await wait("the late call") { self.log("late").count == 1 }
-        XCTAssertNotEqual(log("late"), ["0"])
-        XCTAssertNil(tone)
+        XCTAssertEqual(log("late"), ["0"])
+        XCTAssertEqual(tone, "late")
     }
 
     func testEachRunIsKnownAsItsOwnSpot() async throws {

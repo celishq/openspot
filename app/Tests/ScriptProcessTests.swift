@@ -342,7 +342,7 @@ final class ScriptProcessTests: XCTestCase {
         XCTAssertFalse(clock.hasTimer(dueIn: Self.stopPause))
         clock.advance(by: Self.stopPause)
 
-        XCTAssertFalse(process.needsFinish)
+        XCTAssertTrue(process.needsFinish)
         XCTAssertTrue(runs(child))
     }
 
@@ -388,12 +388,55 @@ final class ScriptProcessTests: XCTestCase {
         XCTAssertFalse(live.isRunning)
     }
 
-    func testACallGoesOnWhileAChildHoldsItsOutput() async throws {
-        let spot = try writeSpot("child.sh", "#!/bin/sh\n(sleep 0.3; printf 'late=1\\n') &\nexit 0\n")
+    func testAnAnswerEndsWhenItsScriptExitsWhileAChildHoldsItsOutput() async throws {
+        let spot = try writeSpot("child.sh", "#!/bin/sh\nsh -c \"\(writesPid("child").replacingOccurrences(of: "$$", with: "\\$\\$")); exec sleep 30\" &\nprintf 'a=1\\n'\nexit 0\n")
 
         let output = try await ScriptProcess.output(url: spot.url, limit: 60)
 
-        XCTAssertEqual(output, "late=1\n")
+        let child = try await pid("child")
+        defer { kill(child, SIGKILL) }
+        XCTAssertEqual(output, "a=1\n")
+        XCTAssertTrue(runs(child))
+    }
+
+    func testTheGroupOfARunEndsWithItsLastProcessNotWithItsScript() async throws {
+        let spot = try writeSpot("job.sh", "#!/bin/sh\n\(deafChild())printf 'a=1\\n'\n")
+        let process = ScriptProcess(url: spot.url, limit: 60)
+        let ended = Flag()
+        process.onGroupEnd { ended.set() }
+
+        for try await _ in process.start() {}
+        let child = try await pid("child")
+
+        XCTAssertFalse(ended.isSet)
+        XCTAssertTrue(process.needsFinish)
+        kill(child, SIGKILL)
+        try await wait("the end of the group") { ended.isSet && !process.needsFinish }
+    }
+
+    func testEachFrameOfARunThatCountsSilenceStartsItsLimitAgain() async throws {
+        let release = path("release")
+        let gate = "while [ ! -f '\(release)' ]; do sleep 0.02; done"
+        let spot = try writeSpot("slow.sh", "#!/bin/sh\nprintf 'a=1\\n---\\n'\n\(gate)\nprintf 'b=1\\n---\\n'\nexec sleep 30\n")
+        let clock = FakeClock()
+        let process = ScriptProcess(url: spot.url, limit: 1, stopPause: Self.stopPause, clock: clock.value)
+        process.limitsSilence = true
+        var frames = process.start().makeAsyncIterator()
+        _ = try await frames.next()
+
+        clock.advance(by: 0.6)
+        FileManager.default.createFile(atPath: release, contents: Data())
+        _ = try await frames.next()
+        clock.advance(by: 0.6)
+
+        XCTAssertFalse(process.isStopped)
+        clock.advance(by: 0.5)
+        do {
+            while try await frames.next() != nil {}
+            XCTFail("expected a timeout")
+        } catch {
+            XCTAssertEqual(error as? SpotError, .timedOut)
+        }
     }
 
     func testACallEndsWhenItsOutputCloses() async throws {
@@ -440,5 +483,18 @@ final class ScriptProcessTests: XCTestCase {
         try await wait("the end of the script") { !self.runs(script) }
 
         XCTAssertFalse(exists("went-on"))
+    }
+}
+
+private final class Flag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+
+    var isSet: Bool {
+        lock.withLock { value }
+    }
+
+    func set() {
+        lock.withLock { value = true }
     }
 }

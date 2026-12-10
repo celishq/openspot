@@ -409,7 +409,7 @@ public final class SpotRuns {
         let caller = callers.issue(for: spot, reason: reason, keepsFix: true)
         caller.attach(call, as: SpotCaller.Request(call))
         let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
-        process.limitsWhole = limit == nil && message.handler != ScriptEntry.show.name
+        process.limitsSilence = limit == nil && message.handler != ScriptEntry.show.name
         track(process, of: spot.id, caller: caller)
         process.fix = { caller.takeFix() }
         let stream = process.start()

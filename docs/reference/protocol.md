@@ -238,6 +238,9 @@ in the panel stays, and the panel then doesn't open on your spot. See
 
 ## How a run ends
 
+A run answers when your program exits. A program it started in the background, such as `long-job &`, keeps running
+after the answer, holds the link, and ends on its own.
+
 A run fails when it prints `error=`, exits with a code other than 0, or is a `show` that prints nothing but writes to
 stderr.
 
@@ -253,7 +256,7 @@ Openspot stops a run that goes over its limit:
 | Run                                 | Limit                          |
 | ----------------------------------- | ------------------------------ |
 | `show`                              | 10 seconds to its first block. |
-| Any other run                       | 60 seconds.                    |
+| Any other run                       | 60 seconds with no block; each block starts them again. |
 | A run that waits on people, such as a form | None.                   |
 
 These limits are defaults; see [Versions](#versions).
@@ -267,7 +270,7 @@ which spot and which run asks.
 - Openspot knows the caller by the link, not by the variables of the process.
 - Each process your spot starts inherits the link, so leave fd 11 open. From Swift, start a process with `posix_spawn`,
   since Foundation's `Process` closes it.
-- An app your spot opens doesn't get the link. The link ends with your spot's process.
+- An app your spot opens doesn't get the link. The link ends when the last process of the run ends.
 - A process that closed fd 11 is still known by the process group Openspot started it in, but it can't use
   `openspot run` or `openspot emit`.
 - A call that runs in a process of its own, such as one the running app hands back, has only the rights of your spot's
