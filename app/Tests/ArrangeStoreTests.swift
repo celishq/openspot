@@ -355,6 +355,14 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertEqual(model.library.tab, .store)
     }
 
+    func testShowStoreWithNoIdOrWordsShowsTheStoreAsAGrid() async throws {
+        try await arrange()
+
+        _ = await model.showStore(nil, search: nil)
+
+        XCTAssertEqual(model.library.shownLayout, .icon)
+    }
+
     func testShowStoreOpensTheSpotInDiscover() async throws {
         try await arrange()
 
