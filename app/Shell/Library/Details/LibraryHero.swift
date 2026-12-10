@@ -61,10 +61,8 @@ struct LibraryHero: PageView {
                         .modifier(LibraryStageWell())
                 }
             case .searchField(let place):
-                SettingsPlacePicture(place: place, spot: spot, isOn: true, theme: model.settingsBook.looks.first(where: \.isUsed), wallpaper: wallpaper, exampleSize: CGSize(width: SpotTokens.settingsPlaceWindowIcon, height: SpotTokens.settingsPlaceWindowIcon)) {
-                    EmptyView()
-                }
-                .clipShape(SpotRoundShape(radius: SpotTokens.pageTileRadius))
+                SettingsPlacePicture(place: place, spot: spot, theme: model.settingsBook.looks.first(where: \.isUsed), wallpaper: wallpaper)
+                    .clipShape(SpotRoundShape(radius: SpotTokens.pageTileRadius))
             }
         case .store(let spot):
             if let store = model.libraryStore, let page = store.page, page.id == item.id {
