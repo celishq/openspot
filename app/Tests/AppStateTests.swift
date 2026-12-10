@@ -1,7 +1,7 @@
 import XCTest
 @testable import OpenspotCore
 
-final class AppDataTests: XCTestCase {
+final class AppStateTests: XCTestCase {
     private var home: URL!
     private var trash: URL!
     private var suite: String!
@@ -41,7 +41,7 @@ final class AppDataTests: XCTestCase {
     func testAMacOfARelease() {
         let config = home.appendingPathComponent(".config/openspot", isDirectory: true)
 
-        let data = AppData(places: places([:]), bundle: "dev.openspot")
+        let data = AppState(places: places([:]), bundle: "dev.openspot")
 
         XCTAssertEqual(data.folders.map(\.path), [
             config.path,
@@ -53,7 +53,7 @@ final class AppDataTests: XCTestCase {
     func testABuildWithItsOwnConfigLeavesTheCachesOfTheRelease() {
         let config = home.appendingPathComponent("state", isDirectory: true)
 
-        let data = AppData(places: places(["OPENSPOT_CONFIG": config.path]), bundle: "openspot.celis.ai.dev")
+        let data = AppState(places: places(["OPENSPOT_CONFIG": config.path]), bundle: "openspot.celis.ai.dev")
 
         XCTAssertEqual(data.folders.map(\.path), [
             config.path,
@@ -69,7 +69,7 @@ final class AppDataTests: XCTestCase {
         let configs = [home.path, home.path + "/", home.deletingLastPathComponent().path, "/", link.path, home.appendingPathComponent("Applications").path]
 
         for config in configs {
-            let folders = AppData(places: places(["OPENSPOT_CONFIG": config]), bundle: "openspot.celis.ai.dev", app: app).folders
+            let folders = AppState(places: places(["OPENSPOT_CONFIG": config]), bundle: "openspot.celis.ai.dev", app: app).folders
             let held = folders.map { $0.resolvingSymlinksInPath().path }.filter { folder in
                 [home, app].contains { $0.resolvingSymlinksInPath().path == folder || $0.resolvingSymlinksInPath().path.hasPrefix(folder + "/") }
             }
@@ -94,9 +94,9 @@ final class AppDataTests: XCTestCase {
         try secrets.keep("a-long-secret", key: "token", of: "notes")
         defaults.set(["a"], forKey: "recent.notes")
         other.set(true, forKey: "kept")
-        let made = AppData(places: places(["OPENSPOT_CONFIG": config.path]), bundle: "openspot.celis.ai.dev")
+        let made = AppState(places: places(["OPENSPOT_CONFIG": config.path]), bundle: "openspot.celis.ai.dev")
 
-        try AppData(folders: made.folders, defaults: defaults, account: account, secrets: secrets, trash: made.trash).forget()
+        try AppState(folder: made.folder, folders: made.folders, defaults: defaults, account: account, secrets: secrets, trash: made.trash).forget()
 
         XCTAssertEqual(gone.filter(exists), [])
         XCTAssertEqual(kept.filter { !exists($0) }, [])
@@ -110,7 +110,7 @@ final class AppDataTests: XCTestCase {
     func testForgetOfANewMacChangesNothing() throws {
         let config = home.appendingPathComponent("state", isDirectory: true)
 
-        try AppData(places: places(["OPENSPOT_CONFIG": config.path]), bundle: "openspot.celis.ai.dev").forget()
+        try AppState(places: places(["OPENSPOT_CONFIG": config.path]), bundle: "openspot.celis.ai.dev").forget()
 
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: trash.path), [])
         XCTAssertFalse(exists(config))

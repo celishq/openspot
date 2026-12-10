@@ -108,6 +108,30 @@ uses = { app = "Quits Openspot.", account = "Removes the account." }
 [scripts.forget.on]
 "openspot.sheet.open" = true
 
+[scripts.backup]
+main = "backup.sh"
+title = "Backup"
+icon = "externaldrive"
+detail = "Openspot"
+keywords = ["backup", "back up", "restore", "move to another mac", "new mac"]
+uses = { app = "Backs up and restores Openspot." }
+
+[scripts.backup.on]
+"openspot.sheet.open" = true
+schedule = ["0 12 * * *"]
+
+[scripts.backup.settings]
+auto = { type = "choice", title = "Back up automatically", icon = "clock.arrow.circlepath", options = ["Never", "Daily", "Weekly"], default = "Never" }
+folder = { type = "text", title = "Folder", icon = "folder", description = "The folder that keeps your backups" }
+keep = { type = "choice", title = "Backups to keep", icon = "square.stack.3d.up", description = "Older backups go to the Trash", options = ["1", "5", "10", "30", "All"], default = "10" }
+
+[scripts.backup.actions.backup]
+
+[scripts.backup.actions.folder]
+
+[scripts.backup.actions.restore]
+confirm = "Restoring this backup."
+
 [scripts.icon]
 main = "icon.sh"
 title = "Icon"

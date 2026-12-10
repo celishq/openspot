@@ -106,6 +106,14 @@ targets:
             UTTypeTagSpecification:
               public.filename-extension:
                 - spot
+          - UTTypeIdentifier: dev.openspot.backup
+            UTTypeDescription: Openspot backup
+            UTTypeConformsTo:
+              - public.data
+              - com.apple.package
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - openspot-backup
     entitlements:
       path: Shell/Openspot.entitlements
       properties:

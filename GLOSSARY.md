@@ -36,6 +36,7 @@ Openspot
 | Store       | The section of the Library that lists the spots you can install.                            |
 | Timeline    | What you copied and what your spots kept, newest first.                                     |
 | Settings    | Every setting of Openspot and of each spot, in the details of the Library.                  |
+| backup      | A copy of your settings, your spots and what they keep, which you can restore on another Mac. |
 | permission  | What a spot is allowed to reach, such as the clipboard, the network or the screen. You give it once, to Openspot. |
 | theme       | The colours, glass, sizes, type and motion of Openspot.                                     |
 | menu bar, float | Other places a spot can show: in the menu bar, or in a small window at the pointer. |

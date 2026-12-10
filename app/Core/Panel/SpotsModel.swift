@@ -63,7 +63,7 @@ public final class SpotsModel {
     @ObservationIgnored private var cardGlyphs: [String] = []
     @ObservationIgnored var laidOutTop: CGFloat = 0
     @ObservationIgnored var growingSheet: String?
-    @ObservationIgnored public var forgetsAtQuit = false
+    @ObservationIgnored public var changeAtQuit: StateChange?
     @ObservationIgnored var spotList = ItemList()
     @ObservationIgnored var spotListIsStale = true
     @ObservationIgnored var hoveredItem: String?
@@ -705,7 +705,11 @@ public final class SpotsModel {
     public func quit() {
         settingsBook.forgetCopiedWords()
         runs.quit()
-        if forgetsAtQuit { try? AppData(places: files).forget() }
+        switch changeAtQuit {
+        case .forget: try? AppState(places: files).forget()
+        case .restore(let backup): try? AppState(places: files).restore(backup)
+        case nil: break
+        }
     }
 
     private func holdAssignedKeys(_ config: Config) {

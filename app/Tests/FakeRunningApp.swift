@@ -7,7 +7,7 @@ actor FakeRunningApp: RunningApp {
     private(set) var checks = 0
     private(set) var installs = 0
     private(set) var quits = 0
-    private(set) var forgets = 0
+    private(set) var ends: [StateChange] = []
     private(set) var opened: [String] = []
     private(set) var grants: [String] = []
     private var running: AccessGrant?
@@ -68,8 +68,20 @@ actor FakeRunningApp: RunningApp {
         quits += 1
     }
 
-    func forget() {
-        forgets += 1
+    var forgets: Int {
+        ends.filter { $0 == .forget }.count
+    }
+
+    var restores: [Backup] {
+        ends.compactMap { end in
+            guard case .restore(let backup) = end else { return nil }
+            return backup
+        }
+    }
+
+    func end(with change: StateChange) -> Bool {
+        ends.append(change)
+        return true
     }
 
     private(set) var themes: [Theme] = []

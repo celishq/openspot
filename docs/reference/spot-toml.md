@@ -275,9 +275,9 @@ lists what macOS asks for, and [The sandbox](../../TRUST.md#the-sandbox) says wh
 
 Each use opens these calls of the `openspot` command:
 
-- `app`: `app quit` and `app restart`; `update check` and `update install`; each call of `theme` but `theme list`;
-  `panel open`, `close`, `reset`, `type`, `key` and `press`; and `setting set` of `menubar`, `open`, `float`,
-  `key.<action>` or of the spot `openspot`.
+- `app`: `app quit`, `app restart`, `state backup` and `state restore`; `update check` and `update install`; each call of
+  `theme` but `theme list`; `panel open`, `close`, `reset`, `type`, `key` and `press`; and `setting set` of `menubar`,
+  `open`, `float`, `key.<action>` or of the spot `openspot`.
 - `spots`: `spot add`, `remove`, `allow`, `edit`, `prompt`, `share`, `delete`, `new`, `build`, `run`, `log` and
   `publish`; `access grant`; `store list`, `get`, `update`, `revert`, `add`, `remove` and `folders`; `setting list`;
   and `setting get`, `set` or `change` of another spot. It also opens `timeline list` of another spot, or of every spot.
@@ -327,10 +327,11 @@ call only may need a permission, Openspot asks for it at the first use, and it n
 
 ### account
 
-No call prints or takes the 12 words. Only Openspot's own spots can make, sign out or sync the account, or forget
-everything: `account new`, `account sign-out`, `account sync` and `app forget` answer only a spot of
+No call prints or takes the 12 words. Only Openspot's own spots can make, sign out or sync the account:
+`account new`, `account sign-out` and `account sync` answer only a spot of
 `core/openspot.spot` that names `account` in its uses. Openspot removes `account` from the uses of any other spot, and
-`openspot check spots` reports it. The calls of such a spot stay out of the call log and the playground.
+`openspot check spots` reports it. The calls of such a spot stay out of the call log and the playground. `state forget`
+answers you in Terminal and such a spot, and refuses any other spot.
 
 ### A call with no use
 

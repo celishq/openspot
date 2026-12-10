@@ -74,22 +74,34 @@ final class AccountCallsTests: XCTestCase {
 
     func testOnlyOpenspotsOwnSpotsChangeTheAccount() async throws {
         for caller in [nil, spot(uses: [.account], isBuiltIn: false), spot(uses: [.app], isBuiltIn: true)] {
-            for arguments in [["account", "new", "tony"], ["account", "sign-out"], ["account", "sync", "off"], ["app", "forget"]] {
+            for arguments in [["account", "new", "tony"], ["account", "sign-out"], ["account", "sync", "off"]] {
                 let answer = try await call(arguments, from: caller)
                 XCTAssertEqual(answer.code, 1, "\(arguments)")
                 XCTAssertEqual(answer.errors, "Only Openspot's own spots can reach your account key.\n", "\(arguments)")
             }
         }
         XCTAssertNil(try store.key())
+    }
+
+    func testOnlyYouAndOpenspotsOwnSpotsForgetEverything() async throws {
+        let other = try await call(["state", "forget"], from: spot(uses: [.account], isBuiltIn: false))
+        let own = try await call(["state", "forget"], from: spot(uses: [.app], isBuiltIn: true))
+        let terminal = try await call(["state", "forget"])
+
+        XCTAssertEqual(other.errors, "Account cannot forget everything. Only you can, in Openspot or with `openspot state forget` in Terminal.\n")
+        XCTAssertEqual(own.code, 1)
+        XCTAssertEqual(terminal.code, 0, terminal.errors)
+        let asked = await app.asked
+        XCTAssertEqual(asked, ["forget everything"])
         let forgets = await app.forgets
-        XCTAssertEqual(forgets, 0)
+        XCTAssertEqual(forgets, 1)
     }
 
     func testForgetAsksTouchIDAlsoWhenNoAccountIsKept() async throws {
         await app.set(allows: false)
-        let denied = try await call(["app", "forget"], from: keyed)
+        let denied = try await call(["state", "forget"], from: keyed)
         await app.set(allows: true)
-        let allowed = try await call(["app", "forget"], from: keyed)
+        let allowed = try await call(["state", "forget"], from: keyed)
 
         XCTAssertEqual(denied.errors, "Touch ID didn't pass, so Openspot forgets nothing.\n")
         XCTAssertEqual(allowed.code, 0, allowed.errors)

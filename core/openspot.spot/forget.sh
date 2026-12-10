@@ -46,7 +46,7 @@ case "$1" in
     openspot notify 'Glad you stayed'
     ;;
   backup) exec openspot app settings --at account ;;
-  forget) exec openspot app forget ;;
+  forget) exec openspot state forget ;;
   *)
     echo 'Forget everything cannot do that.' >&2
     exit 1
