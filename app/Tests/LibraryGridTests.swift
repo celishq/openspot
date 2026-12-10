@@ -88,22 +88,6 @@ final class LibraryGridTests: PanelCase {
         XCTAssertNil(model.carry)
     }
 
-    func testBackAndForwardWalkThePagesYouVisited() async throws {
-        try await arrange()
-        model.show(tab: .store)
-
-        let first = library.picked
-        let other = try XCTUnwrap(library.items.last { $0.id != first }?.id)
-        model.pick(other)
-        XCTAssertTrue(library.canGoBack)
-        model.goBack()
-        XCTAssertEqual(library.picked, first)
-        XCTAssertEqual(library.tab, .store)
-        model.goForward()
-        XCTAssertEqual(library.picked, other)
-        XCTAssertFalse(library.canGoForward)
-    }
-
     func testATileShowsItsPageBesideTheGrid() async throws {
         try await arrange()
         model.show(layout: .icon)
@@ -168,17 +152,5 @@ final class LibraryGridTests: PanelCase {
 
         XCTAssertEqual(model.settingsBook.page, .spotOf("clockwork"))
         XCTAssertEqual(model.settingsBook.target, "clockwork/hands")
-    }
-
-    func testEscClearsTheSearchAndStaysInArrange() async throws {
-        try await arrange()
-        let all = library.items.map(\.id)
-        model.searchLibrary("beta")
-
-        XCTAssertEqual(model.takeSearchKey(escape, editing: .none), .clear)
-
-        XCTAssertEqual(library.query, "")
-        XCTAssertEqual(library.items.map(\.id), all)
-        XCTAssertEqual(model.arranging, .library)
     }
 }

@@ -99,6 +99,7 @@ final class LibraryHistoryTests: PanelCase {
         model.pick("paste")
         library.keep(listOffset: 30)
         model.show(tab: .library)
+        XCTAssertTrue(library.canGoBack)
 
         model.goBack()
         XCTAssertEqual(library.tab, .store)

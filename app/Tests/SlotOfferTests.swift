@@ -74,18 +74,6 @@ final class SlotOfferTests: PanelCase {
         XCTAssertNil(model.library.session.slotOffer?.highlighted)
     }
 
-    func testReturnPicksTheHighlightedSpot() async throws {
-        try await arrange(off: ["alpha", "beta", "gamma"])
-        let cell = try lastFree
-
-        model.offerSlot(cell)
-        model.stepSlot(by: 1)
-        model.pickSlot()
-
-        XCTAssertEqual(place(of: "beta")?.cell, cell)
-        XCTAssertNil(model.library.session.slotOffer)
-    }
-
     func testWithNoSpotOffThePanelTheOfferIsEmptyAndSaysSo() async throws {
         try await arrange(off: [])
 

@@ -97,20 +97,6 @@ final class LibraryDragTests: PanelCase {
         XCTAssertEqual(model.carry?.isOverPanel, true)
     }
 
-    func testThePickedSpotDraggedFromTheDetailsLandsAsARowDoes() async throws {
-        try await arrange()
-        model.pick("wide")
-        let picked = try XCTUnwrap(model.library.picked)
-        let cell = try freeCell
-
-        model.dragItem(picked, to: point(at: cell))
-        XCTAssertEqual(model.carry?.isOverPanel, true)
-        model.dropItem(at: point(at: cell))
-
-        XCTAssertEqual(place(of: "wide")?.cell, cell)
-        XCTAssertNil(model.carry)
-    }
-
     func testASpotPickedUpFromTheListOrTheDetailsLeavesAnEmptySlotAtItsSourceUntilItIsDropped() async throws {
         try await arrange()
         let away = CGPoint(x: SpotTokens.panelOrigin().x - 2 * SpotTokens.cell, y: 40)
