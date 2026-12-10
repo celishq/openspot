@@ -30,8 +30,18 @@ struct SpotFieldFocus: View {
                 if !isOpen, model.isShown, model.showsSearch { isFocused.wrappedValue = true }
             }
             .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
-                guard let panel = note.object as? SpotsPanel, panel.firstResponder === panel else { return }
-                if model.isShown, model.showsSearch { isFocused.wrappedValue = true }
+                if note.object is SpotsPanel { takeKeys() }
             }
+            .onChange(of: model.libraryDock == .away) { _, isHome in
+                if isHome { takeKeys() }
+            }
+    }
+
+    private func takeKeys() {
+        guard model.isShown, model.showsSearch, let panel = NSApp.keyWindow as? SpotsPanel, !(panel.firstResponder is NSText) else { return }
+        isFocused.wrappedValue = false
+        DispatchQueue.main.async {
+            if model.isShown, model.showsSearch { isFocused.wrappedValue = true }
+        }
     }
 }
