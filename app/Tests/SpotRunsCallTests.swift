@@ -107,6 +107,25 @@ final class SpotRunsCallTests: SpotRunsCase {
         try await wait("the late rows") { sheet.list.shown.map(\.title) == ["B1"] }
     }
 
+    func testALateFrameOfAHeadAloneChangesTheTitleAndDetailOfItsCard() async throws {
+        try script(toml: "[on]\n\"openspot.panel.open\" = true", """
+        case "$1" in
+          show) printf 'frame=\\ntitle=1\\n\\nitem=a\\ntitle=A\\n' ;;
+          press) ( until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'frame=\\ntitle=2\\ndetail=Later\\n---\\n' ) & ;;
+        esac
+        """)
+        let sheet = try sheet()
+        sheet.show()
+        try await wait("the row") { sheet.list.shown.count == 1 }
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+        try await wait("the job") { self.runs.hasJob(sheet.spot.id) }
+
+        FileManager.default.createFile(atPath: path("gate"), contents: nil)
+
+        try await wait("the late head") { sheet.shownState.title == "2" && sheet.shownState.subtitle == "Later" }
+        XCTAssertEqual(sheet.list.shown.map(\.title), ["A"])
+    }
+
     func testOnlyTheNewestJobOfASpotChangesItsCard() async throws {
         let sheet = try await lateSheet()
         sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
