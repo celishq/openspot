@@ -31,7 +31,7 @@ final class BackupCallsTests: XCTestCase {
     }
 
     func testBackUpPrintsThePathOfTheBackupItWrote() async throws {
-        let answer = try await call(["app", "backup", "."])
+        let answer = try await call(["state", "backup", "."])
 
         XCTAssertEqual(answer.code, 0, answer.errors)
         let path = answer.output.trimmingCharacters(in: .newlines)
@@ -40,21 +40,34 @@ final class BackupCallsTests: XCTestCase {
     }
 
     func testBackUpWithKeepLeavesOnlyTheNewestBackups() async throws {
-        _ = try await call(["app", "backup", "."])
-        let newest = try await call(["app", "backup", ".", "--keep", "1"])
+        _ = try await call(["state", "backup", "."])
+        let newest = try await call(["state", "backup", ".", "--keep", "1"])
 
         XCTAssertEqual(newest.code, 0, newest.errors)
         let left = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".openspot-backup") }
         XCTAssertEqual(left, [URL(fileURLWithPath: newest.output.trimmingCharacters(in: .newlines)).lastPathComponent])
     }
 
+    func testBackupsListsEachBackupNewestFirst() async throws {
+        let first = try await call(["state", "backup", "."]).output.trimmingCharacters(in: .newlines)
+        let second = try await call(["state", "backup", "."]).output.trimmingCharacters(in: .newlines)
+
+        let answer = try await call(["state", "backups", "."])
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        let resolved = { (path: String) in URL(fileURLWithPath: path).resolvingSymlinksInPath().path }
+        let paths = answer.output.split(separator: "\n").filter { $0.hasPrefix("path=") }.map { resolved(String($0.dropFirst(5))) }
+        XCTAssertEqual(paths, [second, first].map(resolved))
+        XCTAssertTrue(answer.output.contains("version="), answer.output)
+    }
+
     func testRestoreAsksTouchIDThenHandsTheBackupToTheApp() async throws {
-        let path = try await call(["app", "backup", folder.path]).output.trimmingCharacters(in: .newlines)
+        let path = try await call(["state", "backup", folder.path]).output.trimmingCharacters(in: .newlines)
 
         await app.set(allows: false)
-        let denied = try await call(["app", "restore", path])
+        let denied = try await call(["state", "restore", path])
         await app.set(allows: true)
-        let allowed = try await call(["app", "restore", path])
+        let allowed = try await call(["state", "restore", path])
 
         XCTAssertEqual(denied.errors, "Touch ID didn't pass, so Openspot restores nothing.\n")
         XCTAssertEqual(allowed.code, 0, allowed.errors)
@@ -65,7 +78,7 @@ final class BackupCallsTests: XCTestCase {
     }
 
     func testRestoreOfAFolderThatIsNoBackupAsksNothing() async throws {
-        let answer = try await call(["app", "restore", state.path])
+        let answer = try await call(["state", "restore", state.path])
 
         XCTAssertEqual(answer.code, 1)
         let asked = await app.asked
@@ -75,12 +88,12 @@ final class BackupCallsTests: XCTestCase {
     func testOnlyYouAndOpenspotsOwnSpotsBackUpAndRestore() async throws {
         let other = spot(uses: [.app], isBuiltIn: false)
 
-        let backup = try await call(["app", "backup", "."], from: other)
-        let restore = try await call(["app", "restore", "x.openspot-backup"], from: other)
-        let own = try await call(["app", "backup", "."], from: spot(uses: [.app], isBuiltIn: true))
+        let backup = try await call(["state", "backup", "."], from: other)
+        let restore = try await call(["state", "restore", "x.openspot-backup"], from: other)
+        let own = try await call(["state", "backup", "."], from: spot(uses: [.app], isBuiltIn: true))
 
-        XCTAssertEqual(backup.errors, "Backup cannot back up Openspot. Only you can, with Backup or `openspot app backup` in Terminal.\n")
-        XCTAssertEqual(restore.errors, "Backup cannot restore a backup. Only you can, with Backup or `openspot app restore` in Terminal.\n")
+        XCTAssertEqual(backup.errors, "Backup cannot back up Openspot. Only you can, in Openspot or with `openspot state backup` in Terminal.\n")
+        XCTAssertEqual(restore.errors, "Backup cannot restore a backup. Only you can, in Openspot or with `openspot state restore` in Terminal.\n")
         XCTAssertEqual(own.code, 0, own.errors)
     }
 }

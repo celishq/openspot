@@ -84,11 +84,11 @@ final class AccountCallsTests: XCTestCase {
     }
 
     func testOnlyYouAndOpenspotsOwnSpotsForgetEverything() async throws {
-        let other = try await call(["app", "forget"], from: spot(uses: [.account], isBuiltIn: false))
-        let own = try await call(["app", "forget"], from: spot(uses: [.app], isBuiltIn: true))
-        let terminal = try await call(["app", "forget"])
+        let other = try await call(["state", "forget"], from: spot(uses: [.account], isBuiltIn: false))
+        let own = try await call(["state", "forget"], from: spot(uses: [.app], isBuiltIn: true))
+        let terminal = try await call(["state", "forget"])
 
-        XCTAssertEqual(other.errors, "Account cannot forget everything. Only you can, with Forget everything or `openspot app forget` in Terminal.\n")
+        XCTAssertEqual(other.errors, "Account cannot forget everything. Only you can, in Openspot or with `openspot state forget` in Terminal.\n")
         XCTAssertEqual(own.code, 1)
         XCTAssertEqual(terminal.code, 0, terminal.errors)
         let asked = await app.asked
@@ -99,9 +99,9 @@ final class AccountCallsTests: XCTestCase {
 
     func testForgetAsksTouchIDAlsoWhenNoAccountIsKept() async throws {
         await app.set(allows: false)
-        let denied = try await call(["app", "forget"], from: keyed)
+        let denied = try await call(["state", "forget"], from: keyed)
         await app.set(allows: true)
-        let allowed = try await call(["app", "forget"], from: keyed)
+        let allowed = try await call(["state", "forget"], from: keyed)
 
         XCTAssertEqual(denied.errors, "Touch ID didn't pass, so Openspot forgets nothing.\n")
         XCTAssertEqual(allowed.code, 0, allowed.errors)

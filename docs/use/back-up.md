@@ -13,7 +13,7 @@ syncs through iCloud Keychain.
 
 Openspot writes a file such as `Openspot 2026-12-10 at 14.30.openspot-backup` into the folder, and lists it on the sheet.
 
-In Terminal, `openspot app backup <folder>` does the same and prints the path of the backup. To keep only the newest
+In Terminal, `openspot state backup <folder>` does the same and prints the path of the backup. To keep only the newest
 backups there, add `--keep <count>`.
 
 ## Back up on a schedule
@@ -46,6 +46,6 @@ Trash.
 
 Openspot quits, puts the backup in place and opens again.
 
-In Terminal, `openspot app restore <backup>` does the same.
+In Terminal, `openspot state restore <backup>` does the same.
 
 A backup from a newer version of Openspot doesn't restore. Update Openspot first.

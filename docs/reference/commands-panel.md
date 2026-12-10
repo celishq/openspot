@@ -186,9 +186,9 @@ Ends the running app and starts it again. Needs `app`. Fails in a read.
 
 - A guided grant at a step that needs the start, such as Screen Recording, opens again at that step.
 
-### app forget
+### state forget
 
-`openspot app forget`
+`openspot state forget`
 
 Moves the settings, spots, data and caches of Openspot to the Trash, removes its account key and the secrets of its
 spots from the Keychain, then quits, so its next start is a first start. Fails in a read.
@@ -197,9 +197,9 @@ spots from the Keychain, then quits, so its next start is a first start. Fails i
 - It asks for Touch ID or your password first.
 - Only you, in Terminal, and Openspot's own spots can run it.
 
-### app backup
+### state backup
 
-`openspot app backup <folder> [--keep <count>]`
+`openspot state backup <folder> [--keep <count>]`
 
 Writes a backup of the settings, spots and data of Openspot into the folder, and prints its path. Needs `app`. Fails in
 a read.
@@ -208,9 +208,15 @@ a read.
 - The backup leaves out the secrets, the clipboard history and the logs.
 - Only you, in Terminal, and Openspot's own spots can run it.
 
-### app restore
+### state backups
 
-`openspot app restore <backup>`
+`openspot state backups <folder> [--json]`
+
+Prints an item for each backup in the folder, newest first: its `path`, when it was `made`, its `version` and its `mac`.
+
+### state restore
+
+`openspot state restore <backup>`
 
 Replaces the settings, spots and data of Openspot with those of a backup, then starts again. Needs `app`. Fails in a
 read.

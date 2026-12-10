@@ -275,7 +275,7 @@ lists what macOS asks for, and [The sandbox](../../TRUST.md#the-sandbox) says wh
 
 Each use opens these calls of the `openspot` command:
 
-- `app`: `app quit`, `app restart`, `app backup` and `app restore`; `update check` and `update install`; each call of
+- `app`: `app quit`, `app restart`, `state backup` and `state restore`; `update check` and `update install`; each call of
   `theme` but `theme list`; `panel open`, `close`, `reset`, `type`, `key` and `press`; and `setting set` of `menubar`,
   `open`, `float`, `key.<action>` or of the spot `openspot`.
 - `spots`: `spot add`, `remove`, `allow`, `edit`, `prompt`, `share`, `delete`, `new`, `build`, `run`, `log` and
@@ -330,7 +330,7 @@ call only may need a permission, Openspot asks for it at the first use, and it n
 No call prints or takes the 12 words. Only Openspot's own spots can make, sign out or sync the account:
 `account new`, `account sign-out` and `account sync` answer only a spot of
 `core/openspot.spot` that names `account` in its uses. Openspot removes `account` from the uses of any other spot, and
-`openspot check spots` reports it. The calls of such a spot stay out of the call log and the playground. `app forget`
+`openspot check spots` reports it. The calls of such a spot stay out of the call log and the playground. `state forget`
 answers you in Terminal and such a spot, and refuses any other spot.
 
 ### A call with no use

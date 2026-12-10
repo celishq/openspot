@@ -11,21 +11,18 @@ folder=$(value setting.folder)
 back_up() {
   keep=$(value setting.keep)
   case $keep in
-    '' | All) openspot app backup "$folder" >/dev/null ;;
-    *) openspot app backup "$folder" --keep "$keep" >/dev/null ;;
+    '' | All) openspot state backup "$folder" >/dev/null ;;
+    *) openspot state backup "$folder" --keep "$keep" >/dev/null ;;
   esac
 }
 
 # Prints each backup in the folder, newest first, as when it was made, its path, its version and its Mac.
 backups() {
   [ -d "$folder" ] || return 0
-  for path in "$folder"/*.openspot-backup; do
-    [ -f "$path/backup.json" ] || continue
-    made=$(plutil -extract made raw -o - "$path/backup.json" 2>/dev/null) || continue
-    mac=$(plutil -extract mac raw -o - "$path/backup.json" 2>/dev/null)
-    version=$(plutil -extract version raw -o - "$path/backup.json" 2>/dev/null)
-    printf '%s\t%s\t%s\t%s\n' "$made" "$path" "$version" "$mac"
-  done | sort -r
+  openspot state backups "$folder" | awk 'BEGIN { RS = ""; FS = "\n" }
+    { delete f
+      for (i = 1; i <= NF; i++) { n = index($i, "="); f[substr($i, 1, n - 1)] = substr($i, n + 1) }
+      printf "%s\t%s\t%s\t%s\n", f["made"], f["path"], f["version"], f["mac"] }'
 }
 
 # Prints the made time of a backup, such as 2026-12-10T12:30:00Z, in your time zone.
@@ -77,7 +74,7 @@ case "$1" in
     back_up || exit 1
     page
     ;;
-  restore) exec openspot app restore "$(value openspot.item.data.path)" ;;
+  restore) exec openspot state restore "$(value openspot.item.data.path)" ;;
   schedule)
     case $(value setting.auto) in
       Daily) ;;
