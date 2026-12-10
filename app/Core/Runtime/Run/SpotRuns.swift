@@ -79,6 +79,7 @@ public final class SpotRuns {
         return search
     }
     @ObservationIgnored private(set) var processes: [ScriptProcess] = []
+    @ObservationIgnored var jobs: [String: (process: ScriptProcess, stamp: FileStamp?)] = [:]
     @ObservationIgnored var loaded: [String: (stamp: FileStamp?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: FileStamp] = [:]
     @ObservationIgnored var standIn: ((Spot) -> ScriptMode)?
@@ -163,6 +164,7 @@ public final class SpotRuns {
         for (id, kept) in loaded where kept.stamp != stamps[id] { dropScript(of: id) }
         self.menuBar = menuBar
         order = scripts.map(\.id)
+        for (id, job) in jobs where job.stamp != stamps[id] || !order.contains(id) { job.process.endJob() }
         let owners = Dictionary(scan.spots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for (id, run) in byID where !order.contains(id) {
             if let owner = OwnedSheet.owner(of: id), owner.sheet == .edit, owners[owner.spot] != nil, editor != nil { continue }
@@ -462,6 +464,12 @@ public final class SpotRuns {
     private func track(_ process: ScriptProcess, of spot: String, caller: SpotCaller) {
         usage.track(process, of: spot)
         callers.attach(process, to: caller)
+        process.onJob { [weak self, weak process] in
+            Task { @MainActor in if let process { self?.took(job: process, of: spot) } }
+        }
+        process.onGroupEnd { [weak self, weak process] in
+            Task { @MainActor in if let process { self?.ended(job: process, of: spot) } }
+        }
     }
 
     private func keep(_ process: ScriptProcess) {

@@ -60,6 +60,53 @@ final class SpotRunsCallTests: SpotRunsCase {
         XCTAssertEqual(runs.callers.caller(of: job)?.spot.id, sheet.spot.id)
     }
 
+    func testASpotHoldsOneJobAtATimeIsOnWhileItLivesAndAStopEndsIt() async throws {
+        let sheet = try jobSheet()
+        sheet.show()
+        try await wait("the row") { sheet.list.shown.count == 1 }
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+        try await wait("the first job") { self.log("jobs").count == 1 && sheet.isOn }
+        let first = try XCTUnwrap(Int32(log("jobs")[0]))
+        defer { kill(first, SIGKILL) }
+
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+        try await wait("the second job") { self.log("jobs").count == 2 }
+        let second = try XCTUnwrap(Int32(log("jobs")[1]))
+        defer { kill(second, SIGKILL) }
+        try await wait("the end of the first job") { kill(first, 0) != 0 }
+        XCTAssertEqual(kill(second, 0), 0)
+        XCTAssertTrue(sheet.isOn)
+
+        runs.stopJob(of: sheet.spot.id)
+
+        try await wait("the end of the second job and of the card's light") { kill(second, 0) != 0 && !sheet.isOn && !self.runs.hasJob(sheet.spot.id) }
+    }
+
+    func testTheJobOfASpotEndsWhenTheSpotIsRemoved() async throws {
+        let sheet = try jobSheet()
+        sheet.show()
+        try await wait("the row") { sheet.list.shown.count == 1 }
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+        try await wait("the job") { self.log("jobs").count == 1 && self.runs.hasJob(sheet.spot.id) }
+        let job = try XCTUnwrap(Int32(log("jobs")[0]))
+        defer { kill(job, SIGKILL) }
+
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("script.spot"))
+        _ = try scanned()
+
+        try await wait("the end of the job") { kill(job, 0) != 0 }
+    }
+
+    private func jobSheet() throws -> SpotRun {
+        try script(toml: "", """
+        case "$1" in
+          show) printf 'frame=\\ntitle=1\\n\\nitem=a\\ntitle=A\\n' ;;
+          press) sh -c 'echo $$ >> "\(path("jobs"))"; exec sleep 30' & ;;
+        esac
+        """)
+        return try sheet()
+    }
+
     func testAReadHasTenSecondsAndAnyOtherRunSixty() async throws {
         XCTAssertEqual(SpotRuns().showLimit, 10)
         XCTAssertEqual(SpotRuns().runLimit, 60)

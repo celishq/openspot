@@ -81,6 +81,12 @@ Moves a spot that `spot add` or `store get` added to the Trash, and drops it fro
 
 Moves a spot's folder to the Trash, as Remove in its ⌘K menu does. Its data stays. Needs `spots`. Fails in a read.
 
+### spot stop
+
+`openspot spot stop <id>`
+
+Ends the program that a spot left running in the background, as Stop in its ⌘K menu does. Needs `spots`.
+
 ### spot edit
 
 `openspot spot edit <id>`

@@ -25,6 +25,7 @@ extension SpotsModel {
             case .prompt: copyPrompt(changing: entry)
             case .share: share(entry)
             case .delete: remove(entry)
+            case .stop: runs.stopJob(of: entry.id)
             }
         }
         return true

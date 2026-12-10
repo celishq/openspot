@@ -209,7 +209,7 @@ extension SpotsModel {
             var hidden: [String] = []
             for offer in spot.offeredActions {
                 let id = offer.action.id
-                let shows = offer.fits(origin) && (!offer.isOffPanelOnly || isOffPanel(target.entry)) && (!offer.isOnPanelOnly || isOnPanel(target.entry)) && !hidden.contains { id.hasPrefix($0 + ".") }
+                let shows = offer.fits(origin) && (!offer.isOffPanelOnly || isOffPanel(target.entry)) && (!offer.isOnPanelOnly || isOnPanel(target.entry)) && (!offer.isRunningOnly || runs.hasJob(target.entry.id)) && !hidden.contains { id.hasPrefix($0 + ".") }
                     && (offer.when == nil || answer(of: offer, by: spot, on: target, origin: word, until: deadline, answers: &answers, asks: asks)?.isEmpty == false)
                 if shows { shown.append(offer) } else { hidden.append(id) }
             }

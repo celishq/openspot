@@ -58,6 +58,7 @@ public final class ScriptProcess: @unchecked Sendable {
     private var exitWatch: DispatchSourceProcess?
     private var exitHandlers: [@Sendable (ProcessTime) -> Void] = []
     private var groupEndHandlers: [@Sendable () -> Void] = []
+    private var jobHandlers: [@Sendable () -> Void] = []
     private var groupWatch: GroupWatch?
     private var isGroupGone = false
     private var startHandlers: [@Sendable (pid_t) -> Void] = []
@@ -268,6 +269,19 @@ public final class ScriptProcess: @unchecked Sendable {
 
     func onGroupEnd(_ handler: @escaping @Sendable () -> Void) {
         lock.withLock { groupEndHandlers.append(handler) }
+    }
+
+    func onJob(_ handler: @escaping @Sendable () -> Void) {
+        lock.withLock { jobHandlers.append(handler) }
+    }
+
+    var holdsJob: Bool {
+        lock.withLock { waitStatus != nil && !isGroupGone && !stopped }
+    }
+
+    func endJob() {
+        guard lock.withLock({ id > 0 && !isGroupGone }) else { return }
+        stopGroup()
     }
 
     func leave() {
@@ -561,7 +575,12 @@ public final class ScriptProcess: @unchecked Sendable {
         answerAtExit()
         guard kill(-started, 0) == 0 else { return endGroup(started) }
         let watch = GroupWatch(group: started) { [weak self] in self?.endGroup(started) }
-        lock.withLock { groupWatch = watch }
+        let jobs = lock.withLock {
+            groupWatch = watch
+            defer { jobHandlers = [] }
+            return stopped ? [] : jobHandlers
+        }
+        jobs.forEach { $0() }
         watch.start()
     }
 
@@ -572,6 +591,7 @@ public final class ScriptProcess: @unchecked Sendable {
             id = 0
             isGroupGone = true
             groupWatch = nil
+            jobHandlers = []
             defer { groupEndHandlers = [] }
             return groupEndHandlers
         }

@@ -268,6 +268,30 @@ final class SpotVerbTests: PanelCase {
         XCTAssertTrue(titles().contains("Add to panel"), "\(titles())")
     }
 
+    func testStopShowsOnlyOnACardWhoseSpotLeftWorkRunningAndEndsIt() async throws {
+        let job = folder.appendingPathComponent("job")
+        try script("weather", toml: "title = 'Weather'", "[ -f '\(job.path)' ] || { sh -c 'echo $$ > \"\(job.path).new\"; mv \"\(job.path).new\" \"\(job.path)\"; exec sleep 30' & }\nprintf 'frame=\\ntitle=W\\n'")
+        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("openspot.spot/stop.sh"), toml: "title = 'Stop'\n\n[actions.stop]\ntitle = 'Stop'\noffers = ['actions running']")
+        try model.files.config.pin("weather", on: true)
+        let titles = { self.model.menu?.rows.map(\.title) ?? [] }
+        _ = try await select("weather")
+        try XCTUnwrap(model.runs.byID["weather"]).show()
+        try await wait("the job of weather") { self.model.runs.hasJob("weather") && FileManager.default.fileExists(atPath: job.path) }
+        let pid = try XCTUnwrap(Int32(try String(contentsOf: job, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
+        defer { kill(pid, SIGKILL) }
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+        let running = titles()
+        model.closeMenu()
+        try await wait("the menu to close") { self.model.menu == nil }
+
+        XCTAssertTrue(model.act(.stop, on: "weather"))
+        try await wait("the end of the job") { kill(pid, 0) != 0 && !self.model.runs.hasJob("weather") }
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+
+        XCTAssertTrue(running.contains("Stop"), "\(running)")
+        XCTAssertFalse(titles().contains("Stop"), "\(titles())")
+    }
+
     func testAnActionOfferedOnThePanelShowsOnlyOnACardOnThePanel() async throws {
         try script("weather", toml: "title = 'Weather'")
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("openspot.spot/place.sh"), toml: "title = 'Place'\n\n[actions.remove]\ntitle = 'Remove from Panel'\noffers = ['actions on-panel']")
