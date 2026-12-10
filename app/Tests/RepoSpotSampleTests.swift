@@ -35,11 +35,27 @@ final class RepoSpotSampleTests: XCTestCase {
         XCTAssertEqual(stray, [], "Move each into samples/ as a .frame, named by its order and what it shows.")
     }
 
-    func testEachStoreSpotThatDrawsInThePanelShowsASample() throws {
+    func testEachStoreSpotThatDrawsInThePanelShowsTwoToFourSamples() throws {
         let spots = StoreSource(url: Repo.root.appendingPathComponent("store")).spots().compactMap(\.spots.first)
-        let bare = spots.filter { ($0.showsState || $0.showsInSheet) && SpotSamples.read(of: $0).all.isEmpty }.map { $0.url.deletingLastPathComponent().lastPathComponent }
+        let off = spots.filter { ($0.showsState || $0.showsInSheet) && !(2...4).contains(SpotSamples.read(of: $0).all.count) }.map { $0.url.deletingLastPathComponent().lastPathComponent }
 
         XCTAssertFalse(spots.isEmpty)
-        XCTAssertEqual(bare.sorted(), [], "Save what each prints over made-up data into samples/1-<what it shows>.frame.")
+        XCTAssertEqual(off.sorted(), [], "Save its card, its main act and an empty or edge state, over made-up data, into samples/<order>-<what it shows>.frame.")
+    }
+
+    func testEachStoreReadmeLeadsWithOneSentenceListsItsTasksAndEndsOnWhatItSends() throws {
+        let store = Repo.root.appendingPathComponent("store")
+        let readmes = try FileManager.default.contentsOfDirectory(at: store, includingPropertiesForKeys: nil).filter { $0.pathExtension == "spot" }
+            .map { ($0.deletingPathExtension().lastPathComponent, try String(contentsOf: $0.appendingPathComponent("readme.md"), encoding: .utf8)) }
+        let off = readmes.filter { _, text in
+            let paragraphs = text.components(separatedBy: "\n\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+            guard let lead = paragraphs.first, let last = paragraphs.last else { return true }
+            let words = text.split(whereSeparator: \.isWhitespace).count
+            let leadIsOneSentence = !lead.contains("\n") && !lead.hasPrefix("-") && !lead.hasPrefix("#") && lead.hasSuffix(".") && !lead.dropLast().contains(". ")
+            return words > 150 || !leadIsOneSentence || !text.contains("\n- **") || !last.contains("network") || text.contains("\n#")
+        }.map(\.0)
+
+        XCTAssertFalse(readmes.isEmpty)
+        XCTAssertEqual(off.sorted(), [], "Follow the form of a store readme in core/AGENTS.md.")
     }
 }
