@@ -219,11 +219,11 @@ final class FakeHost: SpotsHost {
     var stows: [Bool] = []
     var rooms: [String] = []
 
-    var flights: [DockFrame] = []
+    var docks: [DockFrame] = []
 
-    func fly(to pane: DockFrame) {
-        flights.append(pane)
-        rooms.append("fly")
+    func dock(at pane: DockFrame) {
+        docks.append(pane)
+        rooms.append("dock")
     }
 
     var docksAtStow: [LibraryDock] = []
@@ -234,8 +234,8 @@ final class FakeHost: SpotsHost {
         rooms.append(isStowed ? "stow" : "show")
     }
 
-    func land() {
-        rooms.append("land")
+    func undock() {
+        rooms.append("undock")
     }
 
     var libraryFocuses = 0

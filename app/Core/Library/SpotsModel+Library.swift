@@ -218,7 +218,7 @@ extension SpotsModel {
                 motion = library.showPane(isShown)
                 if isShown, libraryDock == .faded { libraryDock = .inLibrary }
             }, completion: { [library] in library.settlePane(motion) })
-            if !isShown, libraryDock == .movingIn { settleInLibrary() }
+            if !isShown, libraryDock == .movingIn { settleDock() }
             if !isShown, tip != nil { tip = nil }
         }
     }

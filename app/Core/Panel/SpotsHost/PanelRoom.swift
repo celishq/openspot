@@ -5,9 +5,9 @@ public protocol PanelRoom: AnyObject {
     func layOut(_ layout: Theme.Layout)
     func widen()
     func showLibrary(_ isShown: Bool)
-    func fly(to pane: DockFrame)
+    func dock(at pane: DockFrame)
     func stow(_ isStowed: Bool)
-    func land()
+    func undock()
     func focusLibrary()
     func resetPlace()
     func hasRoomRight(of sheet: CGRect, for width: CGFloat) -> Bool
@@ -17,11 +17,11 @@ public protocol PanelRoom: AnyObject {
 extension PanelRoom {
     public func showLibrary(_ isShown: Bool) {}
 
-    public func fly(to pane: DockFrame) {}
+    public func dock(at pane: DockFrame) {}
 
     public func stow(_ isStowed: Bool) {}
 
-    public func land() {}
+    public func undock() {}
 
     public func focusLibrary() {}
 

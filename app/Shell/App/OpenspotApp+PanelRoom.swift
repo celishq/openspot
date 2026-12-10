@@ -41,16 +41,16 @@ extension OpenspotApp: PanelRoom {
         panel?.orderFrontRegardless()
     }
 
-    func fly(to pane: DockFrame) {
-        panel?.fly(to: pane)
+    func dock(at pane: DockFrame) {
+        panel?.dock(at: pane)
     }
 
     func stow(_ isStowed: Bool) {
         panel?.stow(isStowed)
     }
 
-    func land() {
-        panel?.land()
+    func undock() {
+        panel?.undock()
         if panel?.isVisible == true { panel?.makeKey() }
     }
 

@@ -7,7 +7,7 @@ public enum LibraryDock: Equatable, Sendable {
     case faded
     case movingOut
 
-    public var isAtRest: Bool {
+    public var isHeadingHome: Bool {
         self == .away || self == .movingOut
     }
 

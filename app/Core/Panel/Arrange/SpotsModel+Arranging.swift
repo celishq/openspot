@@ -37,9 +37,9 @@ extension SpotsModel {
             }
             if mode == .library {
                 openLibrary()
-                landFromLibrary()
+                endUndock()
                 host.showLibrary(true)
-                enterLibrary()
+                dock()
             }
             hideAttachments()
         }
@@ -103,7 +103,7 @@ extension SpotsModel {
             if wasLibrary {
                 library.settlePane()
                 saveColumns()
-                leaving = leaveLibrary()
+                leaving = undock()
                 library.close()
             }
             change(moving ? motion(leaving: leaving, wasDocked: wasDocked) : nil, {
@@ -119,7 +119,7 @@ extension SpotsModel {
                 libraryStore = nil
                 if settingsBook.isOpen { settingsBook.closed() }
                 updateVisible()
-            }, completion: { [self] in landFromLibrary() })
+            }, completion: { [self] in endUndock() })
             if wasLibrary {
                 if wasDocked { host.stow(false) }
                 host.showLibrary(false)

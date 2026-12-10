@@ -152,16 +152,16 @@ final class SpotsPanel: NSPanel {
         makeKey()
     }
 
-    func fly(to pane: DockFrame) {
-        let change = panelFrame.fly(frame: frame, to: pane.frame)
+    func dock(at pane: DockFrame) {
+        let change = panelFrame.dock(frame: frame, at: pane.frame)
         let span = change.frame ?? frame
         place.scale = pane.scale
         place.clip = CGRect(x: pane.shown.minX - span.minX, y: span.maxY - pane.shown.maxY, width: pane.shown.width, height: pane.shown.height)
         apply(change)
     }
 
-    func land() {
-        apply(panelFrame.land())
+    func undock() {
+        apply(panelFrame.undock())
     }
 
     func apply(_ change: PanelFrame.Change?) {
@@ -171,7 +171,7 @@ final class SpotsPanel: NSPanel {
             place.top = offset.y
         }
         if let home = change.home { place.home = home }
-        if change.isLanded {
+        if change.isUndocked {
             place.home = .zero
             place.scale = 1
             place.clip = nil
@@ -239,7 +239,7 @@ final class SpotsPanel: NSPanel {
     override func resignKey() {
         super.resignKey()
         pressWatch?.cancel()
-        guard model?.isShown == true, model?.holdsFocus != true, !panelFrame.isFlying else { return }
+        guard model?.isShown == true, model?.holdsFocus != true, !panelFrame.isDocked else { return }
         let loss = FocusLoss(dragCount: NSPasteboard(name: .drag).changeCount)
         guard !take(step(of: loss)) else { return }
         pressWatch = Task { @MainActor [weak self] in
