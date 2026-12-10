@@ -18,7 +18,7 @@ extension SpotType {
     static let settingsEmptySymbol = Font.system(size: 32, weight: .light)
     static let librarySlotSymbol = Font.system(size: scaleTitle, weight: .medium)
     static let settingsTileShare: CGFloat = 0.52
-    static let settingsTileBox: CGFloat = 0.66
+    static let settingsTileBox: CGFloat = 0.7
     static let settingsTileWeight = Font.Weight.medium
     static let settingsGlyphShare: CGFloat = 0.55
 

@@ -21,6 +21,15 @@ final class GlyphInkTests: XCTestCase {
         XCTAssertEqual(ink.centring(in: 20).height, 2, accuracy: 0.001)
     }
 
+    func testAGlyphWithThinRaysOnOneSideCentresOnItsBodyNotItsEdges() {
+        var alpha = [UInt8](repeating: 0, count: 10 * 10)
+        for y in 0..<10 { for x in 4..<10 { alpha[y * 10 + x] = 255 } }
+        alpha[5 * 10 + 0] = 255
+        let ink = GlyphInk(alpha: alpha, width: 10, height: 10)
+
+        XCTAssertLessThan(ink.centring(in: 10).width, -1.5)
+    }
+
     func testAnEmptyGlyphStaysWhereItIs() {
         let ink = GlyphInk(alpha: [UInt8](repeating: 0, count: 4), width: 2, height: 2)
 
