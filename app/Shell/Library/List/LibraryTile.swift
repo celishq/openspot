@@ -57,13 +57,13 @@ struct LibraryTile: View {
         }
     }
 
-    @ViewBuilder
     private var marks: some View {
-        switch item.kind {
-        case .store:
-            if let mark = item.mark, mark != .get {
-                LibraryRowMark(mark: mark)
-            } else {
+        HStack(spacing: SpotTokens.libraryRowPadding) {
+            if item.isYours, item.panel == .off {
+                Text("Off panel")
+                    .foregroundStyle(.secondary)
+            }
+            if item.mark == .get {
                 Button { model.get(item.id) } label: {
                     Text("Get")
                         .foregroundStyle(SpotTheme.settingsSelection)
@@ -72,21 +72,9 @@ struct LibraryTile: View {
                         .contentShape(Capsule().inset(by: -SpotTokens.libraryRowGap))
                 }
                 .buttonStyle(.plain)
+            } else if let mark = item.mark {
+                LibraryRowMark(mark: mark)
             }
-        case .spot:
-            HStack(spacing: SpotTokens.libraryRowPadding) {
-                if item.panel == .off {
-                    Text("Off panel")
-                        .foregroundStyle(.secondary)
-                }
-                if item.isRunning {
-                    Circle()
-                        .fill(SpotTheme.settingsDone)
-                        .frame(width: SpotTokens.libraryDot, height: SpotTokens.libraryDot)
-                }
-            }
-        case .page, .account, .row:
-            EmptyView()
         }
     }
 }

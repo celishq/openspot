@@ -40,7 +40,7 @@ final class LibraryCanvasTests: PanelCase {
         XCTAssertEqual(origin, CGPoint(x: corner.x - SpotTokens.halo * 0.6, y: corner.y - SpotTokens.halo * 0.6))
         let cell = PanelCell(row: 1, column: 5)
         let panel = SpotTokens.panelOrigin(scrollOffset: model.panelScroll)
-        let rect = SpotPlacement(index: 0, row: cell.row, column: cell.column, size: .small).rect
+        let rect = cell.rect
         let inWindow = CGPoint(x: origin.x + (panel.x + rect.midX) * 0.6, y: origin.y + (panel.y + rect.midY) * 0.6)
 
         model.dragItem("wide", to: model.library.panelPoint(of: inWindow))

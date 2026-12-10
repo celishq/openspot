@@ -132,7 +132,7 @@ private struct PanelSlots: View, Equatable {
         let shape = SpotRoundShape(SurfaceEdge(card: .small))
         ZStack(alignment: .topLeading) {
             ForEach(cells, id: \.self) { cell in
-                let rect = SpotPlacement(index: 0, row: cell.row, column: cell.column, size: .small).rect
+                let rect = cell.rect
                 shape
                     .fill(SpotTheme.ink.opacity(SpotTheme.track))
                     .frame(width: rect.width, height: rect.height)

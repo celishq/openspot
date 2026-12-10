@@ -31,7 +31,7 @@ extension LibraryBook {
         var next = LibraryFound.none
         if isSearching {
             let words = SearchQuery(text: text)
-            meter.queryFolds += 1
+            LibraryMeter.meter?.queryFolds += 1
             next.yours = yours.ranks(words) { $0.id }
             next.store = offered.ranks(words) { $0.id }
             next.pinned = pins.ranks(words) { $0.id }
@@ -66,7 +66,7 @@ extension LibraryBook {
     private func findSettings(_ words: SearchQuery, in next: inout LibraryFound) {
         let count = shownAll.contains(LibraryGroup.settings) ? Int.max : SpotTokens.librarySearchPicks
         let rows = settingsIndex.rows(matching: words, count: count)
-        meter.rowBuilds += rows.rows.count
+        LibraryMeter.meter?.rowBuilds += rows.rows.count
         next.settings = rows.rows.map { LibraryListItem(id: $0.item, kind: .row($0), title: $0.title, line: $0.name) }
         next.settingsCount = rows.total
     }

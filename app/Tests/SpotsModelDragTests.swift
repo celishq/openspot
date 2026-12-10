@@ -52,7 +52,7 @@ final class SpotsModelDragTests: PanelCase {
 
     private func move(_ id: String, to cell: PanelCell) -> CGSize {
         let rect = place(of: id).rect
-        let target = SpotPlacement(index: 0, row: cell.row, column: cell.column, size: .small).rect
+        let target = cell.rect
         return CGSize(width: target.minX - rect.minX, height: target.minY - rect.minY)
     }
 

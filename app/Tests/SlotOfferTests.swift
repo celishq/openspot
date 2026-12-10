@@ -98,7 +98,7 @@ final class SlotOfferTests: PanelCase {
     func testPointingAtAnEmptySlotMarksItAndPointingAtACardDoesNot() async throws {
         try await arrange(off: ["beta"])
         let cell = try lastFree
-        let rect = SpotPlacement(index: 0, row: cell.row, column: cell.column, size: .small).rect
+        let rect = cell.rect
         let card = try XCTUnwrap(model.placements.first).rect
 
         model.point(at: .panel(CGPoint(x: rect.midX, y: rect.midY)))

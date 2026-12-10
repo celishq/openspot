@@ -57,7 +57,7 @@ enum LibraryPicture {
                 model.previewPlace(place)
             }
             if let cell = scene.point {
-                let rect = SpotPlacement(index: 0, row: cell.row, column: cell.column, size: .small).rect
+                let rect = cell.rect
                 model.point(at: .panel(CGPoint(x: rect.midX, y: rect.midY)))
             }
             if let id = scene.dragged, let point = scene.dragAt {

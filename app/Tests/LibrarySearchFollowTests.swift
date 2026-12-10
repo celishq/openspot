@@ -23,25 +23,28 @@ final class LibrarySearchFollowTests: PanelCase {
     }
 
     func testKeysTypedInARowChangeOnlyTheListAndTheDetailsFollowTheFirstResultOnceAfterAPause() async throws {
-        try await arrange()
-        let loads = library.meter.pageLoads
+        let meter = LibraryMeter()
+        try await LibraryMeter.$meter.withValue(meter) {
+            try await arrange()
+            let loads = meter.pageLoads
 
-        for typed in ["a", "al", "alp", "alps"] {
-            model.searchLibrary(typed)
+            for typed in ["a", "al", "alp", "alps"] {
+                model.searchLibrary(typed)
+            }
+
+            XCTAssertEqual(library.items.first?.id, "alps")
+            XCTAssertEqual(meter.pageLoads, loads)
+            XCTAssertEqual(library.picked, "beta")
+            XCTAssertEqual(library.pickedItem?.id, "beta")
+            XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
+            XCTAssertEqual(model.selectedEntry?.id, "beta")
+            try await wait("the pause after the last key") { self.clock.isSleeping(for: MotionTokens.searchPause) }
+            clock.advance(by: MotionTokens.searchPause)
+            try await wait("the details to follow the first result") { self.library.picked == "alps" }
+            XCTAssertEqual(meter.pageLoads, loads + 1)
+            XCTAssertEqual(model.settingsBook.page, .spotOf("alps"))
+            XCTAssertEqual(model.selectedEntry?.id, "alps")
         }
-
-        XCTAssertEqual(library.items.first?.id, "alps")
-        XCTAssertEqual(library.meter.pageLoads, loads)
-        XCTAssertEqual(library.picked, "beta")
-        XCTAssertEqual(library.pickedItem?.id, "beta")
-        XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
-        XCTAssertEqual(model.selectedEntry?.id, "beta")
-        try await wait("the pause after the last key") { self.clock.isSleeping(for: MotionTokens.searchPause) }
-        clock.advance(by: MotionTokens.searchPause)
-        try await wait("the details to follow the first result") { self.library.picked == "alps" }
-        XCTAssertEqual(library.meter.pageLoads, loads + 1)
-        XCTAssertEqual(model.settingsBook.page, .spotOf("alps"))
-        XCTAssertEqual(model.selectedEntry?.id, "alps")
     }
 
     func testAnArrowOrReturnFollowsTheFirstResultAtOnce() async throws {
@@ -70,17 +73,20 @@ final class LibrarySearchFollowTests: PanelCase {
     }
 
     func testEachKeyFoldsOnlyTheQueryAndTheItemsOnlyOnceWhenTheListLoads() async throws {
-        try await arrange()
-        let lists = library.meter.listBuilds
-        let folds = library.meter.queryFolds
+        let meter = LibraryMeter()
+        try await LibraryMeter.$meter.withValue(meter) {
+            try await arrange()
+            let lists = meter.listBuilds
+            let folds = meter.queryFolds
 
-        for typed in ["a", "al", "alp"] {
-            model.searchLibrary(typed)
+            for typed in ["a", "al", "alp"] {
+                model.searchLibrary(typed)
+            }
+
+            XCTAssertGreaterThan(lists, 0)
+            XCTAssertEqual(meter.listBuilds, lists)
+            XCTAssertEqual(meter.queryFolds, folds + 3)
         }
-
-        XCTAssertGreaterThan(lists, 0)
-        XCTAssertEqual(library.meter.listBuilds, lists)
-        XCTAssertEqual(library.meter.queryFolds, folds + 3)
     }
 
     func testClearingTheSearchKeepsThePick() async throws {

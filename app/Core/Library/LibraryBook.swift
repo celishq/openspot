@@ -62,7 +62,6 @@ public final class LibraryBook {
     @ObservationIgnored var offered = SearchList<LibraryListItem>()
     @ObservationIgnored private var pinned: [LibraryListItem] = []
     @ObservationIgnored var pins = SearchList<LibraryListItem>()
-    @ObservationIgnored var meter = LibraryMeter()
     @ObservationIgnored var followsSearch = false
 
     public init() {}
@@ -89,17 +88,17 @@ public final class LibraryBook {
         if nextInstalled != installed || nextStore != store || nextPinned != pinned {
             if nextInstalled != installed {
                 yours = SearchList(nextInstalled, text: { Self.text(of: $0) })
-                meter.listBuilds += 1
+                LibraryMeter.meter?.listBuilds += 1
                 installed = nextInstalled
             }
             if nextStore != store {
                 offered = SearchList(nextStore, text: { Self.text(of: $0) })
-                meter.listBuilds += 1
+                LibraryMeter.meter?.listBuilds += 1
                 store = nextStore
             }
             if nextPinned != pinned {
                 pins = SearchList(nextPinned, text: { Self.text(of: $0) })
-                meter.listBuilds += 1
+                LibraryMeter.meter?.listBuilds += 1
             }
             pinned = nextPinned
             holdUpdates()
@@ -332,7 +331,7 @@ public final class LibraryBook {
     }
 
     private func reshelve() {
-        meter.shelves += 1
+        LibraryMeter.meter?.shelves += 1
         let listed: [LibraryGroup]
         switch tab {
         case .library:

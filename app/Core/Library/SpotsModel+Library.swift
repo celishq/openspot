@@ -92,7 +92,7 @@ extension SpotsModel {
         }
     }
 
-    public func hasSpot(_ id: String) -> Bool {
+    func hasSpot(_ id: String) -> Bool {
         entries.contains { $0.id == id && $0.item == nil }
     }
 
@@ -109,18 +109,18 @@ extension SpotsModel {
         asOnePress {
             guard let item = library.pickedItem else { return }
             switch item.offer {
-            case .get: getPicked()
+            case .get, .installing: getPicked()
             case .update:
                 guard let store = libraryStore else { return }
                 Task { await store.update(item.id) }
             case .allow: fix(item.id)
             case .openInLibrary: openPage(ofSpot: item.id)
-            case .installing, nil: break
+            case nil: break
             }
         }
     }
 
-    public func getPicked(at cell: PanelCell? = nil) {
+    func getPicked(at cell: PanelCell? = nil) {
         asOnePress {
             guard let item = library.pickedItem, case .store = item.kind, !item.isInstalled, !item.isInstalling, let store = libraryStore, store.page?.id == item.id else { return }
             library.install(item.id, true)
@@ -342,7 +342,7 @@ extension SpotsModel {
     private func showPicked() {
         library.tookPick()
         defer { takePanePreview() }
-        library.meter.pageLoads += 1
+        LibraryMeter.meter?.pageLoads += 1
         guard isLibraryOpen else { return }
         guard let item = library.pickedItem else { return }
         let card = placements.first { visible.indices.contains($0.index) && visible[$0.index].id == item.id }

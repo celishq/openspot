@@ -30,7 +30,7 @@ final class LibraryDragTests: PanelCase {
 
     private func point(at cell: PanelCell) -> CGPoint {
         let panel = SpotTokens.panelOrigin(scrollOffset: model.panelScroll)
-        let rect = SpotPlacement(index: 0, row: cell.row, column: cell.column, size: .small).rect
+        let rect = cell.rect
         return CGPoint(x: panel.x + rect.midX, y: panel.y + rect.midY)
     }
 

@@ -13,7 +13,8 @@ The Library window shows every spot you have beside the panel, so you can choose
 2. To find a spot, type in the search field at the top of the window.
 3. To put a spot on the panel, choose it and press Space, or choose Add to Panel in its ⋯ menu. To take it off, press
    Space again, or choose Remove from Panel. You can also drag a row, or a tile's card, onto the panel: the spot lands
-   on the slot under the pointer. To move a card, drag it on the panel. To take it off, drag it off the panel.
+   on the slot under the pointer. To fill a free slot of the panel, click its +, and choose a spot that's off the panel.
+   Type to narrow the list, then press Return. To move a card, drag it on the panel. To take it off, drag it off the panel.
 4. To finish, close the window or press `⌘W`. The panel goes back to its place.
 
 - The list holds your spots under On the Panel and Off the Panel. Click a section's title to fold it.
@@ -31,7 +32,6 @@ For one card, the Library is more than you need. To change the panel without it,
 panel. When you release `⌘`, you're done.
 
 - To move a card, drag it. To take it off, click its −.
-- To fill a free slot, click its +, and choose a spot that's off the panel. Type to narrow the list, then press Return.
 - The hint shows how many of your spots are off the panel.
 
 A spot stays where you drop it. When you drop it on a smaller space, the card shrinks to fit, and a bigger card pushes

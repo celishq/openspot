@@ -153,15 +153,18 @@ final class LibraryHistoryTests: PanelCase {
     }
 
     func testAPressThatOpensTheLibraryAtASpotLoadsItsPageOnce() async throws {
-        _ = try await arrange()
-        model.endArranging()
-        let loads = library.meter.pageLoads
+        let meter = LibraryMeter()
+        try await LibraryMeter.$meter.withValue(meter) {
+            _ = try await arrange()
+            model.endArranging()
+            let loads = meter.pageLoads
 
-        model.openPage(ofSpot: "gamma")
+            model.openPage(ofSpot: "gamma")
 
-        XCTAssertEqual(library.meter.pageLoads, loads + 1)
-        XCTAssertEqual(library.picked, "gamma")
-        XCTAssertEqual(model.settingsBook.page, .spotOf("gamma"))
+            XCTAssertEqual(meter.pageLoads, loads + 1)
+            XCTAssertEqual(library.picked, "gamma")
+            XCTAssertEqual(model.settingsBook.page, .spotOf("gamma"))
+        }
     }
 
     func testASecondOpenInLibraryForTheSameSpotScrollsAgain() async throws {

@@ -55,6 +55,6 @@ extension SpotsModel {
 
     func pointedSlot(at point: CGPoint?) -> PanelCell? {
         guard isLibraryOpen, let point else { return nil }
-        return freeCells.first { SpotPlacement(index: 0, row: $0.row, column: $0.column, size: .small).rect.contains(point) }
+        return freeCells.first { $0.rect.contains(point) }
     }
 }

@@ -8,7 +8,7 @@ struct LibrarySlots: View {
         let shape = SpotRoundShape(SurfaceEdge(card: .small))
         ZStack(alignment: .topLeading) {
             ForEach(model.freeCells, id: \.self) { cell in
-                let rect = SpotPlacement(index: 0, row: cell.row, column: cell.column, size: .small).rect
+                let rect = cell.rect
                 SlotMark(isPointed: model.pointedSlot == cell)
                     .frame(width: rect.width, height: rect.height)
                     .contentShape(shape)
