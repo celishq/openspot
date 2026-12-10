@@ -383,7 +383,7 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(samples.all.map(\.sizes), [SpotSize.all.map(SampleSize.card), [.sheet]])
     }
 
-    func testASampleThatLacksTheShownFormShowsItsFirstAndTheSamplesStepRoundInALoop() async throws {
+    func testASampleThatLacksTheShownFormShowsItsFirst() async throws {
         try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\nvalue=21:45\n", to: "clock.spot/samples/1-evening.frame")
         try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
         await store.read()
@@ -391,12 +391,10 @@ final class StoreTests: XCTestCase {
         await store.open("clock")
 
         store.show(size: .card(.large))
-        store.step(samples: 1)
+        store.show(sample: "2-meetings.frame")
         XCTAssertEqual(store.shown, SampleChoice(sample: "2-meetings.frame", size: .sheet))
-        store.step(samples: 1)
+        store.show(sample: "1-evening.frame")
         XCTAssertEqual(store.shown, SampleChoice(sample: "1-evening.frame", size: .card(.small)))
-        store.step(samples: -1)
-        XCTAssertEqual(store.shown, SampleChoice(sample: "2-meetings.frame", size: .sheet))
         store.show(sample: "1-evening.frame")
         store.show(size: .card(.wide))
         XCTAssertEqual(store.shown, SampleChoice(sample: "1-evening.frame", size: .card(.wide)))

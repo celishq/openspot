@@ -42,11 +42,6 @@ public struct SpotSamples: Equatable, Sendable {
         choice.flatMap { choice in sample(choice.sample).map { self.choice(of: $0, keeping: choice.size) } } ?? first
     }
 
-    func sample(after id: String, by step: Int) -> SpotSample? {
-        guard let index = all.firstIndex(where: { $0.id == id }) else { return nil }
-        return all[((index + step) % all.count + all.count) % all.count]
-    }
-
     static func read(of spot: Spot, count: Int = .max) -> SpotSamples {
         SpotSamples(SpotSample.read(in: spot.folder, kinds: spot.kinds, count: count), spot: spot)
     }
