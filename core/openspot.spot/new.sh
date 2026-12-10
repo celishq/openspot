@@ -514,6 +514,12 @@ trimmed() {
 
 . "${0%/*}/build.sh"
 
+# Keeps the words $1 in the timeline, tagged with the spot they change.
+keep_prompt() {
+  [ -n "$1" ] || return 0
+  openspot timeline add text="$1" ${spot:+"tag=$spot"} > /dev/null
+}
+
 # Hands the words to the chosen agent where it works. Openspot starts a build: a new one from the first sheet, or the
 # next change of the build whose page shows.
 go() {
@@ -534,6 +540,7 @@ Title the spot \"$name\" unless the words above name it."
   count=$(cat "$OPENSPOT_DATA/runs.count" 2>/dev/null || echo 0)
   openspot_keep "$OPENSPOT_DATA/runs.count" "$((count + 1))"
   rm -f "$draft" "$copied"
+  [ -z "$at" ] || keep_prompt "$text"
   case $at in
     openspot | term-*)
       [ -n "$build" ] || build="b$(date +%s)$$"
@@ -595,9 +602,11 @@ case "$1" in
     sheet "$typed"
     ;;
   copy)
-    words=$(prompt "$(trimmed)") || exit 1
+    text=$(trimmed)
+    words=$(prompt "$text") || exit 1
     printf '%s' "$words" | openspot clipboard copy || exit 1
     openspot_keep "$copied" "$typed"
+    keep_prompt "$text"
     openspot notify 'Prompt copied. Paste it into your agent.'
     sheet "$typed" '✓ Copied'
     printf -- '---\n'
