@@ -197,6 +197,28 @@ spots from the Keychain, then quits, so its next start is a first start. Fails i
 - It asks for Touch ID or your password first.
 - Only you, in Terminal, and Openspot's own spots can run it.
 
+### app backup
+
+`openspot app backup <folder>`
+
+Writes a backup of the settings, spots and data of Openspot into the folder, and prints its path. Needs `app`. Fails in
+a read.
+
+- The backup leaves out the secrets, the clipboard history and the logs.
+- Only you, in Terminal, and Openspot's own spots can run it.
+
+### app restore
+
+`openspot app restore <backup>`
+
+Replaces the settings, spots and data of Openspot with those of a backup, then starts again. Needs `app`. Fails in a
+read.
+
+- What it replaces goes to the Trash.
+- It asks for Touch ID or your password first.
+- It refuses a backup of a newer Openspot.
+- Only you, in Terminal, and Openspot's own spots can run it.
+
 ### update check
 
 `openspot update check`

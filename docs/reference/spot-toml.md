@@ -275,9 +275,9 @@ lists what macOS asks for, and [The sandbox](../../TRUST.md#the-sandbox) says wh
 
 Each use opens these calls of the `openspot` command:
 
-- `app`: `app quit` and `app restart`; `update check` and `update install`; each call of `theme` but `theme list`;
-  `panel open`, `close`, `reset`, `type`, `key` and `press`; and `setting set` of `menubar`, `open`, `float`,
-  `key.<action>` or of the spot `openspot`.
+- `app`: `app quit`, `app restart`, `app backup` and `app restore`; `update check` and `update install`; each call of
+  `theme` but `theme list`; `panel open`, `close`, `reset`, `type`, `key` and `press`; and `setting set` of `menubar`,
+  `open`, `float`, `key.<action>` or of the spot `openspot`.
 - `spots`: `spot add`, `remove`, `allow`, `edit`, `prompt`, `share`, `delete`, `new`, `build`, `run`, `log` and
   `publish`; `access grant`; `store list`, `get`, `update`, `revert`, `add`, `remove` and `folders`; `setting list`;
   and `setting get`, `set` or `change` of another spot. It also opens `timeline list` of another spot, or of every spot.
