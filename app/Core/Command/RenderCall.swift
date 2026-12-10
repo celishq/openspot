@@ -52,9 +52,9 @@ public enum RenderCall: NounCall {
             let scene = PanelScene(arranging: arranging, search: fit.value("--search"), isLight: fit.has("--light"), at: fit.value("--at"), tab: tab ?? nil, view: view ?? nil, grouping: grouping ?? nil, hidesPane: fit.has("--hide-pane"), hidesList: fit.has("--hide-list"), showsSigners: fit.has("--signers"), menuAt: menuAt ?? nil, actionsAt: actionsAt ?? nil, isSmallest: fit.has("--smallest"), dragged: drag??.0, dragAt: drag??.1, place: place ?? nil, folded: fit.value("--fold").map { $0.split(separator: ",").map(String.init) } ?? [], dragFrom: from ?? nil, point: pointed ?? nil, zoom: zoom ?? nil)
             return Self.panel(fit.rest[0], scene: scene)
         },
-        CommandVerb("store", "[--place <name>] [--sample <id>] [--sheet] [--light] <id> <file.png>", "Draws the page of a spot of the Store as the Library window shows it, dark or light, at My spots or at the place --place names, such as Openspot, at the sample that --sample names and as its sheet with --sheet.", rule: rule) { words in
+        CommandVerb("store", "[--place <name>] [--sample <id>] [--light] <id> <file.png>", "Draws the page of a spot of the Store as the Library window shows it, dark or light, at My spots or at the place --place names, such as Openspot, at the sample that --sample names.", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 2 else { return nil }
-            let scene = StoreScene(spot: fit.rest[0], place: fit.value("--place"), sample: fit.value("--sample"), isSheet: fit.has("--sheet"), isLight: fit.has("--light"))
+            let scene = StoreScene(spot: fit.rest[0], place: fit.value("--place"), sample: fit.value("--sample"), isLight: fit.has("--light"))
             return Self.store(fit.rest[1], scene: scene)
         },
         CommandVerb("settings", "[--at <where>] [--light] [--smallest] <file.png>", "Draws a page of Settings as the Library window shows it, opened at a place as `app settings --at` opens it, dark or light; with --smallest, at its smallest width.", rule: rule) { words in

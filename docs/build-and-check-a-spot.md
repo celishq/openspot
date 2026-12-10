@@ -89,7 +89,7 @@ openspot render spot weather --sample 1-sunny-morning --card wide sample.png
 ```
 
 To draw the Store page of an added spot, run
-`openspot render store --spot weather --sample 1-sunny-morning --sheet store.png`.
+`openspot render store --sample 1-sunny-morning weather store.png`.
 
 ## Find why a call fails
 

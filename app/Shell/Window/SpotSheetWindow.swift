@@ -125,12 +125,6 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
         closed()
     }
 
-    static func make(settings model: SpotsModel, size: CGSize = SpotTokens.settingsWindowSize, content: some View) -> SpotSheetWindow {
-        let window = make(pages: "Settings", name: "settings-window", size: size, content: content)
-        window.book = model.settingsBook
-        return window
-    }
-
     static func make(pages title: String, name: String, size: CGSize = SpotTokens.settingsWindowSize, content: some View) -> SpotSheetWindow {
         let window = make(
             remembers: false, title: title, name: name, size: size, minSize: SpotTokens.settingsWindowMinSize, bridges: true, content: content

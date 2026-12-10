@@ -48,9 +48,9 @@ enum SpotCommandLine {
         case RenderCall.panel(let path, let scene) as RenderCall:
             SpotPanelPicture.run(path: path, scene: scene)
         case RenderCall.store(let path, let scene) as RenderCall:
-            SpotStorePicture.run(path: path, scene: scene)
+            LibraryPicture.run(path: path, scene: PanelScene(arranging: .library, isLight: scene.isLight), store: scene)
         case RenderCall.settings(let at, let path, let isLight, let isSmallest) as RenderCall:
-            SettingsPicture.run(path: path, at: at, isLight: isLight, isSmallest: isSmallest)
+            LibraryPicture.run(path: path, scene: PanelScene(arranging: .library, isLight: isLight, hidesPane: isSmallest, hidesList: isSmallest, isSmallest: isSmallest), settings: at.map { SettingsPlace(place: $0) ?? .general } ?? .general)
         case RenderCall.playground(let at, let path, let isLight) as RenderCall:
             PlaygroundPicture.run(path: path, at: at, isLight: isLight)
         case HelperCall.capability(SpotTranslation.capability.name) as HelperCall:

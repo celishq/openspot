@@ -175,12 +175,12 @@ Draws the Playground window, opened at a page as `playground open` opens it, dar
 
 ## render store
 
-`openspot render store [--place <name>] [--sample <id>] [--sheet] [--light] <id> <file.png>`
+`openspot render store [--place <name>] [--sample <id>] [--light] <id> <file.png>`
 
 Draws the page of a spot of the Store as the Library window shows it, dark or light, at My spots or at the place that
 `--place` names, such as `Openspot`.
 
-- `--sample` picks its sample, and `--sheet` draws that sample as its sheet.
+- `--sample` picks its sample.
 
 ## playground open
 

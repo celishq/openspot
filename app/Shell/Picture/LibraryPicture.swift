@@ -4,7 +4,7 @@ import SwiftUI
 
 @MainActor
 enum LibraryPicture {
-    static func run(path: String, scene: PanelScene) -> Never {
+    static func run(path: String, scene: PanelScene, settings: SettingsPlace? = nil, store: StoreScene? = nil) -> Never {
         SpotPicture.start(isLight: scene.isLight)
         let model = SpotsModel(host: SpotQuietHost.shared, runs: SpotRuns())
         var mac = SpotMac().mac
@@ -17,6 +17,8 @@ enum LibraryPicture {
             model.selected = -1
             model.arrange()
             await model.settingsBook.read()
+            if let settings { model.openSettings(at: settings) }
+            if let store { await open(store, in: model) }
             if let tab = scene.tab {
                 await until { !model.library.store.isEmpty }
                 model.show(tab: tab)
@@ -37,7 +39,13 @@ enum LibraryPicture {
             if scene.showsSigners, let at = scene.at { model.showSigners(of: at) }
             let content = PagePicture.still(LibraryView(model: model).environment(\.spotIsShown, true).overlay(alignment: .topLeading) { SpotSubmenuPicture(model: model) })
             let window = SpotSheetWindow.make(library: model, remembers: false, content: content)
-            if scene.isSmallest { window.setContentSize(SpotTokens.libraryWindowMinSize) }
+            if scene.isSmallest, settings != nil {
+                let size = CGSize(width: SpotTokens.libraryDetails, height: SpotTokens.libraryWindowMinSize.height)
+                window.minSize = size
+                window.setContentSize(size)
+            } else if scene.isSmallest {
+                window.setContentSize(SpotTokens.libraryWindowMinSize)
+            }
             PagePicture.save(window, to: path, isLight: scene.isLight, flattensGlass: true)
             await until { model.library.bounds != nil }
             if let search = scene.search {
@@ -66,6 +74,34 @@ enum LibraryPicture {
         }
         NSApplication.shared.run()
         exit(0)
+    }
+
+    private static func open(_ scene: StoreScene, in model: SpotsModel) async {
+        await until { !model.library.store.isEmpty }
+        guard let store = model.libraryStore else { fail("The Store has no spots.") }
+        if let place = scene.place {
+            guard let chosen = store.placesInOrder.first(where: { name(of: $0) == place }) else {
+                fail("The Store has no place \(place). Name My spots or a source, such as Openspot.")
+            }
+            store.choose(chosen)
+        }
+        let spot = scene.spot
+        model.openStorePage(spot)
+        await until { store.page?.id == spot }
+        guard let page = store.page, page.id == spot else { fail("\(name(of: store.place)) has no spot \(spot).") }
+        if let sample = scene.sample {
+            guard let found = page.samples.all.first(where: { $0.isNamed(sample) }) else { fail("\(spot) has no sample \(sample).") }
+            store.show(sample: found.id)
+        }
+    }
+
+    private static func name(of place: StorePlace) -> String {
+        place.source?.name ?? "My spots"
+    }
+
+    private static func fail(_ reason: String) -> Never {
+        FileHandle.standardError.write(Data("\(reason)\n".utf8))
+        exit(1)
     }
 
     private static func until(_ fact: () -> Bool) async {
