@@ -106,8 +106,10 @@ extension SpotsModel {
                 leaving = undock()
                 library.close()
             }
-            change(moving ? motion(leaving: leaving, wasDocked: wasDocked) : nil, {
-                if libraryDock != leaving { libraryDock = leaving }
+            let fliesHome = moving && leaving == .movingOut
+            change(fliesHome ? .move : moving ? (wasDocked ? .fade : .move) : nil, {
+                let next = fliesHome ? LibraryDock.movingIn : leaving
+                if libraryDock != next { libraryDock = next }
                 arranging = nil
                 tip = nil
                 gesture = nil
@@ -119,19 +121,22 @@ extension SpotsModel {
                 libraryStore = nil
                 if settingsBook.isOpen { settingsBook.closed() }
                 updateVisible()
-            }, completion: { [self] in endUndock() })
+            }, completion: { [self] in if !fliesHome { endUndock() } })
             if wasLibrary {
                 if wasDocked { host.stow(false) }
-                host.showLibrary(false)
+                if fliesHome { host.nextFrame { [self] in flyHome() } } else { host.showLibrary(false) }
             }
             takePanePreview()
             if wasLibrary { readLibraryAhead() }
         }
     }
 
-    private func motion(leaving: LibraryDock, wasDocked: Bool) -> PanelMotion {
-        guard wasDocked else { return .move }
-        return leaving == .movingOut ? .dock(isOpen: false) : .fade
+    private func flyHome() {
+        asOnePress {
+            guard !isLibraryOpen, libraryDock == .movingIn else { return }
+            change(.dock(isOpen: false), { libraryDock = .movingOut }, completion: { [self] in endUndock() })
+            host.showLibrary(false)
+        }
     }
 
     func moveSelectedSpot(dx: Int, dy: Int) {

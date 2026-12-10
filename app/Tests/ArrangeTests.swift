@@ -64,7 +64,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.libraryFocuses, 1)
     }
 
-    func testClosingTheLibraryMovesThePanelHomeInTheSameMoveThatEndsTheLibrary() async throws {
+    func testClosingTheLibraryShowsThePanelOverTheCopyAndMovesItHomeOnTheFrameAfter() async throws {
         try await spots(["a"])
         model.isShown = true
         model.arrange()
@@ -74,11 +74,28 @@ final class ArrangeTests: PanelCase {
 
         model.endArranging()
 
-        XCTAssertEqual(host.motions, [.dock(isOpen: false)])
+        XCTAssertEqual(host.motions, [.move])
         XCTAssertNil(model.arranging)
-        XCTAssertEqual(model.libraryDock, .movingOut)
+        XCTAssertEqual(model.libraryDock, .movingIn)
         XCTAssertEqual(host.stows.last, false)
-        try await wait("the window closes", until: { host.arranged == [true, false] })
+        XCTAssertEqual(host.arranged, [true])
+        try await wait("the move home starts on the frame after", until: { model.libraryDock == .movingOut })
+        XCTAssertEqual(host.motions, [.move, .dock(isOpen: false)])
+        XCTAssertEqual(host.arranged, [true, false])
+    }
+
+    func testAReopenBeforeTheMoveHomeStartsKeepsTheWindowAndLandsThePanelInThePane() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        model.arrange()
+        try await wait("the copy shows in the pane", until: { model.libraryDock == .inLibrary })
+
+        model.endArranging()
+        model.arrange()
+
+        try await wait("the copy shows in the pane again", until: { model.libraryDock == .inLibrary })
+        XCTAssertEqual(host.arranged, [true, true])
+        XCTAssertTrue(model.isLibraryOpen)
     }
 
     func testClosingTheLibraryWithItsPaneHiddenLandsThePanelAtHomeWithNoMove() async throws {
@@ -160,7 +177,7 @@ final class ArrangeTests: PanelCase {
 
         host.heldEnds = []
         model.endArranging()
-        XCTAssertEqual(model.libraryDock, .movingOut)
+        try await wait("the move home starts on the frame after", until: { model.libraryDock == .movingOut })
         XCTAssertEqual(host.stows, [true, false])
         host.heldEnds?.forEach { $0() }
         XCTAssertEqual(model.libraryDock, .away)
@@ -174,6 +191,7 @@ final class ArrangeTests: PanelCase {
         try await wait("the copy shows in the pane", until: { model.libraryDock == .inLibrary })
         host.heldEnds = []
         model.endArranging()
+        try await wait("the move home starts on the frame after", until: { model.libraryDock == .movingOut })
         host.rooms = []
 
         try await arrangeAndDock()
@@ -357,7 +375,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(model.libraryDock, .movingIn)
 
         model.endArranging()
-        XCTAssertEqual(model.libraryDock, .movingOut)
+        try await wait("the move home starts on the frame after", until: { model.libraryDock == .movingOut })
         try await arrangeAndDock()
         let ends = host.heldEnds ?? []
         host.heldEnds = nil
@@ -423,7 +441,7 @@ final class ArrangeTests: PanelCase {
         try await wait("the floating panel is stowed", until: { host.rooms == ["open library", "dock", "stow"] })
     }
 
-    func testTheClosesFirstUpdateShowsTheFloatingPanelOverTheCopyStartsItsMoveHomeAndClosesTheWindow() async throws {
+    func testTheClosesFirstUpdateShowsTheFloatingPanelOverTheCopyAndTheNextStartsItsMoveHomeAndClosesTheWindow() async throws {
         try await spots(["a"])
         model.isShown = true
         openWindow()
@@ -435,10 +453,12 @@ final class ArrangeTests: PanelCase {
 
         model.endArranging()
 
-        XCTAssertEqual(host.rooms, ["dock", "show", "close library"])
-        XCTAssertEqual(host.docksAtStow.last, .movingOut)
-        XCTAssertEqual(host.motions, [.dock(isOpen: false)])
+        XCTAssertEqual(host.rooms, ["dock", "show"])
+        XCTAssertEqual(host.docksAtStow.last, .movingIn)
+        XCTAssertEqual(host.motions, [.move])
         XCTAssertEqual(host.docks.last, screenFrame(of: copy, in: content))
+        try await wait("the move home starts on the frame after", until: { host.rooms == ["dock", "show", "close library"] })
+        XCTAssertEqual(host.motions, [.move, .dock(isOpen: false)])
         host.heldEnds?.forEach { $0() }
         XCTAssertEqual(host.rooms, ["dock", "show", "close library", "undock"])
     }
@@ -453,7 +473,7 @@ final class ArrangeTests: PanelCase {
 
         model.endArranging()
 
-        XCTAssertEqual(host.motions.last, .dock(isOpen: false))
+        try await wait("the move home starts on the frame after", until: { host.motions.last == .dock(isOpen: false) })
         XCTAssertEqual(MotionTokens.dock, 0.3 * MotionTokens.slow)
     }
 
