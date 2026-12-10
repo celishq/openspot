@@ -55,7 +55,7 @@ final class CallRouteTests: XCTestCase {
         let environment = ProcessInfo.processInfo.environment.merging(variables) { _, new in new }.merging(["PWD": folder.path]) { _, new in new }
         let call = try XCTUnwrap(CommandLineCall(arguments: argv, environment: environment))
         let printed = Printed()
-        let output = CommandOutput { text, isError in printed.add(text, isError: isError) }
+        let output = CommandOutput { bytes, isError in printed.add(String(decoding: bytes, as: UTF8.self), isError: isError) }
         let request = CommandRequest(arguments: argv, folder: folder.path, isPiped: input != nil)
         let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment)).work(for: call, request: request, input: { input ?? "" }, output: output))
         let answer = await work()
@@ -67,8 +67,8 @@ final class CallRouteTests: XCTestCase {
     private func app(_ argv: [String], input: String?) throws -> Answer {
         let connection = SocketConnection(path: folder.appendingPathComponent(CommandSocket.name).path)
         defer { connection.close() }
-        try connection.send(["jsonrpc": "2.0", "id": 1, "method": "ask", "params": ["argv": argv, "cwd": folder.path, "piped": input != nil]])
-        let exchange = try connection.exchange(input: input.map { [$0] } ?? [])
+        try connection.send(["jsonrpc": "2.0", "id": 1, "method": "ask", "params": ["argv": argv, "cwd": folder.path]], input: input.map { [$0] })
+        let exchange = try connection.exchange()
         return Answer(stdout: exchange.stdout, stderr: exchange.stderr, code: exchange.code ?? -1)
     }
 

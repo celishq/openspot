@@ -7,11 +7,11 @@ enum SpotCommandLine {
 
     static func run(_ call: CommandLineCall, words: [String]) -> Never {
         enterBundle()
-        let output = CommandOutput { text, isError in (isError ? FileHandle.standardError : FileHandle.standardOutput).write(Data(text.utf8)) }
+        let output = CommandOutput(isTerminal: isatty(STDOUT_FILENO) == 1) { bytes, isError in (isError ? FileHandle.standardError : FileHandle.standardOutput).write(bytes) }
         var info = stat()
         let isPiped = fstat(0, &info) == 0 && (info.st_mode & S_IFMT == S_IFIFO || info.st_mode & S_IFMT == S_IFREG)
         let request = CommandRequest(arguments: words, folder: FileManager.default.currentDirectoryPath, isPiped: isPiped)
-        if let work = CommandAPI(mac: SpotMac().mac, places: .standard).work(for: call, request: request, input: { standardInput }, output: output) {
+        if let work = CommandAPI(mac: SpotMac().mac, places: .standard).work(for: call, request: request, input: { standardInput }, inputBytes: { FileHandle.standardInput.readDataToEndOfFile() }, output: output) {
             Task {
                 let answer = await work()
                 output.print(answer.output)

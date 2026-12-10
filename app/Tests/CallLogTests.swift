@@ -113,4 +113,17 @@ final class CallLogTests: SpotRunsCase {
 
         XCTAssertTrue(small.text(of: "cut").contains("stdout:\n…" + String(repeating: "b", count: 500)))
     }
+
+    func testAStreamThatIsNotTextShowsAsItsSize() async throws {
+        try script(body: "cat > /dev/null; printf 'frame=\\ntitle=Done\\n'; printf '\\377\\376\\000\\001' >&2; exit 3")
+        let sheet = try sheet()
+
+        sheet.run(CommandAction(id: "send", title: "Send"), item: SpotItem(title: "Home", run: "home"))
+        try await wait("the record") { self.log.text(of: "script").contains("exit 3") }
+
+        let text = log.text(of: "script")
+        XCTAssertTrue(text.contains("stderr:\nbinary, "), text)
+        XCTAssertFalse(text.contains("\u{FFFD}"), text)
+        XCTAssertTrue(text.contains("title=Done"), text)
+    }
 }

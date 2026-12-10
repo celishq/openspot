@@ -2,6 +2,7 @@ import Darwin
 
 let startWaitSeconds = getenv("OPENSPOT_START_WAIT").flatMap { Double(String(cString: $0)) } ?? 10
 nonisolated(unsafe) var connection: Int32 = -1
+nonisolated(unsafe) let flags = (fcntl(STDIN_FILENO, F_GETFL), fcntl(STDOUT_FILENO, F_GETFL), fcntl(STDERR_FILENO, F_GETFL))
 
 func runAlone(_ app: AppBundle) -> Never {
     let program = app.readProgram()
@@ -71,14 +72,18 @@ func request() -> [UInt8] {
     let argv = arguments.map(JSON.quoted).joined(separator: ",")
     var folder = [CChar](repeating: 0, count: Int(PATH_MAX))
     let cwd = getcwd(&folder, folder.count) == nil ? "" : String(decoding: folder.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
-    var info = stat()
-    let isPiped = fstat(STDIN_FILENO, &info) == 0 && (info.st_mode & S_IFMT == S_IFIFO || info.st_mode & S_IFMT == S_IFREG)
-    let line = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ask\",\"params\":{\"argv\":[\(argv)],\"cwd\":\(JSON.quoted(cwd)),\"piped\":\(isPiped)}}\n"
+    let line = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ask\",\"params\":{\"argv\":[\(argv)],\"cwd\":\(JSON.quoted(cwd))}}\n"
     return Array(line.utf8)
 }
 
+func streams() -> [Int32] {
+    [STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO].map { fcntl($0, F_GETFD) == -1 ? open("/dev/null", $0 == STDIN_FILENO ? O_RDONLY : O_WRONLY) : $0 }
+}
+
 func deliver(_ line: [UInt8], on socket: Int32) -> Bool {
-    var offset = 0
+    let first = SocketRights.send(line, descriptors: streams(), on: socket)
+    guard first > 0 else { return false }
+    var offset = first
     while offset < line.count {
         let count = line.withUnsafeBytes { write(socket, $0.baseAddress! + offset, line.count - offset) }
         if count > 0 {
@@ -106,42 +111,27 @@ if connection < 0 {
 }
 signal(SIGINT) { _ in
     close(connection)
+    if flags.0 >= 0 { _ = fcntl(STDIN_FILENO, F_SETFL, flags.0) }
+    if flags.1 >= 0 { _ = fcntl(STDOUT_FILENO, F_SETFL, flags.1) }
+    if flags.2 >= 0 { _ = fcntl(STDERR_FILENO, F_SETFL, flags.2) }
     _exit(130)
 }
 guard deliver(request(), on: connection) else {
     guard !isLive else { fail("Openspot stopped before it took the call. Run the call again.", code: 3) }
     runAlone(app)
 }
-var input = InputLink(socket: connection)
 var pending: [UInt8] = []
-var buffer = [UInt8](repeating: 0, count: 65_536)
+var buffer = [UInt8](repeating: 0, count: 4096)
 while true {
-    var watched = [pollfd(fd: connection, events: Int16(POLLIN), revents: 0), pollfd(fd: input.isWanted && !input.hasEnded ? STDIN_FILENO : -1, events: Int16(POLLIN), revents: 0)]
-    guard poll(&watched, 2, -1) >= 0 || errno == EINTR else { fail("openspot cannot wait for Openspot: \(String(cString: strerror(errno))).") }
-    if watched[1].revents != 0 { input.readOnce() }
-    guard watched[0].revents != 0 else { continue }
     let count = read(connection, &buffer, buffer.count)
     if count < 0, errno == EINTR { continue }
     guard count > 0 else { fail("Openspot stopped before it answered. Run the call again.", code: 3) }
     pending += buffer[..<count]
-    while let end = pending.firstIndex(of: UInt8(ascii: "\n")) {
-        let line = JSON(Array(pending[..<end]))
-        pending.removeFirst(end + 1)
-        guard let line else { fail("Openspot stopped before it answered. Run the call again.", code: 3) }
-        if case .text(let method)? = line["method"] {
-            let text: [UInt8] = if case .text(let text)? = line["params"]?["text"] { text } else { [] }
-            switch String(decoding: method, as: UTF8.self) {
-            case "stdout": _ = deliver(text, on: STDOUT_FILENO)
-            case "stderr": _ = deliver(text, on: STDERR_FILENO)
-            case "stdin": input.want()
-            default: break
-            }
-            continue
-        }
-        guard case .number(let code)? = line["result"]?["code"] else {
-            guard !isLive else { fail("Openspot cannot run this call. Run `openspot help` to see each call.") }
-            runAlone(app)
-        }
-        exit(Int32(code))
+    guard let end = pending.firstIndex(of: UInt8(ascii: "\n")) else { continue }
+    guard let line = JSON(Array(pending[..<end])) else { fail("Openspot stopped before it answered. Run the call again.", code: 3) }
+    guard case .number(let code)? = line["result"]?["code"] else {
+        guard !isLive else { fail("Openspot cannot run this call. Run `openspot help` to see each call.") }
+        runAlone(app)
     }
+    exit(Int32(code))
 }

@@ -64,15 +64,15 @@ public final class CommandAPI: @unchecked Sendable {
         return call
     }
 
-    public func work(for request: CommandRequest, input: @escaping @Sendable () async -> String, isSandboxed: Bool = false, output: CommandOutput? = nil) -> Work? {
+    public func work(for request: CommandRequest, input: @escaping @Sendable () async -> String, inputBytes: (@Sendable () async -> Data)? = nil, isSandboxed: Bool = false, output: CommandOutput? = nil) -> Work? {
         guard let call = call(of: request) else { return nil }
-        return work(for: admit(call, request: request), request: request, input: input, isSandboxed: isSandboxed, output: output)
+        return work(for: admit(call, request: request), request: request, input: input, inputBytes: inputBytes, isSandboxed: isSandboxed, output: output)
     }
 
-    public func work(for call: CommandLineCall, request: CommandRequest, input: @escaping @Sendable () async -> String, isSandboxed: Bool = false, output: CommandOutput? = nil) -> Work? {
+    public func work(for call: CommandLineCall, request: CommandRequest, input: @escaping @Sendable () async -> String, inputBytes: (@Sendable () async -> Data)? = nil, isSandboxed: Bool = false, output: CommandOutput? = nil) -> Work? {
         guard let output else {
             let kept = CommandOutput()
-            guard let work = work(for: call, request: request, input: input, isSandboxed: isSandboxed, output: kept) else { return nil }
+            guard let work = work(for: call, request: request, input: input, inputBytes: inputBytes, isSandboxed: isSandboxed, output: kept) else { return nil }
             return { kept.answer(ending: await work()) }
         }
         let caller = caller(of: request)
@@ -80,7 +80,7 @@ public final class CommandAPI: @unchecked Sendable {
         let (spot, reason) = values(of: request)
         let work = call.call.work(in: CallContext(
             mac: mac, api: self, request: request, places: places, app: app, runs: runs, account: account, secrets: places.secrets, trash: places.trash, raise: raise, caller: caller,
-            spot: spot, isInShow: reason != nil, input: input, output: output, calendar: calendar, reminders: reminders, nouns: nouns
+            spot: spot, isInShow: reason != nil, input: input, inputBytes: inputBytes ?? { Data(await input().utf8) }, output: output, calendar: calendar, reminders: reminders, nouns: nouns
         ))
         guard let work, let spotCaller = request.caller, caller != nil else { return work }
         return {

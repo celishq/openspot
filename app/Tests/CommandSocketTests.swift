@@ -28,8 +28,8 @@ final class CommandSocketTests: XCTestCase {
     private func ask(_ argv: [String], env: [String: String]? = nil, cwd: String? = nil, input: [String] = []) throws -> SocketConnection.Exchange {
         let connection = connect()
         defer { connection.close() }
-        try connection.send(request(argv, env: env, cwd: cwd))
-        return try connection.exchange(input: input)
+        try connection.send(request(argv, env: env, cwd: cwd), input: input.isEmpty ? nil : input)
+        return try connection.exchange()
     }
 
     private func exists(_ name: String) -> Bool {
@@ -66,7 +66,7 @@ final class CommandSocketTests: XCTestCase {
         XCTAssertEqual((answer.reply["error"] as? [String: Any])?["code"] as? Int, -32000)
     }
 
-    func testStdinComesInChunksOnlyWhenTheCallPullsIt() throws {
+    func testTheCallReadsTheStdinItWasHanded() throws {
         let answer = try ask(["check", "sheet"], input: ["frame=\ntitle=", "Hi\n"])
 
         XCTAssertEqual(answer.stdout, "the sheet has no parts\n1 faults.\n")
@@ -78,15 +78,11 @@ final class CommandSocketTests: XCTestCase {
         socket = CommandSocket(folder: folder, api: CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), app: SlowApp(folder: folder)))
         let connection = connect()
         defer { connection.close() }
-        try connection.send(request(["batch"]))
-        XCTAssertEqual(try connection.next()?["method"] as? String, "stdin")
-        try connection.send(["jsonrpc": "2.0", "method": "stdin", "params": ["text": "version\nsetting change --spot repos folder\n"]])
-        try connection.send(["jsonrpc": "2.0", "method": "stdin", "params": ["end": true]])
+        try connection.send(request(["batch"]), input: ["version\nsetting change --spot repos folder\n"])
 
-        let first = try XCTUnwrap(try connection.next())
+        connection.take(4096)
 
-        XCTAssertEqual(first["method"] as? String, "stdout")
-        XCTAssertEqual(((first["params"] as? [String: Any])?["text"] as? String)?.hasPrefix(version), true)
+        XCTAssertTrue(String(decoding: connection.printed, as: UTF8.self).hasPrefix(version))
         XCTAssertFalse(exists("ended"))
     }
 
@@ -155,10 +151,7 @@ final class CommandSocketTests: XCTestCase {
     }
 
     private func askForMuch(_ connection: SocketConnection) throws {
-        try connection.send(request(["batch"]))
-        XCTAssertEqual(try connection.next()?["method"] as? String, "stdin")
-        try connection.send(["jsonrpc": "2.0", "method": "stdin", "params": ["text": String(repeating: "help\n", count: 200)]])
-        try connection.send(["jsonrpc": "2.0", "method": "stdin", "params": ["end": true]])
+        try connection.send(request(["batch"]), input: [String(repeating: "help\n", count: 200)])
     }
 
     private func hasAReply(_ connection: SocketConnection) throws -> Bool {
@@ -281,6 +274,73 @@ final class CommandSocketTests: XCTestCase {
 
         try await wait("the read of each caller") { reads.withLock { $0.count } >= 20 }
         XCTAssertEqual(reads.withLock { $0 }, Array(repeating: true, count: 20))
+    }
+
+    func testARequestWithNoDescriptorsGetsAnError() throws {
+        let connection = connect()
+        defer { connection.close() }
+        let line = try JSONSerialization.data(withJSONObject: request(["version"]))
+        connection.send(line: String(decoding: line, as: UTF8.self))
+
+        XCTAssertEqual((try connection.next()?["error"] as? [String: Any])?["code"] as? Int, -32700)
+    }
+
+    func testEveryByteGoesThroughTheSocketBothWaysUnchanged() throws {
+        socket?.close()
+        socket = CommandSocket(folder: folder, api: CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), nouns: CommandNoun.all + [EchoCall.noun]))
+        let bytes = Data((0..<(256 * 1024)).map { UInt8($0 % 256) })
+        let connection = connect()
+        defer { connection.close() }
+        try connection.send(request(["echo", "bytes"]), bytes: bytes)
+
+        let answer = try connection.exchange()
+
+        XCTAssertEqual(answer.code, 0)
+        XCTAssertEqual(answer.output, bytes)
+    }
+
+    func testAnEndedCallClosesEachDescriptorItWasHanded() async throws {
+        let connection = connect()
+        defer { connection.close() }
+        try connection.send(request(["version"]), holdsInput: true)
+
+        XCTAssertEqual(try connection.exchange().code, 0)
+        try await wait("the close of stdout and stderr") { connection.hasEnded() }
+        try await wait("the close of stdin") { connection.isInputClosed() }
+    }
+
+    func testAnEndedCallLeavesTheFlagsOfItsDescriptorsAsTheyWere() throws {
+        let connection = connect()
+        defer { connection.close() }
+        try connection.send(request(["version"]), keepsOutputEnd: true)
+
+        XCTAssertEqual((try connection.next()?["result"] as? [String: Any])?["code"] as? Int, 0)
+        XCTAssertEqual(fcntl(connection.outputEnd, F_GETFL) & O_NONBLOCK, 0)
+    }
+
+    func testAStoppedCallClosesEachDescriptorItWasHanded() async throws {
+        socket?.close()
+        socket = CommandSocket(folder: folder, api: CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), app: SlowApp(folder: folder)))
+        let connection = connect()
+        defer { connection.close() }
+        try connection.send(request(["setting", "change", "--spot", "repos", "folder"]), holdsInput: true)
+        try await wait("the start of the work") { exists("started") }
+
+        Darwin.shutdown(connection.descriptor, SHUT_RDWR)
+
+        try await wait("the close of stdout and stderr") { connection.hasEnded() }
+        try await wait("the close of stdin") { connection.isInputClosed() }
+        try await wait("the end of the work") { exists("ended") }
+        XCTAssertFalse(exists("far"))
+    }
+
+    func testAReaderThatQuitsEarlyEndsTheCallAsABrokenPipe() throws {
+        let connection = connect()
+        defer { connection.close() }
+        try connection.send(request(["help"]), readsOutput: false)
+
+        XCTAssertEqual(try connection.exchange().code, 141)
+        XCTAssertEqual(try ask(["version"]).stdout, version)
     }
 
     func testARequestWhoseCallerCannotBeReadIsRefused() throws {

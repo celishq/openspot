@@ -5,7 +5,6 @@ public struct CommandRequest: Equatable, Sendable {
         struct Params: Decodable {
             let argv: [String]
             let cwd: String
-            let piped: Bool?
         }
 
         let jsonrpc: String
@@ -30,9 +29,9 @@ public struct CommandRequest: Equatable, Sendable {
         self.isPiped = isPiped
     }
 
-    init?(line: Data) {
+    init?(line: Data, isPiped: Bool = false) {
         guard let line = try? JSONDecoder().decode(Line.self, from: line), line.jsonrpc == "2.0", line.method == Self.method else { return nil }
-        self.init(arguments: line.params.argv, folder: line.params.cwd, isPiped: line.params.piped ?? false, id: line.id)
+        self.init(arguments: line.params.argv, folder: line.params.cwd, isPiped: isPiped, id: line.id)
     }
 
     var place: URL {

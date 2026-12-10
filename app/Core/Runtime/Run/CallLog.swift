@@ -37,7 +37,7 @@ public final class CallLog: Sendable {
             let printed = frames[CallLog.firstShown(of: frames, within: share)...].joined(separator: CallLog.frameSeparator)
             let parts = [("stdin", input ?? ""), ("stdout", printed), ("stderr", errors)]
                 .filter { !$0.1.isEmpty }
-                .map { "\($0.0):\n\(Self.tail(of: $0.1, within: share))" }
+                .map { "\($0.0):\n\($0.1.contains("\u{FFFD}") ? "binary, \($0.1.utf8.count) bytes" : Self.tail(of: $0.1, within: share))" }
             return head + parts.map { $0.hasSuffix("\n") ? $0 : $0 + "\n" }.joined() + "\n"
         }
 

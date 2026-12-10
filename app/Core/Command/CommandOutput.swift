@@ -1,38 +1,47 @@
 import Foundation
 
 public final class CommandOutput: @unchecked Sendable {
-    private let place: (@Sendable (_ text: String, _ isError: Bool) -> Void)?
+    public let isTerminal: Bool
+    private let place: (@Sendable (_ bytes: Data, _ isError: Bool) -> Void)?
     private let lock = NSLock()
-    private var output = ""
-    private var errors = ""
+    private var output = Data()
+    private var errors = Data()
 
-    public init(place: @escaping @Sendable (_ text: String, _ isError: Bool) -> Void) {
+    public init(isTerminal: Bool = false, place: @escaping @Sendable (_ bytes: Data, _ isError: Bool) -> Void) {
+        self.isTerminal = isTerminal
         self.place = place
     }
 
     init() {
+        isTerminal = false
         place = nil
     }
 
     public func print(_ text: String) {
-        take(text, isError: false)
+        take(Data(text.utf8), isError: false)
     }
 
     public func report(_ text: String) {
-        take(text, isError: true)
+        take(Data(text.utf8), isError: true)
+    }
+
+    public func write(_ bytes: Data) {
+        take(bytes, isError: false)
     }
 
     func answer(ending answer: CommandAnswer) -> CommandAnswer {
-        lock.withLock { CommandAnswer(output: output + answer.output, errors: errors + answer.errors, code: answer.code) }
+        lock.withLock {
+            CommandAnswer(output: String(decoding: output, as: UTF8.self) + answer.output, errors: String(decoding: errors, as: UTF8.self) + answer.errors, code: answer.code)
+        }
     }
 
-    private func take(_ text: String, isError: Bool) {
-        guard !text.isEmpty else { return }
+    private func take(_ bytes: Data, isError: Bool) {
+        guard !bytes.isEmpty else { return }
         guard let place else {
             return lock.withLock {
-                if isError { errors += text } else { output += text }
+                if isError { errors.append(bytes) } else { output.append(bytes) }
             }
         }
-        place(text, isError)
+        place(bytes, isError)
     }
 }

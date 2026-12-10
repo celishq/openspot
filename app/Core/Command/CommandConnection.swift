@@ -21,21 +21,16 @@ final class CommandConnection: @unchecked Sendable {
     private var outgoing = Data()
     private var sent = 0
     private var stall: DispatchWorkItem?
-    private var drains: [CheckedContinuation<Bool, Never>] = []
-    private var asked: (@Sendable (CommandConnection, Data) -> Void)?
+    private var asked: (@Sendable (CommandConnection, Data, [Int32]) -> Void)?
+    private var handed: [Int32] = []
     private var closed: (@Sendable () -> Void)?
     private var isClosed = false
     private var isEnding = false
-    private let lock = NSLock()
-    private var pull: Task<String, Never>?
-    private let input: AsyncStream<String>
-    private let inputEnd: AsyncStream<String>.Continuation
 
-    init(descriptor: Int32, limits: Limits, asked: @escaping @Sendable (CommandConnection, Data) -> Void) {
+    init(descriptor: Int32, limits: Limits, asked: @escaping @Sendable (CommandConnection, Data, [Int32]) -> Void) {
         self.descriptor = descriptor
         self.limits = limits
         self.asked = asked
-        (input, inputEnd) = AsyncStream.makeStream(of: String.self)
         _ = fcntl(descriptor, F_SETFL, fcntl(descriptor, F_GETFL) | O_NONBLOCK)
         SocketOption.quiet(descriptor)
         reads = DispatchSource.makeReadSource(fileDescriptor: descriptor, queue: queue)
@@ -51,68 +46,19 @@ final class CommandConnection: @unchecked Sendable {
         }
     }
 
-    func stdin() async -> String {
-        let task = lock.withLock {
-            if let pull { return pull }
-            let task = Task { [self] in
-                notify("stdin", text: nil)
-                var text = ""
-                for await chunk in input { text += chunk }
-                return text
-            }
-            pull = task
-            return task
-        }
-        return await task.value
-    }
-
-    func notify(_ method: String, text: String?) {
-        var object: [String: Any] = ["jsonrpc": "2.0", "method": method]
-        if let text { object["params"] = ["text": text] }
-        send(object)
-    }
-
-    func deliver(_ method: String, text: String) async {
-        var rest = Substring(text)
-        while !rest.isEmpty {
-            let end = rest.unicodeScalars.index(rest.startIndex, offsetBy: Self.chunk, limitedBy: rest.endIndex) ?? rest.endIndex
-            notify(method, text: String(rest[..<end]))
-            rest = rest[end...]
-            guard await isDrained() else { return }
-        }
-    }
-
-    private func isDrained() async -> Bool {
-        await withCheckedContinuation { drain in
-            queue.async { [self] in
-                if isClosed || sent == outgoing.count { drain.resume(returning: !isClosed) } else { drains.append(drain) }
-            }
-        }
-    }
-
-    private func tell(isDrained: Bool) {
-        let waiting = drains
-        drains = []
-        for drain in waiting { drain.resume(returning: isDrained) }
-    }
-
     func end(_ reply: [String: Any]) {
-        send(reply)
+        guard let encoded = try? JSONSerialization.data(withJSONObject: reply, options: [.withoutEscapingSlashes]) else { return cut() }
         queue.async { [self] in
+            guard !isClosed, !isEnding else { return }
             isEnding = true
-            if sent == outgoing.count { close() }
-        }
-    }
-
-    private func send(_ object: [String: Any]) {
-        guard let encoded = try? JSONSerialization.data(withJSONObject: object, options: [.withoutEscapingSlashes]) else { return }
-        queue.async { [self] in
-            guard !isClosed else { return }
-            guard outgoing.count - sent <= limits.output else { return close() }
             outgoing.append(encoded)
             outgoing.append(Self.lineEnd)
             flush()
         }
+    }
+
+    func cut() {
+        queue.async { [self] in close() }
     }
 
     private func flush() {
@@ -132,7 +78,6 @@ final class CommandConnection: @unchecked Sendable {
         guard !isClosed else { return }
         outgoing = Data()
         sent = 0
-        tell(isDrained: true)
         stall?.cancel()
         stall = nil
         writes?.cancel()
@@ -165,7 +110,8 @@ final class CommandConnection: @unchecked Sendable {
     private func receive() {
         var bytes = [UInt8](repeating: 0, count: Self.chunk)
         while !isClosed {
-            let count = recv(descriptor, &bytes, bytes.count, 0)
+            let (count, descriptors) = SocketRights.receive(on: descriptor, into: &bytes)
+            keep(descriptors)
             if count > 0 {
                 incoming.append(contentsOf: bytes[..<count])
                 takeLines()
@@ -186,15 +132,18 @@ final class CommandConnection: @unchecked Sendable {
         }
     }
 
-    private func take(_ line: Data) {
-        if let asked {
-            self.asked = nil
-            return asked(self, line)
+    private func keep(_ descriptors: [Int32]) {
+        for descriptor in descriptors {
+            if asked != nil, handed.count < 3 { handed.append(descriptor) } else { Darwin.close(descriptor) }
         }
-        guard let object = try? JSONSerialization.jsonObject(with: line) as? [String: Any], object["method"] as? String == "stdin" else { return }
-        let params = object["params"] as? [String: Any]
-        if let text = params?["text"] as? String { inputEnd.yield(text) }
-        if params?["end"] as? Bool == true { inputEnd.finish() }
+    }
+
+    private func take(_ line: Data) {
+        guard let asked else { return }
+        self.asked = nil
+        let given = handed
+        handed = []
+        asked(self, line, given)
     }
 
     private func askWithWhatCame() {
@@ -213,11 +162,11 @@ final class CommandConnection: @unchecked Sendable {
         outgoing = Data()
         sent = 0
         asked = nil
+        handed.forEach { Darwin.close($0) }
+        handed = []
         writes?.cancel()
         writes = nil
         reads.cancel()
-        inputEnd.finish()
-        tell(isDrained: false)
         closed?()
         closed = nil
     }

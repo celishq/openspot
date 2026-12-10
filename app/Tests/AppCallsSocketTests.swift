@@ -32,15 +32,15 @@ final class AppCallsSocketTests: XCTestCase {
         SocketConnection(path: folder.appendingPathComponent(CommandSocket.name).path)
     }
 
-    private func request(_ argv: [String], cwd: URL? = nil, piped: Bool = false) -> [String: Any] {
-        ["jsonrpc": "2.0", "id": 1, "method": "ask", "params": ["argv": argv, "cwd": (cwd ?? folder).path, "piped": piped] as [String: Any]]
+    private func request(_ argv: [String], cwd: URL? = nil) -> [String: Any] {
+        ["jsonrpc": "2.0", "id": 1, "method": "ask", "params": ["argv": argv, "cwd": (cwd ?? folder).path] as [String: Any]]
     }
 
     private func ask(_ argv: [String], cwd: URL? = nil, input: [String]? = nil) throws -> SocketConnection.Exchange {
         let connection = connect()
         defer { connection.close() }
-        try connection.send(request(argv, cwd: cwd, piped: input != nil))
-        return try connection.exchange(input: input ?? [])
+        try connection.send(request(argv, cwd: cwd), input: input)
+        return try connection.exchange()
     }
 
     private func spot(_ name: String, toml: String = "", _ body: String) throws {
@@ -69,12 +69,13 @@ final class AppCallsSocketTests: XCTestCase {
         defer { connection.close() }
         try connection.send(request(["spot", "run", "slow"]))
 
-        let first = try XCTUnwrap(try connection.next())
+        connection.take(4096)
+        let first = String(decoding: connection.printed, as: UTF8.self)
         FileManager.default.createFile(atPath: go.path, contents: nil)
         let rest = try connection.exchange()
 
-        XCTAssertEqual((first["params"] as? [String: Any])?["text"] as? String, "frame=\ntitle=one\n")
-        XCTAssertEqual(rest.stdout, "---\nframe=\ntitle=two\n")
+        XCTAssertEqual(first, "frame=\ntitle=one\n")
+        XCTAssertEqual(rest.stdout, first + "---\nframe=\ntitle=two\n")
         XCTAssertEqual(rest.code, 0)
     }
 
