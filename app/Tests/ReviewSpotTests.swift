@@ -208,6 +208,20 @@ final class ReviewSpotTests: XCTestCase {
         XCTAssertEqual(try review("title = 'Weather'").sentences.map(\.words), ["Uses no Mac features", "Runs only when you use it"])
     }
 
+    func testWhatItCanDoNamesFullAccessWithItsReasonAndFoldsWhatTheCodeDoesIntoIt() throws {
+        let apps = try review("title = 'Apps'\nuses = { full-access = 'Quits your apps.' }", body: "rm -rf \"$HOME/x\"\nosascript -e 'quit app \"Mail\"'\n")
+
+        XCTAssertEqual(apps.sentences.map(\.words), ["Full access", "Runs only when you use it"])
+        XCTAssertEqual(apps.sentences.first?.detail, "Quits your apps.")
+    }
+
+    func testWhatItCanDoGivesEachDeclaredUseItsReason() throws {
+        let copy = try review("title = 'Copy'\nuses = { clipboard = 'Copies the result.', timer = '' }")
+
+        XCTAssertEqual(copy.sentences.first { $0.words == "Reads and fills your clipboard" }?.detail, "Copies the result.")
+        XCTAssertNil(copy.sentences.first { $0.words == "Keeps its own timers" }?.detail)
+    }
+
     func testWhatItCanDoSaysWhatItDoesWithYourDataFirstWithTheMarkOfItsPermission() throws {
         let plan = try review("title = 'Plan'\nuses = { timer = '', calendar = '', network = '' }")
 

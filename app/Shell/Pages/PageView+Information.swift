@@ -9,8 +9,15 @@ extension PageView {
                 ForEach(page.sentences, id: \.words) { sentence in
                     HStack(spacing: SpotTokens.settingsRowGap) {
                         SettingsTile(symbol: sentence.symbol, color: sentence.access.map(SpotTheme.settings) ?? SpotTheme.settings(.general), side: SpotTokens.settingsRowTile)
-                        Text(sentence.words)
-                            .fixedSize(horizontal: false, vertical: true)
+                        VStack(alignment: .leading, spacing: SpotType.lineGap) {
+                            Text(sentence.words)
+                            if let detail = sentence.detail {
+                                Text(detail)
+                                    .font(SpotType.detail)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }

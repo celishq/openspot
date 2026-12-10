@@ -25,7 +25,8 @@ review warns you, but it never blocks the add.
 - **Runs by itself** says what the spot runs without you, or Runs only when you use it.
 
 A spot's page in the Library says the same facts under What It Can Do, each as a plain sentence, such as Reads and fills
-your clipboard or Deletes only its own files.
+your clipboard or Deletes only its own files, with the reason the spot gives for each use under it. A spot with Full
+access can do everything you can, so its page doesn't list what its code does one by one.
 
 ### A file Openspot can't show
 

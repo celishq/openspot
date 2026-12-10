@@ -17,6 +17,7 @@ public struct ReviewSpot: Equatable, Sendable {
     public let sentences: [ReviewSentence]
     private let text: String
 
+    static let undeclaredSymbol = "exclamationmark.triangle"
     static let noFolder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-none", isDirectory: true)
 
     public init(spot: SpotPackage, folder: URL, core: URL? = nil, lacksTools: Bool = false, chains: KnownChains? = nil) throws {
@@ -68,13 +69,15 @@ public struct ReviewSpot: Equatable, Sendable {
             ReviewLine(title: "Binds", words: bindings.map(\.shown)),
             ReviewLine(title: ReviewLine.filesTitle, words: spot.files.map(\.path))
         ].filter { !$0.words.isEmpty }
-        sentences = (uses.filter(\.isAboutYourData) + uses.filter { !$0.isAboutYourData }).map(ReviewSentence.init(use:))
+        let reasons = scan.scripts.reduce(into: [SpotUse: String]()) { all, script in all.merge(script.descriptions) { kept, _ in kept } }
+        let shown = uses.contains(.fullAccess) ? found.filter { $0.symbol == Self.undeclaredSymbol } : found
+        sentences = (uses.filter(\.isAboutYourData) + uses.filter { !$0.isAboutYourData }).map { ReviewSentence(use: $0, reason: reasons[$0]) }
             + (uses.isEmpty && canAlso.isEmpty ? [ReviewSentence(symbol: "checkmark.shield", words: "Uses no Mac features")] : [])
             + (needs.isEmpty ? [] : [ReviewSentence(symbol: "shippingbox", words: "Needs the Command Line Tools to build its views")])
             + (switches.isEmpty ? [] : [ReviewSentence(symbol: "lock.shield", words: "Asks to \(MacAccess.wish(switches))")])
             + (ran.isEmpty ? [ReviewSentence(symbol: "hand.tap", words: quiet)] : ran.map { ReviewSentence(symbol: "clock.arrow.circlepath", words: $0.sentence) })
             + bindings.map { ReviewSentence(symbol: "link", words: "Calls the spot \($0.binding.spot)" + ($0.shown.hasSuffix("which is not installed") ? ", which is not installed" : "")) }
-            + found.map { ReviewSentence(symbol: $0.symbol, words: $0.sentence) }
+            + shown.map { ReviewSentence(symbol: $0.symbol, words: $0.sentence) }
         text = [
             ([primary.name] + release.lines + (grown.isEmpty ? [] : ["This version adds: \(grown.map(\.rawValue).joined(separator: ", "))"])).joined(separator: "\n") + "\n\n",
             programs.isEmpty ? nil : Self.section(
@@ -249,7 +252,7 @@ public struct ReviewSpot: Equatable, Sendable {
         for arguments in texts.flatMap(WrittenCalls.calls) {
             guard let needed = SpotUseCall(arguments: arguments, of: id), !uses.contains(needed.use) else { continue }
             let line = "Call `openspot \(arguments[0]) \(arguments[1])` without `\(needed.use.rawValue)` in the uses of its `spot.toml`"
-            if !lines.contains(where: { $0.line == line }) { lines.append((line, "\(needed.use.deed) without saying so", "exclamationmark.triangle")) }
+            if !lines.contains(where: { $0.line == line }) { lines.append((line, "\(needed.use.deed) without saying so", undeclaredSymbol)) }
         }
         return lines
     }
