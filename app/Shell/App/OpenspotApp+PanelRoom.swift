@@ -12,8 +12,8 @@ extension OpenspotApp: PanelRoom {
         panel?.layOut()
     }
 
-    func arrange(_ isOn: Bool) {
-        guard isOn else {
+    func showLibrary(_ isShown: Bool) {
+        guard isShown else {
             guard let window = library else { return }
             library = nil
             window.closed = {}
@@ -26,7 +26,7 @@ extension OpenspotApp: PanelRoom {
         }
         let window = library ?? SpotSheetWindow.make(library: model, content: LibraryView(model: model))
         window.shouldClose = { [weak self] in
-            guard let self, model.arranging == .library else { return true }
+            guard let self, model.isLibraryOpen else { return true }
             model.endArranging()
             return false
         }

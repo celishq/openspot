@@ -77,7 +77,7 @@ struct SpotsView: View {
             }
         }
         .onDrop(of: [.fileURL], delegate: SpotAddDrop(model: model))
-        .contentShape(Rectangle().inset(by: model.arranging == .library ? SpotTokens.halo - SpotTokens.cornerMark : 0))
+        .contentShape(Rectangle().inset(by: model.isLibraryOpen ? SpotTokens.halo - SpotTokens.cornerMark : 0))
         .coordinateSpace(name: Self.windowSpace)
         .allowsHitTesting(!model.transition.isMoving)
         .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)

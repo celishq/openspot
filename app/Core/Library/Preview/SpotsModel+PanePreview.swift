@@ -33,19 +33,19 @@ extension SpotsModel {
         let before = panePreview
         act()
         takePick()
-        guard arranging == .library, !library.isPaneShown, panePreview != before, panePreview?.isInPane == true else { return }
+        guard isLibraryOpen, !library.isPaneShown, panePreview != before, panePreview?.isInPane == true else { return }
         showPane(true)
     }
 
     var shownPage: SettingsPage.Section? {
-        guard arranging == .library, case .page(let section)? = library.pickedItem?.kind else { return nil }
+        guard isLibraryOpen, case .page(let section)? = library.pickedItem?.kind else { return nil }
         return section
     }
 
     func takePanePreview() {
         if library.session.pointedPlace?.spot != library.picked { library.session.pointedPlace = nil }
         if shownPage != .look { pointedLook = nil }
-        let next = arranging == .library ? PanePreview(of: library.pickedItem, pointed: library.session.pointedPlace?.place, demo: demoType, look: pointedLook) : nil
+        let next = isLibraryOpen ? PanePreview(of: library.pickedItem, pointed: library.session.pointedPlace?.place, demo: demoType, look: pointedLook) : nil
         let last = panePreview
         guard next != last else { return takeDemoMenu() }
         panePreview = next

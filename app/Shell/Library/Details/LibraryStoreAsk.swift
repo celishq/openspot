@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct LibraryPages: View {
+struct LibraryStoreAsk: View {
     let model: SpotsModel
     let size: CGSize
 

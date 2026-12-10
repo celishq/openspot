@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotsModel {
     public func dragItem(_ id: String, to point: CGPoint, from start: CGPoint? = nil) {
-        guard arranging == .library, gesture == nil else { return }
+        guard isLibraryOpen, gesture == nil else { return }
         if library.session.drag?.id != id {
             guard var (drag, lifted) = lifted(id) else { return }
             if let start, let (fit, source) = source(of: id) { drag.hold(start, of: fit, at: source) }
@@ -57,7 +57,7 @@ extension SpotsModel {
             guard let drag = library.session.drag else { return }
             library.session.drag = nil
             endItemDrag()
-            guard arranging == .library, carry?.entry.id == drag.id, let cell = cell(at: point, for: drag) else { return dropCarry() }
+            guard isLibraryOpen, carry?.entry.id == drag.id, let cell = cell(at: point, for: drag) else { return dropCarry() }
             if drag.isStore {
                 dropCarry()
                 return get(drag.id, at: cell)

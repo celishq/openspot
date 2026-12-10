@@ -25,12 +25,12 @@ extension SpotsModel {
     }
 
     public func handleKey(_ key: ActionKey, editing: LibraryEditing) -> Bool {
-        guard arranging != .library || editing == .none || key.name == "escape" || key.isCommand && key.name.count == 1 else { return false }
+        guard !isLibraryOpen || editing == .none || key.name == "escape" || key.isCommand && key.name.count == 1 else { return false }
         return takeZoomKey(key) || handleKey(key)
     }
 
     public func takeSearchKey(_ key: ActionKey, editing: LibraryEditing) -> LibrarySearchTurn? {
-        guard arranging == .library, menu == nil, !hasLibraryPage, gesture == nil, carry == nil, let turn = library.searchTurn(of: key, editing: editing) else { return nil }
+        guard isLibraryOpen, menu == nil, !hasLibraryPage, gesture == nil, carry == nil, let turn = library.searchTurn(of: key, editing: editing) else { return nil }
         asOnePress {
             switch turn {
             case .focus: library.focusSearch()
@@ -43,7 +43,7 @@ extension SpotsModel {
     }
 
     func lightChange(of id: String) {
-        guard arranging == .library, let index = visible.firstIndex(where: { $0.id == id }), let card = placements.first(where: { $0.index == index }) else { return }
+        guard isLibraryOpen, let index = visible.firstIndex(where: { $0.id == id }), let card = placements.first(where: { $0.index == index }) else { return }
         library.session.light.flash(card)
     }
 
@@ -83,7 +83,7 @@ extension SpotsModel {
 
     public func openRowMenu(at point: CGPoint) {
         asOnePress {
-            guard arranging == .library, menu == nil, let id = library.row(at: point) else { return }
+            guard isLibraryOpen, menu == nil, let id = library.row(at: point) else { return }
             library.session.hasListFocus = true
             library.pick(id)
             takePick()
@@ -93,23 +93,32 @@ extension SpotsModel {
 
     public func showPickedMenu(at click: CGPoint? = nil) {
         asOnePress {
-            guard arranging == .library, menu == nil else { return }
+            guard isLibraryOpen, menu == nil else { return }
             openPickedMenu(at: click, from: click.map(library.toolbarFoot))
         }
     }
 
     var menuBounds: CGRect? {
-        arranging == .library && library.session.menuRow != nil ? library.bounds : nil
+        isLibraryOpen && library.session.menuRow != nil ? library.bounds : nil
     }
 
     public func restingFrame(of menu: ActionMenu, item: CGRect, bounds: CGRect) -> ActionMenuFrame {
         let shown = menuBounds ?? bounds
-        guard arranging == .library, library.session.menuRow != nil, let pointer = library.session.menuPointer else { return ActionMenuFrame(item: item, menu: menu, bounds: shown) }
+        guard isLibraryOpen, library.session.menuRow != nil, let pointer = library.session.menuPointer else { return ActionMenuFrame(item: item, menu: menu, bounds: shown) }
         return ActionMenuFrame(row: item, pointer: pointer, height: SpotTokens.menuHeight(rows: menu.fullLines) + menu.headRoom, bounds: shown)
     }
 
+    var libraryPageRow: KeyRow {
+        .any { [self] key in
+            guard hasLibraryPage else { return nil }
+            guard key.name == "escape" || (key.isCommand && key.name == "w") else { return false }
+            closeLibraryPage()
+            return true
+        }
+    }
+
     var libraryRows: [KeyRow] {
-        guard arranging == .library else { return [] }
+        guard isLibraryOpen else { return [] }
         return [
             KeyRow("up", act: { [self] _ in library.session.hasListFocus ? movePick(by: -1) : nil }),
             KeyRow("down", act: { [self] _ in library.session.hasListFocus ? movePick(by: 1) : nil }),

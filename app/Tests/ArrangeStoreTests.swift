@@ -346,7 +346,7 @@ final class ArrangeStoreTests: PanelCase {
 
         model.runSelected()
 
-        try await wait("the Store tab", until: { model.library.tab == .store && model.arranging == .library })
+        try await wait("the Store tab", until: { model.library.tab == .store && model.isLibraryOpen })
         try await wait("the run ends", until: { model.closingPick == nil })
         XCTAssertEqual(model.arranging, .library)
         XCTAssertEqual(model.library.tab, .store)

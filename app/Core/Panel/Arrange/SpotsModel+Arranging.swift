@@ -9,7 +9,7 @@ extension SpotsModel {
 
     public func arrange() {
         asOnePress {
-            guard arranging != .library else { return }
+            guard !isLibraryOpen else { return }
             if openSheetID != nil { closeSheet(moving: false) }
             showWindow()
             readColumns()
@@ -18,7 +18,7 @@ extension SpotsModel {
     }
 
     public func focusLibrary() -> Bool {
-        guard arranging == .library else { return false }
+        guard isLibraryOpen else { return false }
         host.focusLibrary()
         return true
     }
@@ -38,7 +38,7 @@ extension SpotsModel {
             if mode == .library {
                 openLibrary()
                 landFromLibrary()
-                host.arrange(true)
+                host.showLibrary(true)
                 enterLibrary()
             }
             hideAttachments()
@@ -97,10 +97,10 @@ extension SpotsModel {
         asOnePress {
             guard isArranging else { return }
             stopDragWait()
-            let wasFull = arranging == .library
+            let wasLibrary = isLibraryOpen
             var leaving = libraryDock
             let wasDocked = libraryDock != .away
-            if wasFull {
+            if wasLibrary {
                 library.settlePane()
                 saveColumns()
                 leaving = leaveLibrary()
@@ -122,12 +122,12 @@ extension SpotsModel {
                 if settingsBook.isOpen { settingsBook.closed() }
                 updateVisible()
             }, completion: { [self] in landFromLibrary() })
-            if wasFull {
+            if wasLibrary {
                 if wasDocked { host.stow(false) }
-                host.arrange(false)
+                host.showLibrary(false)
             }
             takePanePreview()
-            if wasFull { readLibraryAhead() }
+            if wasLibrary { readLibraryAhead() }
         }
     }
 

@@ -276,7 +276,7 @@ targets:
       - path: Shell/Surface/SpotMotion.swift
       - path: Shell/Theme/SpotHeadingWidth.swift
       - path: Shell/Surface/CGImage+Soft.swift
-      - path: Shell/Detached/SpotSheetWindow.swift
+      - path: Shell/Window/SpotSheetWindow.swift
       - path: Shell/App/NSWindow+Text.swift
       - path: Shell/App/NSEvent+Key.swift
       - path: Shell/App/AppPresence.swift

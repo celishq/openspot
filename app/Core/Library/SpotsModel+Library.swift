@@ -78,7 +78,7 @@ extension SpotsModel {
         asOnePress {
             guard hasSpot(id) else { return }
             arrange()
-            guard arranging == .library else { return }
+            guard isLibraryOpen else { return }
             library.session.hasListFocus = false
             library.open(picking: id)
         }
@@ -87,7 +87,7 @@ extension SpotsModel {
     public func openStorePage(_ id: String) {
         asOnePress {
             arrange()
-            guard arranging == .library else { return }
+            guard isLibraryOpen else { return }
             library.open(picking: id, in: library.store.contains { $0.id == id } ? .store : .library)
         }
     }
@@ -146,7 +146,7 @@ extension SpotsModel {
 
     private func openStore() {
         asOnePress {
-            guard arranging == .library else { return }
+            guard isLibraryOpen else { return }
             library.open(picking: library.store.first { !$0.isInstalled }?.id, in: .store)
         }
     }
@@ -185,7 +185,7 @@ extension SpotsModel {
     }
 
     public var isStoreHeld: Bool {
-        arranging == .library && library.tab == .store && libraryStore?.page == nil
+        isLibraryOpen && library.tab == .store && libraryStore?.page == nil
     }
 
     var hasLibraryPage: Bool {
@@ -212,7 +212,7 @@ extension SpotsModel {
 
     public func showPane(_ isShown: Bool) {
         asOnePress {
-            guard arranging == .library, isShown != library.isPaneShown else { return }
+            guard isLibraryOpen, isShown != library.isPaneShown else { return }
             var motion = 0
             change(.move, {
                 motion = library.showPane(isShown)
@@ -266,7 +266,7 @@ extension SpotsModel {
 
     func settingsLanded() {
         asOnePress {
-            guard arranging == .library else { return }
+            guard isLibraryOpen else { return }
             let page = settingsBook.page
             switch page {
             case .top(.attention): library.open(picking: library.installed.first(where: \.needsYou)?.id)
@@ -282,7 +282,7 @@ extension SpotsModel {
 
     public func openSettingsPage(_ page: SettingsPage) {
         asOnePress {
-            guard arranging == .library else { return settingsBook.go(page) }
+            guard isLibraryOpen else { return settingsBook.go(page) }
             switch page {
             case .top(let section): library.open(picking: Self.item(of: section))
             case .account: library.open(picking: Self.accountItem)
@@ -293,7 +293,7 @@ extension SpotsModel {
     }
 
     func takeLibraryItems() {
-        guard arranging == .library else { return }
+        guard isLibraryOpen else { return }
         let placed = Set(laidPanel().spots.map(\.id))
         let waiting = Dictionary(settingsBook.spots.waiting.map { ($0.id, $0.fix) }) { first, _ in first }
         let updates = Set(libraryStore?.updates.map(\.id) ?? [])
@@ -343,7 +343,7 @@ extension SpotsModel {
         library.tookPick()
         defer { takePanePreview() }
         library.meter.pageLoads += 1
-        guard arranging == .library else { return }
+        guard isLibraryOpen else { return }
         guard let item = library.pickedItem else { return }
         let card = placements.first { visible.indices.contains($0.index) && visible[$0.index].id == item.id }
         let next = card?.index ?? (item.panel == .off ? -1 : selected)

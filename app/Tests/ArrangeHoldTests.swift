@@ -49,7 +49,7 @@ final class ArrangeHoldTests: PanelCase {
         model.arrange()
         model.hold([])
 
-        XCTAssertTrue(model.arranging == .library)
+        XCTAssertTrue(model.isLibraryOpen)
         XCTAssertTrue(model.hint.hasPrefix("1 spot is off the panel. Pick one and press Space to put it on the panel."))
     }
 

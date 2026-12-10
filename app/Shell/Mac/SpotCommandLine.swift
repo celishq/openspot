@@ -44,7 +44,7 @@ enum SpotCommandLine {
         case RenderCall.card(let size, let path) as RenderCall:
             SpotCardPicture.run(text: standardInput, size: size, path: path)
         case RenderCall.panel(let path, let scene) as RenderCall where scene.arranging == .library:
-            SpotArrangePicture.run(path: path, scene: scene)
+            LibraryPicture.run(path: path, scene: scene)
         case RenderCall.panel(let path, let scene) as RenderCall:
             SpotPanelPicture.run(path: path, scene: scene)
         case RenderCall.store(let path, let scene) as RenderCall:

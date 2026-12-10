@@ -19,7 +19,7 @@ struct LibraryLayers: View {
                 .environment(\.spotIsShown, model.isShown)
             SpotTipView(model: model, windowOrigin: origin, scale: model.library.scale)
             GeometryReader { box in
-                LibraryPages(model: model, size: box.size)
+                LibraryStoreAsk(model: model, size: box.size)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

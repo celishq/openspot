@@ -263,7 +263,7 @@ public final class SpotsModel {
     private func takeShade() {
         var next = PanelShade()
         if let menuSession, openSheetID == nil {
-            let isRowMenu = arranging == .library && library.session.menuRow != nil
+            let isRowMenu = isLibraryOpen && library.session.menuRow != nil
             let leaving = isChipMenu ? -1 : isRowMenu ? visible.firstIndex { $0.id == menuSession.target.entry.id } ?? -1 : selected
             next = PanelShade(over: placements, leaving: leaving, isOn: menuSession.isGrown)
         } else if let menuDemo {
@@ -315,8 +315,9 @@ public final class SpotsModel {
         }
     }
     public var isArranging: Bool { arranging != nil }
+    public var isLibraryOpen: Bool { arranging == .library }
     public internal(set) var libraryDock = LibraryDock.away
-    public var showsBackdrop: Bool { arranging != .library }
+    public var showsBackdrop: Bool { !isLibraryOpen }
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
     public internal(set) var freeCells: [PanelCell] = []
@@ -742,7 +743,7 @@ public final class SpotsModel {
         case .refused(let item):
             shakes[Self.shakeKey(of: item, in: id), default: 0] += 1
         case .done:
-            if arranging == .library { finishPick() } else if isShown { host.dismiss() } else { runsByID[id]?.showHeld() }
+            if isLibraryOpen { finishPick() } else if isShown { host.dismiss() } else { runsByID[id]?.showHeld() }
         case .form(let form):
             showPageForm(form, of: id)
         case .dryRun:

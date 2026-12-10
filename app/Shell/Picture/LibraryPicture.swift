@@ -3,7 +3,7 @@ import OpenspotCore
 import SwiftUI
 
 @MainActor
-enum SpotArrangePicture {
+enum LibraryPicture {
     static func run(path: String, scene: PanelScene) -> Never {
         SpotPicture.start(isLight: scene.isLight)
         let model = SpotsModel(host: SpotQuietHost.shared, runs: SpotRuns())

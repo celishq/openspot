@@ -268,7 +268,7 @@ final class AccessGrantTests: PanelCase {
         try await turn(.calendars)
 
         try await wait("the end of the grant") { self.model.grant == nil }
-        try await wait("Settings over Arrange") { self.model.arranging == .library }
+        try await wait("Settings over Arrange") { self.model.isLibraryOpen }
         try await wait("the access sheet closed") { self.model.openSheetID == nil }
     }
 

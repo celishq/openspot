@@ -3,7 +3,7 @@ import Foundation
 extension SpotsModel {
     public func zoomCanvas(_ zoom: LibraryZoom) {
         asOnePress {
-            guard arranging == .library, library.isPaneShown, zoom != library.columns.zoom else { return }
+            guard isLibraryOpen, library.isPaneShown, zoom != library.columns.zoom else { return }
             placingLibrary { library.zoom(zoom) }
             saveColumns()
         }
@@ -15,7 +15,7 @@ extension SpotsModel {
     }
 
     func takeZoomKey(_ key: ActionKey) -> Bool {
-        guard arranging == .library, library.isPaneShown, key.isCommand else { return false }
+        guard isLibraryOpen, library.isPaneShown, key.isCommand else { return false }
         switch key.name {
         case "=", "+": zoomCanvas(closer: true)
         case "-": zoomCanvas(closer: false)

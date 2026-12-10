@@ -13,7 +13,7 @@ extension SpotsModel {
                 gesture = .move(lifted)
                 if landing == id { landing = nil }
                 carry = SpotCarry(entry: entry, size: lifted.start)
-                if arranging == .library {
+                if isLibraryOpen {
                     carry?.scale = library.scale
                     carry?.grab = CGPoint(x: 0.5, y: 0.5)
                 }
@@ -22,13 +22,13 @@ extension SpotsModel {
         }
         pointerMove = translation
         guard let drag else { return }
-        let moved = drag.capped(translation, within: arranging == .library ? .infinite : windowInPanel)
+        let moved = drag.capped(translation, within: isLibraryOpen ? .infinite : windowInPanel)
         let corner = inWindow(drag.homeRect.offsetBy(dx: moved.width, dy: moved.height).origin)
         if lift.origin != corner { lift.origin = corner }
         let isOver = drag.holds(movedBy: translation)
         if carry?.isOverPanel != isOver { carry?.isOverPanel = isOver }
-        if arranging == .library { scaleCarry(at: CGRect(origin: corner, size: drag.homeRect.size)) }
-        if arranging == .library, !library.hidesOnDrop { change(.fade) { library.showHideDrop() } }
+        if isLibraryOpen { scaleCarry(at: CGRect(origin: corner, size: drag.homeRect.size)) }
+        if isLibraryOpen, !library.hidesOnDrop { change(.fade) { library.showHideDrop() } }
         let target = drag.holds(movedBy: translation) ? drag.cell(movedBy: moved) : drag.home
         follow(target, of: drag)
     }
@@ -69,7 +69,7 @@ extension SpotsModel {
         asOnePress {
             guard let drag else { return }
             endHideDrop()
-            let isOut = arranging == .library && !drag.holds(movedBy: translation)
+            let isOut = isLibraryOpen && !drag.holds(movedBy: translation)
             if isOut, let entry = visible.first(where: { $0.id == drag.id }), takesOffPanel(entry) {
                 stopDragWait()
                 pointerMove = nil

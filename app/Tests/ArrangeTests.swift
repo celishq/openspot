@@ -30,7 +30,7 @@ final class ArrangeTests: PanelCase {
     func testArrangeListsYourSpotsOffThePanelByName() async throws {
         try await arrangeWithOff(["zeta", "alpha", "mango"], on: ["a", "b"])
 
-        XCTAssertTrue(model.arranging == .library)
+        XCTAssertTrue(model.isLibraryOpen)
         XCTAssertEqual(Set(order), ["a", "b"])
         XCTAssertEqual(offPanel, ["alpha", "mango", "zeta"])
     }
@@ -39,7 +39,7 @@ final class ArrangeTests: PanelCase {
         try await spots(["a"])
 
         model.arrange()
-        XCTAssertTrue(model.arranging == .library)
+        XCTAssertTrue(model.isLibraryOpen)
         XCTAssertFalse(model.handleKey(ActionKey(name: "s")))
 
         XCTAssertFalse(model.handleKey(escape))

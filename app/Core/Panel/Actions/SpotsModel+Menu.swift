@@ -71,7 +71,7 @@ extension SpotsModel {
 
     public var menuCard: CGRect? {
         if isChipMenu { return AttachmentLayout.anchor }
-        if arranging == .library, let row = library.session.menuRow { return row }
+        if isLibraryOpen, let row = library.session.menuRow { return row }
         guard openSheetID == nil, let placement = placements.first(where: { $0.index == selected }) else { return nil }
         let origin = SpotTokens.panelOrigin(scrollOffset: menuScroll)
         let card = placement.rect.offsetBy(dx: origin.x, dy: origin.y)
@@ -156,7 +156,7 @@ extension SpotsModel {
     }
 
     private func libraryActions(on target: Target) -> [CommandAction] {
-        guard arranging == .library, library.session.menuRow != nil, openSheetID == nil, target.item == nil, library.installed.contains(where: { $0.id == target.entry.id }) else { return [] }
+        guard isLibraryOpen, library.session.menuRow != nil, openSheetID == nil, target.item == nil, library.installed.contains(where: { $0.id == target.entry.id }) else { return [] }
         return [.showInStore, .reset]
     }
 

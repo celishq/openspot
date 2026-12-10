@@ -4,7 +4,7 @@ import Foundation
 public protocol PanelRoom: AnyObject {
     func layOut(_ layout: Theme.Layout)
     func widen()
-    func arrange(_ isOn: Bool)
+    func showLibrary(_ isShown: Bool)
     func fly(to pane: DockFrame)
     func stow(_ isStowed: Bool)
     func land()
@@ -15,7 +15,7 @@ public protocol PanelRoom: AnyObject {
 }
 
 extension PanelRoom {
-    public func arrange(_ isOn: Bool) {}
+    public func showLibrary(_ isShown: Bool) {}
 
     public func fly(to pane: DockFrame) {}
 

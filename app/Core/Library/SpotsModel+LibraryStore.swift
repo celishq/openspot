@@ -11,7 +11,7 @@ extension SpotsModel {
     }
 
     func readLibraryAhead() {
-        guard arranging != .library else { return }
+        guard !isLibraryOpen else { return }
         settingsBook.readAhead()
         guard storeAhead == nil else { return }
         let next = makeStore()
