@@ -706,8 +706,8 @@ public final class SpotsModel {
         settingsBook.forgetCopiedWords()
         runs.quit()
         switch changeAtQuit {
-        case .forget: try? AppData(places: files).forget()
-        case .restore(let backup): try? backup.restore(into: files.configFolder, trash: files.trash)
+        case .forget: try? AppState(places: files).forget()
+        case .restore(let backup): try? AppState(places: files).restore(backup)
         case nil: break
         }
     }

@@ -23,6 +23,12 @@ final class BackupTests: XCTestCase {
         try? String(contentsOf: (root ?? state).appendingPathComponent(path), encoding: .utf8)
     }
 
+    private func appState(of folder: URL) -> AppState {
+        AppState(places: .test(["OPENSPOT_CONFIG": folder.path], trash: { [trash] url in
+            try FileManager.default.moveItem(at: url, to: trash!.appendingPathComponent(UUID().uuidString))
+        }))
+    }
+
     private func moveToTrash(_ url: URL) throws {
         try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(UUID().uuidString))
     }
@@ -35,7 +41,7 @@ final class BackupTests: XCTestCase {
         try write("copy", to: "Clipboard/blocks/a.png")
         try write("", to: ".config.toml.lock")
 
-        let backup = try Backup.make(of: state, in: folder, facts: facts)
+        let backup = try appState(of: state).backup(into: folder, facts: facts)
 
         XCTAssertEqual(backup.url.deletingLastPathComponent().standardizedFileURL, folder.standardizedFileURL)
         XCTAssertEqual(backup.url.pathExtension, "openspot-backup")
@@ -52,7 +58,7 @@ final class BackupTests: XCTestCase {
         let inside = state.appendingPathComponent("home/Backups", isDirectory: true)
         try FileManager.default.createDirectory(at: inside, withIntermediateDirectories: true)
 
-        let backup = try Backup.make(of: state, in: inside, facts: facts)
+        let backup = try appState(of: state).backup(into: inside, facts: facts)
 
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: backup.url.path).sorted(), ["backup.json", "config.toml"])
     }
@@ -60,8 +66,8 @@ final class BackupTests: XCTestCase {
     func testTwoBackupsInOneMomentKeepBoth() throws {
         try write("[keys]", to: "config.toml")
 
-        let first = try Backup.make(of: state, in: folder, facts: facts)
-        let second = try Backup.make(of: state, in: folder, facts: facts)
+        let first = try appState(of: state).backup(into: folder, facts: facts)
+        let second = try appState(of: state).backup(into: folder, facts: facts)
 
         XCTAssertNotEqual(first.url, second.url)
         XCTAssertEqual(read("config.toml", in: second.url), "[keys]")
@@ -71,7 +77,7 @@ final class BackupTests: XCTestCase {
         try write("[keys]", to: "config.toml")
         try write("mine", to: "notes.txt", in: folder)
         let made = (1...4).map { day in
-            try? Backup.make(of: state, in: folder, facts: BackupFacts(made: Date(timeIntervalSince1970: Double(day) * 86_400), version: "1", mac: "Studio"))
+            try? appState(of: state).backup(into: folder, facts: BackupFacts(made: Date(timeIntervalSince1970: Double(day) * 86_400), version: "1", mac: "Studio"))
         }
 
         try Backup.keep(2, in: folder, trash: moveToTrash)
@@ -83,7 +89,7 @@ final class BackupTests: XCTestCase {
 
     func testKeepTellsTwoBackupsOfOneSecondApartByTheirNames() throws {
         try write("[keys]", to: "config.toml")
-        let made = try (1...10).map { _ in try Backup.make(of: state, in: folder, facts: facts) }
+        let made = try (1...10).map { _ in try appState(of: state).backup(into: folder, facts: facts) }
 
         try Backup.keep(1, in: folder, trash: moveToTrash)
 
@@ -97,9 +103,9 @@ final class BackupTests: XCTestCase {
         let other = try temporaryFolder()
         try write("[new]", to: "config.toml", in: other)
         try write("new", to: "data/tea/notes.txt", in: other)
-        let backup = try Backup.make(of: other, in: folder, facts: facts)
+        let backup = try appState(of: other).backup(into: folder, facts: facts)
 
-        try backup.restore(into: state, trash: moveToTrash)
+        try appState(of: state).restore(backup)
 
         XCTAssertEqual(read("config.toml"), "[new]")
         XCTAssertEqual(read("data/tea/notes.txt"), "new")

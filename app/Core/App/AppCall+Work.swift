@@ -27,7 +27,7 @@ extension AppCall {
                     mac: Host.current().localizedName ?? ""
                 )
                 let target = Self.url(of: folder, in: place)
-                let backup = try Backup.make(of: places.configFolder, in: target, facts: facts)
+                let backup = try AppState(places: places).backup(into: target, facts: facts)
                 if let keep { try Backup.keep(keep, in: target, trash: places.trash) }
                 return backup.url.path + "\n"
             }
