@@ -4,8 +4,6 @@ import Foundation
 public struct LibraryPlace: Equatable, Sendable {
     public var content: CGRect
     public var corner: CGPoint
-    public var scale: CGFloat = 1
-    public var canvas = CGSize.zero
     public var view = CGRect.zero
 
     public init(content: CGRect = .zero, corner: CGPoint = .zero) {
@@ -17,11 +15,12 @@ public struct LibraryPlace: Equatable, Sendable {
         CGPoint(x: corner.x - SpotTokens.halo * scale, y: corner.y - SpotTokens.halo * scale)
     }
 
-    public var pane: DockFrame {
+    public func dock(on canvas: LibraryCanvas) -> DockFrame {
+        let scale = canvas.scale
         let frame = CGRect(origin: origin(at: scale), size: CGSize(width: SpotTokens.windowWidth * scale, height: SpotTokens.windowHeight * scale))
         let margin = SpotTokens.libraryMargin
-        let canvasRect = CGRect(x: corner.x - margin, y: corner.y - margin, width: canvas.width, height: canvas.height)
-        let shown = view.isEmpty || canvas == .zero ? frame : canvasRect.intersection(view)
+        let canvasRect = CGRect(x: corner.x - margin, y: corner.y - margin, width: canvas.content.width, height: canvas.content.height)
+        let shown = view.isEmpty || canvas.content == .zero ? frame : canvasRect.intersection(view)
         return DockFrame(frame: onScreen(frame), scale: scale, shown: onScreen(shown))
     }
 

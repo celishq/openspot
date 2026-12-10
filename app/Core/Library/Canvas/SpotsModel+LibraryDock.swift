@@ -14,17 +14,17 @@ extension SpotsModel {
     }
 
     func placingLibrary(_ edit: () -> Void) {
-        let before = library.place.pane
+        let before = library.dockFrame
         edit()
-        guard libraryDock == .movingIn, library.place.pane != before else { return }
-        host.fly(to: library.place.pane)
+        guard libraryDock == .movingIn, library.dockFrame != before else { return }
+        host.fly(to: library.dockFrame)
     }
 
     func enterLibrary() {
         asOnePress {
             guard isLibraryOpen, libraryDock == .away else { return }
             guard library.isPaneShown else { return fadeIntoLibrary() }
-            host.fly(to: library.place.pane)
+            host.fly(to: library.dockFrame)
             change(.dock(isOpen: true), { libraryDock = .movingIn }, completion: { [self] in
                 guard isLibraryOpen, libraryDock == .movingIn else { return }
                 settleInLibrary()
@@ -49,7 +49,7 @@ extension SpotsModel {
     func leaveLibrary() -> LibraryDock {
         guard libraryDock != .away else { return .away }
         let next = libraryDock.leaving(isPaneShown: library.isPaneShown)
-        if next == .movingOut { host.fly(to: library.place.pane) } else { host.land() }
+        if next == .movingOut { host.fly(to: library.dockFrame) } else { host.land() }
         return next
     }
 

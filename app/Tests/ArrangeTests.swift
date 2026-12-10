@@ -181,7 +181,7 @@ final class ArrangeTests: PanelCase {
         host.heldEnds = nil
 
         XCTAssertEqual(host.rooms.filter { $0 != "close library" }, ["land", "open library", "fly"])
-        XCTAssertEqual(host.flights.last, model.library.place.pane)
+        XCTAssertEqual(host.flights.last, model.library.dockFrame)
         XCTAssertEqual(model.libraryDock, .inLibrary)
     }
 

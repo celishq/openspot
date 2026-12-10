@@ -4,7 +4,7 @@ import Observation
 @MainActor
 @Observable
 public final class LibraryBook {
-    public private(set) var picked: String?
+    public internal(set) var picked: String?
     public private(set) var pickedItem: LibraryListItem?
     public private(set) var marked: [String] = []
     public private(set) var chosen: Set<String> = []
@@ -14,36 +14,35 @@ public final class LibraryBook {
     @ObservationIgnored private var installing: Set<String> = []
     public private(set) var session = LibrarySession()
     @ObservationIgnored private var anchor: String?
-    @ObservationIgnored private var rows: [String: CGRect] = [:]
-    @ObservationIgnored private var keptBounds: CGRect?
-    public private(set) var panelOrigin = CGPoint.zero
-    @ObservationIgnored public private(set) var place = LibraryPlace()
-    public private(set) var hidesOnDrop = false
-    @ObservationIgnored public private(set) var columns = LibraryColumns()
-    @ObservationIgnored private var paneMotion: Int?
-    @ObservationIgnored private var paneMotions = 0
-    public private(set) var isPaneShown = true
-    public private(set) var isListShown = true
-    public private(set) var paneWidth = LibraryColumns.paneWidths.lowerBound
-    public private(set) var canvas = LibraryCanvas()
-    public private(set) var scale: CGFloat = 1
+    @ObservationIgnored var rows: [String: CGRect] = [:]
+    @ObservationIgnored var keptBounds: CGRect?
+    public internal(set) var panelOrigin = CGPoint.zero
+    @ObservationIgnored public internal(set) var place = LibraryPlace()
+    public internal(set) var hidesOnDrop = false
+    @ObservationIgnored public internal(set) var columns = LibraryColumns()
+    @ObservationIgnored var paneMotion: Int?
+    @ObservationIgnored var paneMotions = 0
+    public internal(set) var isPaneShown = true
+    public internal(set) var isListShown = true
+    public internal(set) var paneWidth = LibraryColumns.paneWidths.lowerBound
+    public internal(set) var canvas = LibraryCanvas()
     @ObservationIgnored public private(set) var listStart = LibraryListStart.top
     public private(set) var listGoes = 0
-    @ObservationIgnored private var listOffset: CGFloat?
+    @ObservationIgnored var listOffset: CGFloat?
     @ObservationIgnored private var wasOpen = false
-    public private(set) var query = ""
-    public private(set) var isSearching = false
-    public private(set) var title = "Library"
-    public private(set) var searchFocus = 0
-    @ObservationIgnored private var found = LibraryFound.none
+    public internal(set) var query = ""
+    public internal(set) var isSearching = false
+    public internal(set) var title = "Library"
+    public internal(set) var searchFocus = 0
+    @ObservationIgnored var found = LibraryFound.none
     @ObservationIgnored private var sections: [LibraryGroup] = []
-    @ObservationIgnored private var shownAll: Set<String> = []
-    @ObservationIgnored private var settingsIndex = SettingsIndex()
+    @ObservationIgnored var shownAll: Set<String> = []
+    @ObservationIgnored var settingsIndex = SettingsIndex()
     public private(set) var groups: [LibraryGroup] = []
     public private(set) var items: [LibraryListItem] = []
     public private(set) var isEmpty = true
-    public private(set) var canGoBack = false
-    public private(set) var canGoForward = false
+    public internal(set) var canGoBack = false
+    public internal(set) var canGoForward = false
     public private(set) var layout = LibraryLayout.list
     public private(set) var grouping = LibraryGrouping.panel
     public private(set) var tab = LibraryTab.library
@@ -54,17 +53,17 @@ public final class LibraryBook {
     @ObservationIgnored private var heldUpdates: Set<String> = []
     public private(set) var installed: [LibraryListItem] = []
     public private(set) var store: [LibraryListItem] = []
-    @ObservationIgnored private var back: [LibraryStop] = []
-    @ObservationIgnored private var here: LibraryStop?
-    @ObservationIgnored private var forward: [LibraryStop] = []
-    @ObservationIgnored private var subpage: (owner: String, page: SettingsPage)?
-    @ObservationIgnored private(set) var isPickStale = false
-    @ObservationIgnored private var yours = SearchList<LibraryListItem>()
-    @ObservationIgnored private var offered = SearchList<LibraryListItem>()
+    @ObservationIgnored var back: [LibraryStop] = []
+    @ObservationIgnored var here: LibraryStop?
+    @ObservationIgnored var forward: [LibraryStop] = []
+    @ObservationIgnored var subpage: (owner: String, page: SettingsPage)?
+    @ObservationIgnored var isPickStale = false
+    @ObservationIgnored var yours = SearchList<LibraryListItem>()
+    @ObservationIgnored var offered = SearchList<LibraryListItem>()
     @ObservationIgnored private var pinned: [LibraryListItem] = []
-    @ObservationIgnored private var pins = SearchList<LibraryListItem>()
+    @ObservationIgnored var pins = SearchList<LibraryListItem>()
     @ObservationIgnored var meter = LibraryMeter()
-    @ObservationIgnored private var followsSearch = false
+    @ObservationIgnored var followsSearch = false
 
     public init() {}
 
@@ -83,123 +82,6 @@ public final class LibraryBook {
 
     public func keep(bounds rect: CGRect) {
         keptBounds = rect
-    }
-
-    func take(_ next: LibraryColumns) {
-        paneMotion = nil
-        lay(next)
-    }
-
-    func keep(list width: CGFloat) {
-        guard paneMotion == nil, width > 0 else { return }
-        columns.list = width
-    }
-
-    func keep(pane width: CGFloat) {
-        guard paneMotion == nil, isPaneShown, width > 0 else { return }
-        columns.pane = width
-    }
-
-    func keep(canvas pane: CGRect) {
-        guard paneMotion == nil, isPaneShown, pane.width > 0, pane.height > 0 else { return }
-        place.view = pane
-        lay(LibraryCanvas(pane: pane.size, zoom: columns.zoom))
-    }
-
-    func fitCanvas() {
-        lay(LibraryCanvas(pane: canvas.pane, zoom: columns.zoom))
-    }
-
-    func zoom(_ zoom: LibraryZoom) {
-        columns.zoom = zoom
-        fitCanvas()
-    }
-
-    private func lay(_ next: LibraryCanvas) {
-        if next != canvas { canvas = next }
-        place.canvas = next.content
-        guard next.scale != scale else { return }
-        scale = next.scale
-        place.scale = next.scale
-        keep(panelCorner: place.corner)
-    }
-
-    func paneHolds(_ point: CGPoint) -> Bool {
-        place.view.isEmpty || place.view.contains(CGPoint(x: panelOrigin.x + point.x * scale, y: panelOrigin.y + point.y * scale))
-    }
-
-    public func panelPoint(of point: CGPoint) -> CGPoint {
-        CGPoint(x: (point.x - panelOrigin.x) / scale, y: (point.y - panelOrigin.y) / scale)
-    }
-
-    func showPane(_ isShown: Bool) -> Int {
-        paneMotions += 1
-        paneMotion = paneMotions
-        var next = columns
-        next.isPaneShown = isShown
-        lay(next)
-        return paneMotions
-    }
-
-    func settlePane(_ motion: Int? = nil) {
-        guard motion == nil || motion == paneMotion else { return }
-        paneMotion = nil
-    }
-
-    private func lay(_ next: LibraryColumns) {
-        columns = next
-        if next.zoom != canvas.zoom { fitCanvas() }
-        if next.isPaneShown != isPaneShown { isPaneShown = next.isPaneShown }
-        if next.pane != paneWidth { paneWidth = next.pane }
-    }
-
-    func keep(window content: CGRect) {
-        place.content = content
-    }
-
-    func keep(panelCorner corner: CGPoint) {
-        place.corner = corner
-        let origin = place.origin(at: scale)
-        if origin != panelOrigin { panelOrigin = origin }
-    }
-
-    func showList(_ isShown: Bool) {
-        if isShown != isListShown { isListShown = isShown }
-    }
-
-    func showHideDrop() {
-        if !hidesOnDrop { hidesOnDrop = true }
-    }
-
-    public func dropArea(in content: CGSize) -> CGRect {
-        let pane = isPaneShown ? paneWidth : 0
-        let columns = CGRect(x: 0, y: 0, width: max(content.width - pane, 0), height: content.height)
-        return columns.insetBy(dx: SpotTokens.libraryRowPadding, dy: SpotTokens.libraryRowPadding)
-    }
-
-    func endDrag() {
-        if hidesOnDrop { hidesOnDrop = false }
-    }
-
-    public var bounds: CGRect? {
-        keptBounds.map(onPanel)
-    }
-
-    func row(at point: CGPoint) -> String? {
-        let inWindow = CGPoint(x: point.x + panelOrigin.x, y: point.y + panelOrigin.y)
-        return items.first { rows[$0.id]?.contains(inWindow) == true }?.id
-    }
-
-    func rect(ofRow id: String) -> CGRect? {
-        rows[id].map(onPanel)
-    }
-
-    func toolbarFoot(at click: CGPoint) -> CGRect {
-        CGRect(x: click.x, y: -panelOrigin.y, width: 0, height: SpotTokens.libraryToolbar)
-    }
-
-    private func onPanel(_ rect: CGRect) -> CGRect {
-        rect.offsetBy(dx: -panelOrigin.x, dy: -panelOrigin.y)
     }
 
     @discardableResult
@@ -230,21 +112,9 @@ public final class LibraryBook {
         return settle()
     }
 
-    public func searchTurn(of key: ActionKey, editing: LibraryEditing) -> LibrarySearchTurn? {
-        guard !key.isCommand, editing != .text else { return nil }
-        if key.name == "escape" { return query.isEmpty ? .close : .clear }
-        if followsSearch, ["down", "up", "return"].contains(key.name) { return .follow }
-        guard editing == .none, isListShown, key.name.count == 1, let typed = key.name.first, !typed.isWhitespace, !typed.isNewline else { return nil }
-        return .focus
-    }
-
     private func go(to start: LibraryListStart) {
         listStart = start
         listGoes += 1
-    }
-
-    func focusSearch() {
-        searchFocus += 1
     }
 
     public func keep(listOffset offset: CGFloat) {
@@ -304,7 +174,7 @@ public final class LibraryBook {
         record(from: last)
     }
 
-    private func land(on home: LibraryTab, picking id: String?, start: LibraryListStart?) {
+    func land(on home: LibraryTab, picking id: String?, start: LibraryListStart?) {
         followsSearch = false
         if home != tab { turn(to: home) }
         take(query: "")
@@ -456,63 +326,7 @@ public final class LibraryBook {
         return true
     }
 
-    @discardableResult
-    func goBack() -> Bool {
-        guard let next = back.popLast() else { return false }
-        forward.append(leave())
-        restore(next)
-        return true
-    }
-
-    @discardableResult
-    func goForward() -> Bool {
-        guard let next = forward.popLast() else { return false }
-        back.append(leave())
-        restore(next)
-        return true
-    }
-
-    func forgetTrail() {
-        back = []
-        forward = []
-        here = stop
-        takeTrail()
-    }
-
-    private var stop: LibraryStop {
-        LibraryStop(tab: tab, picked: picked, page: settingsPage)
-    }
-
-    private func leave() -> LibraryStop {
-        var left = here ?? stop
-        left.listOffset = listOffset
-        return left
-    }
-
-    private func record(from last: LibraryStop) {
-        let next = stop
-        here = next
-        guard !last.isSame(as: next) else { return }
-        back.append(last)
-        forward = []
-        takeTrail()
-    }
-
-    private func restore(_ next: LibraryStop) {
-        land(on: next.tab, picking: next.picked, start: next.listOffset.map(LibraryListStart.offset) ?? next.picked.map(LibraryListStart.row))
-        if next.listOffset != nil { listOffset = next.listOffset }
-        subpage = next.page.flatMap { page in next.picked.map { ($0, page) } }
-        isPickStale = true
-        here = next
-        takeTrail()
-    }
-
-    private func takeTrail() {
-        if canGoBack == back.isEmpty { canGoBack = !back.isEmpty }
-        if canGoForward == forward.isEmpty { canGoForward = !forward.isEmpty }
-    }
-
-    private var firstListed: String? {
+    var firstListed: String? {
         let ids = Set(pinned.map(\.id))
         return (items.first { !ids.contains($0.id) } ?? items.first)?.id
     }
@@ -537,7 +351,7 @@ public final class LibraryBook {
         if nextOverview != overview { overview = nextOverview }
     }
 
-    private func regroup() {
+    func regroup() {
         let settings = tab == .library && isSearching ? [LibraryGroup(title: LibraryGroup.settings, items: found.settings).narrowed(to: found.settings, of: found.settingsCount)] : []
         let shown = ((isSearching ? sections.map(narrowed) : sections) + settings).filter { !$0.items.isEmpty }
         let next = shown.map { group in
@@ -555,15 +369,6 @@ public final class LibraryBook {
         if none != isEmpty { isEmpty = none }
     }
 
-    private func narrowed(_ group: LibraryGroup) -> LibraryGroup {
-        let ranks = found.ranks(of: group, in: tab)
-        let matched = group.items.enumerated()
-            .compactMap { offset, item in ranks[item.id].map { (tier: SearchQuery.tier(of: $0), rank: $0, offset: offset, item: item) } }
-            .sorted { ($0.tier, $0.rank, $0.offset) < ($1.tier, $1.rank, $1.offset) }
-        let shown = shownAll.contains(group.id) ? matched : Array(matched.prefix(SpotTokens.librarySearchPicks))
-        return group.narrowed(to: shown.map(\.item), of: matched.count)
-    }
-
     private func holdUpdates() {
         heldUpdates.formUnion((installed + store).filter(\.hasUpdate).map(\.id))
     }
@@ -571,27 +376,6 @@ public final class LibraryBook {
     private func unfold(_ id: String?) {
         guard let id, let group = groups.first(where: { $0.isFolded && $0.items.contains { $0.id == id } }) else { return }
         fold(group.id)
-    }
-
-    @discardableResult
-    func search(_ text: String, settings index: SettingsIndex) -> Bool {
-        guard text != query else { return false }
-        take(query: text)
-        settingsIndex = index
-        shownAll = []
-        var next = LibraryFound.none
-        if isSearching {
-            let words = SearchQuery(text: text)
-            meter.queryFolds += 1
-            next.yours = yours.ranks(words) { $0.id }
-            next.store = offered.ranks(words) { $0.id }
-            next.pinned = pins.ranks(words) { $0.id }
-            findSettings(words, in: &next)
-        }
-        found = next
-        regroup()
-        followsSearch = isSearching
-        return true
     }
 
     func tookPick() {
@@ -603,47 +387,8 @@ public final class LibraryBook {
         session = LibrarySession()
     }
 
-    private func take(query text: String) {
-        if text != query { query = text }
-        if text.isEmpty == isSearching { isSearching = !text.isEmpty }
-        retitle()
-    }
-
-    private func retitle() {
-        let next = isSearching ? "Results" : "Library"
-        if next != title { title = next }
-    }
-
     @discardableResult
-    func showAll(in group: String) -> Bool {
-        guard isSearching, !shownAll.contains(group), groups.contains(where: { $0.id == group && $0.more > 0 }) else { return false }
-        shownAll.insert(group)
-        if group == LibraryGroup.settings { findSettings(SearchQuery(text: query), in: &found) }
-        regroup()
-        return true
-    }
-
-    private func findSettings(_ words: SearchQuery, in next: inout LibraryFound) {
-        let count = shownAll.contains(LibraryGroup.settings) ? Int.max : SpotTokens.librarySearchPicks
-        let rows = settingsIndex.rows(matching: words, count: count)
-        meter.rowBuilds += rows.rows.count
-        next.settings = rows.rows.map { LibraryListItem(id: $0.item, kind: .row($0), title: $0.title, line: $0.name) }
-        next.settingsCount = rows.total
-    }
-
-    @discardableResult
-    func followSearch() -> Bool {
-        guard followsSearch else { return false }
-        followsSearch = false
-        let first = firstListed
-        guard first != picked else { return false }
-        picked = first
-        settle()
-        return true
-    }
-
-    @discardableResult
-    private func settle() -> Bool {
+    func settle() -> Bool {
         let list = items
         var moved = false
         if picked != nil { isCleared = false }
