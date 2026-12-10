@@ -16,7 +16,8 @@ These rules hold for the core spots in `core/`, the spots of the built-in store 
   new one.
 - A spot keeps its state in `OPENSPOT_DATA`. A folder from `mktemp` that the spot removes is not state.
 - A core or store spot does no work all day: it reads on an event, never on a clock. An example may poll, and its readme
-  says so.
+  says so. The one exception is a [job](../docs/reference/protocol.md#how-a-run-ends) that a person's act started: it may
+  tick while it runs, such as to show the time it has left, and its ticks end with it.
 - A spot's view moves only while `spot.isShown` is true, with SwiftUI's own motion or a moving piece that Openspot
   gives it, such as `spot.media`. [Drawing](../AGENTS.md#drawing) says what each frame may cost.
 - The action that adds to a spot's list is its first item, pinned to the top, with
