@@ -1,7 +1,9 @@
-Finds a file, or lists the files you used lately. With an empty search, it shows the files of the watched folders and the files you opened in your home folder in the last 14 days, newest first. Type to find a file by the start of the words of its name. A `*` or `?` inside a word stands for any letters or one letter, such as `inv*2026`, and quotes keep words in their order, such as `"q3 report"`. `from:` keeps the files an app saved, such as `from:telegram`, `from:safari` or `from:airdrop`. Press Return to open it, `⌘⏎` to paste it into the app in front of you, drag it out, or press Tab to hand it to a spot.
+Finds a file, or shows the files you used lately, newest first.
 
-Open the panel within 2 minutes of a download, a screenshot or a file you move into a watched folder, and the new files show beside the search field. Press Tab and pick where they go.
+- **Find a file.** Type the start of the words of its name. `*` or `?` stands for any letters or one letter, such as `inv*2026`, and quotes keep words in order, such as `"q3 report"`. `from:` keeps the files an app saved, such as `from:safari`.
+- **Use it.** Press Return to open it, `⌘⏎` to paste it into the app in front of you, or Tab to hand it to a spot.
+- **Put away a new file.** Open the panel within 2 minutes of a download or a screenshot, and it shows beside the search field. Press Tab and pick where it goes.
 
-To paste a screenshot you just took, press Tab on its attachment and pick Paste, which pastes it into the app in front of you. Paste takes any one file of an attachment, such as an item of Files.
+**Settings:** Folders, which start as Downloads, Desktop and your screenshots · Offer new files for.
 
-It searches with Spotlight. When Spotlight indexing is off, it says so and searches only the watched folders. It watches Downloads, Desktop and the folders of screenshots and screen recordings, or the folders you choose in its Settings. Until you first open Files, a screenshot or a recording shows as an attachment only when macOS saves it outside Downloads, Desktop and Documents, since macOS asks before an app reads those. macOS saves them to the Desktop unless you change it. After that first open, a new file in any of them shows too. It reads only names and dates, and sends nothing over the network.
+It searches with Spotlight, and reads only names and dates. It sends nothing over the network.
