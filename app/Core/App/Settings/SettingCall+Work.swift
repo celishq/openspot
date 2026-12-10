@@ -5,12 +5,12 @@ extension SettingCall {
         let (places, app, secrets, caller) = (context.places, context.app, context.secrets, context.spot)
         return switch self {
         case .get(let spot, let key):
-            CommandAnswer.work { [channel = context.channel?.id] in
+            CommandAnswer.work { [own = context.caller?.id] in
                 let config = places.config.read()
                 if let act = GlobalKey.Act(setting: key) {
                     return config.keys.first { $0.spot == spot && $0.act == act }.map { $0.trigger.text + "\n" } ?? ""
                 }
-                if let secret = try secrets.read()[spot]?[key] { return (channel == spot ? secret : FieldValues.hidden) + "\n" }
+                if let secret = try secrets.read()[spot]?[key] { return (own == spot ? secret : FieldValues.hidden) + "\n" }
                 return config.setting(key, of: spot).map { $0 + "\n" } ?? ""
             }
         case .set(let spot, let key, let value):

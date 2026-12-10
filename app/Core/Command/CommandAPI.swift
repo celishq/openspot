@@ -24,15 +24,12 @@ public final class CommandAPI: @unchecked Sendable {
         self.nouns = nouns
         calendar = CalendarCalls(mac: mac.calendar)
         reminders = RemindersCalls(mac: mac.reminders)
-        runs?.callers.serve(by: self)
     }
 
-    public func request(_ request: CommandRequest, from peer: pid_t, caller: SpotCaller? = nil) -> CommandRequest {
+    public func request(_ request: CommandRequest, from peer: pid_t) -> CommandRequest {
         guard let runs else { return request }
         var request = request
-        let linked = caller ?? request.link.flatMap { runs.callers.caller(linked: $0, peer: peer) }
-        request.caller = linked ?? runs.callers.caller(of: peer)
-        request.isFromGroup = linked == nil
+        request.caller = runs.callers.caller(of: peer)
         return request
     }
 

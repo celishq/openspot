@@ -28,10 +28,6 @@ struct CallContext {
         request.place
     }
 
-    var channel: Spot? {
-        request.isFromGroup ? nil : caller
-    }
-
     func readFence() -> (caller: Spot, sandbox: Sandbox)? {
         guard let caller else { return nil }
         return (caller, Sandbox(uses: caller.uses, folders: caller.writes(in: Self.chosenSettings(of: caller.id, in: places))))

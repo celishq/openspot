@@ -16,7 +16,7 @@ stdout  frame=
         title=:3000
         detail=node
 exit    0
-link    fd 11, or the token in OPENSPOT_LINK, for each openspot command the program starts
+link    the process group of the run, for each openspot command the program starts
 ```
 
 The protocol has these parts:
@@ -263,16 +263,13 @@ These limits are defaults; see [Versions](#versions).
 
 ## The link
 
-File descriptor 11 is the link to Openspot. Each `openspot` command your program starts takes it, so Openspot knows
-which spot and which run asks.
+Openspot starts each run in a process group of its own. Each `openspot` command a process of that group starts is
+your spot, so Openspot knows which spot and which run asks.
 
-- When a language closes fd 11 in the programs it starts, the command finds your spot by the token in `OPENSPOT_LINK`.
-- Openspot knows the caller by the link, not by the variables of the process.
-- Each process your spot starts inherits the link, so leave fd 11 open. From Swift, start a process with `posix_spawn`,
-  since Foundation's `Process` closes it.
-- An app your spot opens doesn't get the link. The link ends when the last process of the run ends.
-- A process that closed fd 11 is still known by the process group Openspot started it in, but it can't use
-  `openspot run` or `openspot emit`.
+- Openspot knows the caller by its process group, not by the variables of the process.
+- Each process your program starts joins its group, in any language.
+- A process that leaves the group, such as with `setsid`, and an app your spot opens are no longer your spot.
+- The link ends when the last process of the run ends.
 - A call that runs in a process of its own, such as one the running app hands back, has only the rights of your spot's
   process.
 
@@ -283,7 +280,6 @@ Your program gets these variables:
 | `OPENSPOT_ID`     | The id of your spot.                                               |
 | `OPENSPOT_DATA`   | The folder where your spot keeps what lasts.                       |
 | `OPENSPOT_SH`     | The path of the shell helper.                                      |
-| `OPENSPOT_LINK`   | A token of the link.                                               |
 | `OPENSPOT_STAYS`  | `1` when your program stays, with `stay = true`.                   |
 | `PATH`            | See below.                                                         |
 | `LC_ALL`          | `en_US.UTF-8`.                                                     |

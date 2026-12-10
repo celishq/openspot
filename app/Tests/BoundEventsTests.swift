@@ -47,7 +47,7 @@ final class BoundEventsTests: SpotRunsCase {
 
     func testAReactionRunsABoundActionAndOpensASheetOnlyWhenAPersonStartedItsChain() async throws {
         let app = FakeRunningApp()
-        runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), app: app, runs: runs)
+        listen(CommandAPI(mac: Mac(), places: .test(["HOME": folder.appendingPathComponent("home").path, "OPENSPOT_CONFIG": folder.path]), app: app, runs: runs))
         try picker("emit picked until=2026-11-23")
         try script("marker", toml: "[actions.mark]", log: "marker-log", "[ \"$1\" = mark ] && echo marked >> '\(path("marked"))'; true")
         try script("snooze", toml: "[bindings]\npicker = { spot = 'picker' }\nmarker = { spot = 'marker' }\n[on]\n\"picker.picked\" = true", log: "snooze-log", """

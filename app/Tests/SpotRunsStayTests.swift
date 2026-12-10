@@ -153,7 +153,7 @@ final class SpotRunsStayTests: SpotRunsCase {
     }
 
     func testAnActOfAStayingScriptPastItsRunLimitIsStopped() async throws {
-        runs = SpotRuns(environment: ProcessInfo.processInfo.environment, runLimit: 0.5, clock: clock.value, stopPause: 0.2, cache: SpotCache(folder: folder.appendingPathComponent("cache")))
+        runs = SpotRuns(environment: environment, runLimit: 0.5, clock: clock.value, stopPause: 0.2, cache: SpotCache(folder: folder.appendingPathComponent("cache")))
         try script(toml: "stay = true", String(format: Self.ends, path("blocks"), path("done"), path("done")))
         let sheet = try sheet()
         runs.panelOpened()
@@ -167,7 +167,7 @@ final class SpotRunsStayTests: SpotRunsCase {
     }
 
     func testAnActThatAPersonStartedAndThatBeganItsAnswerHoldsItOpenWithNoRunLimit() async throws {
-        runs = SpotRuns(environment: ProcessInfo.processInfo.environment, runLimit: 1, clock: clock.value, stopPause: 0.2, cache: SpotCache(folder: folder.appendingPathComponent("cache")))
+        runs = SpotRuns(environment: environment, runLimit: 1, clock: clock.value, stopPause: 0.2, cache: SpotCache(folder: folder.appendingPathComponent("cache")))
         try script(toml: "stay = true", String(format: Self.begins, path("blocks")))
         let sheet = try sheet()
         runs.panelOpened()

@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class SpotFaultTests: PanelCase {
     override var runEnvironment: [String: String] {
-        ProcessInfo.processInfo.environment.merging(["PATH": "\(folder.appendingPathComponent("tools").path):/usr/bin:/bin"]) { _, new in new }
+        super.runEnvironment.merging(["PATH": "\(folder.appendingPathComponent("tools").path):/usr/bin:/bin"]) { _, new in new }
     }
 
     override func setUp() async throws {

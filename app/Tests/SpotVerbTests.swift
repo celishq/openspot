@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class SpotVerbTests: PanelCase {
     override var runEnvironment: [String: String] {
-        ProcessInfo.processInfo.environment.merging(["PATH": "\(folder.appendingPathComponent("tools").path):/usr/bin:/bin"]) { _, new in new }
+        super.runEnvironment.merging(["PATH": "\(folder.appendingPathComponent("tools").path):/usr/bin:/bin"]) { _, new in new }
     }
 
     override var trash: @Sendable (URL) throws -> Void {

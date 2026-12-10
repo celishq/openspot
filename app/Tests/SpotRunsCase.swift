@@ -11,10 +11,15 @@ class SpotRunsCase: XCTestCase, FolderCase {
         set { clock.advance(by: newValue.timeIntervalSince(clock.time)) }
     }
     var menuBar: Set<String> = []
+    var callSockets: [CommandSocket] = []
 
     override func setUp() async throws {
         folder = try temporaryFolder()
-        runs = runs(environment: ProcessInfo.processInfo.environment)
+        runs = runs(environment: environment)
+    }
+
+    var environment: [String: String] {
+        ProcessInfo.processInfo.environment.merging(["OPENSPOT_CONFIG": folder.path, "HOME": folder.appendingPathComponent("home").path]) { _, new in new }
     }
 
     func runs(environment: [String: String]) -> SpotRuns {
@@ -22,6 +27,7 @@ class SpotRunsCase: XCTestCase, FolderCase {
     }
 
     override func tearDown() async throws {
+        callSockets.forEach { $0.close() }
         runs.quit()
     }
 
@@ -46,7 +52,14 @@ class SpotRunsCase: XCTestCase, FolderCase {
     }
 
     func takeCalls() {
-        runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), app: FakeRunningApp(), runs: runs)
+        listen(CommandAPI(mac: Mac(), places: .test(["HOME": folder.appendingPathComponent("home").path, "OPENSPOT_CONFIG": folder.path]), app: FakeRunningApp(), runs: runs))
+    }
+
+    func listen(_ api: CommandAPI) {
+        runs.api = api
+        callSockets.forEach { $0.close() }
+        let home = URL(fileURLWithPath: environment["HOME"] ?? folder.appendingPathComponent("home").path).appendingPathComponent(".config/openspot")
+        callSockets = [folder, home].compactMap { CommandSocket(folder: $0, api: api) }
     }
 
     func scanned() throws -> ScanResult {

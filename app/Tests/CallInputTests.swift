@@ -80,7 +80,7 @@ final class CallInputTests: SpotRunsCase {
     func testASpotReadsItsSecretWithSettingGetAndTheHostRecordsItNowhere() async throws {
         let logs = folder.appendingPathComponent("logs")
         let stats = folder.appendingPathComponent("stats")
-        runs = SpotRuns(environment: ProcessInfo.processInfo.environment, clock: clock.value, stopPause: 0.2, log: CallLog(folder: logs), stats: stats)
+        runs = SpotRuns(environment: environment, clock: clock.value, stopPause: 0.2, log: CallLog(folder: logs), stats: stats)
         takeCalls()
         var told: [String] = []
         runs.onReport = { _, report in
