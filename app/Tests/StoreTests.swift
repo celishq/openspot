@@ -440,6 +440,18 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(page.trust.first { $0.title == "Can also" }?.words, ["Copy with `pbcopy` in place of `openspot clipboard`"])
     }
 
+    func testAnOpenedSpotFileWhoseOpenedCopyLostItsFilesOpensItAgain() throws {
+        let file = try spotFile("cups", "#!/bin/sh\n", toml: "title = 'Cups \(UUID().uuidString)'")
+        let opened = try XCTUnwrap(StoreSource(file: file).spots().first?.spots.first?.folder)
+        for name in try FileManager.default.contentsOfDirectory(atPath: opened.path) {
+            try FileManager.default.removeItem(at: opened.appendingPathComponent(name))
+        }
+
+        let again = try StoreSource(file: file)
+
+        XCTAssertEqual(again.spots().map(\.id), ["cups"])
+    }
+
     func testACardOfMySpotsNamesTheAccountThatSignedItAndAnUnsignedOneNamesNone() async throws {
         let words = DemoAccount.alice.words
         let account = try AccountChain.derive(from: words, through: 0)
