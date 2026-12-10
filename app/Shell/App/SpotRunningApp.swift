@@ -46,6 +46,15 @@ struct SpotRunningApp: RunningApp {
         await quit()
     }
 
+    func restore(_ backup: Backup) async -> Bool {
+        await MainActor.run {
+            guard let app = NSApp.delegate as? OpenspotApp else { return false }
+            model.restoresAtQuit = backup
+            app.restart(after: Self.answerPause)
+            return true
+        }
+    }
+
     func apply(_ theme: Theme) async {
         await MainActor.run {
             model.take(theme)

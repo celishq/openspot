@@ -72,6 +72,13 @@ actor FakeRunningApp: RunningApp {
         forgets += 1
     }
 
+    private(set) var restores: [Backup] = []
+
+    func restore(_ backup: Backup) -> Bool {
+        restores.append(backup)
+        return true
+    }
+
     private(set) var themes: [Theme] = []
 
     func apply(_ theme: Theme) {

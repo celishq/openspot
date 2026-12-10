@@ -19,6 +19,25 @@ extension AppCall {
                 await app.forget()
                 return ""
             }
+        case .backup(let folder):
+            return CommandAnswer.work { [places = context.places, place = context.request.place] in
+                let facts = BackupFacts(
+                    made: Date(),
+                    version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+                    mac: Host.current().localizedName ?? ""
+                )
+                let backup = try Backup.make(of: places.configFolder, in: Self.url(of: folder, in: place), facts: facts)
+                return backup.url.path + "\n"
+            }
+        case .restore(let path):
+            guard let app else { return CommandAnswer.notRunning("app restore") }
+            return CommandAnswer.work { [place = context.request.place] in
+                let backup = Backup(url: Self.url(of: path, in: place))
+                _ = try backup.facts()
+                guard await app.allows("restore a backup") else { throw SpotError.failed(1, "Touch ID didn't pass, so Openspot restores nothing.") }
+                guard await app.restore(backup) else { throw SpotError.failed(1, "This copy of Openspot cannot start again by itself, so it restores nothing.") }
+                return ""
+            }
         case .restart:
             guard let app else { return CommandAnswer.notRunning("app restart") }
             return CommandAnswer.work {
@@ -32,6 +51,10 @@ extension AppCall {
                 return ""
             }
         }
+    }
+
+    private static func url(of path: String, in place: URL) -> URL {
+        URL(fileURLWithPath: (path as NSString).expandingTildeInPath, relativeTo: place).standardizedFileURL
     }
 
     private func status(_ form: PrintForm, _ context: CallContext) -> CommandAPI.Work {

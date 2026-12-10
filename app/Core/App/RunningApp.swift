@@ -8,6 +8,7 @@ public protocol RunningApp: Sendable {
     func installUpdate() async -> Bool
     func quit() async
     func forget() async
+    func restore(_ backup: Backup) async -> Bool
     func apply(_ theme: Theme) async
     func open(_ page: FlowSheet) async -> Bool
     func ask(_ id: String, from caller: String?, title: String?) async -> Bool
@@ -97,6 +98,10 @@ extension RunningApp {
     public func nextGrantStep() async {}
 
     public func restart() async -> Bool {
+        false
+    }
+
+    public func restore(_ backup: Backup) async -> Bool {
         false
     }
 
