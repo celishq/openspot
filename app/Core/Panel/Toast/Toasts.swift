@@ -16,7 +16,7 @@ public final class Toasts {
     public private(set) var frontShift: CGFloat = 0
     public private(set) var count = 0
     public private(set) var leadKind: ToastKind?
-    public private(set) var endsAt: Date?
+    public private(set) var countdown: Countdown?
     @ObservationIgnored public weak var window: ToastWindow?
     @ObservationIgnored private let clock: RunClock
     @ObservationIgnored private var lastMade = 0
@@ -51,7 +51,7 @@ public final class Toasts {
         }
         update()
         settled.forEach { $0() }
-        if existing != nil, front?.id == id, !isHovered { end(toast) }
+        if existing != nil, front?.id == id { start(toast) }
     }
 
     public func drop(_ id: String, of spot: String) {
@@ -69,16 +69,19 @@ public final class Toasts {
         leave(id)
     }
 
-    public func hold(_ isHovered: Bool) {
-        guard isHovered != self.isHovered else { return }
-        self.isHovered = isHovered
-        if isHovered {
-            ending?.cancel()
-            ending = nil
-            if endsAt != nil { endsAt = nil }
-        } else if let front = queue.first {
-            end(front)
-        }
+    public func pause() {
+        guard !isHovered else { return }
+        isHovered = true
+        ending?.cancel()
+        ending = nil
+        if let countdown { set(countdown.paused(at: clock.now())) }
+    }
+
+    public func resume() {
+        guard isHovered else { return }
+        isHovered = false
+        guard let countdown, let front = queue.first else { return }
+        run(countdown.resumed(at: clock.now()), of: front)
     }
 
     private func nextMade() -> Int {
@@ -129,7 +132,7 @@ public final class Toasts {
             hiding = after(MotionTokens.fadeOut) { [weak self] in
                 guard let self, queue.isEmpty else { return }
                 front = nil
-                if endsAt != nil { endsAt = nil }
+                set(nil)
                 if isHovered { isHovered = false }
                 window?.putAway()
             }
@@ -148,8 +151,7 @@ public final class Toasts {
     private func cut(to toast: Toast?) {
         ending?.cancel()
         ending = nil
-        if isHovered, endsAt != nil { endsAt = nil }
-        if let toast, !isHovered { end(toast) }
+        if let toast { start(toast) }
         if let toast, let key = toast.fixKey {
             if fixKeyToast != toast.id { holdFixKey(toast.id, key: key) }
         } else if fixKeyToast != nil {
@@ -164,19 +166,32 @@ public final class Toasts {
         if shift != frontShift { frontShift = shift }
     }
 
-    private func end(_ toast: Toast) {
-        guard toast.note.kind != .work else { return }
+    private func start(_ toast: Toast) {
+        guard toast.note.kind != .work else { return set(nil) }
+        if isHovered { return set(.paused(left: toast.lasts)) }
+        run(.running(until: clock.now().addingTimeInterval(toast.lasts)), of: toast)
+    }
+
+    private func run(_ countdown: Countdown, of toast: Toast) {
+        guard case .running(let due) = countdown else { return }
         let id = toast.id
         ending?.cancel()
-        let ends = clock.now().addingTimeInterval(toast.lasts)
-        if ends != endsAt { endsAt = ends }
-        ending = after(toast.lasts, leeway: Self.leeway) { [weak self] in self?.leave(id) }
+        set(countdown)
+        ending = Task { [weak self, clock] in
+            do { try await clock.sleep(until: due, leeway: Self.leeway) } catch { return }
+            guard !Task.isCancelled else { return }
+            self?.leave(id)
+        }
+    }
+
+    private func set(_ countdown: Countdown?) {
+        if countdown != self.countdown { self.countdown = countdown }
     }
 
     @discardableResult
-    private func after(_ seconds: TimeInterval, leeway: Duration? = nil, _ body: @escaping @MainActor () -> Void) -> Task<Void, Never> {
+    private func after(_ seconds: TimeInterval, _ body: @escaping @MainActor () -> Void) -> Task<Void, Never> {
         Task { [clock] in
-            do { try await clock.sleep(.seconds(seconds), leeway ?? .seconds(seconds) / 10) } catch { return }
+            do { try await clock.sleep(.seconds(seconds), .seconds(seconds) / 10) } catch { return }
             guard !Task.isCancelled else { return }
             body()
         }

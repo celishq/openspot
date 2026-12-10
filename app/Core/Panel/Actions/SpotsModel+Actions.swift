@@ -97,7 +97,7 @@ extension SpotsModel {
     public func pressPart(_ part: SpotPart) {
         if !part.isPressable, let item = openSheet?.panel?.picks[part.id], let entry = openEntry { return pick(item, of: entry) }
         if part.isPressable, let sheet = openSheet, let words = sheet.panel?.tree.confirm(of: part.id) {
-            return delay(words, of: sheet.spot.id) { [weak self, weak sheet] in if let sheet { self?.press(part, of: sheet) } }
+            return wait(words, of: sheet.spot.id) { [weak self, weak sheet] in if let sheet { self?.press(part, of: sheet) } }
         }
         press(part, of: openSheet)
     }
@@ -125,7 +125,7 @@ extension SpotsModel {
         guard let words = action.confirm else { return start() }
         closeMenu()
         hidePanel(after: action.after)
-        delay(words, of: target.entry.id, start)
+        wait(words, of: target.entry.id, start)
     }
 
     func start(_ action: CommandAction, on target: Target, in place: SheetPlace = .panel) {
