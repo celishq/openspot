@@ -8,6 +8,7 @@ struct SpotMedia: View {
     private static var edge: SpotRoundShape { SpotRoundShape(radius: SpotTokens.mediaRadius) }
 
     let source: String
+    var view: String?
     @State private var picture: NSImage?
     @State private var video: (player: AVPlayer, size: CGSize)?
     @State private var frames: PictureFrames?
@@ -20,7 +21,10 @@ struct SpotMedia: View {
     }
 
     var body: some View {
-        if let frames {
+        if LiveMedia.isLive(source), let media = place.model?.runs.media, let spot = view.flatMap(media.spot(ofView:)) {
+            SpotLiveMedia(media: media, key: LiveMedia.Key(spot: spot, name: source), isPlaying: place.plays(isShown: isShown, moves: moves))
+                .clipShape(Self.edge)
+        } else if let frames {
             SpotMovingPicture(frames: frames, gravity: .resizeAspect, isPlaying: place.plays(isShown: isShown, moves: moves))
                 .aspectRatio(frames.size, contentMode: .fit)
                 .frame(maxWidth: frames.size.width)
