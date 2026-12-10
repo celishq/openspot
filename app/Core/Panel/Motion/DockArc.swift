@@ -35,11 +35,7 @@ public struct DockArc: Equatable, Sendable {
     }
 
     private var control: CGSize {
-        let length = hypot(from.width, from.height)
-        guard length > 0 else { return .zero }
-        var normal = CGSize(width: -from.height / length, height: from.width / length)
-        if normal.height > 0 || normal.height == 0 && normal.width < 0 { normal = CGSize(width: -normal.width, height: -normal.height) }
-        let reach = length * CGFloat(MotionTokens.dockBend)
-        return CGSize(width: from.width / 2 + normal.width * reach, height: from.height / 2 + normal.height * reach)
+        let reach = hypot(from.width, from.height) * CGFloat(MotionTokens.dockBend)
+        return CGSize(width: from.width / 2, height: from.height / 2 + reach)
     }
 }

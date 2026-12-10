@@ -9,10 +9,10 @@ final class DockArcTests: XCTestCase {
         XCTAssertEqual(arc.offset(at: 1), .zero)
     }
 
-    func testHalfwayTheArcBowsUpByHalfItsBendOfTheTravel() {
+    func testHalfwayTheArcBowsDownByHalfItsBendOfTheTravel() {
         let half = arc.offset(at: 0.5)
         XCTAssertEqual(half.width, -200, accuracy: 0.001)
-        XCTAssertEqual(half.height, -400 * MotionTokens.dockBend / 2, accuracy: 0.001)
+        XCTAssertEqual(half.height, 400 * MotionTokens.dockBend / 2, accuracy: 0.001)
     }
 
     func testTheClipFollowsTheBowAndMeetsBothEnds() {
@@ -22,8 +22,14 @@ final class DockArcTests: XCTestCase {
         XCTAssertEqual(arc.clip(from: home, to: pane, at: 1), pane)
         let half = arc.clip(from: home, to: pane, at: 0.5)
         XCTAssertEqual(half.minX, 200, accuracy: 0.001)
-        XCTAssertEqual(half.minY, 10 - 400 * MotionTokens.dockBend / 2, accuracy: 0.001)
+        XCTAssertEqual(half.minY, 10 + 400 * MotionTokens.dockBend / 2, accuracy: 0.001)
         XCTAssertEqual(half.width, 80, accuracy: 0.001)
+    }
+
+    func testAnUpwardTravelStillBowsDown() {
+        let up = DockArc(from: CGSize(width: 0, height: 400))
+        XCTAssertEqual(up.offset(at: 0.5).height, 200 + 400 * MotionTokens.dockBend / 2, accuracy: 0.001)
+        XCTAssertEqual(up.offset(at: 0.5).width, 0, accuracy: 0.001)
     }
 
     func testNoTravelMakesNoBow() {
