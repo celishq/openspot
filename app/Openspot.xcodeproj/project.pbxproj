@@ -68,6 +68,7 @@
 		096988AD621994D7965250D2 /* SpotPointerMove.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8826B778C9737CC4F2157A2A /* SpotPointerMove.swift */; };
 		097B378FFC58F11A53AAD6AE /* SpotOrigin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BABA5D14EF4472FB9B03AC10 /* SpotOrigin.swift */; };
 		09D027F948C0E674952C29C1 /* ReviewSentence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19417111A300DD44B4474D05 /* ReviewSentence.swift */; };
+		09E821E1939D40004A1F303C /* CodeFind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51B4585B116E3A97D531A29C /* CodeFind.swift */; };
 		0A25A661610D38B40A8E1727 /* libOpenspotCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 04798119A31A08BDE55ED6D1 /* libOpenspotCore.a */; };
 		0A34A543E6706E28E589A8A3 /* ThemesSpotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00714417444C03CF2BC23F9 /* ThemesSpotTests.swift */; };
 		0A8E2048318FEB0B036B9FCE /* ScreenPlace+Mac.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCE66F66030A2669E2B8E269 /* ScreenPlace+Mac.swift */; };
@@ -2398,6 +2399,7 @@
 		50BE64607A6B66C303737268 /* NewSpot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewSpot.swift; sourceTree = "<group>"; };
 		50F4220BE5A4D4FC319E038B /* AgentNoteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentNoteTests.swift; sourceTree = "<group>"; };
 		513307403E69A6E0F4CAD083 /* CalendarShowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarShowTests.swift; sourceTree = "<group>"; };
+		51B4585B116E3A97D531A29C /* CodeFind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeFind.swift; sourceTree = "<group>"; };
 		51C4D39DCAE1A0AAAF08596B /* CardFaceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardFaceTests.swift; sourceTree = "<group>"; };
 		51C909468651C2DB6085D5BA /* RemindersCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemindersCall.swift; sourceTree = "<group>"; };
 		51D492DAC2FDD2CF0356DB71 /* ToastSizeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastSizeTests.swift; sourceTree = "<group>"; };
@@ -3840,6 +3842,7 @@
 			isa = PBXGroup;
 			children = (
 				4A9A496D302B6FECC76DEB1B /* BoundChange.swift */,
+				51B4585B116E3A97D531A29C /* CodeFind.swift */,
 				2BE88F8EEE3FECBAC5AADADC /* IncomingDrop.swift */,
 				1863C3F3D0B530C2FEC1E3F7 /* ReviewLine.swift */,
 				19417111A300DD44B4474D05 /* ReviewSentence.swift */,
@@ -6957,6 +6960,7 @@
 				FF2C2C7E78FBEB4D45791483 /* ClipboardGiven.swift in Sources */,
 				5ED8B28C28A9A0F24C02D2A6 /* ClipboardLoan.swift in Sources */,
 				5DA1B31B645F3F4C4626A63E /* ClosingSheet.swift in Sources */,
+				09E821E1939D40004A1F303C /* CodeFind.swift in Sources */,
 				B2400BE8E20D0C547EC4A689 /* ColorCall.swift in Sources */,
 				CAB7CA12B4DFF6729BAB961C /* CommandAPI+Reads.swift in Sources */,
 				180CB7E917D2541952951C66 /* CommandAPI.swift in Sources */,
