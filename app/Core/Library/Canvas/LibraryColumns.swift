@@ -14,10 +14,10 @@ public struct LibraryColumns: Equatable, Codable, Sendable {
     }
 
     public func list(in width: CGFloat) -> CGFloat {
-        list ?? min(SpotTokens.libraryContentMax, max(SpotTokens.libraryContentMin, width - width * SpotTokens.libraryInspectorShare - (isPaneShown ? pane : 0)))
+        list ?? min(SpotTokens.libraryContentMax, max(SpotTokens.libraryContentMin, width - width * SpotTokens.libraryDetailsShare - (isPaneShown ? pane : 0)))
     }
 
-    public func inspector(in width: CGFloat) -> CGFloat {
+    public func details(in width: CGFloat) -> CGFloat {
         width - list(in: width) - (isPaneShown ? pane : 0)
     }
 
@@ -27,6 +27,6 @@ public struct LibraryColumns: Equatable, Codable, Sendable {
     }
 
     public static var windowWidths: ClosedRange<CGFloat> {
-        paneWidths.lowerBound + SpotTokens.libraryContentMin + SpotTokens.libraryInspector...paneWidths.upperBound + SpotTokens.libraryContentMax + SpotTokens.libraryInspectorMax
+        paneWidths.lowerBound + SpotTokens.libraryContentMin + SpotTokens.libraryDetails...paneWidths.upperBound + SpotTokens.libraryContentMax + SpotTokens.libraryDetailsMax
     }
 }

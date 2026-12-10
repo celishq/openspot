@@ -77,7 +77,7 @@ struct SpotPanelView: View {
                 .transition(.morphSwap)
             }
             if model.isArranging {
-                LibraryPickLight(light: model.library.session.light)
+                LibraryCardFlash(flash: model.library.session.flash)
                     .modifier(SpotPlaceDemoHide(model: model))
             }
         }

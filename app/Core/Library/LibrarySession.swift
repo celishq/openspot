@@ -7,6 +7,7 @@ public final class LibrarySession {
     public private(set) var lifted: String?
     public private(set) var signers: String?
     public let light = LibraryLight()
+    public let flash = LibraryFlash()
     @ObservationIgnored let follow: Delay
     @ObservationIgnored var drag: LibraryDrag?
     @ObservationIgnored var menuRow: CGRect?

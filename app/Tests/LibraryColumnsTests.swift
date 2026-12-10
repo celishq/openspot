@@ -6,9 +6,9 @@ final class LibraryColumnsTests: PanelCase {
     func testTheDetailsTakeTwoFifthsOfTheWindowAndTheListTheRest() {
         let columns = LibraryColumns()
 
-        XCTAssertEqual(columns.inspector(in: 1600), 640, accuracy: 0.5)
+        XCTAssertEqual(columns.details(in: 1600), 640, accuracy: 0.5)
         XCTAssertEqual(columns.list(in: 1600), 1600 - 640 - columns.pane, accuracy: 0.5)
-        XCTAssertGreaterThan(columns.inspector(in: 1600), columns.list(in: 1600))
+        XCTAssertGreaterThan(columns.details(in: 1600), columns.list(in: 1600))
     }
 
     func testThePaneAndTheWindowKeepTheirWidthsWhateverTheColumns() async throws {
@@ -30,15 +30,15 @@ final class LibraryColumnsTests: PanelCase {
 
     func testTheListAndTheDetailsKeepTheirOwnLeastWidthsWhateverTheColumns() {
         XCTAssertEqual(SpotTokens.libraryContentMin, 300, accuracy: 0.5)
-        XCTAssertEqual(SpotTokens.libraryInspector, SpotTokens.width(columns: 4) + 2 * (SpotTokens.pageFormInset + SpotTokens.pageTileBleed), accuracy: 0.5)
+        XCTAssertEqual(SpotTokens.libraryDetails, SpotTokens.width(columns: 4) + 2 * (SpotTokens.pageFormInset + SpotTokens.pageTileBleed), accuracy: 0.5)
         XCTAssertGreaterThan(SpotTokens.libraryContentMax, SpotTokens.libraryContentMin)
-        XCTAssertGreaterThan(SpotTokens.libraryInspectorMax, SpotTokens.libraryContentMax)
+        XCTAssertGreaterThan(SpotTokens.libraryDetailsMax, SpotTokens.libraryContentMax)
         XCTAssertEqual(LibraryColumns().list(in: 4000), SpotTokens.libraryContentMax)
     }
 
     func testTheNarrowestDetailsHoldTheWidestCardAtItsRealSize() {
         let widest = SpotSize.all.map(\.columns).max() ?? 0
-        XCTAssertGreaterThanOrEqual(SpotTokens.libraryInspector, SpotTokens.width(columns: widest) + 2 * (SpotTokens.pageFormInset + SpotTokens.pageTileBleed))
+        XCTAssertGreaterThanOrEqual(SpotTokens.libraryDetails, SpotTokens.width(columns: widest) + 2 * (SpotTokens.pageFormInset + SpotTokens.pageTileBleed))
     }
 
     func testTheColumnWidthsAndTheHiddenPaneLastFromOneLibraryToTheNext() async throws {

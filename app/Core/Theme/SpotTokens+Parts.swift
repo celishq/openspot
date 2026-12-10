@@ -39,7 +39,7 @@ extension SpotTokens {
     public static let libraryPaneRoom: CGFloat = 120
     public static let libraryPinchStep: CGFloat = 0.1
     public static var libraryContentMax: CGFloat { 3 * libraryTile + 2 * libraryTileGap + 2 * pageMargin }
-    public static var libraryInspectorMax: CGFloat { 2 * libraryContentMax }
+    public static var libraryDetailsMax: CGFloat { 2 * libraryContentMax }
     public static var libraryPanelSize: CGSize { CGSize(width: panelWidth, height: windowHeight - 2 * halo) }
     public static var libraryWindowMinSize: CGSize {
         CGSize(width: LibraryColumns.windowWidths.lowerBound, height: settingsWindowMinSize.height)
@@ -47,9 +47,9 @@ extension SpotTokens {
     public static var libraryWindowSize: CGSize {
         CGSize(width: libraryWindowMinSize.width + libraryContentMin, height: libraryToolbar + libraryPanelSize.height + 2 * libraryMargin)
     }
-    public static let libraryInspectorLeast: CGFloat = 320
-    public static var libraryInspector: CGFloat { max(libraryInspectorLeast, width(columns: SpotSize.large.columns) + 2 * (pageFormInset + pageTileBleed)) }
-    public static let libraryInspectorShare: CGFloat = 0.4
+    public static let libraryDetailsLeast: CGFloat = 320
+    public static var libraryDetails: CGFloat { max(libraryDetailsLeast, width(columns: SpotSize.large.columns) + 2 * (pageFormInset + pageTileBleed)) }
+    public static let libraryDetailsShare: CGFloat = 0.4
     public static let libraryToolbar: CGFloat = 52
     public static let libraryRowPadding: CGFloat = 8
     public static let libraryRowGap: CGFloat = 2

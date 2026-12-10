@@ -181,7 +181,7 @@ final class SpotsPanel: NSPanel {
     }
 
     func hide(then done: (() -> Void)? = nil) {
-        endDrag()
+        endWindowDrag()
         model?.panelWillHide()
         DispatchQueue.main.asyncAfter(deadline: .now() + MotionTokens.fadeOut) {
             defer { done?() }

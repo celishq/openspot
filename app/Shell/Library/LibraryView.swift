@@ -24,7 +24,7 @@ struct LibraryView: View {
                 .navigationSplitViewColumnWidth(min: SpotTokens.libraryContentMin, ideal: columns.list(in: SpotTokens.libraryWindowSize.width), max: SpotTokens.libraryContentMax)
         } detail: {
             LibraryDetails(model: model, drawsGlass: drawsGlass)
-                .navigationSplitViewColumnWidth(min: SpotTokens.libraryInspector, ideal: columns.inspector(in: SpotTokens.libraryWindowSize.width), max: SpotTokens.libraryInspectorMax)
+                .navigationSplitViewColumnWidth(min: SpotTokens.libraryDetails, ideal: columns.details(in: SpotTokens.libraryWindowSize.width), max: SpotTokens.libraryDetailsMax)
                 .toolbar { LibraryTrailToolbar(model: model) }
         }
         .inspector(isPresented: Binding(get: { library.isPaneShown }, set: { [model] in model.showPane($0) })) {

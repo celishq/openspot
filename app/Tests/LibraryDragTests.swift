@@ -97,7 +97,7 @@ final class LibraryDragTests: PanelCase {
         XCTAssertEqual(model.carry?.isOverPanel, true)
     }
 
-    func testThePickedSpotDraggedFromTheInspectorLandsAsARowDoes() async throws {
+    func testThePickedSpotDraggedFromTheDetailsLandsAsARowDoes() async throws {
         try await arrange()
         model.pick("wide")
         let picked = try XCTUnwrap(model.library.picked)

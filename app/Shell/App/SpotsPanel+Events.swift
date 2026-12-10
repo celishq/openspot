@@ -23,7 +23,7 @@ extension SpotsPanel {
         case .rightMouseDown: if takeRightClick(event) { return }
         case .leftMouseDown: if takeFieldPress(event) { return }
         case .leftMouseDragged: if takeDragMove() { return }
-        case .leftMouseUp: if endDrag() { return }
+        case .leftMouseUp: if endWindowDrag() { return }
         default: break
         }
         if isForceDragging, takeForceDrag(event) { return }
@@ -54,7 +54,7 @@ extension SpotsPanel {
     }
 
     @discardableResult
-    func endDrag() -> Bool {
+    func endWindowDrag() -> Bool {
         let wasPressed = dragPress != nil
         dragPress = nil
         guard drag != nil else { return wasPressed }

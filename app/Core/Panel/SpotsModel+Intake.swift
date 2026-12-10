@@ -55,7 +55,7 @@ extension SpotsModel {
             }
             try? await Task.sleep(for: Self.dropPause)
             guard !Task.isCancelled, let self else { return }
-            endDrag()
+            endIncomingDrop()
             if incomingDrop.openedPanel, isShown { host.dismiss() }
         }
     }
@@ -84,7 +84,7 @@ extension SpotsModel {
         takeLibraryDrop()
     }
 
-    private func endDrag() {
+    private func endIncomingDrop() {
         if incomingDrop.isOverLibrary { incomingDrop.isOverLibrary = false }
         incomingDrop.paths = []
         read([])
@@ -96,7 +96,7 @@ extension SpotsModel {
         guard acceptsDrop(paths, on: id, in: place) else { return false }
         if place == .panel, let entry = entry(id), entry.spot.dropActions(value).count > 1, let index = visible.firstIndex(where: { $0.id == id }) {
             asOnePress {
-                endDrag()
+                endIncomingDrop()
                 selected = index
                 openMenu(on: Target(entry: entry, files: value))
             }
@@ -104,7 +104,7 @@ extension SpotsModel {
         }
         guard runsByID[id]?.drop(value) == true else { return false }
         guard place == .panel else { return true }
-        endDrag()
+        endIncomingDrop()
         settleGive(on: id)
         return true
     }
@@ -195,7 +195,7 @@ extension SpotsModel {
         asOnePress {
             guard let url = urls.first else { return }
             incomingDrop.watch?.cancel()
-            endDrag()
+            endIncomingDrop()
             host.openStore(file: url)
             if urls.count > 1 { toast(.failure("Openspot opens one spot at a time.")) }
         }
