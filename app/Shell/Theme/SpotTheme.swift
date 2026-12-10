@@ -56,7 +56,6 @@ enum SpotTheme {
     static let chosenRow = 0.1
     static let liftShadowStrength = 0.25
     static let unfocusedCardStrength = 0.35
-    static let disabledStrength = 0.4
     static let attachmentQuietPicture = 0.45
     @MainActor static var attachmentQuietFill: SpotColor { highlight.opacity(fill) }
     @MainActor static var attachmentRim: SpotColor { highlight.opacity(selectedFill + fill) }

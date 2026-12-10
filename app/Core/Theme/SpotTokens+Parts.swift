@@ -30,8 +30,6 @@ extension SpotTokens {
     public static var wholeClip: CGRect { CGRect(x: offScreen.x, y: offScreen.y, width: -2 * offScreen.x, height: -2 * offScreen.y) }
     public static let scrollFadeLength = 56.0
     public static let arrangeRegionRadius: CGFloat = 28
-    public static let arrangeButton: CGFloat = 34
-    public static let arrangeButtonPadding: CGFloat = 16
     public static let libraryMargin: CGFloat = 24
     public static let libraryToolbarRoom: CGFloat = 104
     public static let libraryMenuWidth: CGFloat = 56
