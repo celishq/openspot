@@ -90,46 +90,92 @@ final class AppsSpotTests: RepoSpotsCase {
         }
     }
 
-    func testUninstallPushesAPageOfTheAppAndItsFilesTicksOnlyThoseOfItsBundleIdAndTrashesThoseThatStayChosen() async throws {
+    private static func plist(_ pairs: [String: String], at url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let body = pairs.sorted { $0.key < $1.key }.map { "<key>\($0.key)</key><string>\($0.value)</string>" }.joined()
+        try "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict>\(body)</dict></plist>".write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    private static func fullApp(in folder: URL) throws -> URL {
+        let app = try fakeApp(in: folder, running: false)
+        try plist(["CFBundleIdentifier": "dev.zed.Zed", "CFBundleExecutable": "zed"], at: app.appendingPathComponent("Contents/Info.plist"))
+        try plist(["CFBundleIdentifier": "dev.zed.Zed.Share"], at: app.appendingPathComponent("Contents/PlugIns/Share.appex/Contents/Info.plist"))
+        let helpers = app.appendingPathComponent("Contents/Library/LaunchServices")
+        try FileManager.default.createDirectory(at: helpers, withIntermediateDirectories: true)
+        try Data().write(to: helpers.appendingPathComponent("dev.zed.Zed.helper"))
+        try """
+        #!/bin/sh
+        case "$*" in
+          *Share.appex*) exit 1 ;;
+          *'--entitlements'*) printf '%s' '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>com.apple.security.application-groups</key><array><string>TEAM.dev.zed</string></array></dict></plist>' ;;
+        esac
+
+        """.writeScript(to: folder.appendingPathComponent("tools/codesign"))
+        try """
+        #!/bin/sh
+        case "$1" in
+          --file-info) [ "$2" = '\(app.path)' ] && printf 'volume: /\npath: x\n\npkgid: dev.zed.pkg\n' ;;
+          --pkg-info) printf 'package-id: dev.zed.pkg\nvolume: \(folder.path)/\nlocation: \n' ;;
+          --only-files) printf '%s\n' Applications/Zed.app/Contents/Info.plist usr/local/bin/zed usr/local/bin/gone ;;
+        esac
+
+        """.writeScript(to: folder.appendingPathComponent("tools/pkgutil"))
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("usr/local/bin"), withIntermediateDirectories: true)
+        try Data(count: 3000).write(to: folder.appendingPathComponent("usr/local/bin/zed"))
+        return app
+    }
+
+    func testUninstallFindsEveryFileOfTheAppAndItsPartsAndShowsThemByKindWithTheirSize() async throws {
         let apps = try apps()
         try await withPrivateHome { folder in
-            let app = try Self.fakeApp(in: folder, running: false)
-            let cache = try Self.library(folder, "Caches/dev.zed.Zed/db")
-            let support = try Self.library(folder, "Application Support/Zed/settings.json")
+            let app = try Self.fullApp(in: folder)
+            let share = try Self.library(folder, "Containers/dev.zed.Zed.Share/Data/x").deletingLastPathComponent().deletingLastPathComponent()
+            let scripts = try Self.library(folder, "Application Scripts/dev.zed.Zed/x").deletingLastPathComponent()
+            let group = try Self.library(folder, "Group Containers/TEAM.dev.zed/x").deletingLastPathComponent()
+            let cache = try Self.library(folder, "Caches/dev.zed.Zed/db").deletingLastPathComponent()
+            try Data(count: 2_000_000).write(to: cache.appendingPathComponent("db"))
             let preferences = try Self.library(folder, "Preferences/dev.zed.Zed.plist")
+            let agent = try Self.library(folder, "LaunchAgents/dev.zed.Zed.helper.plist")
+            let crash = try Self.library(folder, "Logs/DiagnosticReports/zed-2026-01-01-000000.ips")
+            let support = try Self.library(folder, "Application Support/Zed/settings.json").deletingLastPathComponent()
+            let dot = folder.appendingPathComponent(".config/zed")
+            try FileManager.default.createDirectory(at: dot, withIntermediateDirectories: true)
+            let other = try Self.library(folder, "LaunchAgents/dev.zed.Zedx.plist")
             _ = try Self.library(folder, "Caches/com.other.App/db")
             let page = "uninstall:\(app.path)"
 
             try await apps.handle("uninstall", [app.path], timeout: 60)
-            let list = try await apps.items(input: "input.openspot.event=openspot.spot.change\n", timeout: 60)
             let sheet = try await apps.items(page: page, timeout: 60)
 
             XCTAssertEqual(try self.read("routes", in: folder), "route push \(page) --title Uninstall Zed\n")
-            XCTAssertEqual(list.items.map(\.title), ["Finder", "Notes", "Zed"])
-            XCTAssertEqual(sheet.root?.value("detail"), "Move the app and its files to the Trash. A folder found only by the app's name waits for your tick.")
+            XCTAssertEqual(sheet.root?.value("detail"), "Move the app and its files to the Trash. Files found only by the app's name wait for your tick.")
+            XCTAssertEqual(sheet.items.map(\.run), ["app", "data", "caches", "settings", "helpers", "logs", "named", "installer"])
+            XCTAssertEqual(sheet.items.map(\.title), ["Zed", "Data", "Caches", "Settings", "Background items", "Logs", "Found by name", "Installer files"])
+            XCTAssertEqual(sheet.items.map(\.isOn), [true, true, true, true, true, true, false, false])
+            XCTAssertEqual(sheet.items.map(\.openTitle), ["Keep", "Keep", "Keep", "Keep", "Keep", "Keep", "Move to Trash", "Move to Trash"])
+            XCTAssertEqual(sheet.items.first { $0.run == "caches" }?.subtitle, "1 MB · ~/Library/Caches")
+            XCTAssertEqual(sheet.items.first { $0.run == "data" }?.subtitle?.hasSuffix(" · 3 items"), true)
+            XCTAssertEqual(sheet.items.first { $0.run == "installer" }?.subtitle, "4 KB · ~/usr/local/bin")
             XCTAssertEqual(sheet.part("remove")?.key, ActionKey(name: "return", isCommand: true))
-            XCTAssertNil(sheet.part("keep")?.key)
-            XCTAssertEqual(sheet.items.map(\.run), [app.path, support.deletingLastPathComponent().path, cache.deletingLastPathComponent().path, preferences.path])
-            XCTAssertEqual(sheet.items.map(\.isOn), [true, false, true, true])
-            XCTAssertEqual(sheet.items.map(\.openTitle), ["Keep", "Move to Trash", "Keep", "Keep"])
-            XCTAssertEqual(sheet.part("remove")?.title, "Move 3 to Trash")
+            XCTAssertEqual(sheet.part("remove")?.title?.hasPrefix("Move 6 to Trash · "), true)
             XCTAssertEqual(sheet.part("keep")?.title, "Keep Zed")
             XCTAssertEqual(sheet.pick, .stay)
 
-            try await apps.perform("press", input: "input.openspot.item=\(preferences.path)\n", page: page, timeout: 60)
-            let kept = try await apps.items(page: page, timeout: 60)
-            XCTAssertEqual(kept.items.first { $0.run == preferences.path }?.isOn, false)
-            XCTAssertEqual(kept.items.first { $0.run == preferences.path }?.openTitle, "Move to Trash")
-            XCTAssertEqual(kept.part("remove")?.title, "Move 2 to Trash")
-            try await apps.perform("press", input: "input.openspot.item=\(support.deletingLastPathComponent().path)\n", page: page, timeout: 60)
+            try await apps.perform("press", input: "input.openspot.item=data\n", page: page, timeout: 60)
+            try await apps.perform("press", input: "input.openspot.item=named\n", page: page, timeout: 60)
+            let turned = try await apps.items(page: page, timeout: 60)
+            XCTAssertEqual(turned.items.map(\.isOn), [true, false, true, true, true, true, true, false])
+            XCTAssertEqual(turned.part("remove")?.title?.hasPrefix("Move 6 to Trash · "), true)
             try await apps.perform("remove", page: page, timeout: 60)
 
             let said = try String(contentsOf: folder.appendingPathComponent("osascript-args"), encoding: .utf8)
-            XCTAssertTrue(said.contains(app.path + "\n"))
-            XCTAssertTrue(said.contains(cache.deletingLastPathComponent().path + "\n"))
-            XCTAssertFalse(said.contains(preferences.path))
-            XCTAssertTrue(said.contains(support.deletingLastPathComponent().path + "\n"))
-            XCTAssertEqual(self.toasts(in: folder), ["Moved Zed and 2 of its files to the Trash"])
+            for gone in [app, cache, preferences, agent, crash, support, dot] {
+                XCTAssertTrue(said.contains(gone.path + "\n"), gone.path)
+            }
+            for kept in [share, scripts, group, other, folder.appendingPathComponent("usr/local/bin/zed")] {
+                XCTAssertFalse(said.contains(kept.path + "\n"), kept.path)
+            }
+            XCTAssertEqual(self.toasts(in: folder), ["Moved Zed and 6 of its files to the Trash"])
             XCTAssertEqual(try self.read("routes", in: folder), "route push \(page) --title Uninstall Zed\nroute back\n")
         }
     }
@@ -142,9 +188,10 @@ final class AppsSpotTests: RepoSpotsCase {
             let page = "uninstall:\(app.path)"
             let said = folder.appendingPathComponent("osascript-args")
 
-            try await apps.perform("press", input: "input.openspot.item=\(app.path)\n", page: page, timeout: 60)
-            try await apps.perform("press", input: "input.openspot.item=\(cache.path)\n", page: page, timeout: 60)
+            try await apps.perform("press", input: "input.openspot.item=app\n", page: page, timeout: 60)
+            try await apps.perform("press", input: "input.openspot.item=caches\n", page: page, timeout: 60)
             let none = try await apps.items(page: page, timeout: 60)
+            XCTAssertEqual(none.items.map(\.run), ["app", "caches"])
             XCTAssertNil(none.part("remove"))
             XCTAssertNotNil(none.part("keep"))
             do {
@@ -155,7 +202,7 @@ final class AppsSpotTests: RepoSpotsCase {
             }
             XCTAssertFalse(FileManager.default.fileExists(atPath: said.path))
 
-            try await apps.perform("press", input: "input.openspot.item=\(cache.path)\n", page: page, timeout: 60)
+            try await apps.perform("press", input: "input.openspot.item=caches\n", page: page, timeout: 60)
             try await apps.perform("remove", page: page, timeout: 60)
 
             let moved = try String(contentsOf: said, encoding: .utf8)

@@ -2,7 +2,9 @@
 data=$OPENSPOT_DATA
 kept="$data/uninstall-kept"
 found="$data/apps"
+inventory="$data/uninstall-files"
 lib="$HOME/Library"
+sys=/Library
 . "$OPENSPOT_SH"
 
 # Prints the bundle of each running app, one a line.
@@ -43,34 +45,118 @@ bundle_id() {
   /usr/bin/defaults read "$1/Contents/Info" CFBundleIdentifier 2>/dev/null
 }
 
-# Prints each file that an app leaves in the Library under its exact name. Another app of the same maker can share such a
-# folder, such as Google, so a delete leaves them unless the person ticks them.
-by_name() {
+# Prints the path of each bundle of code in an app: the app, and each app, extension, service and system extension in it.
+bundles() {
+  printf '%s\n' "$1"
+  /usr/bin/find "$1/Contents" -maxdepth 7 -type d \( -name '*.app' -o -name '*.appex' -o -name '*.xpc' -o -name '*.systemextension' \) 2>/dev/null
+}
+
+plist_value() {
+  /usr/libexec/PlistBuddy -c "Print :$2" "$1/Contents/Info.plist" 2>/dev/null
+}
+
+# Prints the bundle id of each bundle of an app's code, and the name of each helper tool it installs, which is its id.
+ids() {
+  bundles "$1" | while IFS= read -r bundle; do plist_value "$bundle" CFBundleIdentifier; done
+  for tool in "$1/Contents/Library/LaunchServices/"*; do
+    [ -f "$tool" ] && basename "$tool"
+  done
+}
+
+# Prints each app group that the signature of a bundle of an app's code names, which is the name of its group container.
+app_groups() {
+  bundles "$1" | while IFS= read -r bundle; do
+    codesign -d --entitlements - --xml "$bundle" 2>/dev/null |
+      plutil -extract 'com\.apple\.security\.application-groups' xml1 -o - - 2>/dev/null |
+      sed -n 's|.*<string>\(.*\)</string>.*|\1|p'
+  done
+}
+
+# Prints each file that an installer package of the app put outside the app, and the package's receipt.
+receipts() {
+  pkgutil --file-info "$1" 2>/dev/null | sed -n 's/^pkgid: //p' | sort -u | while IFS= read -r pkg; do
+    root=$(pkgutil --pkg-info "$pkg" 2>/dev/null |
+      awk -F': ' '$1 == "volume" { v = $2 } $1 == "location" { l = $2; sub(/^\.?\/?/, "", l) } END { print v l }')
+    pkgutil --only-files --files "$pkg" 2>/dev/null |
+      awk -v root="${root%/}" -v app="$1/" '{ path = root "/" $0; if (index(path, app) != 1) print "installer\t" path }'
+    printf 'installer\t%s\n' "/var/db/receipts/$pkg.bom" "/var/db/receipts/$pkg.plist"
+  done
+}
+
+# Prints each place where an app may leave a file, as its kind and its path, split by a tab. A file of the app's bundle
+# ids, its groups and its crash reports is its own. A file found by its name may be another's, such as a maker's folder,
+# and so may a file that its installer put outside it.
+candidates() {
+  printf 'app\t%s\n' "$1"
   name=$(basename "$1" .app)
-  for path in "$lib/Application Support/$name" "$lib/Caches/$name" "$lib/Logs/$name"; do
-    [ -e "$path" ] && printf '%s\n' "$path"
+  exe=$(plist_value "$1" CFBundleExecutable)
+  [ -n "$exe" ] || exe=$name
+  lower=$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')
+  ids "$1" | sort -u | while IFS= read -r id; do
+    [ -n "$id" ] || continue
+    printf 'data\t%s\n' "$lib/Application Support/$id" "$lib/Containers/$id" "$lib/Application Scripts/$id" "$lib/WebKit/$id" \
+      "$lib/Saved Application State/$id.savedState" "$lib/HTTPStorages/$id" "$lib/HTTPStorages/$id.binarycookies" \
+      "$lib/Cookies/$id.binarycookies" "$sys/Application Support/$id"
+    printf 'caches\t%s\n' "$lib/Caches/$id" "$sys/Caches/$id"
+    printf 'settings\t%s\n' "$lib/Preferences/$id.plist" "$lib/Preferences/ByHost/$id."*.plist "$sys/Preferences/$id.plist"
+    printf 'helpers\t%s\n' "$lib/LaunchAgents/$id.plist" "$lib/LaunchAgents/$id."*.plist "$sys/LaunchAgents/$id.plist" \
+      "$sys/LaunchAgents/$id."*.plist "$sys/LaunchDaemons/$id.plist" "$sys/LaunchDaemons/$id."*.plist "$sys/PrivilegedHelperTools/$id"
+    printf 'logs\t%s\n' "$lib/Logs/$id"
   done
+  app_groups "$1" | sort -u | while IFS= read -r group; do
+    [ -n "$group" ] && printf 'data\t%s\n' "$lib/Group Containers/$group" "$lib/Application Scripts/$group"
+  done
+  printf 'logs\t%s\n' "$lib/Logs/DiagnosticReports/$exe-"[0-9]*.ips "$lib/Logs/DiagnosticReports/$exe-"[0-9]*.crash
+  printf 'named\t%s\n' "$lib/Application Support/$name" "$lib/Caches/$name" "$lib/Logs/$name" "$sys/Application Support/$name" \
+    "$HOME/.config/$lower"
+  case "$lower" in
+    ssh | config | local | cache | gnupg | trash | zsh | bash) ;;
+    *) printf 'named\t%s\n' "$HOME/.$lower" ;;
+  esac
+  receipts "$1"
 }
 
-# Prints each file that an app leaves in the Library: by its exact name, and by its bundle id.
-leftovers() {
-  by_name "$1"
-  id=$(bundle_id "$1")
-  [ -n "$id" ] || return 0
-  for path in "$lib/Application Support/$id" "$lib/Caches/$id" "$lib/Preferences/$id.plist" "$lib/Containers/$id" \
-    "$lib/Saved Application State/$id.savedState" "$lib/HTTPStorages/$id" "$lib/HTTPStorages/$id.binarycookies" \
-    "$lib/WebKit/$id" "$lib/Logs/$id" "$lib/Cookies/$id.binarycookies" \
-    "$lib/Group Containers/"*".$id" "$lib/Preferences/ByHost/$id."*.plist "$lib/LaunchAgents/$id"*.plist; do
-    [ -e "$path" ] && printf '%s\n' "$path"
-  done
+# Keeps each file of an app that exists as its kind, its size in KB and its path, split by tabs, the app first.
+take_inventory() {
+  candidates "$1" | awk -F'\t' '!seen[$2]++' | while IFS='	' read -r kind path; do
+    if [ -e "$path" ] || [ -L "$path" ]; then printf '%s\t%s\n' "$kind" "$path"; fi
+  done > "$inventory.$$.found"
+  cut -f2- "$inventory.$$.found" | tr '\n' '\0' | xargs -0 du -sk 2>/dev/null > "$inventory.$$.sizes"
+  awk -F'\t' 'NR == FNR { kb[$2] = $1; next } { printf "%s\t%d\t%s\n", $1, kb[$2], $2 }' "$inventory.$$.sizes" "$inventory.$$.found" \
+    > "$inventory.$$" && mv "$inventory.$$" "$inventory"
+  rm -f "$inventory.$$.found" "$inventory.$$.sizes"
 }
 
-# Whether a file of the app goes to the Trash: the app and each file of its bundle id unless the person unticked it, and
-# a file of its name only when the person ticked it. The kept file holds each path that the person turned.
+inventory_of() {
+  [ "$(head -n 1 "$inventory" 2>/dev/null | cut -f3-)" = "$1" ] || take_inventory "$1"
+}
+
+size_text() {
+  awk -v kb="$1" 'BEGIN { if (kb >= 1048576) printf "%.1f GB", kb / 1048576; else if (kb >= 1024) printf "%d MB", kb / 1024; else printf "%d KB", kb }'
+}
+
+title_of() {
+  case "$1" in
+    app) basename "$app" .app ;;
+    data) echo Data ;;
+    caches) echo Caches ;;
+    settings) echo Settings ;;
+    helpers) echo "Background items" ;;
+    logs) echo Logs ;;
+    named) echo "Found by name" ;;
+    installer) echo "Installer files" ;;
+  esac
+}
+
+# Whether a kind of the app's files goes to the Trash: each kind of its own unless the person unticked it, and a kind
+# that may be another's only when the person ticked it. The kept file holds each kind that the person turned.
 chosen() {
   turned=false
   grep -Fxq "$1" "$kept" 2>/dev/null && turned=true
-  if printf '%s\n' "$names" | grep -Fxq "$1"; then [ "$turned" = true ]; else [ "$turned" = false ]; fi
+  case "$1" in
+    named | installer) [ "$turned" = true ] ;;
+    *) [ "$turned" = false ] ;;
+  esac
 }
 
 # Asks an app to quit, as its own Quit does, so that it can save its work. It prints the error of osascript when it fails.
@@ -86,7 +172,7 @@ quit_app() {
 apps() {
   printf 'button=reveal\ntitle=Show in Finder\nshortcut=cmd+return\n\n'
   printf 'button=quit\ntitle=Quit\nshortcut=cmd+shift+q\nclose=false\n\n'
-  printf 'button=uninstall\ntitle=Uninstall\nshortcut=cmd+backspace\nclose=false\n\n'
+  printf 'button=uninstall\ntitle=Uninstall\nshortcut=cmd+backspace\nwait=Finding its files…\nclose=false\n\n'
   live="$data/running"
   { echo; running; } > "$live"
   find_apps
@@ -95,28 +181,39 @@ apps() {
     openspot_items
 }
 
-# Prints the page that asks which files of an app go to the Trash.
+# Prints the page that asks which kinds of an app's files go to the Trash.
 uninstall_page() {
-  app=$1
-  files=$( { printf '%s\n' "$app"; leftovers "$app"; } )
-  names=$(by_name "$app")
+  inventory_of "$app"
+  name=$(basename "$app" .app)
   note=
-  [ -z "$names" ] || note=" A folder found only by the app's name waits for your tick."
+  if running | grep -Fxq "$app"; then note=" $name is open, so it quits first."; fi
+  if grep -q '^named	' "$inventory"; then note="$note Files found only by the app's name wait for your tick."; fi
   printf 'frame=%s\nclass=gap-inner\ndetail=Move the app and its files to the Trash.%s\n\n' "$route" "$note"
   printf 'box=files\nrole=list\n\n'
   printf 'button=press\nparent=files\ntitle=Keep\nclose=false\n\n'
-  marked=$(printf '%s\n' "$files" | while IFS= read -r path; do
-    if chosen "$path"; then printf 'true\t%s\n' "$path"; else printf 'false\t%s\n' "$path"; fi
-  done)
-  count=$(printf '%s\n' "$marked" | grep -c '^true')
-  printf '%s\n' "$marked" | while IFS='	' read -r ticked path; do
-    where=$(dirname "$path" | sed "s#^$HOME#~#")
-    if [ "$ticked" = true ]; then press=Keep; else press='Move to Trash'; fi
-    openspot_item "$path" "$(basename "$path")" "$where" "$path" "checked=$ticked" parent=files "press=$press"
+  printf 'button=reveal\nparent=files\ntitle=Show in Finder\nclose=false\n\n'
+  summary=$(awk -F'\t' '{ kb[$1] += $2; n[$1]++; if (!($1 in first)) first[$1] = $3 }
+    END { for (k in n) printf "%s\t%d\t%d\t%s\n", k, kb[k], n[k], first[k] }' "$inventory")
+  count=0
+  total=0
+  for kind in app data caches settings helpers logs named installer; do
+    line=$(printf '%s\n' "$summary" | grep "^$kind	") || continue
+    rest=${line#*	}
+    kb=${rest%%	*}
+    rest=${rest#*	}
+    n=${rest%%	*}
+    first=${rest#*	}
+    if [ "$n" -gt 1 ]; then where="$n items"; else where=$(dirname "$first" | sed "s#^$HOME#~#"); fi
+    if chosen "$kind"; then
+      ticked=true press=Keep count=$((count + 1)) total=$((total + kb))
+    else
+      ticked=false press='Move to Trash'
+    fi
+    openspot_item "$kind" "$(title_of "$kind")" "$(size_text "$kb") · $where" "$first" "checked=$ticked" parent=files "press=$press"
   done
   act=
-  [ "$count" -eq 0 ] || act="Move $count to Trash"
-  openspot_foot remove "$act" keep "Keep $(basename "$app" .app)"
+  [ "$count" -eq 0 ] || act="Move $count to Trash · $(size_text "$total")"
+  openspot_foot remove "$act" keep "Keep $name"
 }
 
 # Moves each file to the Trash with Finder, which asks for the admin password when a file needs it, and keeps Put Back.
@@ -139,7 +236,13 @@ case "$1" in
     if [ -n "$app" ]; then uninstall_page "$app"; else apps; fi
     ;;
   reveal)
-    open -R "$(value openspot.item)"
+    item=$(value openspot.item)
+    if [ -n "$app" ]; then
+      inventory_of "$app"
+      awk -F'\t' -v kind="$item" '$1 == kind { print $3 }' "$inventory" | tr '\n' '\0' | xargs -0 open -R
+    else
+      open -R "$item"
+    fi
     ;;
   press)
     item=$(value openspot.item)
@@ -171,6 +274,7 @@ case "$1" in
       exit 1
     fi
     rm -f "$kept"
+    take_inventory "$item"
     openspot route push "uninstall:$item" --title "Uninstall $(basename "$item" .app)"
     ;;
   keep)
@@ -183,13 +287,11 @@ case "$1" in
       echo "$name is no longer in $(dirname "$app"), so there is nothing to move to the Trash." >&2
       exit 1
     fi
-    names=$(by_name "$app")
+    inventory_of "$app"
     set --
-    while IFS= read -r path; do
-      chosen "$path" && set -- "$@" "$path"
-    done <<EOF
-$( { printf '%s\n' "$app"; leftovers "$app"; } )
-EOF
+    while IFS='	' read -r kind kb path; do
+      if chosen "$kind" && { [ -e "$path" ] || [ -L "$path" ]; }; then set -- "$@" "$path"; fi
+    done < "$inventory"
     if [ $# -eq 0 ]; then
       echo "Nothing is ticked, so $name and its files stay where they are. Tick what goes to the Trash, then try again." >&2
       exit 1
