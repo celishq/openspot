@@ -6,14 +6,22 @@ them on macOS. It isn't frozen, and may change in any version.
 ## A run and its processes
 
 Openspot starts your program in a process group of its own. Each program that your program starts joins that group,
-unless it makes a group of its own. The group is the run.
+unless it makes a group of its own, as one that Foundation's `Process` starts does. Either way, it belongs to the run.
 
-- A stop sends `SIGTERM` to the group, and `SIGKILL` 2 seconds later. When Openspot crashes, a helper of its own sends
-  them, so a run never outlives Openspot.
-- When your program exits, Openspot stops what's left of its group.
-- Openspot takes a command as your spot's only from a process of the group, while your program runs. It knows the
-  process by its id, which the system gives it, and takes the token from `OPENSPOT_LINK` of that process.
-- A program that makes a group of its own leaves the run: Openspot no longer stops it, and no longer takes its commands.
+- Openspot takes the id of the process that sent a command from the socket, which the system gives it. It walks from
+  that process to its parent, and on, until it reaches your program. Each parent must have started before its child,
+  so a process id that the system gives again to a new process never matches.
+- A command whose walk reaches no run of a spot comes from the person, as one from Terminal does.
+- The `openspot` command walks its own parents the same way, to the Openspot app that started the run, and reaches that
+  app. So a run of a Debug build and a run of a release never reach each other's app. Outside any run, it reaches the app
+  of its own folder.
+- A stop sends `SIGTERM` to the group and to each program that descends from the run, in a group of its own too, and
+  `SIGKILL` 2 seconds later. When Openspot crashes, a helper of its own sends them, so a run never outlives Openspot.
+- When your program exits, Openspot stops what's left of its run: its group, and each program of another group that
+  sent a command as your spot.
+- A program that your program starts as its child is part of the run: it has your spot's rights, and it stops at the
+  run's end. To start something that outlives the run and acts as the person, such as a Terminal window with an agent
+  in it, open it with `open`, which starts it through Launch Services, never by running an app's binary yourself.
 
 ## Stdin
 
@@ -73,7 +81,7 @@ Your login shell's paths aren't on it.
 | `openspot_calls <function> "$@"`             | Runs the function for the first word, then serves each later call and event; see [Keep your spot running](../further/serving.md). |
 
 `openspot_calls` keeps [what a server does](protocol.md#serve-later-calls): it waits for `serve=` before it ends call
-0, marks each frame with its call, sets `OPENSPOT_LINK` to the call's token for the function alone, stops each program
+0, marks each frame with its call, stops each program
 that the function started for a call at its `stop=<n>`, and exits at `openspot.panel.away`. Outside Openspot, it runs
 the function once and ends.
 
@@ -81,5 +89,5 @@ the function once and ends.
 
 `$OPENSPOT_SWIFT` is one Swift file. Add it to the files that your spot's `build` compiles, and your program serves later
 calls as `openspot_calls` does. It hands each call to your program with its id, its arguments and its inputs, prints
-each frame of a call with its mark, ends the call, and runs each `openspot` command with the token of the call it's for.
+each frame of a call with its mark, and ends the call.
 [Build a compiled spot](../further/swift.md) says how to build a Swift spot.

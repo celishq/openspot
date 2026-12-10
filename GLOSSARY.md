@@ -57,8 +57,7 @@ These words are for the developer pages. [The model](SPOTS.md#the-model) shows h
 | call        | One word sent to a spot's program, and its answer, until its end. The first word of a run is call 0. |
 | read        | A call that asks what to show, such as `show` or `search`. It changes nothing, and Openspot stops one that nobody wants. |
 | act         | A call that may change the Mac, such as a press, or the word that an event runs. It keeps running when nobody waits for it. |
-| token       | The secret that names one call and carries its rights. It ends when its call ends.           |
-| link        | What an `openspot` command carries to Openspot: the token of a call, from a process of a spot's run. |
+| link        | How an `openspot` command reaches Openspot as a spot: it descends from a run of the spot, and nothing is passed down. |
 | server      | The one process of a spot that takes its later calls and events, through `openspot calls`.   |
 | frame       | What the program prints for Openspot to draw: a list of blocks.                             |
 | block       | One part of a frame, such as an `item`, a `button` or a `field`. Each starts with its kind. |

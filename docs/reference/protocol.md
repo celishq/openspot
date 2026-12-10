@@ -9,10 +9,10 @@ Your program and Openspot need four things from each other, and each has one way
 | ----------------------------- | ------------------------------------------------------------------------- |
 | A request comes in            | The word in argv, its inputs on stdin, then the end of stdin. See [The words](#the-words). |
 | An answer goes out            | Frames on stdout, split by `---`, with `end=<n>` when the caller can go on. Only `error=` or an exit code other than 0 is a failure; stderr only says why. See [The answer](#the-answer). |
-| Your program reaches Openspot | The `openspot` command, with the token of its call in `OPENSPOT_LINK`. The `calls` command hands your program later calls and events. See [The link](#the-link) and [Serve later calls](#serve-later-calls). |
+| Your program reaches Openspot | The `openspot` command, run by your program or by any program it started. The `calls` command hands your program later calls and events. See [The link](#the-link) and [Serve later calls](#serve-later-calls). |
 | A process ends                | It lives until it exits. Openspot stops a read that nobody wants. An act, and any call after its end, keeps running. When your program exits, Openspot stops each process it started that's still running. See [How a call ends](#how-a-call-ends). |
 
-The words run, process, call, read, act, link, token, server and event mean what
+The words run, process, call, read, act, link, server and event mean what
 [the glossary](../../GLOSSARY.md#what-a-spot-is-made-of) says.
 
 ## One exchange
@@ -23,21 +23,21 @@ points in memory while the panel is open:
 ```text
 Openspot                                         your spot
   the panel, the sheets, the events                cpu-trend.sh, and each program it starts
-  the token of each call that's open               OPENSPOT_LINK, the token of call 0
+  the run that each command descends from
 
-argv    cpu-trend.sh show                  ──▶   call 0 starts, with token t0
+argv    cpu-trend.sh show                  ──▶   call 0 starts
 stdin   input.openspot.event=…, then its end ──▶
                                            ◀──   stdout   frame= … ---
-                                           ◀──   runs openspot calls, with t0
+                                           ◀──   runs openspot calls
 calls   serve=1.0                          ──▶   it's the server now
-                                           ◀──   stdout   end=0 ---          call 0 ends, t0 ends
-calls   call=1, token=t1, arg=search, …    ──▶   call 1 starts
-                                           ◀──   runs openspot notify, with OPENSPOT_LINK=t1
+                                           ◀──   stdout   end=0 ---          call 0 ends
+calls   call=1, arg=search, …              ──▶   call 1 starts
+                                           ◀──   runs openspot notify, as the spot
                                            ◀──   stdout   call=1 frame= … ---
-                                           ◀──   stdout   end=1 ---          call 1 ends, t1 ends
-calls   call=2, token=t2, arg=search, …    ──▶   call 2 starts
-calls   stop=2                             ──▶   it stops the work of call 2, t2 ends
-calls   event=openspot.system.load, …      ──▶   no number, no token, no answer
+                                           ◀──   stdout   end=1 ---          call 1 ends
+calls   call=2, arg=search, …              ──▶   call 2 starts
+calls   stop=2                             ──▶   it stops the work of call 2
+calls   event=openspot.system.load, …      ──▶   no number, no answer
                                            ◀──   stdout   frame= … ---       a frame of no call
 calls   event=openspot.panel.away          ──▶
                                            ◀──   exit 0                     Openspot stops what's left
@@ -332,19 +332,19 @@ in the panel stays, and the panel then doesn't open on your spot. See
 
 ## The link
 
-Your program reaches Openspot only through the `openspot` command. Each command carries a link: the token of a call,
-from the process of a run of your spot. So Openspot knows which spot asks, and with the rights of which call.
+Your program reaches Openspot only through the `openspot` command. A command belongs to the run it descends from: it
+comes from your program, or from a program that your program started, directly or not. So Openspot knows which spot
+asks, and with the rights of which call. Nothing is passed down, so a program that your program starts reaches Openspot
+as it is.
 
-- Each call has a token of its own, call 0 too. It carries the rights of its call, such as those of a person's press,
-  and it ends when its call ends.
-- Openspot puts the token of call 0 in `OPENSPOT_LINK`, which each program your program starts inherits.
-- For a later call, set its token as `OPENSPOT_LINK` in the environment of each command you run for that call, never in
-  your program's own environment, since two calls can be open at once.
-- A command whose token has ended, or that carries none, has only your spot's own rights, of
-  [What a reaction may do](#what-a-reaction-may-do), as long as it comes from a process of your spot's run.
-- Openspot takes a command as your spot's only while your program runs, and only from its run's processes. So an app
+- While your program runs call 0, up to its `end=0`, each command of the run has the rights of call 0, such as those of
+  a person's press.
+- After `end=0`, and in a server, each command has only your spot's own rights, of
+  [What a reaction may do](#what-a-reaction-may-do).
+- Openspot takes a command as your spot's only while your program runs, and only from a program of its run. So an app
   your spot opens can't use it. [On macOS](protocol-macos.md#a-run-and-its-processes) says how Openspot knows them.
-- Don't keep a token, or hand it to another program: what it holds may change, and it ends with its call.
+- When your program exits, Openspot stops each program of its run that's still running, so none outlives it.
+- Once Openspot stops your program, a command of its run changes nothing, though it exits with 0.
 
 Your program gets these variables:
 
@@ -352,7 +352,6 @@ Your program gets these variables:
 | ----------------- | ------------------------------------------------------------------ |
 | `OPENSPOT_ID`     | The id of your spot.                                               |
 | `OPENSPOT_DATA`   | The folder where your spot keeps what lasts.                       |
-| `OPENSPOT_LINK`   | The token of call 0.                                               |
 
 `openspot` is on the `PATH`. [On macOS](protocol-macos.md#variables) gives the rest of the variables.
 
@@ -374,8 +373,8 @@ It prints, until it ends:
 
 - first `serve=<version>`, the version of the protocol that Openspot speaks, such as `serve=1.0`, once your process is
   the server;
-- a block for each later call: `call=<n>`, then `token=` with the call's token, then `arg=` with the word and once more
-  for each other argument, then the lines that stdin would hold for that word;
+- a block for each later call: `call=<n>`, then `arg=` with the word and once more for each other argument, then the
+  lines that stdin would hold for that word;
 - a block `stop=<n>` when nobody wants call `n` anymore;
 - a block `event=<name>` for each event your spot hears, then the lines that stdin would hold for it.
 
@@ -383,7 +382,6 @@ It prints, until it ends:
 serve=1.0
 
 call=7
-token=6F1C2E9A…
 arg=search
 input.openspot.query=cpu
 
@@ -396,9 +394,9 @@ input.openspot.memory=40
 
 - Read `serve=` before you end call 0, so that a word that comes right after the end reaches this process and starts
   no other.
-- An event has no number, no token and no answer. A command you run for it has your spot's own rights, and a frame you
+- An event has no number and no answer. A command you run for it has your spot's own rights, and a frame you
   print for it is a frame of no call.
-- At `stop=<n>`, stop the work of call `n` and print nothing more for it. Its token has ended.
+- At `stop=<n>`, stop the work of call `n` and print nothing more for it.
 - `openspot.panel.away` comes when nothing shows your spot anymore. Exit then, unless your spot has work to finish.
 - Skip each line and each block that you don't know.
 
@@ -445,7 +443,7 @@ Each way a call or a process ends, and what your program gets:
 
 | What happens                                                        | What your program gets                                  |
 | ------------------------------------------------------------------- | ------------------------------------------------------- |
-| It prints `end=<n>`.                                                | Nothing. Call `n` ends, its token ends, and the process goes on. |
+| It prints `end=<n>`.                                                | Nothing. Call `n` ends, and the process goes on.        |
 | It prints `error=`.                                                 | Nothing. The call fails.                                |
 | Your program exits with 0.                                          | A stop of each process it started that's still running. If call 0 is open, it ends as with `end=0`, and each later call that's open fails. |
 | Your program exits with another code.                               | A stop of each process it started that's still running. Each call that's open fails. |
@@ -460,7 +458,7 @@ Each way a call or a process ends, and what your program gets:
 
 - A stop ends the process and each process it started. It may come with no notice, so keep each file whole at each
   moment, as `openspot_keep` of [the shell helper](protocol-macos.md#the-shell-helper) does.
-- A call that's open when its process stops fails, and its token ends.
+- A call that's open when its process stops fails.
 - Two presses of one action run two processes. While an act's process runs, after its end too, its card shows that it
   runs, unless the process is a server.
 
