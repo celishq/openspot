@@ -52,7 +52,7 @@ final class StorePageTests: XCTestCase {
             guard let lead = paragraphs.first, let last = paragraphs.last else { return true }
             let words = text.split(whereSeparator: \.isWhitespace).count
             let leadIsOneSentence = !lead.contains("\n") && !lead.hasPrefix("-") && !lead.hasPrefix("#") && lead.hasSuffix(".") && !lead.dropLast().contains(". ")
-            return words > 150 || !leadIsOneSentence || !text.contains("\n- **") || !last.contains("network") || text.contains("\n#")
+            return words > 150 || !leadIsOneSentence || !text.contains("\n- **") || !last.contains("network") || text.contains("\n#") || text.contains("**Settings:**")
         }.map(\.0)
 
         XCTAssertFalse(readmes.isEmpty)

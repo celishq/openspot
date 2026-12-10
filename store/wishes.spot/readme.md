@@ -4,6 +4,4 @@ Keeps the things you want to buy, each with its name, its picture and its price.
 - **Open a wish.** Press Return to open its page. `⌘P` shows its picture large, `⌘E` edits it, and `⌘⌫` removes it.
 - **Share the list.** Press Return on **Share list**, and paste it into any message.
 
-**Settings:** Keep in, the folder of `Wishes.md` · Group by type or price.
-
 When a shop doesn't let programs read its page, Wishes reads it from an open tab of your browser. It sends nothing over the network but its read of each shop page.
