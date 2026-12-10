@@ -2024,15 +2024,15 @@ final class SpotsModelTests: PanelCase {
         XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.move, .move])
     }
 
-    func testQuickArrangeHidesTheFieldAndKeepsTheBackdrop() async throws {
+    func testThePanelShowsNoBackdropWhileItArrangesThePanel() async throws {
         try await followThreeCards()
-        model.holdCommand(true)
-
-        model.arrangeByKey()
-
-        XCTAssertEqual(model.arranging, .quick)
         XCTAssertTrue(model.showsBackdrop)
-        XCTAssertFalse(model.showsFieldContent)
+
+        model.arrange()
+        XCTAssertFalse(model.showsBackdrop)
+        model.endArranging()
+
+        XCTAssertTrue(model.showsBackdrop)
     }
 
     func testLeavingEditSpotsByACutStillFadesTheHintInAChangeOfItsOwn() async throws {
