@@ -331,7 +331,7 @@ extension SpotTokens {
     public static let settingsSpaceWidth: CGFloat = 180
     public static var settingsShiftWidth: CGFloat { settingsKeySide + settingsKeyStagger * 3 - settingsKeyGap }
     public static let settingsModifierWidth: CGFloat = 44
-    public static let settingsTileCorner: CGFloat = 0.225
+    public static let settingsTileCorner: CGFloat = 0.26
     public static let settingsTileRim: CGFloat = 0.5
     public static let settingsTileShadowRadius: CGFloat = 0.5
     public static let settingsTileShadowDrop: CGFloat = 0.5

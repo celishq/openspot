@@ -26,8 +26,11 @@ struct SettingsTile: View {
             .frame(width: side, height: side)
             .overlay(
                 Image(systemName: symbol)
+                    .resizable()
+                    .scaledToFit()
                     .symbolVariant(.fill)
-                    .font(SpotType.settingsTile(side: side))
+                    .fontWeight(SpotType.settingsTileWeight)
+                    .frame(width: side * SpotType.settingsTileBox, height: side * SpotType.settingsTileBox)
                     .foregroundStyle(SpotTheme.settingsTileInk)
                     .shadow(color: SpotTheme.settingsTileGlyphShadow, radius: SpotTokens.settingsTileGlyphShadowRadius, y: SpotTokens.settingsTileGlyphShadowDrop)
             )
