@@ -63,6 +63,16 @@ final class BackupSpotTests: BuiltInCase {
         XCTAssertEqual(page.items.count, 1)
     }
 
+    func testBackUpNowKeepsTheNumberOfBackupsYouSet() async throws {
+        try made("Openspot old", at: "2026-11-02T09:00:00Z")
+        try made("Openspot older", at: "2026-10-02T09:00:00Z")
+
+        let page = try await TestSettings.with(["folder": folder.path, "keep": "2"]) { try await self.backup.answer("backup", timeout: 60) }
+
+        XCTAssertEqual(page.items.count, 2)
+        XCTAssertFalse(kept.contains("Openspot older.openspot-backup"))
+    }
+
     func testAScheduleBacksUpOnlyWhenItIsOnAndDue() async throws {
         try await TestSettings.with(["folder": folder.path, "auto": "Never"]) { try await self.backup.perform("schedule", timeout: 60) }
         XCTAssertEqual(kept.count, 0)

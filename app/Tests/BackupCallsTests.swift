@@ -39,6 +39,15 @@ final class BackupCallsTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: URL(fileURLWithPath: path).appendingPathComponent("config.toml"), encoding: .utf8), "[keys]")
     }
 
+    func testBackUpWithKeepLeavesOnlyTheNewestBackups() async throws {
+        _ = try await call(["app", "backup", "."])
+        let newest = try await call(["app", "backup", ".", "--keep", "1"])
+
+        XCTAssertEqual(newest.code, 0, newest.errors)
+        let left = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".openspot-backup") }
+        XCTAssertEqual(left, [URL(fileURLWithPath: newest.output.trimmingCharacters(in: .newlines)).lastPathComponent])
+    }
+
     func testRestoreAsksTouchIDThenHandsTheBackupToTheApp() async throws {
         let path = try await call(["app", "backup", folder.path]).output.trimmingCharacters(in: .newlines)
 

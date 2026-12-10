@@ -13,7 +13,8 @@ syncs through iCloud Keychain.
 
 Openspot writes a file such as `Openspot 2026-12-10 at 14.30.openspot-backup` into the folder, and lists it on the sheet.
 
-In Terminal, `openspot app backup <folder>` does the same and prints the path of the backup.
+In Terminal, `openspot app backup <folder>` does the same and prints the path of the backup. To keep only the newest
+backups there, add `--keep <count>`.
 
 ## Back up on a schedule
 
@@ -24,7 +25,12 @@ In Terminal, `openspot app backup <folder>` does the same and prints the path of
 Openspot backs up at noon. Weekly skips each day while the newest backup in the folder is under 6 days old. If your Mac
 sleeps at noon, it backs up when it wakes. To stop, choose Never.
 
-Openspot doesn't remove old backups. To make room, move the ones you don't need to the Trash.
+## Keep only the newest backups
+
+Openspot keeps your 10 newest backups in the folder. After each backup, it moves older ones to the Trash.
+
+To keep a different number, open the Backup sheet, press `⌘,`, and choose one under Backups to keep. To keep every
+backup, choose All.
 
 ## Restore a backup
 

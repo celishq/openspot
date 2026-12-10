@@ -199,11 +199,12 @@ spots from the Keychain, then quits, so its next start is a first start. Fails i
 
 ### app backup
 
-`openspot app backup <folder>`
+`openspot app backup <folder> [--keep <count>]`
 
 Writes a backup of the settings, spots and data of Openspot into the folder, and prints its path. Needs `app`. Fails in
 a read.
 
+- With `--keep`, it then moves all but the newest backups of the folder to the Trash.
 - The backup leaves out the secrets, the clipboard history and the logs.
 - Only you, in Terminal, and Openspot's own spots can run it.
 

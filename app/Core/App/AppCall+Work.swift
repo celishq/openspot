@@ -19,14 +19,16 @@ extension AppCall {
                 await app.forget()
                 return ""
             }
-        case .backup(let folder):
+        case .backup(let folder, let keep):
             return CommandAnswer.work { [places = context.places, place = context.request.place] in
                 let facts = BackupFacts(
                     made: Date(),
                     version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
                     mac: Host.current().localizedName ?? ""
                 )
-                let backup = try Backup.make(of: places.configFolder, in: Self.url(of: folder, in: place), facts: facts)
+                let target = Self.url(of: folder, in: place)
+                let backup = try Backup.make(of: places.configFolder, in: target, facts: facts)
+                if let keep { try Backup.keep(keep, in: target, trash: places.trash) }
                 return backup.url.path + "\n"
             }
         case .restore(let path):

@@ -118,6 +118,7 @@ schedule = ["0 12 * * *"]
 [scripts.backup.settings]
 auto = { type = "choice", title = "Back up automatically", icon = "clock.arrow.circlepath", options = ["Never", "Daily", "Weekly"], default = "Never" }
 folder = { type = "text", title = "Folder", icon = "folder", description = "The folder that keeps your backups" }
+keep = { type = "choice", title = "Backups to keep", icon = "square.stack.3d.up", description = "Older backups go to the Trash", options = ["1", "5", "10", "30", "All"], default = "10" }
 
 [scripts.backup.actions.backup]
 

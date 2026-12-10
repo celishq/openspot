@@ -3,10 +3,20 @@
 
 # Backs up Openspot into the folder you pick, lists the backups there, newest first, and restores one behind a toast
 # you can undo. Back up automatically runs at noon, and Weekly skips each day while a backup is under 6 days old.
+# Backups to keep moves the oldest backups to the Trash after each backup.
 
 folder=$(value setting.folder)
 
-# Prints each backup in the folder, newest first, as its path, when it was made, its Mac and its version.
+# Backs up into the folder, then moves all but the newest backups you keep to the Trash.
+back_up() {
+  keep=$(value setting.keep)
+  case $keep in
+    '' | All) openspot app backup "$folder" >/dev/null ;;
+    *) openspot app backup "$folder" --keep "$keep" >/dev/null ;;
+  esac
+}
+
+# Prints each backup in the folder, newest first, as when it was made, its path, its version and its Mac.
 backups() {
   [ -d "$folder" ] || return 0
   for path in "$folder"/*.openspot-backup; do
@@ -14,7 +24,7 @@ backups() {
     made=$(plutil -extract made raw -o - "$path/backup.json" 2>/dev/null) || continue
     mac=$(plutil -extract mac raw -o - "$path/backup.json" 2>/dev/null)
     version=$(plutil -extract version raw -o - "$path/backup.json" 2>/dev/null)
-    printf '%s\t%s\t%s\t%s\n' "$made" "$path" "$mac" "$version"
+    printf '%s\t%s\t%s\t%s\n' "$made" "$path" "$version" "$mac"
   done | sort -r
 }
 
@@ -38,7 +48,7 @@ page() {
     return 0
   fi
   printf '\nbox=list\nrole=list\nrecents=false\n'
-  printf '%s\n' "$list" | while IFS="$(printf '\t')" read -r made path mac version; do
+  printf '%s\n' "$list" | while IFS="$(printf '\t')" read -r made path version mac; do
     printf '\n'
     openspot_kv item "${path##*/}"
     printf 'parent=list\naction=restore\nicon=externaldrive\n'
@@ -64,7 +74,7 @@ case "$1" in
   backup)
     [ -n "$folder" ] || pick
     [ -n "$folder" ] || exit 0
-    openspot app backup "$folder" >/dev/null || exit 1
+    back_up || exit 1
     page
     ;;
   restore) exec openspot app restore "$(value openspot.item.data.path)" ;;
@@ -75,7 +85,7 @@ case "$1" in
       *) exit 0 ;;
     esac
     [ -d "$folder" ] || { echo "Openspot couldn't back up, because $folder isn't there. Choose another folder in Backup." >&2; exit 1; }
-    exec openspot app backup "$folder" >/dev/null
+    back_up
     ;;
   *)
     echo 'Backup cannot do that.' >&2

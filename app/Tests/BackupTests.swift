@@ -67,6 +67,29 @@ final class BackupTests: XCTestCase {
         XCTAssertEqual(read("config.toml", in: second.url), "[keys]")
     }
 
+    func testKeepMovesTheOldestBackupsToTheTrashAndLeavesOtherFiles() throws {
+        try write("[keys]", to: "config.toml")
+        try write("mine", to: "notes.txt", in: folder)
+        let made = (1...4).map { day in
+            try? Backup.make(of: state, in: folder, facts: BackupFacts(made: Date(timeIntervalSince1970: Double(day) * 86_400), version: "1", mac: "Studio"))
+        }
+
+        try Backup.keep(2, in: folder, trash: moveToTrash)
+
+        let left = try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
+        XCTAssertEqual(left, (["notes.txt"] + made[2...].compactMap { $0?.url.lastPathComponent }).sorted())
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: trash.path).count, 2)
+    }
+
+    func testKeepTellsTwoBackupsOfOneSecondApartByTheirNames() throws {
+        try write("[keys]", to: "config.toml")
+        let made = try (1...10).map { _ in try Backup.make(of: state, in: folder, facts: facts) }
+
+        try Backup.keep(1, in: folder, trash: moveToTrash)
+
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [made[9].url.lastPathComponent])
+    }
+
     func testARestoreReplacesTheStateAndKeepsTheLogs() throws {
         try write("[old]", to: "config.toml")
         try write("old", to: "data/coffee/notes.txt")

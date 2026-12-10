@@ -56,6 +56,18 @@ public struct Backup: Equatable, Sendable {
         }
     }
 
+    public static func keep(_ count: Int, in folder: URL, trash: (URL) throws -> Void) throws {
+        let found: [(url: URL, made: Date)] = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == pathExtension }
+            .compactMap { url in (try? Backup(url: url).facts()).map { (url: url, made: $0.made) } }
+        let newest = found.sorted { left, right in
+            guard left.made == right.made else { return left.made > right.made }
+            let name = { (url: URL) in url.deletingPathExtension().lastPathComponent }
+            return name(left.url).localizedStandardCompare(name(right.url)) == .orderedDescending
+        }
+        for old in newest.dropFirst(max(count, 1)) { try trash(old.url) }
+    }
+
     static func kept(in state: URL) throws -> [URL] {
         guard FileManager.default.fileExists(atPath: state.path) else { return [] }
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .isDirectoryKey]
