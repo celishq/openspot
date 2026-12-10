@@ -1271,7 +1271,6 @@
 		BFBDAAAA42FA8EB471CB668C /* AppWordsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B7E74011BAC4C7ACD987A3C /* AppWordsTests.swift */; };
 		C046B5920EDA20612136C1EB /* SchemaCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4E97062B5A624D945663528 /* SchemaCall.swift */; };
 		C04A7D40F1416086674A9143 /* LibraryCardLift.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB1178BCCE2A216242B6FD9A /* LibraryCardLift.swift */; };
-		C05B3123357AE2D13381EFA9 /* TerminalStop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99AD836CF59AD3738226D63D /* TerminalStop.swift */; };
 		C074F3A3325B4B40665BE340 /* FormFocus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 012504E26AF089BB6705FE95 /* FormFocus.swift */; };
 		C07E982B3B80B124F5F0667A /* NodeHover.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8DA1DFE29C6B7B6BEF7264D /* NodeHover.swift */; };
 		C0ACF6A30498A3FAD4450A15 /* SettingsBook+PublicKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 902A5BA798127BF3461BC2D3 /* SettingsBook+PublicKey.swift */; };
@@ -1498,6 +1497,7 @@
 		DD7D980751650303F327B69F /* SpotDrag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EAD680711220C2CDA9AC430 /* SpotDrag.swift */; };
 		DD8EAF728CCC0CC1CD702B80 /* LibraryList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DCCE8008D1C5A92A7490AF8 /* LibraryList.swift */; };
 		DDB7E8B8FEBCA3C602616A30 /* GitHubStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A53E23C75A3D996CC32D4C88 /* GitHubStoreTests.swift */; };
+		DDD12C62E7B809E5FE11C250 /* Lifeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C3256271B191D176DCA0203 /* Lifeline.swift */; };
 		DE120A47634E46AA826F29FF /* AppLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B4C02AADC5F649901D17E1B /* AppLogin.swift */; };
 		DE17D64612145D7B3784484E /* CommandLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 635C18B276857194DDB8527E /* CommandLink.swift */; };
 		DE938381D6BAC5C7508315F4 /* CheckScriptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F581FC3F7F59B5D4F7BFAAD /* CheckScriptTests.swift */; };
@@ -2455,6 +2455,7 @@
 		5BA2E9D43304E230AF2DDB9F /* FlowSwipe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowSwipe.swift; sourceTree = "<group>"; };
 		5BD78FB3457AD468DB372707 /* BatchCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchCall.swift; sourceTree = "<group>"; };
 		5C097A07F5E3A2C2F376C6AE /* NumberReadingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NumberReadingTests.swift; sourceTree = "<group>"; };
+		5C3256271B191D176DCA0203 /* Lifeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lifeline.swift; sourceTree = "<group>"; };
 		5C57613B03D08C3F562390AF /* SpotFileEnd.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotFileEnd.swift; sourceTree = "<group>"; };
 		5CF1C93327EF778BFBA9B3A5 /* LoginItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItem.swift; sourceTree = "<group>"; };
 		5D30787DEDD3331EB862D5A7 /* FrameLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameLog.swift; sourceTree = "<group>"; };
@@ -2902,7 +2903,6 @@
 		9941B37470A6A9A7FF6C0E3C /* ThemeFolderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeFolderTests.swift; sourceTree = "<group>"; };
 		9955C2C93C0305D1433681AD /* AccountKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountKey.swift; sourceTree = "<group>"; };
 		995DCC9B67C9F4865C42329D /* ArrangeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrangeTests.swift; sourceTree = "<group>"; };
-		99AD836CF59AD3738226D63D /* TerminalStop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalStop.swift; sourceTree = "<group>"; };
 		99F407B796A0ED1F6B737103 /* Foil.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Foil.metal; sourceTree = "<group>"; };
 		9A439B394F45B2EB15178C42 /* ViewTreePartsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewTreePartsTests.swift; sourceTree = "<group>"; };
 		9A614617496947307A19C45A /* PeekPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeekPane.swift; sourceTree = "<group>"; };
@@ -4474,11 +4474,11 @@
 			children = (
 				8B0308680FAE5CE053B36659 /* Capability.swift */,
 				C0768DC76427B624A9214D87 /* GroupWatch.swift */,
+				5C3256271B191D176DCA0203 /* Lifeline.swift */,
 				6BB4213C226BB4236C3AE19F /* ProcessTime.swift */,
 				4CFC70D63DB58F76D5114D6F /* ScriptProcess.swift */,
 				E1CA0495E529968421773679 /* ScriptProcess+Spot.swift */,
 				AA995B1FD4833D0E35D889B5 /* SearchPath.swift */,
-				99AD836CF59AD3738226D63D /* TerminalStop.swift */,
 			);
 			path = Script;
 			sourceTree = "<group>";
@@ -7122,6 +7122,7 @@
 				DC7A25B0B462F95C5F842911 /* LibraryTab.swift in Sources */,
 				F25AA0BA55CFC5DF3C4717B1 /* LibraryTabState.swift in Sources */,
 				D5AB303DCEFF69B88AF48836 /* LibraryZoom.swift in Sources */,
+				DDD12C62E7B809E5FE11C250 /* Lifeline.swift in Sources */,
 				5B8652A6F95FBD9F4DF13410 /* ListShape.swift in Sources */,
 				B669D32D223B250B3AFC539A /* ListedTheme.swift in Sources */,
 				05EAA1EF9FBA231CBCEE5286 /* LoadSample.swift in Sources */,
@@ -7550,7 +7551,6 @@
 				132559DC777B04F161CBA61E /* SystemKeys.swift in Sources */,
 				5619FC89ECF1A55038149E5D /* TakenKey.swift in Sources */,
 				3C0F6D7A368BF8230972C86D /* TerminalRun.swift in Sources */,
-				C05B3123357AE2D13381EFA9 /* TerminalStop.swift in Sources */,
 				9ECF2104E1F9A6C4CD1E0994 /* TextBlock+Patch.swift in Sources */,
 				F77CE0AE0F17B9FD11D527EC /* TextBlock+Series.swift in Sources */,
 				DC994DEC12D6ECCE87E3BC40 /* TextBlock.swift in Sources */,

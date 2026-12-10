@@ -272,15 +272,17 @@ final class ScriptProcessTests: XCTestCase {
         kill(pid, 0) == 0
     }
 
-    func testATerminalStopEndsTheGroupOfEachScriptThatRuns() async throws {
+    func testTheEndOfTheLifelineEndsEachGroupItHoldsEvenAChildThatIgnoresTheTerminateSignal() async throws {
         let spot = try writeSpot("long.sh", "#!/bin/sh\n\(writesPid("script"))\n\(deafChild())printf 'a=1\\n---\\n'\n\(String.longLoop)\n")
         let process = ScriptProcess(url: spot.url, stopPause: 30)
         var frames = process.start().makeAsyncIterator()
         _ = try await frames.next()
         let script = try await pid("script")
         let child = try await pid("child")
+        let lifeline = Lifeline(stopPause: Self.stopPause)
+        lifeline.enter(script)
 
-        await Task.detached { TerminalStop.stopEach(pause: Self.stopPause) }.value
+        lifeline.end()
 
         try await wait("the end of the script and its child") { !self.runs(script) && !self.runs(child) }
     }

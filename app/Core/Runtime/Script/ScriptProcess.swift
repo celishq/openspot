@@ -157,7 +157,7 @@ public final class ScriptProcess: @unchecked Sendable {
         if hasInput { try? input.fileHandleForReading.close() }
         try? output.fileHandleForWriting.close()
         try? errors.fileHandleForWriting.close()
-        TerminalStop.enter(started)
+        Lifeline.shared.enter(started)
         let (wasStopped, starts) = lock.withLock {
             id = started
             return (stopped, startHandlers)
@@ -505,6 +505,26 @@ public final class ScriptProcess: @unchecked Sendable {
         return started
     }
 
+    static func detached(_ words: [String], input: Int32) -> pid_t? {
+        var actions: posix_spawn_file_actions_t?
+        posix_spawn_file_actions_init(&actions)
+        defer { posix_spawn_file_actions_destroy(&actions) }
+        posix_spawn_file_actions_adddup2(&actions, input, STDIN_FILENO)
+        posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0)
+        posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0)
+        var attributes: posix_spawnattr_t?
+        posix_spawnattr_init(&attributes)
+        defer { posix_spawnattr_destroy(&attributes) }
+        posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_CLOEXEC_DEFAULT))
+        posix_spawnattr_setpgroup(&attributes, 0)
+        let arguments = words.map { strdup($0) } + [nil]
+        let pairs = [strdup("PATH=/usr/bin:/bin"), nil]
+        defer { (arguments + pairs).forEach { free($0) } }
+        var started: pid_t = 0
+        guard let path = words.first, posix_spawn(&started, path, &actions, &attributes, arguments, pairs) == 0 else { return nil }
+        return started
+    }
+
     private func watchExit(of started: pid_t) {
         let watch = DispatchSource.makeProcessSource(identifier: started, eventMask: .exit, queue: .global(qos: .userInteractive))
         watch.setEventHandler { [self] in reap(started) }
@@ -547,7 +567,7 @@ public final class ScriptProcess: @unchecked Sendable {
 
     private func endGroup(_ started: pid_t) {
         let ends = lock.withLock {
-            TerminalStop.leave(started)
+            Lifeline.shared.leave(started)
             lateKill = nil
             id = 0
             isGroupGone = true

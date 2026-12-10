@@ -239,7 +239,7 @@ in the panel stays, and the panel then doesn't open on your spot. See
 ## How a run ends
 
 A run answers when your program exits. A program it started in the background, such as `long-job &`, keeps running
-after the answer, holds the link, and ends on its own.
+after the answer, holds the link, and ends on its own. When Openspot quits or crashes, it ends each of them.
 
 A run fails when it prints `error=`, exits with a code other than 0, or is a `show` that prints nothing but writes to
 stderr.
