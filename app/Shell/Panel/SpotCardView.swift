@@ -166,7 +166,7 @@ struct SpotCardView: View, @MainActor Equatable {
         if let item = entry.item, item.icon != nil || item.color != nil {
             SpotItemPicture(item: item, size: SpotTokens.glyph)
         } else {
-            SpotGlyph(entry: entry, showsDisc: size != .small && !isSolid)
+            SpotGlyph(entry: entry, showsDisc: SpotGlyph.showsDisc(on: size, isSolid: isSolid))
         }
     }
 }

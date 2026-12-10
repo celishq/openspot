@@ -29,8 +29,7 @@ struct StoreCardPreview: View {
             .padding(SpotTokens.cardPadding(for: size, isDrawn: isDrawn))
             .frame(width: frame.width, height: frame.height)
             .background(SpotTheme.ink.opacity(isSolid ? 0 : SpotTheme.fill), in: shape)
-            .background { shape.fill(SpotTheme.solid).spotShown(isSolid) }
-            .spotGlass(!isSolid, in: shape)
+            .modifier(SpotGlass(shape: shape, isSolid: isSolid))
             .environment(\.spotIsShown, true)
             .scaleEffect(scale(of: frame))
             .frame(width: frame.width * scale(of: frame), height: frame.height * scale(of: frame))
@@ -41,7 +40,7 @@ struct StoreCardPreview: View {
     }
 
     private var isSolid: Bool {
-        state?.active == true
+        state?.isActive == true
     }
 
     private func scale(of frame: CGSize) -> CGFloat {
@@ -71,7 +70,7 @@ struct StoreCardPreview: View {
     }
 
     private var glyph: some View {
-        SpotGlyph(entry: SpotsModel.Entry(spot: spot, run: nil), showsDisc: size != .small && !isSolid)
+        SpotGlyph(entry: SpotsModel.Entry(spot: spot, run: nil), showsDisc: SpotGlyph.showsDisc(on: size, isSolid: isSolid))
     }
 
     private var words: some View {
