@@ -1,0 +1,11 @@
+main = "tiny-shot.sh"
+title = "Tiny Shot"
+icon = "photo.badge.arrow.down"
+detail = "Copy a small screenshot"
+
+[uses]
+screen = "Takes a picture of an area of the screen."
+clipboard = "Copies the smaller picture."
+
+[actions.shoot]
+title = "Take a tiny shot"
