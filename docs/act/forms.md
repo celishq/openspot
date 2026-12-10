@@ -24,20 +24,18 @@ inputs.urgent = "bool"
 
 ```sh
 #!/bin/sh
+. "$OPENSPOT_SH"
 case "$1" in
   add)
-    input=$(cat)
-    note=$(printf '%s\n' "$input" | sed -n 's/^input.note=//p')
-    list=$(printf '%s\n' "$input" | sed -n 's/^input.list=//p')
-    urgent=$(printf '%s\n' "$input" | sed -n 's/^input.urgent=//p')
-    printf '%s\t%s\t%s\n' "$list" "$urgent" "$note" >> "$OPENSPOT_DATA/notes.tsv"
+    printf '%s\t%s\t%s\n' "$(value list)" "$(value urgent)" "$(value note)" >> "$OPENSPOT_DATA/notes.tsv"
     ;;
 esac
 ```
 
 `note` is `required` and has no `default`, so Add note opens a form with a row for each input. While Note is empty,
 Return asks people to fill it in. When they save the form, Openspot runs `notes.sh add` and sends each value on stdin,
-such as `input.note=Call the bank`. stdin can be read only once, so the script keeps it in `input`.
+such as `input.note=Call the bank`. The script reads each one with `value`, from the
+[shell helper](../reference/protocol.md#the-shell-helper).
 
 ## Choose the row of each input
 
