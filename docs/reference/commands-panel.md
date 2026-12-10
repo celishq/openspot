@@ -195,7 +195,7 @@ spots from the Keychain, then quits, so its next start is a first start. Fails i
 
 - The app stays.
 - It asks for Touch ID or your password first.
-- Only Openspot's own spots can run it.
+- Only you, in Terminal, and Openspot's own spots can run it.
 
 ### update check
 

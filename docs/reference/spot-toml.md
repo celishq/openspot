@@ -327,10 +327,11 @@ call only may need a permission, Openspot asks for it at the first use, and it n
 
 ### account
 
-No call prints or takes the 12 words. Only Openspot's own spots can make, sign out or sync the account, or forget
-everything: `account new`, `account sign-out`, `account sync` and `app forget` answer only a spot of
+No call prints or takes the 12 words. Only Openspot's own spots can make, sign out or sync the account:
+`account new`, `account sign-out` and `account sync` answer only a spot of
 `core/openspot.spot` that names `account` in its uses. Openspot removes `account` from the uses of any other spot, and
-`openspot check spots` reports it. The calls of such a spot stay out of the call log and the playground.
+`openspot check spots` reports it. The calls of such a spot stay out of the call log and the playground. `app forget`
+answers you in Terminal and such a spot, and refuses any other spot.
 
 ### A call with no use
 

@@ -14,8 +14,7 @@ extension AppCall {
             }
         case .forget:
             guard let app, let account = context.account else { return CommandAnswer.notRunning("app forget") }
-            return CommandAnswer.work { [caller = context.caller] in
-                try account.admit(caller)
+            return CommandAnswer.work {
                 try await account.unlock(to: "forget everything", or: "Openspot forgets nothing")
                 await app.forget()
                 return ""
