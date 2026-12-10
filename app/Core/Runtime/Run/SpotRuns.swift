@@ -464,8 +464,9 @@ public final class SpotRuns {
     private func track(_ process: ScriptProcess, of spot: String, caller: SpotCaller) {
         usage.track(process, of: spot)
         callers.attach(process, to: caller)
+        let stamp = stamps[spot]
         process.onJob { [weak self, weak process] in
-            Task { @MainActor in if let process { self?.took(job: process, of: spot) } }
+            Task { @MainActor in if let process { self?.took(job: process, of: spot, stamp: stamp) } }
         }
         process.onGroupEnd { [weak self, weak process] in
             Task { @MainActor in if let process { self?.ended(job: process, of: spot) } }

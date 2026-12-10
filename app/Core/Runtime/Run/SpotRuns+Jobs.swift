@@ -9,10 +9,11 @@ extension SpotRuns {
         jobs[id]?.process.endJob()
     }
 
-    func took(job: ScriptProcess, of id: String) {
+    func took(job: ScriptProcess, of id: String, stamp: FileStamp?) {
         guard job.holdsJob, jobs[id]?.process !== job else { return }
+        guard byID[id] != nil, stamp == stamps[id] else { return job.endJob() }
         jobs[id]?.process.endJob()
-        jobs[id] = (job, stamps[id])
+        jobs[id] = (job, stamp)
         byID[id]?.hasJob = true
     }
 

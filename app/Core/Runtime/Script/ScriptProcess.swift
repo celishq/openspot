@@ -59,6 +59,7 @@ public final class ScriptProcess: @unchecked Sendable {
     private var exitHandlers: [@Sendable (ProcessTime) -> Void] = []
     private var groupEndHandlers: [@Sendable () -> Void] = []
     private var jobHandlers: [@Sendable () -> Void] = []
+    private var isInputClosed = false
     private var groupWatch: GroupWatch?
     private var isGroupGone = false
     private var startHandlers: [@Sendable (pid_t) -> Void] = []
@@ -215,13 +216,12 @@ public final class ScriptProcess: @unchecked Sendable {
 
     public func end() {
         closeInput()
-        stopClock.after(stopPause) { [self] in
-            if lock.withLock({ ended && !stopped }) {
-                stopGroup()
-            } else {
-                stop()
-            }
+        let jobs = lock.withLock {
+            isInputClosed = true
+            defer { jobHandlers = [] }
+            return stopped || isGroupGone || id <= 0 ? [] : jobHandlers
         }
+        jobs.forEach { $0() }
     }
 
     public func stop() {
@@ -276,7 +276,7 @@ public final class ScriptProcess: @unchecked Sendable {
     }
 
     var holdsJob: Bool {
-        lock.withLock { waitStatus != nil && !isGroupGone && !stopped }
+        lock.withLock { (waitStatus != nil || isInputClosed) && id > 0 && !isGroupGone && !stopped }
     }
 
     func endJob() {

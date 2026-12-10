@@ -823,6 +823,20 @@ final class SpotRunsStayTests: SpotRunsCase {
         try await wait("the end") { self.exists("ended") }
     }
 
+    func testAStayingScriptThatIgnoresItsClosedInputEndsWhenItLeavesTheFolder() async throws {
+        menuBar.insert("script")
+        try script(toml: "stay = true", "printf 'frame=\\ntext=n\\nclass=menubar:flex\\nvalue=3\\n---\\n'\nexec sleep 30")
+        _ = try scanned()
+        try await wait("the stay") { !self.log("pids").isEmpty }
+        let pid = try XCTUnwrap(Int32(log("pids")[0]))
+        defer { kill(pid, SIGKILL) }
+
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("script.spot"))
+        _ = try scanned()
+
+        try await wait("the end of the stay") { kill(pid, 0) != 0 }
+    }
+
     private static let givenUp = "Script failed 3 times in one minute. Openspot will not start it again until its file changes."
 
     func testThreeQuickFailuresStopNewStartsAndTellThePersonOnce() async throws {

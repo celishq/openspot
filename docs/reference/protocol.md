@@ -341,7 +341,8 @@ end=7
 ### When a stay runs
 
 - The program runs while the spot shows: while the panel is open with its card, or while it's in the menu bar.
-- When nothing shows the spot, Openspot closes its stdin.
+- When nothing shows the spot, Openspot closes its stdin, and only that. Your program may finish its work, then exit.
+  Until it exits, it is your spot's job, as in [How a run ends](#how-a-run-ends).
 - When people click outside the panel and soon open it again, the sheet shows the last answer at once. Meanwhile,
   Openspot starts the program again and asks it.
 - With `"openspot.app.launch" = true` in [`[on]`](spot-toml.md#on), it runs from when Openspot starts until it quits.
