@@ -131,10 +131,6 @@ inventory_of() {
   [ "$(head -n 1 "$inventory" 2>/dev/null | cut -f3-)" = "$1" ] || take_inventory "$1"
 }
 
-size_text() {
-  awk -v kb="$1" 'BEGIN { if (kb >= 1048576) printf "%.1f GB", kb / 1048576; else if (kb >= 1024) printf "%d MB", kb / 1024; else printf "%d KB", kb }'
-}
-
 title_of() {
   case "$1" in
     app) basename "$app" .app ;;
@@ -238,16 +234,16 @@ uninstall_page() {
     rest=${rest#*	}
     n=${rest%%	*}
     first=${rest#*	}
-    if [ "$n" -gt 1 ]; then where="$n items"; else where=$(dirname "$first" | sed "s#^$HOME#~#"); fi
+    if [ "$n" -gt 1 ]; then where="$n items"; else where=$(openspot_tilde "$(dirname "$first")"); fi
     if chosen "$kind"; then
       ticked=true press=Keep count=$((count + 1)) total=$((total + kb))
     else
       ticked=false press='Move to Trash'
     fi
-    openspot_item "$kind" "$(title_of "$kind")" "$(size_text "$kb") · $where" "$first" "checked=$ticked" parent=files "press=$press"
+    openspot_item "$kind" "$(title_of "$kind")" "$(openspot_size "$kb") · $where" "$first" "checked=$ticked" parent=files "press=$press"
   done
   act=
-  [ "$count" -eq 0 ] || act="Move $count to Trash · $(size_text "$total")"
+  [ "$count" -eq 0 ] || act="Move $count to Trash · $(openspot_size "$total")"
   openspot_foot remove "$act" keep "Keep $name"
 }
 

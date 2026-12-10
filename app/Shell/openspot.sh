@@ -1,5 +1,6 @@
 # The shell helper of Openspot. `. "$OPENSPOT_SH"` gives `esc`, `value`, `openspot_value`, `openspot_input`, `openspot_kv`,
-# `openspot_item`, `openspot_items`, `openspot_words`, `openspot_group`, `openspot_serve`, `openspot_keep` and `openspot_paste`.
+# `openspot_item`, `openspot_items`, `openspot_words`, `openspot_group`, `openspot_serve`, `openspot_keep`, `openspot_size`, `openspot_tilde`
+# and `openspot_paste`.
 # Loading starts `cat` once, and each function starts `sed`, `tr` or `awk` only above 1 KB, where a shell loop is too slow.
 
 # Whether Openspot keeps the script running, which it says with OPENSPOT_STAYS.
@@ -311,6 +312,19 @@ openspot_toggle() {
   else
     { /bin/cat "$1" 2>/dev/null; printf '%s\n' "$2"; } | openspot_keep "$1"
   fi
+}
+
+# Prints a size in KB in the largest unit that holds it, such as `12 KB`, `1 MB` or `3.1 GB`.
+openspot_size() {
+  /usr/bin/awk -v kb="$1" 'BEGIN { if (kb >= 1048576) printf "%.1f GB", kb / 1048576; else if (kb >= 1024) printf "%d MB", kb / 1024; else printf "%d KB", kb }'
+}
+
+# Prints a path with the home folder at its start written as `~`.
+openspot_tilde() {
+  case $1 in
+    "$HOME" | "$HOME"/*) printf '%s' "~${1#"$HOME"}" ;;
+    *) printf '%s' "$1" ;;
+  esac
 }
 
 # Prints the buttons at the foot of a sheet: an act in the accent colour on cmd+return, when its title is given, then a
