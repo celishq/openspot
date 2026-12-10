@@ -3,18 +3,21 @@ import Foundation
 public final class CommandOutput: @unchecked Sendable {
     public let isTerminal: Bool
     private let place: (@Sendable (_ bytes: Data, _ isError: Bool) -> Void)?
+    private let drain: (@Sendable () async -> Bool)?
     private let lock = NSLock()
     private var output = Data()
     private var errors = Data()
 
-    public init(isTerminal: Bool = false, place: @escaping @Sendable (_ bytes: Data, _ isError: Bool) -> Void) {
+    public init(isTerminal: Bool = false, place: @escaping @Sendable (_ bytes: Data, _ isError: Bool) -> Void, drain: (@Sendable () async -> Bool)? = nil) {
         self.isTerminal = isTerminal
         self.place = place
+        self.drain = drain
     }
 
     init() {
         isTerminal = false
         place = nil
+        drain = nil
     }
 
     public func print(_ text: String) {
@@ -27,6 +30,10 @@ public final class CommandOutput: @unchecked Sendable {
 
     public func write(_ bytes: Data) {
         take(bytes, isError: false)
+    }
+
+    func drained() async -> Bool {
+        await drain?() ?? true
     }
 
     func answer(ending answer: CommandAnswer) -> CommandAnswer {

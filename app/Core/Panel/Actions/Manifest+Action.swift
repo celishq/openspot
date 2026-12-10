@@ -93,6 +93,10 @@ extension Manifest {
                     skipped.append("\(section) \(key)")
                 }
             }
+            for (word, parameters) in [("inputs", inputs), ("outputs", outputs)] {
+                let pipes = parameters.filter { $0.type.kind == .pipe }.map(\.name).sorted()
+                if pipes.count > 1 { throw fault("has \(pipes.count) pipe \(word): \(pipes.joined(separator: ", ")). An action has one pipe input and one pipe output at most, since each runs on stdin or stdout.") }
+            }
             self.id = id
             self.section = section
             title = texts["title"]
@@ -145,11 +149,23 @@ extension Manifest.Action {
         Manifest.InputCheck(owner: id, kind: .input, parameters: inputs)
     }
 
+    var pipeInput: Manifest.Parameter? {
+        inputs.first { $0.type.kind == .pipe }
+    }
+
+    var pipeOutput: Manifest.Parameter? {
+        outputs.first { $0.type.kind == .pipe }
+    }
+
+    var valueOutputs: [Manifest.Parameter] {
+        outputs.filter { $0.type.kind != .pipe }
+    }
+
     func fault(in outputs: [TextBlock.Field]) -> String? {
-        if let unknown = outputs.first(where: { output in !self.outputs.contains { $0.name == output.key } }) {
+        if let unknown = outputs.first(where: { output in !valueOutputs.contains { $0.name == output.key } }) {
             return "\(id) answered \(unknown.key) in its out= block, which its outputs do not hold"
         }
-        for output in self.outputs {
+        for output in valueOutputs {
             let values = outputs.filter { $0.key == output.name }.map(\.value)
             if values.isEmpty, output.isRequired { return "\(id) answered no \(output.name) in its out= block" }
             if !values.isEmpty, let fault = output.fault(in: values) { return "\(id) answered a wrong \(output.name) in its out= block: \(fault)" }
@@ -169,7 +185,7 @@ extension Manifest.Action {
     }
 
     public func itemForm(values: [String: String] = [:], title: String? = nil) -> ItemForm {
-        ItemForm(title: title ?? self.title ?? id, fields: inputs.map { $0.formField(value: values[$0.name]) })
+        ItemForm(title: title ?? self.title ?? id, fields: inputs.filter { $0.type.kind != .pipe }.map { $0.formField(value: values[$0.name]) })
     }
 }
 

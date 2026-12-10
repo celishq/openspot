@@ -50,6 +50,10 @@ final class HandedStreams: @unchecked Sendable {
         await input.next()
     }
 
+    func drained() async -> Bool {
+        await output.drained()
+    }
+
     func write(_ bytes: Data, isError: Bool) {
         (isError ? errors : output).write(bytes)
     }

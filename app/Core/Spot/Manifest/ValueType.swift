@@ -2,11 +2,11 @@ import Foundation
 
 public struct ValueType: Equatable, Sendable {
     public enum Kind: String, CaseIterable, Sendable {
-        case text, number, bool, date, duration, url, file, secret, choice, attachment
+        case text, number, bool, date, duration, url, file, secret, choice, attachment, pipe
     }
 
     public static let names = Kind.allCases.map(\.rawValue).joined(separator: ", ")
-    static let settingNames = Kind.allCases.filter { $0 != .attachment }.map(\.rawValue).joined(separator: ", ")
+    static let settingNames = Kind.allCases.filter { $0 != .attachment && $0 != .pipe }.map(\.rawValue).joined(separator: ", ")
 
     public let kind: Kind
     public let isList: Bool
@@ -36,6 +36,7 @@ public struct ValueType: Equatable, Sendable {
         case .url: URL(string: value)?.scheme?.isEmpty == false
         case .file: value.hasPrefix("/")
         case .choice: options.contains(value)
+        case .pipe: false
         }
     }
 
@@ -51,6 +52,7 @@ public struct ValueType: Equatable, Sendable {
         case .secret: "a secret"
         case .choice: "one of its options"
         case .attachment: "a link, a text or files"
+        case .pipe: "a stream of bytes"
         }
     }
 
@@ -64,6 +66,7 @@ public struct ValueType: Equatable, Sendable {
         case .url: ["type": "string", "format": "uri"]
         case .file: ["type": "string", "pattern": "^/"]
         case .choice: ["enum": options]
+        case .pipe: [:]
         }
     }
 

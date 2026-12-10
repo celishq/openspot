@@ -35,9 +35,10 @@ extension Manifest {
             }
             guard let typeName = try text("type") else { throw fault("needs a type, such as type = \"text\".") }
             let isSetting = keys == Self.settingKeys
-            guard let type = ValueType(name: typeName), !isSetting || type.kind != .attachment else {
+            guard let type = ValueType(name: typeName), !isSetting || type.kind != .attachment && type.kind != .pipe else {
                 throw fault("has an unknown type: \(typeName). Use \(isSetting ? ValueType.settingNames : ValueType.names), or a list such as [text].")
             }
+            if type.kind == .pipe, type.isList { throw fault("is a list of pipes. An action takes one stream of bytes in a pipe, so write type = \"pipe\".") }
             var isRequired = false
             switch fields["required"] {
             case nil: break

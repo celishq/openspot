@@ -69,6 +69,42 @@ When `pick` answers with a view, the view shows over your sheet; see [run](../re
 
 In JavaScript, `env.picker.pick()` runs the same action.
 
+## Pipe through another spot
+
+An action can work on bytes, such as a picture, and pass them on, like a command in a shell pipeline. Optimizer shrinks
+a PNG with `pngquant`. Its `optimize` action takes the picture as a `pipe` input and gives it back as a `pipe` output:
+
+```toml
+main = "optimizer.sh"
+title = "Optimizer"
+
+[actions.optimize]
+title = "Optimize"
+takes = ["image"]
+inputs.picture = { type = "pipe", required = true }
+outputs.picture = { type = "pipe" }
+```
+
+Your program's own stdin and stdout carry its calls, so it reads the stream with `openspot pipe in` and sends the
+result with `openspot pipe out`:
+
+```sh norun
+#!/bin/sh
+case "$1" in
+  optimize) openspot pipe in | pngquant - | openspot pipe out ;;
+esac
+```
+
+A spot that binds Optimizer as `optimizer` puts it in the middle of a pipeline. This line takes a picture of an area,
+shrinks it and copies it, with no file:
+
+```sh norun
+openspot screen shot area - | openspot run optimizer.optimize | openspot clipboard copy
+```
+
+`openspot run` hands its stdin to the `pipe` input, and prints the `pipe` output on its stdout; see
+[run](../reference/commands-spots.md#run). Each byte passes unchanged. When the reader quits early, the chain ends.
+
 ## Tell other spots what happened
 
 Focus doesn't need to know who counts its minutes, or wait while they do. Use an event when other spots may want to
