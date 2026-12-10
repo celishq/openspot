@@ -117,7 +117,7 @@ extension SpotsModel {
     }
 
     private func cell(at point: CGPoint, for drag: LibraryDrag) -> PanelCell? {
-        let origin = SpotTokens.panelOrigin(scrollOffset: panelScroll)
+        let origin = panelOrigin(scrollOffset: panelScroll)
         let inPanel = CGPoint(x: point.x - origin.x, y: point.y - origin.y)
         let bounds = CGRect(x: 0, y: 0, width: panel.width, height: panel.height)
         guard bounds.contains(inPanel) else { return nil }

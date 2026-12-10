@@ -73,7 +73,7 @@ extension SpotsModel {
         if isChipMenu { return AttachmentLayout.anchor }
         if isLibraryOpen, let row = library.session.menuRow { return row }
         guard openSheetID == nil, let placement = placements.first(where: { $0.index == selected }) else { return nil }
-        let origin = SpotTokens.panelOrigin(scrollOffset: menuScroll)
+        let origin = panelOrigin(scrollOffset: menuScroll)
         let card = placement.rect.offsetBy(dx: origin.x, dy: origin.y)
         let width = SpotTokens.width(columns: placement.size.columns) * MotionTokens.focusedScale
         let height = SpotTokens.height(rows: placement.size.rows) * MotionTokens.focusedScale
@@ -98,7 +98,7 @@ extension SpotsModel {
             if !isArranging, !attachments.chips.isEmpty, AttachmentLayout.area.contains(point) {
                 return attachments.isOn ? showChipMenu() : turnAttachment(by: 1)
             }
-            let origin = SpotTokens.panelOrigin()
+            let origin = panelOrigin()
             guard !isArranging, let id = card(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y)), let index = visible.firstIndex(where: { $0.id == id }) else { return }
             selected = index
             if let target { openMenu(on: target) }
