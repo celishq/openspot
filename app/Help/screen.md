@@ -60,7 +60,7 @@ The camera has its own file, so an editor can place it, size it or leave it out.
 `--cursor` draws the pointer in a picture or a video. `--events <file>` writes what the pointer and the keys do while it
 records, one JSON object on each line (S5):
 
-```text
+```json
 {"type":"frame","width":1512,"height":982,"scale":2}
 {"type":"move","t":0.016,"x":740.5,"y":402}
 {"type":"down","t":1.2,"x":740.5,"y":402,"button":"left"}

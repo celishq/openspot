@@ -423,9 +423,11 @@ final class NewSpotTests: BuiltInCase {
     }
 
     func testEverySearchEndsWithARowThatMakesASpotOfTheTypedWords() async throws {
-        let make = try newSpot()
+        let make = try spot("make")
 
         let rows = try await make.answer("search", input: "input.openspot.query= time in kyiv \n", timeout: 60).answers
+
+        XCTAssertEqual(make.url.pathExtension, SpotFile.inlineExtension)
 
         XCTAssertEqual(rows.map(\.run), ["time in kyiv"])
         XCTAssertEqual(rows.map(\.title), ["Make a spot"])
@@ -438,9 +440,10 @@ final class NewSpotTests: BuiltInCase {
         try FileManager.default.moveItem(at: tools.appendingPathComponent("openspot"), to: inner)
         try fake("openspot", "[ \"$1 $2\" = 'spot open' ] && { echo \"$*\" > '\(root.path)/opened'; exit 0; }\nexec '\(inner.path)' \"$@\"")
 
-        try await spot.perform("press", input: "input.openspot.item=time in kyiv\n", timeout: 60)
+        await runs.take(try SpotsFolder(url: root.appendingPathComponent("none"), core: repoSpots).scan())
+        try await self.spot("make").perform("press", input: "input.openspot.item=time in kyiv\n", timeout: 60)
 
-        XCTAssertEqual(try saved("opened"), "spot open \(spot.id)\n")
+        try await wait("the sheet opens") { (try? self.saved("opened")) == "spot open \(spot.id)\n" }
         XCTAssertEqual(effects(), [])
         let sheet = try await spot.answer(ScriptEntry.show.name, timeout: 60)
         XCTAssertEqual(sheet.parts.first?.value, "time in kyiv")
@@ -482,6 +485,30 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertTrue(prompt.contains(spots.path))
         XCTAssertEqual(try SpotsFolder(url: spots).scan().spots, [])
         XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("opened").path))
+    }
+
+    func testEachPromptSentIsKeptInTheTimelineWithTheSpotItChanges() async throws {
+        try "#!/bin/sh\necho\n".writeScript(to: spots.spotFile("weather"), toml: "title = 'Weather'")
+        try fake("claude", "cat > /dev/null")
+        try forgetWays()
+
+        try await newSpot().perform("copy", input: "input.describe=Show the weather\\nin Kyiv\n", timeout: 60)
+        _ = try? await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60)
+        _ = try await edit(try editSheet(of: "weather"), "copy", input: "input.describe=Add a refresh button\n")
+        _ = try await edit(try editSheet(of: "weather"), "copy", input: "input.describe=\n")
+
+        let kept = try XCTUnwrap(runs.timeline.list(Timeline.Query(), at: Date()))
+        XCTAssertEqual(kept.map(\.value), ["Add a refresh button", "Log my run distance", "Show the weather\nin Kyiv"])
+        XCTAssertEqual(kept.map { $0.tags ?? [] }, [["weather"], [], []])
+    }
+
+    func testABuildThatNoAgentTakesKeepsNoPrompt() async throws {
+        let paths = FileManager.default.enumerator(atPath: root.path)?.allObjects as? [String] ?? []
+        for path in paths where path.hasSuffix("/ways") { try "x|X\n".write(to: root.appendingPathComponent(path), atomically: true, encoding: .utf8) }
+
+        _ = try? await newSpot().answer("make", input: "input.describe=Log my run distance\n", timeout: 60)
+
+        XCTAssertEqual(runs.timeline.list(Timeline.Query(), at: Date())?.map(\.value) ?? [], [])
     }
 
     func testCopyPromptWithAnEmptyFieldAsksForTheWordsAndCopiesNothing() async throws {

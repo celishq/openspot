@@ -15,12 +15,29 @@ final class PanelSearchTests: PanelCase {
         model.visible.map(\.id)
     }
 
-    func testANewlineInTheFieldIsASpace() async throws {
+    func testANewlineInTheFieldStaysInTheText() async throws {
         try await showPanel()
 
         model.search("hello\nworld\r\nagain")
 
-        XCTAssertEqual(model.searchText, "hello world again")
+        XCTAssertEqual(model.searchText, "hello\nworld\r\nagain")
+    }
+
+    func testANewlineRanksAsASpace() async throws {
+        try await showPanel()
+
+        model.search("al\n")
+
+        XCTAssertEqual(shown, ["alpha"])
+        XCTAssertEqual(SearchQuery(text: "milk\nbread", layouts: []).text, "milk bread")
+    }
+
+    func testAFieldOfOnlyNewlinesShowsThePanel() async throws {
+        try await showPanel()
+
+        model.search("\n\n")
+
+        XCTAssertEqual(model.content, .cards)
     }
 
     func testAKeyRanksTheSpotsOnceAndShowsThemBeforeTheSetterReturns() async throws {
@@ -124,6 +141,36 @@ final class PanelSearchTests: PanelCase {
         model.changeSearch(.order(["apps", "links"]))
         try await wait("the new order") { rows() == ["apps", "links"] }
         XCTAssertEqual(model.files.config.read().search.order, ["apps", "links"])
+    }
+
+    func testATitleThatStartsWithTheQueryLeadsATitleThatHoldsItInsideFromAnEarlierSource() async throws {
+        try script("start", toml: "title = 'Get started'", "true")
+        try script("apps", toml: "title = 'Apps'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=tg\\ntitle=Telegram\\n'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.changeSearch(.order(["openspot/spots", "apps"]))
+
+        model.query = "te"
+
+        try await wait("both") { self.shown.contains("apps\ntg") && self.shown.contains("start") }
+        XCTAssertEqual(shown.filter { $0 == "apps\ntg" || $0 == "start" }, ["apps\ntg", "start"])
+    }
+
+    func testARowHeldFromTheLastKeyGivesWayToATitleThatStartsWithTheNextQuery() async throws {
+        try script("start", toml: "title = 'Start'", "true")
+        try script("apps", toml: "title = 'Apps'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=a\\ntitle=Tiny edit\\n\\nitem=b\\ntitle=Tidy entries\\n\\nitem=c\\ntitle=Tall eel\\n\\nitem=tg\\ntitle=Telegram\\n'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.changeSearch(.order(["openspot/spots", "apps"]))
+        let rows = { self.shown.filter { $0.hasPrefix("apps\n") } }
+
+        model.query = "t"
+        try await wait("the rows of t") { rows().count == 3 }
+        model.query = "te"
+
+        try await wait("the rows of te") { rows().first == "apps\ntg" }
     }
 
     func testTheSearchCommandListsOrdersAndSwitchesTheSources() async throws {

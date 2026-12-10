@@ -16,7 +16,7 @@ struct SearchRank: Comparable {
     }
 
     private var order: (Int, Int, Int, Int, Double, Int) {
-        (SearchQuery.isInTitle(match) ? 0 : 1, list, place, match, -weight, offset)
+        (SearchQuery.tier(of: match), list, place, match, -weight, offset)
     }
 
     static func < (one: SearchRank, two: SearchRank) -> Bool {

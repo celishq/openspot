@@ -46,14 +46,14 @@ public final class SpotsModel {
             showVisible()
             prepareCardGlyphs()
             takeNewCards()
-            takeManageItems()
+            takeLibraryItems()
         }
     }
     public var query = "" {
         didSet {
             guard query != oldValue else { return }
             noteQuery()
-            if query.trimmingCharacters(in: .whitespaces).isEmpty { noteMiss() }
+            if trimmedQuery.isEmpty { noteMiss() }
             askAnswers()
             showVisible()
             selected = firstCard
@@ -102,14 +102,14 @@ public final class SpotsModel {
         }
     }
     public internal(set) var backdropSheet: SpotRun?
-    public private(set) var panelHeight = SpotTokens.contentHeight(panelHeight: 0)
+    public private(set) var panelHeight = SpotTokens.contentHeight(panelHeight: 0, fieldRoom: 0)
+    public internal(set) var fieldRoom: CGFloat = 0
 
     func takePlacements() {
         let free = panel.freeCells(around: placements)
         if free != freeCells { freeCells = free }
-        lightPicked()
         let shown = content.isFixed && isArranging ? panel.height + laidOutTop : SpotPlacement.height(of: placements)
-        let height = SpotTokens.contentHeight(panelHeight: max(shown, laidOutTop))
+        let height = SpotTokens.contentHeight(panelHeight: max(shown, laidOutTop), fieldRoom: fieldRoom)
         if height != panelHeight { panelHeight = height }
         takeShade()
     }
@@ -181,7 +181,6 @@ public final class SpotsModel {
     @ObservationIgnored var showLength: TimeInterval?
     @ObservationIgnored var heldArrivals: [(value: Thing, id: String, until: Date?)] = []
     @ObservationIgnored let attachmentEnd: Delay
-    @ObservationIgnored let searchFollow: Delay
     public var isWarming = false
     public var isAsking = false
 
@@ -257,14 +256,14 @@ public final class SpotsModel {
         didSet { takeShade() }
     }
     public internal(set) var floatOutline: String?
-    @ObservationIgnored var previewedPlace: (spot: String, preview: PlacePreview)?
-    @ObservationIgnored var previewedLook: Theme.Colours?
+    @ObservationIgnored var panePreview: PanePreview?
     public private(set) var panelShade = PanelShade()
+    public internal(set) var libraryDrop: SpotDrop?
 
     private func takeShade() {
         var next = PanelShade()
         if let menuSession, openSheetID == nil {
-            let isRowMenu = arranging == .full && manage.menuRow != nil
+            let isRowMenu = isLibraryOpen && library.session.menuRow != nil
             let leaving = isChipMenu ? -1 : isRowMenu ? visible.firstIndex { $0.id == menuSession.target.entry.id } ?? -1 : selected
             next = PanelShade(over: placements, leaving: leaving, isOn: menuSession.isGrown)
         } else if let menuDemo {
@@ -316,10 +315,9 @@ public final class SpotsModel {
         }
     }
     public var isArranging: Bool { arranging != nil }
-    public internal(set) var isPanelInLibrary = false
-    public internal(set) var isPanelOverPane = false
-    @ObservationIgnored var isOpeningLibrary = false
-    public var showsBackdrop: Bool { arranging != .full }
+    public var isLibraryOpen: Bool { arranging == .library }
+    public internal(set) var libraryDock = LibraryDock.away
+    public var showsBackdrop: Bool { !isLibraryOpen }
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
     public internal(set) var freeCells: [PanelCell] = []
@@ -342,8 +340,6 @@ public final class SpotsModel {
         didSet { if carry?.entry.id != carried { carried = carry?.entry.id } }
     }
     public private(set) var carried: String?
-    public internal(set) var canUndoArrange = false
-    @ObservationIgnored var arrangeUndo: [SpotChoices] = []
     @ObservationIgnored public var dragRest: Duration = .milliseconds(100)
     @ObservationIgnored var dragLanding: (cell: PanelCell, delay: Delay)?
     @ObservationIgnored public internal(set) var panelScroll: CGFloat = 0
@@ -361,10 +357,10 @@ public final class SpotsModel {
     @ObservationIgnored public var flashPause: Duration = .milliseconds(1500)
     @ObservationIgnored let flashWatch = Delay()
     @ObservationIgnored private var scanned: [Spot] = []
-    @ObservationIgnored public weak var store: Store?
-    public internal(set) var arrangeStore: Store?
+    public internal(set) var libraryStore: Store?
     @ObservationIgnored var storeOpening: Task<Void, Never>?
-    @ObservationIgnored public let manage = ManageBook()
+    @ObservationIgnored var storeAhead: Store?
+    @ObservationIgnored public let library = LibraryBook()
     @ObservationIgnored private var load = SpotLoad.empty
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var lastScan = ScanResult(files: [], refused: [])
@@ -405,7 +401,6 @@ public final class SpotsModel {
         toasts = Toasts(clock: runs.clock)
         waitLine = WaitLine(clock: runs.clock)
         attachmentEnd = Delay(clock: runs.clock)
-        searchFollow = Delay(clock: runs.clock)
         self.runs.secrets = files.secrets
         self.runs.onReport = { [weak self] id, report in self?.take(report, of: id) }
         self.runs.onScheduleAsk = { [weak self] id in self?.askSchedule(of: id) }
@@ -531,7 +526,7 @@ public final class SpotsModel {
         fileStamps = stamps
         holdAssignedKeys(config)
         if panel != config.panel { panel = config.panel }
-        if let store, Set(scan.spots.map(\.url)) != Set(scanned.map(\.url)) { Task { await store.read() } }
+        if let store = libraryStore, Set(scan.spots.map(\.url)) != Set(scanned.map(\.url)) { Task { await store.read() } }
         scanned = scan.spots
         if panelSeen == nil { seePanel() }
         if let ids, isOnlyNamed { patchEntries(ids) } else { rebuildEntries() }
@@ -651,6 +646,7 @@ public final class SpotsModel {
             readLocks()
             readGrant()
             settingsBook.readRows()
+            readLibraryAhead()
             finishPick()
             resumePark()
             selected = firstCard
@@ -745,7 +741,7 @@ public final class SpotsModel {
         case .refused(let item):
             shakes[Self.shakeKey(of: item, in: id), default: 0] += 1
         case .done:
-            if isShown { host.dismiss() } else { runsByID[id]?.showHeld() }
+            if isLibraryOpen { finishPick() } else if isShown { host.dismiss() } else { runsByID[id]?.showHeld() }
         case .form(let form):
             showPageForm(form, of: id)
         case .dryRun:

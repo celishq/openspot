@@ -216,7 +216,7 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertEqual(host.notes, [])
         pressReturn()
 
-        XCTAssertEqual(model.arranging, .full)
+        XCTAssertEqual(model.arranging, .library)
         XCTAssertEqual(model.settingsBook.page, .accessOf(.automation))
         XCTAssertNil(model.openSheetID)
     }
@@ -226,7 +226,7 @@ final class AttachmentReadTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
-        XCTAssertEqual(model.arranging, .full)
+        XCTAssertEqual(model.arranging, .library)
         XCTAssertEqual(model.settingsBook.page, .spotOf("tab"))
         XCTAssertNil(model.menu)
     }
@@ -242,7 +242,7 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertEqual(model.hint, "⏎ keep   ⇥ Next   ⌘, Settings   Esc Leave")
         try pressAction("Settings")
 
-        XCTAssertEqual(model.arranging, .full)
+        XCTAssertEqual(model.arranging, .library)
         XCTAssertEqual(model.settingsBook.page, .spotOf("tab"))
     }
 

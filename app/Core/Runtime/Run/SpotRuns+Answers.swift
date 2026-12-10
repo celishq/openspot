@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotRuns {
     func ask(_ query: String) {
-        let text = query.trimmingCharacters(in: .whitespaces)
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         answerWaits = []
         for run in byID.values where run.spot.triggers.search {
             run.answer(text)

@@ -1,11 +1,14 @@
 # Run an action by name
 
-An action is a call that waits for its answer. It takes typed inputs and gives typed outputs, and exactly one spot
-answers it. You'll build Water: type `drink` in the panel, press Return, and Openspot counts one more glass.
+An action is something your spot does by name, such as Add note or Drink a glass. People run it from the panel's search
+or with a button, and an agent or another spot can run it too, give it inputs, and get its outputs back.
 
-## The spot
+The examples on this page come from Water, a spot that counts the glasses of water you drink. Type `drink` in the panel
+and press Return, and it counts one more.
 
-`water.spot/spot.toml`:
+## Declare an action
+
+Use an action for each thing your spot does that people or other spots ask for. Declare `drink` in `spot.toml`:
 
 ```toml
 main = "water.sh"
@@ -20,8 +23,6 @@ inputs.glasses = { type = "number", default = 1 }
 outputs.total = "number"
 ```
 
-`water.spot/water.sh`:
-
 ```sh
 #!/bin/sh
 log="$OPENSPOT_DATA/glasses"
@@ -33,33 +34,51 @@ case "$1" in
 esac
 ```
 
-Type `drink` in the panel, and press Return on Drink a glass. Water keeps one more glass.
+When people press Return on Drink a glass, Openspot runs `water.sh drink`. People find the action by its `title`, and
+agents also read its `detail`. Its id, `drink`, is the word your program gets.
+[`[actions.<id>]`](../reference/spot-toml.md#actionsid) lists every key.
 
-## How it works
+## Take inputs and give outputs
 
-Each `[actions.<id>]` table is one action; see [`[actions.<id>]`](../reference/spot-toml.md#actionsid). People search
-for its `title`, and agents also read its `detail`. Its id has no dot, and it's the word Openspot runs: `water.sh drink`.
+`drink` takes one input, `glasses`, and gives one output, `total`. Each input comes on stdin as `input.<name>=`. Nobody
+typed a number here, so `water.sh` gets the `default`, `input.glasses=1`. [Types](../reference/spot-toml.md#types) lists
+every type.
 
-The script gets `input.glasses=1` on stdin, the `default`, since nobody typed a number. Openspot checks each input
-against its type first, so `glasses=two` fails and the script doesn't run. `total` comes back in the `out=` block,
-which is data and draws nothing. An action is an act: it may change the Mac, and the Timeline keeps each run.
+Your script gives its outputs in an [`out=` block](../reference/protocol.md#the-answer), such as `total=3`.
 
-## Run it from anywhere
+When an input is `required` and has no `default`, Openspot asks people for it in a [form](forms.md). An input of type
+`[file]` takes files; see [How it takes it](../connect/attachments.md#how-it-takes-it).
 
-- The panel runs an action that has a `title` from its search, its spot's `⌘K` menu, or a shortcut people record.
-- A button runs the action of its id, so `button=drink` runs Drink a glass. An item runs the action of its `action=`.
-  A button, field, item or view runs only an action that `[actions]` declares, but `press` needs no table.
-- You or an agent can run `openspot spot run water drink glasses=2`. It prints `out=` and `total=3`.
-- Another spot binds Water and runs `openspot run water.drink glasses=2 --out total`; see
-  [Talk to other spots](../connect/other-spots.md).
+## Run it from your sheet
 
-A call ends with its outputs, a failure, or exit code 4; see [How a command ends](../reference/commands.md#how-a-command-ends).
-An action may ask people first, with a [form](forms.md) or a view, which ends the call with `spot.send`. An input of
-type `[file]` takes files; see [How it takes it](../connect/attachments.md#how-it-takes-it).
+Typing `drink` works from anywhere. On Water's own sheet, a button is quicker. A button runs the action of its id, so
+this one runs Drink a glass:
 
-## Dry-run
+```ini
+button=drink
+title=Drink a glass
+```
 
-Reset water can't be undone, so it shows what it would do first:
+An item runs the action of its `action=`. [Buttons](../reference/blocks.md#buttons) lists every key of a
+button.
+
+## Run it by name
+
+You or an agent can run an action from Terminal, with each input as `<name>=<value>`:
+
+```sh
+openspot spot run water drink glasses=2
+```
+
+After the first glass, it prints `out=` and `total=3`. Another spot binds Water and runs
+`openspot run water.drink glasses=2 --out total`; see [Talk to other spots](../connect/other-spots.md).
+
+[How a command ends](../reference/commands.md#how-a-command-ends) gives each way a call can end.
+
+## Show what it would do first
+
+Use a dry-run for an act that can't be undone, such as `rm`. Reset water removes every glass, so it runs first as a
+read:
 
 ```toml
 [actions.reset]
@@ -82,17 +101,32 @@ case "$1" in
 esac
 ```
 
-Return first runs `water.sh reset` with `input.openspot.dry-run=true`, as a read. People see Removes 3 glasses, and
-Return again runs it for real; see [Dry-run](../reference/spot-toml.md#dry-run). Without a dry-run, `confirm` runs the
-action after a toast that can undo it; see [Confirm](../reference/spot-toml.md#confirm).
+When people press Return on Reset water, Openspot runs `water.sh reset` with `input.openspot.dry-run=true`. People see
+Removes 3 glasses. To reset for real, they press Return again. [Dry-run](../reference/spot-toml.md#dry-run) says how an
+agent asks for it.
 
-## Where actions show
+## Let people undo it
 
-Water has no sheet, so pressing its card runs its first action. A spot whose only answers are titled actions or
-`search` gets a sheet only when `[on]` names an event or `every`, or `places` holds `"search"`. `⌘,` on Water opens its
-Settings, with a shortcut for each action.
+Use `confirm` for an act that people may press by mistake and that has no dry-run. A press shows a toast of its words
+and waits. When people click the toast, the press is undone. Otherwise the action runs:
 
-## Next
+```toml
+[actions.reset]
+title = "Reset water"
+confirm = "Resetting the glasses."
+```
+
+[Confirm](../reference/spot-toml.md#confirm) says how long the toast waits.
+
+## Run it from the card
+
+Water with only Drink a glass has no sheet, so when people press its card, it counts a glass.
+[A spot with no sheet](../reference/spot-toml.md#a-spot-with-no-sheet) says when a spot gets one.
+
+To give each action a shortcut, people press `⌘,` on the card and record one in the spot's Settings.
+
+## See also
 
 - [Ask for details in a form](forms.md) asks people for an input that has no default.
 - [Talk to other spots](../connect/other-spots.md) runs an action of another spot.
+- [spot.toml](../reference/spot-toml.md#actionsid) has every key of an action.

@@ -21,24 +21,12 @@ extension SpotTheme {
     static let settingsBarFade = [Color.black, Color.clear]
     static let settingsSelection = Color(nsColor: .controlAccentColor)
     static let settingsLookWall = 0.35
-    static let settingsPlaceOff = 0.6
 
     static let settingsSpotColours: [Color] = [.blue, .indigo, .purple, .pink, .red, .orange, .yellow, .green, .mint, .teal, .cyan, .brown, .gray]
 
     static let playgroundBlock = Color.blue
     static let playgroundExample = Color.orange
     static let playgroundMine = Color.green
-
-    static let storeMine = Color.blue
-    static let storeDropFill = 0.25
-
-    static let storeFolder = Color.gray
-    static let storeGitHub = Color(white: 0.15)
-
-    static func storeSource(_ source: StoreSource) -> Color {
-        source.isBuiltIn ? .purple : source.link == nil ? storeFolder : storeGitHub
-    }
-
 
     static let settingsSymbolColours: [String: Color] = [
         "calendar": .red, "clock": .orange, "timer": .orange, "alarm": .orange, "hourglass": .orange,

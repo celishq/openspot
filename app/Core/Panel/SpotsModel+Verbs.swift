@@ -70,7 +70,7 @@ extension SpotsModel {
             self?.trashing.remove(url)
             self?.rebuildEntries()
         }
-        delay("Moved \(command.name) to the Trash.", of: "", undo: undo) { [weak self] in
+        wait("Moved \(command.name) to the Trash.", of: "", undo: undo) { [weak self] in
             Task { [weak self] in
                 let failure = await Self.discard(command, in: folder, trash: trash, log: log, secrets: secrets, lock: lock, of: ids)
                 guard let self else { return }

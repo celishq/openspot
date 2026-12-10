@@ -6,6 +6,7 @@ struct SpotTipView: View {
 
     let model: SpotsModel
     let windowOrigin: CGPoint
+    var scale: CGFloat = 1
     @State private var isShown = false
 
     var body: some View {
@@ -17,7 +18,7 @@ struct SpotTipView: View {
                     .spotShown(isShown)
             } else if let tip = model.tip, model.isArranging, model.carried == nil, model.resize == nil, let top = top(of: tip) {
                 SpotTipPill(text: tip.text)
-                    .position(x: windowOrigin.x + top.x, y: windowOrigin.y + top.y + SpotTokens.tipGap + SpotTokens.hintPillHeight / 2)
+                    .position(x: windowOrigin.x + top.x * scale, y: windowOrigin.y + top.y * scale + SpotTokens.tipGap + SpotTokens.hintPillHeight / 2)
                     .spotShown(isShown)
             }
         }
@@ -36,7 +37,7 @@ struct SpotTipView: View {
               let placement = model.placements.first(where: { $0.index == index }) else { return nil }
         let rect = placement.rect
         let inset = SurfaceEdge(card: placement.size).rim
-        let origin = SpotTokens.panelOrigin()
+        let origin = model.panelOrigin()
         let x = tip.anchor == .trailingCorner ? rect.maxX - inset : rect.minX + inset
         return CGPoint(x: origin.x + x, y: origin.y + rect.minY + inset + SpotTokens.cornerMark / 2)
     }

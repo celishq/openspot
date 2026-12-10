@@ -8,9 +8,9 @@ struct ToastCountdown: View {
     @Environment(\.spotIsShown) private var isShown
 
     var body: some View {
-        let endsAt = toasts?.endsAt
-        TimelineView(.animation(paused: endsAt == nil || !isShown)) { context in
-            let left = endsAt.map { min(max($0.timeIntervalSince(context.date), 0), lasts) } ?? lasts
+        let countdown = toasts?.countdown
+        TimelineView(.animation(paused: countdown?.isRunning != true || !isShown)) { context in
+            let left = min(countdown?.left(at: context.date) ?? lasts, lasts)
             ZStack {
                 SpotRing(fill: left / lasts, line: SpotTokens.toastRingLine, colour: SpotTheme.accent.color)
                 Text("\(Int(left.rounded(.up)))")

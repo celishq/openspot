@@ -5,7 +5,6 @@ extension SpotType {
     static let scaleCaption: CGFloat = 11
     static let scaleTitle: CGFloat = 22
     static let settingsBadge = Font.system(size: scaleCaption, weight: .semibold)
-    static let manageSwitchIcon = Font.system(size: 14)
     static let settingsChevron = Font.system(size: scaleCaption, weight: .semibold)
     static let settingsCap = Font.system(size: scaleCaption, weight: .medium)
     static let settingsLine = Font.system(size: scaleCaption)
@@ -17,6 +16,7 @@ extension SpotType {
     static let settingsPageTitle = Font.system(size: scaleBody, weight: .semibold)
     static let settingsFact = Font.system(size: scaleTitle)
     static let settingsEmptySymbol = Font.system(size: 32, weight: .light)
+    static let librarySlotSymbol = Font.system(size: scaleTitle, weight: .medium)
     static let settingsTileShare: CGFloat = 0.52
     static let settingsGlyphShare: CGFloat = 0.55
 

@@ -8,7 +8,7 @@ final class ToastPanel: NSPanel, ToastWindow {
     private let nextFrames = NextFrame()
     private lazy var pointer = ToastPointer(area: { [weak self] in self?.surface ?? .zero }) { [weak self] inside in
         self?.ignoresMouseEvents = !inside
-        self?.toasts?.hold(inside)
+        if inside { self?.toasts?.pause() } else { self?.toasts?.resume() }
     }
     private var anchor: ToastAnchor?
     weak var item: OpenspotItem?

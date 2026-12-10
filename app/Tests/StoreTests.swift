@@ -20,7 +20,7 @@ final class StoreTests: XCTestCase {
         try "#!/bin/sh\npbcopy\n".writeScript(to: examples.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = { clipboard = '' }")
         try "#!/bin/sh\n".writeScript(to: spots.appendingPathComponent("mine.spot/mine.sh"), toml: "title = 'Mine'")
         store = Store(places: places, changed: { [weak self] in self?.changes += 1 },
-            installed: { [weak self] id in
+            installed: { [weak self] id, _ in
                 self?.landed.append(id)
                 return self?.movedOff ?? []
             },
@@ -440,6 +440,18 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(page.trust.first { $0.title == "Can also" }?.words, ["Copy with `pbcopy` in place of `openspot clipboard`"])
     }
 
+    func testAnOpenedSpotFileWhoseOpenedCopyLostItsFilesOpensItAgain() throws {
+        let file = try spotFile("cups", "#!/bin/sh\n", toml: "title = 'Cups \(UUID().uuidString)'")
+        let opened = try XCTUnwrap(StoreSource(file: file).spots().first?.spots.first?.folder)
+        for name in try FileManager.default.contentsOfDirectory(atPath: opened.path) {
+            try FileManager.default.removeItem(at: opened.appendingPathComponent(name))
+        }
+
+        let again = try StoreSource(file: file)
+
+        XCTAssertEqual(again.spots().map(\.id), ["cups"])
+    }
+
     func testACardOfMySpotsNamesTheAccountThatSignedItAndAnUnsignedOneNamesNone() async throws {
         let words = DemoAccount.alice.words
         let account = try AccountChain.derive(from: words, through: 0)
@@ -564,17 +576,6 @@ final class StoreTests: XCTestCase {
         _ = await store.show(source: file.path)
 
         XCTAssertEqual(store.page?.authors.map(\.chop), [.plain])
-    }
-
-    func testASpotPageNamesEachUseWithTheMacAccessItNeeds() async throws {
-        let file = try spotFile("shots", "#!/bin/sh\nopenspot screen shot\n", toml: "title = 'Shots'\nuses = { screen = '', clipboard = '' }")
-
-        _ = await store.show(source: file.path)
-
-        let page = try XCTUnwrap(store.page)
-        XCTAssertEqual(page.uses.map(\.id), [.clipboard, .screen])
-        XCTAssertEqual(page.uses.first { $0.id == .screen }?.needs, [.screen])
-        XCTAssertEqual(page.uses.first { $0.id == .clipboard }?.needs, [])
     }
 
     func testInstallOfAnOpenedFileAddsTheFileItRead() async throws {

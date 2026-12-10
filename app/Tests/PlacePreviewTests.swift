@@ -72,6 +72,39 @@ final class PlacePreviewTests: PanelCase {
         XCTAssertFalse(model.panelShade.hides(0))
     }
 
+    func testAPickOfASpotThatWorksOnlyFromTheSearchShowsItsNameTypedAndItsRowUntilAnotherPick() async throws {
+        try script("sum", toml: "title = 'Sum'\nplaces = ['search']", "")
+        try await arrange()
+
+        model.pick("sum")
+
+        XCTAssertEqual(model.placeDemo?.query, "Sum")
+        XCTAssertEqual(model.placeDemo?.rows.map(\.id), ["sum"])
+        model.previewPlace(.menuBar)
+        XCTAssertNil(model.placeDemo)
+        model.previewPlace(nil)
+        XCTAssertEqual(model.placeDemo?.query, "Sum")
+        model.pick("beta")
+        XCTAssertNil(model.placeDemo)
+    }
+
+    func testAPickOrAPreviewThatShowsSomethingNewInThePaneOpensItWhenHidden() async throws {
+        try script("sum", toml: "title = 'Sum'\nplaces = ['search']", "")
+        try await arrange()
+        model.togglePane()
+
+        model.previewPlace(.menuBar)
+        XCTAssertFalse(model.library.isPaneShown)
+        model.previewPlace(.search)
+        XCTAssertTrue(model.library.isPaneShown)
+        model.togglePane()
+        model.previewPlace(nil)
+        model.pick("beta")
+        XCTAssertFalse(model.library.isPaneShown)
+        model.pick("sum")
+        XCTAssertTrue(model.library.isPaneShown)
+    }
+
     func testTheContextMenuGrowsTheMenuOfAThingTheSpotTakesWithItsAction() async throws {
         try await arrange()
 
@@ -113,7 +146,7 @@ final class PlacePreviewTests: PanelCase {
 
         for y in stride(from: 20.0, through: 120, by: 1) {
             model.previewPlace(rows.place(at: y))
-            XCTAssertNotNil(model.previewedPlace, "at \(y)")
+            XCTAssertNotNil(model.panePreview, "at \(y)")
         }
 
         XCTAssertEqual(rows.place(at: 44), .menuBar)

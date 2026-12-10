@@ -14,7 +14,6 @@ final class SpotsPanel: NSPanel {
     private var screenBackdrop: SpotScreenBackdrop?
     var panelFrame = PanelFrame()
     private var isPlacing = false
-    private var isDocked = false
     var drag: WindowDrag?
     var dragPress: NSPoint?
     var guides: SpotScreenGuides?
@@ -27,7 +26,6 @@ final class SpotsPanel: NSPanel {
     }
 
     private var clickFrame: NSRect {
-        guard !isDocked || model?.takesPointer != false else { return .zero }
         guard NSEvent.pressedMouseButtons == 0, let model, let area = model.clickArea else { return .infinite }
         if let handle = model.handleArea.map(screenRect(of:)), handle.contains(NSEvent.mouseLocation) { return handle }
         return screenRect(of: area)
@@ -137,27 +135,33 @@ final class SpotsPanel: NSPanel {
         takeBackdrop()
     }
 
-    func dock(_ isDocked: Bool) {
-        self.isDocked = isDocked
+    func stow(_ isStowed: Bool) {
         pointer.check()
-        guard isDocked else {
-            NSApp.activate()
-            guard model?.isShown == true, model?.isWarming != true else { return show() }
-            orderFrontRegardless()
-            screenBackdrop?.show(on: screen, below: self)
-            makeKey()
+        guard !isStowed else {
+            orderOut(nil)
+            screenBackdrop?.orderOut(nil)
             return
         }
-        orderOut(nil)
-        screenBackdrop?.orderOut(nil)
+        NSApp.activate()
+        guard model?.isShown == true, model?.isWarming != true else { return show() }
+        orderFrontRegardless()
+        contentView?.layoutSubtreeIfNeeded()
+        displayIfNeeded()
+        CATransaction.flush()
+        screenBackdrop?.show(on: screen, below: self)
+        makeKey()
     }
 
-    func fly(to pane: CGRect) {
-        apply(panelFrame.fly(frame: frame, to: pane))
+    func dock(at pane: DockFrame) {
+        let change = panelFrame.dock(frame: frame, at: pane.frame)
+        let span = change.frame ?? frame
+        place.scale = pane.scale
+        place.clip = CGRect(x: pane.shown.minX - span.minX, y: span.maxY - pane.shown.maxY, width: pane.shown.width, height: pane.shown.height)
+        apply(change)
     }
 
-    func land() {
-        apply(panelFrame.land())
+    func undock() {
+        apply(panelFrame.undock())
     }
 
     func apply(_ change: PanelFrame.Change?) {
@@ -167,13 +171,17 @@ final class SpotsPanel: NSPanel {
             place.top = offset.y
         }
         if let home = change.home { place.home = home }
-        if change.isLanded { place.home = .zero }
+        if change.isUndocked {
+            place.home = .zero
+            place.scale = 1
+            place.clip = nil
+        }
         if let frame = change.frame { resize(to: frame) }
         if let origin = change.origin { setFrameOrigin(origin) }
     }
 
     func hide(then done: (() -> Void)? = nil) {
-        endDrag()
+        endWindowDrag()
         model?.panelWillHide()
         DispatchQueue.main.asyncAfter(deadline: .now() + MotionTokens.fadeOut) {
             defer { done?() }
@@ -184,6 +192,7 @@ final class SpotsPanel: NSPanel {
             self.alphaValue = 1
             self.ignoresMouseEvents = false
             self.model?.panelDidHide()
+            AppPresence.settle()
         }
     }
 
@@ -230,7 +239,7 @@ final class SpotsPanel: NSPanel {
     override func resignKey() {
         super.resignKey()
         pressWatch?.cancel()
-        guard model?.isShown == true, model?.holdsFocus != true, !isDocked, !panelFrame.isFlying else { return }
+        guard model?.isShown == true, model?.holdsFocus != true, !panelFrame.isDocked else { return }
         let loss = FocusLoss(dragCount: NSPasteboard(name: .drag).changeCount)
         guard !take(step(of: loss)) else { return }
         pressWatch = Task { @MainActor [weak self] in

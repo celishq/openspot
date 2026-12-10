@@ -3,17 +3,14 @@ import SwiftUI
 
 struct StorePreview: View {
     let store: Store
-    let model: SpotsModel?
+    let model: SpotsModel
     let page: StorePage
-    var isHero = false
 
     var body: some View {
         let samples = page.samples
         let shown = store.shown
-        let sizes = shown.map { samples.sizes(of: $0.sample).filter { $0 != .sheet || (model != nil && !isHero) } } ?? []
+        let sizes = shown.map { samples.sizes(of: $0.sample).filter { $0 != .sheet } } ?? []
         VStack(alignment: .leading, spacing: SpotTokens.rowGap) {
-            stage(shown, samples: samples, sizes: sizes)
-                .help(shown == nil ? "" : "Sample data. Clicks here run nothing and change nothing on your Mac.")
             if let shown, sizes.count > 1 || samples.all.count > 1 {
                 HStack(spacing: SpotTokens.settingsValueGap) {
                     if sizes.count > 1 {
@@ -25,6 +22,8 @@ struct StorePreview: View {
                     }
                 }
             }
+            stage(shown, samples: samples)
+                .help(shown == nil ? "" : "Sample data. Clicks here run nothing and change nothing on your Mac.")
         }
     }
 
@@ -37,20 +36,14 @@ struct StorePreview: View {
     }
 
     @ViewBuilder
-    private func stage(_ shown: SampleChoice?, samples: SpotSamples, sizes: [SampleSize]) -> some View {
+    private func stage(_ shown: SampleChoice?, samples: SpotSamples) -> some View {
         Group {
-            switch isHero && shown?.size == .sheet ? .card(samples.size) : shown?.size ?? .card(samples.size) {
-            case .card(let size):
-                StoreCardPreview(spot: page.spot, face: shown.map { samples.face(of: $0.sample) } ?? samples.face, size: size, scale: 1)
-                    .contentShape(Rectangle())
-                    .onTapGesture { if sizes.contains(.sheet) { store.show(size: .sheet) } }
-            case .sheet:
-                if let model, let sample = shown.flatMap({ samples.sample($0.sample) }) {
-                    StoreSheetPreview(model: model, spot: page.spot, output: sample.frame)
-                }
-            }
+            let size = if case .card(let size)? = shown?.size { size } else { samples.size }
+            let card = shown.map { samples.card(of: $0.sample, for: page.spot) }
+            StoreCardPreview(spot: page.spot, face: card?.face ?? samples.face, size: size, scale: 1, state: card)
+                .modifier(LibraryCardLift(model: model, id: page.id, size: size))
         }
-        .modifier(ManageStageWell())
+        .modifier(LibraryStageWell())
     }
 
     private func title(_ size: SampleSize) -> String {

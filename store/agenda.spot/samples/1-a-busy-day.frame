@@ -1,0 +1,268 @@
+frame=
+class=gap-inner
+
+box=items
+role=list
+recents=false
+class=card:hidden
+
+box=head
+class=hidden menubar:flex flex-row gap-inner grow
+
+number=next
+parent=head
+class=grow
+value=Now
+title=Team standup
+color=#1BADF8
+
+box=sum
+class=hidden small:flex wide:flex square:flex small:grow wide:grow flex-row items-center gap-inner
+
+number=at
+parent=sum
+class=grow text-center wide:hidden square:hidden
+value=Now
+title=Team standup
+
+number=at-more
+parent=sum
+class=hidden wide:flex square:flex grow
+value=Now
+title=Team standup · until 09:45
+
+button=at-join:event:e1
+parent=sum
+icon=video
+title=Join
+class=hidden wide:flex square:flex shrink-0
+
+button=call-join:event:e1
+parent=items
+scope=spot
+title=Join call
+
+button=call-copy:event:e1
+parent=items
+scope=spot
+title=Copy Call Link
+
+box=list
+class=hidden strip:flex square:flex large:flex gap-0.5 grow
+
+box=row1
+parent=list
+class=hidden strip:flex square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
+
+box=row1-mark
+parent=row1
+class=w-3 shrink-0 items-center self-stretch
+
+text=row1-bar
+parent=row1-mark
+class=w-1 grow rounded-full bg-current
+color=#63DA38
+
+text=row1-title
+parent=row1
+value=Holiday
+class=grow truncate
+
+text=row1-time
+parent=row1
+value=All day
+class=shrink-0 font-detail tabular-nums text-secondary hidden strip:flex large:flex
+
+box=row2
+parent=list
+class=hidden strip:flex square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
+
+box=row2-mark
+parent=row2
+class=w-3 shrink-0 items-center
+
+text=row2-dot
+parent=row2-mark
+class=size-3 rounded-full border border-current
+color=#FF9500
+
+text=row2-title
+parent=row2
+value=Send the invoice
+class=grow truncate
+
+text=row2-time
+parent=row2
+value=Late
+class=shrink-0 font-detail tabular-nums text-bad
+
+box=row3
+parent=list
+class=hidden large:flex h-4 shrink-0 flex-row items-center gap-2
+
+box=row3-mark
+parent=row3
+class=w-3 shrink-0 items-center self-stretch
+
+text=row3-bar
+parent=row3-mark
+class=w-1 grow rounded-full bg-current
+color=#1BADF8
+
+text=row3-title
+parent=row3
+value=Team standup
+class=grow truncate
+
+button=join:event:e1
+parent=row3
+icon=video
+class=hidden strip:flex large:flex shrink-0 rounded-full
+
+text=row3-time
+parent=row3
+value=Now
+class=shrink-0 font-detail tabular-nums font-semibold bg-bad rounded-full px-1.5 strip:hidden large:hidden
+
+text=row3-span
+parent=row3
+value=until 09:45
+class=hidden strip:flex large:flex shrink-0 font-detail tabular-nums font-semibold bg-bad rounded-full px-1.5
+
+box=row4
+parent=list
+class=hidden square:flex large:flex h-4 shrink-0 flex-row items-center gap-2
+
+box=row4-mark
+parent=row4
+class=w-3 shrink-0 items-center self-stretch
+
+text=row4-bar
+parent=row4-mark
+class=w-1 grow rounded-full bg-current
+color=#1BADF8
+
+text=row4-title
+parent=row4
+value=Design review
+class=grow truncate
+
+text=row4-time
+parent=row4
+value=14:30
+class=shrink-0 font-detail tabular-nums text-secondary strip:hidden large:hidden
+
+text=row4-span
+parent=row4
+value=14:30–15:30
+class=hidden strip:flex large:flex shrink-0 font-detail tabular-nums text-secondary
+
+box=row5
+parent=list
+class=hidden large:flex h-4 shrink-0 flex-row items-center gap-2
+
+box=row5-mark
+parent=row5
+class=w-3 shrink-0 items-center
+
+text=row5-dot
+parent=row5-mark
+class=size-3 rounded-full border border-current
+color=#FF9500
+
+text=row5-title
+parent=row5
+value=Book the dentist
+class=grow truncate
+
+text=row5-time
+parent=row5
+value=17:00
+class=shrink-0 font-detail tabular-nums text-secondary
+
+button=press
+parent=items
+title=Open
+
+button=join
+parent=items
+title=Join call
+shortcut=cmd+j
+
+button=copy
+parent=items
+title=Copy Call Link
+
+button=calendars
+parent=items
+title=Choose calendars
+scope=spot
+close=false
+
+item=event:e0
+parent=items
+title=Holiday
+data.title=Holiday
+detail=All day · Home
+icon=calendar
+color=#63DA38
+hides=join
+hides=copy
+
+
+item=reminder:r1
+parent=items
+title=Send the invoice
+data.title=Send the invoice
+detail=Late · Yesterday 18:00 · Tasks
+icon=circle
+color=bad
+color=#FF9500
+data.done=false
+hides=join
+hides=copy
+
+
+item=event:e1
+parent=items
+title=Team standup
+data.title=Team standup
+detail=09:30–09:45 · Work
+icon=video
+color=#1BADF8
+data.meeting=https://meet.example.com/standup
+
+
+item=event:e2
+parent=items
+title=Design review
+data.title=Design review
+detail=14:30–15:30 · Work
+icon=video
+color=#1BADF8
+data.meeting=https://meet.example.com/review
+
+
+item=reminder:r2
+parent=items
+title=Book the dentist
+data.title=Book the dentist
+detail=17:00 · Tasks
+icon=circle
+color=#FF9500
+data.done=false
+hides=join
+hides=copy
+
+
+item=event:e3
+parent=items
+title=Lunch with Sam
+data.title=Lunch with Sam
+detail=Tomorrow 12:30–13:30 · Home
+icon=calendar
+color=#63DA38
+hides=join
+hides=copy
+
+

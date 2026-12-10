@@ -7,6 +7,7 @@ places = ["card", "menubar"]
 [uses]
 calendar = "Reads your events."
 reminders = "Reads your reminders."
+clipboard = "Copies the link of a call."
 
 [on]
 "openspot.panel.open" = true
@@ -20,3 +21,5 @@ calendars = { type = "text", icon = "calendar" }
 [actions.calendars]
 
 [actions.join]
+
+[actions.copy]

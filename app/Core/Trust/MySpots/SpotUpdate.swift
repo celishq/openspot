@@ -19,8 +19,8 @@ public struct SpotUpdate: Sendable {
 
     public static func state(of entry: SpotLock.Entry, in spots: URL, lock: SpotLock) -> (state: State, revision: SpotRevision)? {
         guard let revision = entry.revision.flatMap(SpotRevision.init(text:)), let path = entry.paths.first else { return nil }
-        guard (try? SpotRevision.hash(of: spots.appendingPathComponent(path))) == revision.hash else { return (.edited, revision) }
-        guard let newer = lock.origin(of: entry).find().flatMap({ try? SpotRevision(of: $0) }), newer.isNewer(than: revision) else { return (.current, revision) }
+        guard (try? SpotRevisions.kept.hash(of: spots.appendingPathComponent(path))) == revision.hash else { return (.edited, revision) }
+        guard let newer = lock.origin(of: entry).find().flatMap({ try? SpotRevisions.kept.revision(of: $0) }), newer.isNewer(than: revision) else { return (.current, revision) }
         return (.update, revision)
     }
 

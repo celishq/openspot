@@ -12,17 +12,21 @@ extension OpenspotApp: PanelRoom {
         panel?.layOut()
     }
 
-    func arrange(_ isOn: Bool) {
-        guard isOn else {
+    func showLibrary(_ isShown: Bool) {
+        guard isShown else {
             guard let window = library else { return }
             library = nil
             window.closed = {}
-            window.close()
+            window.orderOut(nil)
+            DispatchQueue.main.async { [weak self] in
+                window.close()
+                self?.focusPanel()
+            }
             return
         }
         let window = library ?? SpotSheetWindow.make(library: model, content: LibraryView(model: model))
         window.shouldClose = { [weak self] in
-            guard let self, model.arranging == .full else { return true }
+            guard let self, model.isLibraryOpen else { return true }
             model.endArranging()
             return false
         }
@@ -32,24 +36,28 @@ extension OpenspotApp: PanelRoom {
             library = nil
         }
         library = window
-        if model.manage.isPaneShown { panel?.fly(to: window.libraryPanelFrame(at: model.manage.columns.panelOrigin(in: window.contentLayoutRect.width, top: window.frame.height - window.contentLayoutRect.maxY))) }
         window.show()
+        window.moved()
         panel?.orderFrontRegardless()
     }
 
-    func dock(_ isDocked: Bool) {
-        guard !isDocked else {
-            panel?.dock(true)
-            panel?.land()
-            return
-        }
-        if let window = library, model.manage.isPaneShown { panel?.fly(to: window.libraryPanelFrame(at: model.manage.panelOrigin)) }
-        panel?.dock(false)
+    func dock(at pane: DockFrame) {
+        panel?.dock(at: pane)
     }
 
-    func land() {
-        panel?.land()
+    func stow(_ isStowed: Bool) {
+        panel?.stow(isStowed)
+    }
+
+    func undock() {
+        panel?.undock()
         if panel?.isVisible == true { panel?.makeKey() }
+    }
+
+    private func focusPanel() {
+        guard model.isShown, let panel, panel.isVisible else { return }
+        NSApp.activate()
+        panel.makeKey()
     }
 
     func focusLibrary() {

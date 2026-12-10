@@ -30,7 +30,7 @@ final class ArrangeTests: PanelCase {
     func testArrangeListsYourSpotsOffThePanelByName() async throws {
         try await arrangeWithOff(["zeta", "alpha", "mango"], on: ["a", "b"])
 
-        XCTAssertTrue(model.arranging == .full)
+        XCTAssertTrue(model.isLibraryOpen)
         XCTAssertEqual(Set(order), ["a", "b"])
         XCTAssertEqual(offPanel, ["alpha", "mango", "zeta"])
     }
@@ -39,11 +39,11 @@ final class ArrangeTests: PanelCase {
         try await spots(["a"])
 
         model.arrange()
-        XCTAssertTrue(model.arranging == .full)
+        XCTAssertTrue(model.isLibraryOpen)
         XCTAssertFalse(model.handleKey(ActionKey(name: "s")))
 
         XCTAssertFalse(model.handleKey(escape))
-        XCTAssertEqual(model.arranging, .full)
+        XCTAssertEqual(model.arranging, .library)
         XCTAssertEqual(host.arranged, [true])
     }
 
@@ -57,7 +57,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.libraryFocuses, 1)
 
         model.endArranging()
-        XCTAssertEqual(host.docks.last, false)
+        XCTAssertEqual(host.stows.last, false)
         try await wait("the panel lands", until: { host.arranged == [true, false] })
         XCTAssertTrue(model.isShown)
         XCTAssertFalse(model.focusLibrary())
@@ -68,98 +68,385 @@ final class ArrangeTests: PanelCase {
         try await spots(["a"])
         model.isShown = true
         model.arrange()
-        XCTAssertTrue(model.isPanelInLibrary)
-        XCTAssertTrue(model.isPanelOverPane)
+        try await wait("the copy shows in the pane", until: { model.libraryDock == .inLibrary })
         host.motions = []
         host.heldEnds = []
 
         model.endArranging()
 
-        XCTAssertEqual(host.motions, [.move])
+        XCTAssertEqual(host.motions, [.dock(isOpen: false)])
         XCTAssertNil(model.arranging)
-        XCTAssertFalse(model.isPanelInLibrary)
-        XCTAssertFalse(model.isPanelOverPane)
-        XCTAssertEqual(host.docks.last, false)
+        XCTAssertEqual(model.libraryDock, .movingOut)
+        XCTAssertEqual(host.stows.last, false)
         try await wait("the window closes", until: { host.arranged == [true, false] })
     }
 
-    func testClosingTheLibraryWithItsPaneHiddenEndsInTheSameMoveWithThePanelAtHome() async throws {
+    func testClosingTheLibraryWithItsPaneHiddenLandsThePanelAtHomeWithNoMove() async throws {
         try await spots(["a"])
         model.isShown = true
         model.arrange()
         model.togglePane()
-        XCTAssertFalse(model.manage.isPaneShown)
+        XCTAssertFalse(model.library.isPaneShown)
         host.motions = []
+        host.rooms = []
 
         model.endArranging()
 
-        XCTAssertEqual(host.motions, [.move])
-        XCTAssertFalse(model.isPanelInLibrary)
-        XCTAssertFalse(model.isPanelOverPane)
+        XCTAssertEqual(host.motions, [.fade])
+        XCTAssertEqual(model.libraryDock, .away)
+        XCTAssertEqual(host.rooms, ["undock", "show", "close library"])
         try await wait("the window closes", until: { host.arranged == [true, false] })
     }
 
-    func testThePanelMovesIntoTheLibraryAndLandsInItsPaneOnlyWhenTheMoveEnds() async throws {
+    func testWithThePaneHiddenTheFloatingPanelFadesOutAsTheLibraryOpensAndInAsItClosesWithNoMove() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+        model.arrange()
+        model.showPane(false)
+        model.endArranging()
+        try await wait("the panel is home", until: { model.libraryDock == .away })
+        host.motions = []
+        host.docks = []
+        host.stows = []
+        host.heldEnds = []
+
+        model.arrange()
+
+        XCTAssertEqual(host.motions.last, .fade)
+        XCTAssertEqual(model.libraryDock, .faded)
+        XCTAssertFalse(model.libraryDock.showsPanel)
+        XCTAssertTrue(model.libraryDock.fades)
+        XCTAssertEqual(host.docks, [])
+        XCTAssertEqual(host.stows, [])
+        let ends = host.heldEnds ?? []
+        host.heldEnds = []
+        ends.forEach { $0() }
+        try await wait("the faded panel is stowed", until: { host.stows == [true] })
+        host.motions = []
+        host.rooms = []
+
+        model.endArranging()
+
+        XCTAssertEqual(host.motions, [.fade])
+        XCTAssertEqual(model.libraryDock, .away)
+        XCTAssertTrue(model.libraryDock.showsPanel)
+        XCTAssertTrue(model.libraryDock.fades)
+        XCTAssertEqual(host.docksAtStow.last, .away)
+        XCTAssertEqual(host.rooms, ["undock", "show", "close library"])
+        XCTAssertEqual(host.docks, [])
+    }
+
+    func testTheFloatingPanelAndTheCopyInThePaneNeverShowTogetherAndNeverBothHide() {
+        for dock in [LibraryDock.away, .movingIn, .inLibrary, .movingOut] {
+            XCTAssertNotEqual(dock.showsPanel, dock.showsCopy, "\(dock)")
+        }
+        XCTAssertTrue(LibraryDock.inLibrary.showsCopy)
+        XCTAssertTrue(LibraryDock.movingIn.showsPanel)
+        XCTAssertTrue(LibraryDock.movingOut.showsPanel)
+    }
+
+    func testThePanelMovesIntoTheLibraryAndTheCopyShowsOnlyWhenTheMoveEnds() async throws {
         try await spots(["a"])
         model.isShown = true
         host.heldEnds = []
 
         model.arrange()
         XCTAssertEqual(host.arranged, [true])
-        XCTAssertFalse(model.isPanelInLibrary)
+        XCTAssertEqual(model.libraryDock, .movingIn)
         host.heldEnds?.forEach { $0() }
-        XCTAssertTrue(model.isPanelInLibrary)
-        try await wait("the floating panel leaves", until: { host.docks == [true] })
+        XCTAssertEqual(model.libraryDock, .inLibrary)
+        try await wait("the floating panel is stowed a frame after the flip", until: { host.stows == [true] })
 
         host.heldEnds = []
         model.endArranging()
-        XCTAssertFalse(model.isPanelInLibrary)
-        XCTAssertEqual(host.docks, [true, false])
-    }
-
-    func testTheFloatingPanelLeavesOnlyAFrameAfterThePaneShowsTheLandedPanel() async throws {
-        try await spots(["a"])
-        model.isShown = true
-        host.heldEnds = []
-        model.arrange()
-        XCTAssertEqual(host.rooms, ["open library"])
-
+        XCTAssertEqual(model.libraryDock, .movingOut)
+        XCTAssertEqual(host.stows, [true, false])
         host.heldEnds?.forEach { $0() }
-
-        XCTAssertTrue(model.isPanelInLibrary)
-        XCTAssertEqual(host.rooms, ["open library"])
-        try await wait("the floating panel leaves", until: { host.rooms == ["open library", "dock from the pane"] })
+        XCTAssertEqual(model.libraryDock, .away)
     }
 
-    func testLeavingTheLibraryShowsTheFloatingPanelOverThePaneBeforeTheWindowClosesAndLandsItWhenTheMoveEnds() async throws {
+    func testAReopenDuringTheCloseLandsThePanelBeforeItFliesIntoThePaneAgain() async throws {
         try await spots(["a"])
         model.isShown = true
+        openWindow()
         model.arrange()
-        try await wait("the panel lives in the pane", until: { host.docks == [true] })
-        host.rooms = []
+        try await wait("the copy shows in the pane", until: { model.libraryDock == .inLibrary })
         host.heldEnds = []
-
         model.endArranging()
-
-        XCTAssertFalse(model.isPanelInLibrary)
-        XCTAssertEqual(host.rooms, ["undock from the pane"])
-        try await wait("the window closes a frame later", until: { host.rooms == ["undock from the pane", "close library"] })
-        host.heldEnds?.forEach { $0() }
-        XCTAssertEqual(host.rooms, ["undock from the pane", "close library", "land"])
-    }
-
-    func testTheLibraryOpenedAgainBeforeItsWindowClosesKeepsItsWindow() async throws {
-        try await spots(["a"])
-        model.isShown = true
-        model.arrange()
-        try await wait("the panel lives in the pane", until: { host.docks == [true] })
         host.rooms = []
 
+        model.arrange()
+        host.heldEnds?.forEach { $0() }
+        host.heldEnds = nil
+
+        XCTAssertEqual(host.rooms.filter { $0 != "close library" }, ["undock", "open library", "dock"])
+        XCTAssertEqual(host.docks.last, model.library.dockFrame)
+        XCTAssertEqual(model.libraryDock, .inLibrary)
+    }
+
+    private let content = CGRect(x: 200, y: 100, width: 1400, height: 800)
+    private let copy = CGPoint(x: 905, y: 40)
+
+    private func openWindow(_ window: CGRect? = nil, copy origin: CGPoint? = nil) {
+        model.keepLibrary(window: window ?? content)
+        let origin = origin ?? copy
+        model.keepLibraryPanel(corner: CGPoint(x: origin.x + SpotTokens.halo, y: origin.y + SpotTokens.halo))
+    }
+
+    private func screenFrame(of origin: CGPoint, in window: CGRect) -> DockFrame {
+        DockFrame(frame: CGRect(x: window.minX + origin.x, y: window.maxY - origin.y - SpotTokens.windowHeight, width: SpotTokens.windowWidth, height: SpotTokens.windowHeight))
+    }
+
+    private func dockIn() {
+        host.heldEnds = []
+        model.arrange()
+        let ends = host.heldEnds ?? []
+        host.heldEnds = nil
+        ends.forEach { $0() }
+    }
+
+    func testTheMoveIntoTheLibraryEndsAtTheScreenFrameOfTheCopyInThePane() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+
+        dockIn()
+
+        XCTAssertEqual(model.libraryDock, .inLibrary)
+        XCTAssertEqual(host.docks, [screenFrame(of: copy, in: content)])
+        XCTAssertEqual(host.docks.first?.frame.minX, 200 + 905)
+        XCTAssertEqual(host.docks.first?.frame.maxY, 100 + 800 - 40)
+    }
+
+    private func copyFrame(corner: CGPoint, scale: CGFloat, in window: CGRect) -> DockFrame {
+        let origin = CGPoint(x: corner.x - SpotTokens.halo * scale, y: corner.y - SpotTokens.halo * scale)
+        let size = CGSize(width: SpotTokens.windowWidth * scale, height: SpotTokens.windowHeight * scale)
+        return DockFrame(frame: CGRect(x: window.minX + origin.x, y: window.maxY - origin.y - size.height, width: size.width, height: size.height), scale: scale)
+    }
+
+    func testTheMoveEndsAtTheScaleAndFrameOfTheCopyAtFitAndTheCloseStartsFromThemAt100Percent() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        model.set(columns: 8)
+        let corner = CGPoint(x: 1000, y: 60)
+        model.keepLibrary(window: content)
+        model.keepLibraryPanel(corner: corner)
+        model.keepCanvas(pane: CGRect(x: 980, y: 52, width: 320, height: 700))
+
+        dockIn()
+
+        let fit = try XCTUnwrap(host.docks.last)
+        let fitScale = (320 - 2 * SpotTokens.libraryMargin) / SpotTokens.width(columns: 8)
+        XCTAssertEqual(fit.scale, fitScale, accuracy: 0.0001)
+        let copy = copyFrame(corner: corner, scale: fit.scale, in: content).frame
+        XCTAssertEqual(fit.frame.minX, copy.minX, accuracy: 0.001)
+        XCTAssertEqual(fit.frame.minY, copy.minY, accuracy: 0.001)
+        XCTAssertEqual(fit.frame.size.width, copy.size.width, accuracy: 0.001)
+        XCTAssertEqual(fit.frame.size.height, copy.size.height, accuracy: 0.001)
+        let canvas = model.library.canvas.content
+        let shown = CGRect(x: 980, y: 52, width: 320, height: 700).intersection(CGRect(x: 976, y: 36, width: canvas.width, height: canvas.height))
+        XCTAssertEqual(fit.shown, CGRect(x: 200 + shown.minX, y: 100 + 800 - shown.maxY, width: shown.width, height: shown.height))
+        model.zoomCanvas(.full)
         model.endArranging()
+
+        let full = try XCTUnwrap(host.docks.last)
+        XCTAssertEqual(full.scale, 1)
+        XCTAssertEqual(full.frame, copyFrame(corner: corner, scale: 1, in: content).frame)
+        XCTAssertEqual(full.shown.minX, 200 + 980)
+        XCTAssertEqual(full.shown.width, 320)
+    }
+
+    func testACardDraggedFromThePaneTakesTheCanvasScaleInsideThePaneAndItsRealSizeOutside() async throws {
+        try await arrangeWithOff(["c"], on: ["a", "b"])
+        model.set(columns: 8)
+        model.keepLibrary(window: content)
+        model.keepLibraryPanel(corner: CGPoint(x: 1000, y: 60))
+        model.keepCanvas(pane: CGRect(x: 976, y: 36, width: 320, height: 700))
+        let scale = model.library.scale
+        XCTAssertEqual(scale, (320 - 2 * SpotTokens.libraryMargin) / SpotTokens.width(columns: 8), accuracy: 0.0001)
+
+        model.dragSpot("a", by: CGSize(width: 2, height: 0))
+        XCTAssertEqual(model.carry?.scale, scale)
+        model.dragSpot("a", by: CGSize(width: -600, height: 0))
+        XCTAssertEqual(model.carry?.scale, 1)
+        model.dragSpot("a", by: CGSize(width: 4, height: 0))
+        XCTAssertEqual(model.carry?.scale, scale)
+    }
+
+    func testAWindowMovedOrResizedDuringTheMoveRetargetsItsEnd() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+        host.heldEnds = []
+        model.arrange()
+        let moved = CGRect(x: 260, y: 140, width: 1500, height: 800)
+
+        model.keepLibrary(window: moved)
+        model.keepLibraryPanel(corner: CGPoint(x: 1095, y: 130))
+
+        XCTAssertEqual(host.docks.last, screenFrame(of: CGPoint(x: 1005, y: 40), in: moved))
+        let flights = host.docks.count
+        host.heldEnds?.forEach { $0() }
+        host.heldEnds = nil
+        XCTAssertEqual(model.libraryDock, .inLibrary)
+        model.keepLibrary(window: content)
+        XCTAssertEqual(host.docks.count, flights)
+    }
+
+    func testAPaneMeasureDuringTheMoveDoesNotMoveItsEnd() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+        host.heldEnds = []
+
+        model.arrange()
+        model.keepColumns(pane: 420)
+        host.heldEnds?.forEach { $0() }
+
+        XCTAssertEqual(host.docks, [screenFrame(of: copy, in: content)])
+    }
+
+    func testHidingThePaneClosingOpeningAgainAndShowingThePaneShowsTheCopyWithNoMove() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+        dockIn()
+        model.showPane(false)
+        model.endArranging()
+        XCTAssertEqual(model.libraryDock, .away)
+        host.docks = []
+        host.motions = []
+
+        model.arrange()
+        XCTAssertEqual(model.libraryDock, .faded)
+        model.showPane(true)
+
+        XCTAssertEqual(model.libraryDock, .inLibrary)
+        XCTAssertEqual(host.docks, [])
+        XCTAssertTrue(model.libraryDock.showsCopy)
+    }
+
+    func testHidingThePaneDuringTheMoveStowsTheFloatingPanelAtOnce() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+        host.heldEnds = []
         model.arrange()
 
-        try await wait("the panel lives in the pane again", until: { host.rooms.last == "dock from the pane" })
-        XCTAssertFalse(host.rooms.contains("close library"))
+        model.showPane(false)
+
+        XCTAssertEqual(model.libraryDock, .inLibrary)
+        host.heldEnds?.forEach { $0() }
+        host.heldEnds = nil
+        XCTAssertEqual(model.libraryDock, .inLibrary)
+        try await wait("the floating panel is stowed", until: { host.stows == [true] })
+    }
+
+    func testClosingDuringTheMoveAndOpeningAgainEndsInThePane() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+        host.heldEnds = []
+        model.arrange()
+        XCTAssertEqual(model.libraryDock, .movingIn)
+
+        model.endArranging()
+        XCTAssertEqual(model.libraryDock, .movingOut)
+        model.arrange()
+        let ends = host.heldEnds ?? []
+        host.heldEnds = nil
+        ends.forEach { $0() }
+
+        XCTAssertEqual(model.libraryDock, .inLibrary)
+        XCTAssertEqual(host.docks, Array(repeating: screenFrame(of: copy, in: content), count: 3))
+    }
+
+    func testTheWindowShowsAndThePanelsMoveIntoItStartsInThePressThatOpensIt() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        host.heldEnds = []
+        host.motions = []
+
+        model.arrange()
+
+        XCTAssertEqual(host.arranged, [true])
+        XCTAssertEqual(model.libraryDock, .movingIn)
+        XCTAssertEqual(host.motions, [.move, .dock(isOpen: true)])
+    }
+    func testTheSettingsFactsAreReadAheadSoNoneReachTheLibraryAfterThePress() async throws {
+        try await spots(["a"])
+        model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        model.panelWillShow()
+        let book = model.settingsBook
+        try await wait("the book reads its facts ahead", until: { book.spots.standing("a") != nil && !book.isReading })
+        let builds = book.builds
+        host.heldEnds = []
+
+        model.arrange()
+        nonisolated(unsafe) var writes = 0
+        withObservationTracking({
+            _ = book.spots
+            _ = book.rows
+            _ = book.access
+            _ = model.library.items
+        }, onChange: { writes += 1 })
+
+        XCTAssertTrue(model.library.items.contains { $0.id == "a" })
+        try await wait("the move has started", until: { model.libraryDock == .movingIn })
+        host.heldEnds?.forEach { $0() }
+        host.heldEnds = nil
+        try await wait("the copy shows", until: { model.libraryDock == .inLibrary })
+        XCTAssertEqual(book.builds, builds)
+        XCTAssertEqual(writes, 0)
+    }
+
+    func testTheCopyShowsAtTheEndOfTheMoveAndTheFloatingPanelIsStowedAFrameLater() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        host.heldEnds = []
+        model.arrange()
+        XCTAssertEqual(host.rooms, ["open library", "dock"])
+
+        host.heldEnds?.forEach { $0() }
+
+        XCTAssertEqual(model.libraryDock, .inLibrary)
+        XCTAssertEqual(host.rooms, ["open library", "dock"])
+        try await wait("the floating panel is stowed", until: { host.rooms == ["open library", "dock", "stow"] })
+    }
+
+    func testTheClosesFirstUpdateShowsTheFloatingPanelOverTheCopyStartsItsMoveHomeAndClosesTheWindow() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+        model.arrange()
+        try await wait("the floating panel is stowed", until: { host.stows == [true] })
+        host.rooms = []
+        host.motions = []
+        host.heldEnds = []
+
+        model.endArranging()
+
+        XCTAssertEqual(host.rooms, ["dock", "show", "close library"])
+        XCTAssertEqual(host.docksAtStow.last, .movingOut)
+        XCTAssertEqual(host.motions, [.dock(isOpen: false)])
+        XCTAssertEqual(host.docks.last, screenFrame(of: copy, in: content))
+        host.heldEnds?.forEach { $0() }
+        XCTAssertEqual(host.rooms, ["dock", "show", "close library", "undock"])
+    }
+
+    func testThePanelMovesIntoTheLibraryAndHomeOnTheGrowCurveOfItsOwnDuration() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+        host.motions = []
+        dockIn()
+        XCTAssertEqual(host.motions.last, .dock(isOpen: true))
+
+        model.endArranging()
+
+        XCTAssertEqual(host.motions.last, .dock(isOpen: false))
+        XCTAssertEqual(MotionTokens.dock, 0.3 * MotionTokens.slow)
     }
 
     func testHidingThePaneDropsTheTipOfItsCard() async throws {
@@ -169,23 +456,8 @@ final class ArrangeTests: PanelCase {
 
         model.togglePane()
 
-        XCTAssertFalse(model.manage.isPaneShown)
+        XCTAssertFalse(model.library.isPaneShown)
         XCTAssertNil(model.tip)
-    }
-
-    func testThePanelTakesNoPointerWhileItLivesInTheLibraryAndTakesItAgainWhenItComesBack() async throws {
-        try await spots(["a"])
-        model.isShown = true
-        XCTAssertTrue(model.takesPointer)
-        host.heldEnds = []
-
-        model.arrange()
-        XCTAssertTrue(model.takesPointer)
-        host.heldEnds?.forEach { $0() }
-        XCTAssertFalse(model.takesPointer)
-
-        model.endArranging()
-        XCTAssertTrue(model.takesPointer)
     }
 
     func testInArrangeTheSideArrowsMoveTheSelection() async throws {
@@ -237,32 +509,44 @@ final class ArrangeTests: PanelCase {
         XCTAssertNil(model.carry)
     }
 
+    func testACloseInTheMiddleOfACardDragLeavesNoDropToHideOverTheNextOpen() async throws {
+        try await arrangeWithOff(["c"], on: ["a", "b"])
+        model.dragSpot("a", by: CGSize(width: 2, height: 0))
+        XCTAssertTrue(model.library.session.showsHideDrop)
+
+        model.endArranging(moving: false)
+        model.arrange()
+
+        XCTAssertFalse(model.library.session.showsHideDrop)
+        XCTAssertFalse(model.isOverHideDrop)
+    }
+
     func testACardPickedUpFromThePaneMakesTheListAndTheDetailsOneDropThatHidesItAndLightsWhileThePointerIsOverIt() async throws {
         try await arrangeWithOff(["c"], on: ["a", "b"])
-        model.manage.keep(panelOrigin: CGPoint(x: 600, y: 0))
+        model.library.keep(panelCorner: CGPoint(x: 690, y: 90))
         let home = try XCTUnwrap(place(of: "a")).rect
         let panel = SpotTokens.panelOrigin()
         let onList = CGSize(width: 200 - (600 + panel.x + home.midX), height: 0)
         let onDetails = CGSize(width: 500 - (600 + panel.x + home.midX), height: 0)
-        XCTAssertFalse(model.manage.hidesOnDrop)
+        XCTAssertFalse(model.library.session.showsHideDrop)
 
         model.dragSpot("a", by: CGSize(width: 2, height: 0))
-        XCTAssertTrue(model.manage.hidesOnDrop)
-        XCTAssertFalse(model.manage.isOverDrop)
-        let area = model.manage.dropArea(in: CGSize(width: 1200, height: 700))
-        XCTAssertEqual(area.maxX, 1200 - model.manage.paneWidth - SpotTokens.manageRowPadding)
-        XCTAssertEqual(area.minY, SpotTokens.manageRowPadding)
+        XCTAssertTrue(model.library.session.showsHideDrop)
+        XCTAssertFalse(model.isOverHideDrop)
+        let area = model.library.dropArea(in: CGSize(width: 1200, height: 700))
+        XCTAssertEqual(area.maxX, 1200 - model.library.paneWidth - SpotTokens.libraryRowPadding)
+        XCTAssertEqual(area.minY, SpotTokens.libraryRowPadding)
         model.dragSpot("a", by: onList)
-        XCTAssertTrue(model.manage.isOverDrop)
+        XCTAssertTrue(model.isOverHideDrop)
         model.dragSpot("a", by: .zero)
-        XCTAssertTrue(model.manage.hidesOnDrop)
-        XCTAssertFalse(model.manage.isOverDrop)
+        XCTAssertTrue(model.library.session.showsHideDrop)
+        XCTAssertFalse(model.isOverHideDrop)
         model.dragSpot("a", by: onDetails)
-        XCTAssertTrue(model.manage.isOverDrop)
+        XCTAssertTrue(model.isOverHideDrop)
         model.dropSpot(by: onDetails)
 
-        XCTAssertFalse(model.manage.hidesOnDrop)
-        XCTAssertFalse(model.manage.isOverDrop)
+        XCTAssertFalse(model.library.session.showsHideDrop)
+        XCTAssertFalse(model.isOverHideDrop)
         XCTAssertTrue(offPanel.contains("a"))
     }
 
@@ -312,7 +596,7 @@ final class ArrangeTests: PanelCase {
     func testUndoTakesBackEachChangeOfTheLayoutMadeInArrange() async throws {
         try await arrangeWithOff(["zeta"], on: ["a", "b"])
         let home = place(of: "b")?.cell
-        XCTAssertFalse(model.canUndoArrange)
+        XCTAssertFalse(model.settingsBook.undo.canUndo)
 
         model.moveSpot("b", to: PanelCell(row: model.panel.rows - 1, column: 0))
         model.takeOffPanel("a")
@@ -322,30 +606,25 @@ final class ArrangeTests: PanelCase {
         XCTAssertTrue(order.contains("a"))
         model.undoArrange()
         XCTAssertEqual(place(of: "b")?.cell, home)
-        XCTAssertFalse(model.canUndoArrange)
+        XCTAssertFalse(model.settingsBook.undo.canUndo)
     }
 
-    func testEachChangeOfThePanelInTheLibraryIsToldAndUndoneAndRedoneByTheWindowsUndo() async throws {
+    func testEachChangeOfThePanelInTheLibraryShowsNoToastAndIsUndoneAndRedoneByTheWindowsUndo() async throws {
         try await arrangeWithOff(["zeta"], on: ["a", "b"])
         let undo = model.settingsBook.undo
         let home = place(of: "b")?.cell
 
         model.takeOffPanel("a")
-
-        XCTAssertEqual(host.confirms.last, "Removed A from the panel.")
         XCTAssertEqual(undo.undoActionName, "Remove from Panel")
         undo.undo()
         XCTAssertTrue(order.contains("a"))
         undo.redo()
         XCTAssertFalse(order.contains("a"))
         model.addToPanel("zeta")
-        XCTAssertEqual(host.confirms.last, "Added Zeta to the panel.")
         model.moveSpot("b", to: PanelCell(row: model.panel.rows - 1, column: 0))
-        XCTAssertEqual(host.confirms.last, "Moved B.")
         model.packPanel()
-        XCTAssertEqual(host.confirms.last, "Packed the panel.")
         model.set(columns: 6)
-        XCTAssertEqual(host.confirms.last, "The panel has 6 columns.")
+        XCTAssertEqual(host.confirms, [])
         undo.undo()
         XCTAssertEqual(model.panel.columns, 4)
         undo.undo()
@@ -354,32 +633,32 @@ final class ArrangeTests: PanelCase {
         XCTAssertFalse(model.handleKey(ActionKey(name: "z", isCommand: true)))
     }
 
-    func testASettingChangedInTheLibraryRingsItsCardOnceAndTheRingFades() async throws {
+    func testASettingChangedInTheLibraryFlashesItsCardOnceWithNoMotionThatWaitsForAnother() async throws {
         try await arrangeWithOff([], on: ["a", "b"])
         let index = try XCTUnwrap(model.visible.firstIndex { $0.id == "b" })
         let card = model.placements.first { $0.index == index }
         host.heldEnds = []
+        host.motions = []
 
         model.configChanged(.value(spot: "b", caller: nil), to: model.files.config.readKept())
 
-        XCTAssertEqual(model.manage.light.changed, card)
-        XCTAssertEqual(host.motions.last, .fade)
-        let ends = host.heldEnds ?? []
-        host.heldEnds = nil
-        ends.forEach { $0() }
-        XCTAssertNil(model.manage.light.changed)
-        XCTAssertEqual(host.motions.last, .fade)
+        XCTAssertEqual(model.library.session.flash.changed, card)
+        XCTAssertEqual(model.library.session.flash.flashes, 1)
+        XCTAssertFalse(host.motions.contains(.fade))
+        XCTAssertGreaterThan(MotionTokens.flash, MotionTokens.fadeOut)
     }
 
     func testANewArrangeStartsWithNothingToUndo() async throws {
         try await arrangeWithOff([], on: ["a", "b"])
-        model.moveSpot("b", to: PanelCell(row: model.panel.rows - 1, column: 0))
-        XCTAssertTrue(model.canUndoArrange)
+        let moved = PanelCell(row: model.panel.rows - 1, column: 0)
+        model.moveSpot("b", to: moved)
+        XCTAssertTrue(model.settingsBook.undo.canUndo)
 
         model.endArranging(moving: false)
         model.arrange()
+        model.undoArrange()
 
-        XCTAssertFalse(model.canUndoArrange)
+        XCTAssertEqual(place(of: "b")?.cell, moved)
     }
 
     func testPlusPutsASpotOffThePanelInTheFirstFreeCellAndMovesNoOtherCard() async throws {

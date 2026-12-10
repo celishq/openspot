@@ -258,7 +258,7 @@ final class SoleCommandTests: PanelCase {
     private let wiping = "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\nconfirm = 'Wiping everything'"
 
     private func waiting() throws -> Toast {
-        try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .undo && $0.note.words == "Wiping everything" })
+        try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait && $0.note.words == "Wiping everything" })
     }
 
     func testACommandWithConfirmRunsWhenItsToastLeaves() async throws {
@@ -273,7 +273,7 @@ final class SoleCommandTests: PanelCase {
 
         let toast = try waiting()
         XCTAssertEqual(toast.mark, .countdown)
-        XCTAssertEqual(toast.lasts, 10)
+        XCTAssertEqual(toast.lasts, 5)
         XCTAssertEqual(host.dismissals, 1)
         XCTAssertEqual(model.hint, "⏎ Wipe   ⌘, Settings   ⌘K Actions")
         XCTAssertEqual(model.runsByID["wipe"]?.calls.isEmpty, true)
@@ -293,7 +293,7 @@ final class SoleCommandTests: PanelCase {
 
         try await wait("the other command") { host.confirms.contains("Ran other") }
         XCTAssertFalse(host.confirms.contains("Ran wipe"))
-        XCTAssertFalse(model.toasts.queue.contains { $0.note.fix == .undo })
+        XCTAssertFalse(model.toasts.queue.contains { $0.note.fix == .wait })
     }
 
     func testAGlobalKeyOrAnOpenKeyOfACommandWithConfirmRunsWhenItsToastLeavesWithNoPanel() async throws {

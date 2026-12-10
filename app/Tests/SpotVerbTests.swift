@@ -122,7 +122,7 @@ final class SpotVerbTests: PanelCase {
     }
 
     private func endRemoval() throws {
-        model.toasts.dismiss(try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .undo }).id)
+        model.toasts.dismiss(try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait }).id)
     }
 
     private func select(_ id: String) async throws -> SpotsModel.Target {
@@ -417,8 +417,8 @@ final class SpotVerbTests: PanelCase {
         try script("weather", toml: "title = 'Weather'")
         _ = try await select("weather")
         model.arrange()
-        XCTAssertTrue(model.isPanelInLibrary)
-        model.manage.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
+        try await wait("the copy shows in the pane", until: { model.libraryDock == .inLibrary })
+        model.library.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
         model.pick("weather")
         model.showPickedMenu(at: CGPoint(x: 40, y: 20))
         let menu = try XCTUnwrap(model.menu)
@@ -451,7 +451,7 @@ final class SpotVerbTests: PanelCase {
         try await model.reloadOnPanel()
 
         XCTAssertTrue(model.openSettings(at: .spotOf("weather")))
-        XCTAssertEqual(model.arranging, .full)
+        XCTAssertEqual(model.arranging, .library)
         XCTAssertTrue(model.act(.edit, on: "weather"))
         try await wait("the Edit sheet") { model.openSheetID == OwnedSheet.edit.id(of: "weather") }
         XCTAssertTrue(model.act(.delete, on: "weather"))
@@ -465,7 +465,7 @@ final class SpotVerbTests: PanelCase {
         try script("weather", toml: "title = 'Weather'")
         try await model.reloadOnPanel()
         let store = Store(places: model.files)
-        model.store = store
+        model.libraryStore = store
         await store.read()
         XCTAssertTrue(store.cards.contains { $0.id == "weather" })
 
@@ -480,7 +480,7 @@ final class SpotVerbTests: PanelCase {
         try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("confetti.spot/confetti.sh"), toml: "title = 'Confetti'")
         try await model.reloadOnPanel()
         let store = Store(places: model.files)
-        model.store = store
+        model.libraryStore = store
         await store.read()
         let before = try XCTUnwrap(store.cards.first { $0.id == "confetti" }).mark
 
@@ -746,7 +746,7 @@ final class SpotVerbTests: PanelCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "backspace", isCommand: true)))
 
         try await wait("the spot leaves") { !model.entries.contains { $0.id == "weather" } }
-        let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .undo })
+        let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait })
         XCTAssertEqual(toast.note.words, "Moved Weather to the Trash.")
         XCTAssertEqual(toast.mark, .countdown)
         model.toasts.press(toast.id)

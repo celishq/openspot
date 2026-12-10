@@ -34,7 +34,7 @@ public struct ReviewSpot: Equatable, Sendable {
         description = primary.subtitle
         self.folder = folder
         let programs = spot.files.filter { ($0.isExecutable || ViewLibrary.isLibrary($0.path)) && !Self.canShow($0) }.map(\.path)
-        let quiet = "Runs only when you use it"
+        let quiet = Self.quiet
         let release = Self.release(proof, over: spot.roots.first.flatMap { SpotProof(installedIn: folder.appendingPathComponent($0)) })
         subtitle = release.isOtherAccount ? Self.otherKeySubtitle
             : !programs.isEmpty ? "Holds a program that you cannot read" : primary.subtitle ?? (runs.isEmpty ? quiet : "Runs by itself")
@@ -63,15 +63,15 @@ public struct ReviewSpot: Equatable, Sendable {
             ReviewLine(title: ReviewLine.needsTitle, words: needs),
             ReviewLine(title: ReviewLine.usesTitle, words: [uses.isEmpty ? (canAlso.isEmpty ? "No Mac features" : "None declared") : uses.map(\.rawValue).joined(separator: ", ")]),
             ReviewLine(title: ReviewLine.asksTitle, words: asks),
-            ReviewLine(title: "Runs by itself", words: runs.isEmpty ? [quiet] : runs),
+            ReviewLine(title: Self.runsTitle, words: runs.isEmpty ? [quiet] : runs),
             ReviewLine(title: "Can also", words: marked),
             ReviewLine(title: "Binds", words: bindings.map(\.shown)),
             ReviewLine(title: ReviewLine.filesTitle, words: spot.files.map(\.path))
         ].filter { !$0.words.isEmpty }
-        sentences = uses.map { ReviewSentence(symbol: $0.symbol, words: $0.deed) }
+        sentences = (uses.filter(\.isAboutYourData) + uses.filter { !$0.isAboutYourData }).map(ReviewSentence.init(use:))
             + (uses.isEmpty && canAlso.isEmpty ? [ReviewSentence(symbol: "checkmark.shield", words: "Uses no Mac features")] : [])
             + (needs.isEmpty ? [] : [ReviewSentence(symbol: "shippingbox", words: "Needs the Command Line Tools to build its views")])
-            + (switches.isEmpty ? [] : [ReviewSentence(symbol: "lock.shield", words: "Asks for \(MacAccess.names(switches))")])
+            + (switches.isEmpty ? [] : [ReviewSentence(symbol: "lock.shield", words: "Asks to \(MacAccess.wish(switches))")])
             + (ran.isEmpty ? [ReviewSentence(symbol: "hand.tap", words: quiet)] : ran.map { ReviewSentence(symbol: "clock.arrow.circlepath", words: $0.sentence) })
             + bindings.map { ReviewSentence(symbol: "link", words: "Calls the spot \($0.binding.spot)" + ($0.shown.hasSuffix("which is not installed") ? ", which is not installed" : "")) }
             + found.map { ReviewSentence(symbol: $0.symbol, words: $0.sentence) }
@@ -136,6 +136,9 @@ public struct ReviewSpot: Equatable, Sendable {
     }
 
     static let otherKeySubtitle = "Signed by another account"
+
+    static let quiet = "Runs only when you use it"
+    static let runsTitle = "Runs by itself"
 
     private static func release(_ proof: SpotProof?, over installed: SpotProof?) -> (lines: [String], isOtherAccount: Bool) {
         guard let proof else { return ([], false) }

@@ -9,16 +9,16 @@ extension SpotsModel {
 
     public func arrange() {
         asOnePress {
-            guard arranging != .full else { return }
+            guard !isLibraryOpen else { return }
             if openSheetID != nil { closeSheet(moving: false) }
             showWindow()
             readColumns()
-            begin(.full)
+            begin(.library)
         }
     }
 
     public func focusLibrary() -> Bool {
-        guard arranging == .full else { return false }
+        guard isLibraryOpen else { return false }
         host.focusLibrary()
         return true
     }
@@ -28,27 +28,19 @@ extension SpotsModel {
             guard openSheetID == nil else { return }
             leaveMenu()
             missedSearch.drop()
-            if mode == .full {
-                isOpeningLibrary = true
-                host.arrange(true)
-                isOpeningLibrary = false
-                openArrangeStore()
-            }
-            change(.move, {
+            if mode == .library { openLibraryStore() }
+            change(.move) {
                 arranging = mode
-                if mode == .full { isPanelOverPane = true }
                 query = ""
                 forgetArrangements()
                 updateVisible()
-            }, completion: { [self] in
-                guard mode == .full, arranging == .full, !isPanelInLibrary else { return }
-                isPanelInLibrary = true
-                host.nextFrame { [self] in
-                    guard arranging == .full, isPanelInLibrary else { return }
-                    host.dock(true)
-                }
-            })
-            if mode == .full { openManage() }
+            }
+            if mode == .library {
+                openLibrary()
+                endUndock()
+                host.showLibrary(true)
+                dock()
+            }
             hideAttachments()
         }
     }
@@ -86,7 +78,6 @@ extension SpotsModel {
         asOnePress {
             guard let entry = visible.first(where: { $0.id == id }), takesOffPanel(entry) else { return }
             let before = panelSnapshot
-            rememberArrangement()
             let next: KeptConfig
             do {
                 next = try files.config.change(from: kept) { $0.arrangement.set(isOnPanel: false, of: id) }
@@ -98,7 +89,7 @@ extension SpotsModel {
                 reload(patching: nil, to: next)
                 if carry != nil { carry = nil }
             }, completion: { self.endLanding(of: id) })
-            tell(.remove(entry.spot.name), undoing: before)
+            keepUndo(of: before, as: .remove)
         }
     }
 
@@ -106,16 +97,17 @@ extension SpotsModel {
         asOnePress {
             guard isArranging else { return }
             stopDragWait()
-            let wasFull = arranging == .full
-            endPlacePreview()
-            if wasFull {
-                manage.light.hover(false)
+            let wasLibrary = isLibraryOpen
+            var leaving = libraryDock
+            let wasDocked = libraryDock != .away
+            if wasLibrary {
+                library.settlePane()
                 saveColumns()
-                host.dock(false)
+                leaving = undock()
+                library.close()
             }
-            change(moving ? .move : nil, {
-                if isPanelInLibrary { isPanelInLibrary = false }
-                if isPanelOverPane { isPanelOverPane = false }
+            change(moving ? motion(leaving: leaving, wasDocked: wasDocked) : nil, {
+                if libraryDock != leaving { libraryDock = leaving }
                 arranging = nil
                 tip = nil
                 gesture = nil
@@ -124,19 +116,22 @@ extension SpotsModel {
                 pointerMove = nil
                 selected = 0
                 forgetArrangements()
-                arrangeStore = nil
+                libraryStore = nil
                 if settingsBook.isOpen { settingsBook.closed() }
                 updateVisible()
-            }, completion: { [self] in
-                if wasFull, arranging != .full { host.land() }
-            })
-            if wasFull {
-                host.nextFrame { [self] in
-                    if arranging != .full { host.arrange(false) }
-                }
+            }, completion: { [self] in endUndock() })
+            if wasLibrary {
+                if wasDocked { host.stow(false) }
+                host.showLibrary(false)
             }
-            takePagePreview()
+            takePanePreview()
+            if wasLibrary { readLibraryAhead() }
         }
+    }
+
+    private func motion(leaving: LibraryDock, wasDocked: Bool) -> PanelMotion {
+        guard wasDocked else { return .move }
+        return leaving == .movingOut ? .dock(isOpen: false) : .fade
     }
 
     func moveSelectedSpot(dx: Int, dy: Int) {
@@ -149,13 +144,13 @@ extension SpotsModel {
         guard let index = visible.firstIndex(where: { $0.id == id }), placements.indices.contains(index),
               let layout = panel.moved(index, to: cell, size: placements[index].size, in: placements),
               layout != placements else { return }
-        saveLayout(layout, as: .move(visible[index].spot.name), selecting: id)
+        saveLayout(layout, as: .move, selecting: id)
     }
 
     public func prefer(_ size: SpotSize, for id: String) {
         guard let index = visible.firstIndex(where: { $0.id == id }), placements.indices.contains(index),
               let layout = panel.moved(index, to: placements[index].cell, size: size, in: placements) else { return }
-        saveLayout(layout, as: .resize(visible[index].spot.name), selecting: id, also: { $0.set(size: size, of: id) })
+        saveLayout(layout, as: .resize, selecting: id, also: { $0.set(size: size, of: id) })
     }
 
     public func set(columns: Int) {
@@ -170,7 +165,7 @@ extension SpotsModel {
             }
             panel = next
             if !visible.indices.contains(selected) { selected = 0 }
-            tell(.columns(columns), undoing: before)
+            keepUndo(of: before, as: .columns)
         }
     }
 
@@ -191,14 +186,13 @@ extension SpotsModel {
     @discardableResult
     func save(_ change: PanelChange, _ edit: (inout SpotChoices) -> Void) -> Bool {
         let before = panelSnapshot
-        rememberArrangement()
         do {
             try write(.spots) { edit(&$0.arrangement) }
         } catch {
             toast(.failure("Openspot could not save the spots. \(Self.reason(error))"))
             return false
         }
-        tell(change, undoing: before)
+        keepUndo(of: before, as: change)
         return true
     }
 

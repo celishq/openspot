@@ -29,7 +29,7 @@ extension SettingsView {
                 bare { SettingsKeyboardMap(map: book.rows.keyMap, book: book) }
             }
             group(SettingRows.appName) { lines(book.rows.rows(in: .keyboard)) { keyLine($0) } }
-            let keys = book.shownSpots.map { standing in (standing, book.rows.rows(of: standing.id).filter { $0.kind == .key }) }
+            let keys = book.spots.all.map { standing in (standing, book.rows.rows(of: standing.id).filter { $0.kind == .key }) }
             ForEach(keys.filter { $0.1.contains { book.value(of: $0) != .unset } }, id: \.0.id) { standing, rows in
                 group(standing.title) { lines(rows.filter { book.value(of: $0) != .unset }) { keyLine($0) } }
             }

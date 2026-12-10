@@ -1,0 +1,60 @@
+frame=
+class=gap-inner
+
+box=items
+role=list
+recents=false
+class=card:hidden
+
+box=head
+class=hidden menubar:flex flex-row gap-inner grow
+
+number=next
+parent=head
+class=grow
+value=Free
+title=Nothing on today or tomorrow
+color=
+
+box=sum
+class=hidden small:flex wide:flex square:flex small:grow wide:grow flex-row items-center gap-inner
+
+number=at
+parent=sum
+class=grow text-center wide:hidden square:hidden
+value=Free
+title=Nothing on today or tomorrow
+
+number=at-more
+parent=sum
+class=hidden wide:flex square:flex grow
+value=Free
+title=Nothing on today or tomorrow
+
+box=list
+class=hidden strip:flex square:flex large:flex gap-0.5 grow
+
+text=row1
+parent=list
+class=font-detail font-semibold text-secondary
+value=Nothing on these days
+
+button=press
+parent=items
+title=Open
+
+button=join
+parent=items
+title=Join call
+shortcut=cmd+j
+
+button=copy
+parent=items
+title=Copy Call Link
+
+button=calendars
+parent=items
+title=Choose calendars
+scope=spot
+close=false
+

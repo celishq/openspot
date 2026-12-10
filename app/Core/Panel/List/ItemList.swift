@@ -37,6 +37,9 @@ public struct ItemList: Equatable, Sendable {
     private var beforeQuery: BeforeQuery?
     private var holdsBeforeQuery = false
     private var newRow: SpotItem?
+    public private(set) var isScrolledToTop = true
+    public private(set) var isScrolledToEnd = true
+    public private(set) var nudge = SheetParts.Nudge.rest
 
     private struct BeforeQuery: Equatable, Sendable {
         let items: [SpotItem]
@@ -391,6 +394,34 @@ public struct ItemList: Equatable, Sendable {
         let next = min(target, shown.count - 1)
         let toward = lines < 0 ? -1 : 1
         selected = selectable(from: next, by: toward * perLine) ?? selectable(from: next, by: toward) ?? selected
+    }
+
+    public mutating func moveOrScroll(by lines: Int, toEdge: Bool = false, isRepeat: Bool = false) {
+        let before = selected
+        moveLine(by: lines, toEdge: toEdge)
+        guard selected == before, !shown.isEmpty else { return }
+        let isDown = lines > 0
+        if !(isDown ? isScrolledToEnd : isScrolledToTop) { return scroll(by: toEdge ? lines * lineCount : lines) }
+        guard !isRepeat, !toEdge else { return }
+        let far = isDown ? selectable(from: 0, by: 1) : selectable(from: shown.count - 1, by: -1)
+        if let far, far != selected {
+            selected = far
+        } else {
+            scroll(by: isDown ? -lineCount : lineCount)
+        }
+    }
+
+    private mutating func scroll(by lines: Int) {
+        nudge = SheetParts.Nudge(step: lines, serial: nudge.serial + 1)
+    }
+
+    public func isScrolled(toTop: Bool, toEnd: Bool) -> Bool {
+        isScrolledToTop == toTop && isScrolledToEnd == toEnd
+    }
+
+    public mutating func scrolled(toTop: Bool, toEnd: Bool) {
+        isScrolledToTop = toTop
+        isScrolledToEnd = toEnd
     }
 
     public mutating func remember(_ item: SpotItem) {

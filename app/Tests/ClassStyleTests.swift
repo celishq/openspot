@@ -110,6 +110,13 @@ final class ClassStyleTests: XCTestCase {
         XCTAssertEqual(Style(classes: "bg-current/").unknown, ["bg-current/"])
     }
 
+    func testACurrentBorderTakesTheColourOfTheBlock() {
+        XCTAssertTrue(Style(classes: "border border-current").bordersCurrent)
+        XCTAssertTrue(Style(classes: "border border-current").hasBorder)
+        XCTAssertFalse(Style(classes: "border").bordersCurrent)
+        XCTAssertTrue(Style(classes: "large:border-current").resolved(for: Style.Variant.card(.large)).bordersCurrent)
+    }
+
     func testWordsOnASolidToneFillTakeTheInkOnTheFillUnlessAClassNamesOne() {
         for fill in ["bg-accent", "bg-good", "bg-warn", "bg-bad"] {
             XCTAssertEqual(Style(classes: fill).wordsInk, .onFill, fill)

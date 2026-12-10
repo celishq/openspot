@@ -93,7 +93,8 @@ final class SearchQueryTests: XCTestCase {
     func testAnEarlierListLeadsUnlessALaterOneMatchesTheTitleBetter() {
         let cases: [(name: String, text: String, lists: [ItemList], found: [String])] = [
             ("the first list wins a match of the same rank", "d", [list(["Docs"]), list(["Dictionary"])], ["Docs", "Dictionary"]),
-            ("an earlier list wins a title match over a better one of a later list", "note", [list(["Keynote"]), list(["Notes"])], ["Keynote", "Notes"]),
+            ("a later list's title that starts with the text leads one that holds it inside", "note", [list(["Keynote"]), list(["Notes"])], ["Notes", "Keynote"]),
+            ("an earlier list wins a title start over a closer title start of a later list", "note", [list(["Notebook"]), list(["Note"])], ["Notebook", "Note"]),
             ("a pick does not lift a row above an earlier list", "s", [list(["Site"]), list(["Safari"], recent: ["Safari"])], ["Site", "Safari"]),
             ("recent picks keep their order within a list", "s", [list(["Safari", "Slack"], recent: ["Slack", "Safari"])], ["Slack", "Safari"]),
             ("an empty search of several lists keeps list order", "", [list(["Docs"]), list(["Apps"])], ["Docs", "Apps"])

@@ -26,6 +26,18 @@ public struct SearchList<Element> {
     }
 }
 
+extension SearchList {
+    func ranks(_ query: SearchQuery, id: (Element) -> String) -> [String: Int] {
+        Dictionary(query.ranked(index, among: Array(all.indices)) { _ in 0 }.map { (id(all[$0.offset]), $0.rank) }, uniquingKeysWith: min)
+    }
+
+    func best(_ query: SearchQuery, count: Int) -> (elements: [Element], total: Int) {
+        let ranked = query.ranked(index, among: Array(all.indices)) { _ in 0 }
+        let kept = count < ranked.count ? SearchQuery.best(ranked, count: count) : ranked.sorted()
+        return (kept.map { all[$0.offset] }, ranked.count)
+    }
+}
+
 extension SearchList: Sendable where Element: Sendable {}
 
 extension SearchList: Equatable where Element: Equatable {}

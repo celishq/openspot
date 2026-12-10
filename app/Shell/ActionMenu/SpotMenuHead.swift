@@ -4,6 +4,7 @@ import SwiftUI
 struct SpotMenuHead: View {
     let details: ThingHead
     let width: CGFloat
+    var isAlone = false
     @Environment(\.spotViewPlace) private var place
 
     var body: some View {
@@ -24,9 +25,11 @@ struct SpotMenuHead: View {
             .padding(.horizontal, SpotTokens.menuHeadInset)
             .padding(.vertical, SpotTokens.menuPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            Rectangle()
-                .fill(SpotTheme.attachmentDivider)
-                .frame(height: SpotTokens.dividerHeight)
+            if !isAlone {
+                Rectangle()
+                    .fill(SpotTheme.attachmentDivider)
+                    .frame(height: SpotTokens.dividerHeight)
+            }
         }
     }
 }

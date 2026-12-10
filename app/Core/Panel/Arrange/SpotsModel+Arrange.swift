@@ -38,7 +38,7 @@ extension SpotsModel {
         guard laid.contains(where: { $0.index == others.count }) else { return .tooLarge }
         let placed = Set(laid.map(\.index))
         let off = others.indices.filter { !placed.contains($0) }.map { others[$0] }
-        saveLayout(laid, as: .add(entry.spot.name), of: others + [entry], selecting: id, ending: ending, landed: landed, also: { choices in
+        saveLayout(laid, as: .add, of: others + [entry], selecting: id, ending: ending, landed: landed, also: { choices in
             choices.set(isOnPanel: true, of: id)
             for spot in off { choices.set(isOnPanel: false, of: spot.id) }
         })
@@ -47,11 +47,9 @@ extension SpotsModel {
     }
 
     @discardableResult
-    public func showInstalled(_ id: String) -> PanelPlace {
+    public func showInstalled(_ id: String, at cell: PanelCell? = nil) -> PanelPlace {
         asOnePress {
-            let dropped = manage.dropped?.id == id ? manage.dropped?.cell : nil
-            manage.dropped = nil
-            let placed = dropped.map { place(id, at: $0) } ?? top(id)
+            let placed = cell.map { place(id, at: $0) } ?? top(id)
             runs.installed(id, keepsPanel: form != nil || openSheetID != nil)
             if let entry = entry(id), entry.spot.needs.contains(where: { $0.action == nil }) { grantAfterInstall(entry) }
             return placed

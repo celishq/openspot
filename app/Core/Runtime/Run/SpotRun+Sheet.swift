@@ -171,6 +171,7 @@ extension SpotRun {
         waitingKeys = []
         showsAgain = false
         sheetAgain = false
+        moreAgain = false
         eventAgain = nil
         calls.forEach(stop)
         link.leave()

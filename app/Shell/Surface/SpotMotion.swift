@@ -16,8 +16,14 @@ extension EnvironmentValues {
 
 enum SpotMotion {
     static func grow(isOpen: Bool) -> Animation {
-        isOpen ? spring(duration: MotionTokens.grow, bounce: MotionTokens.growBounce) : .timingCurve(MotionTokens.shrinkCurve.x1, MotionTokens.shrinkCurve.y1, MotionTokens.shrinkCurve.x2, MotionTokens.shrinkCurve.y2, duration: MotionTokens.shrink)
+        grow(isOpen: isOpen, duration: isOpen ? MotionTokens.grow : MotionTokens.shrink)
     }
+
+    static func grow(isOpen: Bool, duration: Double) -> Animation {
+        isOpen ? spring(duration: duration, bounce: MotionTokens.growBounce) : .timingCurve(MotionTokens.shrinkCurve.x1, MotionTokens.shrinkCurve.y1, MotionTokens.shrinkCurve.x2, MotionTokens.shrinkCurve.y2, duration: duration)
+    }
+
+    static var zoom: Animation { grow(isOpen: true, duration: MotionTokens.zoom) }
 
     static var move: Animation { spring(duration: MotionTokens.move, bounce: MotionTokens.moveBounce) }
 
@@ -37,6 +43,13 @@ enum SpotMotion {
         }
     }
 
+    static var flash: some Keyframes<Double> {
+        KeyframeTrack {
+            LinearKeyframe(1, duration: 0)
+            CubicKeyframe(0, duration: MotionTokens.flash)
+        }
+    }
+
     static var press: Animation { spring(duration: MotionTokens.press, bounce: MotionTokens.pressBounce) }
 
     private static func spring(duration: Double, bounce: Double) -> Animation {
@@ -49,6 +62,7 @@ enum SpotMotion {
     static func animation(_ motion: PanelMotion) -> Animation {
         switch motion {
         case .grow(let isOpen): grow(isOpen: isOpen)
+        case .dock(let isOpen): grow(isOpen: isOpen, duration: MotionTokens.dock)
         case .move: move
         case .fade: fade(isShown: true)
         }

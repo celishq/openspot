@@ -100,9 +100,10 @@ extension SpotsModel {
             return false
         }
         return asOnePress {
+            let wasOpen = settingsBook.isOpen
             arrange()
-            settingsBook.open(at: place ?? .general)
-            settingsLanded()
+            settingsBook.open(at: place ?? .general, reads: wasOpen)
+            showSettings(at: place ?? .general)
             return true
         }
     }
@@ -128,7 +129,7 @@ extension SpotsModel {
     func present(_ id: String, moving: Bool, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
         if let shown = openSheetID, shown != id { stopRecording() }
         runsByID[id]?.open(waits: moving) { [weak self] in
-            guard let self, arranging != .full || id != runs.accessSheet else { return landed(false) }
+            guard let self, !isLibraryOpen || id != runs.accessSheet else { return landed(false) }
             showSheet(id, moving: moving, landed: landed)
         }
     }
@@ -302,8 +303,13 @@ extension SpotsModel {
         openSheet?.list.move(by: step, toEdge: toEdge)
     }
 
-    public func moveItemLine(by lines: Int, toEdge: Bool = false) {
-        openSheet?.list.moveLine(by: lines, toEdge: toEdge)
+    public func moveItemLine(by lines: Int, toEdge: Bool = false, isRepeat: Bool = false) {
+        openSheet?.list.moveOrScroll(by: lines, toEdge: toEdge, isRepeat: isRepeat)
+    }
+
+    public func scrolledRows(in id: String, toTop: Bool, toEnd: Bool) {
+        guard let run = runsByID[id], !run.list.isScrolled(toTop: toTop, toEnd: toEnd) else { return }
+        run.list.scrolled(toTop: toTop, toEnd: toEnd)
     }
 
     public func runSelectedItem() {

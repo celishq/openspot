@@ -13,6 +13,7 @@ protocol NodeHost {
     func hover(_ item: SpotItem?)
     func dragOut(_ items: [SpotItem])
     func nearsEnd()
+    func scrolled(toTop: Bool, toEnd: Bool)
     func slot(_ id: String, _ value: String?)
     func isSelected(_ node: ViewNode, in tree: ViewTree) -> Bool
     func selectedRun() -> String?
@@ -33,6 +34,7 @@ protocol NodeHost {
 extension NodeHost {
     func part(of node: ViewNode) -> SpotPart? { node.part }
     func nearsEnd() {}
+    func scrolled(toTop: Bool, toEnd: Bool) {}
     func set(_ part: SpotPart, to value: String) {}
     func press(_ part: SpotPart) {}
     func record(_ part: SpotPart) {}

@@ -1,9 +1,26 @@
 # Peek at an item
 
-A peek is a quick preview of the selected item, card or attachment, like Quick Look in Finder. `⌘P` shows it beside the
-sheet, and `⌘P` again or Esc hides it. You'll build Swatches, a list of colours whose peek shows the whole colour.
+A peek is a quick look at the selected item, like Quick Look in Finder. People press `⌘P`, and the whole value shows
+beside the sheet. Openspot draws a peek for each item, and your spot can draw its own.
 
-## The spot
+The examples on this page come from Swatches, a spot that lists colours and shows each one at full size in its peek.
+
+## Use the peek Openspot draws
+
+An item with no peek of its own gets one that Openspot draws from its value:
+
+```ini
+item=note
+title=Note
+text=Call the bank before noon.
+```
+
+The peek shows the whole `text=`, with the item's `title` and `detail` under it. [Items](../reference/blocks.md#items)
+says how it shows a `url=`, a `file=`, a colour and a video.
+
+## Draw a peek of your own
+
+Use your own peek when the item's value doesn't show what matters, such as a colour at full size.
 
 `swatches.spot/spot.toml`:
 
@@ -41,28 +58,42 @@ esac
 
 ![The Swatches sheet: one item, Red](../images/swatches-peek.png)
 
-Open Swatches and press `⌘P`. The peek shows the red square over `#FF3B30` in large type. `⌘K` on the item offers
-Copy RGB, Paste HEX and Rename.
+When people press `⌘P` on Red, the peek shows the red square over `#FF3B30` in large type.
 
-## How it works
+A `box` with `role=peek` holds the peek of the block its `parent` names, and its blocks draw only there. Any block that
+people can select takes a peek this way; see [Selected blocks](../reference/blocks.md#selected-blocks).
+[Boxes](../reference/blocks.md#boxes) says which blocks a peek takes and how large it is.
 
-A `box` with `role=peek` holds the peek of the item its `parent` names, and its blocks draw only there. Any block that
-people can select takes a peek this way; see [Selected blocks](../reference/blocks.md#selected-blocks). A `parent` that
-names no such block is a fault of the frame.
+## Add actions to a peek
 
-A peek takes `text`, `number`, `picture` and `box` blocks, and a `peek:` class applies only there. It's 340 points wide
-and up to 380 tall by default, and the rest is cut off.
+Once people see a colour, they want to copy it or paste it. A `button` in a peek becomes an action in the item's `⌘K`
+menu. On Red, `⌘K` offers Copy RGB, Paste HEX and Rename:
 
-A `button` in a peek becomes an action in the item's `⌘K` menu. Its `action=` lines run as
-[Items](../reference/blocks.md#items) says, and `clipboard paste` reaches the app in front before the panel, never
-Openspot. With no `action=`, Rename runs `swatches.sh rename` with `input.openspot.item=red`.
+```ini
+button=red-paste
+parent=red-peek
+title=Paste HEX
+action=clipboard copy --text "#FF3B30"
+action=clipboard paste
+```
 
-An item without a peek of these blocks gets one that Openspot draws from its value: the whole `text=`, the link and host
-of a `url=`, the image or thumbnail of a `file=`, or the colour of `icon=#rrggbb`. A `.mov`, `.mp4` or `.m4v` plays
-muted on a loop once the peek is open, and `⌘K` pauses it. The item's `title` and `detail` show under it.
+Each `action=` line runs in order, as [Items](../reference/blocks.md#items) says. Rename has no `action=`, so it runs
+`swatches.sh rename` with `input.openspot.item=red`.
 
-The [Timeline](../remember/timeline.md#make-the-spot) keeps the peek a spot gives with an entry.
+## Open the peek with the sheet
 
-## Next
+People open Swatches to look at colours, so `⌘P` on each one is a key too many. To show the peek of the selected item as
+soon as the sheet opens, give the list `peek=true`:
 
-- [Lay out a sheet](a-layout.md)
+```ini
+box=colors
+role=list
+peek=true
+```
+
+`⌘P` still closes it. [Boxes](../reference/blocks.md#boxes) lists every key of a box.
+
+## See also
+
+- [Lay out a sheet](a-layout.md) places the blocks of a peek.
+- [Keep a timeline](../remember/timeline.md#keep-a-peek-with-an-entry) keeps the peek a spot gives with an entry.

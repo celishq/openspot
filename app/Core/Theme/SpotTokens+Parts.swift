@@ -27,44 +27,42 @@ extension SpotTokens {
     public static let pictureScale: CGFloat = 2
     public static let pictureRimLine: CGFloat = 0.5
     public static let offScreen = CGPoint(x: -9000, y: -9000)
+    public static var wholeClip: CGRect { CGRect(x: offScreen.x, y: offScreen.y, width: -2 * offScreen.x, height: -2 * offScreen.y) }
     public static let scrollFadeLength = 56.0
     public static let arrangeRegionRadius: CGFloat = 28
-    public static let arrangeButton: CGFloat = 34
-    public static let arrangeButtonPadding: CGFloat = 16
-    public static let manageMargin: CGFloat = 24
-    public static let manageToolbarRoom: CGFloat = 104
-    public static let manageMenuWidth: CGFloat = 56
-    public static var manageContentMin: CGFloat { max(manageToolbarRoom + 2 * manageSwitchWidth + manageMenuWidth, 2 * (manageTileLeast + pageMargin) + manageTileGap) }
-    public static var libraryPaneWidth: CGFloat { panelWidth + 2 * manageMargin }
-    public static var manageContentMax: CGFloat { 3 * manageTile + 2 * manageTileGap + 2 * pageMargin }
-    public static var libraryPaneMax: CGFloat { 2 * libraryPaneWidth }
-    public static var manageInspectorMax: CGFloat { 2 * manageContentMax }
-    public static var libraryWindowMaxWidth: CGFloat { manageContentMax + manageInspectorMax + libraryPaneMax }
+    public static let libraryMargin: CGFloat = 24
+    public static let libraryToolbarRoom: CGFloat = 104
+    public static let libraryMenuWidth: CGFloat = 56
+    public static var libraryContentMin: CGFloat { max(libraryToolbarRoom + 2 * librarySwitchWidth + libraryMenuWidth, 2 * (libraryTileLeast + pageMargin) + libraryTileGap) }
+    public static let libraryPaneRoom: CGFloat = 120
+    public static let libraryPinchStep: CGFloat = 0.1
+    public static var libraryContentMax: CGFloat { 3 * libraryTile + 2 * libraryTileGap + 2 * pageMargin }
+    public static var libraryDetailsMax: CGFloat { 2 * libraryContentMax }
     public static var libraryPanelSize: CGSize { CGSize(width: panelWidth, height: windowHeight - 2 * halo) }
     public static var libraryWindowMinSize: CGSize {
-        CGSize(width: libraryPaneWidth + manageContentMin + manageInspector, height: settingsWindowMinSize.height)
+        CGSize(width: LibraryColumns.windowWidths.lowerBound, height: settingsWindowMinSize.height)
     }
     public static var libraryWindowSize: CGSize {
-        CGSize(width: libraryWindowMinSize.width + manageContentMin, height: manageToolbar + libraryPanelSize.height + 2 * manageMargin)
+        CGSize(width: libraryWindowMinSize.width + libraryContentMin, height: libraryToolbar + libraryPanelSize.height + 2 * libraryMargin)
     }
-    public static let manageInspectorLeast: CGFloat = 320
-    public static var manageInspector: CGFloat { max(manageInspectorLeast, panelWidth + 2 * (pageFormInset + pageTileBleed)) }
-    public static let libraryInspectorShare: CGFloat = 0.4
-    public static let manageToolbar: CGFloat = 52
-    public static let manageRowPadding: CGFloat = 8
-    public static let manageRowGap: CGFloat = 2
-    public static let manageListIcon: CGFloat = 20
-    public static let manageDot: CGFloat = 7
-    public static let manageHeadTop: CGFloat = 14
-    public static let manageHeroGap: CGFloat = 20
-    public static let manageHeroWords: CGFloat = 140
-    public static let manageHeroSeen = 0.01
-    public static let manageStageDash: CGFloat = 4
-    public static let manageOverviewPicks = 3
-    public static let manageNewPicks = 4
-    public static let manageRowRadius: CGFloat = 8
-    public static let manageFilterIcon: CGFloat = 28
-    public static let manageSwitchWidth: CGFloat = 36
+    public static let libraryDetailsLeast: CGFloat = 320
+    public static var libraryDetails: CGFloat { max(libraryDetailsLeast, width(columns: SpotSize.large.columns) + 2 * (pageFormInset + pageTileBleed)) }
+    public static let libraryDetailsShare: CGFloat = 0.4
+    public static let libraryToolbar: CGFloat = 52
+    public static let libraryRowPadding: CGFloat = 8
+    public static let libraryRowGap: CGFloat = 2
+    public static let libraryListIcon: CGFloat = 20
+    public static let libraryListRow: CGFloat = libraryListIcon
+    public static let libraryDot: CGFloat = 7
+    public static let libraryHeadTop: CGFloat = 14
+    public static let libraryHeadCountInset: CGFloat = 13
+    public static let libraryHeroGap: CGFloat = 20
+    public static let libraryStageDash: CGFloat = 4
+    public static let libraryOverviewPicks = 3
+    public static let libraryNewPicks = 4
+    public static let librarySearchPicks = 5
+    public static let libraryRowRadius: CGFloat = 8
+    public static let librarySwitchWidth: CGFloat = 36
     public static let scrollFadeDistance = 24.0
     public static let textLeading: CGFloat = 3
     public static let textLineGap: CGFloat = 1
@@ -106,7 +104,7 @@ extension SpotTokens {
     public static let attachmentDotGap: CGFloat = 3
     public static let attachmentGap: CGFloat = 8
     public static let detailsLineLimit = 2
-    public static let fieldLineLimit = 2
+    public static let fieldLineLimit = 6
     public static let detailsCaptionLineLimit = 3
 
     public static let detailsTop: CGFloat = 9
@@ -279,7 +277,6 @@ extension SpotTokens {
     public static let dragFan: CGFloat = 6
     public static let menuDragStart: CGFloat = 6
 
-    public static let settingsWindowSize = CGSize(width: 860, height: 620)
     public static let playgroundWindowSize = CGSize(width: 1120, height: 760)
     public static let playgroundEditorMin: CGFloat = 320
     public static let playgroundStageMin: CGFloat = 380
@@ -288,7 +285,6 @@ extension SpotTokens {
     public static let playgroundGutterGap: CGFloat = 8
     public static let playgroundEditorInset = CGSize(width: 8, height: 12)
     public static let settingsWindowMinSize = CGSize(width: settingsSidebarMax + settingsPageMinWidth, height: 460)
-    public static let settingsSidebarMin: CGFloat = 180
     public static let settingsSidebarIdeal: CGFloat = 220
     public static let settingsSidebarMax: CGFloat = 240
     public static let settingsPageMinWidth: CGFloat = 440
@@ -311,30 +307,19 @@ extension SpotTokens {
     public static let settingsFoundTile: CGFloat = 24
     public static let settingsPlaceMinWidth: CGFloat = 132
     public static let settingsPlaceHeight: CGFloat = 104
-    public static let settingsPlacePreviewWidth: CGFloat = 264
     public static let settingsPlaceRadius: CGFloat = 10
     public static let settingsPlaceScale: CGFloat = 0.55
     public static let settingsPlaceFieldWidth: CGFloat = 220
-    public static let settingsPlaceBar: CGFloat = 12
     public static let settingsPlaceSymbol: CGFloat = 8
-    public static let settingsPlaceWindowRadius: CGFloat = 6
     public static let settingsPlaceWindowIcon: CGFloat = 20
-    public static let settingsPlaceFloatWidth: CGFloat = 96
-    public static let settingsPlaceFloatHeight: CGFloat = 56
-    public static let settingsPlaceDrop = CGSize(width: 88, height: 60)
-    public static let settingsPlacePointer: CGFloat = 12
     public static let settingsPlaceLineInset: CGFloat = 10
     public static let settingsPlaceTyped = 3
     public static let settingsPlaceItems = 2
-    public static let settingsPlaceQuery = "inv"
     public static let settingsInfoWidth: CGFloat = 240
     public static let settingsInfoPadding: CGFloat = 12
     public static let settingsHeroGap: CGFloat = 8
     public static let settingsEmptyPadding: CGFloat = 24
     public static let settingsDisclosure: CGFloat = 12
-    public static let settingsStageHeight: CGFloat = 200
-    public static let settingsStageCard: CGFloat = 150
-    public static let settingsPlaceOffScale: CGFloat = 0.8
     public static let settingsFormHeight: CGFloat = 360
     public static let settingsKeySide: CGFloat = 30
     public static let settingsNotePadding: CGFloat = 12
@@ -349,7 +334,6 @@ extension SpotTokens {
     public static let settingsTileCorner: CGFloat = 0.225
     public static let settingsBadge: CGFloat = 18
     public static let settingsRowGap: CGFloat = 10
-    public static let settingsCorner: CGFloat = 10
     public static let settingsRim: CGFloat = 0.5
     public static let settingsGroupGap: CGFloat = 8
     public static let settingsTitleGap: CGFloat = 4
@@ -421,17 +405,18 @@ extension SpotTokens {
     public static let settingsFactSymbol: CGFloat = 28
     public static let storePreviewWidth: CGFloat = 240
     public static let storePreviewHeight: CGFloat = 84
-    public static let storeModalSize = settingsWindowSize
-    public static let manageStage: CGFloat = 112
-    public static let manageStageIcon: CGFloat = 64
-    public static let manageTile: CGFloat = 190
-    public static let manageTileLeast: CGFloat = 124
-    public static let manageTileGap: CGFloat = 12
-    public static let manageTileRing: CGFloat = 2
-    public static let storeActionWidth: CGFloat = 84
+    public static let libraryStage: CGFloat = 112
+    public static let libraryStageIcon: CGFloat = 64
+    public static let libraryTile: CGFloat = 190
+    public static let libraryTileLeast: CGFloat = 124
+    public static let libraryTileGap: CGFloat = 12
+    public static let libraryTileRing: CGFloat = 2
+    public static let librarySlotRing: CGFloat = 1
+    public static let librarySlotDash: CGFloat = 2
+    public static let librarySlotInset: CGFloat = 4
+    public static let librarySlotOfferWidth: CGFloat = 240
+    public static let librarySlotOfferHeight: CGFloat = 260
     public static let pageTileBleed: CGFloat = 10
-    public static let storeActionHeight: CGFloat = 28
-    public static let storePrimaryWidth: CGFloat = 52
     public static let storeMarkGap: CGFloat = 2
     public static let storeMarkPadding: CGFloat = 6
     public static let cornerWordPadding: CGFloat = 6
@@ -486,13 +471,13 @@ extension SpotTokens {
     public static let chopBarrelLinesHeight: CGFloat = 56
     public static let chopBarrelLines = 2
     public static let chopReleaseSide: CGFloat = 28
+    public static let chopFactSide: CGFloat = 18
     public static let chopTimelinePad: CGFloat = 6
     public static let chopTimelineDash: CGFloat = 3
     public static let chopBarrelLinesFade = 0.3
     public static let sharedFileGap: CGFloat = 6
     public static let sharedPictureSide: CGFloat = 68
     public static let sharedPictureWidth: CGFloat = 54
-    public static let storeFilePicture: CGFloat = 48
     public static let sharedProgressWidth: CGFloat = 120
     public static let sharedGlyphDrop: CGFloat = 8
     public static let appIconMargin: CGFloat = 100.0 / 1024

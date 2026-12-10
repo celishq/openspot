@@ -38,7 +38,10 @@ struct SpotPanelView: View {
             if model.isArranging {
                 ZStack(alignment: .topLeading) {
                     PanelSlots(cells: model.freeCells)
-                    ManageSlotLight(light: model.manage.light)
+                    if model.libraryDock == .inLibrary {
+                        LibrarySlots(model: model)
+                    }
+                    LibrarySlotLight(light: model.library.session.light)
                     landing(of: drag, in: placements)
                         .frame(width: frame.width, height: height)
                 }
@@ -74,7 +77,7 @@ struct SpotPanelView: View {
                 .transition(.morphSwap)
             }
             if model.isArranging {
-                ManagePickLight(light: model.manage.light)
+                LibraryCardFlash(flash: model.library.session.flash)
                     .modifier(SpotPlaceDemoHide(model: model))
             }
         }
@@ -129,7 +132,7 @@ private struct PanelSlots: View, Equatable {
         let shape = SpotRoundShape(SurfaceEdge(card: .small))
         ZStack(alignment: .topLeading) {
             ForEach(cells, id: \.self) { cell in
-                let rect = SpotPlacement(index: 0, row: cell.row, column: cell.column, size: .small).rect
+                let rect = cell.rect
                 shape
                     .fill(SpotTheme.ink.opacity(SpotTheme.track))
                     .frame(width: rect.width, height: rect.height)

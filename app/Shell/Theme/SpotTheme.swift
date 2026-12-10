@@ -56,7 +56,6 @@ enum SpotTheme {
     static let chosenRow = 0.1
     static let liftShadowStrength = 0.25
     static let unfocusedCardStrength = 0.35
-    static let disabledStrength = 0.4
     static let attachmentQuietPicture = 0.45
     @MainActor static var attachmentQuietFill: SpotColor { highlight.opacity(fill) }
     @MainActor static var attachmentRim: SpotColor { highlight.opacity(selectedFill + fill) }
@@ -67,9 +66,9 @@ enum SpotTheme {
     @MainActor static var badgeFace: SpotColor { loaded.badgeFace }
     static let attachmentNearShadow = color(dark: .black.withAlphaComponent(0.35), light: .black.withAlphaComponent(0.10))
     static let attachmentFarShadow = color(dark: .black.withAlphaComponent(0.35), light: .black.withAlphaComponent(0.10))
-    static let manageTileFace = color(dark: .white.withAlphaComponent(0.05), light: .white.withAlphaComponent(0.85))
-    static let manageStageTop = 0.22
-    static let manageStageBottom = 0.06
+    static let libraryTileFace = color(dark: .white.withAlphaComponent(0.05), light: .white.withAlphaComponent(0.85))
+    static let libraryStageTop = 0.22
+    static let libraryStageBottom = 0.06
     @MainActor static var fill: Double { current.fill }
     static let edgeStrengths = [1, 0.7, 0.45]
     @MainActor static var disc: Double { current.disc }

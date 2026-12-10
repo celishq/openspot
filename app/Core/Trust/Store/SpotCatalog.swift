@@ -42,23 +42,24 @@ public struct SpotCatalog: Sendable {
         self.init(folder: places.spots, arrangement: config.arrangement, stores: stores, lock: places.lock)
     }
 
-    public var items: [Item] {
+    public func read(only id: String? = nil) -> [Item] {
         let own = (try? folder.scanOwn()) ?? ScanResult(files: [], refused: [])
         let ownIDs = Set(own.files.map(\.id))
         let entries = (try? lock?.entries()) ?? []
-        let core = folder.coreChoices().filter { !ownIDs.contains(SpotsFolder.coreID(of: $0)) }.map { spot in
+        let wanted = { (other: String) in id == nil || id == other }
+        let core = folder.coreChoices().filter { !ownIDs.contains(SpotsFolder.coreID(of: $0)) && wanted(SpotsFolder.coreID(of: $0)) }.map { spot in
             item(spot, id: SpotsFolder.coreID(of: spot), isAdded: true, isCore: true)
         }
-        let mine = own.files.compactMap { file in
+        let mine = own.files.filter { wanted($0.id) }.compactMap { file in
             file.spots.first.flatMap { $0.isDraft ? nil : $0 }.map { spot in
                 let copy = lock.flatMap { lock in entries.first { $0.holds(file.id) }.flatMap { SpotUpdate.state(of: $0, in: folder.url, lock: lock) } }
                 return item(spot, id: file.id, isAdded: true, revision: copy?.revision, copy: copy?.state)
             }
         }
         let stored = stores.flatMap { store in
-            store.spots().filter { !ownIDs.contains($0.id) }.compactMap { file in
+            store.spots().filter { !ownIDs.contains($0.id) && wanted($0.id) }.compactMap { file in
                 file.spots.first.map { spot in
-                    item(spot, id: file.id, isAdded: false, store: store, revision: lock == nil ? nil : try? SpotRevision(of: spot.url.deletingLastPathComponent()))
+                    item(spot, id: file.id, isAdded: false, store: store, revision: lock == nil ? nil : try? SpotRevisions.kept.revision(of: spot.url.deletingLastPathComponent()))
                 }
             }
         }
@@ -66,8 +67,8 @@ public struct SpotCatalog: Sendable {
         return (core + mine + stored).filter { seen.insert($0.id).inserted }.sorted { $0.spot.comesBefore($1.spot) }
     }
 
-    public func item(_ id: String) -> Item? {
-        items.first { $0.id == id }
+    public func readItem(_ id: String) -> Item? {
+        read(only: id).first
     }
 
     private func item(
@@ -81,12 +82,12 @@ public struct SpotCatalog: Sendable {
     }
 
     public func install(_ id: String, in places: AppPlaces, from source: StoreSource? = nil, command: String? = nil) throws -> SpotInstall? {
-        if item(id)?.isCore == true { return nil }
+        if readItem(id)?.isCore == true { return nil }
         let found = (source.map { [$0] } ?? stores).lazy.compactMap { source in
             source.spots().first { $0.id == id }?.spots.first.flatMap { spot in source.fetch(id).map { (name: spot.name, folder: $0, source: source) } }
         }.first
         guard let found else {
-            guard item(id) != nil else {
+            guard readItem(id) != nil else {
                 throw SpotError.failed(1, "`\(id)` is not a spot of the store. Run `openspot store list` to see each one.")
             }
             return nil
@@ -100,7 +101,7 @@ public struct SpotCatalog: Sendable {
     }
 
     func text(_ form: PrintForm, now: Date = RunClock().now()) throws -> String {
-        try form.text(of: items.map { Printed($0, now: now) })
+        try form.text(of: read().map { Printed($0, now: now) })
     }
 
     private struct Printed: PrintedRecord {
