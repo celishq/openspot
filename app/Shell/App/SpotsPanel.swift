@@ -192,6 +192,7 @@ final class SpotsPanel: NSPanel {
             self.alphaValue = 1
             self.ignoresMouseEvents = false
             self.model?.panelDidHide()
+            AppPresence.settle()
         }
     }
 

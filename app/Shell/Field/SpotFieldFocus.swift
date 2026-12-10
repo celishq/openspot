@@ -29,5 +29,9 @@ struct SpotFieldFocus: View {
             .onChange(of: model.isMenuOpen) { _, isOpen in
                 if !isOpen, model.isShown, model.showsSearch { isFocused.wrappedValue = true }
             }
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
+                guard let panel = note.object as? SpotsPanel, panel.firstResponder === panel else { return }
+                if model.isShown, model.showsSearch { isFocused.wrappedValue = true }
+            }
     }
 }

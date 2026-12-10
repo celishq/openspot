@@ -13,6 +13,11 @@ enum AppPresence {
 
     static func close() {
         windows.close()
-        if !windows.isRegular { NSApp.setActivationPolicy(.accessory) }
+        settle()
+    }
+
+    static func settle() {
+        guard !windows.isRegular, !NSApp.windows.contains(where: { $0 is SpotsPanel && $0.isVisible }) else { return }
+        if NSApp.activationPolicy() != .accessory { NSApp.setActivationPolicy(.accessory) }
     }
 }
