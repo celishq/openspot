@@ -12,8 +12,8 @@ public enum ScreenCall: NounCall {
     static let noun = CommandNoun("screen", group: .mac, guide: "screen", verbs: [
         CommandVerb("sources", "", "Prints each display, window, microphone and camera as a row, with its source as the id: display:<id>, window:<id>, mic:<id>, camera:<id>.", rule: CallRule(use: .screen, used: "listed the screens and windows")) { $0.none ? Self.sources : nil },
         CommandVerb(
-            "shot", "[source] [--cursor] [file]",
-            "Takes a picture and prints its path. A source is display, window, window:front or area:x,y,w,h; with no value the person picks one, and with no source any. With no file, it goes where macOS keeps screenshots.",
+            "shot", "[source] [--cursor] [--format png|jpg|heic] [file | -]",
+            "Takes a picture and prints its path. A source is display, window, window:front or area:x,y,w,h; with no value the person picks one, and with no source any. With no file, it goes where macOS keeps screenshots. With -, it writes the picture to stdout, a PNG unless --format names another, and fails on a terminal. A file's extension sets its format.",
             rule: CallRule(use: .screen, used: "took a screenshot", inShow: .captures, flags: .events, needs: [.screen])
         ) { words in
             ScreenCapture(words: words.rest, records: false).map(Self.shot)

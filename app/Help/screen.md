@@ -16,12 +16,17 @@ openspot clipboard copy "$file" && openspot notify "Copied the picture."
 ```
 
 `openspot screen` takes pictures and recordings of the screen. Each one goes to a file, and the command prints the path
-(S1). The script does the rest, such as a copy, an upload or an edit in its own window.
+(S1). The script does the rest, such as a copy, an upload or an edit in its own window. A picture can go to stdout
+instead, so a pipe hands it to the next command with no file:
+
+```sh norun
+openspot screen shot area - | pngquant - | openspot clipboard copy
+```
 
 | Command                                                                                | Does                                                                   |
 | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | `openspot screen sources`                                                              | Prints each display, window, microphone and camera as an item.      |
-| `openspot screen shot [source] [--cursor] [file]`                                      | Takes a picture, and prints its path.                                  |
+| `openspot screen shot [source] [--cursor] [--format png\|jpg\|heic] [file \| -]`      | Takes a picture, and prints its path. With `-`, it writes the picture to stdout. |
 | `openspot screen record start [source] [input]... [--cursor] [--events <file>] [file \| -]` | Starts a recording, and prints nothing. With `-`, it streams the video to stdout. |
 | `openspot screen record stop` | Ends the recording, and prints the path of each file, the video first, and why a recording that ended by itself ended. A streamed video prints no path. |
 | `openspot screen record status`                                                        | Prints one block: `state=recording` with its files, or `stream=stdout` for a streamed video, and `seconds`, `state=ended` with the files of a recording that ended by itself until you stop it, or `state=idle`. |
@@ -76,7 +81,19 @@ for it, and until the person allows it, the file has no keys (S6). The file stop
 
 The extension of the file sets its format: `.png`, `.jpg` or `.heic` for a picture, and `.mp4` or `.mov` for a video.
 With no file, it goes to the folder where macOS keeps screenshots, with a name such as
-`Screenshot 2026-11-10 at 09.41.07.png` or `Screen Recording 2026-11-10 at 09.41.07.mp4` (S7).
+`Screenshot 2026-11-10 at 09.41.07.png` or `Screen Recording 2026-11-10 at 09.41.07.mp4` (S7). `--format` names the
+format of a picture with no file, and a `--format` that differs from the extension of a file fails.
+
+`-` as the file writes the picture to stdout, a PNG unless `--format` names another, and leaves no file (S12). When
+stdout is a terminal, the command fails. Escape prints nothing, so a script checks for
+empty output. In a pipe, a shell reports only the code of the last command, so start the script with `set -o pipefail`
+to see a failure in the middle:
+
+```sh norun
+set -o pipefail
+openspot screen shot area - | pngquant - > small.png || exit 1
+[ -s small.png ] || exit 0
+```
 
 ## Streams
 
@@ -110,3 +127,4 @@ The command still returns at once, and the stream goes on after it ends. `mic` a
 | The camera writes its own file.                                                         | A camera bubble drawn into the video.                                 |
 | The events are JSON lines.                                                              | A new text format.                                                    |
 | A stream is fragmented MP4, and its start still returns at once.                        | A plain MP4, which plays only once it ends, or a call that lasts as long as the stream. |
+| `-` writes a picture to stdout, so a pipe hands it on with no file.                     | A temp file that each script names, reads and removes.                |

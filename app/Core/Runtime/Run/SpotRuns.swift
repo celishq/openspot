@@ -29,6 +29,7 @@ public final class SpotRuns {
     let frameWait: DispatchTimeInterval
     public nonisolated let usage: StatsLog
     public nonisolated let callers: SpotCallers
+    public nonisolated let media = LiveMedia()
     @ObservationIgnored let clock: RunClock
     @ObservationIgnored public var fetch = Fetch()
     public nonisolated let cache: SpotCache
@@ -181,6 +182,7 @@ public final class SpotRuns {
         showMarks()
         showActs()
         usage.take(views: scripts)
+        media.take(views: scripts)
         usage.take(versions: stamps.mapValues(\.version))
         updateClock()
         runSchedule()

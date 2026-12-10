@@ -12,6 +12,7 @@ final class RecordingStreamTests: XCTestCase {
 
         func devices() async -> [ScreenDevice] { [] }
         func shot(_ capture: ScreenCapture, in folder: URL) async throws -> URL? { nil }
+        func picture(of capture: ScreenCapture) async throws -> ScreenPicture? { nil }
 
         func startRecording(_ capture: ScreenCapture, in folder: URL, stream: FileHandle?) async throws {
             lock.withLock {
@@ -102,7 +103,7 @@ final class RecordingStreamTests: XCTestCase {
         let answer = await alone(["screen", "record", "start", "area:0,0,10,10", "-"], isTerminal: true)
 
         XCTAssertEqual(answer.code, 1)
-        XCTAssertEqual(answer.errors, "Openspot cannot write a video to the terminal. Pipe it to a command, or name a file.\n")
+        XCTAssertEqual(answer.errors, "Openspot cannot write a video to the terminal. Name a file, or pipe it to a command.\n")
         XCTAssertTrue(screen.started.isEmpty)
     }
 

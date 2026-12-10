@@ -74,6 +74,7 @@ public final class SpotRun {
         var isPressed = true
         var install: InstallGrant?
         var isPreviewed = false
+        var pipe: CallPipe?
 
         var handler: String {
             message.handler

@@ -89,6 +89,33 @@ final class SpotTablesTests: XCTestCase {
         XCTAssertNil(fault(of: "title = 'T'\n[settings]\ntoken = { type = 'secret' }"))
     }
 
+    func testAnActionTakesOnePipeInputAndOnePipeOutput() {
+        XCTAssertNil(fault(of: "title = 'T'\n[actions.optimize]\ninputs.picture = { type = 'pipe', required = true }\noutputs.picture = 'pipe'\noutputs.size = 'number'"))
+        XCTAssertEqual(
+            fault(of: "title = 'T'\n[actions.optimize]\ninputs.picture = 'pipe'\ninputs.mask = 'pipe'"),
+            "Probe cannot load: spot.toml: [actions.optimize] has 2 pipe inputs: mask, picture. An action has one pipe input and one pipe output at most, since each runs on stdin or stdout."
+        )
+        XCTAssertEqual(
+            fault(of: "title = 'T'\n[actions.optimize]\noutputs.a = 'pipe'\noutputs.b = 'pipe'"),
+            "Probe cannot load: spot.toml: [actions.optimize] has 2 pipe outputs: a, b. An action has one pipe input and one pipe output at most, since each runs on stdin or stdout."
+        )
+    }
+
+    func testAPipeIsOnlyOneInputOrOutputOfAnAction() {
+        XCTAssertEqual(
+            fault(of: "title = 'T'\n[settings]\nfeed = 'pipe'"),
+            "Probe cannot load: spot.toml: [settings] feed has an unknown type: pipe. Use text, number, bool, date, duration, url, file, secret, choice, or a list such as [text]."
+        )
+        XCTAssertEqual(
+            fault(of: "title = 'T'\n[actions.go]\ninputs.pictures = '[pipe]'"),
+            "Probe cannot load: spot.toml: [actions.go] inputs.pictures is a list of pipes. An action takes one stream of bytes in a pipe, so write type = \"pipe\"."
+        )
+        XCTAssertEqual(
+            fault(of: "title = 'T'\n[events.shot]\npicture = 'pipe'"),
+            "Probe cannot load: spot.toml: [events.shot] picture is a pipe, which only an input or an output of an action takes."
+        )
+    }
+
     func testFilesNamesTheFoldersASpotWritesToAsARowOfItsSettings() throws {
         let manifest = Manifest(text: "title = 'T'\nfiles = ['/a', '/b']", folder: "/none")
         let row = try XCTUnwrap(manifest.settings.first)

@@ -153,6 +153,14 @@ Your spot's settings, by name; see [Inputs](#inputs).
 
 Use it also for a command that reads stdin, such as `clipboard copy`.
 
+`stdin` is a string or a `Uint8Array`, and a command gets the bytes of a `Uint8Array` unchanged. `stdout` is a string.
+To get it as a `Uint8Array`, such as the bytes of a picture, pass `{ bytes: true }` after `stdin`:
+
+```js norun
+const picture = openspot.call(["screen", "shot", "area", "-"], null, { bytes: true }).stdout
+openspot.call(["clipboard", "copy"], picture)
+```
+
 ### openspot.blocks()
 
 `openspot.blocks(text)` reads what a command printed as one object per block.

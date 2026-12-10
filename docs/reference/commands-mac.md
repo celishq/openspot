@@ -135,9 +135,10 @@ Prints each display, window, microphone and camera as a row, with its source as 
 
 ## screen shot
 
-`openspot screen shot [source] [--cursor] [file]`
+`openspot screen shot [source] [--cursor] [--format png|jpg|heic] [file | -]`
 
-Takes a picture and prints its path. Needs `screen`. Fails in a read.
+Takes a picture and prints its path. With `-`, it writes the picture to stdout and fails on a terminal. Needs `screen`.
+Fails in a read.
 
 ## screen record start
 
