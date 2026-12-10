@@ -6,7 +6,7 @@ struct LibrarySlotOffer: View {
     @FocusState private var isSearching: Bool
 
     var body: some View {
-        let offer = model.slotOffer
+        let offer = model.library.session.slotOffer
         VStack(alignment: .leading, spacing: SpotTokens.libraryRowGap) {
             if let note = offer?.note {
                 Text(note)

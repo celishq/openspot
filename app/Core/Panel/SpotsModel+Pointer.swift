@@ -19,7 +19,7 @@ extension SpotsModel {
                 let id = index.map { visible[$0].id }
                 if pointedCard != id { pointedCard = id }
                 let slot = id == nil ? pointedSlot(at: point) : nil
-                if pointedSlot != slot { pointedSlot = slot }
+                if library.session.pointedSlot != slot { library.session.pointedSlot = slot }
                 if point != nil { arrangeByKey() }
                 guard let index, !menuOwnsPointer, !isArranging || isLibraryOpen else { return }
                 selected = index

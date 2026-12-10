@@ -89,18 +89,10 @@ extension LibraryBook {
         if isShown != isListShown { isListShown = isShown }
     }
 
-    func showHideDrop() {
-        if !hidesOnDrop { hidesOnDrop = true }
-    }
-
     public func dropArea(in content: CGSize) -> CGRect {
         let pane = isPaneShown ? paneWidth : 0
         let columns = CGRect(x: 0, y: 0, width: max(content.width - pane, 0), height: content.height)
         return columns.insetBy(dx: SpotTokens.libraryRowPadding, dy: SpotTokens.libraryRowPadding)
-    }
-
-    func endDrag() {
-        if hidesOnDrop { hidesOnDrop = false }
     }
 
     public var bounds: CGRect? {

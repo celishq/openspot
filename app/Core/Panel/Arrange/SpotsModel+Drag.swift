@@ -28,7 +28,7 @@ extension SpotsModel {
         let isOver = drag.holds(movedBy: translation)
         if carry?.isOverPanel != isOver { carry?.isOverPanel = isOver }
         if isLibraryOpen { scaleCarry(at: CGRect(origin: corner, size: drag.homeRect.size)) }
-        if isLibraryOpen, !library.hidesOnDrop { change(.fade) { library.showHideDrop() } }
+        if isLibraryOpen, !library.session.showsHideDrop { change(.fade) { library.session.showsHideDrop = true } }
         let target = drag.holds(movedBy: translation) ? drag.cell(movedBy: moved) : drag.home
         follow(target, of: drag)
     }
@@ -57,12 +57,12 @@ extension SpotsModel {
     }
 
     private func endHideDrop() {
-        guard library.hidesOnDrop else { return }
-        change(.fade) { library.endDrag() }
+        guard library.session.showsHideDrop else { return }
+        change(.fade) { library.session.showsHideDrop = false }
     }
 
     public var isOverHideDrop: Bool {
-        library.hidesOnDrop && carry?.isOverPanel == false
+        library.session.showsHideDrop && carry?.isOverPanel == false
     }
 
     public func dropSpot(by translation: CGSize) {
@@ -143,7 +143,7 @@ extension SpotsModel {
     }
 
     func dropGesture() {
-        library.endDrag()
+        if library.session.showsHideDrop { library.session.showsHideDrop = false }
         stopDragWait()
         pointerMove = nil
         if gesture != nil { gesture = nil }

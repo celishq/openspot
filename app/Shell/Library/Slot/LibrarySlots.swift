@@ -9,7 +9,7 @@ struct LibrarySlots: View {
         ZStack(alignment: .topLeading) {
             ForEach(model.freeCells, id: \.self) { cell in
                 let rect = cell.rect
-                SlotMark(isPointed: model.pointedSlot == cell)
+                SlotMark(isPointed: model.library.session.pointedSlot == cell)
                     .frame(width: rect.width, height: rect.height)
                     .contentShape(shape)
                     .onTapGesture { model.offerSlot(cell) }
@@ -17,7 +17,7 @@ struct LibrarySlots: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityLabel("Add a Spot")
                     .help("Add a Spot")
-                    .popover(isPresented: Binding(get: { model.slotOffer?.cell == cell }, set: { if !$0 { model.closeSlot() } }), arrowEdge: .trailing) {
+                    .popover(isPresented: Binding(get: { model.library.session.slotOffer?.cell == cell }, set: { if !$0 { model.closeSlot() } }), arrowEdge: .trailing) {
                         LibrarySlotOffer(model: model)
                     }
                     .offset(x: rect.minX, y: rect.minY)

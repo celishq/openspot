@@ -6,7 +6,7 @@ struct LibraryHideDrop: View {
     let size: CGSize
 
     var body: some View {
-        LibraryCover(shown: model.library.hidesOnDrop ? true : nil, area: model.library.dropArea(in: size)) { _ in
+        LibraryCover(shown: model.library.session.showsHideDrop ? true : nil, area: model.library.dropArea(in: size)) { _ in
             LibraryHideCapsule(isOver: model.isOverHideDrop)
         }
     }

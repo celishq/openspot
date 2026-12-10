@@ -509,6 +509,18 @@ final class ArrangeTests: PanelCase {
         XCTAssertNil(model.carry)
     }
 
+    func testACloseInTheMiddleOfACardDragLeavesNoDropToHideOverTheNextOpen() async throws {
+        try await arrangeWithOff(["c"], on: ["a", "b"])
+        model.dragSpot("a", by: CGSize(width: 2, height: 0))
+        XCTAssertTrue(model.library.session.showsHideDrop)
+
+        model.endArranging(moving: false)
+        model.arrange()
+
+        XCTAssertFalse(model.library.session.showsHideDrop)
+        XCTAssertFalse(model.isOverHideDrop)
+    }
+
     func testACardPickedUpFromThePaneMakesTheListAndTheDetailsOneDropThatHidesItAndLightsWhileThePointerIsOverIt() async throws {
         try await arrangeWithOff(["c"], on: ["a", "b"])
         model.library.keep(panelCorner: CGPoint(x: 690, y: 90))
@@ -516,10 +528,10 @@ final class ArrangeTests: PanelCase {
         let panel = SpotTokens.panelOrigin()
         let onList = CGSize(width: 200 - (600 + panel.x + home.midX), height: 0)
         let onDetails = CGSize(width: 500 - (600 + panel.x + home.midX), height: 0)
-        XCTAssertFalse(model.library.hidesOnDrop)
+        XCTAssertFalse(model.library.session.showsHideDrop)
 
         model.dragSpot("a", by: CGSize(width: 2, height: 0))
-        XCTAssertTrue(model.library.hidesOnDrop)
+        XCTAssertTrue(model.library.session.showsHideDrop)
         XCTAssertFalse(model.isOverHideDrop)
         let area = model.library.dropArea(in: CGSize(width: 1200, height: 700))
         XCTAssertEqual(area.maxX, 1200 - model.library.paneWidth - SpotTokens.libraryRowPadding)
@@ -527,13 +539,13 @@ final class ArrangeTests: PanelCase {
         model.dragSpot("a", by: onList)
         XCTAssertTrue(model.isOverHideDrop)
         model.dragSpot("a", by: .zero)
-        XCTAssertTrue(model.library.hidesOnDrop)
+        XCTAssertTrue(model.library.session.showsHideDrop)
         XCTAssertFalse(model.isOverHideDrop)
         model.dragSpot("a", by: onDetails)
         XCTAssertTrue(model.isOverHideDrop)
         model.dropSpot(by: onDetails)
 
-        XCTAssertFalse(model.library.hidesOnDrop)
+        XCTAssertFalse(model.library.session.showsHideDrop)
         XCTAssertFalse(model.isOverHideDrop)
         XCTAssertTrue(offPanel.contains("a"))
     }

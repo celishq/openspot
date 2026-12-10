@@ -27,11 +27,11 @@ final class SlotOfferTests: PanelCase {
         let cell = try lastFree
 
         model.offerSlot(cell)
-        XCTAssertEqual(model.slotOffer?.cell, cell)
+        XCTAssertEqual(model.library.session.slotOffer?.cell, cell)
         model.pickSlot("beta")
 
         XCTAssertEqual(place(of: "beta")?.cell, cell)
-        XCTAssertNil(model.slotOffer)
+        XCTAssertNil(model.library.session.slotOffer)
     }
 
     func testTheOfferListsOnlyTheSpotsOffThePanelAndReturnPicksItsFirstMatch() async throws {
@@ -39,10 +39,10 @@ final class SlotOfferTests: PanelCase {
         let cell = try lastFree
 
         model.offerSlot(cell)
-        XCTAssertEqual(model.slotOffer?.choices.map(\.id), ["beta", "gamma"])
-        XCTAssertNil(model.slotOffer?.note)
+        XCTAssertEqual(model.library.session.slotOffer?.choices.map(\.id), ["beta", "gamma"])
+        XCTAssertNil(model.library.session.slotOffer?.note)
         model.searchSlot("gam")
-        XCTAssertEqual(model.slotOffer?.choices.map(\.id), ["gamma"])
+        XCTAssertEqual(model.library.session.slotOffer?.choices.map(\.id), ["gamma"])
         model.pickSlot()
 
         XCTAssertEqual(place(of: "gamma")?.cell, cell)
@@ -52,15 +52,15 @@ final class SlotOfferTests: PanelCase {
         try await arrange(off: ["alpha", "beta", "gamma"])
 
         model.offerSlot(try lastFree)
-        XCTAssertEqual(model.slotOffer?.highlighted, "alpha")
+        XCTAssertEqual(model.library.session.slotOffer?.highlighted, "alpha")
         model.stepSlot(by: -1)
-        XCTAssertEqual(model.slotOffer?.highlighted, "alpha")
+        XCTAssertEqual(model.library.session.slotOffer?.highlighted, "alpha")
         model.stepSlot(by: 1)
         model.stepSlot(by: 1)
         model.stepSlot(by: 1)
-        XCTAssertEqual(model.slotOffer?.highlighted, "gamma")
+        XCTAssertEqual(model.library.session.slotOffer?.highlighted, "gamma")
         model.stepSlot(by: -1)
-        XCTAssertEqual(model.slotOffer?.highlighted, "beta")
+        XCTAssertEqual(model.library.session.slotOffer?.highlighted, "beta")
     }
 
     func testANewQueryPutsTheHighlightOnTheFirstMatch() async throws {
@@ -69,9 +69,9 @@ final class SlotOfferTests: PanelCase {
         model.offerSlot(try lastFree)
         model.stepSlot(by: 2)
         model.searchSlot("a")
-        XCTAssertEqual(model.slotOffer?.highlighted, model.slotOffer?.choices.first?.id)
+        XCTAssertEqual(model.library.session.slotOffer?.highlighted, model.library.session.slotOffer?.choices.first?.id)
         model.searchSlot("zzz")
-        XCTAssertNil(model.slotOffer?.highlighted)
+        XCTAssertNil(model.library.session.slotOffer?.highlighted)
     }
 
     func testReturnPicksTheHighlightedSpot() async throws {
@@ -83,7 +83,7 @@ final class SlotOfferTests: PanelCase {
         model.pickSlot()
 
         XCTAssertEqual(place(of: "beta")?.cell, cell)
-        XCTAssertNil(model.slotOffer)
+        XCTAssertNil(model.library.session.slotOffer)
     }
 
     func testWithNoSpotOffThePanelTheOfferIsEmptyAndSaysSo() async throws {
@@ -91,8 +91,8 @@ final class SlotOfferTests: PanelCase {
 
         model.offerSlot(try lastFree)
 
-        XCTAssertEqual(model.slotOffer?.choices, [])
-        XCTAssertEqual(model.slotOffer?.note, "Every spot is on your panel")
+        XCTAssertEqual(model.library.session.slotOffer?.choices, [])
+        XCTAssertEqual(model.library.session.slotOffer?.note, "Every spot is on your panel")
     }
 
     func testPointingAtAnEmptySlotMarksItAndPointingAtACardDoesNot() async throws {
@@ -102,8 +102,8 @@ final class SlotOfferTests: PanelCase {
         let card = try XCTUnwrap(model.placements.first).rect
 
         model.point(at: .panel(CGPoint(x: rect.midX, y: rect.midY)))
-        XCTAssertEqual(model.pointedSlot, cell)
+        XCTAssertEqual(model.library.session.pointedSlot, cell)
         model.point(at: .panel(CGPoint(x: card.midX, y: card.midY)))
-        XCTAssertNil(model.pointedSlot)
+        XCTAssertNil(model.library.session.pointedSlot)
     }
 }

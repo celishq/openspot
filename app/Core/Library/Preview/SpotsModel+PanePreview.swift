@@ -4,7 +4,7 @@ extension SpotsModel {
     public func preview(_ look: ListedTheme?) {
         asOnePress {
             revealingPane {
-                pointedLook = shownPage == .look ? look : nil
+                library.session.pointedLook = shownPage == .look ? look : nil
                 takePanePreview()
             }
         }
@@ -44,8 +44,8 @@ extension SpotsModel {
 
     func takePanePreview() {
         if library.session.pointedPlace?.spot != library.picked { library.session.pointedPlace = nil }
-        if shownPage != .look { pointedLook = nil }
-        let next = isLibraryOpen ? PanePreview(of: library.pickedItem, pointed: library.session.pointedPlace?.place, demo: demoType, look: pointedLook) : nil
+        if shownPage != .look { library.session.pointedLook = nil }
+        let next = isLibraryOpen ? PanePreview(of: library.pickedItem, pointed: library.session.pointedPlace?.place, demo: demoType, look: library.session.pointedLook) : nil
         let last = panePreview
         guard next != last else { return takeDemoMenu() }
         panePreview = next

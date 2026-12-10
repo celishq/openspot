@@ -18,7 +18,6 @@ public final class LibraryBook {
     @ObservationIgnored var keptBounds: CGRect?
     public internal(set) var panelOrigin = CGPoint.zero
     @ObservationIgnored public internal(set) var place = LibraryPlace()
-    public internal(set) var hidesOnDrop = false
     @ObservationIgnored public internal(set) var columns = LibraryColumns()
     @ObservationIgnored var paneMotion: Int?
     @ObservationIgnored var paneMotions = 0

@@ -255,7 +255,6 @@ public final class SpotsModel {
         didSet { takeShade() }
     }
     public internal(set) var floatOutline: String?
-    @ObservationIgnored var pointedLook: ListedTheme?
     @ObservationIgnored var panePreview: PanePreview?
     public private(set) var panelShade = PanelShade()
     public internal(set) var libraryDrop: SpotDrop?
@@ -325,8 +324,6 @@ public final class SpotsModel {
     public internal(set) var isPanelFixed = true
     public var tip: SpotTip?
     public internal(set) var pointedCard: String?
-    public internal(set) var pointedSlot: PanelCell?
-    public internal(set) var slotOffer: SlotOffer?
     var shakes: [String: Int] = [:]
     @ObservationIgnored public internal(set) var gesture: SpotGesture? {
         didSet {

@@ -14,41 +14,41 @@ extension SpotsModel {
                     item.search = Self.foundItem(entry).searchText
                     return item
                 }
-            slotOffer = SlotOffer(cell: cell, spots: spots)
+            library.session.slotOffer = SlotOffer(cell: cell, spots: spots)
         }
     }
 
     public func searchSlot(_ text: String) {
         asOnePress {
-            guard var offer = slotOffer, offer.search(text) else { return }
-            slotOffer = offer
+            guard var offer = library.session.slotOffer, offer.search(text) else { return }
+            library.session.slotOffer = offer
         }
     }
 
     public func stepSlot(by offset: Int) {
         asOnePress {
-            guard var offer = slotOffer, offer.step(by: offset) else { return }
-            slotOffer = offer
+            guard var offer = library.session.slotOffer, offer.step(by: offset) else { return }
+            library.session.slotOffer = offer
         }
     }
 
     public func pickSlot(_ id: String? = nil) {
         asOnePress {
-            guard let offer = slotOffer, let id = id ?? offer.highlighted else { return }
-            slotOffer = nil
+            guard let offer = library.session.slotOffer, let id = id ?? offer.highlighted else { return }
+            library.session.slotOffer = nil
             _ = place(id, at: offer.cell)
         }
     }
 
     public func closeSlot() {
         asOnePress {
-            if slotOffer != nil { slotOffer = nil }
+            if library.session.slotOffer != nil { library.session.slotOffer = nil }
         }
     }
 
     public func showStoreFromSlot() {
         asOnePress {
-            slotOffer = nil
+            library.session.slotOffer = nil
             show(tab: .store)
         }
     }

@@ -108,8 +108,6 @@ extension SpotsModel {
             }
             change(moving ? motion(leaving: leaving, wasDocked: wasDocked) : nil, {
                 if libraryDock != leaving { libraryDock = leaving }
-                if slotOffer != nil { slotOffer = nil }
-                if pointedSlot != nil { pointedSlot = nil }
                 arranging = nil
                 tip = nil
                 gesture = nil
