@@ -7,7 +7,7 @@ extension SpotsModel {
 
     public func show(layout: LibraryLayout) {
         asOnePress {
-            guard library.show(layout) else { return }
+            _ = library.show(layout)
         }
     }
 
@@ -192,10 +192,6 @@ extension SpotsModel {
         libraryStore?.ask != nil
     }
 
-    func closeLibraryPage() {
-        libraryStore?.dismissAsk()
-    }
-
     public func keepColumns(list: CGFloat? = nil, pane: CGFloat? = nil) {
         if let list { library.keep(list: list) }
         if let pane, !libraryDock.isMoving { library.keep(pane: pane) }
@@ -355,11 +351,11 @@ extension SpotsModel {
         if next != selected { selected = next }
         let page = library.settingsPage
         switch item.kind {
-        case .page(let section): landSettings(on: page ?? .top(section))
-        case .account: landSettings(on: page ?? .account)
+        case .page(let section): settingsBook.show(page ?? .top(section))
+        case .account: settingsBook.show(page ?? .account)
         case .row(let row): settingsBook.reveal(row)
         case .spot:
-            landSettings(on: page ?? .spotOf(item.id))
+            settingsBook.show(page ?? .spotOf(item.id))
             readAbout(item.id)
         case .store: showAbout(item.id)
         }
@@ -371,10 +367,6 @@ extension SpotsModel {
 
     static func item(of section: SettingsPage.Section) -> String {
         "openspot:\(section.rawValue)"
-    }
-
-    private func landSettings(on page: SettingsPage) {
-        settingsBook.show(page)
     }
 
     private var accountItem: LibraryListItem {

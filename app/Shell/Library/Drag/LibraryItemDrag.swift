@@ -12,16 +12,11 @@ struct LibraryItemDrag: ViewModifier {
                 .onChanged { [model, id, holdsWhereGrabbed] value in
                     var still = Transaction()
                     still.tracksVelocity = false
-                    let start = holdsWhereGrabbed ? Self.onPanel(value.startLocation, in: model) : nil
-                    withTransaction(still) { model.dragItem(id, to: Self.onPanel(value.location, in: model), from: start) }
+                    let start = holdsWhereGrabbed ? model.library.panelPoint(of: value.startLocation) : nil
+                    withTransaction(still) { model.dragItem(id, to: model.library.panelPoint(of: value.location), from: start) }
                 }
                 .onEnded { [model] value in
-                    model.dropItem(at: Self.onPanel(value.location, in: model))
+                    model.dropItem(at: model.library.panelPoint(of: value.location))
                 }
         )
-    }
-
-    private static func onPanel(_ point: CGPoint, in model: SpotsModel) -> CGPoint {
-        model.library.panelPoint(of: point)
-    }
-}
+    }}

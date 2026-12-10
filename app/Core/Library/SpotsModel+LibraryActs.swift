@@ -112,7 +112,7 @@ extension SpotsModel {
         .any { [self] key in
             guard hasLibraryPage else { return nil }
             guard key.name == "escape" || (key.isCommand && key.name == "w") else { return false }
-            closeLibraryPage()
+            libraryStore?.dismissAsk()
             return true
         }
     }
