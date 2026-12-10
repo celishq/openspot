@@ -212,14 +212,12 @@ final class DrawSpotTests: XCTestCase {
         runs.panelOpened()
         sheet.open {}
         sheet.pick(try row("plan", in: sheet))
-        try await wait("the end of the second open") { self.ended(["press", "1:plan"]) }
-        XCTAssertEqual(sheet.calls.map(\.id), [held.id])
+        try await wait("the end of the second open") { self.ended(["press", "1:plan"]) && sheet.calls.map(\.id) == [held.id] }
         XCTAssertEqual(processes(of: program), first)
         XCTAssertTrue(sheet.acts.isEmpty)
 
         sheet.pick(SpotItem(title: "New board", run: "1:new"))
-        try await wait("the end of the new board's call") { self.ended(["press", "1:new"]) }
-        XCTAssertEqual(sheet.calls.map(\.id), [held.id])
+        try await wait("the end of the new board's call") { self.ended(["press", "1:new"]) && sheet.calls.map(\.id) == [held.id] }
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: boards.path).filter { $0.hasSuffix(".json") }.count, 3)
 
         sheet.close()
