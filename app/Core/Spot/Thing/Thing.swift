@@ -74,6 +74,13 @@ public struct Thing: Equatable, Sendable {
         }
     }
 
+    func stream(from board: (any MacClipboard)?) throws -> ThingStream {
+        guard let copy, copy.image != nil else { return ThingStream(try whole(from: board)) }
+        guard let board else { throw SpotError.fault("This Mac has no clipboard.") }
+        guard let picture = try Clipboard(board: board).picture(of: copy) else { throw SpotError.fault(Clipboard.changed) }
+        return ThingStream(.bytes(picture))
+    }
+
     public var kind: Kind {
         Self.kind(of: payload)
     }
