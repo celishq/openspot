@@ -17,23 +17,6 @@ public struct DockArc: Equatable, Sendable {
         )
     }
 
-    public func clip(from start: CGRect, to end: CGRect, at progress: Double) -> CGRect {
-        let t = CGFloat(progress)
-        let bow = self.bow(at: progress)
-        return CGRect(
-            x: start.minX + (end.minX - start.minX) * t + bow.width,
-            y: start.minY + (end.minY - start.minY) * t + bow.height,
-            width: start.width + (end.width - start.width) * t,
-            height: start.height + (end.height - start.height) * t
-        )
-    }
-
-    func bow(at progress: Double) -> CGSize {
-        let point = offset(at: progress)
-        let rest = 1 - CGFloat(progress)
-        return CGSize(width: point.width - from.width * rest, height: point.height - from.height * rest)
-    }
-
     private var control: CGSize {
         let reach = hypot(from.width, from.height) * CGFloat(MotionTokens.dockBend)
         return CGSize(width: from.width / 2, height: from.height / 2 + reach)

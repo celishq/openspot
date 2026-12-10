@@ -154,9 +154,7 @@ final class SpotsPanel: NSPanel {
 
     func dock(at pane: DockFrame) {
         let change = panelFrame.dock(frame: frame, at: pane.frame)
-        let span = change.frame ?? frame
         place.scale = pane.scale
-        place.clip = CGRect(x: pane.shown.minX - span.minX, y: span.maxY - pane.shown.maxY, width: pane.shown.width, height: pane.shown.height)
         apply(change)
     }
 
@@ -174,7 +172,6 @@ final class SpotsPanel: NSPanel {
         if change.isUndocked {
             place.home = .zero
             place.scale = 1
-            place.clip = nil
         }
         if let frame = change.frame { resize(to: frame) }
         if let origin = change.origin { setFrameOrigin(origin) }
