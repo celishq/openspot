@@ -11,7 +11,7 @@ final class GuideImageTests: XCTestCase {
         for page in try RepoDoc.pages() {
             var last = (manifest: "", example: "")
             var manifest = ""
-            var pending: String?
+            var pending: [String] = []
             var fence: (language: String, text: String)?
             for line in page.text.components(separatedBy: "\n") {
                 if fence == nil, ["```toml", "```sh", "```js", "```swift"].contains(line) { fence = (String(line.dropFirst(3)), ""); continue }
@@ -25,10 +25,9 @@ final class GuideImageTests: XCTestCase {
                     } else {
                         if open.text.hasPrefix("#!") || open.language == "js" {
                             last = (manifest, open.text)
-                            if let name = pending {
-                                found.append((name, last.manifest, last.example))
+                            if !pending.isEmpty {
+                                found.append((pending.removeFirst(), last.manifest, last.example))
                                 last = ("", "")
-                                pending = nil
                             }
                         }
                         manifest = ""
@@ -39,7 +38,7 @@ final class GuideImageTests: XCTestCase {
                 if line.hasPrefix("!["), let start = line.range(of: "images/", options: .backwards), line.hasSuffix(".png)") {
                     let name = String(line[start.upperBound...].dropLast(5))
                     if last.example.isEmpty {
-                        pending = name
+                        pending.append(name)
                     } else {
                         found.append((name, last.manifest, last.example))
                         last = ("", "")
