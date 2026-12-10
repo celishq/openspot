@@ -19,13 +19,13 @@ public enum ScreenCall: NounCall {
             ScreenCapture(words: words.rest, records: false).map(Self.shot)
         },
         CommandVerb(
-            "record start", "[source] [input]... [--cursor] [--events file] [file]",
-            "Starts a recording to .mp4 or .mov. An input is mic, system or camera, or mic:<id> or camera:<id>; the camera goes to its own file beside it. --events writes each pointer move, click and key as a JSON line.",
+            "record start", "[source] [input]... [--cursor] [--events file] [file | -]",
+            "Starts a recording to .mp4 or .mov, or with - streams it to stdout as fragmented MP4. An input is mic, system or camera, or mic:<id> or camera:<id>; the camera goes to its own file beside it. --events writes each pointer move, click and key as a JSON line.",
             rule: CallRule(use: .screen, used: recording, inShow: .captures, flags: .events, needs: [.screen], mayNeed: [.camera, .microphone, .input])
         ) { words in
             ScreenCapture(words: words.rest, records: true).map(Self.recordStart)
         },
-        CommandVerb("record stop", "", "Ends the recording and prints each file, the video first.", rule: CallRule(use: .screen, used: recording, inShow: .captures, flags: .events)) { $0.none ? Self.recordStop : nil },
-        CommandVerb("record status", "", "Prints state=recording with its files and seconds, or state=idle.", rule: CallRule(use: .screen, used: recording, flags: .events)) { $0.none ? Self.recordStatus : nil }
+        CommandVerb("record stop", "", "Ends the recording and prints each file, the video first. A streamed video prints no file.", rule: CallRule(use: .screen, used: recording, inShow: .captures, flags: .events)) { $0.none ? Self.recordStop : nil },
+        CommandVerb("record status", "", "Prints state=recording with its files, or stream=stdout, and seconds, or state=idle.", rule: CallRule(use: .screen, used: recording, flags: .events)) { $0.none ? Self.recordStatus : nil }
     ])
 }

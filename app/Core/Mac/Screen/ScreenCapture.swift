@@ -27,7 +27,7 @@ public struct ScreenCapture: Equatable, Sendable {
             } else if word == "--events", records {
                 guard events == nil, let path = words.popFirst() else { return nil }
                 events = path
-            } else if word.hasPrefix("-") {
+            } else if word.hasPrefix("-"), word != ScreenRecording.stream {
                 return nil
             } else if ScreenSource.kinds.contains(kind) {
                 guard source == nil, let found = ScreenSource(word: word) else { return nil }

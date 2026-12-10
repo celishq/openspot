@@ -71,4 +71,9 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertNil(recording("--events"))
         XCTAssertNil(recording("--events a.jsonl --events b.jsonl"))
     }
+
+    func testARecordingTakesADashAsItsFileToStreamToStdout() {
+        XCTAssertEqual(recording("area mic -"), ScreenCapture(source: .area(nil), inputs: [.mic(nil)], file: "-"))
+        XCTAssertNil(recording("- -"))
+    }
 }

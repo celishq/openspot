@@ -1,0 +1,164 @@
+import AVFoundation
+import OpenspotCore
+import ScreenCaptureKit
+
+final class SpotRecordingStream: NSObject, SCStreamOutput, AVAssetWriterDelegate, @unchecked Sendable {
+    enum Track {
+        case screen
+        case sound
+        case voice
+    }
+
+    private static let segment = CMTime(value: 1, timescale: 1)
+    static let h264Limit = CGSize(width: 4096, height: 2304)
+    private static let stallLimit: Int32 = 30_000
+
+    let queue = DispatchQueue(label: "dev.openspot.recording.stream")
+    private let output: FileHandle
+    private let tracks: [Track]
+    private let ended: @Sendable () -> Void
+    private var writer: AVAssetWriter?
+    private var inputs: [Track: AVAssetWriterInput] = [:]
+    private var start: CMTime?
+    private let lock = NSLock()
+    private var broken = false
+    private var isFinished = false
+
+    init(output: FileHandle, inputs: [ScreenInput], ended: @escaping @Sendable () -> Void) {
+        self.output = output
+        self.ended = ended
+        tracks = [.screen] + inputs.compactMap { input in
+            switch input {
+            case .system: .sound
+            case .mic: .voice
+            case .camera: nil
+            }
+        }
+        _ = fcntl(output.fileDescriptor, F_SETNOSIGPIPE, 1)
+    }
+
+    var isReady: Bool {
+        queue.sync { inputs[.screen]?.isReadyForMoreMediaData ?? true }
+    }
+
+    func append(_ sample: CMSampleBuffer, to track: Track) {
+        queue.async { [self] in take(sample, track) }
+    }
+
+    func stream(_ stream: SCStream, didOutputSampleBuffer sample: CMSampleBuffer, of type: SCStreamOutputType) {
+        switch type {
+        case .screen:
+            let info = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: false) as? [[SCStreamFrameInfo: Any]]
+            guard (info?.first?[.status] as? Int).flatMap(SCFrameStatus.init(rawValue:)) == .complete else { return }
+            take(sample, .screen)
+        case .audio: take(sample, .sound)
+        case .microphone: take(sample, .voice)
+        @unknown default: return
+        }
+    }
+
+    func finish() async {
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            queue.async { [self] in
+                isFinished = true
+                guard let writer, writer.status == .writing, !isBroken else {
+                    writer?.cancelWriting()
+                    try? output.close()
+                    return done.resume()
+                }
+                inputs.values.forEach { $0.markAsFinished() }
+                writer.finishWriting { [self] in
+                    queue.async {
+                        try? self.output.close()
+                        done.resume()
+                    }
+                }
+            }
+        }
+    }
+
+    private var isBroken: Bool {
+        lock.withLock { broken }
+    }
+
+    func assetWriter(_ writer: AVAssetWriter, didOutputSegmentData segmentData: Data, segmentType: AVAssetSegmentType, segmentReport: AVAssetSegmentReport?) {
+        guard !isBroken, !send(segmentData) else { return }
+        lock.withLock { broken = true }
+        ended()
+    }
+
+    private func take(_ sample: CMSampleBuffer, _ track: Track) {
+        guard !isFinished, !isBroken, tracks.contains(track), sample.isValid else { return }
+        if writer == nil {
+            guard track == .screen, let pixels = CMSampleBufferGetImageBuffer(sample) else { return }
+            begin(width: CVPixelBufferGetWidth(pixels), height: CVPixelBufferGetHeight(pixels), at: sample.presentationTimeStamp)
+        }
+        guard let start, let input = inputs[track], input.isReadyForMoreMediaData, sample.presentationTimeStamp >= start,
+              let moved = Self.moved(sample, by: start) else { return }
+        input.append(moved)
+    }
+
+    private func begin(width: Int, height: Int, at time: CMTime) {
+        let writer = AVAssetWriter(contentType: .mpeg4Movie)
+        writer.outputFileTypeProfile = .mpeg4AppleHLS
+        writer.preferredOutputSegmentInterval = Self.segment
+        writer.initialSegmentStartTime = .zero
+        writer.delegate = self
+        let fits = CGFloat(width) <= Self.h264Limit.width && CGFloat(height) <= Self.h264Limit.height
+        let video = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: fits ? AVVideoCodecType.h264 : AVVideoCodecType.hevc,
+            AVVideoWidthKey: width - width % 2,
+            AVVideoHeightKey: height - height % 2,
+            AVVideoCompressionPropertiesKey: [AVVideoMaxKeyFrameIntervalDurationKey: Self.segment.seconds]
+        ])
+        var inputs = [Track.screen: video]
+        for track in tracks where track != .screen {
+            inputs[track] = AVAssetWriterInput(mediaType: .audio, outputSettings: [
+                AVFormatIDKey: kAudioFormatMPEG4AAC,
+                AVSampleRateKey: 48_000,
+                AVNumberOfChannelsKey: track == .sound ? 2 : 1
+            ])
+        }
+        for input in inputs.values {
+            input.expectsMediaDataInRealTime = true
+            writer.add(input)
+        }
+        guard writer.startWriting() else { return }
+        writer.startSession(atSourceTime: .zero)
+        self.writer = writer
+        self.inputs = inputs
+        start = time
+    }
+
+    private func send(_ data: Data) -> Bool {
+        data.withUnsafeBytes { bytes in
+            var offset = 0
+            while offset < bytes.count {
+                let count = Darwin.write(output.fileDescriptor, bytes.baseAddress! + offset, bytes.count - offset)
+                if count > 0 {
+                    offset += count
+                } else if count < 0, errno == EAGAIN {
+                    var ready = pollfd(fd: output.fileDescriptor, events: Int16(POLLOUT), revents: 0)
+                    guard poll(&ready, 1, Self.stallLimit) > 0, ready.revents & Int16(POLLOUT) != 0 else { return false }
+                } else if count >= 0 || errno != EINTR {
+                    return false
+                }
+            }
+            return true
+        }
+    }
+
+    private static func moved(_ sample: CMSampleBuffer, by start: CMTime) -> CMSampleBuffer? {
+        var count: CMItemCount = 0
+        CMSampleBufferGetSampleTimingInfoArray(sample, entryCount: 0, arrayToFill: nil, entriesNeededOut: &count)
+        var timing = [CMSampleTimingInfo](repeating: CMSampleTimingInfo(), count: count)
+        guard CMSampleBufferGetSampleTimingInfoArray(sample, entryCount: count, arrayToFill: &timing, entriesNeededOut: &count) == noErr else { return nil }
+        for index in timing.indices {
+            timing[index].presentationTimeStamp = timing[index].presentationTimeStamp - start
+            if timing[index].decodeTimeStamp.isValid { timing[index].decodeTimeStamp = timing[index].decodeTimeStamp - start }
+        }
+        var moved: CMSampleBuffer?
+        guard CMSampleBufferCreateCopyWithNewTiming(allocator: nil, sampleBuffer: sample, sampleTimingEntryCount: count, sampleTimingArray: &timing, sampleBufferOut: &moved) == noErr else { return nil }
+        return moved
+    }
+}

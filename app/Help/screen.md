@@ -22,9 +22,9 @@ openspot clipboard copy "$file" && openspot notify "Copied the picture."
 | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | `openspot screen sources`                                                              | Prints each display, window, microphone and camera as an item.      |
 | `openspot screen shot [source] [--cursor] [file]`                                      | Takes a picture, and prints its path.                                  |
-| `openspot screen record start [source] [input]... [--cursor] [--events <file>] [file]` | Starts a recording, and prints nothing.                                |
-| `openspot screen record stop` | Ends the recording, and prints the path of each file, the video first, and why a recording that ended by itself ended. |
-| `openspot screen record status`                                                        | Prints one block: `state=recording` with its files and `seconds`, `state=ended` with the files of a recording that ended by itself until you stop it, or `state=idle`. |
+| `openspot screen record start [source] [input]... [--cursor] [--events <file>] [file \| -]` | Starts a recording, and prints nothing. With `-`, it streams the video to stdout. |
+| `openspot screen record stop` | Ends the recording, and prints the path of each file, the video first, and why a recording that ended by itself ended. A streamed video prints no path. |
+| `openspot screen record status`                                                        | Prints one block: `state=recording` with its files, or `stream=stdout` for a streamed video, and `seconds`, `state=ended` with the files of a recording that ended by itself until you stop it, or `state=idle`. |
 
 ## Sources
 
@@ -78,12 +78,24 @@ The extension of the file sets its format: `.png`, `.jpg` or `.heic` for a pictu
 With no file, it goes to the folder where macOS keeps screenshots, with a name such as
 `Screenshot 2026-11-10 at 09.41.07.png` or `Screen Recording 2026-11-10 at 09.41.07.mp4` (S7).
 
+## Streams
+
+`-` in place of the file streams the video to stdout as fragmented MP4, so the next command reads it while it records:
+
+```sh norun
+openspot screen record start area mic - | ffmpeg -i - talk.webm
+```
+
+The command still returns at once, and the stream goes on after it ends. `mic` and `system` go into the stream, and
+`--events` still writes its file. The camera needs a file, and a stream to the terminal fails.
+
 ## Rules
 
 - `shot`, `record start` and `record stop` fail in a read (protocol: The openspot command), so that nothing captures the screen by surprise.
   `sources` and `record status` work in a read (S8).
 - A capture never shows a window of Openspot (S9).
-- One recording runs at a time. It goes on after the call that started it ends, until `openspot screen record stop` (S10).
+- One recording runs at a time. It goes on after the call that started it ends, until `openspot screen record stop` or,
+  for a stream, until its reader quits. A stream cut at any point plays up to its last second (S10).
 - When macOS does not allow a capture, the command fails with `link=` to its pane in System Settings: Screen Recording,
   Microphone or Camera (S11).
 
@@ -97,3 +109,4 @@ With no file, it goes to the folder where macOS keeps screenshots, with a name s
 | Openspot draws its own overlay to pick a source.                                        | The sharing picker of macOS, which cannot pick an area.               |
 | The camera writes its own file.                                                         | A camera bubble drawn into the video.                                 |
 | The events are JSON lines.                                                              | A new text format.                                                    |
+| A stream is fragmented MP4, and its start still returns at once.                        | A plain MP4, which plays only once it ends, or a call that lasts as long as the stream. |

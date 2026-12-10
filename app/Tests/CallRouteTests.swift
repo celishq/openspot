@@ -10,7 +10,7 @@ final class CallRouteTests: XCTestCase {
     private struct Screen: MacScreen {
         func devices() async -> [ScreenDevice] { [ScreenDevice(kind: .display, id: "1", name: "Built-in", detail: "1728×1117")] }
         func shot(_ capture: ScreenCapture, in folder: URL) async throws -> URL? { folder.appendingPathComponent(capture.file ?? "shot.png") }
-        func startRecording(_ capture: ScreenCapture, in folder: URL) async throws {}
+        func startRecording(_ capture: ScreenCapture, in folder: URL, stream: FileHandle?) async throws {}
         func stopRecording() async throws -> ScreenRecording { ScreenRecording(file: "/shots/a.mp4") }
         func recording() async throws -> ScreenRecording? { nil }
     }

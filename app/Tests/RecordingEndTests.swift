@@ -7,7 +7,7 @@ final class RecordingEndTests: XCTestCase {
 
         func devices() async -> [ScreenDevice] { [] }
         func shot(_ capture: ScreenCapture, in folder: URL) async throws -> URL? { nil }
-        func startRecording(_ capture: ScreenCapture, in folder: URL) async throws {}
+        func startRecording(_ capture: ScreenCapture, in folder: URL, stream: FileHandle?) async throws {}
         func stopRecording() async throws -> ScreenRecording { ended }
         func recording() async throws -> ScreenRecording? { ended }
     }
