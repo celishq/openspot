@@ -10,7 +10,7 @@ public struct Backup: Equatable, Sendable {
         self.url = url
     }
 
-    static func named(in folder: URL, made: Date) -> Backup {
+    static func freeURL(in folder: URL, made: Date) -> URL {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd 'at' HH.mm"
@@ -22,7 +22,7 @@ public struct Backup: Equatable, Sendable {
             url = folder.appendingPathComponent("\(name) \(count)").appendingPathExtension(pathExtension)
             count += 1
         }
-        return Backup(url: url)
+        return url
     }
 
     func write(_ facts: BackupFacts) throws {

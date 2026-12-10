@@ -42,7 +42,7 @@ public struct AppState: Sendable {
     }
 
     public func backup(into target: URL, facts: BackupFacts) throws -> Backup {
-        let backup = Backup.named(in: target, made: facts.made)
+        let backup = Backup(url: Backup.freeURL(in: target, made: facts.made))
         let files = FileManager.default
         try files.createDirectory(at: backup.url, withIntermediateDirectories: true)
         do {
