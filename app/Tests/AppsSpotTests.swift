@@ -261,6 +261,27 @@ final class AppsSpotTests: RepoSpotsCase {
         }
     }
 
+    func testAnAppThatLinksIntoTheSystemIsPartOfMacOSAndCannotBeUninstalled() async throws {
+        let apps = try apps()
+        try await withPrivateHome { folder in
+            _ = try Self.fakeApp(in: folder, running: false)
+            let safari = folder.appendingPathComponent("Applications/Safari.app")
+            try FileManager.default.createSymbolicLink(atPath: safari.path, withDestinationPath: "/System/Applications/Notes.app")
+            try "#!/bin/sh\nprintf '%s\\n' '\(safari.path)'\n".writeScript(to: folder.appendingPathComponent("tools/find"))
+
+            let lines = try await apps.items(timeout: 60)
+
+            XCTAssertEqual(lines.items.first { $0.title == "Safari" }?.hides, ["quit", "uninstall"])
+            do {
+                try await apps.handle("uninstall", [safari.path], timeout: 60)
+                XCTFail("An app of macOS was taken for deletion")
+            } catch SpotError.failed(_, let message, _) {
+                XCTAssertEqual(message, "Safari is part of macOS, so it cannot be uninstalled.")
+            }
+            XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("routes").path))
+        }
+    }
+
     func testASystemAppIsNeverDeleted() async throws {
         let apps = try apps()
         try await withPrivateHome { folder in

@@ -1,7 +1,7 @@
 #!/bin/sh
 data=$OPENSPOT_DATA
 kept="$data/uninstall-kept"
-found="$data/app-list"
+found="$data/apps"
 lib="$HOME/Library"
 . "$OPENSPOT_SH"
 
@@ -15,7 +15,16 @@ in_app_folders() {
   find /Applications /System/Applications "$HOME/Applications" "$@" 2>/dev/null
 }
 
-# Keeps each app in the file of found apps as its name, a tab and its path, sorted by name. It looks for the apps again
+# Whether an app is part of macOS: its path, or the path its link leads to, is in /System.
+of_macos() {
+  case "$1" in /System/*) return 0 ;; esac
+  [ -L "$1" ] || return 1
+  case "$(cd -P "$1" 2>/dev/null && pwd -P)" in /System/*) return 0 ;; esac
+  return 1
+}
+
+# Keeps each app in the file of found apps as its name, macos when it is part of macOS, and its path, split by tabs and
+# sorted by name. It looks for the apps again
 # only when a folder that holds them changed since the last look started.
 find_apps() {
   if [ ! -s "$found" ] || [ ! -f "$found.looked" ] || [ -n "$(in_app_folders -maxdepth 2 -name '*.app' -prune -o -type d -newer "$found.looked" -print -quit)" ]; then
@@ -24,7 +33,9 @@ find_apps() {
       in_app_folders -maxdepth 3 -name '*.app' -prune
       echo /System/Library/CoreServices/Finder.app
     } | awk -F/ '{ name = $NF; sub(/\.app$/, "", name); print name "\t" $0 }' \
-      | sort -f -u > "$found.$$" && mv "$found.$$" "$found" && mv "$found.looked.$$" "$found.looked"
+      | sort -f -u | while IFS='	' read -r name path; do
+        if of_macos "$path"; then printf '%s\tmacos\t%s\n' "$name" "$path"; else printf '%s\t\t%s\n' "$name" "$path"; fi
+      done > "$found.$$" && mv "$found.$$" "$found" && mv "$found.looked.$$" "$found.looked"
   fi
 }
 
@@ -80,7 +91,7 @@ apps() {
   { echo; running; } > "$live"
   find_apps
   awk -F'\t' 'NR == FNR { live[$0] = 1; next }
-      { printf "%s\t%s\t\t%s\t%s\t%s\n", $2, $1, $2, ($2 in live ? "checked=true" : "hides=quit"), ($2 ~ /^\/System\// ? "hides=uninstall" : "") }' "$live" "$found" |
+      { printf "%s\t%s\t\t%s\t%s\t%s\n", $3, $1, $3, ($3 in live ? "checked=true" : "hides=quit"), ($2 == "macos" ? "hides=uninstall" : "") }' "$live" "$found" |
     openspot_items
 }
 
@@ -155,9 +166,10 @@ case "$1" in
     ;;
   uninstall)
     item=$(value openspot.item)
-    case "$item" in
-      /System/*) echo "$(basename "$item" .app) is part of macOS, so it cannot be uninstalled." >&2; exit 1 ;;
-    esac
+    if of_macos "$item"; then
+      echo "$(basename "$item" .app) is part of macOS, so it cannot be uninstalled." >&2
+      exit 1
+    fi
     rm -f "$kept"
     openspot route push "uninstall:$item" --title "Uninstall $(basename "$item" .app)"
     ;;
