@@ -81,7 +81,7 @@ public final class Store {
         pages = pages.filter { id, kept in home(of: id)?.card == kept.card }
         readAhead()
         if let id = page?.id { await load(id) }
-        if let id = about?.id { await showAbout(id) }
+        if let id = aboutOpening ?? about?.id { await showAbout(id) }
     }
 
     public func showAbout(_ id: String) async {
