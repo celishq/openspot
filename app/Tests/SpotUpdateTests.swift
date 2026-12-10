@@ -62,10 +62,11 @@ final class SpotUpdateTests: XCTestCase {
         try await installed("clock")
         let store = await Store(places: places)
         await store.read()
-        let walks = SpotDigest.walks.withLock { $0 }
+        let walks = SpotDigest.walks.withLock { $0[spots.path] }
+        XCTAssertNotNil(walks)
 
         await store.read()
-        XCTAssertEqual(SpotDigest.walks.withLock { $0 }, walks)
+        XCTAssertEqual(SpotDigest.walks.withLock { $0[spots.path] }, walks)
 
         try write("#!/bin/sh\necho edited\n", to: spots.appendingPathComponent("clock.spot/clock.sh"))
         await store.read()
