@@ -3,36 +3,21 @@
 The timeline keeps things with the time they happened, such as each copy you make or each mood you log. People look back
 on it in the Timeline, and your spot can list its own entries.
 
-The examples on this page come from Moods, a spot that keeps how you feel through the day.
+The examples on this page come from Moods, a spot that keeps how you feel through the day. Each section shows only the
+lines it adds, and [the whole spot](#the-whole-spot) is at the end.
 
 ## Add an entry
 
-Use the timeline for things that happen one after another, which people look back on. Moods needs `timeline` in
-`[uses]`:
+Use the timeline for things that happen one after another, which people look back on. Moods names `timeline` in
+`[uses]` of its `spot.toml`, and its `press` reads the pressed mood with `value`, from the
+[shell helper](../reference/protocol.md#the-shell-helper), and adds it to the timeline:
 
-```toml
-main = "moods.sh"
-title = "Moods"
-icon = "face.smiling"
-
-[uses]
-timeline = "Keeps each mood with its time."
+```sh part
+mood=$(value openspot.item)
+case "$mood" in past-*) exit 0 ;; esac
+openspot timeline add text="$mood" key="$(date +%F)-$mood" >/dev/null
 ```
 
-```sh
-#!/bin/sh
-case "$1" in
-  show)
-    printf 'item=good\ntitle=Good\nclose=false\n\nitem=tired\ntitle=Tired\nclose=false\n\n'
-    openspot timeline list --limit 5 | sed 's/^item=/item=past-/'
-    ;;
-  press)
-    mood=$(sed -n 's/^input.openspot.item=//p')
-    case "$mood" in past-*) exit 0 ;; esac
-    openspot timeline add text="$mood" key="$(date +%F)-$mood" >/dev/null
-    ;;
-esac
-```
 ![Moods' sheet, with Good and Tired, and two moods kept in the timeline under them.](../images/moods.png)
 
 When people press Good, `openspot timeline add` keeps one entry with `text=good`, and prints its id. An item, good,
@@ -49,12 +34,13 @@ An entry can hold more than its text. A [peek](../show/peek.md) on stdin after t
 ## List your entries
 
 Moods reads its entries back to show your last moods. `openspot timeline list` prints your spot's entries, newest first,
-as items:
+as items, and Moods prints them under its own:
 
-```sh
-openspot timeline list --limit 5
+```sh part
+openspot timeline list --limit 5 | sed 's/^item=/item=past-/'
 ```
 
+`sed` starts each id with `past-`, so a press on a past mood adds nothing.
 [timeline list](../reference/commands-keep.md#timeline-list) says what each item holds, and
 [the guide of timeline](../../app/Help/timeline.md) has every flag and search word.
 
@@ -79,6 +65,51 @@ openspot.clipboard.change) openspot clipboard read --blocks | openspot timeline 
 A spot reads only its own timeline by default. `openspot timeline list --spot <id>` reads another spot's; see
 [List](../../app/Help/timeline.md#list). [timeline list](../reference/commands-keep.md#timeline-list) says when your sheet
 shows it again.
+
+## The whole spot
+
+<details>
+<summary>Moods</summary>
+
+`moods.spot/spot.toml`:
+
+```toml
+main = "moods.sh"
+title = "Moods"
+icon = "face.smiling"
+
+[uses]
+timeline = "Keeps each mood with its time."
+```
+
+`moods.spot/moods.sh`:
+
+```sh
+#!/bin/sh
+. "$OPENSPOT_SH"
+case "$1" in
+  show)
+    cat <<EOF
+item=good
+title=Good
+close=false
+
+item=tired
+title=Tired
+close=false
+
+EOF
+    openspot timeline list --limit 5 | sed 's/^item=/item=past-/'
+    ;;
+  press)
+    mood=$(value openspot.item)
+    case "$mood" in past-*) exit 0 ;; esac
+    openspot timeline add text="$mood" key="$(date +%F)-$mood" >/dev/null
+    ;;
+esac
+```
+
+</details>
 
 ## See also
 

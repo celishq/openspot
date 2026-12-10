@@ -4,44 +4,32 @@ People type in the panel's search, and your spot can answer in three ways: with 
 with a slash command, or with the items it already shows.
 
 The examples on this page come from Hex, a spot that turns `0xff` into 255 as you type it, and answers `/hex 255` with a
-notification that says 255 is 0xff.
+notification that says 255 is 0xff. Each section shows only the lines it adds, and [the whole spot](#the-whole-spot) is
+at the end.
 
 ## Answer each query
 
-Use `search` when the answer depends on the exact text, such as a number to convert. Hex's `hex.spot/spot.toml` turns on
-`search`, and the command of [Offer a slash command](#offer-a-slash-command):
+Use `search` when the answer depends on the exact text, such as a number to convert. Hex turns it on in the `[on]` table
+of its `spot.toml`:
 
 ```toml
-main = "hex.sh"
-title = "Hex"
-icon = "number"
-
 [on]
 search = true
-command = ["hex"]
 ```
 
 `search = true` runs `hex.sh search` with the text as `input.openspot.query`. Your spot decides whether the query is for
-it. It prints items, which join the search, or nothing:
+it. It prints items, which join the search, or nothing. Hex reads the query with `value`, from the
+[shell helper](../reference/protocol.md#the-shell-helper), and answers only a hex number:
 
-```sh
-#!/bin/sh
-case "$1" in
-  search)
-    query=$(sed -n 's/^input.openspot.query=//p')
-    case "$query" in
-      0x[0-9a-fA-F]*) printf 'item=%s\ntitle=%d\ndetail=%s in decimal\n' "$query" "$query" "$query" ;;
-    esac
-    ;;
-  command)
-    text=$(sed -n 's/^input.openspot.text=//p')
-    case "$text" in
-      '' | *[!0-9]*) openspot notify "Type a number after /hex, such as /hex 255." ;;
-      *) openspot notify "$text is $(printf '0x%x' "$text")" ;;
-    esac
-    ;;
-esac
+```sh part
+search)
+  query=$(value openspot.query)
+  case "$query" in
+    0x[0-9a-fA-F]*) printf 'item=%s\ntitle=%d\ndetail=%s in decimal\n' "$query" "$query" "$query" ;;
+  esac
+  ;;
 ```
+
 ![Hex's item, 255, with 0xff in decimal under it.](../images/hex-search.png)
 
 When you type `0xff`, an item, 255, shows at the top of the search, with 0xff in decimal under it.
@@ -60,16 +48,34 @@ any other program only once typing pauses; see
 
 ## Offer a slash command
 
-A search answer only shows. To act on the line people type, such as to send a notification, offer a command.
-Hex's `command = ["hex"]` offers `/hex` in the search. When people press Return, Openspot runs `hex.sh command` with the word and the rest of the line, which may be
-empty:
+A search answer only shows. To act on the line people type, such as to send a notification, offer a command. Hex adds
+its word to `[on]`:
+
+```toml
+command = ["hex"]
+```
+
+This offers `/hex` in the search. When people press Return, Openspot runs `hex.sh command` with the word and the rest of
+the line, which may be empty:
 
 ```ini
 input.openspot.name=hex
 input.openspot.text=255
 ```
 
-Hex answers with a notification, 255 is 0xff. [`[on]`](../reference/spot-toml.md#on) says which words a command may
+Hex reads the rest of the line and answers a number with a notification:
+
+```sh part
+command)
+  text=$(value openspot.text)
+  case "$text" in
+    '' | *[!0-9]*) openspot notify "Type a number after /hex, such as /hex 255." ;;
+    *) openspot notify "$text is $(printf '0x%x' "$text")" ;;
+  esac
+  ;;
+```
+
+For `/hex 255`, the notification says 255 is 0xff. [`[on]`](../reference/spot-toml.md#on) says which words a command may
 take.
 
 The run's [first block](../reference/protocol.md#the-answer) decides what follows. `form=` asks with a
@@ -89,6 +95,47 @@ places = ["card", "search"]
 Openspot indexes the items of your `show`, so it runs nothing at each key.
 [Order the search](../use/the-panel.md#order-the-search) says which match shows first, and
 [Places](../reference/spot-toml.md#places) lists each place.
+
+## The whole spot
+
+<details>
+<summary>Hex</summary>
+
+`hex.spot/spot.toml`:
+
+```toml
+main = "hex.sh"
+title = "Hex"
+icon = "number"
+
+[on]
+search = true
+command = ["hex"]
+```
+
+`hex.spot/hex.sh`:
+
+```sh
+#!/bin/sh
+. "$OPENSPOT_SH"
+case "$1" in
+  search)
+    query=$(value openspot.query)
+    case "$query" in
+      0x[0-9a-fA-F]*) printf 'item=%s\ntitle=%d\ndetail=%s in decimal\n' "$query" "$query" "$query" ;;
+    esac
+    ;;
+  command)
+    text=$(value openspot.text)
+    case "$text" in
+      '' | *[!0-9]*) openspot notify "Type a number after /hex, such as /hex 255." ;;
+      *) openspot notify "$text is $(printf '0x%x' "$text")" ;;
+    esac
+    ;;
+esac
+```
+
+</details>
 
 ## See also
 

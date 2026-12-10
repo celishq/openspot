@@ -24,7 +24,16 @@ other, with `parent` and `class`:
 #!/bin/sh
 case "$1" in
   show)
-    printf 'frame=\nclass=gap-inner\n\nweek=chart\nvalue=3\nvalue=1\nvalue=2\nclass=h-16\n'
+    cat <<EOF
+frame=
+class=gap-inner
+
+week=chart
+value=3
+value=1
+value=2
+class=h-16
+EOF
     ;;
 esac
 ```

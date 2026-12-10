@@ -29,6 +29,20 @@ final class DocExampleTests: RepoSpotsCase {
         manifest.main ?? "example.\(language)"
     }
 
+    func testEachPartOfAnExampleIsCutWordForWordFromAWholeSpotOnItsPage() throws {
+        let trimmed: (String) -> [String] = { $0.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) } }
+        for doc in try docs() {
+            let wholes = doc.fences.filter { $0.text.hasPrefix("#!") || $0.language == "js" }.map { trimmed($0.text) }
+            for (index, fence) in doc.fences.enumerated() where fence.language.hasSuffix(" part") {
+                let part = trimmed(fence.text)
+                let found = wholes.contains { whole in
+                    whole.count >= part.count && (0...(whole.count - part.count)).contains { Array(whole[$0..<($0 + part.count)]) == part }
+                }
+                XCTAssertTrue(found, "\(doc.path), example \(index + 1) is a part that no whole spot on its page holds, line for line.")
+            }
+        }
+    }
+
     func testEachRunnableExampleOfTheDocsRunsInAFolderOfItsOwnWithTheManifestBeforeIt() async throws {
         try await withPrivateHome { home in
             var ran = 0

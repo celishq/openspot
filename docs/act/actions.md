@@ -4,7 +4,8 @@ An action is something your spot does by name, such as Add note or Drink a glass
 or with a button, and an agent or another spot can run it too, give it inputs, and get its outputs back.
 
 The examples on this page come from Water, a spot that counts the glasses of water you drink. Type `drink` in the panel
-and press Return, and it counts one more.
+and press Return, and it counts one more. Each section shows only the lines it adds, and
+[the whole spots](#the-whole-spots) are at the end.
 
 ## Declare an action
 
@@ -23,17 +24,6 @@ inputs.glasses = { type = "number", default = 1 }
 outputs.total = "number"
 ```
 
-```sh
-#!/bin/sh
-log="$OPENSPOT_DATA/glasses"
-case "$1" in
-  drink)
-    sed -n 's/^input.glasses=//p' >> "$log"
-    printf 'out=\ntotal=%s\n' "$(awk '{ sum += $1 } END { print sum }' "$log")"
-    ;;
-esac
-```
-
 When people press Return on Drink a glass, Openspot runs `water.sh drink`. People find the action by its `title`, and
 agents also read its `detail`. Its id, `drink`, is the word your program gets.
 [`[actions.<id>]`](../reference/spot-toml.md#actionsid) lists every key.
@@ -44,7 +34,13 @@ agents also read its `detail`. Its id, `drink`, is the word your program gets.
 typed a number here, so `water.sh` gets the `default`, `input.glasses=1`. [Types](../reference/spot-toml.md#types) lists
 every type.
 
-Your script gives its outputs in an [`out=` block](../reference/protocol.md#the-answer), such as `total=3`.
+The script reads the input with `value`, from the [shell helper](../reference/protocol.md#the-shell-helper), and gives its
+outputs in an [`out=` block](../reference/protocol.md#the-answer), such as `total=3`:
+
+```sh part
+value glasses >> "$log"
+printf 'out=\ntotal=%s\n' "$(awk '{ sum += $1 } END { print sum }' "$log")"
+```
 
 When an input is `required` and has no `default`, Openspot asks people for it in a [form](forms.md). An input of type
 `[file]` takes files; see [How it takes it](../connect/attachments.md#how-it-takes-it).
@@ -87,23 +83,24 @@ icon = "arrow.counterclockwise"
 dry-run = true
 ```
 
-```sh
-#!/bin/sh
-log="$OPENSPOT_DATA/glasses"
-case "$1" in
-  reset)
-    if [ "$(sed -n 's/^input.openspot.dry-run=//p')" = true ]; then
-      printf 'frame=\n\ntext=plan\nvalue=Removes %s glasses\n' "$(wc -l < "$log" | tr -d ' ')"
-    else
-      rm -f "$log"
-    fi
-    ;;
-esac
+When people press Return on Reset water, Openspot runs `water.sh reset` with `input.openspot.dry-run=true`. The script
+then only says what it would remove, and removes it on a run without it:
+
+```sh part
+if [ "$(value openspot.dry-run)" = true ]; then
+  cat <<EOF
+frame=
+
+text=plan
+value=Removes $(wc -l < "$log" | tr -d ' ') glasses
+EOF
+else
+  rm -f "$log"
+fi
 ```
 
-When people press Return on Reset water, Openspot runs `water.sh reset` with `input.openspot.dry-run=true`. People see
-Removes 3 glasses. To reset for real, they press Return again. [Dry-run](../reference/spot-toml.md#dry-run) says how an
-agent asks for it.
+People see Removes 3 glasses. To reset for real, they press Return again.
+[Dry-run](../reference/spot-toml.md#dry-run) says how an agent asks for it.
 
 ## Let people undo it
 
@@ -124,6 +121,78 @@ Water with only Drink a glass has no sheet, so when people press its card, it co
 [A spot with no sheet](../reference/spot-toml.md#a-spot-with-no-sheet) says when a spot gets one.
 
 To give each action a shortcut, people press `⌘,` on the card and record one in the spot's Settings.
+
+## The whole spots
+
+<details>
+<summary>Water</summary>
+
+`water.spot/spot.toml`:
+
+```toml
+main = "water.sh"
+title = "Water"
+icon = "drop"
+
+[actions.drink]
+title = "Drink a glass"
+detail = "Counts one more glass of water."
+icon = "cup.and.saucer"
+inputs.glasses = { type = "number", default = 1 }
+outputs.total = "number"
+```
+
+`water.spot/water.sh`:
+
+```sh
+#!/bin/sh
+. "$OPENSPOT_SH"
+log="$OPENSPOT_DATA/glasses"
+case "$1" in
+  drink)
+    value glasses >> "$log"
+    printf 'out=\ntotal=%s\n' "$(awk '{ sum += $1 } END { print sum }' "$log")"
+    ;;
+esac
+```
+
+</details>
+
+<details>
+<summary>Reset water</summary>
+
+`water.spot/spot.toml`:
+
+```toml
+[actions.reset]
+title = "Reset water"
+icon = "arrow.counterclockwise"
+dry-run = true
+```
+
+`water.spot/water.sh`:
+
+```sh
+#!/bin/sh
+. "$OPENSPOT_SH"
+log="$OPENSPOT_DATA/glasses"
+case "$1" in
+  reset)
+    if [ "$(value openspot.dry-run)" = true ]; then
+      cat <<EOF
+frame=
+
+text=plan
+value=Removes $(wc -l < "$log" | tr -d ' ') glasses
+EOF
+    else
+      rm -f "$log"
+    fi
+    ;;
+esac
+```
+
+</details>
 
 ## See also
 
