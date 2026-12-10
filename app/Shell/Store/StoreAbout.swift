@@ -6,7 +6,10 @@ struct StoreAbout: PageView {
     let page: StorePage
 
     var body: some View {
-        summary(page)
+        bare {
+            ReadmeView(blocks: page.shown, readme: page.readme.text, name: page.spot.name)
+                .padding(.bottom, SpotTokens.settingsHeadingGap)
+        }
         if let warning = page.warning {
             Section {
                 RemarkLine(remark: warning)

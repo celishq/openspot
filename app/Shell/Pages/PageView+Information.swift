@@ -16,16 +16,4 @@ extension PageView {
             }
         }
     }
-
-    @ViewBuilder
-    func summary(_ page: StorePage) -> some View {
-        if let summary = page.summary {
-            bare {
-                Text(summary)
-                    .font(SpotType.settingsPageLine)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.bottom, SpotTokens.settingsHeadingGap)
-            }
-        }
-    }
 }
