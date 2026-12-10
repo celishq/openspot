@@ -51,7 +51,7 @@ extension SpotTokens {
     public static let libraryToolbar: CGFloat = 52
     public static let libraryRowPadding: CGFloat = 8
     public static let libraryRowGap: CGFloat = 2
-    public static let libraryListIcon: CGFloat = 20
+    public static let libraryListIcon: CGFloat = 22
     public static let libraryListRow: CGFloat = libraryListIcon
     public static let libraryDot: CGFloat = 7
     public static let libraryHeadTop: CGFloat = 14
@@ -303,7 +303,13 @@ extension SpotTokens {
     public static let pageToolbarTitleGap: CGFloat = 12
     public static let settingsBarFade: CGFloat = 14
     public static let settingsSectionTile: CGFloat = 20
-    public static let settingsRowTile: CGFloat = 22
+    public static let settingsRowTile: CGFloat = 24
+    public static let settingsTileNudges: [String: CGSize] = ["hand.tap": CGSize(width: -0.0125, height: -0.04)]
+
+    public static func settingsTileNudge(of symbol: String, box: CGFloat) -> CGSize {
+        guard let share = settingsTileNudges[symbol] else { return .zero }
+        return CGSize(width: share.width * box, height: share.height * box)
+    }
     public static let settingsFoundTile: CGFloat = 24
     public static let settingsPlaceMinWidth: CGFloat = 132
     public static let settingsPlaceHeight: CGFloat = 104

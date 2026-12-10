@@ -31,7 +31,7 @@ struct SettingsTile: View {
                     .symbolVariant(.fill)
                     .fontWeight(SpotType.settingsTileWeight)
                     .frame(width: side * SpotType.settingsTileBox, height: side * SpotType.settingsTileBox)
-                    .offset(SymbolInk.of(symbol).centring(in: side * SpotType.settingsTileBox))
+                    .offset(SpotTokens.settingsTileNudge(of: symbol, box: side * SpotType.settingsTileBox))
                     .foregroundStyle(SpotTheme.settingsTileInk)
                     .shadow(color: SpotTheme.settingsTileGlyphShadow, radius: SpotTokens.settingsTileGlyphShadowRadius, y: SpotTokens.settingsTileGlyphShadowDrop)
             )
