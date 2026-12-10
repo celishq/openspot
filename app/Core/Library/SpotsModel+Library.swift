@@ -341,7 +341,7 @@ extension SpotsModel {
     }
 
     private func showPicked() {
-        library.tookPick()
+        library.isPickStale = false
         defer { takePanePreview() }
         LibraryMeter.meter?.pageLoads += 1
         guard isLibraryOpen else { return }

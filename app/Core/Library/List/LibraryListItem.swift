@@ -41,13 +41,11 @@ public struct LibraryListItem: Identifiable, Equatable, Sendable {
     }
 
     public var hasUpdate: Bool {
-        get { standing.hasUpdate }
-        set { standing.hasUpdate = newValue }
+        standing.hasUpdate
     }
 
     public var fix: String? {
-        get { standing.fix }
-        set { standing.fix = newValue }
+        standing.fix
     }
 
     public var isYours: Bool {

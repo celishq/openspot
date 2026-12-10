@@ -186,10 +186,6 @@ public final class Store {
         return true
     }
 
-    func keeps(_ id: String) -> Bool {
-        pages[id] != nil
-    }
-
     func kept(_ id: String) -> StorePage? {
         pages[id]?.page
     }

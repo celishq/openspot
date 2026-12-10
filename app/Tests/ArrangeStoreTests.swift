@@ -106,7 +106,7 @@ final class ArrangeStoreTests: PanelCase {
         model.endArranging()
         try await wait("the panel is home", until: { model.libraryDock == .away })
         let store = try XCTUnwrap(model.storeAhead)
-        try await wait("the store reads its shelves and pages ahead", until: { store.reads > 0 && store.keeps("clock") && store.keeps("paste") })
+        try await wait("the store reads its shelves and pages ahead", until: { store.reads > 0 && store.kept("clock") != nil && store.kept("paste") != nil })
         model.arrange()
         XCTAssertTrue(model.libraryStore === store)
         nonisolated(unsafe) var told: [String] = []
@@ -188,7 +188,7 @@ final class ArrangeStoreTests: PanelCase {
     func testAStorePageReadAheadShowsAtThePressThatPicksIt() async throws {
         try await arrange()
         let store = try XCTUnwrap(model.libraryStore)
-        try await wait("the store reads its pages ahead", until: { store.keeps("clock") && store.keeps("paste") })
+        try await wait("the store reads its pages ahead", until: { store.kept("clock") != nil && store.kept("paste") != nil })
         model.show(tab: .store)
 
         model.pick("paste")
@@ -200,12 +200,12 @@ final class ArrangeStoreTests: PanelCase {
     func testAKeptStorePageGoesWhenItsSpotChanges() async throws {
         try await arrange()
         let store = try XCTUnwrap(model.libraryStore)
-        try await wait("the store reads its pages ahead", until: { store.keeps("paste") })
+        try await wait("the store reads its pages ahead", until: { store.kept("paste") != nil })
 
         try "#!/bin/sh\necho one\n".writeScript(to: shop.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\ndetail = 'Pastes again'")
         await store.read()
 
-        try await wait("the store reads the changed page", until: { store.keeps("paste") && store.kept("paste")?.summary == "Pastes again" })
+        try await wait("the store reads the changed page", until: { store.kept("paste") != nil && store.kept("paste")?.summary == "Pastes again" })
     }
 
     func testImportOfASpotFileOpensItsPageAndInstallsNothing() async throws {

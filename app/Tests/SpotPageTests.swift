@@ -72,7 +72,7 @@ final class SpotPageTests: XCTestCase {
         var yours = LibraryListItem(id: "cafe", kind: .spot(spot), title: "Cafe", line: "")
         yours.panel = .on
         XCTAssertNil(yours.offer)
-        yours.hasUpdate = true
+        yours.standing.hasUpdate = true
         XCTAssertEqual(yours.offer, .update)
 
         var offered = LibraryListItem(id: "cafe", kind: .store(spot), title: "Cafe", line: "")
@@ -82,7 +82,7 @@ final class SpotPageTests: XCTestCase {
         offered.isInstalled = true
         offered.panel = .on
         XCTAssertEqual(offered.offer, .openInLibrary)
-        offered.hasUpdate = true
+        offered.standing.hasUpdate = true
         XCTAssertEqual(offered.offer, .update)
     }
 }

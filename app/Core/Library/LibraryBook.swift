@@ -376,10 +376,6 @@ public final class LibraryBook {
         fold(group.id)
     }
 
-    func tookPick() {
-        isPickStale = false
-    }
-
     func close() {
         session.end()
         session = LibrarySession()

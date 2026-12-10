@@ -9,7 +9,7 @@ final class LibraryShelfTests: XCTestCase {
         var item = LibraryListItem(id: id, kind: .store(Spot(id: id, name: id, url: url)), title: id, line: "")
         item.published = day.map { Date(timeIntervalSince1970: $0 * 86400) }
         item.isInstalled = isInstalled || hasUpdate
-        item.hasUpdate = hasUpdate
+        item.standing.hasUpdate = hasUpdate
         return item
     }
 

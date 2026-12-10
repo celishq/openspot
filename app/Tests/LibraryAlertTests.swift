@@ -8,7 +8,7 @@ final class LibraryAlertTests: XCTestCase {
         item.location = .yours
         item.panel = onPanel ? .on : .none
         item.needsYou = needsYou
-        item.hasUpdate = hasUpdate
+        item.standing.hasUpdate = hasUpdate
         return item
     }
 

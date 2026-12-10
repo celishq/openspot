@@ -45,7 +45,7 @@ final class LibraryBookTests: PanelCase {
         var waiting = item("waiting")
         waiting.needsYou = true
         var old = item("old")
-        old.hasUpdate = true
+        old.standing.hasUpdate = true
         var wide = Spot(id: "wide", name: "Wide", url: url)
         wide.uses = [.fullAccess]
         var had = item("had", kind: .store(Spot(id: "had", name: "Had", url: url)))

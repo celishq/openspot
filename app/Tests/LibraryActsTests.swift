@@ -127,7 +127,7 @@ final class LibraryActsTests: PanelCase {
             LibraryListItem(id: id, kind: .spot(Spot(id: id, name: id, url: url)), title: id, line: "")
         }
         var old = item("old")
-        old.hasUpdate = true
+        old.standing.hasUpdate = true
         old.panel = .on
         var off = item("off")
         off.panel = .off

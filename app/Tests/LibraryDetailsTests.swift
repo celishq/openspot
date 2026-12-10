@@ -58,9 +58,9 @@ final class LibraryDetailsTests: PanelCase {
         var item = try XCTUnwrap(library.pickedItem)
         XCTAssertNil(item.offer)
         XCTAssertEqual(item.panelAct?.title, "Remove from Panel")
-        item.hasUpdate = true
+        item.standing.hasUpdate = true
         XCTAssertEqual(item.offer, .update)
-        item.fix = "Allow…"
+        item.standing.fix = "Allow…"
         XCTAssertEqual(item.offer, .allow("Allow…"))
         model.setOnPanel(false, of: ["beta"])
         XCTAssertNil(library.pickedItem?.offer)
@@ -96,7 +96,7 @@ final class LibraryDetailsTests: PanelCase {
         XCTAssertNil(item.mark)
         item.isRunning = true
         XCTAssertEqual(item.mark, .running)
-        item.hasUpdate = true
+        item.standing.hasUpdate = true
         XCTAssertEqual(item.mark, .update)
         item.needsYou = true
         XCTAssertEqual(item.mark, .needsYou)

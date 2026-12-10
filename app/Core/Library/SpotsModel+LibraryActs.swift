@@ -98,13 +98,10 @@ extension SpotsModel {
         }
     }
 
-    var menuBounds: CGRect? {
-        isLibraryOpen && library.session.menuRow != nil ? library.bounds : nil
-    }
-
     public func restingFrame(of menu: ActionMenu, item: CGRect, bounds: CGRect) -> ActionMenuFrame {
-        let shown = menuBounds ?? bounds
-        guard isLibraryOpen, library.session.menuRow != nil, let pointer = library.session.menuPointer else { return ActionMenuFrame(item: item, menu: menu, bounds: shown) }
+        guard isLibraryOpen, library.session.menuRow != nil else { return ActionMenuFrame(item: item, menu: menu, bounds: bounds) }
+        let shown = library.bounds ?? bounds
+        guard let pointer = library.session.menuPointer else { return ActionMenuFrame(item: item, menu: menu, bounds: shown) }
         return ActionMenuFrame(row: item, pointer: pointer, height: SpotTokens.menuHeight(rows: menu.fullLines) + menu.headRoom, bounds: shown)
     }
 
