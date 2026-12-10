@@ -2,48 +2,6 @@ import OpenspotCore
 import SwiftUI
 
 extension SettingsView {
-    var results: some View {
-        let found = book.found
-        return Group {
-            if found.isEmpty {
-                empty("magnifyingglass", "No Results for “\(book.query)”", "Check the spelling, or try other words.")
-            } else {
-                title(.heading, EmptyView(), "Results for “\(book.query)”", "") {}
-            }
-            if !found.accesses.isEmpty {
-                group("Permissions") {
-                    lines(found.accesses) { access in
-                        accessLine(access) { SettingsAccessMark(status: access.status) }
-                    }
-                }
-            }
-            if !found.standings.isEmpty {
-                group("Spots") {
-                    lines(found.standings) { spotLine($0) }
-                }
-            }
-            if !found.rows.isEmpty {
-                group("Settings") {
-                    lines(found.rows) { row in
-                        if row.kind == .key {
-                            keyLine(row, isOutOfSpot: true)
-                        } else {
-                            self.row(action: { book.reveal(row) }) {
-                                Text("\(row.name) · \(row.title)")
-                                    .lineLimit(1)
-                                Spacer(minLength: SpotTokens.settingsTrailingGap)
-                                if row.kind != .secret {
-                                    Text(book.value(of: row).word).foregroundStyle(.secondary).lineLimit(1)
-                                }
-                                chevron
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     func settingLine(_ row: SettingRow) -> some View {
         Group {
             if row.kind == .files || row.kind == .list {
@@ -153,6 +111,6 @@ extension SettingsView {
     }
 
     func row<Content: View>(open page: SettingsPage, @ViewBuilder _ content: () -> Content) -> some View {
-        row(action: { inspected == nil ? book.go(page) : model.openSettingsPage(page) }, content)
+        row(action: { model.openSettingsPage(page) }, content)
     }
 }

@@ -103,7 +103,7 @@ extension SpotsModel {
             let wasOpen = settingsBook.isOpen
             arrange()
             settingsBook.open(at: place ?? .general, reads: wasOpen)
-            settingsLanded()
+            showSettings(at: place ?? .general)
             return true
         }
     }

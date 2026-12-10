@@ -264,25 +264,30 @@ extension SpotsModel {
         library.forgetTrail()
     }
 
-    func settingsLanded() {
+    func showSettings(at place: SettingsPlace) {
         asOnePress {
             guard isLibraryOpen else { return }
-            let page = settingsBook.page
-            switch page {
-            case .top(.attention): library.open(picking: library.installed.first(where: \.needsYou)?.id)
-            case .top(let section): library.open(picking: Self.item(of: section))
-            case .accessOf:
+            switch place {
+            case .page(.top(.attention)): library.open(picking: library.installed.first(where: \.needsYou)?.id)
+            case .page(.top(let section)): library.open(picking: Self.item(of: section))
+            case .page(.accessOf(let id)):
                 library.open(picking: Self.item(of: .access))
-                library.go(to: page)
-            case .account: library.open(picking: Self.accountItem)
-            case .spotOf(let id): library.open(picking: id)
+                library.go(to: .accessOf(id))
+            case .page(.account): library.open(picking: Self.accountItem)
+            case .page(.spotOf(let id)): library.open(picking: id)
+            case .row(let item):
+                guard let row = settingsBook.rows.row(item) else { return library.open(picking: Self.item(of: .general)) }
+                library.open(picking: row.spot == ReservedSetting.appSpot ? Self.item(of: row.section ?? .general) : settingsBook.spots.standing(row.spot) == nil ? Self.item(of: .general) : row.spot)
+                takePick()
+                settingsBook.point(at: row)
+            case .search(let words): searchLibrary(words)
             }
         }
     }
 
     public func openSettingsPage(_ page: SettingsPage) {
         asOnePress {
-            guard isLibraryOpen else { return settingsBook.go(page) }
+            guard isLibraryOpen else { return }
             switch page {
             case .top(let section): library.open(picking: Self.item(of: section))
             case .account: library.open(picking: Self.accountItem)
@@ -369,7 +374,7 @@ extension SpotsModel {
     }
 
     private func landSettings(on page: SettingsPage) {
-        if settingsBook.page != page { settingsBook.land(.page(page)) }
+        settingsBook.show(page)
     }
 
     private var accountItem: LibraryListItem {

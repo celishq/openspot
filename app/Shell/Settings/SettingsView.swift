@@ -4,7 +4,7 @@ import SwiftUI
 
 struct SettingsView: PageView {
     let model: SpotsModel
-    var inspected: LibraryListItem?
+    let inspected: LibraryListItem
     @Environment(\.colorScheme) var colorScheme
     @State var isFolded = true
     @State var isAboutShown = false
@@ -17,6 +17,7 @@ struct SettingsView: PageView {
     @State var isUnsetFolded = true
     @State var wallpaper: CGImage?
     @State var placeRows = PlaceRows()
+    @State private var scroll = PageScroll()
 
     var book: SettingsBook {
         model.settingsBook
@@ -41,44 +42,23 @@ struct SettingsView: PageView {
     }
 
     private var window: some View {
-        PageWindow(
-            title: book.title,
-            page: shown,
-            visit: book.trail.now.visit,
-            target: book.target,
-            query: Binding(get: { book.query }, set: { book.search($0) }),
-            back: book.trail.back.isEmpty ? nil : { book.goBack() },
-            forward: book.trail.forward.isEmpty ? nil : { book.goForward() },
-            submit: { book.openFirst() },
-            hasSidebar: false,
-            hasToolbar: false
-        ) {
-            EmptyView()
-        } content: {
+        PageForm(scroll: scroll, page: book.page.place, visit: 0, target: book.target) {
             content
         }
     }
 
-    private var shown: String {
-        book.isSearching ? "search/\(book.query)" : book.page.place
-    }
-
     @ViewBuilder
     private var content: some View {
-        if book.isSearching {
-            results
-        } else {
-            switch book.page {
-            case .top(.access): accessPage
-            case .top(.attention): Group { title(of: .attention); needsYou }
-            case .top(.keyboard): keyboardPage
-            case .top(.look): lookPage
-            case .top(.contextMenu): contextMenuPage
-            case .account: accountPage
-            case .top(let section): sectionPage(section)
-            case .accessOf(let id): book.access.access(id).map { accessPage(of: $0) }
-            case .spotOf(let id): book.spots.standing(id).map { spotPage(of: $0) }
-            }
+        switch book.page {
+        case .top(.access): accessPage
+        case .top(.attention): Group { title(of: .attention); needsYou }
+        case .top(.keyboard): keyboardPage
+        case .top(.look): lookPage
+        case .top(.contextMenu): contextMenuPage
+        case .account: accountPage
+        case .top(let section): sectionPage(section)
+        case .accessOf(let id): book.access.access(id).map { accessPage(of: $0) }
+        case .spotOf(let id): book.spots.standing(id).map { spotPage(of: $0) }
         }
     }
 

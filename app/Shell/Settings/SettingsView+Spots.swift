@@ -4,26 +4,8 @@ import SwiftUI
 extension SettingsView {
     @ViewBuilder
     func spotPage(of standing: SpotStanding) -> some View {
-        if let inspected {
-            ForEach(inspected.parts, id: \.self) { part in
-                self.part(part, of: standing, inspected)
-            }
-        } else {
-            title(.card, SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsCompactTile), standing.title, standing.detail) {
-                fix(standing)
-            }
-            if let banner = standing.banner {
-                self.banner(standing, banner.title, banner.line)
-            }
-            ForEach(book.rows.groups(of: standing.id)) { rows in
-                if rows.id == SettingRows.placesGroup {
-                    placesGroup(standing, rows)
-                } else {
-                    group(rows.id == SettingRows.ownGroup ? nil : rows.id) { lines(rows.rows) { settingLine($0) } }
-                }
-            }
-            hiddenGroup(of: standing)
-            permissionsGroup(of: standing)
+        ForEach(inspected.parts, id: \.self) { part in
+            self.part(part, of: standing, inspected)
         }
     }
 
