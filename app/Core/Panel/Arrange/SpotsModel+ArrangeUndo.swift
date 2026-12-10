@@ -25,18 +25,18 @@ extension SpotsModel {
         PanelSnapshot(arrangement: arrangement, columns: panel.columns)
     }
 
-    func tell(_ change: PanelChange, undoing before: PanelSnapshot) {
+    func keepUndo(of before: PanelSnapshot, as change: PanelChange) {
         guard isArranging else { return }
-        keepUndo(of: before, named: change.title)
+        registerUndo(of: before, as: change)
     }
 
-    private func keepUndo(of snapshot: PanelSnapshot, named title: String) {
+    private func registerUndo(of snapshot: PanelSnapshot, as change: PanelChange) {
         let undo = settingsBook.undo
         undo.registerUndo(withTarget: self) { model in
-            model.keepUndo(of: model.panelSnapshot, named: title)
+            model.registerUndo(of: model.panelSnapshot, as: change)
             model.restore(snapshot)
         }
-        undo.setActionName(title)
+        undo.setActionName(change.title)
     }
 
     private func restore(_ snapshot: PanelSnapshot) {

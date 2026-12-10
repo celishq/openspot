@@ -89,7 +89,7 @@ extension SpotsModel {
                 reload(patching: nil, to: next)
                 if carry != nil { carry = nil }
             }, completion: { self.endLanding(of: id) })
-            tell(.remove(entry.spot.name), undoing: before)
+            keepUndo(of: before, as: .remove)
         }
     }
 
@@ -144,13 +144,13 @@ extension SpotsModel {
         guard let index = visible.firstIndex(where: { $0.id == id }), placements.indices.contains(index),
               let layout = panel.moved(index, to: cell, size: placements[index].size, in: placements),
               layout != placements else { return }
-        saveLayout(layout, as: .move(visible[index].spot.name), selecting: id)
+        saveLayout(layout, as: .move, selecting: id)
     }
 
     public func prefer(_ size: SpotSize, for id: String) {
         guard let index = visible.firstIndex(where: { $0.id == id }), placements.indices.contains(index),
               let layout = panel.moved(index, to: placements[index].cell, size: size, in: placements) else { return }
-        saveLayout(layout, as: .resize(visible[index].spot.name), selecting: id, also: { $0.set(size: size, of: id) })
+        saveLayout(layout, as: .resize, selecting: id, also: { $0.set(size: size, of: id) })
     }
 
     public func set(columns: Int) {
@@ -165,7 +165,7 @@ extension SpotsModel {
             }
             panel = next
             if !visible.indices.contains(selected) { selected = 0 }
-            tell(.columns(columns), undoing: before)
+            keepUndo(of: before, as: .columns)
         }
     }
 
@@ -192,7 +192,7 @@ extension SpotsModel {
             toast(.failure("Openspot could not save the spots. \(Self.reason(error))"))
             return false
         }
-        tell(change, undoing: before)
+        keepUndo(of: before, as: change)
         return true
     }
 

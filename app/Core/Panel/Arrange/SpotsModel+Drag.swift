@@ -81,7 +81,7 @@ extension SpotsModel {
             guard let landed = drag.moved(to: target), target != drag.home else { return cancelDrag() }
             stopDragWait()
             pointerMove = nil
-            saveLayout(landed.layout, as: .move(entry(drag.id)?.spot.name ?? drag.id), selecting: drag.id, ending: {
+            saveLayout(landed.layout, as: .move, selecting: drag.id, ending: {
                 gesture = nil
                 landing = drag.id
             }, landed: { self.endLanding(of: drag.id) })

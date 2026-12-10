@@ -1,12 +1,12 @@
 import Foundation
 
 public enum PanelChange: Equatable, Sendable {
-    case add(String)
-    case remove(String)
-    case move(String)
-    case resize(String)
+    case add
+    case remove
+    case move
+    case resize
     case pack
-    case columns(Int)
+    case columns
 
     public var title: String {
         switch self {
