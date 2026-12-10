@@ -2,7 +2,7 @@ import OpenspotCore
 import SwiftUI
 
 struct LibraryFactStrip: View {
-    let model: SpotsModel?
+    let model: SpotsModel
     let id: String
     let facts: StoreFacts
     let showsRuns: Bool
@@ -44,7 +44,7 @@ struct LibraryFactStrip: View {
         }
         .padding(.horizontal, SpotTokens.settingsGroupGap)
         .frame(maxWidth: .infinity)
-        if facts.isSigned, let model {
+        if facts.isSigned {
             Button { model.showSigners(of: id) } label: { cell.contentShape(Rectangle()) }
                 .buttonStyle(.plain)
                 .help("Show who signed each version")

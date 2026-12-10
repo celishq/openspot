@@ -16,7 +16,15 @@ struct LibraryStorePage: PageView {
                     case .stage, .title:
                         LibraryHero(model: model, item: item, part: part)
                     case .facts:
-                        bare { StoreFactsStrip(model: model, page: page) }
+                        bare {
+                            VStack(spacing: 0) {
+                                Divider()
+                                LibraryFactStrip(model: model, id: page.id, facts: page.storeFacts, showsRuns: true)
+                                Divider()
+                            }
+                            .padding(.horizontal, -SpotTokens.pageTileBleed)
+                            .padding(.bottom, SpotTokens.settingsHeadingGap)
+                        }
                     case .about:
                         StoreAbout(store: store, page: page)
                             .id(page.id)

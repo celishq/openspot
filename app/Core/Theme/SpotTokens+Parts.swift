@@ -277,7 +277,6 @@ extension SpotTokens {
     public static let dragFan: CGFloat = 6
     public static let menuDragStart: CGFloat = 6
 
-    public static let settingsWindowSize = CGSize(width: 860, height: 620)
     public static let playgroundWindowSize = CGSize(width: 1120, height: 760)
     public static let playgroundEditorMin: CGFloat = 320
     public static let playgroundStageMin: CGFloat = 380

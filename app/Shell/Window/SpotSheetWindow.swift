@@ -121,15 +121,12 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
         closed()
     }
 
-    static func make(pages title: String, name: String, size: CGSize = SpotTokens.settingsWindowSize, content: some View) -> SpotSheetWindow {
+    static func make(pages title: String, name: String, size: CGSize, content: some View) -> SpotSheetWindow {
         let window = make(
             remembers: false, title: title, name: name, size: size, minSize: SpotTokens.settingsWindowMinSize, bridges: true, content: content
         )
         window.declared = size
         window.sidebar = SpotTokens.settingsSidebarIdeal
-        window.isOpaque = true
-        window.backgroundColor = .windowBackgroundColor
-        window.isMovableByWindowBackground = false
         return window
     }
 
@@ -155,6 +152,9 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
         host.sizingOptions = []
         if bridges {
             host.sceneBridgingOptions = .all
+            window.isOpaque = true
+            window.backgroundColor = .windowBackgroundColor
+            window.isMovableByWindowBackground = false
             window.toolbarStyle = .unified
             let toolbar = NSToolbar()
             toolbar.displayMode = .iconOnly

@@ -13,11 +13,7 @@ extension SpotSheetWindow {
             bridges: true,
             content: content
         )
-        window.titleVisibility = .hidden
         window.contentMaxSize = NSSize(width: LibraryColumns.windowWidths.upperBound, height: .greatestFiniteMagnitude)
-        window.isOpaque = true
-        window.backgroundColor = .windowBackgroundColor
-        window.isMovableByWindowBackground = false
         window.book = model.settingsBook
         window.moved = { [weak window, weak model] in
             guard let window else { return }
