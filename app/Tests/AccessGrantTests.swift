@@ -448,7 +448,7 @@ final class AccessGrantTests: PanelCase {
 
         _ = try await call(["access", "grant", "--next"])
 
-        try await wait("the panel back") { self.host.dismissals == dismissals + 1 && !self.model.isPanelHidden }
+        try await wait("the panel back with the ask") { self.host.dismissals == dismissals + 1 && !self.model.isPanelHidden && self.model.openSheetID == self.ask }
         XCTAssertEqual(model.grant?.step, .calendars)
         XCTAssertEqual(model.openSheetID, ask)
     }
