@@ -2021,7 +2021,7 @@ final class SpotsModelTests: PanelCase {
         XCTAssertEqual(begin, 1)
         XCTAssertEqual(end, 1)
         XCTAssertEqual(host.hintWrites.count, writes)
-        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.move, .move])
+        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.move, .dock(isOpen: false)])
     }
 
     func testThePanelShowsNoBackdropWhileItArrangesThePanel() async throws {
@@ -2057,9 +2057,10 @@ final class SpotsModelTests: PanelCase {
         let joined = host.joinedHints.count
 
         model.endArranging()
+        try await wait("the flight home starts", until: { model.arranging == nil })
 
         XCTAssertEqual(host.hintWrites.count, writes)
-        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.move])
+        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.dock(isOpen: false)])
         XCTAssertEqual(model.panelHint, HintWords(model.hint))
     }
 

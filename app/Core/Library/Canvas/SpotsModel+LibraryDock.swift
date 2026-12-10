@@ -22,9 +22,7 @@ extension SpotsModel {
 
     func dock() {
         asOnePress {
-            guard isLibraryOpen else { return }
-            if libraryDock == .movingIn { return settleDock() }
-            guard libraryDock == .away else { return }
+            guard isLibraryOpen, libraryDock == .away else { return }
             guard library.isPaneShown else { return fadeDock() }
             host.dock(at: library.dockFrame)
             change(.dock(isOpen: true), { libraryDock = .movingIn }, completion: { [self] in

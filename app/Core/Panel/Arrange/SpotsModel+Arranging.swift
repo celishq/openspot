@@ -95,7 +95,7 @@ extension SpotsModel {
 
     public func endArranging(moving: Bool = true) {
         asOnePress {
-            guard isArranging else { return }
+            guard isArranging, !isLeavingLibrary else { return }
             stopDragWait()
             let wasLibrary = isLibraryOpen
             var leaving = libraryDock
@@ -106,37 +106,46 @@ extension SpotsModel {
                 leaving = undock()
                 library.close()
             }
-            let fliesHome = moving && leaving == .movingOut
-            change(fliesHome ? .move : moving ? (wasDocked ? .fade : .move) : nil, {
-                let next = fliesHome ? LibraryDock.movingIn : leaving
-                if libraryDock != next { libraryDock = next }
-                arranging = nil
-                tip = nil
-                gesture = nil
-                landing = nil
-                carry = nil
-                pointerMove = nil
-                selected = 0
-                forgetArrangements()
-                libraryStore = nil
-                if settingsBook.isOpen { settingsBook.closed() }
-                updateVisible()
-            }, completion: { [self] in if !fliesHome { endUndock() } })
+            guard !(moving && leaving == .movingOut) else {
+                isLeavingLibrary = true
+                host.stow(false)
+                host.nextFrame { [self] in flyHome() }
+                return
+            }
+            leave(to: leaving, motion: moving ? (wasDocked ? .fade : .move) : nil, wasLibrary: wasLibrary)
             if wasLibrary {
                 if wasDocked { host.stow(false) }
-                if fliesHome { host.nextFrame { [self] in flyHome() } } else { host.showLibrary(false) }
+                host.showLibrary(false)
             }
-            takePanePreview()
-            if wasLibrary { readLibraryAhead() }
         }
     }
 
     private func flyHome() {
         asOnePress {
-            guard !isLibraryOpen, libraryDock == .movingIn else { return }
-            change(.dock(isOpen: false), { libraryDock = .movingOut }, completion: { [self] in endUndock() })
+            isLeavingLibrary = false
+            guard isArranging else { return }
+            leave(to: .movingOut, motion: .dock(isOpen: false), wasLibrary: true)
             host.showLibrary(false)
         }
+    }
+
+    private func leave(to leaving: LibraryDock, motion: PanelMotion?, wasLibrary: Bool) {
+        change(motion, {
+            if libraryDock != leaving { libraryDock = leaving }
+            arranging = nil
+            tip = nil
+            gesture = nil
+            landing = nil
+            carry = nil
+            pointerMove = nil
+            selected = 0
+            forgetArrangements()
+            libraryStore = nil
+            if settingsBook.isOpen { settingsBook.closed() }
+            updateVisible()
+        }, completion: { [self] in endUndock() })
+        takePanePreview()
+        if wasLibrary { readLibraryAhead() }
     }
 
     func moveSelectedSpot(dx: Int, dy: Int) {

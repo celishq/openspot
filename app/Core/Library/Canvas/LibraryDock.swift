@@ -16,7 +16,7 @@ public enum LibraryDock: Equatable, Sendable {
     }
 
     public var showsPanel: Bool {
-        self != .inLibrary && self != .faded
+        self != .faded
     }
 
     public var showsCopy: Bool {
