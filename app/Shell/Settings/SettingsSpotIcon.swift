@@ -6,7 +6,9 @@ struct SettingsSpotIcon: View {
     let side: CGFloat
 
     var body: some View {
-        if let icon = spot.fileIcon {
+        if case .file(let path)? = spot.fileIcon, path.hasSuffix(".app") {
+            SettingsAppIcon(path: path, side: side)
+        } else if let icon = spot.fileIcon {
             SpotItemIcon(icon: icon, glyph: nil, symbol: nil, size: side)
                 .frame(width: side, height: side)
         } else if let glyph = spot.glyph {

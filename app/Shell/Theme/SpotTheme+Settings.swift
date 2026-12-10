@@ -14,10 +14,10 @@ extension SpotTheme {
     static let settingsBadge = Color.red
     static let settingsBadgeInk = Color.white
     static let settingsTileInk = Color.white
-    static let settingsTileLight = Color.white.opacity(0.3)
-    static let settingsTileShade = Color.black.opacity(0.16)
-    static let settingsTileRim = Color.black.opacity(0.14)
-    static let settingsTileShadow = Color.black.opacity(0.22)
+    static let settingsTileLight = Color.white.opacity(0.16)
+    static let settingsTileShade = Color.black.opacity(0.07)
+    static let settingsTileRim = Color.white.opacity(0.35)
+    static let settingsTileShadow = Color.black.opacity(0.16)
     static let settingsTileGlyphShadow = Color.black.opacity(0.2)
     static let settingsLate = Color.orange
     static let settingsClash = Color.red

@@ -14,9 +14,7 @@ struct UseOwnerTile: View {
         } else {
             Group {
                 if let path {
-                    SpotNativeIcon(path: path, size: fallback.side / (1 - 2 * SpotTokens.appIconMargin))
-                        .frame(width: fallback.side, height: fallback.side)
-                        .clipShape(SpotRoundShape(radius: fallback.side * SpotTokens.settingsTileCorner))
+                    SettingsAppIcon(path: path, side: fallback.side)
                 } else if isLookedUp {
                     fallback
                 } else {
