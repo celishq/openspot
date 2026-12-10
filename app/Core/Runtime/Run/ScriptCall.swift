@@ -32,7 +32,7 @@ public final class ScriptCall: Identifiable {
 
     func take(_ output: Frame) {
         heard += 1
-        guard !output.isPicture else { return }
+        guard !output.isPicture, !output.isMark else { return }
         let next = output.root.map(CallStatus.init)
         if next != status { status = next }
     }

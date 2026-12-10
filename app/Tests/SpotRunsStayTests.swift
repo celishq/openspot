@@ -201,6 +201,37 @@ final class SpotRunsStayTests: SpotRunsCase {
         try await wait("the end that the script prints") { sheet.calls.isEmpty }
     }
 
+    func testAStartMarkOfAHeldCallKeepsTheDetailItsCardShows() async throws {
+        try script(toml: "stay = true", """
+        held=
+        row=a
+        while IFS= read -r line; do
+          case "$line" in
+            call=*) call=${line#call=}; arg= ;;
+            arg=*) arg=${line#arg=} ;;
+            '')
+              case "$arg" in
+                press) held=$call; row=b; printf 'call=%s\\n---\\nframe=\\ndetail=On\\n---\\n' "$call" ;;
+                *)
+                  [ -z "$held" ] || printf 'call=%s\\n---\\n' "$held"
+                  printf 'call=%s\\n---\\nitem=%s\\ntitle=A\\n---\\nend=%s\\n---\\n' "$call" "$row" "$call" ;;
+              esac ;;
+          esac
+        done
+        """)
+        let sheet = try sheet()
+        runs.panelOpened()
+        sheet.open {}
+        try await wait("the rows") { !sheet.list.all.isEmpty }
+        sheet.pressCard()
+        try await wait("the detail of the held call") { sheet.shownState.subtitle == "On" }
+        sheet.close()
+        sheet.open {}
+
+        try await wait("the rows of the open") { sheet.list.all.first?.run == "b" }
+        XCTAssertEqual(sheet.shownState.subtitle, "On")
+    }
+
     func testEachFrameWithABlockReplacesAllAndOnlyTheFrameThatEndsAReadAnswersIt() async throws {
         try script(toml: "stay = true", """
         while IFS= read -r line; do
