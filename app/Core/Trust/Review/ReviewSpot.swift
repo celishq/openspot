@@ -18,6 +18,7 @@ public struct ReviewSpot: Equatable, Sendable {
     private let text: String
 
     static let undeclaredSymbol = "exclamationmark.triangle"
+    static let ownDelete = "Deletes only its own files"
     static let noFolder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-none", isDirectory: true)
 
     public init(spot: SpotPackage, folder: URL, core: URL? = nil, lacksTools: Bool = false, chains: KnownChains? = nil) throws {
@@ -71,7 +72,7 @@ public struct ReviewSpot: Equatable, Sendable {
         ].filter { !$0.words.isEmpty }
         let reasons = scan.scripts.reduce(into: [SpotUse: String]()) { all, script in all.merge(script.descriptions) { kept, _ in kept } }
         let said = Set(uses.map(\.symbol))
-        let shown = uses.contains(.fullAccess) ? found.filter { $0.symbol == Self.undeclaredSymbol } : found.filter { !said.contains($0.symbol) }
+        let shown = uses.contains(.fullAccess) ? found.filter { $0.symbol == Self.undeclaredSymbol } : found.filter { !said.contains($0.symbol) && $0.sentence != Self.ownDelete }
         sentences = (uses.filter(\.isAboutYourData) + uses.filter { !$0.isAboutYourData }).map { ReviewSentence(use: $0, reason: reasons[$0]) }
             + (uses.isEmpty && canAlso.isEmpty ? [ReviewSentence(symbol: "checkmark.shield", words: "Uses no Mac features")] : [])
             + (needs.isEmpty ? [] : [ReviewSentence(symbol: "shippingbox", words: "Needs the Command Line Tools to build its views")])
@@ -243,7 +244,7 @@ public struct ReviewSpot: Equatable, Sendable {
         if !network.isEmpty, !uses.contains(.network) { lines.append(("Reach the network with \(listed(network.map { "`\($0)`" }))", "Reaches the internet", "network")) }
         if !found(["rm"]).isEmpty {
             let own = shipped.allSatisfy { file in file.text.map { removesOnlyOwnData($0, inFolder: file.path.hasSuffix("/\(Manifest.fileName)")) } ?? true }
-            lines.append(own ? ("Delete only its own files with `rm`", "Deletes only its own files", "trash") : ("Delete files with `rm`", "Deletes files", "trash"))
+            lines.append(own ? ("Delete only its own files with `rm`", ownDelete, "trash") : ("Delete files with `rm`", "Deletes files", "trash"))
         }
         if !found(["screencapture"]).isEmpty { lines.append(("Take screenshots with `screencapture` in place of `openspot screen`", "Takes pictures of your screen", SpotUse.screen.symbol)) }
         if !found(["pbcopy"]).isEmpty { lines.append(("Copy with `pbcopy` in place of `openspot clipboard`", "Fills your clipboard", SpotUse.clipboard.symbol)) }
