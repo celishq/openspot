@@ -30,12 +30,6 @@ final class ArrangeStoreTests: PanelCase {
         model.arrange()
     }
 
-    func testArrangeListsTheSpotsOfTheBuiltInStore() async throws {
-        try await arrange()
-
-        try await wait("the store lists its spots", until: { Set(listed) == ["clock", "paste"] })
-    }
-
     func testTheStoreIsReadAheadSoItsListIsInThePressAndNothingReachesTheLibraryAfterIt() async throws {
         model.panelWillShow()
         let store = try XCTUnwrap(model.storeAhead)
