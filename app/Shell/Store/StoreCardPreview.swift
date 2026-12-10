@@ -8,6 +8,18 @@ struct StoreCardPreview: View {
     var scale: CGFloat?
     var state: SpotState?
 
+    init(spot: Spot, face: ViewTree, size: SpotSize, scale: CGFloat? = nil, state: SpotState? = nil) {
+        self.spot = spot
+        self.face = face
+        self.size = size
+        self.scale = scale
+        self.state = state
+    }
+
+    init(spot: Spot, card: SampleCard, scale: CGFloat?) {
+        self.init(spot: spot, face: card.state.face, size: card.size, scale: scale, state: card.state)
+    }
+
     var body: some View {
         let frame = CGSize(width: SpotTokens.width(columns: size.columns), height: SpotTokens.height(rows: size.rows))
         let shape = SpotRoundShape(radius: SurfaceEdge(card: size).radius)

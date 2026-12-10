@@ -513,6 +513,7 @@
 		4D442A12BEF72CED68DE6C5C /* SpotSize.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68AA6BF3A666E5ADAB73A078 /* SpotSize.swift */; };
 		4D4C7868A5D6EEC3C530E2C0 /* SpotPanelPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF6ADB0F74C65D32E568C952 /* SpotPanelPicture.swift */; };
 		4D73E53D185671798B9DA3B5 /* KeptSetting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 989EBF32D05FF90B49BE21B2 /* KeptSetting.swift */; };
+		4D7A260BD75B57EA5445E3A7 /* SampleCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = C358F188854AA8949F504382 /* SampleCard.swift */; };
 		4D940352DBDCC42ACAEF9FB9 /* TreeFaultsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BE5363A94099011F3E6C060 /* TreeFaultsTests.swift */; };
 		4DA0E7F56B1CD54E03521032 /* Manifest+Binding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9496C89E94E26080A84E7CEA /* Manifest+Binding.swift */; };
 		4DAB8ABE6402DE0A9D999851 /* Timeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4504197730E6FD79F65EA44A /* Timeline.swift */; };
@@ -3184,6 +3185,7 @@
 		C2DDF74653D6D1A3EC3433C3 /* ClipboardGiven.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardGiven.swift; sourceTree = "<group>"; };
 		C343F4578C7726823F0B326D /* WindowCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowCall.swift; sourceTree = "<group>"; };
 		C34F5009342362D33BC62F7A /* CallLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallLog.swift; sourceTree = "<group>"; };
+		C358F188854AA8949F504382 /* SampleCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleCard.swift; sourceTree = "<group>"; };
 		C37DCE6B5396EBF22D530D07 /* Thing+Row.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Thing+Row.swift"; sourceTree = "<group>"; };
 		C380CFA17A2A9BDBB76EE9BA /* MovieFileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MovieFileTests.swift; sourceTree = "<group>"; };
 		C3C751B70058362610989AA1 /* NewSpotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewSpotTests.swift; sourceTree = "<group>"; };
@@ -6387,6 +6389,7 @@
 		FEE13C26BACEF4998C8A726A /* Sample */ = {
 			isa = PBXGroup;
 			children = (
+				C358F188854AA8949F504382 /* SampleCard.swift */,
 				EC52F5935A89BE5C1A3EB715 /* SampleChoice.swift */,
 				23D1E8E6D9E736E9F893D50B /* SampleSize.swift */,
 				74097C7B5679F248AE8598A1 /* SpotSample.swift */,
@@ -7274,6 +7277,7 @@
 				377E3362E153E3CD68A8455D /* RunEnd.swift in Sources */,
 				B7262927169D2549724AD812 /* RunMeter.swift in Sources */,
 				8FC13DAF21465DD5525981D3 /* RunningApp.swift in Sources */,
+				4D7A260BD75B57EA5445E3A7 /* SampleCard.swift in Sources */,
 				1C6E1DAE0633B7B5773CAF56 /* SampleChoice.swift in Sources */,
 				BF718F67909EAD9422F39530 /* SampleSize.swift in Sources */,
 				332D840F6ECC5DCB2E3429C0 /* Sandbox.swift in Sources */,
