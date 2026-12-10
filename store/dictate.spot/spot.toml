@@ -9,7 +9,7 @@ places = ["card"]
 [uses]
 clipboard = "Copies what you said."
 paste = "Types what you said into your app."
-network = "Sends your voice to the service you pick."
+network = "Downloads its speech model once."
 timeline = "Keeps each dictation in the Timeline."
 
 [actions.dictate]
