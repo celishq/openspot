@@ -9,6 +9,9 @@ final class Inlet: @unchecked Sendable {
     private var sources = 0
     private var taken = Data()
     private var readers: [CheckedContinuation<Data, Never>] = []
+    private var waiting: CheckedContinuation<Data?, Never>?
+    private var isChunked = false
+    private var isPaused = false
     private var isStarted = false
     private var isEnded = false
     private var isClosed = false
@@ -27,6 +30,17 @@ final class Inlet: @unchecked Sendable {
                 guard !isStarted else { return }
                 isStarted = true
                 pull()
+            }
+        }
+    }
+
+    func next() async -> Data? {
+        await withCheckedContinuation { reader in
+            queue.async { [self] in
+                guard !isEnded, waiting == nil else { return reader.resume(returning: nil) }
+                isChunked = true
+                waiting = reader
+                pullChunk()
             }
         }
     }
@@ -52,10 +66,37 @@ final class Inlet: @unchecked Sendable {
         }
     }
 
+    private func pullChunk() {
+        guard let reader = waiting else { return pause() }
+        var buffer = [UInt8](repeating: 0, count: Self.chunk)
+        let count = Darwin.read(descriptor, &buffer, buffer.count)
+        if count > 0 {
+            waiting = nil
+            pause()
+            reader.resume(returning: Data(buffer[..<count]))
+        } else if count < 0, errno == EAGAIN {
+            waitForTheWriter()
+        } else if count < 0, errno == EINTR {
+            pullChunk()
+        } else {
+            end()
+        }
+    }
+
+    private func pause() {
+        guard let source, !isPaused else { return }
+        isPaused = true
+        source.suspend()
+    }
+
     private func waitForTheWriter() {
-        guard source == nil else { return }
+        if let source {
+            guard isPaused else { return }
+            isPaused = false
+            return source.resume()
+        }
         let made = DispatchSource.makeReadSource(fileDescriptor: descriptor, queue: queue)
-        made.setEventHandler { [self] in pull() }
+        made.setEventHandler { [self] in isChunked ? pullChunk() : pull() }
         made.setCancelHandler { [self] in
             sources -= 1
             release()
@@ -68,11 +109,17 @@ final class Inlet: @unchecked Sendable {
     private func end() {
         guard !isEnded else { return }
         isEnded = true
+        if isPaused {
+            isPaused = false
+            source?.resume()
+        }
         source?.cancel()
         source = nil
         let waiting = readers
         readers = []
         for reader in waiting { reader.resume(returning: taken) }
+        self.waiting?.resume(returning: nil)
+        self.waiting = nil
     }
 
     private func release() {

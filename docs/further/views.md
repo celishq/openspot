@@ -85,13 +85,38 @@ the state of its card:
 | `spot.inset`, `spot.corner`, `spot.font`               | The space a card keeps inside its edge, its corner, and its fonts.     |
 | `spot.theme`                                           | Every value of the theme, such as `spot.theme.color.good`.             |
 | `spot.items`, `spot.selection`                         | Each item of the frame, and the id of the selected one.                |
-| `spot.media(path)`                                     | An image or a video of your spot's folder.                              |
+| `spot.media(path)`, `spot.media(name)`                 | An image or a video of your spot's folder, or the live media of a name. |
 | `spot.loop(period:fill:path:)`, `spot.loop(period:stroke:width:path:)` | A shape that moves in a loop, drawn by macOS while the view shows. |
 | `spot.tip(text)`, `spot.tipDelay`                      | A tip that shows on hover, and how long it waits.                      |
 | `spot.columnGap`, `spot.rowGap`, `spot.columns`        | The gaps between cards, and how many columns a window holds.           |
 | `SpotMetric(spot, value:, detail:, mark:, onSolid:)`   | A big number with its detail and an SF Symbol, laid out for the card's size. |
 
 To have your editor check each member, run `openspot types cups`. It writes `Openspot.swift` beside the views.
+
+## Show live media
+
+A view can show pictures as your program makes them, with no file. Pipe PNG or JPEG pictures, one after another, to
+[`openspot media live`](../reference/commands-show.md#media-live), and draw them with `spot.media("live")`:
+
+```sh norun
+ffmpeg -f avfoundation -framerate 30 -i 0 -vf fps=10 -f image2pipe -c:v mjpeg - | openspot media live &
+```
+
+```swift
+import SwiftUI
+
+struct SpotView: View {
+    let spot: SpotInput
+
+    var body: some View {
+        spot.media("live")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+```
+
+The view fits the newest picture in its room. It moves only while it shows, and while it doesn't, Openspot stops
+reading, so ffmpeg waits.
 
 ## Take a click in a sheet
 

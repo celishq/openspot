@@ -1,6 +1,6 @@
 # What your spot shows
 
-These commands change the sheet of your spot and show a notification:
+These commands change the sheet of your spot, show a notification and show live media in your views:
 
 ```sh
 openspot route push details --title Details
@@ -121,3 +121,25 @@ variant=ring
 `openspot notify --remove <id>`
 
 Takes your notification with the id away.
+
+## Live media
+
+### media live
+
+`openspot media live [<name>]`
+
+Shows the pictures on stdin, as they come, in each view of your spot that draws `spot.media("<name>")`. With no name,
+the name is `live`. Here, a spot shows the camera:
+
+```sh norun
+ffmpeg -f avfoundation -framerate 30 -i 0 -vf fps=10 -f image2pipe -c:v mjpeg - | openspot media live &
+```
+
+- Stdin holds PNG or JPEG pictures, one after another. ffmpeg writes them with `-f image2pipe`.
+- The view shows the newest picture, and skips one it has no time to draw.
+- While no view of the media shows, Openspot doesn't read stdin, so the program that writes it waits.
+- It ends when stdin ends or when your spot's run ends, and the view then shows nothing. Started with `&`, it's your
+  spot's job; see [How a run ends](protocol.md#how-a-run-ends).
+- A picture over 16 MB, or bytes that aren't PNG or JPEG, end it with code 1.
+- A name has no dot and no slash. A new stream of a name ends the one before.
+- It runs only in a run of a spot.
