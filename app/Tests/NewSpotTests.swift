@@ -502,6 +502,15 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertEqual(kept.map { $0.tags ?? [] }, [["weather"], [], []])
     }
 
+    func testABuildThatNoAgentTakesKeepsNoPrompt() async throws {
+        let paths = FileManager.default.enumerator(atPath: root.path)?.allObjects as? [String] ?? []
+        for path in paths where path.hasSuffix("/ways") { try "x|X\n".write(to: root.appendingPathComponent(path), atomically: true, encoding: .utf8) }
+
+        _ = try? await newSpot().answer("make", input: "input.describe=Log my run distance\n", timeout: 60)
+
+        XCTAssertEqual(runs.timeline.list(Timeline.Query(), at: Date())?.map(\.value) ?? [], [])
+    }
+
     func testCopyPromptWithAnEmptyFieldAsksForTheWordsAndCopiesNothing() async throws {
         do {
             try await newSpot().perform("copy", input: "input.describe=  \n", timeout: 60)

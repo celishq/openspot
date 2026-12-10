@@ -540,7 +540,7 @@ Title the spot \"$name\" unless the words above name it."
   count=$(cat "$OPENSPOT_DATA/runs.count" 2>/dev/null || echo 0)
   openspot_keep "$OPENSPOT_DATA/runs.count" "$((count + 1))"
   rm -f "$draft" "$copied"
-  keep_prompt "$text"
+  [ -z "$at" ] || keep_prompt "$text"
   case $at in
     openspot | term-*)
       [ -n "$build" ] || build="b$(date +%s)$$"
@@ -602,10 +602,11 @@ case "$1" in
     sheet "$typed"
     ;;
   copy)
-    words=$(prompt "$(trimmed)") || exit 1
+    text=$(trimmed)
+    words=$(prompt "$text") || exit 1
     printf '%s' "$words" | openspot clipboard copy || exit 1
     openspot_keep "$copied" "$typed"
-    keep_prompt "$(trimmed)"
+    keep_prompt "$text"
     openspot notify 'Prompt copied. Paste it into your agent.'
     sheet "$typed" '✓ Copied'
     printf -- '---\n'
