@@ -60,7 +60,8 @@ The first block of an answer starts with one of four keys, which says what the a
 
 Blocks to draw. Its value is the route of its sheet, empty for the first sheet.
 
-The rest of its first block is its [head](blocks.md#the-head).
+The rest of its first block is its [head](blocks.md#the-head). A head alone, with no other block, that an act or a
+job prints changes your card's title and detail at once.
 
 ### form=
 

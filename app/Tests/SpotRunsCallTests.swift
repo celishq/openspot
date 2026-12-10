@@ -126,6 +126,22 @@ final class SpotRunsCallTests: SpotRunsCase {
         XCTAssertEqual(sheet.list.shown.map(\.title), ["A"])
     }
 
+    func testTheHeadOfAPressChangesTheTitleAndDetailOfItsCardAtOnce() async throws {
+        try script(toml: "[on]\n\"openspot.panel.open\" = true", """
+        case "$1" in
+          show) [ ! -f '\(path("gate"))' ] || exec sleep 30; printf 'frame=\\ntitle=1\\n\\nitem=a\\ntitle=A\\n' ;;
+          press) touch '\(path("gate"))'; printf 'frame=\\ntitle=2\\ndetail=Pressed\\n' ;;
+        esac
+        """)
+        let sheet = try sheet()
+        sheet.show()
+        try await wait("the row") { sheet.list.shown.count == 1 }
+
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+
+        try await wait("the head of the press") { sheet.shownState.title == "2" && sheet.shownState.subtitle == "Pressed" }
+    }
+
     func testOnlyTheNewestJobOfASpotChangesItsCard() async throws {
         let sheet = try await lateSheet()
         sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
