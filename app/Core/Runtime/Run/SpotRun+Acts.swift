@@ -80,20 +80,21 @@ extension SpotRun {
     @discardableResult
     public func drop(_ value: Thing, as name: String? = nil) -> Bool {
         guard let offer = spot.dropActions(value).first(where: { name == nil || $0.name == name }) else { return false }
-        waitingFiles.append(offer.message(for: value))
+        waitingFiles.append((offer.message(for: value), offer.isPiped ? piped(offer, stream: ThingStream(value)) : nil))
         startWaitingFiles()
         return true
     }
 
     public func dragged(_ items: [SpotItem]) {
         guard !items.isEmpty else { return }
-        waitingFiles.append(ScriptEntry.drag.message(items.map(\.run)))
+        waitingFiles.append((ScriptEntry.drag.message(items.map(\.run)), nil))
         startWaitingFiles()
     }
 
     func startWaitingFiles() {
         guard !waitingFiles.isEmpty, !calls.contains(where: \.isAct) else { return }
-        act(waitingFiles.removeFirst(), key: Self.cardKey)
+        let (message, piped) = waitingFiles.removeFirst()
+        act(message, key: Self.cardKey, as: Act(ended: piped?.ended), pipe: piped?.pipe)
     }
 
     public func pressKey(_ call: String) {
@@ -196,8 +197,17 @@ extension SpotRun {
         press(acting(action, item: item), ended: ended)
     }
 
-    func run(_ offer: ThingAction, with value: Thing) {
-        press(offer.message(for: value))
+    func run(_ offer: ThingAction, with value: Thing, stream: ThingStream? = nil) {
+        guard offer.isPiped else { return press(offer.message(for: value)) }
+        press(offer.message(for: value), piped: piped(offer, stream: stream ?? ThingStream(value)))
+    }
+
+    private func piped(_ offer: ThingAction, stream: ThingStream) -> Piped {
+        let copy = offer.pipesOut ? PipeCopy() : nil
+        let board = runs.api?.mac.clipboard
+        return Piped(pipe: CallPipe(input: stream.pipe, output: copy?.output)) { end in
+            if case .ended = end { copy?.copy(to: board) }
+        }
     }
 
     func pickAttachment(over front: String?, ended: @escaping (ScriptCall.End) -> Void) {
@@ -347,18 +357,18 @@ extension SpotRun {
         key(call: message.handler, item: message.inputs.first { $0.key == itemInput }?.value)
     }
 
-    private func press(_ message: Message, ended: (() -> Void)? = nil, closes: Bool = false) {
+    private func press(_ message: Message, ended: (() -> Void)? = nil, closes: Bool = false, piped: Piped? = nil) {
         let key = Self.key(of: message)
         if let running = running(key) { return pressAgain(running) }
         if closes { holdsPictures = true }
-        act(message, key: key, as: Act(ended: ended.map { ended in { _ in ended() } }, closes: closes))
+        act(message, key: key, as: Act(ended: piped?.ended ?? ended.map { ended in { _ in ended() } }, closes: closes), pipe: piped?.pipe)
     }
 
-    private func act(_ message: Message, key: String, as act: Act = Act()) {
+    private func act(_ message: Message, key: String, as act: Act = Act(), pipe: CallPipe? = nil) {
         answered = nil
         var act = act
         act.started = runs.clock.now()
-        send(Call(message: message, key: key, purpose: .act(act)))
+        send(Call(message: message, key: key, purpose: .act(act), pipe: pipe))
     }
 }
 

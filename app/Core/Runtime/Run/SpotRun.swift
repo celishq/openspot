@@ -64,6 +64,11 @@ public final class SpotRun {
         case form(CheckedContinuation<Frame?, Error>)
     }
 
+    struct Piped {
+        let pipe: CallPipe
+        let ended: (ScriptCall.End) -> Void
+    }
+
     struct Call {
         var message: Message
         let key: String
@@ -286,7 +291,7 @@ public final class SpotRun {
     @ObservationIgnored var pauses: [String: Task<Void, Never>] = [:]
     @ObservationIgnored var editing: String?
     @ObservationIgnored var typed: String?
-    @ObservationIgnored var waitingFiles: [Message] = []
+    @ObservationIgnored var waitingFiles: [(message: Message, piped: Piped?)] = []
     @ObservationIgnored var waitingKeys: [String] = []
     @ObservationIgnored var clockShown: Date?
     public internal(set) var page: FlowSheet

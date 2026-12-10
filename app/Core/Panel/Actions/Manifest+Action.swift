@@ -110,7 +110,7 @@ extension Manifest {
             self.uses = uses
             self.reasons = reasons
             self.takes = takes
-            files = inputs.contains { $0.type.kind == .file && $0.type.isList } ? DropKinds(takenWords ?? ["*"]) : nil
+            files = inputs.contains { $0.type.kind == .file && $0.type.isList || $0.type.kind == .pipe && $0.isRequired } ? DropKinds(takenWords ?? ["*"]) : nil
             shortcut = appValues["shortcut"]?.first
             close = appValues["close"]?.first.flatMap(Bool.init)
             when = appValues["when"]?.first

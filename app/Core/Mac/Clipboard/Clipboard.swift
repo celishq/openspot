@@ -64,7 +64,7 @@ struct Clipboard {
         for old in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] where old.lastPathComponent != image.lastPathComponent && old != copy.thumbnail {
             try? FileManager.default.removeItem(at: old)
         }
-        guard let data = autoreleasepool(invoking: { board.image() }) else { throw SpotError.fault("Openspot cannot find the copied image. Copy it again.") }
+        guard let data = try picture(of: copy) else { return nil }
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try data.write(to: image, options: .atomic)
@@ -72,6 +72,12 @@ struct Clipboard {
             throw SpotError.fault("Openspot could not save the copied image. Copy it again.")
         }
         return value
+    }
+
+    func picture(of copy: ClipboardCopy) throws -> Data? {
+        guard board.count() == copy.count else { return nil }
+        guard let data = autoreleasepool(invoking: { board.image() }) else { throw SpotError.fault("Openspot cannot find the copied image. Copy it again.") }
+        return data
     }
 
     private static func save(_ thumbnail: Data, as file: URL) -> URL? {
