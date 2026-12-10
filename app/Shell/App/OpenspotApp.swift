@@ -95,6 +95,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         EditMenu.install()
         SpotKeyLayouts.start()
         panel = SpotsPanel.make(model: model)
+        AppPresence.panel = panel
         menuBar = SpotMenuBar(model: model, openspotItem: item)
         #if OPENSPOT_TOOLS
         if let probe = SpotMemoryProbe(model: model, panel: panel) {
