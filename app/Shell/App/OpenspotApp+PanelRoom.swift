@@ -18,7 +18,10 @@ extension OpenspotApp: PanelRoom {
             library = nil
             window.closed = {}
             window.orderOut(nil)
-            DispatchQueue.main.async { window.close() }
+            DispatchQueue.main.async { [weak self] in
+                window.close()
+                self?.focusPanel()
+            }
             return
         }
         let window = library ?? SpotSheetWindow.make(library: model, content: LibraryView(model: model))
@@ -49,6 +52,12 @@ extension OpenspotApp: PanelRoom {
     func land() {
         panel?.land()
         if panel?.isVisible == true { panel?.makeKey() }
+    }
+
+    private func focusPanel() {
+        guard model.isShown, let panel, panel.isVisible else { return }
+        NSApp.activate()
+        panel.makeKey()
     }
 
     func focusLibrary() {
