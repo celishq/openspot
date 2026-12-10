@@ -20,6 +20,9 @@ final class AppsSpotTests: RepoSpotsCase {
         let live = running ? "\(app.path)/Contents/MacOS/zed" : "/usr/sbin/cfprefsd"
         try "#!/bin/sh\nprintf '%s\\n' '\(live)' /usr/libexec/logd\n".writeScript(to: tools.appendingPathComponent("ps"))
         try "#!/bin/sh\nprintf '%s\\n' \"$@\" >> '\(folder.path)/osascript-args'\n".writeScript(to: tools.appendingPathComponent("osascript"))
+        for tool in ["launchctl", "defaults"] {
+            try "#!/bin/sh\necho \"$*\" >> '\(folder.path)/\(tool)-args'\n".writeScript(to: tools.appendingPathComponent(tool))
+        }
         return app
     }
 
@@ -209,6 +212,31 @@ final class AppsSpotTests: RepoSpotsCase {
             XCTAssertTrue(moved.contains(cache.path + "\n"))
             XCTAssertFalse(moved.contains(app.path + "\n"))
             XCTAssertEqual(self.toasts(in: folder), ["Moved 1 file of Zed to the Trash"])
+        }
+    }
+
+    func testRemovingOnlyTheFilesOfARunningAppQuitsItStopsItsBackgroundItemsAndClearsItsSettings() async throws {
+        let apps = try apps()
+        try await withPrivateHome { folder in
+            let app = try Self.fakeApp(in: folder, running: true)
+            let said = folder.appendingPathComponent("osascript-args")
+            try "#!/bin/sh\nif [ -f '\(said.path)' ]; then echo /usr/sbin/cfprefsd; else echo '\(app.path)/Contents/MacOS/zed'; fi\n".writeScript(to: folder.appendingPathComponent("tools/ps"))
+            let preferences = try Self.library(folder, "Preferences/dev.zed.Zed.plist")
+            let agent = folder.appendingPathComponent("Library/LaunchAgents/dev.zed.Zed.helper.plist")
+            try Self.plist(["Label": "dev.zed.Zed.agent"], at: agent)
+            let page = "uninstall:\(app.path)"
+
+            try await apps.perform("press", input: "input.openspot.item=app\n", page: page, timeout: 60)
+            try await apps.perform("remove", page: page, timeout: 60)
+
+            let moved = try String(contentsOf: said, encoding: .utf8)
+            XCTAssertTrue(moved.hasPrefix("-e\ntell application id \"dev.zed.Zed\" to quit\n"))
+            XCTAssertTrue(moved.contains(preferences.path + "\n"))
+            XCTAssertTrue(moved.contains(agent.path + "\n"))
+            XCTAssertFalse(moved.contains(app.path + "\n"))
+            XCTAssertEqual(try self.read("launchctl-args", in: folder), "bootout gui/\(getuid())/dev.zed.Zed.agent\n")
+            XCTAssertEqual(try self.read("defaults-args", in: folder), "delete dev.zed.Zed\n")
+            XCTAssertEqual(self.toasts(in: folder), ["Moved 2 files of Zed to the Trash"])
         }
     }
 

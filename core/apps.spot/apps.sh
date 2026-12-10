@@ -159,6 +159,41 @@ chosen() {
   esac
 }
 
+# Stops each background item among these files, so that it does not run on from the Trash. A daemon of the system stops
+# after the admin password.
+stop_helpers() {
+  daemons=
+  for path; do
+    case "$path" in
+      */LaunchAgents/*.plist | */LaunchDaemons/*.plist) ;;
+      *) continue ;;
+    esac
+    label=$(/usr/libexec/PlistBuddy -c 'Print :Label' "$path" 2>/dev/null)
+    case "$label" in
+      '' | *[!A-Za-z0-9._-]*) continue ;;
+    esac
+    case "$path" in
+      */LaunchAgents/*) launchctl bootout "gui/$(id -u)/$label" >/dev/null 2>&1 ;;
+      *) daemons="$daemons launchctl bootout system/$label;" ;;
+    esac
+  done
+  [ -z "$daemons" ] || osascript -e "do shell script \"$daemons true\" with administrator privileges" >/dev/null 2>&1
+}
+
+# Drops the settings that macOS keeps in memory for each settings file among these files, so that the app does not find
+# them again.
+clear_settings() {
+  for path; do
+    case "$path" in
+      "$lib/Preferences/ByHost/"*) ;;
+      "$lib/Preferences/"*.plist)
+        domain=${path##*/}
+        defaults delete "${domain%.plist}" >/dev/null 2>&1
+        ;;
+    esac
+  done
+}
+
 # Asks an app to quit, as its own Quit does, so that it can save its work. It prints the error of osascript when it fails.
 quit_app() {
   id=$(bundle_id "$1")
@@ -296,15 +331,16 @@ case "$1" in
       echo "Nothing is ticked, so $name and its files stay where they are. Tick what goes to the Trash, then try again." >&2
       exit 1
     fi
-    if [ "$1" = "$app" ] && running | grep -Fxq "$app"; then
+    if running | grep -Fxq "$app"; then
       quit_app "$app" >/dev/null
       i=0
       while running | grep -Fxq "$app" && [ "$i" -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
       if running | grep -Fxq "$app"; then
-        echo "$name is still open, so Openspot did not move it to the Trash. Quit $name, then try again." >&2
+        echo "$name is still open, so Openspot moved nothing to the Trash. Quit $name, then try again." >&2
         exit 1
       fi
     fi
+    stop_helpers "$@"
     if ! said=$(trash_files "$@"); then
       case "$said" in
         *"(-128)"*) echo "You cancelled, so $name stays where it is." >&2 ;;
@@ -316,6 +352,7 @@ case "$1" in
       esac
       exit 1
     fi
+    clear_settings "$@"
     rm -f "$kept"
     if [ "$1" != "$app" ]; then
       files="$# files"
