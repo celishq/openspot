@@ -42,8 +42,8 @@ struct SpotScreen: MacScreen {
         return try await Self.picture(of: found, cursor: capture.cursor)
     }
 
-    func startRecording(_ capture: ScreenCapture, in folder: URL) async throws {
-        try await SpotRecording.start(capture, in: folder)
+    func startRecording(_ capture: ScreenCapture, in folder: URL, stream: FileHandle?) async throws {
+        try await SpotRecording.start(capture, in: folder, stream: stream)
     }
 
     func stopRecording() async throws -> ScreenRecording {

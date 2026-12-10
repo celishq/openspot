@@ -50,7 +50,7 @@ final class MacCallsTests: XCTestCase {
             return ScreenPicture(image: try XCTUnwrap(context.makeImage()), scale: 2)
         }
 
-        func startRecording(_ capture: ScreenCapture, in folder: URL) async throws {
+        func startRecording(_ capture: ScreenCapture, in folder: URL, stream: FileHandle?) async throws {
             acts.keep("record \(capture.file ?? "-") in \(folder.lastPathComponent)")
         }
 

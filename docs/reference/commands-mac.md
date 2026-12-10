@@ -142,21 +142,21 @@ Fails in a read.
 
 ## screen record start
 
-`openspot screen record start [source] [input]... [--cursor] [--events file] [file]`
+`openspot screen record start [source] [input]... [--cursor] [--events file] [file | -]`
 
-Starts a recording to `.mp4` or `.mov`. Needs `screen`. Fails in a read.
+Starts a recording to `.mp4` or `.mov`, or with `-` streams it to stdout as fragmented MP4. Needs `screen`. Fails in a read.
 
 ## screen record stop
 
 `openspot screen record stop`
 
-Ends the recording and prints each file, the video first. Needs `screen`. Fails in a read.
+Ends the recording and prints each file, the video first. A streamed video prints no file. Needs `screen`. Fails in a read.
 
 ## screen record status
 
 `openspot screen record status`
 
-Prints `state=recording` with its files and seconds, or `state=idle`. Needs `screen`.
+Prints `state=recording` with its files, or `stream=stdout`, and seconds, or `state=idle`. Needs `screen`.
 
 ## window frame
 

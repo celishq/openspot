@@ -3,21 +3,28 @@ import Foundation
 public final class CommandOutput: @unchecked Sendable {
     public let isTerminal: Bool
     private let place: (@Sendable (_ bytes: Data, _ isError: Bool) -> Void)?
+    private let copy: @Sendable () -> FileHandle?
     private let drain: (@Sendable () async -> Bool)?
     private let lock = NSLock()
     private var output = Data()
     private var errors = Data()
 
-    public init(isTerminal: Bool = false, place: @escaping @Sendable (_ bytes: Data, _ isError: Bool) -> Void, drain: (@Sendable () async -> Bool)? = nil) {
+    public init(isTerminal: Bool = false, copy: @escaping @Sendable () -> FileHandle? = { nil }, place: @escaping @Sendable (_ bytes: Data, _ isError: Bool) -> Void, drain: (@Sendable () async -> Bool)? = nil) {
         self.isTerminal = isTerminal
+        self.copy = copy
         self.place = place
         self.drain = drain
     }
 
     init() {
         isTerminal = false
+        copy = { nil }
         place = nil
         drain = nil
+    }
+
+    public func stdoutCopy() -> FileHandle? {
+        copy()
     }
 
     public func print(_ text: String) {

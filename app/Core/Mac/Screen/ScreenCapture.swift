@@ -36,7 +36,7 @@ public struct ScreenCapture: Equatable, Sendable {
             } else if word == "--format", !records {
                 guard format == nil, let value = words.popFirst(), let found = PictureFormat(word: value) else { return nil }
                 format = found
-            } else if word == "-", !records {
+            } else if word == "-" {
                 guard file == nil else { return nil }
                 file = word
             } else if word.hasPrefix("-") {
