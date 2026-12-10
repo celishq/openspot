@@ -25,6 +25,10 @@ enum SpotMotion {
 
     static var zoom: Animation { grow(isOpen: true, duration: MotionTokens.zoom) }
 
+    static var dock: Animation {
+        .timingCurve(MotionTokens.dockCurve.x1, MotionTokens.dockCurve.y1, MotionTokens.dockCurve.x2, MotionTokens.dockCurve.y2, duration: MotionTokens.dock)
+    }
+
     static var move: Animation { spring(duration: MotionTokens.move, bounce: MotionTokens.moveBounce) }
 
     static func fade(isShown: Bool) -> Animation {
@@ -62,7 +66,7 @@ enum SpotMotion {
     static func animation(_ motion: PanelMotion) -> Animation {
         switch motion {
         case .grow(let isOpen): grow(isOpen: isOpen)
-        case .dock(let isOpen): grow(isOpen: isOpen, duration: MotionTokens.dock)
+        case .dock: dock
         case .move: move
         case .fade: fade(isShown: true)
         }

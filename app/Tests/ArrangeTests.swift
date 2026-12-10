@@ -463,7 +463,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.rooms, ["dock", "show", "close library", "undock"])
     }
 
-    func testThePanelMovesIntoTheLibraryAndHomeOnTheGrowCurveOfItsOwnDuration() async throws {
+    func testThePanelMovesIntoTheLibraryAndHomeOnTheDockCurveOfItsOwnDuration() async throws {
         try await spots(["a"])
         model.isShown = true
         openWindow()
