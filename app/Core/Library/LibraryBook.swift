@@ -378,7 +378,6 @@ public final class LibraryBook {
 
     func close() {
         session.end()
-        session = LibrarySession()
     }
 
     @discardableResult

@@ -517,6 +517,18 @@ final class ArrangeTests: PanelCase {
         XCTAssertNil(model.carry)
     }
 
+    func testClosingTheLibraryTellsNoReaderOfItsSession() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        try await arrangeAndDock()
+        nonisolated(unsafe) var told = false
+        withObservationTracking({ _ = model.library.session }, onChange: { told = true })
+
+        model.endArranging()
+
+        XCTAssertFalse(told)
+    }
+
     func testACloseInTheMiddleOfACardDragLeavesNoDropToHideOverTheNextOpen() async throws {
         try await arrangeWithOff(["c"], on: ["a", "b"])
         model.dragSpot("a", by: CGSize(width: 2, height: 0))
