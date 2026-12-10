@@ -414,6 +414,7 @@
 		3BD62091A2621104AAF1506F /* AppStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AFDD9C8D6F15F5C96732D17 /* AppStatus.swift */; };
 		3C0F6D7A368BF8230972C86D /* TerminalRun.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D8D6F9EEC48971B753E7863 /* TerminalRun.swift */; };
 		3C29129E5D3891302EA4C8EC /* MissedSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DE5DE766A66400FBC029E0B /* MissedSearch.swift */; };
+		3C460663B93AFF944548F028 /* AppsUninstallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10CEBE38D250717A70F9437B /* AppsUninstallTests.swift */; };
 		3C591C8FC1B260B20ED8D564 /* AccessSpotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0786211D5E786D5E6CA42171 /* AccessSpotTests.swift */; };
 		3C99380270535AB907E5CFE8 /* SpotCheck+Uses.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F7CC2547A93E600FC0F4E83 /* SpotCheck+Uses.swift */; };
 		3CCA99EA74084F4178C499E0 /* ViewTree+Height.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B09FC5A9A6F9E514ECA108B /* ViewTree+Height.swift */; };
@@ -1968,6 +1969,7 @@
 		0FC7822C4F31C9B895AE2091 /* OpenspotApp+PanelPresence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OpenspotApp+PanelPresence.swift"; sourceTree = "<group>"; };
 		0FFDA6D0B88E3FEEA76233AB /* PanelOverlays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelOverlays.swift; sourceTree = "<group>"; };
 		1081AEB351678C9953D08585 /* AppPlaces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPlaces.swift; sourceTree = "<group>"; };
+		10CEBE38D250717A70F9437B /* AppsUninstallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppsUninstallTests.swift; sourceTree = "<group>"; };
 		10E8C8897818ACC6FDCE425A /* LibraryBookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryBookTests.swift; sourceTree = "<group>"; };
 		11201F7A1BEBFD2212380850 /* ThemeKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeKind.swift; sourceTree = "<group>"; };
 		115CD3D1EE27BC568378F710 /* ReservedWord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReservedWord.swift; sourceTree = "<group>"; };
@@ -4694,6 +4696,7 @@
 				F84CF3184ED56FA56D25C402 /* AppPlaces+Test.swift */,
 				6C4A126DC0E9B87D9BCD2FE4 /* AppSpotInputTests.swift */,
 				49C48F05AFABA5992D73C68E /* AppsSpotTests.swift */,
+				10CEBE38D250717A70F9437B /* AppsUninstallTests.swift */,
 				7B7E74011BAC4C7ACD987A3C /* AppWordsTests.swift */,
 				DDE02EAD5117ED95F24F992A /* ArrangeHoldTests.swift */,
 				AFDE11499CFC14C7D4FE8893 /* ArrangeStoreTests.swift */,
@@ -8143,6 +8146,7 @@
 				D7E76053A99C4AA71A70B77E /* AppSpotInputTests.swift in Sources */,
 				BFBDAAAA42FA8EB471CB668C /* AppWordsTests.swift in Sources */,
 				B34A155F568AA723C2FD1D2D /* AppsSpotTests.swift in Sources */,
+				3C460663B93AFF944548F028 /* AppsUninstallTests.swift in Sources */,
 				D744594DF9AD06AA61E177C4 /* ArrangeHoldTests.swift in Sources */,
 				791CDF964881B4B455672405 /* ArrangeStoreTests.swift in Sources */,
 				4957041B3FED618D109626C3 /* ArrangeTests.swift in Sources */,

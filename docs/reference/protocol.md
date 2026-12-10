@@ -363,6 +363,8 @@ end=7
 | `openspot_rows <key>...`                     | Prints a line of tab-separated values for each block of stdin.                |
 | `openspot_keep <file> [text]`                | Writes the text, or stdin, to the file whole, so a stop never leaves half of it. |
 | `openspot_toggle <file> <line>`              | Adds the line to the file when the file lacks it, and takes it out when it holds it. |
+| `openspot_size <kb>`                         | Prints a size in KB in the largest unit that holds it, such as `1 MB` or `3.1 GB`. |
+| `openspot_tilde <path>`                      | Prints the path with your home folder at its start written as `~`. |
 | `openspot_foot <act> <title> <leave> <title> [wait]` | Prints the buttons at the foot of a sheet: the act on `⌘⏎`, when titled, then one that leaves. |
 | `openspot_paste <text>`                      | Pastes the text into the front app. It needs `paste` in `[uses]`.               |
 | `openspot_serve <function> "$@"`             | Runs the function for each word; see [Keep your spot running](../further/staying.md). |
