@@ -123,8 +123,8 @@ extension SpotsModel {
                 updateVisible()
             }, completion: { [self] in landFromLibrary() })
             if wasFull {
-                if wasDocked { host.stow(false) }
                 host.arrange(false)
+                if wasDocked { host.stow(false) }
             }
             takePanePreview()
             if wasFull { readLibraryAhead() }

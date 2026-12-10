@@ -94,7 +94,7 @@ final class ArrangeTests: PanelCase {
 
         XCTAssertEqual(host.motions, [.fade])
         XCTAssertEqual(model.libraryDock, .away)
-        XCTAssertEqual(host.rooms, ["land", "show", "close library"])
+        XCTAssertEqual(host.rooms, ["land", "close library", "show"])
         try await wait("the window closes", until: { host.arranged == [true, false] })
     }
 
@@ -129,16 +129,39 @@ final class ArrangeTests: PanelCase {
         model.endArranging()
 
         XCTAssertEqual(host.motions, [.fade])
-        XCTAssertEqual(model.libraryDock, .away)
+        XCTAssertEqual(model.libraryDock, .fadingOut)
         XCTAssertTrue(model.libraryDock.showsPanel)
         XCTAssertTrue(model.libraryDock.fades)
-        XCTAssertEqual(host.docksAtStow.last, .away)
-        XCTAssertEqual(host.rooms, ["land", "show", "close library"])
+        XCTAssertEqual(host.docksAtStow.last, .fadingOut)
+        XCTAssertEqual(host.rooms, ["land", "close library", "show"])
         XCTAssertEqual(host.flights, [])
     }
 
+    func testAFocusLossDuringTheLibrarysOpenOrCloseNeverHidesThePanelWhetherItFadesOrFlies() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+        for isPaneShown in [true, false] {
+            host.heldEnds = []
+            model.arrange()
+            if !isPaneShown { model.showPane(false) }
+            XCTAssertTrue(model.holdsFocus, "the open, pane shown: \(isPaneShown)")
+            host.heldEnds?.forEach { $0() }
+            host.heldEnds = []
+            XCTAssertTrue(model.holdsFocus, "in the Library, pane shown: \(isPaneShown)")
+
+            model.endArranging()
+            XCTAssertNil(model.arranging)
+            XCTAssertTrue(model.holdsFocus, "the close, pane shown: \(isPaneShown)")
+            host.heldEnds?.forEach { $0() }
+            host.heldEnds = nil
+            XCTAssertFalse(model.holdsFocus, "after the close, pane shown: \(isPaneShown)")
+            XCTAssertEqual(model.libraryDock, .away)
+        }
+    }
+
     func testTheFloatingPanelAndTheCopyInThePaneNeverShowTogetherAndNeverBothHide() {
-        for dock in [LibraryDock.away, .movingIn, .inLibrary, .movingOut] {
+        for dock in [LibraryDock.away, .movingIn, .inLibrary, .movingOut, .fadingOut] {
             XCTAssertNotEqual(dock.showsPanel, dock.showsCopy, "\(dock)")
         }
         XCTAssertTrue(LibraryDock.inLibrary.showsCopy)
@@ -427,12 +450,12 @@ final class ArrangeTests: PanelCase {
 
         model.endArranging()
 
-        XCTAssertEqual(host.rooms, ["fly", "show", "close library"])
+        XCTAssertEqual(host.rooms, ["fly", "close library", "show"])
         XCTAssertEqual(host.docksAtStow.last, .movingOut)
         XCTAssertEqual(host.motions, [.dock(isOpen: false)])
         XCTAssertEqual(host.flights.last, screenFrame(of: copy, in: content))
         host.heldEnds?.forEach { $0() }
-        XCTAssertEqual(host.rooms, ["fly", "show", "close library", "land"])
+        XCTAssertEqual(host.rooms, ["fly", "close library", "show", "land"])
     }
 
     func testThePanelMovesIntoTheLibraryAndHomeOnTheGrowCurveOfItsOwnDuration() async throws {

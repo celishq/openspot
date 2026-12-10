@@ -6,9 +6,10 @@ public enum LibraryDock: Equatable, Sendable {
     case inLibrary
     case faded
     case movingOut
+    case fadingOut
 
     public var isAtRest: Bool {
-        self == .away || self == .movingOut
+        self == .away || self == .movingOut || self == .fadingOut
     }
 
     public var isMoving: Bool {
@@ -24,7 +25,7 @@ public enum LibraryDock: Equatable, Sendable {
     }
 
     public var fades: Bool {
-        self == .faded || self == .away
+        self == .faded || self == .away || self == .fadingOut
     }
 
     var isInLibrary: Bool {
@@ -32,6 +33,6 @@ public enum LibraryDock: Equatable, Sendable {
     }
 
     func leaving(isPaneShown: Bool) -> LibraryDock {
-        self == .movingIn || self == .inLibrary && isPaneShown ? .movingOut : .away
+        self == .movingIn || self == .inLibrary && isPaneShown ? .movingOut : .fadingOut
     }
 }
