@@ -34,10 +34,16 @@ public final class Sentry: @unchecked Sendable {
         send("-\(group)\n")
     }
 
-    private func start() -> Bool {
+    private func start(keeping held: [(group: pid_t, start: UInt64)] = []) -> Bool {
         var ends: [Int32] = [0, 0]
         guard pipe(&ends) == 0 else { return false }
         _ = fcntl(ends[1], F_SETFD, FD_CLOEXEC)
+        let lines = Array(held.map { "+\($0.group) \($0.start)\n" }.joined().utf8)
+        guard lines.withUnsafeBytes({ write(ends[1], $0.baseAddress, $0.count) }) == lines.count else {
+            close(ends[0])
+            close(ends[1])
+            return false
+        }
         var actions: posix_spawn_file_actions_t?
         posix_spawn_file_actions_init(&actions)
         defer { posix_spawn_file_actions_destroy(&actions) }
@@ -81,8 +87,8 @@ public final class Sentry: @unchecked Sendable {
             input = nil
             return restarts <= Self.restartLimit
         }
-        guard mayStart, start() else { return }
-        ProcessGroups.live.forEach { keep($0.group, start: $0.start) }
+        guard mayStart else { return }
+        _ = start(keeping: ProcessGroups.live)
     }
 
     private func send(_ line: String) {
