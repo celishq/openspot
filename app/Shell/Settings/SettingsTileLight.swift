@@ -22,7 +22,13 @@ struct SettingsTileLight: ViewModifier {
                 .opacity(isLit ? 1 : 0)
             )
             .overlay(shape.strokeBorder(SpotTheme.settingsTileRim, lineWidth: SpotTokens.settingsTileRim))
+            .overlay(
+                SpotRoundShape(radius: side * SpotTokens.settingsTileCorner + SpotTokens.settingsTileRim)
+                    .strokeBorder(SpotTheme.settingsTileEdge, lineWidth: SpotTokens.settingsTileRim)
+                    .padding(-SpotTokens.settingsTileRim)
+            )
             .compositingGroup()
             .shadow(color: SpotTheme.settingsTileShadow, radius: SpotTokens.settingsTileShadowRadius, y: SpotTokens.settingsTileShadowDrop)
+            .shadow(color: SpotTheme.settingsTileFarShadow, radius: SpotTokens.settingsTileFarShadowRadius, y: SpotTokens.settingsTileFarShadowDrop)
     }
 }

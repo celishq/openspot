@@ -335,6 +335,8 @@ extension SpotTokens {
     public static let settingsTileRim: CGFloat = 0.5
     public static let settingsTileShadowRadius: CGFloat = 0.5
     public static let settingsTileShadowDrop: CGFloat = 0.5
+    public static let settingsTileFarShadowRadius: CGFloat = 1.5
+    public static let settingsTileFarShadowDrop: CGFloat = 1
     public static let settingsTileGlyphShadowRadius: CGFloat = 1
     public static let settingsTileGlyphShadowDrop: CGFloat = 0.5
     public static let settingsTileLightEnd: CGFloat = 0.55
