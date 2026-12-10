@@ -36,7 +36,7 @@ public enum MotionTokens {
     public static let keycapLegendScale = 0.7
     public static let shrinkCurve = (x1: 0.2, y1: 0.1, x2: 0.2, y2: 1.0)
     public static let dockCurve = (x1: 0.2, y1: 0.8, x2: 0.2, y2: 1.0)
-    public static let dockBend = 0.2
+    public static let dockBend = 0.1
 
     public static let visibleTravel = 0.5
     public static var longestTravel: Double { hypot(SpotTokens.layout.windowWidth, SpotTokens.layout.windowHeight) }

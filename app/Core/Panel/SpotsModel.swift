@@ -317,7 +317,8 @@ public final class SpotsModel {
     public var isArranging: Bool { arranging != nil }
     public var isLibraryOpen: Bool { arranging == .library }
     public internal(set) var libraryDock = LibraryDock.away
-    public var showsBackdrop: Bool { !isLibraryOpen }
+    public var showsBackdrop: Bool { libraryDock.isHeadingHome }
+    public var showsFieldContent: Bool { arranging != .quick && libraryDock.isHeadingHome }
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
     public internal(set) var freeCells: [PanelCell] = []

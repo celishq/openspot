@@ -97,7 +97,7 @@ struct SpotFieldView: View {
             }
             .morph(progress, opacity: crossing)
             .modifier(SpotFaded())
-            .spotShown(!(model.incomingDrop.showsField || model.isArranging))
+            .spotShown(model.showsFieldContent && !model.incomingDrop.showsField)
             .allowsHitTesting(!model.incomingDrop.showsField)
             .modifier(SpotShownFade(isShown: model.isShown))
             if let drop = model.incomingDrop.field {

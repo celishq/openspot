@@ -1875,8 +1875,8 @@ final class SpotsModelTests: PanelCase {
 
         XCTAssertNotEqual(model.panelHint, panel)
         XCTAssertEqual(model.panelHint, HintWords(model.hint))
-        XCTAssertEqual(host.motions.last, .dock(isOpen: true))
-        XCTAssertEqual(host.joinedHints.last, .dock(isOpen: true))
+        XCTAssertEqual(host.motions.last, .move)
+        XCTAssertEqual(host.joinedHints.last, .move)
         XCTAssertFalse(host.motions.contains(.fade))
     }
 
@@ -2021,18 +2021,18 @@ final class SpotsModelTests: PanelCase {
         XCTAssertEqual(begin, 1)
         XCTAssertEqual(end, 1)
         XCTAssertEqual(host.hintWrites.count, writes)
-        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.dock(isOpen: true), .dock(isOpen: false)])
+        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.move, .move])
     }
 
-    func testThePanelShowsNoBackdropWhileItArrangesThePanel() async throws {
+    func testQuickArrangeHidesTheFieldAndKeepsTheBackdrop() async throws {
         try await followThreeCards()
-        XCTAssertTrue(model.showsBackdrop)
+        model.holdCommand(true)
 
-        model.arrange()
-        XCTAssertFalse(model.showsBackdrop)
-        model.endArranging()
+        model.arrangeByKey()
 
+        XCTAssertEqual(model.arranging, .quick)
         XCTAssertTrue(model.showsBackdrop)
+        XCTAssertFalse(model.showsFieldContent)
     }
 
     func testLeavingEditSpotsByACutStillFadesTheHintInAChangeOfItsOwn() async throws {
@@ -2059,7 +2059,7 @@ final class SpotsModelTests: PanelCase {
         model.endArranging()
 
         XCTAssertEqual(host.hintWrites.count, writes)
-        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.dock(isOpen: false)])
+        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.move])
         XCTAssertEqual(model.panelHint, HintWords(model.hint))
     }
 

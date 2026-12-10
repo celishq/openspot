@@ -549,6 +549,30 @@ final class ArrangeTests: PanelCase {
         XCTAssertFalse(told)
     }
 
+    func testTheBackdropAndTheFieldLeaveWithTheFlightIntoTheLibraryAndComeBackWithTheFlightHome() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+        host.heldEnds = []
+
+        model.arrange()
+        XCTAssertTrue(model.showsBackdrop)
+        XCTAssertTrue(model.showsFieldContent)
+        try await wait("the flight into the Library starts", until: { model.libraryDock == .movingIn })
+        XCTAssertFalse(model.showsBackdrop)
+        XCTAssertFalse(model.showsFieldContent)
+        host.heldEnds?.forEach { $0() }
+        host.heldEnds = []
+        try await wait("the copy shows in the pane", until: { model.libraryDock == .inLibrary })
+
+        model.endArranging()
+        XCTAssertFalse(model.showsBackdrop)
+        XCTAssertFalse(model.showsFieldContent)
+        try await wait("the flight home starts", until: { model.libraryDock == .movingOut })
+        XCTAssertTrue(model.showsBackdrop)
+        XCTAssertTrue(model.showsFieldContent)
+    }
+
     func testACloseInTheMiddleOfACardDragLeavesNoDropToHideOverTheNextOpen() async throws {
         try await arrangeWithOff(["c"], on: ["a", "b"])
         model.dragSpot("a", by: CGSize(width: 2, height: 0))
