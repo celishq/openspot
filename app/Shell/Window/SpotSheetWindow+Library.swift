@@ -19,8 +19,11 @@ extension SpotSheetWindow {
         window.backgroundColor = .windowBackgroundColor
         window.isMovableByWindowBackground = false
         window.book = model.settingsBook
-        window.model = model
-        window.keepLibrary()
+        window.moved = { [weak window, weak model] in
+            guard let window else { return }
+            model?.keepLibrary(window: window.contentRect(forFrameRect: window.frame))
+        }
+        window.moved()
         window.takesEscape = { true }
         window.takesEvent = { [weak window, weak model] event in
             guard let window, let model else { return false }

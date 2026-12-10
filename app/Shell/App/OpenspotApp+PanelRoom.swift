@@ -37,7 +37,7 @@ extension OpenspotApp: PanelRoom {
         }
         library = window
         window.show()
-        window.keepLibrary()
+        window.moved()
         panel?.orderFrontRegardless()
     }
 

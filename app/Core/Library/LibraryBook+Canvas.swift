@@ -66,6 +66,7 @@ extension LibraryBook {
     func settlePane(_ motion: Int? = nil) {
         guard motion == nil || motion == paneMotion else { return }
         paneMotion = nil
+        keep(panelCorner: place.corner)
     }
 
     private func lay(_ next: LibraryColumns) {
@@ -81,6 +82,7 @@ extension LibraryBook {
 
     func keep(panelCorner corner: CGPoint) {
         place.corner = corner
+        guard paneMotion == nil else { return }
         let origin = place.origin(at: scale)
         if origin != panelOrigin { panelOrigin = origin }
     }

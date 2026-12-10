@@ -15,9 +15,7 @@ struct LibraryLayers: View {
             SpotMenuLayer(model: model, item: nil, fieldIsInSheet: false)
                 .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight)
                 .offset(x: origin.x, y: origin.y)
-            SpotCarriedCard(model: model, windowOrigin: origin, scale: model.library.scale)
-                .environment(\.spotIsShown, model.isShown)
-            SpotTipView(model: model, windowOrigin: origin, scale: model.library.scale)
+            PanelOverlays(model: model, origin: origin, scale: model.library.scale)
             GeometryReader { box in
                 LibraryStoreAsk(model: model, size: box.size)
             }

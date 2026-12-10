@@ -15,9 +15,7 @@ struct SpotsWindowView: View {
                 .offset(dock.isAtRest ? place.home : .zero)
                 .clipShape(SpotClipShape(rect: clip(of: dock)))
                 .animation(dock.fades ? SpotMotion.fade(isShown: dock.showsPanel) : nil) { $0.spotShown(dock.showsPanel) }
-            SpotCarriedCard(model: model, windowOrigin: origin)
-                .environment(\.spotIsShown, model.isShown)
-            SpotTipView(model: model, windowOrigin: origin)
+            PanelOverlays(model: model, origin: origin)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .id(SpotLoadedTheme.shared.layout)

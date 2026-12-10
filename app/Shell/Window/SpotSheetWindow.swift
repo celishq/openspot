@@ -8,7 +8,7 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
     var takesEvent: (NSEvent) -> Bool = { _ in false }
     var closed: () -> Void = {}
     var shouldClose: () -> Bool = { true }
-    weak var model: SpotsModel?
+    var moved: () -> Void = {}
     private var declared: CGSize?
     var book: SettingsBook?
     private var sidebar: CGFloat?
@@ -102,15 +102,11 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
     }
 
     func windowDidResize(_ notification: Notification) {
-        keepLibrary()
+        moved()
     }
 
     func windowDidMove(_ notification: Notification) {
-        keepLibrary()
-    }
-
-    func keepLibrary() {
-        model?.keepLibrary(window: contentRect(forFrameRect: frame))
+        moved()
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {

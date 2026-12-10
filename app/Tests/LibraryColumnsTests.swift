@@ -72,6 +72,27 @@ final class LibraryColumnsTests: PanelCase {
         XCTAssertEqual(host.heldDuringArranges, [true, true])
     }
 
+    func testTheCornerOfThePanelMeasuredWhileThePaneMovesTellsNoReaderUntilTheMoveEnds() async throws {
+        try script("a", toml: "title = 'A'", "")
+        await model.reload()
+        model.arrange()
+        model.keepLibraryPanel(corner: CGPoint(x: 600, y: 80))
+        host.heldEnds = []
+        model.togglePane()
+        nonisolated(unsafe) var isTold = false
+        withObservationTracking { _ = model.library.panelOrigin } onChange: { isTold = true }
+
+        model.keepLibraryPanel(corner: CGPoint(x: 700, y: 80))
+        model.keepLibraryPanel(corner: CGPoint(x: 800, y: 80))
+
+        XCTAssertFalse(isTold)
+        let ends = host.heldEnds ?? []
+        host.heldEnds = nil
+        ends.forEach { $0() }
+        XCTAssertTrue(isTold)
+        XCTAssertEqual(model.library.panelOrigin.x, 800 - SpotTokens.halo * model.library.scale, accuracy: 0.001)
+    }
+
     func testClosingThePaneThenTheWindowOpensTheLibraryWithThePaneClosedAtTheWidthItHadBeforeItFolded() async throws {
         try script("a", toml: "title = 'A'", "")
         await model.reload()
