@@ -244,6 +244,8 @@ after the answer, holds the link, and ends on its own. When Openspot quits or cr
 - Your spot has one such job at a time. A new one ends the one before.
 - Its card shows as `active` while the job runs, unless your spot prints `active=` itself.
 - Stop in the card's ⌘K menu ends it, and so does a change to your spot or its removal.
+- A frame that it prints after the answer changes your card, as a later frame does. The newest frame shows.
+- What it writes to stderr after the answer goes to your spot's Timeline when it ends.
 
 A run fails when it prints `error=`, exits with a code other than 0, or is a `show` that prints nothing but writes to
 stderr.

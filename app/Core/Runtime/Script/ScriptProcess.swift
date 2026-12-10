@@ -64,6 +64,8 @@ public final class ScriptProcess: @unchecked Sendable {
     private var isGroupGone = false
     private var startHandlers: [@Sendable (pid_t) -> Void] = []
     private let errorText: ErrorTail
+    private let lateErrorText: ErrorTail
+    private var lateHandlers: [@Sendable (String) -> Void] = []
     private var unended: String?
     private var reader = SheetFrames()
     var fix: @Sendable () -> URL? = { nil }
@@ -77,6 +79,7 @@ public final class ScriptProcess: @unchecked Sendable {
         self.folder = folder
         self.sandbox = sandbox
         errorText = ErrorTail(limit: errorLimit)
+        lateErrorText = ErrorTail(limit: errorLimit)
         self.dataName = dataName
         self.variables = variables
         self.withheld = withheld
@@ -271,6 +274,14 @@ public final class ScriptProcess: @unchecked Sendable {
         lock.withLock { groupEndHandlers.append(handler) }
     }
 
+    var lateErrors: String {
+        lateErrorText.text
+    }
+
+    func onLateFrame(_ handler: @escaping @Sendable (String) -> Void) {
+        lock.withLock { lateHandlers.append(handler) }
+    }
+
     func onJob(_ handler: @escaping @Sendable () -> Void) {
         lock.withLock { jobHandlers.append(handler) }
     }
@@ -394,9 +405,10 @@ public final class ScriptProcess: @unchecked Sendable {
     private func take(_ data: Data, isOutput: Bool) {
         guard isOutput else {
             lastErrors.take(data)
+            if isAnswered { lateErrorText.take(data) }
             return errorText.take(data)
         }
-        guard !isAnswered else { return }
+        guard !isAnswered else { return late(lock.withLock { reader.read(data) }) }
         let (frames, isOverLimit) = lock.withLock { (reader.read(data), reader.isOverLimit) }
         for frame in frames { yield(frame) }
         if isOverLimit { stop(because: SpotError.tooLarge) }
@@ -416,8 +428,17 @@ public final class ScriptProcess: @unchecked Sendable {
         }
     }
 
+    private func late(_ frames: [String]) {
+        let handlers = lock.withLock { lateHandlers }
+        for frame in frames { handlers.forEach { $0(frame) } }
+    }
+
     private func answer() {
-        guard !isAnswered else { return }
+        guard !isAnswered else {
+            guard outputSource == nil else { return }
+            late(lock.withLock { reader.finish() }.map { [$0] } ?? [])
+            return lock.withLock { lateHandlers = [] }
+        }
         isAnswered = true
         let hasExited = lock.withLock { waitStatus != nil }
         let given = fix()
@@ -595,7 +616,11 @@ public final class ScriptProcess: @unchecked Sendable {
             defer { groupEndHandlers = [] }
             return groupEndHandlers
         }
-        ends.forEach { $0() }
+        reading.async { [self] in
+            drain(isOutput: true)
+            drain(isOutput: false)
+            ends.forEach { $0() }
+        }
     }
 
     private func waitForExit(seconds: TimeInterval) -> Bool {

@@ -79,7 +79,8 @@ public final class SpotRuns {
         return search
     }
     @ObservationIgnored private(set) var processes: [ScriptProcess] = []
-    @ObservationIgnored var jobs: [String: (process: ScriptProcess, stamp: FileStamp?)] = [:]
+    @ObservationIgnored var jobs: [String: (process: ScriptProcess, stamp: FileStamp?, turn: Int)] = [:]
+    @ObservationIgnored var turns: [String: Int] = [:]
     @ObservationIgnored var loaded: [String: (stamp: FileStamp?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: FileStamp] = [:]
     @ObservationIgnored var standIn: ((Spot) -> ScriptMode)?
@@ -169,6 +170,7 @@ public final class SpotRuns {
         for (id, run) in byID where !order.contains(id) {
             if let owner = OwnedSheet.owner(of: id), owner.sheet == .edit, owners[owner.spot] != nil, editor != nil { continue }
             byID[id] = nil
+            turns[id] = nil
             if run.isOpen { onReport(id, .closed) }
             if floating.remove(id) != nil { onReport(id, .landed) }
             run.close()
@@ -465,8 +467,13 @@ public final class SpotRuns {
         usage.track(process, of: spot)
         callers.attach(process, to: caller)
         let stamp = stamps[spot]
+        let turn = (turns[spot] ?? 0) + 1
+        turns[spot] = turn
+        process.onLateFrame { [weak self] frame in
+            Task { @MainActor in await self?.took(late: frame, of: spot, turn: turn) }
+        }
         process.onJob { [weak self, weak process] in
-            Task { @MainActor in if let process { self?.took(job: process, of: spot, stamp: stamp) } }
+            Task { @MainActor in if let process { self?.took(job: process, of: spot, stamp: stamp, turn: turn) } }
         }
         process.onGroupEnd { [weak self, weak process] in
             Task { @MainActor in if let process { self?.ended(job: process, of: spot) } }

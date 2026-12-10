@@ -97,6 +97,59 @@ final class SpotRunsCallTests: SpotRunsCase {
         try await wait("the end of the job") { kill(job, 0) != 0 }
     }
 
+    func testALateFrameOfAJobChangesItsCard() async throws {
+        let sheet = try await lateSheet()
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+        try await wait("the job") { self.runs.hasJob(sheet.spot.id) }
+
+        FileManager.default.createFile(atPath: path("gate"), contents: nil)
+
+        try await wait("the late rows") { sheet.list.shown.map(\.title) == ["B1"] }
+    }
+
+    func testOnlyTheNewestJobOfASpotChangesItsCard() async throws {
+        let sheet = try await lateSheet()
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+        try await wait("the first job") { self.log().filter { $0 == "press" }.count == 1 && self.runs.hasJob(sheet.spot.id) }
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+        try await wait("the second job") { self.log().filter { $0 == "press" }.count == 2 && self.runs.hasJob(sheet.spot.id) }
+
+        FileManager.default.createFile(atPath: path("gate"), contents: nil)
+
+        try await wait("the rows of the second job") { sheet.list.shown.map(\.title) == ["B2"] }
+    }
+
+    func testWhatAJobWritesToStderrAfterItsAnswerGoesToTheTimelineOfItsSpot() async throws {
+        try script(toml: "", """
+        case "$1" in
+          show) printf 'frame=\\ntitle=1\\n\\nitem=a\\ntitle=A\\n' ;;
+          press) ( until [ -f '\(path("gate"))' ]; do sleep 0.05; done; echo 'half way' >&2 ) & ;;
+        esac
+        """)
+        let sheet = try sheet()
+        sheet.show()
+        try await wait("the row") { sheet.list.shown.count == 1 }
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+        try await wait("the job") { self.runs.hasJob(sheet.spot.id) }
+
+        FileManager.default.createFile(atPath: path("gate"), contents: nil)
+
+        try await wait("the entry") { self.runs.timeline.list(Timeline.Query(spots: [sheet.spot.id]), at: self.clock.time)?.contains { $0.value == "half way" } == true }
+    }
+
+    private func lateSheet() async throws -> SpotRun {
+        try script(toml: "", """
+        case "$1" in
+          show) printf 'frame=\\ntitle=1\\n\\nitem=a\\ntitle=A\\n' ;;
+          press) n=$(grep -c '^press' '\(path("log"))'); ( until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'frame=\\ntitle=2\\n\\nitem=b\\ntitle=B%s\\n---\\n' "$n" ) & ;;
+        esac
+        """)
+        let sheet = try sheet()
+        sheet.show()
+        try await wait("the row") { sheet.list.shown.count == 1 }
+        return sheet
+    }
+
     private func jobSheet() throws -> SpotRun {
         try script(toml: "", """
         case "$1" in
