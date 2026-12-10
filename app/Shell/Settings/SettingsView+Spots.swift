@@ -63,7 +63,7 @@ extension SettingsView {
             SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsRowTile)
             titled(standing.title, "")
             Spacer(minLength: SpotTokens.settingsTrailingGap)
-            SettingsSpotMark(readiness: standing.readiness, isWorded: true)
+            SettingsSpotMark(readiness: standing.readiness)
             chevron
         }
     }
