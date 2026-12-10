@@ -288,7 +288,6 @@ extension SpotTokens {
     public static let playgroundGutterGap: CGFloat = 8
     public static let playgroundEditorInset = CGSize(width: 8, height: 12)
     public static let settingsWindowMinSize = CGSize(width: settingsSidebarMax + settingsPageMinWidth, height: 460)
-    public static let settingsSidebarMin: CGFloat = 180
     public static let settingsSidebarIdeal: CGFloat = 220
     public static let settingsSidebarMax: CGFloat = 240
     public static let settingsPageMinWidth: CGFloat = 440
@@ -331,8 +330,6 @@ extension SpotTokens {
     public static let settingsHeroGap: CGFloat = 8
     public static let settingsEmptyPadding: CGFloat = 24
     public static let settingsDisclosure: CGFloat = 12
-    public static let settingsStageHeight: CGFloat = 200
-    public static let settingsStageCard: CGFloat = 150
     public static let settingsPlaceOffScale: CGFloat = 0.8
     public static let settingsFormHeight: CGFloat = 360
     public static let settingsKeySide: CGFloat = 30
@@ -348,7 +345,6 @@ extension SpotTokens {
     public static let settingsTileCorner: CGFloat = 0.225
     public static let settingsBadge: CGFloat = 18
     public static let settingsRowGap: CGFloat = 10
-    public static let settingsCorner: CGFloat = 10
     public static let settingsRim: CGFloat = 0.5
     public static let settingsGroupGap: CGFloat = 8
     public static let settingsTitleGap: CGFloat = 4

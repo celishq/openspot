@@ -566,17 +566,6 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.page?.authors.map(\.chop), [.plain])
     }
 
-    func testASpotPageNamesEachUseWithTheMacAccessItNeeds() async throws {
-        let file = try spotFile("shots", "#!/bin/sh\nopenspot screen shot\n", toml: "title = 'Shots'\nuses = { screen = '', clipboard = '' }")
-
-        _ = await store.show(source: file.path)
-
-        let page = try XCTUnwrap(store.page)
-        XCTAssertEqual(page.uses.map(\.id), [.clipboard, .screen])
-        XCTAssertEqual(page.uses.first { $0.id == .screen }?.needs, [.screen])
-        XCTAssertEqual(page.uses.first { $0.id == .clipboard }?.needs, [])
-    }
-
     func testInstallOfAnOpenedFileAddsTheFileItRead() async throws {
         let file = try spotFile("cups", "#!/bin/sh\necho one\n", toml: "title = 'Cups'")
         _ = await store.show(source: file.path)

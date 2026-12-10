@@ -336,14 +336,6 @@ public final class Store {
         }
     }
 
-    public func locate(_ source: StoreSource, at folder: URL) async {
-        if let failure = await addSource(folder.path) {
-            toast(.failure(failure))
-            return
-        }
-        await removeSource(source)
-    }
-
     public func removeSource(_ source: StoreSource) async {
         let config = places.config
         let address = source.address

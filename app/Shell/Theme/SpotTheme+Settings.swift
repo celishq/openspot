@@ -29,17 +29,6 @@ extension SpotTheme {
     static let playgroundExample = Color.orange
     static let playgroundMine = Color.green
 
-    static let storeMine = Color.blue
-    static let storeDropFill = 0.25
-
-    static let storeFolder = Color.gray
-    static let storeGitHub = Color(white: 0.15)
-
-    static func storeSource(_ source: StoreSource) -> Color {
-        source.isBuiltIn ? .purple : source.link == nil ? storeFolder : storeGitHub
-    }
-
-
     static let settingsSymbolColours: [String: Color] = [
         "calendar": .red, "clock": .orange, "timer": .orange, "alarm": .orange, "hourglass": .orange,
         "link": .blue, "safari": .blue, "globe": .blue, "network": .blue, "arrow": .blue, "translate": .blue,

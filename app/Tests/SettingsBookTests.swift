@@ -50,7 +50,7 @@ final class SettingsBookTests: PanelCase {
         await read()
 
         let standing = try XCTUnwrap(book.spots.standing("tab"))
-        XCTAssertEqual(book.rows.groups(of: "tab").first { $0.id == SettingRows.placesGroup }?.rows.first?.key, "attachment")
+        XCTAssertEqual(book.rows.openRows(of: "tab", hasPanel: false).first?.place, .attachment)
         XCTAssertEqual(SpotPlace(rawValue: "attachment"), .attachment)
         XCTAssertEqual(SpotPlace.attachment.name, "Search Field")
         XCTAssertEqual(standing.accesses, [.accessibility, .automation])
@@ -364,7 +364,7 @@ final class SettingsBookTests: PanelCase {
         await read()
 
         XCTAssertEqual(try row("diary/books").kind, .form)
-        XCTAssertEqual(book.rows.groups(of: "diary").first?.rows.map(\.key), ["books"])
+        XCTAssertEqual(book.rows.ownRows(of: "diary").map(\.key), ["books"])
     }
 
     func testAListOfFoldersIsARowOfPathsThatAFolderJoinsAndARemovalLeaves() async throws {
@@ -672,12 +672,10 @@ final class SettingsBookTests: PanelCase {
         try script("board", toml: "title = 'Board'\nplaces = ['card']", "printf 'item=a\\ntitle=A\\n'")
         await read()
 
-        let groups = book.rows.groups(of: "board")
-        XCTAssertEqual(groups.map(\.id), ["Where It Shows", "Shortcuts"])
-        XCTAssertEqual(groups[1].rows.map(\.key), ["open"])
-        XCTAssertEqual(groups[0].rows.map(\.key), ["float"])
-        XCTAssertEqual(groups[0].rows.map(\.title), ["Float at the pointer"])
-        XCTAssertEqual(groups[0].rows.map(\.kind), [.key])
+        let open = book.rows.openRows(of: "board", hasPanel: true)
+        XCTAssertEqual(open.map(\.place), [.panel, .float])
+        XCTAssertEqual(open.map(\.key?.key), ["open", "float"])
+        XCTAssertEqual(open[1].key?.title, "Float at the pointer")
     }
 
     func testTheFactsSayWhatAPageShowsSoTheWindowOnlyDrawsIt() async throws {
@@ -686,9 +684,8 @@ final class SettingsBookTests: PanelCase {
         await read()
         let cups = try XCTUnwrap(book.spots.standing("cups"))
 
-        XCTAssertEqual(book.rows.groups(of: "cups").map(\.id), ["Settings", "Where It Shows", "Shortcuts"])
-        XCTAssertEqual(book.rows.groups(of: "cups")[0].rows.map(\.key), ["city", "keep"])
-        XCTAssertEqual(book.rows.groups(of: "cups")[1].rows.map(\.key), ["menubar"])
+        XCTAssertEqual(book.rows.ownRows(of: "cups").map(\.key), ["city", "keep"])
+        XCTAssertEqual(book.rows.openRows(of: "cups", hasPanel: true).compactMap(\.toggle?.key), ["menubar"])
         XCTAssertEqual(cups.banner?.title, "Cups needs permission")
         XCTAssertEqual(cups.banner?.line, "It would like to record your screen.")
         XCTAssertEqual(cups.lack, "Needs Screen Recording")

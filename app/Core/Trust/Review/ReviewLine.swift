@@ -25,8 +25,4 @@ public struct ReviewLine: Equatable, Sendable {
         default: "circle"
         }
     }
-
-    public var isUses: Bool {
-        title == Self.usesTitle
-    }
 }
