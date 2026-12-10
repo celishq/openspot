@@ -142,6 +142,7 @@ final class SettingsBookTests: PanelCase {
         await model.lockRead?.value
         model.arrange()
         await model.storeOpening?.value
+        try await wait("the arrange's read ends") { !book.isReading }
         let before = accesses.reads.filter { $0 == .screen }.count
         let logins = login.reads
         model.openSettings()
