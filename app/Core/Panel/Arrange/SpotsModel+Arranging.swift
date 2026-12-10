@@ -9,10 +9,18 @@ extension SpotsModel {
 
     public func arrange() {
         asOnePress {
+            guard !isLibraryOpen else { return }
             if openSheetID != nil { closeSheet(moving: false) }
             showWindow()
-            begin(.full)
+            readColumns()
+            begin(.library)
         }
+    }
+
+    public func focusLibrary() -> Bool {
+        guard isLibraryOpen else { return false }
+        host.focusLibrary()
+        return true
     }
 
     private func begin(_ mode: ArrangeMode) {
@@ -20,12 +28,18 @@ extension SpotsModel {
             guard openSheetID == nil else { return }
             leaveMenu()
             missedSearch.drop()
-            if mode == .full { host.arrange(true) }
+            if mode == .library { openLibraryStore() }
             change(.move) {
                 arranging = mode
                 query = ""
-                shelf.open()
+                forgetArrangements()
                 updateVisible()
+            }
+            if mode == .library {
+                openLibrary()
+                endUndock()
+                host.showLibrary(true)
+                dock()
             }
             hideAttachments()
         }
@@ -60,9 +74,10 @@ extension SpotsModel {
         entry.item == nil && entry.spot.host == nil && entry.spot.fault == nil
     }
 
-    public func takeOffPanel(_ id: String, to slot: ShelfSlot? = nil) {
+    public func takeOffPanel(_ id: String) {
         asOnePress {
             guard let entry = visible.first(where: { $0.id == id }), takesOffPanel(entry) else { return }
+            let before = panelSnapshot
             let next: KeptConfig
             do {
                 next = try files.config.change(from: kept) { $0.arrangement.set(isOnPanel: false, of: id) }
@@ -72,9 +87,9 @@ extension SpotsModel {
             }
             change(.move, {
                 reload(patching: nil, to: next)
-                if let slot { shelf.lay(placing: (id, slot)) }
-                carryToShelf()
+                if carry != nil { carry = nil }
             }, completion: { self.endLanding(of: id) })
+            tell(.remove(entry.spot.name), undoing: before)
         }
     }
 
@@ -82,22 +97,41 @@ extension SpotsModel {
         asOnePress {
             guard isArranging else { return }
             stopDragWait()
-            let wasFull = arranging == .full
-            change(moving ? .move : nil, {
+            let wasLibrary = isLibraryOpen
+            var leaving = libraryDock
+            let wasDocked = libraryDock != .away
+            if wasLibrary {
+                library.settlePane()
+                saveColumns()
+                leaving = undock()
+                library.close()
+            }
+            change(moving ? motion(leaving: leaving, wasDocked: wasDocked) : nil, {
+                if libraryDock != leaving { libraryDock = leaving }
                 arranging = nil
                 tip = nil
                 gesture = nil
                 landing = nil
                 carry = nil
-                resizedShelfCard = nil
                 pointerMove = nil
                 selected = 0
-                shelf.reset()
+                forgetArrangements()
+                libraryStore = nil
+                if settingsBook.isOpen { settingsBook.closed() }
                 updateVisible()
-            }, completion: { [self] in
-                if wasFull, arranging != .full { host.arrange(false) }
-            })
+            }, completion: { [self] in endUndock() })
+            if wasLibrary {
+                if wasDocked { host.stow(false) }
+                host.showLibrary(false)
+            }
+            takePanePreview()
+            if wasLibrary { readLibraryAhead() }
         }
+    }
+
+    private func motion(leaving: LibraryDock, wasDocked: Bool) -> PanelMotion {
+        guard wasDocked else { return .move }
+        return leaving == .movingOut ? .dock(isOpen: false) : .fade
     }
 
     func moveSelectedSpot(dx: Int, dy: Int) {
@@ -110,19 +144,20 @@ extension SpotsModel {
         guard let index = visible.firstIndex(where: { $0.id == id }), placements.indices.contains(index),
               let layout = panel.moved(index, to: cell, size: placements[index].size, in: placements),
               layout != placements else { return }
-        saveLayout(layout, selecting: id)
+        saveLayout(layout, as: .move(visible[index].spot.name), selecting: id)
     }
 
     public func prefer(_ size: SpotSize, for id: String) {
         guard let index = visible.firstIndex(where: { $0.id == id }), placements.indices.contains(index),
               let layout = panel.moved(index, to: placements[index].cell, size: size, in: placements) else { return }
-        saveLayout(layout, selecting: id, also: { $0.set(size: size, of: id) })
+        saveLayout(layout, as: .resize(visible[index].spot.name), selecting: id, also: { $0.set(size: size, of: id) })
     }
 
     public func set(columns: Int) {
         asOnePress {
             let next = PanelLayout(columns: columns)
             guard next != panel else { return }
+            let before = panelSnapshot
             do {
                 try write(.columns) { $0.set(columns: columns) }
             } catch {
@@ -130,14 +165,15 @@ extension SpotsModel {
             }
             panel = next
             if !visible.indices.contains(selected) { selected = 0 }
+            tell(.columns(columns), undoing: before)
         }
     }
 
-    func saveLayout(_ layout: [SpotPlacement], of spots: [Entry]? = nil, selecting id: String, ending: () -> Void = {}, landed: @escaping @MainActor () -> Void = {}, also: (inout SpotChoices) -> Void = { _ in }) {
+    func saveLayout(_ layout: [SpotPlacement], as change: PanelChange, of spots: [Entry]? = nil, selecting id: String, ending: () -> Void = {}, landed: @escaping @MainActor () -> Void = {}, also: (inout SpotChoices) -> Void = { _ in }) {
         let count = panel.columns
         let spots = spots ?? visible
         let changes = layout.filter { spots.indices.contains($0.index) }.map { (spots[$0.index], $0) }
-        save { next in
+        save(change) { next in
             for (entry, placement) in changes {
                 if entry.cell(in: panel) != placement.cell { next.set(cell: placement.cell, of: entry.id, columns: count) }
                 if entry.size != placement.size { next.set(size: placement.size, of: entry.id) }
@@ -148,14 +184,16 @@ extension SpotsModel {
     }
 
     @discardableResult
-    func save(_ edit: (inout SpotChoices) -> Void) -> Bool {
+    func save(_ change: PanelChange, _ edit: (inout SpotChoices) -> Void) -> Bool {
+        let before = panelSnapshot
         do {
             try write(.spots) { edit(&$0.arrangement) }
-            return true
         } catch {
             toast(.failure("Openspot could not save the spots. \(Self.reason(error))"))
             return false
         }
+        tell(change, undoing: before)
+        return true
     }
 
     private func land(selecting id: String, ending: () -> Void = {}, landed: @escaping @MainActor () -> Void = {}) {

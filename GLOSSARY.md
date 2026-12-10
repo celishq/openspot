@@ -13,10 +13,9 @@ Openspot
 │   ├── card: one spot, which can open a sheet
 │   │   └── sheet: pushes more sheets, and lists items
 │   │       └── item: ⌘K opens its menu, and ⌘P a peek
-│   ├── Timeline: a sheet of what you copied and kept
-│   └── Arrange: the mode in which you place the cards
-├── menu bar, window, float: other places a spot can show
-└── Store, Settings: windows of their own
+│   └── Timeline: a sheet of what you copied and kept
+├── menu bar, float: other places a spot can show
+└── Library: a window of your spots, the Store and Settings, beside the panel
 ```
 
 | Word        | Means                                                                                       |
@@ -32,13 +31,14 @@ Openspot
 | attachment  | What you're working on, shown beside the search field, such as the files selected in Finder. Tab hands it to a spot. |
 | toast       | A short note under the menu bar, such as one that undoes a deletion. Click it to undo or fix what it says. |
 | peek        | A quick look at the selected item, card or attachment, which `⌘P` opens.                    |
-| Arrange     | The mode in which you choose which spots sit on the panel, and where.                       |
-| Store       | The window that shows the spots you have and installs new ones.                             |
+| Arrange     | The action that opens the Library, where you choose which spots sit on the panel, and where. |
+| Library     | The window that lists your spots and the Store, with the panel in a pane at its right.      |
+| Store       | The section of the Library that lists the spots you can install.                            |
 | Timeline    | What you copied and what your spots kept, newest first.                                     |
-| Settings    | The window with every setting of Openspot and of each spot.                                 |
+| Settings    | Every setting of Openspot and of each spot, in the details of the Library.                  |
 | permission  | What a spot is allowed to reach, such as the clipboard, the network or the screen. You give it once, to Openspot. |
 | theme       | The colours, glass, sizes, type and motion of Openspot.                                     |
-| menu bar, window, float | Other places a spot can show: in the menu bar, in a window of its own, or in a small window at the pointer. |
+| menu bar, float | Other places a spot can show: in the menu bar, or in a small window at the pointer. |
 
 ## What a spot is made of
 

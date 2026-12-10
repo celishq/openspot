@@ -13,16 +13,30 @@ extension SpotsModel {
                 gesture = .move(lifted)
                 if landing == id { landing = nil }
                 carry = SpotCarry(entry: entry, size: lifted.start)
+                if isLibraryOpen {
+                    carry?.scale = library.scale
+                    carry?.grab = CGPoint(x: 0.5, y: 0.5)
+                }
                 selected = start
             }
         }
         pointerMove = translation
         guard let drag else { return }
-        let moved = drag.capped(translation, within: arranging == .full ? .infinite : windowInPanel)
+        let moved = drag.capped(translation, within: isLibraryOpen ? .infinite : windowInPanel)
         let corner = inWindow(drag.homeRect.offsetBy(dx: moved.width, dy: moved.height).origin)
         if lift.origin != corner { lift.origin = corner }
+        let isOver = drag.holds(movedBy: translation)
+        if carry?.isOverPanel != isOver { carry?.isOverPanel = isOver }
+        if isLibraryOpen { scaleCarry(at: CGRect(origin: corner, size: drag.homeRect.size)) }
+        if isLibraryOpen, !library.session.showsHideDrop { change(.fade) { library.session.showsHideDrop = true } }
         let target = drag.holds(movedBy: translation) ? drag.cell(movedBy: moved) : drag.home
         follow(target, of: drag)
+    }
+
+    private func scaleCarry(at card: CGRect) {
+        let scale = library.paneHolds(CGPoint(x: card.midX, y: card.midY)) ? library.scale : 1
+        guard carry?.scale != scale else { return }
+        change(.move) { carry?.scale = scale }
     }
 
     private func follow(_ target: PanelCell, of drag: SpotDrag) {
@@ -42,24 +56,32 @@ extension SpotsModel {
         }
     }
 
+    private func endHideDrop() {
+        guard library.session.showsHideDrop else { return }
+        change(.fade) { library.session.showsHideDrop = false }
+    }
+
+    public var isOverHideDrop: Bool {
+        library.session.showsHideDrop && carry?.isOverPanel == false
+    }
+
     public func dropSpot(by translation: CGSize) {
         asOnePress {
             guard let drag else { return }
-            let isOut = host.isPointerOverWindow || (arranging == .full && !drag.holds(movedBy: translation))
+            endHideDrop()
+            let isOut = isLibraryOpen && !drag.holds(movedBy: translation)
             if isOut, let entry = visible.first(where: { $0.id == drag.id }), takesOffPanel(entry) {
-                let corner = panelOrigin(scrollOffset: panelScroll)
-                let slot = shelf.slot(at: CGPoint(x: corner.x + drag.homeRect.minX + translation.width, y: corner.y + drag.homeRect.minY + translation.height), size: entry.size)
                 stopDragWait()
                 pointerMove = nil
                 gesture = nil
                 if landing != nil { landing = nil }
-                return takeOffPanel(entry.id, to: slot)
+                return takeOffPanel(entry.id)
             }
             let target = drag.holds(movedBy: translation) ? drag.cell(movedBy: drag.capped(translation, within: windowInPanel)) : drag.home
             guard let landed = drag.moved(to: target), target != drag.home else { return cancelDrag() }
             stopDragWait()
             pointerMove = nil
-            saveLayout(landed.layout, selecting: drag.id, ending: {
+            saveLayout(landed.layout, as: .move(entry(drag.id)?.spot.name ?? drag.id), selecting: drag.id, ending: {
                 gesture = nil
                 landing = drag.id
             }, landed: { self.endLanding(of: drag.id) })
@@ -68,6 +90,7 @@ extension SpotsModel {
 
     public func cancelDrag() {
         guard let drag else { return }
+        endHideDrop()
         stopDragWait()
         pointerMove = nil
         change(.move, {
@@ -82,15 +105,6 @@ extension SpotsModel {
     func carryHome() {
         guard let id = carry?.entry.id, let index = visible.firstIndex(where: { $0.id == id }), placements.indices.contains(index) else { return }
         lift.origin = inWindow(placements[index].rect.origin)
-        carry?.isOverShelf = false
-    }
-
-    func carryToShelf() {
-        guard let id = carry?.entry.id, let origin = shelf.origin(of: id) else { return }
-        lift.origin = origin
-        if let size = shelf.size(of: id), carry?.size != size { carry?.size = size }
-        carry?.isOverShelf = true
-        landing = id
     }
 
     func endLanding(of id: String) {
@@ -129,6 +143,7 @@ extension SpotsModel {
     }
 
     func dropGesture() {
+        if library.session.showsHideDrop { library.session.showsHideDrop = false }
         stopDragWait()
         pointerMove = nil
         if gesture != nil { gesture = nil }

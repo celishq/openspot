@@ -7,7 +7,6 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     case attachment
     case menu
     case menuBar = "menubar"
-    case window
     case float
 
     public enum Source: Sendable {
@@ -16,7 +15,6 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case items
         case offers
         case sheet
-        case window
     }
 
     public enum Control: Sendable {
@@ -30,11 +28,10 @@ public enum SpotPlace: String, CaseIterable, Sendable {
     public var source: Source {
         switch self {
         case .panel, .search, .menuBar: .manifest
-        case .window: .sheet
         case .searchItems: .items
         case .attachment: .uses
         case .menu: .offers
-        case .float: .window
+        case .float: .sheet
         }
     }
 
@@ -67,7 +64,6 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .attachment: "Search Field"
         case .menu: "Context Menu"
         case .menuBar: "Menu Bar"
-        case .window: "Window"
         case .float: "Float"
         }
     }
@@ -80,7 +76,6 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .attachment: "Show beside the search field"
         case .menu: "Show in context menus"
         case .menuBar: "Show in the menu bar"
-        case .window: "Open in a window"
         case .float: "Float at the pointer"
         }
     }
@@ -92,7 +87,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .attachment: "the search field"
         case .menu: "context menus"
         case .menuBar: "the menu bar"
-        case .window, .float: "how a spot opens"
+        case .float: "how a spot opens"
         }
     }
 
@@ -104,7 +99,6 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .attachment: "paperclip"
         case .menu: "contextualmenu.and.cursorarrow"
         case .menuBar: "menubar.rectangle"
-        case .window: "macwindow"
         case .float: "rectangle.on.rectangle"
         }
     }
@@ -114,7 +108,7 @@ public enum SpotPlace: String, CaseIterable, Sendable {
         case .searchItems: "Search lists what the spot holds, such as each saved link. You still find the spot by its name."
         case .attachment: "When you open the panel, what this spot reads appears in the search field. Press Tab to pass it to a spot."
         case .menu: "Press ⌘K on a link, a text or a file, and the spot’s actions show in its menu."
-        case .panel, .search, .menuBar, .window, .float: nil
+        case .panel, .search, .menuBar, .float: nil
         }
     }
 }

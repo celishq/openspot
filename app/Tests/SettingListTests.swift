@@ -56,8 +56,7 @@ final class SettingListTests: XCTestCase {
             Row(item: "weather/open", key: "open", title: "Open", value: "ctrl+option+w", kind: "key", section: "spot"),
             Row(item: "weather/key.refresh", key: "key.refresh", title: "Refresh", value: nil, kind: "key", section: "spot"),
             Row(item: "weather/float", key: "float", title: "Float at the pointer", value: nil, kind: "key", section: "spot"),
-            Row(item: "weather/menubar", key: "menubar", title: "Show in the menu bar", value: "false", kind: "toggle", section: "spot"),
-            Row(item: "weather/window", key: "window", title: "Open in a window", value: "false", kind: "toggle", section: "spot")
+            Row(item: "weather/menubar", key: "menubar", title: "Show in the menu bar", value: "false", kind: "toggle", section: "spot")
         ]
     }
 
@@ -139,15 +138,15 @@ final class SettingListTests: XCTestCase {
     func testEachKeyOfTheListIsOneThatSettingSetTakes() async throws {
         try writeWeather()
 
-        let window = try await answer(["setting", "set", "--spot", "weather", "window", "true"])
+        let menuBar = try await answer(["setting", "set", "--spot", "weather", "menubar", "true"])
         let theme = try await answer(["setting", "set", "--spot", "openspot", "theme", ThemeFolder.builtInName], mac: Mac(theme: Repo.theme))
 
         let rows = try await rows(["--spot", "weather"])
 
-        XCTAssertEqual([window.code, theme.code], [0, 0], window.errors + theme.errors)
-        XCTAssertEqual(rows.first { $0.key == "window" }?.value, "true")
+        XCTAssertEqual([menuBar.code, theme.code], [0, 0], menuBar.errors + theme.errors)
+        XCTAssertEqual(rows.first { $0.key == "menubar" }?.value, "true")
         XCTAssertEqual(places.config.read().theme, ThemeFolder.builtInName)
-        XCTAssertNil(places.config.read().setting("window", of: "weather"))
+        XCTAssertNil(places.config.read().setting("menubar", of: "weather"))
     }
 
     func testASpotThatAnswersSearchesHasASearchRowThatTurnsItOut() async throws {
@@ -166,11 +165,10 @@ final class SettingListTests: XCTestCase {
     func testSettingSetRefusesAPlaceThatTheSpotDoesNotName() async throws {
         try TestSpot(toml: "title = 'Notes'\n[actions.left]\ntitle = 'Left'", body: "echo").write(to: folder.appendingPathComponent("spots").spotFile("notes"))
 
-        let window = try await answer(["setting", "set", "--spot", "notes", "window", "true"])
         let menuBar = try await answer(["setting", "set", "--spot", "notes", "menubar", "true"])
 
-        XCTAssertEqual([window.code, menuBar.code], [1, 1])
-        XCTAssertEqual(window.errors, "notes has no sheet, so it cannot open in a window.\n")
+        XCTAssertEqual(menuBar.code, 1)
+        XCTAssertEqual(menuBar.errors, "notes does not name \"menubar\" in its places, so it cannot show in the menu bar.\n")
         XCTAssertEqual(places.config.read().arrangement.menuBar, [])
     }
 

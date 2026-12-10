@@ -12,7 +12,7 @@ struct SpotMenuLayer: View {
                 let menu = session.menu
                 let rect = model.menuCard ?? item.map { proxy[$0.bounds] } ?? SpotFieldView.rect
                 let isClosing = session.phase == .closing
-                let resting = ActionMenuFrame(item: rect, menu: menu, bounds: bounds)
+                let resting = model.restingFrame(of: menu, item: rect, bounds: bounds)
                 let frame = isClosing ? model.menuFrame ?? resting : resting
                 let shown = frame.rect(of: menu)
                 let isGrown = session.isGrown
@@ -38,7 +38,7 @@ struct SpotMenuLayer: View {
         ActionMenuFrame.bounds(under: fieldIsInSheet ? SpotTokens.halo + model.openTop.fieldY + SpotTokens.partFieldRoom : model.panelTop, in: SpotTokens.windowFrame)
     }
 
-    private static func rect(_ rect: CGRect, scaledBy scale: CGFloat, from corner: UnitPoint) -> CGRect {
+    static func rect(_ rect: CGRect, scaledBy scale: CGFloat, from corner: UnitPoint) -> CGRect {
         let size = CGSize(width: rect.width * scale, height: rect.height * scale)
         return CGRect(x: rect.minX + (rect.width - size.width) * corner.x, y: rect.minY + (rect.height - size.height) * corner.y, width: size.width, height: size.height)
     }

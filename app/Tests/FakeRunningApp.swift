@@ -148,6 +148,11 @@ actor FakeRunningApp: RunningApp {
         return .placed(off: [])
     }
 
+    func takeOff(_ id: String) -> Bool {
+        opened.append("off \(id)")
+        return true
+    }
+
     func reveal(_ id: String) -> Bool {
         opened.append("reveal \(id)")
         return id != "gone"

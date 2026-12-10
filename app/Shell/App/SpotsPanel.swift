@@ -13,7 +13,6 @@ final class SpotsPanel: NSPanel {
     var isForceDragging = false
     private var screenBackdrop: SpotScreenBackdrop?
     var panelFrame = PanelFrame()
-    private var desktopRead: Task<Void, Never>?
     private var isPlacing = false
     var drag: WindowDrag?
     var dragPress: NSPoint?
@@ -73,7 +72,7 @@ final class SpotsPanel: NSPanel {
         let screens = ScreenPlace.Screen.all
         let window = screens.count < 2 ? nil : SpotFrontWindow.frame(of: app)
         apply(panelFrame.unreach(frame: frame))
-        apply(panelFrame.place(window: window, frame: frame, screens: screens, fallback: fallbackScreen, pointer: NSEvent.mouseLocation))
+        apply(panelFrame.place(window: window, frame: frame, screens: screens, pointer: NSEvent.mouseLocation))
     }
 
     func show() {
@@ -105,21 +104,6 @@ final class SpotsPanel: NSPanel {
         }
     }
 
-    private func readDesktop(of screen: NSScreen, in area: CGRect) {
-        guard place.desktop?.screen != screen.frame else { return }
-        desktopRead?.cancel()
-        desktopRead = Task { @MainActor [weak self] in
-            let sharp = Task { @MainActor in await DesktopPicture.read(for: screen, in: area) }
-            if let glimpse = await DesktopPicture.glimpse(for: screen, in: area) { self?.show(glimpse, as: \.glimpse) }
-            if let picture = await sharp.value { self?.show(picture, as: \.desktop) }
-        }
-    }
-
-    private func show(_ picture: DesktopPicture, as part: ReferenceWritableKeyPath<SpotsWindowPlace, DesktopPicture?>) {
-        guard !Task.isCancelled, panelFrame.isCovering else { return }
-        withAnimation(SpotMotion.coverFade) { place[keyPath: part] = picture }
-    }
-
     func showsDrop(at point: NSPoint) -> Bool {
         guard let model, model.isShown else { return false }
         let height = model.panelHeight
@@ -146,51 +130,58 @@ final class SpotsPanel: NSPanel {
 
     func layOut() {
         let size = CGSize(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight)
-        apply(panelFrame.layOut(size: size, frame: frame, screens: ScreenPlace.Screen.all, fallback: fallbackScreen, pointer: NSEvent.mouseLocation))
+        apply(panelFrame.layOut(size: size, frame: frame))
         apply(panelFrame.reachAgain(in: frame))
         takeBackdrop()
     }
 
-    func arrange(_ isOn: Bool) {
-        if isOn {
-            apply(panelFrame.arrange(frame: frame, screens: ScreenPlace.Screen.all, fallback: fallbackScreen, pointer: NSEvent.mouseLocation))
-        } else {
-            apply(panelFrame.endArranging(home: place.home))
+    func stow(_ isStowed: Bool) {
+        pointer.check()
+        guard !isStowed else {
+            orderOut(nil)
+            screenBackdrop?.orderOut(nil)
+            return
         }
+        NSApp.activate()
+        guard model?.isShown == true, model?.isWarming != true else { return show() }
+        orderFrontRegardless()
+        contentView?.layoutSubtreeIfNeeded()
+        displayIfNeeded()
+        CATransaction.flush()
+        screenBackdrop?.show(on: screen, below: self)
+        makeKey()
     }
 
-    private var fallbackScreen: ScreenPlace.Screen? {
-        (screen ?? NSScreen.main).map { ScreenPlace.Screen(frame: $0.frame, area: $0.visibleFrame) }
+    func dock(at pane: DockFrame) {
+        let change = panelFrame.dock(frame: frame, at: pane.frame)
+        let span = change.frame ?? frame
+        place.scale = pane.scale
+        place.clip = CGRect(x: pane.shown.minX - span.minX, y: span.maxY - pane.shown.maxY, width: pane.shown.width, height: pane.shown.height)
+        apply(change)
+    }
+
+    func undock() {
+        apply(panelFrame.undock())
     }
 
     func apply(_ change: PanelFrame.Change?) {
         guard let change else { return }
-        if let cover = change.cover, let shown = NSScreen.screens.first(where: { $0.frame == cover.screen.frame }) ?? screen ?? NSScreen.main {
-            readDesktop(of: shown, in: cover.screen.area)
-        }
         if let offset = change.offset {
             place.left = offset.x
             place.top = offset.y
         }
-        if let cover = change.cover {
-            place.screen = cover.screen.area.size
-            place.home = cover.home
-            model?.shelf.place(screen: cover.screen.area.size, windowOrigin: CGPoint(x: place.left, y: place.top))
-        }
-        if change.isUncovered {
-            place.screen = nil
+        if let home = change.home { place.home = home }
+        if change.isUndocked {
             place.home = .zero
-            desktopRead?.cancel()
-            desktopRead = nil
-            place.glimpse = nil
-            place.desktop = nil
+            place.scale = 1
+            place.clip = nil
         }
         if let frame = change.frame { resize(to: frame) }
         if let origin = change.origin { setFrameOrigin(origin) }
     }
 
     func hide(then done: (() -> Void)? = nil) {
-        endDrag()
+        endWindowDrag()
         model?.panelWillHide()
         DispatchQueue.main.asyncAfter(deadline: .now() + MotionTokens.fadeOut) {
             defer { done?() }
@@ -201,6 +192,7 @@ final class SpotsPanel: NSPanel {
             self.alphaValue = 1
             self.ignoresMouseEvents = false
             self.model?.panelDidHide()
+            AppPresence.settle()
         }
     }
 
@@ -247,7 +239,7 @@ final class SpotsPanel: NSPanel {
     override func resignKey() {
         super.resignKey()
         pressWatch?.cancel()
-        guard model?.isShown == true, model?.holdsFocus != true else { return }
+        guard model?.isShown == true, model?.holdsFocus != true, !panelFrame.isDocked else { return }
         let loss = FocusLoss(dragCount: NSPasteboard(name: .drag).changeCount)
         guard !take(step(of: loss)) else { return }
         pressWatch = Task { @MainActor [weak self] in

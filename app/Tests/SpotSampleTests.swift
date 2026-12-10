@@ -32,6 +32,19 @@ final class SpotSampleTests: XCTestCase {
         XCTAssertEqual(samples.map { $0.frame.items.map(\.title) }, [["First"], ["Second"]])
     }
 
+    func testEachSampleGivesTheCardTheTitleAndDetailOfItsFrame() throws {
+        let timer = try spot("title = 'Timer'\ndetail = 'Counts down'")
+        try write("frame=\ndetail=Five minutes left\n\nitem=a\ntitle=First\n", to: "1-five.frame")
+        try write("frame=\ntitle=Tea\ndetail=Almost done\n", to: "2-almost.frame")
+
+        let samples = SpotSamples.read(of: timer)
+
+        XCTAssertEqual(samples.card(of: "1-five.frame", for: timer).title, "Timer")
+        XCTAssertEqual(samples.card(of: "1-five.frame", for: timer).subtitle, "Five minutes left")
+        XCTAssertEqual(samples.card(of: "2-almost.frame", for: timer).title, "Tea")
+        XCTAssertEqual(samples.card(of: "2-almost.frame", for: timer).subtitle, "Almost done")
+    }
+
     func testASampleAnswersToItsNameWithOrWithoutItsExtension() throws {
         let timer = try spot()
         try write("item=a\ntitle=First\n", to: "1-first.frame")

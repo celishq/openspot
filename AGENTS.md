@@ -68,7 +68,7 @@ Each part of what the key opens has one name, in words and in code.
   `WindowFoot`, `WindowMode`, `SpotTokens.windowFrame`. An AppKit panel type, such as `SpotsPanel` or `ToastPanel`, keeps
   AppKit's word.
 - A **card** is one spot on the panel. A **sheet** is the page a card or the field opens. The **menu** is the ⌘K menu of
-  a card, a row or a chip. The **shelf** holds the spots that are off the panel in Arrange.
+  a card, a row or a chip.
 - **grid** names only a layout of equal columns: the `grid grid-cols-<n>` class, SwiftUI `Grid` and the item grid of a
   sheet (`SpotItemGrid`).
 
@@ -90,7 +90,7 @@ Each spot follows [Use the keys of a spot](docs/use/keys.md): Return does its ma
 its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu of all actions. Openspot makes these for every spot, so a rule changes in one place.
 
 - Settings follow the level they change. openspot's Settings hold only the app's rows. Each spot's own Settings hold its
-  own fields first, then its keys, Open, each command and Float, then its menu bar and its window, with the same Not set and
+  own fields first, then its keys, Open, each command and Float, then its menu bar, with the same Not set and
   `⌘⌫` Remove on every key row.
 - A card's ⌘K menu holds the standard actions in one order, which `core/openspot.spot/actions.js` offers to every card.
   `⌘K`, a right click and a force click open the menu of a card or a row, even when it holds only the rows the footer shows.
@@ -123,7 +123,7 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
 - Each app window opens through `SpotSheetWindow.make`, so it has the same title bar, keys and Dock presence, and
   the system material, not glass, so the glass of what it shows stands out. A window whose SwiftUI content brings a toolbar has an empty one before its content, so the toolbar's arrival does not grow
   the window and lay out its whole content again. A window with a hint ends with `SpotWindowFooter`, its hint and Done; Settings ends at its content, as System Settings does. `make verify` runs `scripts/check-windows.sh`, which fails on a window
-  that `Shell/` makes elsewhere, except the panel and its parts, the screen backdrop under it, the screen guides of its drag, the toast, a float, the screen pick and an off-screen picture.
+  that `Shell/` makes elsewhere, except the panel and its parts, the screen backdrop under it, the screen guides of its drag, the toast, a float and the outline of where it opens, the screen pick and an off-screen picture.
 - A surface has one shape, a `SurfaceEdge` of Core drawn by `SpotRoundShape`, and its glass, its clip, its ring and its
   other marks take that value. A part inside it takes `inner()` of the edge it reads from `spotSurfaceEdge`. A titled
   window follows the corner that macOS gives it. A borderless window gives its
@@ -132,8 +132,7 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
 - The soft backdrop of the panel is one fade around the content, `BackdropFade` in Core: none at the outer edge of the
   halo, full at the content, and the blur full under it by `halo-inset`, so text fades out at the edge of the tiles. It shows as the system's variable blur (`SpotBackdropBlur`) or as a tint
   (`SpotBackdropTint`), both masked by the same small picture of the fade (`SpotBackdropFade`), drawn again only when
-  the backdrop's resting shape changes. While its area moves, each frame's picture is cut from slices of one drawn picture (`BackdropFade.slices`), and drawn afresh only when the area has no straight band. The backdrop hides by opacity alone. Arrange covers the screen with the wallpaper as it is, decoded off the main thread at the screen's pixel size when the
-  mode opens and dropped when it ends (`DesktopPicture`), in a layer of its own that takes the picture once (`DesktopLayer`), so no SwiftUI update carries it; it draws no blur, and the theme's dim shows only until the picture arrives. A blur that covers the screen
+  the backdrop's resting shape changes. While its area moves, each frame's picture is cut from slices of one drawn picture (`BackdropFade.slices`), and drawn afresh only when the area has no straight band. The backdrop hides by opacity alone. The Library's pane shows the panel on the system's inspector background, with no backdrop. A blur that covers the screen
   samples it at `SpotTokens.backdropCoverScale`, since the system blurs it again in each frame in which anything under it changes.
 - A picture drawn off screen cannot hold system glass. It goes through `SpotPicture`, which turns the glass off, and the
   glass check fails on a file of `Shell/Picture` that draws one another way.
@@ -205,8 +204,8 @@ below is one a reviewer can check in a diff.
 
 ### Motion
 
-Each motion is one of five kinds, each with one curve in `Shell/Surface/SpotMotion.swift`: grow (and its way back), move,
-fade and press. Each duration, bounce and motion scale is in `Core/Theme/MotionTokens.swift`. A part of a surface that grows
+Each motion is one of six kinds, each with one curve in `Shell/Surface/SpotMotion.swift`: grow (and its way back), move,
+fade, press and zoom, the scale of the Library's canvas. Each duration, bounce and motion scale is in `Core/Theme/MotionTokens.swift`. A part of a surface that grows
 takes its look from the surface's progress, by `SheetMorph`, and keeps no curve of its own. `Core/Panel/Motion/` holds the geometry and the clock of each motion, such as `SheetMorph`, `SheetPush` and `SheetOpening`. `make verify` runs
 `scripts/check-motion.sh`, which fails on a curve written anywhere else in `app/` or `scripts/`, except the base that `SpotSpring` builds for each spring of `SpotMotion`.
 
@@ -339,12 +338,12 @@ interaction.
 make verify                # the checks in scripts/check-*.sh, then the XCTest suite, with test classes in parallel
 make test T=SpotRunsTests  # one test class, while you work on it
 make perf N=3              # times a Release sheet that opens and closes 20 times, 3 runs; ACTION picks another motion
-make memory N=3           # reads the footprint of a Release app at idle, with Settings, the Store and the Playground open and closed, then with the panel and each panel sheet opened hidden, 3 runs; fails when the last window close is over BUDGET MB (75)
+make memory N=3           # reads the footprint of a Release app at idle, with Manage, at Settings and at the Store, and the Playground open and closed, then with the panel and each panel sheet opened hidden, 3 runs; fails when the last window close is over BUDGET MB (75)
 make film SPOT=caffeinate  # films the open and close of a sheet 10x slower (SLOW=1 for real speed) into .temp/film
 make shots                 # saves pictures of the actions menu in the running panel into .temp/shots; ACTION=search TEXT=/translate shoots a typed search
 sh scripts/pixel-diff.sh shoot before  # saves pictures of fixed screens, dark and light, into .temp/pixels/before
 sh scripts/pixel-diff.sh compare before after  # counts the pixels that differ in each picture, and marks them in .temp/pixels/marks
-make settings-fit          # draws a spot's Settings page at the smallest window with the widest sidebar, and fails when a row reaches its right margin
+make settings-fit          # draws a spot's Settings page at its smallest width, and fails when a row reaches its right margin
 make docs-images           # shows each example of the docs that has a picture on screen, focused, and takes its image; GuideImageTests fail when one is out of date
 make eval-agent LABEL=base # gives each task of scripts/agent-eval/ to claude -p (Sonnet, or MODEL=opus) N=3 times, grades what it did and how it used
                            # the command, into .temp/agent-eval/base; TASKS=calc picks tasks; it costs money

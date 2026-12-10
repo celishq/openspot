@@ -24,6 +24,9 @@ review warns you, but it never blocks the add.
   your home folder.
 - **Runs by itself** says what the spot runs without you, or Runs only when you use it.
 
+A spot's page in the Library says the same facts under What It Can Do, each as a plain sentence, such as Reads and fills
+your clipboard or Deletes only its own files.
+
 ### A file Openspot can't show
 
 The review names each file that Openspot can't show as text, such as the program of a compiled spot or a built view.
@@ -36,12 +39,11 @@ A compiled spot runs the program in its folder, and Openspot can't prove that th
 
 ### An install from a store
 
-An install from a store shows the same review before Openspot copies the spot's folder. That includes a drop on My
-spots, Install on a spot's page, and `openspot store get`.
+An install from a store shows the same review before Openspot copies the spot's folder. That includes Get on a
+spot's page and `openspot store get`.
 
-- In the app, a spot's page is the review, so its Install copies at once. If the spot changed since the page showed it,
+- In the app, a spot's page is the review, so its Get copies at once. If the spot changed since the page showed it,
   the page shows it again and copies nothing.
-- A drop, or Install on a card, opens the page over the list, and only the page's Install copies.
 - If the spot's id clashes with one of yours, Openspot asks whether to replace yours or keep both.
 - In Terminal, `openspot store get` prints the same review, and copies a spot it warns of only with `--yes`; see
   [`store get`](docs/reference/commands-spots.md#store-get).
@@ -95,8 +97,8 @@ When only one action of a spot needs a permission, such as Paste, the spot still
 Two pages of Settings show which spots can't run yet, and what macOS grants Openspot. You grant a permission when you
 press a spot, so these pages serve as a record.
 
-- **Needs Attention** sits at the top of the sidebar, and shows only when something waits. It lists each spot that
-  can't run, with Allow… and one grey line that says what the spot lacks.
+- **Needs You** sits at the top of the Library tab of the Library window, and shows only when something waits. It lists
+  each spot that can't run, with Allow… and one grey line that says what the spot lacks.
 - **Privacy** lists each permission that a spot needs, the spots that need it, and whether macOS allows it. The
   permissions that no spot needs fold into one row.
 

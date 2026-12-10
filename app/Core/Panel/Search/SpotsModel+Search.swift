@@ -128,12 +128,12 @@ extension SpotsModel {
             let left = Set(next.map(\.id)).subtracting(placed)
             if left != leftOut { leftOut = left }
             runs.take(panel: placed)
-            takeOffPanelSpots(placed: placed)
+            countOffPanelSpots(placed: placed)
         }
         lay(laid.enumerated().map { $0.element.reindexed($0.offset) }, top: top)
     }
 
-    private func searchSize(of entry: Entry) -> SpotSize {
+    func searchSize(of entry: Entry) -> SpotSize {
         if entry.role == .answer, entry.size != .strip { return entry.size }
         return entry.item == nil && entry.size.rows == 2 ? SpotSize(columns: panel.columns, rows: 2) : panel.row
     }
@@ -171,7 +171,7 @@ extension SpotsModel {
         runs.raise(.query(query))
     }
 
-    private static func foundItem(_ card: Entry) -> SpotItem {
+    static func foundItem(_ card: Entry) -> SpotItem {
         SpotItem(title: card.state.title, subtitle: [card.state.subtitle, card.spot.name].compactMap { $0 }.joined(separator: " "), run: card.id, keywords: card.spot.keywords)
     }
 

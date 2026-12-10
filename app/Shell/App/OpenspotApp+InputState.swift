@@ -10,10 +10,6 @@ extension OpenspotApp: InputState {
         liesOnPanelDrop(NSEvent.mouseLocation)
     }
 
-    var isPointerOverWindow: Bool {
-        windows.isPointerOverWindow
-    }
-
     private func liesOnPanelDrop(_ point: NSPoint) -> Bool {
         panel?.showsDrop(at: point) == true || item?.contains(point) == true
     }

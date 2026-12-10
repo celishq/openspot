@@ -35,15 +35,3 @@ extension SettingsBook {
         item.run.isEmpty ? nil : .row(item.run)
     }
 }
-
-extension SettingsBook {
-    public func openFirst() {
-        if let access = found.accesses.first {
-            go(.accessOf(access.id))
-        } else if let standing = found.standings.first {
-            go(.spotOf(standing.id))
-        } else if let row = found.rows.first {
-            reveal(row)
-        }
-    }
-}

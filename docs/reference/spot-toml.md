@@ -141,8 +141,8 @@ The places people can turn on. Each place is one of these:
   `"search"` alone, the search shows the items but not the spot.
 - `"menubar"` puts the spot in the menu bar. It starts off until people turn it on.
 
-People can take the spot out of each place in Settings. They also choose where its sheet shows: in the panel, in a
-window, or in a float. [Places](../../SPOTS.md#places) shows every place a spot can show in.
+People can take the spot out of each place in Settings. They also choose where its sheet shows: in the panel or in a
+float. [Places](../../SPOTS.md#places) shows every place a spot can show in.
 
 A spot with no `"card"` isn't in Arrange. The search then finds it by name only when it has an action with a `title`.
 
@@ -276,7 +276,7 @@ lists what macOS asks for, and [The sandbox](../../TRUST.md#the-sandbox) says wh
 Each use opens these calls of the `openspot` command:
 
 - `app`: `app quit` and `app restart`; `update check` and `update install`; each call of `theme` but `theme list`;
-  `panel open`, `close`, `reset`, `type`, `key` and `press`; and `setting set` of `menubar`, `window`, `open`, `float`,
+  `panel open`, `close`, `reset`, `type`, `key` and `press`; and `setting set` of `menubar`, `open`, `float`,
   `key.<action>` or of the spot `openspot`.
 - `spots`: `spot add`, `remove`, `allow`, `edit`, `prompt`, `share`, `delete`, `new`, `build`, `run`, `log` and
   `publish`; `access grant`; `store list`, `get`, `update`, `revert`, `add`, `remove` and `folders`; `setting list`;
@@ -630,7 +630,7 @@ Your spot's actions, bindings, events and settings can't take these words, or `o
 - **The prefix `openspot`:** each other word Openspot calls starts with `openspot.`, and a later version adds words only
   there.
 - **Keys of the input:** `openspot`, which holds each input Openspot adds, and `data`, which holds your keys on an item.
-- **Names of settings:** `icon`, `menubar`, `attachment`, `menu`, `open`, `float`, `search`, `panel`, `tray`, `window`,
+- **Names of settings:** `icon`, `menubar`, `attachment`, `menu`, `open`, `float`, `search`, `panel`, `tray`,
   `files`, any `key.<action>`, and each of Openspot's own settings, such as `slow`.
 
 ## The app's own keys

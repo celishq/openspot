@@ -20,9 +20,14 @@ uses = { spots = "Changes and removes your spots." }
 icon = { spot = "openspot/icon" }
 
 [scripts.actions.actions.add]
-title = "Add to panel"
+title = "Add to Panel"
 close = false
 offers = ["actions off-panel"]
+
+[scripts.actions.actions.remove]
+title = "Remove from Panel"
+close = false
+offers = ["actions on-panel"]
 
 [scripts.actions.actions.share]
 title = "Share"
@@ -69,6 +74,23 @@ title = "Move to Trash"
 shortcut = "cmd+backspace"
 close = false
 offers = ["actions mine"]
+
+[scripts.import]
+main = "import.sh"
+title = "Import"
+icon = "square.and.arrow.down.on.square"
+detail = "Add a folder or repo of spots"
+keywords = ["import", "folder", "github", "add spots"]
+uses = { spots = "Adds the spots you pick." }
+
+[scripts.import.on]
+"openspot.sheet.open" = true
+
+[scripts.import.actions.look]
+
+[scripts.import.actions.from]
+
+[scripts.import.actions.all]
 
 [scripts.forget]
 main = "forget.sh"
@@ -204,6 +226,7 @@ search = true
 
 [scripts.store.actions.open]
 title = "Open Store"
+close = false
 
 [scripts.store.actions.review]
 title = "Open in Store"

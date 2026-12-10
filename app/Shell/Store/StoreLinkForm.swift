@@ -4,17 +4,15 @@ import SwiftUI
 struct StoreLinkForm: View {
     let store: Store
     @Binding var isShown: Bool
-    let back: () -> Void
     @State private var link: String
     @State private var folder = ""
     @State private var reading: GitHubLink?
     @State private var isFetching = false
     @State private var failure: String?
 
-    init(store: Store, isShown: Binding<Bool>, link: String, back: @escaping () -> Void) {
+    init(store: Store, isShown: Binding<Bool>, link: String = "") {
         self.store = store
         _isShown = isShown
-        self.back = back
         _link = State(initialValue: link)
         _reading = State(initialValue: GitHubLink.readings(of: link).first)
     }
@@ -31,8 +29,6 @@ struct StoreLinkForm: View {
                 .onSubmit(add)
             status
         } buttons: {
-            Button("Back", action: back)
-                .disabled(isFetching)
             Spacer(minLength: 0)
             Button("Cancel") { isShown = false }
                 .keyboardShortcut(.cancelAction)

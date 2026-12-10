@@ -232,7 +232,7 @@ link. It comes after Openspot puts the spot on top of the panel and selects its 
 
 `openspot spot add`, New spot and the spots of a first launch don't send it.
 
-A sheet or a window opens only when the handler runs `openspot spot open`, with any id. A sheet or a form already open
+A sheet opens only when the handler runs `openspot spot open`, with any id. A sheet or a form already open
 in the panel stays, and the panel then doesn't open on your spot. See
 [Set up after an install](../remember/settings.md#set-up-after-an-install).
 

@@ -16,12 +16,7 @@ public final class SettingsBook {
         author.map { $0.account == settledAuthor } ?? false
     }
     public private(set) var index = SettingsIndex()
-    public private(set) var trail = PageTrail(SettingsStop(page: .general, mark: .general))
-    public private(set) var found = SettingsIndex.Found.none
-    public private(set) var shownSpots: [SpotStanding] = []
-    public private(set) var query = "" {
-        didSet { if query != oldValue { match() } }
-    }
+    public private(set) var page = SettingsPage.general
     public private(set) var target: String?
     public private(set) var recording: String?
     public internal(set) var note: SettingsNote?
@@ -36,44 +31,11 @@ public final class SettingsBook {
     @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private var readID = 0
     @ObservationIgnored private var building: Task<Void, Never>?
+    @ObservationIgnored private(set) var builds = 0
+    @ObservationIgnored private var isAhead = false
     @ObservationIgnored var copiedWords: ClipboardLoan?
 
     public init() {}
-
-    public var isSearching: Bool {
-        !query.trimmingCharacters(in: .whitespaces).isEmpty
-    }
-
-    public var page: SettingsPage {
-        trail.now.page
-    }
-
-    public var mark: SettingsPage {
-        trail.now.mark
-    }
-
-    public var title: String {
-        guard query.isEmpty else { return "Search" }
-        if case .accessOf(let id) = page { return "\(title(of: mark)) › \(id.title)" }
-        return title(of: page)
-    }
-
-    private func title(of page: SettingsPage) -> String {
-        switch page {
-        case .top(let section): section.title
-        case .account: "Account"
-        case .accessOf(let id): id.title
-        case .spotOf(let id): spots.standing(id)?.title ?? id
-        }
-    }
-
-    private func match() {
-        let next = isSearching ? index.matching(query) : .none
-        if next != found { found = next }
-        let ids = Set(next.standings.map(\.id) + next.rows.map(\.spot))
-        let shown = isSearching ? spots.all.filter { ids.contains($0.id) } : spots.all
-        if shown != shownSpots { shownSpots = shown }
-    }
 
     public func value(of row: SettingRow) -> SettingValue {
         if pending[row.item] == nil, row.spot == ReservedSetting.appSpot, row.value == SettingRow.unreadValue { return .unread }
@@ -81,19 +43,25 @@ public final class SettingsBook {
         return SettingValue(text.flatMap { $0.isEmpty && (row.kind != .files || row.default == nil) ? nil : $0 } ?? row.default ?? "", of: row.kind)
     }
 
-    func open(at place: SettingsPlace?) {
+    func open(at place: SettingsPlace?, reads: Bool = true) {
+        let opens = !isOpen
         isOpen = true
-        if let place {
-            land(place)
-            landing = lacks(place) ? place : nil
-        }
-        refresh()
+        if let place { landing = lacks(place) ? place : nil }
+        if reads && place != nil || opens && !isAhead || landing != nil && !isReading { refresh() }
+    }
+
+    func readAhead() {
+        guard !isOpen, !isAhead, reading == nil, let api = model?.runs.api else { return }
+        isAhead = true
+        build()
+        startReading(api.system.reads(.all, in: api))
     }
 
     public func closed() {
         isOpen = false
         recording = nil
         landing = nil
+        if reading != nil || building != nil { isAhead = false }
         reading?.cancel()
         reading = nil
         building?.cancel()
@@ -101,13 +69,17 @@ public final class SettingsBook {
     }
 
     public func refresh(_ scope: SystemFacts.Scope = .all) {
+        if !isOpen { isAhead = false }
         guard isOpen, scope == .all || !isReading, let api = model?.runs.api else { return }
         build()
         startReading(api.system.reads(scope, in: api))
     }
 
     func rebuild() {
-        guard isOpen else { return }
+        guard isOpen else {
+            isAhead = false
+            return
+        }
         build()
     }
 
@@ -152,6 +124,7 @@ public final class SettingsBook {
         building = Task { [weak self] in
             let built = await Self.facts(basis, api: api)
             guard let self, !Task.isCancelled else { return }
+            builds += 1
             take(built.facts, index: built.index)
             if let account = built.facts.account, let id = account.id {
                 let places = model.files
@@ -169,7 +142,7 @@ public final class SettingsBook {
             }
             if let place = landing {
                 landing = nil
-                land(place)
+                model.showSettings(at: place)
             }
         }
     }
@@ -177,7 +150,7 @@ public final class SettingsBook {
     @concurrent
     private nonisolated static func facts(_ basis: SettingsBasis, api: CommandAPI) async -> (facts: SettingsFacts, index: SettingsIndex) {
         let facts = SettingsFacts(basis, system: api.system.facts, in: api)
-        return (facts, SettingsIndex(accesses: facts.access.all, standings: facts.spots.all, rows: facts.rows.all))
+        return (facts, SettingsIndex(rows: facts.rows.all))
     }
 
     private func lacks(_ place: SettingsPlace) -> Bool {
@@ -191,64 +164,31 @@ public final class SettingsBook {
     private func take(_ next: SettingsFacts, index nextIndex: SettingsIndex) {
         let isIndexed = next.access == access && next.spots == spots && next.rows == rows
         if next.access != access { access = next.access }
-        if next.spots != spots { spots = next.spots }
+        if next.spots != spots {
+            spots = next.spots
+            model?.takeLibraryItems()
+        }
         if next.rows != rows { rows = next.rows }
         if next.looks != looks { looks = next.looks }
         if next.account != account { account = next.account }
-        if !isIndexed {
-            index = nextIndex
-            match()
-        }
+        if !isIndexed { index = nextIndex }
         take(rows: rows.all)
     }
 
-    public func go(_ next: SettingsPage) {
-        guard next != page || !query.isEmpty else { return }
-        let remembers = query.isEmpty
-        query = ""
+    func show(_ next: SettingsPage) {
+        guard next != page else { return }
         recording = nil
         target = nil
-        trail.go(trail.now.value.going(to: next), remembers: remembers)
+        page = next
     }
 
-    public func goBack() {
-        recording = nil
-        target = nil
-        trail.goBack()
-    }
-
-    public func goForward() {
-        recording = nil
-        target = nil
-        trail.goForward()
-    }
-
-    public func search(_ text: String) {
-        guard text != query else { return }
-        query = text
-    }
-
-    public func land(_ place: SettingsPlace) {
-        query = ""
-        recording = nil
-        target = nil
-        switch place {
-        case .row(let item):
-            guard let row = rows.row(item) else { return trail.land(.landing(on: .general)) }
-            reveal(row)
-        case .search(let words):
-            trail.land(.landing(on: page))
-            query = words
-        case .page(.spotOf(let id)) where spots.standing(id) == nil && !rows.rows(of: id).isEmpty:
-            trail.land(.landing(on: .general))
-        case .page(let page):
-            trail.land(.landing(on: page))
-        }
-    }
-
-    public func reveal(_ row: SettingRow) {
-        land(.page(row.spot == ReservedSetting.appSpot ? .top(row.section ?? .general) : spots.standing(row.spot) == nil ? .general : .spotOf(row.spot)))
+    func reveal(_ row: SettingRow) {
+        show(page(of: row))
         target = row.item
+    }
+
+    func page(of row: SettingRow) -> SettingsPage {
+        row.spot == ReservedSetting.appSpot ? .top(row.section ?? .general) : spots.standing(row.spot) == nil ? .general : .spotOf(row.spot)
     }
 
     public func point(at row: SettingRow) {

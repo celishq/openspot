@@ -12,8 +12,56 @@ extension OpenspotApp: PanelRoom {
         panel?.layOut()
     }
 
-    func arrange(_ isOn: Bool) {
-        panel?.arrange(isOn)
+    func showLibrary(_ isShown: Bool) {
+        guard isShown else {
+            guard let window = library else { return }
+            library = nil
+            window.closed = {}
+            window.orderOut(nil)
+            DispatchQueue.main.async { [weak self] in
+                window.close()
+                self?.focusPanel()
+            }
+            return
+        }
+        let window = library ?? SpotSheetWindow.make(library: model, content: LibraryView(model: model))
+        window.shouldClose = { [weak self] in
+            guard let self, model.isLibraryOpen else { return true }
+            model.endArranging()
+            return false
+        }
+        window.closed = { [weak self] in
+            guard let self else { return }
+            model.endArranging()
+            library = nil
+        }
+        library = window
+        window.show()
+        window.moved()
+        panel?.orderFrontRegardless()
+    }
+
+    func dock(at pane: DockFrame) {
+        panel?.dock(at: pane)
+    }
+
+    func stow(_ isStowed: Bool) {
+        panel?.stow(isStowed)
+    }
+
+    func undock() {
+        panel?.undock()
+        if panel?.isVisible == true { panel?.makeKey() }
+    }
+
+    private func focusPanel() {
+        guard model.isShown, let panel, panel.isVisible else { return }
+        NSApp.activate()
+        panel.makeKey()
+    }
+
+    func focusLibrary() {
+        library?.focus()
     }
 
     func resetPlace() {

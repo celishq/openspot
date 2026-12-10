@@ -11,7 +11,8 @@ struct SettingsInfo: View {
                 .foregroundStyle(.secondary)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("More about this")
+        .help(text)
+        .accessibilityLabel(text)
         .popover(isPresented: $isShown, arrowEdge: .bottom) {
             Text(text)
                 .font(SpotType.settingsLine)

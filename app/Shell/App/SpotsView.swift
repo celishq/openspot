@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 struct SpotsView: View {
     let model: SpotsModel
+    var drawsMenu = true
     @State private var fade = SpotScrollFade()
     @State private var scroll = ScrollPosition()
     @State private var dropTarget: String?
@@ -77,12 +78,16 @@ struct SpotsView: View {
             }
         }
         .onDrop(of: [.fileURL], delegate: SpotAddDrop(model: model))
-        .contentShape(Rectangle().inset(by: model.arranging == .full ? SpotTokens.halo - SpotTokens.cornerMark : 0))
+        .contentShape(Rectangle().inset(by: model.isLibraryOpen ? SpotTokens.halo - SpotTokens.cornerMark : 0))
         .coordinateSpace(name: Self.windowSpace)
         .allowsHitTesting(!model.transition.isMoving)
         .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)
         .overlayPreferenceValue(SpotMenuAnchor.self, alignment: .topLeading) { item in
-            SpotMenuLayer(model: model, item: item, fieldIsInSheet: fieldIsInSheet)
+            if drawsMenu {
+                SpotMenuLayer(model: model, item: item, fieldIsInSheet: fieldIsInSheet)
+            }
+            SpotMenuDemoLayer(model: model)
+            SpotPlaceDemoLayer(model: model)
             SpotPeekLayer(model: model, item: item)
         }
         .background(alignment: .topLeading) { SpotBackdrop(model: model, motion: motion) }

@@ -15,12 +15,6 @@ public struct SizeChoice: Equatable, Sendable {
         choices = [start] + order.filter { $0 != start && rects[$0] != nil }
     }
 
-    public init(id: String, start: SpotSize, choices: [SpotSize]) {
-        let sizes = [start] + choices
-        let rects = Dictionary(sizes.map { ($0, CGRect(x: 0, y: 0, width: SpotTokens.width(columns: $0.columns), height: SpotTokens.height(rows: $0.rows))) }) { first, _ in first }
-        self.init(id: id, start: start, rects: rects, order: choices)
-    }
-
     public func rect(of size: SpotSize) -> CGRect? {
         rects[size]
     }

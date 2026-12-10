@@ -8,11 +8,19 @@ struct SpotHintLine: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            hint(model.waitLine.footWords ?? model.panelHint, isWorking: model.waitLine.footWords != nil, isShown: !surfaceIsOut)
-            hint(model.waitLine.footWords ?? sheetWords, isWorking: model.waitLine.footWords != nil, isShown: surfaceIsOut)
+            if !model.isLibraryOpen {
+                hints
+            }
         }
         .modifier(FootOffset(foot: foot, motion: motion, inset: SpotTokens.halo + SpotTokens.hintPillHeight))
         .onAppear { model.followHint() }
+    }
+
+    @ViewBuilder private var hints: some View {
+        ZStack(alignment: .top) {
+            hint(model.waitLine.footWords ?? model.panelHint, isWorking: model.waitLine.footWords != nil, isShown: !surfaceIsOut)
+            hint(model.waitLine.footWords ?? sheetWords, isWorking: model.waitLine.footWords != nil, isShown: surfaceIsOut)
+        }
     }
 
     private var foot: WindowFoot {

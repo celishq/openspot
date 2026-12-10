@@ -135,22 +135,37 @@ Draws the sheet of an installed spot, or with `--card` its card, in the dark app
 
 ## render panel
 
-`openspot render panel [--arrange] [--search <query>] [--swap <id>] [--hold] [--light] <file.png>`
+`openspot render panel [--arrange] [--at <id>] [--view <view>] [--group <grouping>] [--tab <tab>] [--hide-pane] [--hide-list] [--signers] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--point <row,column>] [--zoom <zoom>] [--smallest] [--search <query>] [--hold] [--light] <file.png>`
 
 Draws the panel with each installed spot on it, dark or light.
 
 - `--search` alone draws what a search finds.
-- `--arrange` draws Arrange over a screen, with the words of `--search` and the spot of `--swap` lifted over the last
-  card.
 - `--hold` draws the panel while `⌘` is held.
+- `--arrange` draws the Library window, with the words of `--search` in its search. These flags then change what it
+  shows:
+  - `--at` chooses an item, such as `clock`, none of them with `none`, or several with a list such as `clock,notes`.
+  - `--view` shows the list as `icon` or `list`, and `--group` groups it by `none`, `location` or `panel`.
+  - `--tab` opens the tab of the list, `library` or `store`.
+  - `--hide-pane` draws it without its panel pane, `--hide-list` without its list, `--signers` with the sheet of who
+    signed the spot that `--at` names, and `--smallest` at its smallest width.
+  - `--menu-at` opens the menu of a right click at a point of the window, and `--actions-at` the ⋯ menu of the details
+    of a click at a point, with its first submenu open.
+  - `--drag` picks up a spot from the pane or the list, or from a tile at the point of the window that `--from` names,
+    and holds it at its point of the window.
+  - `--fold` folds the sections it names, such as `Featured,New`.
+  - `--point` puts the pointer on the empty slot of the pane at a row and a column, such as `3,1`.
+  - `--zoom` draws the panel in the pane at `fit`, `half`, `threeQuarters` or `full` size.
+  - `--place` puts the pointer on the row of Open It that it names, such as `search` or `search-items`, and
+    draws its preview.
 
 ## render settings
 
 `openspot render settings [--at <where>] [--light] [--smallest] <file.png>`
 
-Draws the Settings window, opened at a place as `app settings --at` opens it, dark or light.
+Draws a page of Settings as the Library window shows it, opened at a place as `app settings --at` opens it, dark or
+light.
 
-- `--smallest` draws it at its smallest size with its widest sidebar.
+- `--smallest` draws it at its smallest width.
 
 ## render playground
 
@@ -160,14 +175,12 @@ Draws the Playground window, opened at a page as `playground open` opens it, dar
 
 ## render store
 
-`openspot render store [--place <name>] [--spot <id>] [--sample <id>] [--sheet] [--modal] [--add choice|folder|github] [--link <text>] [--light] <file.png>`
+`openspot render store [--place <name>] [--sample <id>] [--light] <id> <file.png>`
 
-Draws the window of the Store, dark or light, at My spots or at the place that `--place` names, such as `Openspot`.
+Draws the page of a spot of the Store as the Library window shows it, dark or light, at My spots or at the place that
+`--place` names, such as `Openspot`.
 
-- `--spot` opens the page of a spot, `--sample` picks its sample, and `--sheet` draws that sample as its sheet.
-- `--modal` draws alone the modal that Install on its card opens.
-- `--add` draws the sheet of Add Store at its choice of kind or at the form of one kind, and `--link` types a link into
-  the GitHub form.
+- `--sample` picks its sample.
 
 ## playground open
 

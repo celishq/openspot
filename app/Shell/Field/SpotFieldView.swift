@@ -30,11 +30,11 @@ struct SpotFieldView: View {
                 promptLayer
                     .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
                     .modifier(SpotFaded())
-                    .spotShown(!model.isArranging)
+                    .spotShown(model.arranging != .quick)
                 SpotArrangeHeader(model: model)
                     .modifier(SpotFaded())
-                    .spotShown(model.isArranging)
-                    .allowsHitTesting(model.isArranging)
+                    .spotShown(model.arranging == .quick)
+                    .allowsHitTesting(model.arranging == .quick)
             }
         }
         .modifier(FieldDim(isDim: model.dimsField))
@@ -163,8 +163,10 @@ struct SpotFieldView: View {
         rect.maxX - SpotTokens.attachmentEdge - SpotTokens.attachmentStack(count: AttachmentStack.pile)
     }
 
+    static var panelTextLeft: CGFloat { SpotTokens.halo + SpotTokens.padding + SpotTokens.glyph + SpotTokens.fieldTextGap }
+
     private var fieldTextLeft: CGFloat {
-        isInSheet ? Self.sheetTextLeft : SpotTokens.halo + SpotTokens.padding + SpotTokens.glyph + SpotTokens.fieldTextGap
+        isInSheet ? Self.sheetTextLeft : Self.panelTextLeft
     }
 
     private static let enter = KeyEquivalent("\u{3}")

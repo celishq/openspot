@@ -32,7 +32,7 @@ Prints a setting, such as a `secret`, which never comes on stdin, or nothing.
 
 Keeps a setting, or removes it with no value.
 
-- `openspot help setting` lists the keys that Openspot keeps for people, such as `menubar` and `window`, and those of
+- `openspot help setting` lists the keys that Openspot keeps for people, such as `menubar` and `float`, and those of
   the spot `openspot`.
 - A key that Openspot keeps for people fails in a read.
 - `--spot` changes another spot's setting, which needs `spots`.
@@ -57,7 +57,7 @@ Prints a record for each row of Settings, of the app and of each spot, or of one
 Runs the action of the setting in the panel, which can ask with a form. Fails in a read.
 
 - A `text` setting with the name of one of the spot's `[actions]` shows Choose… on its row, in place of a text field.
-  Choose… runs this change, and its form opens as a sheet of the Settings window.
+  Choose… runs this change, and its form opens as a sheet of the Library window.
 - A form whose one field is a choice sends each tick at once, and Done closes it.
 
 ## setting remove

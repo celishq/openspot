@@ -2,43 +2,45 @@ import OpenspotCore
 import SwiftUI
 
 extension SettingsView {
+    @ViewBuilder
     func spotPage(of standing: SpotStanding) -> some View {
-        Group {
-            if let entry = model.entry(standing.id) {
-                bare {
-                    SettingsStage(look: book.looks.first(where: \.isUsed), wallpaper: blurredWallpaper, height: SpotTokens.settingsStageHeight) { _ in
-                        let scale = min(1, SpotTokens.settingsStageCard / SpotTokens.height(rows: entry.size.rows))
-                        SpotCardView(entry: entry, size: entry.size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false, model: model)
-                            .environment(\.spotIsShown, true)
-                            .allowsHitTesting(false)
-                            .scaleEffect(scale)
-                    }
-                }
-            }
-            title(.card, SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsCompactTile), standing.title, standing.detail) {}
+        ForEach(inspected.parts, id: \.self) { part in
+            self.part(part, of: standing, inspected)
+        }
+    }
+
+    @ViewBuilder
+    private func part(_ part: LibraryPart, of standing: SpotStanding, _ item: LibraryListItem) -> some View {
+        switch part {
+        case .stage, .title:
+            LibraryHero(model: model, item: item, part: part, wallpaper: wallpaper)
+        case .banner:
             if let banner = standing.banner {
                 self.banner(standing, banner.title, banner.line)
             }
-            ForEach(book.rows.groups(of: standing.id)) { rows in
-                if rows.id == SettingRows.placesGroup {
-                    placesGroup(standing, rows)
-                } else {
-                    group(rows.id == SettingRows.ownGroup ? nil : rows.id) { lines(rows.rows) { settingLine($0) } }
-                }
+        case .settings:
+            let rows = book.rows.ownRows(of: standing.id)
+            if !rows.isEmpty {
+                group(SettingRows.ownGroup) { lines(rows) { settingLine($0) } }
             }
+        case .openIt:
+            openItGroup(book.rows.openRows(of: standing.id, hasPanel: item.panelAct != nil), item)
+        case .hidden:
             hiddenGroup(of: standing)
-            if !standing.accesses.isEmpty {
-                group("Permissions") {
-                    lines(standing.accesses.compactMap(book.access.access)) { accessLine($0) }
-                }
-            }
-            bare {
-                HStack {
-                    Button("Show in Store") { Task { _ = await StoreWindow.show(model: model, id: standing.id, search: nil) } }
-                    Spacer(minLength: 0)
-                    Button("Reset to Defaults") { act { await $0.reset(spot: standing.id) } }
-                        .help("Restore the original settings of \(standing.title). Press ⌘Z to undo.")
-                }
+        case .permissions:
+            permissionsGroup(of: standing)
+        case .about:
+            LibraryAbout(model: model, item: item)
+        case .facts:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private func permissionsGroup(of standing: SpotStanding) -> some View {
+        if !standing.accesses.isEmpty {
+            group("Permissions") {
+                lines(standing.accesses.compactMap(book.access.access)) { accessLine($0) }
             }
         }
     }
@@ -52,7 +54,6 @@ extension SettingsView {
                     .frame(width: SpotTokens.settingsRowTile)
                 titled(title, line)
                 Spacer(minLength: SpotTokens.settingsTrailingGap)
-                fix(standing)
             }
         }
     }
@@ -62,7 +63,7 @@ extension SettingsView {
             SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsRowTile)
             titled(standing.title, "")
             Spacer(minLength: SpotTokens.settingsTrailingGap)
-            SettingsSpotMark(readiness: standing.readiness, isWorded: true)
+            SettingsSpotMark(readiness: standing.readiness)
             chevron
         }
     }

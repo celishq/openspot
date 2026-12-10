@@ -34,9 +34,32 @@ public struct ActionMenuFrame: Equatable, Sendable {
         side = isOnLeft ? .left : .right
     }
 
+    public init(row: CGRect, pointer: CGPoint, height: CGFloat, bounds: CGRect) {
+        let width = SpotTokens.menuWidth
+        let under = row.maxY + SpotTokens.placeGap
+        let over = row.minY - SpotTokens.placeGap - height
+        let isUnder = under + height <= bounds.maxY
+        let isBeside = !isUnder && over < bounds.minY
+        let isOnLeft = (isBeside ? row.maxX + SpotTokens.placeGap : pointer.x) + width <= bounds.maxX
+        let x = isBeside ? (isOnLeft ? row.maxX + SpotTokens.placeGap : row.minX - SpotTokens.placeGap - width) : isOnLeft ? pointer.x : pointer.x - width
+        let y = isBeside ? pointer.y : isUnder ? under : over
+        rect = CGRect(x: min(max(x, bounds.minX), bounds.maxX - width), y: max(min(y, bounds.maxY - height), bounds.minY), width: width, height: height)
+        stillEdge = isUnder || isBeside ? .top : .bottom
+        side = isOnLeft ? .left : .right
+    }
+
     public static func bounds(under top: CGFloat, in panel: CGRect = SpotTokens.windowFrame) -> CGRect {
         let bottom = SpotTokens.windowHeight - SpotTokens.halo - SpotTokens.hintBlock
         return CGRect(x: panel.minX + SpotTokens.menuMargin, y: top, width: panel.width - 2 * SpotTokens.menuMargin, height: bottom - top)
+    }
+
+    public func submenuRect(beside row: CGRect, rows: Int, in bounds: CGRect) -> CGRect {
+        let size = CGSize(width: SpotTokens.menuWidth, height: SpotTokens.menuHeight(rows: rows))
+        let right = rect.maxX + SpotTokens.submenuGap
+        let left = rect.minX - SpotTokens.submenuGap - size.width
+        let x = right + size.width <= bounds.maxX || left < bounds.minX ? right : left
+        let y = max(min(row.minY - SpotTokens.menuPadding, bounds.maxY - size.height), bounds.minY)
+        return CGRect(origin: CGPoint(x: x, y: y), size: size)
     }
 
     public func rect(height: CGFloat) -> CGRect {

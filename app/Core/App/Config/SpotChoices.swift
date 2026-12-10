@@ -8,7 +8,6 @@ public struct SpotChoices: Equatable, Sendable {
         public var isInSearch: Bool?
         public var areItemsInSearch: Bool?
         public var isInMenuBar: Bool?
-        public var isWindow: Bool?
         public var key: ActionKey?
         public var cells: [Int: PanelCell]?
         public var commands: [String: String]?
@@ -70,10 +69,6 @@ public struct SpotChoices: Equatable, Sendable {
         choice(of: id)?.commands
     }
 
-    public func isWindow(of id: String) -> Bool? {
-        choice(of: id)?.isWindow
-    }
-
     public var menuBar: Set<String> {
         Set(choices.filter { $0.isInMenuBar == true }.map(\.id))
     }
@@ -121,10 +116,6 @@ public struct SpotChoices: Equatable, Sendable {
         change(id) { $0.isInMenuBar = isInMenuBar }
     }
 
-    public mutating func set(isWindow: Bool, of id: String) {
-        change(id) { $0.isWindow = isWindow }
-    }
-
     public func isOn(_ place: SpotPlace, of id: String, over defaults: SpotChoices) -> Bool? {
         guard place != .panel, let key = Self.key(of: place) else { return nil }
         let chosen = choice(of: id)?[keyPath: key] ?? defaults.choice(of: id)?[keyPath: key]
@@ -142,13 +133,12 @@ public struct SpotChoices: Equatable, Sendable {
         case .search: \.isInSearch
         case .searchItems: \.areItemsInSearch
         case .menuBar: \.isInMenuBar
-        case .window: \.isWindow
         case .attachment, .menu, .float: nil
         }
     }
 
     static var switches: [(key: String, field: WritableKeyPath<Choice, Bool?>)] {
-        [("panel", \.isOnPanel), ("search", \.isInSearch), ("search-items", \.areItemsInSearch), ("tray", \.isInMenuBar), ("window", \.isWindow)]
+        [("panel", \.isOnPanel), ("search", \.isInSearch), ("search-items", \.areItemsInSearch), ("tray", \.isInMenuBar)]
     }
 
     private mutating func change(_ id: String, _ work: (inout Choice) -> Void) {

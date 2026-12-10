@@ -52,6 +52,7 @@ extension SpotsModel {
     }
 
     public func moveSelection(dx: Int, dy: Int, toEdge: Bool = false) {
+        guard placements.contains(where: { $0.index == selected }) else { return selected = firstCard }
         var target = selected
         while let next = panel.neighbour(of: target, in: placements, dx: dx, dy: dy) {
             target = next
@@ -86,6 +87,7 @@ extension SpotsModel {
         asOnePress {
             guard !menuOwnsPointer, let position = visible.firstIndex(where: { $0.id == id }) else { return }
             selected = position
+            if isLibraryOpen, visible[position].item == nil { return openPage(ofSpot: id) }
             guard !isArranging else { return }
             guard openSheetID == nil else { return runSelectedItem() }
             runShown(visible[position])

@@ -4,6 +4,7 @@ import OpenspotCore
 @MainActor
 enum AppPresence {
     private static var windows = WorkWindows()
+    static weak var panel: NSWindow?
 
     static func open() {
         windows.open()
@@ -13,6 +14,11 @@ enum AppPresence {
 
     static func close() {
         windows.close()
-        if !windows.isRegular { NSApp.setActivationPolicy(.accessory) }
+        settle()
+    }
+
+    static func settle() {
+        guard !windows.isRegular, panel?.isVisible != true else { return }
+        if NSApp.activationPolicy() != .accessory { NSApp.setActivationPolicy(.accessory) }
     }
 }

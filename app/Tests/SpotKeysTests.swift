@@ -81,7 +81,7 @@ final class SpotKeysTests: XCTestCase {
     func testActionsIsAPlaceOfAnActionOfTheAppOnly() throws {
         let cases = [
             ("[actions.go]\ntitle = 'Go'\noffers = ['card']", "offers = [\"actions\"]"),
-            ("[actions.go]\ntitle = 'Go'\noffers = ['actions planets']", "mine, core, builtin or off-panel"),
+            ("[actions.go]\ntitle = 'Go'\noffers = ['actions planets']", "mine, core, builtin, on-panel or off-panel"),
             ("[actions.go]\ntitle = 'Go'\noffers = ['actions']\n[actions.'go.far']\ntitle = 'Far'\noffers = ['actions']", "submenu of go")
         ]
         XCTAssertThrowsError(try spot("[actions.go]\ntitle = 'Go'\noffers = ['actions']")) { error in

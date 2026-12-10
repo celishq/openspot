@@ -48,6 +48,7 @@ extension SpotRun {
         let answersAtOnce = spot.mode == .inline || scriptMode.keepsState
         guard list.search(text, narrows: !answersAtOnce), list.search == .script else { return }
         if let older = running(Self.searchKey) { stop(older) }
+        moreAgain = false
         if answersAtOnce { return ask() }
         after(Self.textPause, key: Self.searchKey) { [weak self] in self?.ask() }
     }
@@ -65,7 +66,12 @@ extension SpotRun {
     }
 
     public func more() {
-        guard spot.triggers.pages, !list.isWhole, !list.isWaiting, !link.isAsking, running(Self.moreKey) == nil, let last = list.lastRun else { return }
+        guard spot.triggers.pages, !list.isWhole, !list.isWaiting, let last = list.lastRun else { return }
+        guard !link.isAsking, running(Self.moreKey) == nil else {
+            moreAgain = true
+            return
+        }
+        moreAgain = false
         let query = list.query
         send(Call(
             message: ScriptEntry.sheetMore.message([last], query.isEmpty ? [] : [query], after: showsSheet ? panel?.inputs ?? [] : []),
@@ -169,6 +175,7 @@ extension SpotRun {
     }
 
     func showAgainIfAsked() {
+        defer { if moreAgain { more() } }
         guard !link.isAsking else { return }
         if sheetAgain {
             sheetAgain = false

@@ -50,6 +50,7 @@ public final class SpotRuns {
     @ObservationIgnored private var panel: Set<String> = []
     @ObservationIgnored private var menuBar: Set<String> = []
     public private(set) var menuBarMarks: [(id: String, mark: MenuBarMark)] = []
+    public private(set) var previewedMark: String?
     @ObservationIgnored public private(set) var acts: [(id: String, call: ScriptCall)] = []
     public private(set) var runningSummary: String?
     public private(set) var actSpot: String?
@@ -294,10 +295,16 @@ public final class SpotRuns {
         usage.flush()
     }
 
+    func preview(mark id: String?) {
+        guard id != previewedMark else { return }
+        previewedMark = id
+        showMarks()
+    }
+
     func showMarks(of id: String? = nil) {
-        if let id, !menuBar.contains(id) { return }
+        if let id, !isInMenuBar(id) { return }
         let marks: [(id: String, mark: MenuBarMark)] = order.compactMap { id in
-            guard let run = byID[id], isInMenuBar(run.spot) else { return nil }
+            guard let run = byID[id], isInMenuBar(id) else { return nil }
             guard run.reading.hasBar else { return (id, MenuBarMark(icon: run.spot.symbol, name: run.spot.name)) }
             return MenuBarMark(reading: run.reading).map { (id, $0) }
         }
@@ -305,8 +312,8 @@ public final class SpotRuns {
         menuBarMarks = marks
     }
 
-    private func isInMenuBar(_ spot: Spot) -> Bool {
-        menuBar.contains(spot.id)
+    private func isInMenuBar(_ id: String) -> Bool {
+        menuBar.contains(id) || id == previewedMark
     }
 
     func showActs() {
@@ -332,7 +339,7 @@ public final class SpotRuns {
     }
 
     func wants(_ spot: Spot) -> Bool {
-        if isInMenuBar(spot) || spot.mode == .stay && spot.showsAtLaunch { return true }
+        if menuBar.contains(spot.id) || spot.mode == .stay && spot.showsAtLaunch { return true }
         guard isPanelOpen else { return false }
         return spot.mode.stays && spot.answersSearch || spot.triggers.showsOnPanel || panel.contains(spot.id)
     }

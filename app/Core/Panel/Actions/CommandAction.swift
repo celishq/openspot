@@ -20,6 +20,8 @@ public struct CommandAction: Equatable, Sendable {
         case take(spot: String, action: String)
         case fix
         case settings
+        case showInStore
+        case reset
     }
 
     public static let history = history(titled: "Timeline")
@@ -63,6 +65,10 @@ public struct CommandAction: Equatable, Sendable {
     }
 
     static let settings = CommandAction(kind: .settings, title: "Settings", key: ActionKey(name: ",", isCommand: true), scope: .spot, after: .stay)
+
+    static let showInStore = CommandAction(kind: .showInStore, title: "Show in Store", scope: .spot, after: .stay)
+
+    static let reset = CommandAction(kind: .reset, title: "Reset to Defaults", scope: .spot, after: .stay)
 
     static func fix(_ title: String) -> CommandAction {
         CommandAction(kind: .fix, title: title, scope: .item, after: .stay)
@@ -142,6 +148,8 @@ public struct CommandAction: Equatable, Sendable {
         case .take(let spot, let action): "openspot.take." + spot + "/" + action
         case .fix: "openspot.fix"
         case .settings: "openspot.settings"
+        case .showInStore: "openspot.store"
+        case .reset: "openspot.reset"
         }
     }
 

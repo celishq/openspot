@@ -1,12 +1,15 @@
 import AppKit
 import OpenspotCore
+import UniformTypeIdentifiers
 
 @MainActor
 enum SpotFolderPick {
-    static func pick() async -> URL? {
+    static func pick(takesSpots: Bool = false) async -> URL? {
         let window = NSOpenPanel()
-        window.canChooseFiles = false
+        window.canChooseFiles = takesSpots
         window.canChooseDirectories = true
+        window.treatsFilePackagesAsDirectories = false
+        if takesSpots { window.allowedContentTypes = [.folder, UTType(exportedAs: "dev.openspot.spot")] }
         window.allowsMultipleSelection = false
         window.canCreateDirectories = true
         window.level = .modalPanel

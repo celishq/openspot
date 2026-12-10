@@ -3,33 +3,19 @@ import SwiftUI
 
 extension SettingsView {
     var lookPage: some View {
-        let shown = SpotTheme.settingsLookCards.map { LookSpot(symbol: $0.0, name: $0.1) }
-        let staged = book.looks.first { $0.id == hoveredLook } ?? book.looks.first(where: \.isUsed)
-        return Group {
+        Group {
             title(of: .look)
-            if let staged {
-                bare {
-                    VStack(spacing: SpotTokens.settingsLookWords) {
-                        SettingsStage(look: staged, wallpaper: blurredWallpaper, height: SpotTokens.settingsLookStage) { area in
-                            let swatch = colorScheme == .dark ? staged.colours.dark : staged.colours.light
-                            let panel = LookPanel(swatch: swatch, glass: staged.colours.glass, layout: staged.layout, spots: shown)
-                            panel.scaleEffect(min(area.width / panel.size.width, area.height / panel.size.height) * SpotTokens.settingsLookFill)
-                        }
-                        Text(staged.id)
-                            .font(SpotType.settingsGroup)
-                    }
-                    .padding(.bottom, SpotTokens.settingsHeadingGap)
+            bare {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SpotTokens.pageTileGap), count: SpotTokens.settingsLookColumns), spacing: SpotTokens.pageTileGap) {
+                    ForEach(book.looks) { tile($0) }
+                    makeTile
                 }
-            }
-            tiles(columns: SpotTokens.settingsLookColumns, gap: 0) {
-                ForEach(book.looks) { tile($0) }
-                makeTile
             }
         }
     }
 
     private func lookTile<Content: View>(_ label: String, traits: AccessibilityTraits = .isButton, help: String, isMarked: Bool = false, isDashed: Bool = false, action: @escaping () -> Void, @ViewBuilder content: () -> Content) -> some View {
-        let shape = Capsule()
+        let shape = SpotRoundShape(radius: SpotTokens.settingsLookChip / 2)
         return HStack(spacing: SpotTokens.settingsLookWords) {
             content()
         }
@@ -45,8 +31,7 @@ extension SettingsView {
                 shape.strokeBorder(Color.primary.opacity(SpotTheme.settingsStepFill), style: StrokeStyle(lineWidth: SpotTokens.settingsRim, dash: SpotTokens.settingsLookDash))
             }
         }
-        .padding(SpotTokens.pageTileGap / 2)
-        .contentShape(Rectangle())
+        .contentShape(shape)
         .onTapGesture(perform: action)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -76,9 +61,7 @@ extension SettingsView {
                     .help("Yours")
             }
         }
-        .onHover { isIn in
-            if isIn { hoveredLook = look.id } else if hoveredLook == look.id { hoveredLook = nil }
-        }
+        .onHover { model.preview($0 ? look : nil) }
         .contextMenu {
             Button("Use") { act { await $0.use(theme: look.id) } }
                 .disabled(look.isUsed)

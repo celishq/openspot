@@ -2,57 +2,58 @@ import OpenspotCore
 import SwiftUI
 
 extension SettingsView {
-    func placesGroup(_ standing: SpotStanding, _ rows: SettingRows.Group) -> some View {
-        let tiles = rows.rows.compactMap { row in SpotPlace.tiles.first(where: { $0.key == row.key }).map { (row, $0) } }
-        return group(rows.id) {
-            ViewThatFits(in: .horizontal) {
-                placeGrid(tiles, across: tiles.count, of: standing)
-                placeGrid(tiles, across: 2, of: standing)
-                placeGrid(tiles, across: 1, of: standing)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, SpotTokens.settingsRowGap)
-        }
-    }
+    static let placesSpace = "places"
 
-    private func placeGrid(_ tiles: [(SettingRow, SpotPlace)], across: Int, of standing: SpotStanding) -> some View {
-        Grid(alignment: .top, horizontalSpacing: SpotTokens.pageTileGap, verticalSpacing: SpotTokens.pageTileGap) {
-            ForEach(Array(stride(from: 0, to: tiles.count, by: max(across, 1))), id: \.self) { start in
-                GridRow {
-                    ForEach(tiles[start..<min(start + across, tiles.count)], id: \.0.id) { row, place in
-                        placeTile(row, place, of: standing)
-                            .disabled(place == .searchItems && tiles.contains { $0.1 == .search && !book.value(of: $0.0).isOn })
+    @ViewBuilder
+    func openItGroup(_ rows: [SpotOpenRow], _ item: LibraryListItem) -> some View {
+        if !rows.isEmpty {
+            group("Open It") {
+                VStack(spacing: 0) {
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                        if index > 0 {
+                            Divider()
+                        }
+                        openLine(row, item)
+                            .disabled(row.place == .searchItems && rows.contains { $0.place == .search && $0.toggle.map { !book.value(of: $0).isOn } == true })
+                            .padding(.vertical, SpotTokens.settingsPlaceLineInset)
+                            .onGeometryChange(for: ClosedRange<CGFloat>.self, of: { $0.frame(in: .named(Self.placesSpace)).minY...$0.frame(in: .named(Self.placesSpace)).maxY }) { range in
+                                if let place = row.place, place != .panel { placeRows.keep(place, at: range) }
+                            }
                     }
                 }
+                .coordinateSpace(.named(Self.placesSpace))
+                .contentShape(Rectangle())
+                .onContinuousHover(coordinateSpace: .named(Self.placesSpace)) { phase in
+                    switch phase {
+                    case .active(let point): model.previewPlace(placeRows.place(at: point.y))
+                    case .ended: model.previewPlace(nil)
+                    }
+                }
+                .padding(.vertical, -SpotTokens.settingsPlaceLineInset)
             }
         }
     }
 
-    private func placeTile(_ row: SettingRow, _ place: SpotPlace, of standing: SpotStanding) -> some View {
-        let isKey = row.kind == .key
-        let isOn = isKey ? !book.value(of: row).caps.isEmpty : book.value(of: row).isOn
-        return VStack(spacing: SpotTokens.settingsLookWords) {
-            SettingsPlacePicture(place: place, spot: standing.spot, isOn: isOn, theme: book.looks.first(where: \.isUsed), wallpaper: wallpaper)
-                .clipShape(SpotRoundShape(radius: SpotTokens.settingsPlaceRadius))
-                .contentShape(Rectangle())
-                .onTapGesture { if isKey { book.startRecording(row) } else { act { await $0.set(row, on: !isOn) } } }
-                .accessibilityHidden(true)
-            HStack(spacing: SpotTokens.settingsLookWords) {
-                Text(place.name)
-                    .lineLimit(1)
-                if let info = place.info {
-                    SettingsInfo(text: info)
-                }
+    private func openLine(_ row: SpotOpenRow, _ item: LibraryListItem) -> some View {
+        HStack(spacing: SpotTokens.settingsValueGap) {
+            Text(row.title)
+                .lineLimit(1)
+            if let info = row.place?.info {
+                SettingsInfo(text: info)
             }
-            if isKey {
-                keycaps(row)
-            } else {
-                switchToggle(row.title, isOn: Binding(get: { isOn }, set: { on in act { await $0.set(row, on: on) } }))
+            Spacer(minLength: SpotTokens.settingsTrailingGap)
+            if row.place == .float, let key = row.key {
+                Button("Try") { model.float(key.spot) }
+            }
+            if let key = row.key {
+                keycaps(key)
+            }
+            if row.isPanel {
+                switchToggle(SpotPlace.panel.name, isOn: Binding(get: { item.panel == .on }, set: { [model] in model.setOnPanel($0, of: [item.id]) }))
+            } else if let toggle = row.toggle {
+                switchToggle(toggle.title, isOn: Binding(get: { book.value(of: toggle).isOn }, set: { on in act { await $0.set(toggle, on: on) } }))
             }
         }
-        .frame(minWidth: SpotTokens.settingsPlaceMinWidth, idealWidth: SpotTokens.settingsPlaceMinWidth, maxWidth: .infinity)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(place.name)
-        .help(row.title)
+        .help(row.key?.title ?? row.toggle?.title ?? row.title)
     }
 }

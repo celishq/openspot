@@ -80,15 +80,7 @@ extension SpotsModel {
         }
     }
 
-    public func place(ofSheet id: String) -> SheetPlace {
-        entry(id)?.opensInWindow == true ? .window : .panel
-    }
-
     func presentSheet(of id: String, showingPanel: () -> Void = {}, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
-        guard place(ofSheet: id) == .panel else {
-            openWindow(id)
-            return landed(true)
-        }
         afterShowing(showingPanel) { [weak self] in
             guard let self else { return }
             pushFirst(id, moving: isShown, landed: landed)
@@ -108,8 +100,10 @@ extension SpotsModel {
             return false
         }
         return asOnePress {
-            settingsBook.open(at: place)
-            host.showSettings()
+            let wasOpen = settingsBook.isOpen
+            arrange()
+            settingsBook.open(at: place ?? .general, reads: wasOpen)
+            showSettings(at: place ?? .general)
             return true
         }
     }
@@ -117,10 +111,6 @@ extension SpotsModel {
     public func pushFirst(_ id: String, moving: Bool, title: String? = nil, source: String? = nil, query: String? = nil, isDryRun: Bool = false, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
         if !isDryRun, let spot = runsByID[id]?.spot, spot.opensToKeys {
             openSettings(at: .spotOf(id))
-            return landed(true)
-        }
-        if place(ofSheet: id) == .window {
-            openWindow(id)
             return landed(true)
         }
         if openSheetID == nil { endFlow() }
@@ -138,7 +128,10 @@ extension SpotsModel {
 
     func present(_ id: String, moving: Bool, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
         if let shown = openSheetID, shown != id { stopRecording() }
-        runsByID[id]?.open(waits: moving) { [weak self] in self?.showSheet(id, moving: moving, landed: landed) }
+        runsByID[id]?.open(waits: moving) { [weak self] in
+            guard let self, !isLibraryOpen || id != runs.accessSheet else { return landed(false) }
+            showSheet(id, moving: moving, landed: landed)
+        }
     }
 
     public func closeSheet(moving: Bool) {
@@ -429,7 +422,6 @@ extension SpotsModel {
                     guard case .form(let form) = answer else { return }
                     let press = CommandAction(id: ScriptEntry.press.name, title: item.title, wait: item.wait)
                     switch place {
-                    case .window: toast(.failure("\(item.title) asks with a form, which a window does not show yet."))
                     case .float: showInPanel(form, of: press, on: Target(entry: entry, item: item))
                     case .panel: if isShown { show(.form(form), of: press, on: Target(entry: entry, item: item), prefill: "") }
                     }

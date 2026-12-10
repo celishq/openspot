@@ -350,7 +350,7 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(model.menu?.selected, 0)
     }
 
-    func testArrangeOpensNoMenuNorSheetAndEscEndsIt() async throws {
+    func testArrangeOpensNoMenuNorSheetAndEscKeepsItOpen() async throws {
         try await showPanel()
         model.arrange()
 
@@ -362,8 +362,8 @@ final class PanelKeysTests: PanelCase {
         XCTAssertTrue(model.isArranging)
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "right", isShift: true)))
-        XCTAssertTrue(model.handleKey(escape))
-        XCTAssertFalse(model.isArranging)
+        XCTAssertFalse(model.handleKey(escape))
+        XCTAssertTrue(model.isArranging)
     }
 
     func testEscWhileAKeyIsRecordedStopsTheRecordingAndKeepsTheSheet() async throws {

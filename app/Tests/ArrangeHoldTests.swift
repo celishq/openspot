@@ -49,8 +49,21 @@ final class ArrangeHoldTests: PanelCase {
         model.arrange()
         model.hold([])
 
-        XCTAssertTrue(model.arranging == .full)
-        XCTAssertTrue(model.hint.hasPrefix("1 spot is off the panel. Drag it in to pin it."))
+        XCTAssertTrue(model.isLibraryOpen)
+        XCTAssertTrue(model.hint.hasPrefix("1 spot is off the panel. Pick one and press Space to put it on the panel."))
+    }
+
+    func testUndoInAHeldArrangeTakesBackAMoveThroughTheLibrarysUndo() async throws {
+        try await spots(["a", "b"], off: [])
+        holdOverThePanel()
+        XCTAssertEqual(model.arranging, .quick)
+        let home = model.placements.map(\.cell)
+
+        model.moveSpot("b", to: PanelCell(row: model.panel.rows - 1, column: 0))
+        XCTAssertNotEqual(model.placements.map(\.cell), home)
+
+        model.undoArrange()
+        XCTAssertEqual(model.placements.map(\.cell), home)
     }
 
     func testAHeldCommandOverTheSearchFieldArrangesOnlyWithNoTextAndNoKey() async throws {
@@ -101,6 +114,19 @@ final class ArrangeHoldTests: PanelCase {
         let gone = try await call(["panel", "top", "nope"])
         XCTAssertEqual(gone.code, 1)
         XCTAssertEqual(gone.errors, "You have no spot `nope` to put on top. Run `openspot panel list` to see each one.\n")
+    }
+
+    func testPanelOffTakesASpotOffThePanel() async throws {
+        try await spots(["a", "b"], off: ["c"])
+        takeCalls()
+
+        let off = try await call(["panel", "off", "a"])
+        XCTAssertEqual(off.output, "A is off the panel.\n", off.errors)
+        XCTAssertEqual(reading, ["b"])
+
+        let gone = try await call(["panel", "off", "c"])
+        XCTAssertEqual(gone.code, 1)
+        XCTAssertEqual(gone.errors, "You have no spot `c` on the panel. Run `openspot panel list` to see each one.\n")
     }
 
     func testPanelTopWithSelectClearsTheSearchAndSelectsTheCard() async throws {

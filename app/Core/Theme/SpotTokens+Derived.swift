@@ -4,6 +4,7 @@ extension SpotTokens {
 
     public static var wordsRingSide: CGFloat { glyph * 2 }
 
+
     public static var sheetWordsWidth: CGFloat { panelWidth - 2 * padding - 2 * glyph - 2 * wordsGap }
 
     public static let rimPoint: CGFloat = 1 - 0.5.squareRoot()

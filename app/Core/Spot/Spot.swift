@@ -324,7 +324,6 @@ public struct Spot: Equatable, Sendable {
         case .uses: return self.isAttachmentSource
         case .offers: return !self.isBuiltIn && !header.thingActions.isEmpty
         case .sheet: return self.hasSheet
-        case .window: return self.offers(.window)
         }
     }
 

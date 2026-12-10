@@ -14,24 +14,8 @@ extension OpenspotApp: AppWindows {
         windows.land(id)
     }
 
-    func window(_ entry: SpotsModel.Entry) {
-        if model.isShown { panel?.hide() }
-        recordFront()
-        windows.window(entry)
-    }
-
-    func focusWindow(_ id: String) {
-        windows.focus(id)
-    }
-
-    func showSettings() {
-        if model.isShown { panel?.hide() }
-        recordFront()
-        windows.openSettings()
-    }
-
     func openStore(file: URL) {
-        Task { _ = await StoreWindow.show(model: model, source: file.path) }
+        Task { _ = await model.showStore(source: file.path) }
     }
 
     func alert(_ ask: AccessAlert) {

@@ -6,26 +6,32 @@ You choose which spots sit on the panel, where the panel opens, and where else a
 
 ## Arrange your spots
 
-Arrange shows every spot you have around the panel, so you can choose what sits on it.
+The Library window shows every spot you have beside the panel, so you can choose what sits on it.
 
-1. To open Arrange, press `⌘K` on a card and choose Arrange, press the Spots card, or run `openspot panel edit`. The
-   panel moves to the middle of the screen, and the spots that are off it sit in columns on both sides, sorted by name.
-2. To show only some spots, type in the field at the top.
-3. To pin a spot, drag it onto a free slot. To take a card off, drag it off the panel. To swap two spots, drop one on
-   the other.
-4. To finish, click ✓ or press Esc. The panel goes back to its place.
+1. To open it, press `⌘K` on a card and choose Arrange, press the Spots card, or run `openspot panel edit`. The Library
+   window opens at the list of your spots and Openspot's own, and the panel moves into the pane at its right.
+2. To find a spot, type in the search field at the top of the window.
+3. To put a spot on the panel, choose it and press Space, or choose Add to Panel in its ⋯ menu. To take it off, press
+   Space again, or choose Remove from Panel. You can also drag a row, or a tile's card, onto the panel: the spot lands
+   on the slot under the pointer. To fill a free slot of the panel, click its +, and choose a spot that's off the panel.
+   Type to narrow the list, then press Return. To move a card, drag it on the panel. To take it off, drag it off the panel.
+4. To finish, close the window or press `⌘W`. The panel goes back to its place.
 
-- A spot you pick up takes the size of the slot it lands in.
-- The 4 / 6 / 8 switch sets the number of columns. The panel has 7 rows.
-- Open the Store, at the bottom, opens the Store.
+- The list holds your spots under On the Panel and Off the Panel. Click a section's title to fold it.
+- Press `⌘K` on a row, or click ⋯ in the toolbar, for Settings, Show in Finder and Move to Trash.
+- Pack, in the toolbar over the panel, moves each card up into the gaps. `⌘Z` takes back your last change.
+- The 4 / 6 / 8 switch, in the same toolbar, sets the number of columns. The panel has 7 rows.
+- While the Library is open, the panel key brings the window to the front.
+- The list ends with the Store's spots you don't have yet.
+- In the list, `↑` and `↓` move, `⌘F` finds, `⌘1` shows the list and `⌘2` the grid, Space adds it to the
+  panel or takes it off, and `⌘⌫` moves it to the Trash.
 
 ## Make a quick change
 
-For one card, Arrange is more than you need. To change the panel without Arrange, hold `⌘` and move the pointer over the
+For one card, the Library is more than you need. To change the panel without it, hold `⌘` and move the pointer over the
 panel. When you release `⌘`, you're done.
 
 - To move a card, drag it. To take it off, click its −.
-- To fill a free slot, click its +, and choose a spot that's off the panel. Type to narrow the list, then press Return.
 - The hint shows how many of your spots are off the panel.
 
 A spot stays where you drop it. When you drop it on a smaller space, the card shrinks to fit, and a bigger card pushes
@@ -36,8 +42,9 @@ the others along. A spot with no room counts as off the panel, and search still 
 Your spots start off the panel, so new ones don't crowd it. Search still finds each of them.
 
 - To list all your spots, type `/spots`. The spots that are off the panel come first.
-- To put a spot at the top of the panel, find it in search or in `/spots`, then choose Add to panel in its `⌘K` menu.
+- To put a spot at the top of the panel, find it in search or in `/spots`, then choose Add to Panel in its `⌘K` menu.
   From a search, it also clears the search and selects the card.
+- To take a spot off the panel, choose Remove from Panel in the `⌘K` menu of its card or of its row in the Library.
 - But a spot you make with New spot, or install from the Store, goes to the top of the panel at its own size.
 - The card of a spot you add shows New in its top-right corner until you use it, or until you close the panel with its
   card in view.
@@ -57,12 +64,11 @@ The panel then opens at its new place. To center it again, search for Reset Pane
 ## Choose where a spot shows
 
 Some spots are more useful outside the panel, such as a timer you want in sight while you work. A spot can also show in
-the menu bar, in a window or in a float, if it offers that place. To choose, open the spot's page in Settings and turn
-on the place under Where It Shows.
+the menu bar or in a float, if it offers that place. To choose, open the spot's page in Settings and turn on the place
+under Open It.
 
 - A float shows the spot in a small window at the pointer. A shortcut or a shake opens it, and it stays while you work
   in other apps.
-- A window opens the spot's sheet in a normal window that you can move, resize and close.
 - A spot that adds actions to the menu of a link, text or a file has a Context Menu switch on its page. For example,
   Links adds Add to Links. When you turn the switch off, those actions leave every such menu, and the spot stays on.
 
@@ -75,7 +81,7 @@ Links and Snippets start at the top, Spots among the rest, and Openspot's own Se
 spots by name. A spot that shows only in search, such as System Settings, shows its items but not itself.
 
 - To set the order, run `openspot search order <id>...`.
-- To keep a spot and its items out of search, turn off Spot in Search under Where It Shows in its Settings.
+- To keep a spot and its items out of search, turn off Spot in Search under Open It in its Settings.
   `openspot search off <id>` does the same.
 - To keep only a spot's items out, turn off Items in Search. Search still finds the spot by name. Emojis & Symbols
   starts this way.

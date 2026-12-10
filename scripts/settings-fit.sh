@@ -9,4 +9,6 @@ rm -rf "$work"
 mkdir -p "$work/spots" "$work/config" "$work/core"
 cp -R store/agenda.spot "$work/spots/"
 "$app" --spots "$work/spots" --config "$work/config" --core "$work/core" render settings --at spot/agenda --smallest --light "$work/agenda.png"
-swift scripts/settings-fit.swift "$work/agenda.png" "$(($(token settingsSidebarMax) + $(token settingsPageMinWidth)))" "$(token settingsSidebarMax)" "$(token pageMargin)"
+pixels=$(sips -g pixelWidth "$work/agenda.png" | awk '/pixelWidth/ {print $2}')
+dpi=$(sips -g dpiWidth "$work/agenda.png" | awk '/dpiWidth/ {print $2}')
+swift scripts/settings-fit.swift "$work/agenda.png" "$(echo "$pixels * 72 / $dpi" | bc -l)" 0 "$(token pageMargin)"

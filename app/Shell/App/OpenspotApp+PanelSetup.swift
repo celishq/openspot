@@ -14,7 +14,7 @@ extension OpenspotApp: PanelSetup {
         self.keys.hold(keys)
     }
 
-    func paint(_ colours: Theme.Colours) {
-        SpotLoadedTheme.shared.paint(colours)
+    func paint(_ colours: Theme.Colours, corners: Theme.Radius) {
+        SpotLoadedTheme.shared.paint(colours, corners: corners)
     }
 }

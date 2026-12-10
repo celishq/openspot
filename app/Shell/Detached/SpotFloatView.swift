@@ -4,13 +4,9 @@ import SwiftUI
 struct SpotFloatView: View {
     let model: SpotsModel
     let id: String
-    var fills = false
     var isHung = false
     let onSize: (CGSize) -> Void
 
-    private var place: SheetPlace {
-        fills ? .window : .float
-    }
     @State private var dropTarget: String?
     @State private var dropWords: String?
 
@@ -27,7 +23,7 @@ struct SpotFloatView: View {
                 }
             }
         }
-        .onDrop(of: [.fileURL], delegate: SpotFloatDrop(id: id, place: place, model: model, target: $dropTarget))
+        .onDrop(of: [.fileURL], delegate: SpotFloatDrop(id: id, place: .float, model: model, target: $dropTarget))
         .onChange(of: dropTarget) { dropWords = dropTarget.flatMap { model.dropWords(SpotPanelDrop.paths, on: $0) } }
         .onChange(of: size, initial: true) { onSize(size) }
         .environment(\.spotIsShown, true)
@@ -45,35 +41,22 @@ struct SpotFloatView: View {
     }
 
     private func sheet(_ entry: SpotsModel.Entry, _ run: SpotRun, size: CGSize) -> some View {
-        let sole = soleView(run)
-        return VStack(alignment: .leading, spacing: SpotTokens.rowGap) {
-            if !fills { header(entry, run) }
-            if let sole, let view = sole.node.source {
-                NodeSpotView(id: sole.node.id, values: sole.node.values, source: view)
-                    .environment(\.spotNode.host, FloatHost(model: model, run: run, place: place))
-                    .ignoresSafeArea(edges: [.horizontal, .bottom])
-            } else {
-                SpotSheetBody(
-                    panel: run.panel,
-                    list: run.list,
-                    host: FloatHost(model: model, run: run, place: place),
-                    onPick: { model.pick($0, of: entry, in: place) },
-                    onPoint: { model.point(at: .floatItem(id, $0)) },
-                    onDragOut: { model.dragOut($0, of: id) },
-                    selection: { run.selection }
-                )
-            }
+        VStack(alignment: .leading, spacing: SpotTokens.rowGap) {
+            header(entry, run)
+            SpotSheetBody(
+                panel: run.panel,
+                list: run.list,
+                host: FloatHost(model: model, run: run, place: .float),
+                onPick: { model.pick($0, of: entry, in: .float) },
+                onPoint: { model.point(at: .floatItem(id, $0)) },
+                onDragOut: { model.dragOut($0, of: id) },
+                selection: { run.selection }
+            )
         }
-        .padding(sole == nil ? SpotTokens.padding : 0)
+        .padding(SpotTokens.padding)
         .environment(\.spotNode.variants, [.sheet])
-        .frame(width: fills ? nil : size.width, height: fills ? nil : size.height, alignment: .topLeading)
-        .frame(maxWidth: fills ? .infinity : nil, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
-        .modifier(FloatSurface(fills: fills, dropWords: dropWords))
-    }
-
-    private func soleView(_ run: SpotRun) -> (part: SpotPart, node: ViewNode)? {
-        guard fills, let panel = run.panel, panel.parts.count == 1, let part = panel.parts.first, let node = panel.tree.node(part.id), node.source != nil else { return nil }
-        return (part, node)
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .modifier(FloatSurface(dropWords: dropWords))
     }
 
     private func header(_ entry: SpotsModel.Entry, _ run: SpotRun) -> some View {
@@ -101,20 +84,13 @@ struct SpotFloatView: View {
 }
 
 private struct FloatSurface: ViewModifier {
-    let fills: Bool
     let dropWords: String?
 
     func body(content: Content) -> some View {
-        if fills {
-            content
-                .modifier(SpotWindowSurface())
-                .overlay { FloatDropWords(words: dropWords, shape: ConcentricRectangle()).ignoresSafeArea() }
-        } else {
-            let shape = SpotRoundShape(.sheet)
-            content
-                .modifier(SpotGlass(shape: shape))
-                .overlay { FloatDropWords(words: dropWords, shape: shape) }
-        }
+        let shape = SpotRoundShape(.sheet)
+        content
+            .modifier(SpotGlass(shape: shape))
+            .overlay { FloatDropWords(words: dropWords, shape: shape) }
     }
 }
 

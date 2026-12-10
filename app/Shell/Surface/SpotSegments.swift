@@ -5,12 +5,14 @@ struct SpotSegments<Value: Hashable>: NSViewRepresentable {
     let label: String
     let titles: [String]
     let values: [Value]
+    let symbols: [String]
     @Binding var selection: Value
 
-    init(_ label: String, selection: Binding<Value>, options: [(title: String, value: Value)]) {
+    init(_ label: String, selection: Binding<Value>, options: [(title: String, value: Value)], symbols: [String] = []) {
         self.label = label
         titles = options.map(\.title)
         values = options.map(\.value)
+        self.symbols = symbols
         _selection = selection
     }
 
@@ -21,7 +23,7 @@ struct SpotSegments<Value: Hashable>: NSViewRepresentable {
     func makeNSView(context: Context) -> NSSegmentedControl {
         let control = SpotSegmentedControl(labels: titles, trackingMode: .selectOne, target: context.coordinator, action: #selector(Pick.pick(_:)))
         control.borderShape = .capsule
-        if #available(macOS 27.0, *) {
+        if #available(macOS 27.0, *), SpotPicture.holdsGlass {
             control.role = .tabs
         }
         for axis in [NSLayoutConstraint.Orientation.horizontal, .vertical] {
@@ -36,8 +38,15 @@ struct SpotSegments<Value: Hashable>: NSViewRepresentable {
         if control.segmentCount != titles.count {
             control.segmentCount = titles.count
         }
-        for (index, title) in titles.enumerated() where control.label(forSegment: index) != title {
-            control.setLabel(title, forSegment: index)
+        for (index, title) in titles.enumerated() {
+            if symbols.indices.contains(index) {
+                guard control.toolTip(forSegment: index) != title else { continue }
+                control.setLabel("", forSegment: index)
+                control.setImage(NSImage(systemSymbolName: symbols[index], accessibilityDescription: title), forSegment: index)
+                control.setToolTip(title, forSegment: index)
+            } else if control.label(forSegment: index) != title {
+                control.setLabel(title, forSegment: index)
+            }
         }
         let index = values.firstIndex(of: selection) ?? -1
         if control.selectedSegment != index {

@@ -5,7 +5,7 @@ extension StorePlace {
     func readPage(_ id: String, in places: AppPlaces, opened: StoreSource?, tools: SwiftBuild, now: Date) async -> StorePage? {
         let config = places.config.read()
         let folder = places.spots
-        let own = SpotCatalog(places: places, config: config, stores: []).items.first { $0.id == id && $0.isAdded }
+        let own = SpotCatalog(places: places, config: config, stores: []).read(only: id).first { $0.isAdded }
         let button = StoreButton(of: own)
         switch self {
         case .mine:
@@ -17,7 +17,7 @@ extension StorePlace {
             let proof = Self.signed(places.readProof(of: own.spot), beside: own.spot, in: places, now: now)
             return StorePage(
                 id: id, spot: own.spot, from: from, updated: own.revision?.updatedLine(now: now), readme: text, shown: text.blocks(under: own.spot.name),
-                trust: review?.lines ?? [], uses: Self.uses(of: own.spot), button: button, samples: SpotSamples.read(of: own.spot),
+                trust: review?.lines ?? [], sentences: review?.sentences ?? [], button: button, samples: SpotSamples.read(of: own.spot),
                 files: Self.files(review?.lines, beside: own.spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, signer: places.readSigner(of: own.spot), isFile: false, link: nil
             )
         case .source(let chosen):
@@ -32,8 +32,8 @@ extension StorePlace {
             let text = Self.readme(beside: spot)
             let proof = Self.signed(SpotProof(installedIn: spotFolder), beside: spot, in: places, now: now)
             return StorePage(
-                id: id, spot: spot, from: "From \(source.from)", updated: (try? SpotRevision(of: spotFolder))?.updatedLine(now: now),
-                readme: text, shown: text.blocks(under: spot.name), trust: review?.lines ?? [], uses: Self.uses(of: spot), button: button == .locked ? .installed : button,
+                id: id, spot: spot, from: "From \(source.from)", updated: (try? SpotRevisions.kept.revision(of: spotFolder))?.updatedLine(now: now),
+                readme: text, shown: text.blocks(under: spot.name), trust: review?.lines ?? [], sentences: review?.sentences ?? [], button: button == .locked ? .installed : button,
                 samples: SpotSamples.read(of: spot),
                 files: Self.files(review?.lines, beside: spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, signer: SpotProof(installedIn: spotFolder).map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }, isFile: source.isFile,
                 link: source.link(of: spotFolder)
@@ -46,10 +46,6 @@ extension StorePlace {
         guard let proof else { return ([], [], []) }
         let authors = places.readAuthors(of: proof, staged: StoreSource.chops(beside: folder))
         return (authors, proof.runs(of: authors, now: now), proof.releases(of: authors, now: now))
-    }
-
-    private static func uses(of spot: Spot) -> [SpotStanding.UseNeeds] {
-        SpotStanding(spot, statuses: [:], last: [:], refused: [:]).uses
     }
 
     private static func files(_ lines: [ReviewLine]?, beside spot: Spot) -> [StoreFile] {

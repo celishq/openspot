@@ -42,7 +42,7 @@ Selects an item of your sheet once your next frame shows. Works in a read.
 
 `openspot spot open <id> [--select] [--query <text>]`
 
-Opens the panel on a spot, as a new flow, or its window. Fails in a read.
+Opens the panel on a spot, as a new flow. Fails in a read.
 
 - `--select` only selects its card on the panel.
 - `--query` types the text in the field of its sheet, and `show` gets it as `input.openspot.query`.

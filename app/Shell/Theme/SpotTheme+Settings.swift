@@ -11,7 +11,6 @@ extension SpotTheme {
     static let settingsCapRim = 0.3
     static let settingsStepFill = 0.12
     static let settingsTarget = 0.15
-    static let settingsChipFill = 0.16
     static let settingsBadge = Color.red
     static let settingsBadgeInk = Color.white
     static let settingsTileInk = Color.white
@@ -22,25 +21,12 @@ extension SpotTheme {
     static let settingsBarFade = [Color.black, Color.clear]
     static let settingsSelection = Color(nsColor: .controlAccentColor)
     static let settingsLookWall = 0.35
-    static let settingsPlaceOff = 0.6
-    static let settingsLookCards = [("clock.arrow.circlepath", "Timeline"), ("gearshape", "Settings"), ("cloud.sun.fill", "Weather"), ("moon.fill", "Focus"), ("cup.and.saucer.fill", "Caffeinate"), ("calendar", "Agenda"), ("party.popper", "Confetti"), ("music.note", "Music"), ("face.smiling", "Emoji"), ("doc.on.clipboard", "Clipboard")]
 
     static let settingsSpotColours: [Color] = [.blue, .indigo, .purple, .pink, .red, .orange, .yellow, .green, .mint, .teal, .cyan, .brown, .gray]
 
     static let playgroundBlock = Color.blue
     static let playgroundExample = Color.orange
     static let playgroundMine = Color.green
-
-    static let storeMine = Color.blue
-    static let storeDropFill = 0.25
-
-    static let storeFolder = Color.gray
-    static let storeGitHub = Color(white: 0.15)
-
-    static func storeSource(_ source: StoreSource) -> Color {
-        source.isBuiltIn ? .purple : source.link == nil ? storeFolder : storeGitHub
-    }
-
 
     static let settingsSymbolColours: [String: Color] = [
         "calendar": .red, "clock": .orange, "timer": .orange, "alarm": .orange, "hourglass": .orange,

@@ -12,7 +12,7 @@ extension SpotsModel {
 
     func openSheet(on key: ActionKey) -> Bool {
         guard let id = spot(openedBy: key) else { return key == Self.settingsKey && openFocusSettings() }
-        guard openSheetID == nil || place(ofSheet: id) == .window else { return false }
+        guard openSheetID == nil else { return false }
         endArranging(moving: false)
         pushFirst(id, moving: true)
         return true
@@ -135,6 +135,11 @@ extension SpotsModel {
             runChipFix()
         } else if action.kind == .settings {
             openSettings(at: .spotOf(target.entry.id))
+        } else if action.kind == .showInStore {
+            openStorePage(target.entry.id)
+        } else if action.kind == .reset {
+            let book = settingsBook
+            Task { await book.reset(spot: target.entry.id) }
         } else if action == .peek {
             togglePeek()
         } else if case .act(let act, _) = action.kind {
@@ -157,18 +162,12 @@ extension SpotsModel {
             peekPane.isPaused.toggle()
         } else if place.isDetached {
             let declared = (try? target.entry.spot.action(action.callName)).flatMap { $0.lacksInput ? $0.itemForm(title: action.title) : nil }
-            if declared != nil, place == .window {
-                toast(.failure("\(action.title) asks with a form, which a window does not show yet."))
-            } else if let declared {
+            if let declared {
                 showInPanel(declared, of: action, on: target)
             } else if target.entry.spot.takesHandlers, let run = runsByID[target.entry.id] {
                 Task { [weak self] in
                     guard case .form(let form) = await run.answer(to: action, item: target.item), let self else { return }
-                    if place == .window {
-                        toast(.failure("\(action.title) asks with a form, which a window does not show yet."))
-                    } else {
-                        showInPanel(form, of: action, on: target)
-                    }
+                    showInPanel(form, of: action, on: target)
                 }
             } else {
                 runsByID[target.entry.id]?.run(action, item: target.item)

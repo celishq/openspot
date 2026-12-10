@@ -8,7 +8,7 @@ public struct StorePage: Equatable, Sendable {
     public let readme: Readme
     public let shown: [ReadmeBlock]
     public let trust: [ReviewLine]
-    public let uses: [SpotStanding.UseNeeds]
+    public let sentences: [ReviewSentence]
     public let button: StoreButton
     public let samples: SpotSamples
     public let files: [StoreFile]

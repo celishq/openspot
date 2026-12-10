@@ -178,8 +178,8 @@ Fails in a read.
 
 `openspot store add <folder or link>`
 
-Adds a folder of spot folders as a store, named like the folder, so that the Store lists its spots. Needs `spots`.
-Fails in a read.
+Adds a folder that holds spot folders, at any depth, as a source of spots, as the Import spot does, so that `store get`
+installs them and `store update` keeps them up to date. Needs `spots`. Fails in a read.
 
 - A link to a public GitHub repository, such as `celishq/openspot/tree/main/examples`, adds each spot folder of the
   repository at any depth, or only those under the folder that the link names.
@@ -202,7 +202,7 @@ found. Needs `spots`.
 
 `openspot store open [<id>] [--search <query>] [--file <spot folder or link>]`
 
-Opens the Store, at the Openspot store when given nothing. Fails in a read.
+Opens the Store tab of the Library when given nothing. Fails in a read.
 
 - An id opens the page of a spot, and `--search` puts its words in the search.
 - `--file` opens the review of a spot folder or of a link to one spot, which it can install.

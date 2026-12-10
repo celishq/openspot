@@ -1,18 +1,22 @@
 import SwiftUI
 
 extension SpotType {
-    static let settingsBadge = Font.system(size: 11, weight: .semibold)
-    static let settingsChevron = Font.system(size: 11, weight: .semibold)
-    static let settingsCap = Font.system(size: 11, weight: .medium)
-    static let settingsLine = Font.system(size: 11)
-    static let settingsTitle = Font.largeTitle.weight(.bold)
-    static let settingsGroup = Font.headline
-    static let settingsHero = Font.title.weight(.bold)
+    static let scaleBody: CGFloat = 13
+    static let scaleCaption: CGFloat = 11
+    static let scaleTitle: CGFloat = 22
+    static let settingsBadge = Font.system(size: scaleCaption, weight: .semibold)
+    static let settingsChevron = Font.system(size: scaleCaption, weight: .semibold)
+    static let settingsCap = Font.system(size: scaleCaption, weight: .medium)
+    static let settingsLine = Font.system(size: scaleCaption)
+    static let settingsTitle = Font.system(size: scaleTitle, weight: .bold)
+    static let settingsGroup = Font.system(size: scaleBody, weight: .bold)
+    static let settingsHero = Font.system(size: scaleTitle, weight: .bold)
     static let settingsCompactTitle = Font.title3
-    static let settingsPageLine = Font.body
-    static let settingsPageTitle = Font.system(size: 15, weight: .semibold)
-    static let settingsFact = Font.system(size: 20)
+    static let settingsPageLine = Font.system(size: scaleBody)
+    static let settingsPageTitle = Font.system(size: scaleBody, weight: .semibold)
+    static let settingsFact = Font.system(size: scaleTitle)
     static let settingsEmptySymbol = Font.system(size: 32, weight: .light)
+    static let librarySlotSymbol = Font.system(size: scaleTitle, weight: .medium)
     static let settingsTileShare: CGFloat = 0.52
     static let settingsGlyphShare: CGFloat = 0.55
 

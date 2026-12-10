@@ -8,7 +8,6 @@ final class FakeHost: SpotsHost {
     var edgeChanges: [(motion: PanelMotion?, edges: FlowEdges, rows: [String])] = []
     var shows = 0
     var isPointerOverDrop = false
-    var isPointerOverWindow = false
     var draggedPaths: [String] = []
     var isMouseDown = false
     var pastedPaths: [String] = []
@@ -17,8 +16,6 @@ final class FakeHost: SpotsHost {
     var landings: [String] = []
     var arranged: [Bool] = []
     var placeResets = 0
-    var windows: [String] = []
-    var settingsOpens = 0
     var phases: [SheetTransition.Phase] = []
     var openings: [String?] = []
     var app = "/Apps/Openspot"
@@ -105,11 +102,13 @@ final class FakeHost: SpotsHost {
     }
 
     var paints: [Theme.Colours] = []
+    var corners: [Theme.Radius] = []
     var layOuts: [Theme.Layout] = []
     var widths: [CGFloat] = []
 
-    func paint(_ look: Theme.Colours) {
+    func paint(_ look: Theme.Colours, corners radius: Theme.Radius) {
         paints.append(look)
+        corners.append(radius)
     }
 
     func layOut(_ layout: Theme.Layout) {
@@ -135,9 +134,11 @@ final class FakeHost: SpotsHost {
     func chooseFiles(for spot: Spot, then take: @escaping ([String]) -> Void) {}
 
     var submenus: [CGRect?] = []
+    var submenuHomes: [MenuHome] = []
 
-    func showSubmenu(beside row: CGRect, of menu: CGRect) {
+    func showSubmenu(beside row: CGRect, of menu: ActionMenuFrame, in home: MenuHome) {
         submenus.append(row)
+        submenuHomes.append(home)
     }
 
     func hideSubmenu() {
@@ -185,17 +186,6 @@ final class FakeHost: SpotsHost {
         landings.append(id)
     }
 
-    func window(_ entry: SpotsModel.Entry) {
-        if model?.isShown == true { model?.panelWillHide() }
-        windows.append(entry.id)
-    }
-
-    func showSettings() {
-        settingsOpens += 1
-    }
-
-    func focusWindow(_ id: String) {}
-
     func copy(_ file: URL) {}
 
     func prepare(_ items: [SpotItem], glyphs: [String]) async {
@@ -218,8 +208,40 @@ final class FakeHost: SpotsHost {
         changeDepth > 0
     }
 
-    func arrange(_ isOn: Bool) {
-        arranged.append(isOn)
+    var heldDuringArranges: [Bool] = []
+
+    func showLibrary(_ isShown: Bool) {
+        arranged.append(isShown)
+        rooms.append(isShown ? "open library" : "close library")
+        if isShown { heldDuringArranges.append(model?.holdsFocus ?? false) }
+    }
+
+    var stows: [Bool] = []
+    var rooms: [String] = []
+
+    var docks: [DockFrame] = []
+
+    func dock(at pane: DockFrame) {
+        docks.append(pane)
+        rooms.append("dock")
+    }
+
+    var docksAtStow: [LibraryDock] = []
+
+    func stow(_ isStowed: Bool) {
+        stows.append(isStowed)
+        docksAtStow.append(model?.libraryDock ?? .away)
+        rooms.append(isStowed ? "stow" : "show")
+    }
+
+    func undock() {
+        rooms.append("undock")
+    }
+
+    var libraryFocuses = 0
+
+    func focusLibrary() {
+        libraryFocuses += 1
     }
 
     func resetPlace() {

@@ -20,8 +20,8 @@ final class SpotMenuBar: NSObject {
     }
 
     private func update() {
-        let (marks, running, open) = withObservationTracking {
-            (model.menuBarMarks, model.runningSummary, model.runs.floating)
+        let (marks, running, open, previewed) = withObservationTracking {
+            (model.menuBarMarks, model.runningSummary, model.runs.floating, model.runs.previewedMark)
         } onChange: { [weak self] in
             Task { @MainActor in self?.update() }
         }
@@ -29,18 +29,18 @@ final class SpotMenuBar: NSObject {
             if let gone = shown.removeValue(forKey: id) { NSStatusBar.system.removeStatusItem(gone.item) }
         }
         for (id, mark) in marks {
-            if let item = shown[id] { item.draw(mark) } else { shown[id] = makeItem(id: id, mark: mark) }
-            shown[id]?.item.button?.highlight(open.contains(id))
+            if let item = shown[id] { item.draw(mark, pulses: id == previewed) } else { shown[id] = makeItem(id: id, mark: mark, pulses: id == previewed) }
+            shown[id]?.item.button?.highlight(open.contains(id) || id == previewed)
         }
         openspotItem.show(running: running)
     }
 
-    private func makeItem(id: String, mark: MenuBarMark) -> MenuBarMarkItem {
+    private func makeItem(id: String, mark: MenuBarMark, pulses: Bool) -> MenuBarMarkItem {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.autosaveName = id
         item.button?.target = self
         item.button?.action = #selector(press)
-        return MenuBarMarkItem(item: item, mark: mark)
+        return MenuBarMarkItem(item: item, mark: mark, pulses: pulses)
     }
 
     @objc private func press(_ sender: NSStatusBarButton) {

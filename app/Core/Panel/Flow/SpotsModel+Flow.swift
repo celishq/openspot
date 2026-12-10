@@ -19,7 +19,6 @@ extension SpotsModel {
 
     @discardableResult
     public func present(_ page: FlowSheet, from caller: String? = nil, replace: Bool = false) -> Bool {
-        if caller != nil, page.route == nil, place(ofSheet: page.spot) == .window, !runs.floating.contains(page.spot) { askedWindows.insert(page.spot) }
         guard isShown, openSheetID != nil else {
             let row = isShown ? selectedEntry.flatMap { $0.spot.id == caller ? $0.id : nil } : nil
             return open(FlowSheet(spot: page.spot, route: page.route, title: page.title, source: row, query: page.query))
@@ -30,10 +29,6 @@ extension SpotsModel {
     @discardableResult
     public func push(_ sheet: FlowSheet, replace: Bool = false) -> Bool {
         guard entry(sheet.spot)?.spot != nil else { return false }
-        if sheet.route == nil, place(ofSheet: sheet.spot) == .window {
-            openWindow(sheet.spot)
-            return true
-        }
         if let route = sheet.route, !opensSheet(sheet.spot) {
             runsByID[sheet.spot]?.pick(SpotItem(title: sheet.title ?? route, run: route))
             return true
@@ -63,10 +58,6 @@ extension SpotsModel {
 
     @discardableResult
     public func leave(_ id: String) -> Bool {
-        if askedWindows.contains(id) {
-            land(id)
-            return true
-        }
         guard openSheetID == id, flow.current?.spot == id else { return false }
         close(in: id)
         return true

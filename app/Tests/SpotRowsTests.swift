@@ -70,7 +70,7 @@ final class SpotRowsTests: XCTestCase {
 
         let rows = try rows(of: "move")
 
-        XCTAssertEqual(rows.map(\.key), ["place", "open", "float", "window"])
+        XCTAssertEqual(rows.map(\.key), ["place", "open", "float"])
         XCTAssertEqual(rows.first { $0.key == "place" }?.value, "far\n\ntext=other\nvalue=Other")
     }
 
@@ -79,7 +79,7 @@ final class SpotRowsTests: XCTestCase {
 
         let rows = try rows(of: "list")
 
-        XCTAssertEqual(rows.map(\.key), ["folder", "token", "group", "open", "float", "window"])
+        XCTAssertEqual(rows.map(\.key), ["folder", "token", "group", "open", "float"])
         XCTAssertEqual(rows.map(\.icon).prefix(3), ["folder", "key", "slider.horizontal.3"])
     }
 
@@ -118,10 +118,10 @@ final class SpotRowsTests: XCTestCase {
 
         let rows = try rows(of: "shelf")
 
-        XCTAssertEqual(rows.map(\.key), ["folder", "editor", "theme", "open", "key.left", "key.right", "float", "menubar", "window"])
-        XCTAssertEqual(rows.map(\.title), ["Folder", "Default app", "Theme", "Open", "Left side", "Right side", "Float at the pointer", "Show in the menu bar", "Open in a window"])
-        XCTAssertEqual(rows.map(\.value), ["~/Code", nil, "dark", nil, nil, nil, nil, "false", "false"])
-        XCTAssertEqual(rows.map(\.icon), ["slider.horizontal.3", "app.badge", "slider.horizontal.3", "tray.full", "tray.full", "tray.full", "rectangle.on.rectangle", "menubar.rectangle", "macwindow"])
+        XCTAssertEqual(rows.map(\.key), ["folder", "editor", "theme", "open", "key.left", "key.right", "float", "menubar"])
+        XCTAssertEqual(rows.map(\.title), ["Folder", "Default app", "Theme", "Open", "Left side", "Right side", "Float at the pointer", "Show in the menu bar"])
+        XCTAssertEqual(rows.map(\.value), ["~/Code", nil, "dark", nil, nil, nil, nil, "false"])
+        XCTAssertEqual(rows.map(\.icon), ["slider.horizontal.3", "app.badge", "slider.horizontal.3", "tray.full", "tray.full", "tray.full", "rectangle.on.rectangle", "menubar.rectangle"])
     }
 
     func testASourceOfAttachmentsHasAShowAsAttachmentRowThatReadsItsKey() throws {

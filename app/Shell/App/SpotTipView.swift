@@ -6,6 +6,7 @@ struct SpotTipView: View {
 
     let model: SpotsModel
     let windowOrigin: CGPoint
+    var scale: CGFloat = 1
     @State private var isShown = false
 
     var body: some View {
@@ -17,7 +18,7 @@ struct SpotTipView: View {
                     .spotShown(isShown)
             } else if let tip = model.tip, model.isArranging, model.carried == nil, model.resize == nil, let top = top(of: tip) {
                 SpotTipPill(text: tip.text)
-                    .position(x: windowOrigin.x + top.x, y: windowOrigin.y + top.y + SpotTokens.tipGap + SpotTokens.hintPillHeight / 2)
+                    .position(x: windowOrigin.x + top.x * scale, y: windowOrigin.y + top.y * scale + SpotTokens.tipGap + SpotTokens.hintPillHeight / 2)
                     .spotShown(isShown)
             }
         }

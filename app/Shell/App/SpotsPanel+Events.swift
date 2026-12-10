@@ -23,7 +23,7 @@ extension SpotsPanel {
         case .rightMouseDown: if takeRightClick(event) { return }
         case .leftMouseDown: if takeFieldPress(event) { return }
         case .leftMouseDragged: if takeDragMove() { return }
-        case .leftMouseUp: if endDrag() { return }
+        case .leftMouseUp: if endWindowDrag() { return }
         default: break
         }
         if isForceDragging, takeForceDrag(event) { return }
@@ -31,7 +31,7 @@ extension SpotsPanel {
     }
 
     func takeDrag() {
-        guard drag == nil, !panelFrame.isCovering, model?.isShown == true else { return }
+        guard drag == nil, !panelFrame.isDocked, model?.isShown == true else { return }
         let rest = panelFrame.rest(in: frame)
         let field = SpotTokens.fieldRect(room: 0)
         drag = WindowDrag(screens: ScreenPlace.Screen.all, frame: rest, anchor: CGPoint(x: field.midX, y: rest.height - field.midY), pointer: NSEvent.mouseLocation)
@@ -54,7 +54,7 @@ extension SpotsPanel {
     }
 
     @discardableResult
-    func endDrag() -> Bool {
+    func endWindowDrag() -> Bool {
         let wasPressed = dragPress != nil
         dragPress = nil
         guard drag != nil else { return wasPressed }
@@ -91,7 +91,12 @@ extension SpotsPanel {
     }
 
     func takeRightClick(_ event: NSEvent) -> Bool {
-        guard let model, model.isShown, !model.isArranging else { return false }
+        guard let model, model.isShown else { return false }
+        if model.isLibraryOpen {
+            model.openRowMenu(at: windowPoint(of: event))
+            return model.menu != nil
+        }
+        guard !model.isArranging else { return false }
         openMenu(at: event)
         return model.openSheetID == nil || model.menu != nil
     }

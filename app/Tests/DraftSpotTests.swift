@@ -78,6 +78,6 @@ final class DraftSpotTests: PanelCase {
         XCTAssertTrue(spot.bindings.isEmpty)
         let revealed = await model.reveal("cocoa")
         XCTAssertFalse(revealed)
-        XCTAssertFalse(SpotCatalog(folder: model.files.spots, arrangement: SpotChoices(), stores: [], lock: nil).items.contains { $0.id == "cocoa" })
+        XCTAssertFalse(SpotCatalog(folder: model.files.spots, arrangement: SpotChoices(), stores: [], lock: nil).read().contains { $0.id == "cocoa" })
     }
 }

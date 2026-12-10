@@ -196,6 +196,27 @@ final class ReviewSpotTests: XCTestCase {
         )
     }
 
+    func testWhatItCanDoSaysEachFactAsAPlainSentence() throws {
+        let quiet = try review("title = 'Copy'\nuses = { clipboard = '' }", body: "rm \"$OPENSPOT_DATA/old\"\n")
+        XCTAssertEqual(quiet.sentences.map(\.words), ["Reads and fills your clipboard", "Runs only when you use it", "Deletes only its own files"])
+        XCTAssertEqual(quiet.sentences.first?.symbol, SpotUse.clipboard.symbol)
+
+        let busy = try review("title = 'Standup'\nuses = { screen = '' }\n\n[on]\n\"openspot.app.launch\" = true", body: "rm /tmp/x\n")
+        XCTAssertEqual(busy.sentences.map(\.words), ["Takes pictures of your screen", "Asks to record your screen", "Runs by itself when Openspot starts", "Deletes files"])
+        XCTAssertFalse(busy.sentences.contains { $0.words.contains("`") })
+
+        XCTAssertEqual(try review("title = 'Weather'").sentences.map(\.words), ["Uses no Mac features", "Runs only when you use it"])
+    }
+
+    func testWhatItCanDoSaysWhatItDoesWithYourDataFirstWithTheMarkOfItsPermission() throws {
+        let plan = try review("title = 'Plan'\nuses = { timer = '', calendar = '', network = '' }")
+
+        XCTAssertEqual(Array(plan.sentences.map(\.words).prefix(3)), ["Reads and adds events in your calendars", "Reaches the internet", "Keeps its own timers"])
+        XCTAssertEqual(plan.sentences.first?.access, .calendars)
+        XCTAssertEqual(plan.sentences.first?.symbol, MacAccess.calendars.symbol)
+        XCTAssertNil(plan.sentences.first { $0.words == "Keeps its own timers" }?.access)
+    }
+
     func testAReadmeThatNamesCodeAddsNothingToCanAlso() throws {
         let review = try ReviewSpot(
             spot: spot([("talk.spot/talk.sh", "#!/bin/sh\n", true), ("talk.spot/spot.toml", "title = 'Talk'", false), ("talk.spot/readme.md", "It runs Process() and AVAudioEngine with $HOME and osascript.\n", false)]),

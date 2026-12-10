@@ -52,7 +52,7 @@ final class SpotsModelDragTests: PanelCase {
 
     private func move(_ id: String, to cell: PanelCell) -> CGSize {
         let rect = place(of: id).rect
-        let target = SpotPlacement(index: 0, row: cell.row, column: cell.column, size: .small).rect
+        let target = cell.rect
         return CGSize(width: target.minX - rect.minX, height: target.minY - rect.minY)
     }
 
@@ -203,7 +203,7 @@ final class SpotsModelDragTests: PanelCase {
     func testArrangeOffersItsKeysAndNoHideKey() {
         model.endArranging()
         model.arrange()
-        XCTAssertEqual(model.hint, "All your spots are on the panel.   ⇧ Arrows Move   Esc Done")
+        XCTAssertEqual(model.hint, "All your spots are on the panel.   ⇧ Arrows Move")
     }
 
     func testAShiftArrowMovesTheSelectedCardOneCell() {
@@ -597,17 +597,6 @@ final class SpotsModelDragTests: PanelCase {
         XCTAssertFalse(order.contains("timer"))
         XCTAssertEqual(model.files.config.read().arrangement.isOnPanel(of: "timer"), false)
         XCTAssertTrue(model.entries.contains { $0.id == "timer" })
-    }
-
-    func testACardReleasedOverTheStoresWindowTurnsItsSpotOff() {
-        let translation = move("a", to: PanelCell(row: 0, column: 1))
-        model.dragSpot("a", by: translation)
-        host.isPointerOverWindow = true
-
-        model.dropSpot(by: translation)
-
-        XCTAssertFalse(order.contains("a"))
-        XCTAssertEqual(offInConfig, ["a"])
     }
 
     func testNoCardLiftsOutsideEditSpots() {

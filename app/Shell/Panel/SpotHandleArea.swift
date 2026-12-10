@@ -21,7 +21,7 @@ struct SpotHandleArea: View {
     }
 
     private var resize: some Gesture {
-        DragGesture(minimumDistance: 0, coordinateSpace: .global)
+        DragGesture(minimumDistance: 0, coordinateSpace: .named(SpotsView.windowSpace))
             .onChanged {
                 model.resizeSpot(id, by: $0.translation, grip: grip)
                 guard let size = model.resizeSize else { return }

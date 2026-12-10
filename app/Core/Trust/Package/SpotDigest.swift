@@ -1,6 +1,9 @@
 import Foundation
+import Synchronization
 
 public struct SpotDigest: Hashable, Sendable {
+    static let walks = Mutex<[String: Int]>([:])
+
     public let files: Set<Release.File>
 
     public init(_ files: [Release.File]) {
@@ -12,6 +15,7 @@ public struct SpotDigest: Hashable, Sendable {
     }
 
     public init(walking paths: [String], in folder: URL) throws {
+        Self.walks.withLock { $0[folder.path, default: 0] += 1 }
         var files: [Release.File] = []
         for path in paths {
             let top = folder.appendingPathComponent(path)

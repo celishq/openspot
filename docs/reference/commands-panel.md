@@ -68,7 +68,7 @@ Waits until `panel state` shows each fact, for 10 s or the age of `--within`, an
 
 `openspot panel edit`
 
-Opens Arrange, where you pin your spots to the panel and take them off. Fails in a read.
+Opens the Library, where you pin your spots to the panel and take them off. Fails in a read.
 
 ### panel list
 
@@ -80,10 +80,16 @@ Prints each of your spots, the ones off the panel first, with `panel=true` or `p
 
 `openspot panel top <id> [--select]`
 
-Puts a spot of yours at the top of the panel, as a drop in Arrange does. Fails in a read.
+Puts a spot of yours at the top of the panel. Fails in a read.
 
 - The other spots move along after it, and the ones that no longer fit go off the panel.
 - `--select` also clears the search and selects its card.
+
+### panel off
+
+`openspot panel off <id>`
+
+Takes a spot of yours off the panel. It stays in the Library and in search. Fails in a read.
 
 ### search list
 
@@ -161,7 +167,7 @@ Prints the state of the app as one block: `version`, `panel-key`, `fix-key`, `sl
 
 `openspot app settings [--at <where>]`
 
-Opens the Settings window, at a place when one is given. Fails in a read.
+Opens the Library at General under Installed, or at a place when one is given. Fails in a read.
 
 - A place is `access`, `access/<id>`, `spot/<id>`, `row/<spot>/<key>`, `attention`, `general`, `keys`, `look`,
   `account`, `context-menu`, `developer` or `search/<words>`.

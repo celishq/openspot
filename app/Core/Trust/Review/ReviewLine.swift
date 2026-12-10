@@ -13,7 +13,16 @@ public struct ReviewLine: Equatable, Sendable {
         title == Self.filesTitle
     }
 
-    public var isUses: Bool {
-        title == Self.usesTitle
+    public var symbol: String {
+        switch title {
+        case Self.needsTitle: "shippingbox"
+        case Self.usesTitle: "macbook"
+        case Self.asksTitle: "lock.shield"
+        case "Runs by itself": "clock.arrow.circlepath"
+        case "Can also": "sparkles"
+        case "Binds": "keyboard"
+        case Self.filesTitle: "doc"
+        default: "circle"
+        }
     }
 }

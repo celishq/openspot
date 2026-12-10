@@ -14,6 +14,7 @@ public struct ReviewSpot: Equatable, Sendable {
     public let canDo: [String]
     public let uses: [SpotUse]
     public let lines: [ReviewLine]
+    public let sentences: [ReviewSentence]
     private let text: String
 
     static let noFolder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-none", isDirectory: true)
@@ -25,14 +26,15 @@ public struct ReviewSpot: Equatable, Sendable {
         let spots = scan.files.flatMap(\.spots)
         let primary = spot.files.lazy.compactMap { file in spots.first { $0.url.path.hasSuffix("/\(file.path)") } }.first
         guard let primary else { throw SpotError.fault("This file holds no spot.") }
-        let runs = Self.selfRuns(in: scan)
+        let ran = Self.selfRuns(in: scan)
+        let runs = ran.map(\.line)
         self.shared = spot
         name = primary.name
         symbol = primary.symbol
         description = primary.subtitle
         self.folder = folder
         let programs = spot.files.filter { ($0.isExecutable || ViewLibrary.isLibrary($0.path)) && !Self.canShow($0) }.map(\.path)
-        let quiet = "Runs only when you use it"
+        let quiet = Self.quiet
         let release = Self.release(proof, over: spot.roots.first.flatMap { SpotProof(installedIn: folder.appendingPathComponent($0)) })
         subtitle = release.isOtherAccount ? Self.otherKeySubtitle
             : !programs.isEmpty ? "Holds a program that you cannot read" : primary.subtitle ?? (runs.isEmpty ? quiet : "Runs by itself")
@@ -41,7 +43,8 @@ public struct ReviewSpot: Equatable, Sendable {
         let present = spot.files.map(\.path).filter { FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path) }
         let installed = Set(present.flatMap { (try? SpotUse.set(Manifest(beside: folder.appendingPathComponent($0)).script($0).uses, of: $0)) ?? [] })
         let grown = spot.replaced(in: folder).isEmpty ? [] : uses.filter { !installed.contains($0) }
-        let marked = Self.canAlso(spot, uses: Set(uses), id: primary.id)
+        let found = Self.canAlso(spot, uses: Set(uses), id: primary.id)
+        let marked = found.map(\.line)
         let canAlso = marked.map { $0.replacingOccurrences(of: "`", with: "") }
         let bindings = Self.bindings(in: scan, folder: folder, core: core)
         let readme = spot.readme
@@ -60,11 +63,18 @@ public struct ReviewSpot: Equatable, Sendable {
             ReviewLine(title: ReviewLine.needsTitle, words: needs),
             ReviewLine(title: ReviewLine.usesTitle, words: [uses.isEmpty ? (canAlso.isEmpty ? "No Mac features" : "None declared") : uses.map(\.rawValue).joined(separator: ", ")]),
             ReviewLine(title: ReviewLine.asksTitle, words: asks),
-            ReviewLine(title: "Runs by itself", words: runs.isEmpty ? [quiet] : runs),
+            ReviewLine(title: Self.runsTitle, words: runs.isEmpty ? [quiet] : runs),
             ReviewLine(title: "Can also", words: marked),
             ReviewLine(title: "Binds", words: bindings.map(\.shown)),
             ReviewLine(title: ReviewLine.filesTitle, words: spot.files.map(\.path))
         ].filter { !$0.words.isEmpty }
+        sentences = (uses.filter(\.isAboutYourData) + uses.filter { !$0.isAboutYourData }).map(ReviewSentence.init(use:))
+            + (uses.isEmpty && canAlso.isEmpty ? [ReviewSentence(symbol: "checkmark.shield", words: "Uses no Mac features")] : [])
+            + (needs.isEmpty ? [] : [ReviewSentence(symbol: "shippingbox", words: "Needs the Command Line Tools to build its views")])
+            + (switches.isEmpty ? [] : [ReviewSentence(symbol: "lock.shield", words: "Asks to \(MacAccess.wish(switches))")])
+            + (ran.isEmpty ? [ReviewSentence(symbol: "hand.tap", words: quiet)] : ran.map { ReviewSentence(symbol: "clock.arrow.circlepath", words: $0.sentence) })
+            + bindings.map { ReviewSentence(symbol: "link", words: "Calls the spot \($0.binding.spot)" + ($0.shown.hasSuffix("which is not installed") ? ", which is not installed" : "")) }
+            + found.map { ReviewSentence(symbol: $0.symbol, words: $0.sentence) }
         text = [
             ([primary.name] + release.lines + (grown.isEmpty ? [] : ["This version adds: \(grown.map(\.rawValue).joined(separator: ", "))"])).joined(separator: "\n") + "\n\n",
             programs.isEmpty ? nil : Self.section(
@@ -127,6 +137,9 @@ public struct ReviewSpot: Equatable, Sendable {
 
     static let otherKeySubtitle = "Signed by another account"
 
+    static let quiet = "Runs only when you use it"
+    static let runsTitle = "Runs by itself"
+
     private static func release(_ proof: SpotProof?, over installed: SpotProof?) -> (lines: [String], isOtherAccount: Bool) {
         guard let proof else { return ([], false) }
         let lines = proof.authors().enumerated().map { index, author in
@@ -141,7 +154,7 @@ public struct ReviewSpot: Equatable, Sendable {
         }
     }
 
-    private static func selfRuns(in scan: ScanResult) -> [String] {
+    private static func selfRuns(in scan: ScanResult) -> [(line: String, sentence: String)] {
         let runs: [(name: String, moments: [String])] = scan.scripts.compactMap { script in
             var moments: [String] = switch script.mode {
             case .stay: [script.showsAtLaunch ? "keeps running while Openspot runs" : "keeps running while it is in use"]
@@ -156,7 +169,10 @@ public struct ReviewSpot: Equatable, Sendable {
         }
         return runs.map { run in
             let said = run.moments.joined(separator: ", ")
-            return runs.count > 1 ? "\(run.name): \(said)" : said.prefix(1).uppercased() + said.dropFirst()
+            let sentence = said.hasPrefix("keeps") ? said : "runs by itself \(said)"
+            return runs.count > 1
+                ? ("\(run.name): \(said)", "\(run.name) \(sentence)")
+                : (said.prefix(1).uppercased() + said.dropFirst(), sentence.prefix(1).uppercased() + sentence.dropFirst())
         }
     }
 
@@ -205,7 +221,7 @@ public struct ReviewSpot: Equatable, Sendable {
         }
     }
 
-    private static func canAlso(_ spot: SpotPackage, uses: Set<SpotUse>, id: String) -> [String] {
+    private static func canAlso(_ spot: SpotPackage, uses: Set<SpotUse>, id: String) -> [(line: String, sentence: String, symbol: String)] {
         let texts = spot.files.filter { !$0.path.hasSuffix(".\(Readme.fileExtension)") }.compactMap(\.text)
         func has(_ pattern: String) -> Bool {
             let found = try? NSRegularExpression(pattern: pattern)
@@ -217,21 +233,23 @@ public struct ReviewSpot: Equatable, Sendable {
                 return texts.contains { word?.firstMatch(in: $0, range: NSRange($0.startIndex..., in: $0)) != nil }
             }
         }
-        var lines: [String] = []
+        var lines: [(line: String, sentence: String, symbol: String)] = []
         let network = found(["curl", "wget", "nc"])
-        if !network.isEmpty, !uses.contains(.network) { lines.append("Reach the network with \(listed(network.map { "`\($0)`" }))") }
-        if !found(["rm"]).isEmpty { lines.append(texts.allSatisfy(removesOnlyOwnData) ? "Delete only its own files with `rm`" : "Delete files with `rm`") }
-        if !found(["screencapture"]).isEmpty { lines.append("Take screenshots with `screencapture` in place of `openspot screen`") }
-        if !found(["pbcopy"]).isEmpty { lines.append("Copy with `pbcopy` in place of `openspot clipboard`") }
-        if !found(["pbpaste"]).isEmpty { lines.append("Read the clipboard with `pbpaste` in place of `openspot clipboard`") }
-        if has(#"\bAV(AudioEngine|AudioRecorder|CaptureDevice|CaptureSession)\b"#) { lines.append("Record from the microphone or camera") }
-        if has(#"\bProcess\(\)|\bNSTask\b|\bposix_spawn\b"#) { lines.append("Start other programs") }
-        if !found(["osascript"]).isEmpty { lines.append("Control other apps with `osascript`") }
-        if has(#"\$HOME\b|\$\{HOME\}|\bhomeDirectoryForCurrentUser\b|\bNSHomeDirectory\b|"HOME"|(^|[\s"'=(])~/"#) { lines.append("Read files in your home folder") }
+        if !network.isEmpty, !uses.contains(.network) { lines.append(("Reach the network with \(listed(network.map { "`\($0)`" }))", "Reaches the internet", "network")) }
+        if !found(["rm"]).isEmpty {
+            lines.append(texts.allSatisfy(removesOnlyOwnData) ? ("Delete only its own files with `rm`", "Deletes only its own files", "trash") : ("Delete files with `rm`", "Deletes files", "trash"))
+        }
+        if !found(["screencapture"]).isEmpty { lines.append(("Take screenshots with `screencapture` in place of `openspot screen`", "Takes pictures of your screen", "camera.viewfinder")) }
+        if !found(["pbcopy"]).isEmpty { lines.append(("Copy with `pbcopy` in place of `openspot clipboard`", "Fills your clipboard", "doc.on.clipboard")) }
+        if !found(["pbpaste"]).isEmpty { lines.append(("Read the clipboard with `pbpaste` in place of `openspot clipboard`", "Reads your clipboard", "doc.on.clipboard")) }
+        if has(#"\bAV(AudioEngine|AudioRecorder|CaptureDevice|CaptureSession)\b"#) { lines.append(("Record from the microphone or camera", "Records from the microphone or camera", "mic")) }
+        if has(#"\bProcess\(\)|\bNSTask\b|\bposix_spawn\b"#) { lines.append(("Start other programs", "Starts other programs", "terminal")) }
+        if !found(["osascript"]).isEmpty { lines.append(("Control other apps with `osascript`", "Controls your other apps", "applescript")) }
+        if has(#"\$HOME\b|\$\{HOME\}|\bhomeDirectoryForCurrentUser\b|\bNSHomeDirectory\b|"HOME"|(^|[\s"'=(])~/"#) { lines.append(("Read files in your home folder", "Reads files in your home folder", "folder")) }
         for arguments in texts.flatMap(WrittenCalls.calls) {
             guard let needed = SpotUseCall(arguments: arguments, of: id), !uses.contains(needed.use) else { continue }
             let line = "Call `openspot \(arguments[0]) \(arguments[1])` without `\(needed.use.rawValue)` in the uses of its `spot.toml`"
-            if !lines.contains(line) { lines.append(line) }
+            if !lines.contains(where: { $0.line == line }) { lines.append((line, "\(needed.use.deed) without saying so", "exclamationmark.triangle")) }
         }
         return lines
     }

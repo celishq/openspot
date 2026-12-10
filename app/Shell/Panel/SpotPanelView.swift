@@ -36,10 +36,16 @@ struct SpotPanelView: View {
         }
         return ZStack(alignment: .topLeading) {
             if model.isArranging {
-                PanelSlots(cells: model.freeCells)
-                landing(of: drag, in: placements)
-                    .frame(width: frame.width, height: height)
-                PinLanding(model: model)
+                ZStack(alignment: .topLeading) {
+                    PanelSlots(cells: model.freeCells)
+                    if model.libraryDock == .inLibrary {
+                        LibrarySlots(model: model)
+                    }
+                    LibrarySlotLight(light: model.library.session.light)
+                    landing(of: drag, in: placements)
+                        .frame(width: frame.width, height: height)
+                }
+                .modifier(SpotPlaceDemoHide(model: model))
             }
             ForEach(Array(zip(placements, cards)), id: \.1.id) { placement, card in
                 let entry = model.visible[placement.index]
@@ -57,7 +63,7 @@ struct SpotPanelView: View {
                     model: model,
                     id: entry.id,
                     size: card.size,
-                    takesOffPanel: model.isArranging && !card.isLifted && model.takesOffPanel(entry),
+                    takesOffPanel: model.arranging == .quick && !card.isLifted && model.takesOffPanel(entry),
                     sizes: model.isArranging && !card.isLifted ? model.sizes(of: entry) : [],
                     isResizing: model.resize?.id == entry.id,
                     isDragging: drag != nil
@@ -69,6 +75,10 @@ struct SpotPanelView: View {
                 .animation(nil) { $0.spotShown(model.carried != entry.id) }
                 .allowsHitTesting(entry.id != openID)
                 .transition(.morphSwap)
+            }
+            if model.isArranging {
+                LibraryCardFlash(flash: model.library.session.flash)
+                    .modifier(SpotPlaceDemoHide(model: model))
             }
         }
         .frame(width: frame.width, height: height, alignment: .topLeading)
@@ -115,18 +125,6 @@ struct SpotPanelView: View {
     }
 }
 
-private struct PinLanding: View {
-    let model: SpotsModel
-
-    var body: some View {
-        if let rect = model.pin?.landing {
-            SpotSurfaceShape(rect: rect, radius: SurfaceEdge(card: model.pin?.target?.size ?? .small).radius)
-                .fill(SpotTheme.ink.opacity(SpotTheme.fill))
-                .allowsHitTesting(false)
-        }
-    }
-}
-
 private struct PanelSlots: View, Equatable {
     let cells: [PanelCell]
 
@@ -134,7 +132,7 @@ private struct PanelSlots: View, Equatable {
         let shape = SpotRoundShape(SurfaceEdge(card: .small))
         ZStack(alignment: .topLeading) {
             ForEach(cells, id: \.self) { cell in
-                let rect = SpotPlacement(index: 0, row: cell.row, column: cell.column, size: .small).rect
+                let rect = cell.rect
                 shape
                     .fill(SpotTheme.ink.opacity(SpotTheme.track))
                     .frame(width: rect.width, height: rect.height)

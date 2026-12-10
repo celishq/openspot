@@ -4,7 +4,7 @@ import Observation
 extension SpotsModel {
     public var hint: String {
         if recording != nil { return KeyRow.hint(of: keyRows(of: .recording)) }
-        if arranging == .full { return [arrangeHint, KeyRow.hint(of: keyRows(of: .arrange))].joined(separator: "   ") }
+        if isLibraryOpen { return [arrangeHint, KeyRow.hint(of: keyRows(of: .arrange))].joined(separator: "   ") }
         if isArranging { return offPanelCount.map { "\($0)." } ?? "" }
         if spotDrop != nil { return "Nothing runs until you press ⌘⏎" }
         let escape = KeyRow.hint(of: [escapeRow])
@@ -31,13 +31,13 @@ extension SpotsModel {
 
     var arrangeHint: String {
         guard let count = offPanelCount else { return "All your spots are on the panel." }
-        if freeCells.isEmpty { return "The panel is full. Drop a spot on a card to swap them." }
-        return "\(count). Drag \(shelf.offPanel.count == 1 ? "it" : "one") in to pin it."
+        if freeCells.isEmpty { return "The panel is full." }
+        return "\(count). Pick one and press Space to put it on the panel."
     }
 
     private var offPanelCount: String? {
-        guard !shelf.offPanel.isEmpty else { return nil }
-        return shelf.offPanel.count == 1 ? "1 spot is off the panel" : "\(shelf.offPanel.count) spots are off the panel"
+        guard offPanelSpots > 0 else { return nil }
+        return offPanelSpots == 1 ? "1 spot is off the panel" : "\(offPanelSpots) spots are off the panel"
     }
 
     public func followHint() {

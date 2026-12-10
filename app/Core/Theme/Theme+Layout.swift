@@ -3,7 +3,7 @@ import Foundation
 extension Theme {
     public struct Layout: Equatable, Sendable {
         public let space: Space
-        public let radius: Radius
+        public private(set) var radius: Radius
         public let type: TypeSizes
         public let motion: Motion
         public let backdrop: Backdrop
@@ -79,6 +79,12 @@ extension Theme {
         public func with(columns: Int) -> Layout {
             var next = self
             next.columns = columns
+            return next
+        }
+
+        public func with(radius: Radius) -> Layout {
+            var next = self
+            next.radius = radius
             return next
         }
     }
