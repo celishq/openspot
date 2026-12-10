@@ -35,6 +35,10 @@ public final class CommandOutput: @unchecked Sendable {
         }
     }
 
+    func bytes(ending answer: CommandAnswer) -> (output: Data, errors: String) {
+        lock.withLock { (output + Data(answer.output.utf8), String(decoding: errors, as: UTF8.self) + answer.errors) }
+    }
+
     private func take(_ bytes: Data, isError: Bool) {
         guard !bytes.isEmpty else { return }
         guard let place else {

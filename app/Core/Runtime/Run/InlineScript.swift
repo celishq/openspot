@@ -316,16 +316,26 @@ final class InlineScript: @unchecked Sendable {
         guard let context = JSContext() else { throw SpotError.failed(1, "Openspot cannot start JavaScript.") }
         context.exceptionHandler = { [weak self] _, value in self?.thrown = value }
         Self.timeLimit?(JSContextGetGroup(context.jsGlobalContextRef), limit, Self.overTime, Unmanaged.passUnretained(self).toOpaque())
-        let ask: @convention(block) (JSValue, JSValue) -> [String: Any] = { [weak self] argv, input in
+        let ask: @convention(block) (JSValue, JSValue, JSValue) -> JSValue? = { [weak self] argv, input, options in
             let arguments = (argv.toArray() ?? []).map { "\($0)" }
-            let text = input.isUndefined || input.isNull ? nil : input.toString()
-            let answer = self?.ask(arguments, input: text) ?? CommandAnswer(code: 1)
-            return ["stdout": answer.output, "stderr": answer.errors, "code": answer.code]
+            let output = options.objectForKeyedSubscript("bytes")?.toBool() == true ? CommandOutput() : nil
+            let answer = self?.ask(arguments, input: Self.stdin(of: input), output: output) ?? CommandAnswer(code: 1)
+            guard let context = JSContext.current() else { return nil }
+            let result = JSValue(newObjectIn: context)
+            if let output {
+                let (bytes, errors) = output.bytes(ending: answer)
+                result?.setObject(JSValue(bytes: bytes, in: context), forKeyedSubscript: "stdout" as NSString)
+                result?.setObject(errors, forKeyedSubscript: "stderr" as NSString)
+            } else {
+                result?.setObject(answer.output, forKeyedSubscript: "stdout" as NSString)
+                result?.setObject(answer.errors, forKeyedSubscript: "stderr" as NSString)
+            }
+            result?.setObject(answer.code, forKeyedSubscript: "code" as NSString)
+            return result
         }
         let asked: @convention(block) (JSValue, JSValue, JSValue) -> JSValue? = { [weak self] token, argv, input in
             let arguments = (argv.toArray() ?? []).map { "\($0)" }
-            let text = input.isUndefined || input.isNull ? nil : input.toString()
-            return self?.asked(arguments, input: text, token: Int(token.toInt32()))
+            return self?.asked(arguments, input: Self.stdin(of: input), token: Int(token.toInt32()))
         }
         let fetch: @convention(block) (JSValue, JSValue, JSValue, JSValue, JSValue) -> JSValue? = { [weak self] token, url, method, headers, body in
             let fields = (headers.toDictionary() ?? [:]).reduce(into: [String: String]()) { kept, field in kept["\(field.key)"] = "\(field.value)" }
@@ -382,9 +392,13 @@ final class InlineScript: @unchecked Sendable {
         throw SpotError.failed(1, message)
     }
 
-    private func ask(_ arguments: [String], input: String?) -> CommandAnswer {
+    private static func stdin(of value: JSValue) -> Data? {
+        value.isUndefined || value.isNull ? nil : value.bytes ?? value.toString().map { Data($0.utf8) }
+    }
+
+    private func ask(_ arguments: [String], input: Data?, output: CommandOutput?) -> CommandAnswer {
         guard !condition.withLock({ isOverdue }) else { return Self.late }
-        return answer(work(arguments, input: input, of: slicing.flatMap { waiting[$0] }))
+        return answer(work(arguments, input: input, of: slicing.flatMap { waiting[$0] }, output: output))
     }
 
     private func fetch(token: Int, url: String, method: String, headers: [String: String], body: String?) -> JSValue? {
@@ -404,7 +418,7 @@ final class InlineScript: @unchecked Sendable {
         return promise
     }
 
-    private func asked(_ arguments: [String], input: String?, token: Int) -> JSValue? {
+    private func asked(_ arguments: [String], input: Data?, token: Int) -> JSValue? {
         guard let context = JSContext.current() else { return nil }
         guard let held = waiting[token] else { return JSValue(newPromiseRejectedWithReason: "The call of \(spot.name) has ended.", in: context) }
         waiting[token]?.asks += 1
@@ -423,18 +437,19 @@ final class InlineScript: @unchecked Sendable {
         return promise
     }
 
-    private func work(_ arguments: [String], input: String?, of held: Waiting?) -> CommandAPI.Work {
+    private func work(_ arguments: [String], input: Data?, of held: Waiting?, output: CommandOutput? = nil) -> CommandAPI.Work {
         let caller = held?.caller ?? caller
         let own = [CallWords.spotVariable: name].merging(held?.call.variables ?? [:]) { _, new in new }
-        guard let call = CommandLineCall(arguments: arguments, spot: own[CallWords.spotVariable], reason: held?.call.reason) else {
+        guard let call = CommandLineCall(arguments: arguments, spot: own[CallWords.spotVariable], reason: held?.call.reason, nouns: api?.nouns ?? CommandNoun.all) else {
             return { CommandAnswer(errors: "openspot needs a call, such as version.\n", code: 2) }
         }
         let request = CommandRequest(arguments: arguments, folder: base["PWD"] ?? FileManager.default.currentDirectoryPath, caller: caller)
-        if let api, api.work(for: call, request: request, input: { input ?? "" }) != nil,
-           let work = api.work(for: api.admit(call, request: request), request: request, input: { input ?? "" }) {
+        let text = input.map { String(decoding: $0, as: UTF8.self) }
+        if let api, api.work(for: call, request: request, input: { text ?? "" }) != nil,
+           let work = api.work(for: api.admit(call, request: request), request: request, input: { text ?? "" }, inputBytes: { input ?? Data() }, output: output) {
             return work
         }
-        let child = ScriptProcess(url: URL(fileURLWithPath: "/usr/bin/env"), arguments: ["openspot"] + arguments, mode: .once(input: input), dataName: dataName, variables: own, sandbox: sandbox, base: base)
+        let child = ScriptProcess(url: URL(fileURLWithPath: "/usr/bin/env"), arguments: ["openspot"] + arguments, mode: .once(input: text), dataName: dataName, variables: own, sandbox: sandbox, base: base)
         if let caller { callers?.lend(child, to: caller) }
         return { await Self.answer(of: child) }
     }
