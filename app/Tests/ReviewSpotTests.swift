@@ -222,6 +222,17 @@ final class ReviewSpotTests: XCTestCase {
         XCTAssertNil(copy.sentences.first { $0.words == "Keeps its own timers" }?.detail)
     }
 
+    func testWhatItCanDoShowsAUseByTheAppItActsOn() throws {
+        let links = try review("title = 'Links'\nuses = { reminders = '', browser = '', timeline = '', spots = '', clipboard = '' }")
+        func owner(_ words: String) -> UseOwner? { links.sentences.first { $0.words == words }?.owner }
+
+        XCTAssertEqual(owner("Reads and changes your reminders"), .app("com.apple.reminders"))
+        XCTAssertEqual(owner("Opens and closes browser tabs"), .browser)
+        XCTAssertEqual(owner("Keeps its own timeline"), .openspot)
+        XCTAssertEqual(owner("Runs and changes your other spots"), .openspot)
+        XCTAssertNil(owner("Reads and fills your clipboard"))
+    }
+
     func testWhatItCanDoNamesNoPermissionApartFromTheUseThatNeedsIt() throws {
         let emoji = try review("title = 'Emoji'\nuses = { paste = 'Types the emoji into your app.' }")
 
