@@ -16,7 +16,7 @@ struct LibraryFactStrip: View {
             cell("Size", facts.size, facts.files)
             if showsRuns {
                 Divider()
-                cell("Runs", facts.runs, facts.runsLine)
+                cell("Runs", facts.runs, facts.runsLine, wraps: true)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -53,7 +53,7 @@ struct LibraryFactStrip: View {
         }
     }
 
-    private func cell(_ name: String, _ value: String, _ line: String) -> some View {
+    private func cell(_ name: String, _ value: String, _ line: String, wraps: Bool = false) -> some View {
         VStack(spacing: SpotTokens.settingsLineGap) {
             Text(name)
                 .font(SpotType.settingsCap)
@@ -64,7 +64,8 @@ struct LibraryFactStrip: View {
             Text(line)
                 .font(SpotType.settingsLine)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .multilineTextAlignment(.center)
+                .lineLimit(wraps ? nil : 1)
         }
         .padding(.horizontal, SpotTokens.settingsGroupGap)
         .frame(maxWidth: .infinity)

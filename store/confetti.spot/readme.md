@@ -1,6 +1,5 @@
-Shows confetti on each screen. Give it a key in its Settings, and press the key when something is worth a celebration.
-Pick its look in its Settings too.
+Throws confetti over each of your screens for a few seconds.
 
-It draws over your screens for a few seconds and then goes away.
+- **Celebrate.** Give it a key in its Settings, and press the key when something is worth it. Its Settings pick colorful, gold or metallic confetti.
 
 It sends nothing over the network.

@@ -1,0 +1,31 @@
+frame=
+class=gap-inner
+
+box=items
+role=list
+
+item=engine
+parent=items
+title=Install speech engine
+detail=brew install whisper-cpp
+icon=terminal
+close=false
+hides=delete
+pin=top
+
+button=press
+parent=engine
+title=Copy
+
+item=whisper
+parent=items
+title=Download speech model
+detail=1.6 GB
+icon=arrow.down.circle
+close=false
+hides=delete
+pin=top
+
+button=press
+parent=whisper
+title=Download

@@ -10,6 +10,11 @@ These rules hold for the core spots in `core/`, the spots of the built-in store 
 - A spot's `detail` reads like a subtitle of an Apple app: 30 characters or fewer, sentence case, no full stop, and
   what the person gets rather than how it works. A spot you act with starts with a verb, such as `Keep your Mac awake`,
   and a spot you watch names what it shows, such as `Your events and reminders`. Say "your" for what is the person's.
+- A store spot's `readme.md` has one form, in 150 words or fewer and with no heading: one sentence of what you get,
+  which does not repeat its `detail`; a list of its tasks, each `- **<Task>.** To <goal>, press <key>.`, the most common
+  first, with a setting named only inside the task it changes; and last what it reads, writes and sends over the network. `StorePageTests` checks it.
+- A store spot that draws keeps 2 to 4 samples: its card at its best first, then its main act, then an empty or edge
+  state, such as `2-nothing-waiting`. A spot with a recipe in `scripts/samples/` saves each of them from it.
 - A spot may hold comments.
 - A spot asks another app to act through an `openspot` command, or names `full-access` in its uses. macOS refuses each
   Apple event from the spot sandbox, so `osascript` can only script locally there. `scripts/check-spots.sh` fails on a

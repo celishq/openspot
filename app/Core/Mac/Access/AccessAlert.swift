@@ -12,7 +12,7 @@ public struct AccessAlert: Equatable, Sendable {
         let how = left.count > 1
             ? "You’ll be asked for \(left.map(\.title).joined(separator: ", then "))."
             : step?.switchLine
-        message = [step.map(grant.why(of:)), how].compactMap { $0 }.joined(separator: "\n\n")
+        message = [step.map(grant.reason(of:)), how].compactMap { $0 }.joined(separator: "\n\n")
         allow = grant.allow
     }
 }

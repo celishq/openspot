@@ -1,12 +1,12 @@
 import XCTest
 @testable import OpenspotCore
 
-final class DescriptionsTests: XCTestCase {
+final class ReasonsTests: XCTestCase {
     func testASpotSaysWhyItNeedsEachUseItDeclares() throws {
         let spot = try XCTUnwrap(try loaded(toml: "[uses]\nscreen = 'Takes the picture you send.'\n\n[actions.paste]\nuses = { paste = 'Types it into your app.' }").spot)
 
         XCTAssertEqual(spot.uses, [.screen, .paste])
-        XCTAssertEqual(spot.needs.map(\.why), ["Takes the picture you send.", "Types it into your app."])
+        XCTAssertEqual(spot.needs.map(\.reason), ["Takes the picture you send.", "Types it into your app."])
     }
 
     func testAListOfUsesRefusesTheSpotAndShowsTheTable() throws {
@@ -20,8 +20,8 @@ final class DescriptionsTests: XCTestCase {
         let spot = try XCTUnwrap(try loaded(toml: "[uses]\nscreen = 'Takes the picture you send.'\nclipboard = 'Copies it.'\n\n[actions.paste]\nuses = { paste = '' }").spot)
 
         XCTAssertEqual(spot.needs, [
-            AccessNeed(access: .screen, action: nil, why: "Takes the picture you send."),
-            AccessNeed(access: .accessibility, action: "paste", why: nil)
+            AccessNeed(access: .screen, action: nil, reason: "Takes the picture you send."),
+            AccessNeed(access: .accessibility, action: "paste", reason: nil)
         ])
     }
 

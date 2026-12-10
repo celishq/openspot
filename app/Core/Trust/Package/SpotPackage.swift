@@ -12,6 +12,10 @@ public struct SpotPackage: Equatable, Sendable {
             self.contents = contents
         }
 
+        public var runs: Bool {
+            !path.hasSuffix(".\(Readme.fileExtension)") && Set(path.split(separator: "/").map(String.init)).isDisjoint(with: [SpotPackage.testsFolder, SpotSample.folderName])
+        }
+
         public var text: String? {
             guard let text = String(data: contents, encoding: .utf8), !contents.contains(0), Data(text.utf8) == contents else { return nil }
             return text

@@ -51,7 +51,7 @@ extension SpotTokens {
     public static let libraryToolbar: CGFloat = 52
     public static let libraryRowPadding: CGFloat = 8
     public static let libraryRowGap: CGFloat = 2
-    public static let libraryListIcon: CGFloat = 20
+    public static let libraryListIcon: CGFloat = 22
     public static let libraryListRow: CGFloat = libraryListIcon
     public static let libraryDot: CGFloat = 7
     public static let libraryHeadTop: CGFloat = 14
@@ -303,7 +303,13 @@ extension SpotTokens {
     public static let pageToolbarTitleGap: CGFloat = 12
     public static let settingsBarFade: CGFloat = 14
     public static let settingsSectionTile: CGFloat = 20
-    public static let settingsRowTile: CGFloat = 22
+    public static let settingsRowTile: CGFloat = 24
+    public static let settingsTileNudges: [String: CGSize] = ["hand.tap": CGSize(width: -0.0125, height: -0.04)]
+
+    public static func settingsTileNudge(of symbol: String, box: CGFloat) -> CGSize {
+        guard let share = settingsTileNudges[symbol] else { return .zero }
+        return CGSize(width: share.width * box, height: share.height * box)
+    }
     public static let settingsFoundTile: CGFloat = 24
     public static let settingsPlaceMinWidth: CGFloat = 132
     public static let settingsPlaceHeight: CGFloat = 104
@@ -331,7 +337,15 @@ extension SpotTokens {
     public static let settingsSpaceWidth: CGFloat = 180
     public static var settingsShiftWidth: CGFloat { settingsKeySide + settingsKeyStagger * 3 - settingsKeyGap }
     public static let settingsModifierWidth: CGFloat = 44
-    public static let settingsTileCorner: CGFloat = 0.225
+    public static let settingsTileCorner: CGFloat = 0.26
+    public static let settingsTileRim: CGFloat = 0.5
+    public static let settingsTileShadowRadius: CGFloat = 0.5
+    public static let settingsTileShadowDrop: CGFloat = 0.5
+    public static let settingsTileFarShadowRadius: CGFloat = 1.5
+    public static let settingsTileFarShadowDrop: CGFloat = 1
+    public static let settingsTileGlyphShadowRadius: CGFloat = 1
+    public static let settingsTileGlyphShadowDrop: CGFloat = 0.5
+    public static let settingsTileLightEnd: CGFloat = 0.55
     public static let settingsBadge: CGFloat = 18
     public static let settingsRowGap: CGFloat = 10
     public static let settingsRim: CGFloat = 0.5

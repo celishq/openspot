@@ -22,7 +22,7 @@ extension Manifest {
         public let outputs: [Parameter]
         public private(set) var offers: [String]
         public let uses: [String]
-        let descriptions: [String: String]
+        let reasons: [String: String]
         let takes: [Thing.ContentType]?
         public let files: DropKinds?
         private(set) var shortcut: String?
@@ -43,7 +43,7 @@ extension Manifest {
             var takes: [Thing.ContentType]?
             var takenWords: [String]?
             var uses: [String] = []
-            var descriptions: [String: String] = [:]
+            var reasons: [String: String] = [:]
             var skipped: [String] = []
             var dryRun = false
             for key in table.keys {
@@ -68,15 +68,15 @@ extension Manifest {
                     guard case .boolean(let isOn)? = table[key] else { throw fault("takes true or false in dry-run.") }
                     dryRun = isOn
                 } else if key == Self.usesKey || path.count == 2 && path[0] == Self.usesKey {
-                    let reasons: [(String, ConfigDocument.Value)] = switch table[key] {
-                    case .table(let reasons) where path.count == 1: reasons.sorted { $0.key < $1.key }
+                    let pairs: [(String, ConfigDocument.Value)] = switch table[key] {
+                    case .table(let table) where path.count == 1: table.sorted { $0.key < $1.key }
                     case let reason? where path.count == 2: [(path[1], reason)]
                     default: throw fault("takes a table of why it needs each use in uses, such as uses = { paste = \"Types the date into your app.\" }.")
                     }
-                    for (use, reason) in reasons {
+                    for (use, reason) in pairs {
                         guard case .string(let text) = reason else { throw fault("takes a text for each use in uses, such as uses = { paste = \"Types the date into your app.\" }.") }
                         uses.append(use)
-                        if !text.isEmpty { descriptions[use] = text }
+                        if !text.isEmpty { reasons[use] = text }
                     }
                 } else if Self.appKeys.contains(key) {
                     appOrder.append(key)
@@ -104,7 +104,7 @@ extension Manifest {
             self.outputs = outputs
             offers = appValues["offers"] ?? []
             self.uses = uses
-            self.descriptions = descriptions
+            self.reasons = reasons
             self.takes = takes
             files = inputs.contains { $0.type.kind == .file && $0.type.isList } ? DropKinds(takenWords ?? ["*"]) : nil
             shortcut = appValues["shortcut"]?.first

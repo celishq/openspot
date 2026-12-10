@@ -4,7 +4,7 @@ public struct AccessGrant: Equatable, Sendable {
     public let spot: String?
     public let steps: [MacAccess]
     public private(set) var done: Set<MacAccess> = []
-    public private(set) var whys: [MacAccess: String] = [:]
+    public private(set) var reasons: [MacAccess: String] = [:]
     public private(set) var name: String?
     let opens: String?
     var inWindow = false
@@ -18,7 +18,7 @@ public struct AccessGrant: Equatable, Sendable {
     init(_ spot: Spot, id: String, steps: [MacAccess], opens: String?) {
         self.init(spot: id, steps: steps, opens: opens)
         name = spot.name
-        whys = Dictionary(spot.needs.compactMap { need in need.why.map { (need.access, $0) } }) { first, _ in first }
+        reasons = Dictionary(spot.needs.compactMap { need in need.reason.map { (need.access, $0) } }) { first, _ in first }
     }
 
     init?(kept: [String], spot found: (String) -> Spot?) {
@@ -40,8 +40,8 @@ public struct AccessGrant: Equatable, Sendable {
         step?.needsRestart == true ? "Quit & Reopen" : "Allow"
     }
 
-    public func why(of access: MacAccess) -> String {
-        whys[access] ?? access.purpose
+    public func reason(of access: MacAccess) -> String {
+        reasons[access] ?? access.purpose
     }
 
     var kept: [String] {
@@ -56,7 +56,7 @@ public struct AccessGrant: Equatable, Sendable {
         let head: [(String, String?)] = [("item", "grant"), ("spot", spot), ("title", name ?? MacAccess.names(steps)), ("ask", question), ("step", step?.rawValue), ("allow", step == nil ? nil : allow)]
         let blocks = [head] + steps.map { access -> [(String, String?)] in [
             ("item", access.rawValue), ("title", access.title), ("icon", access.symbol), ("color", String(format: "#%06x", access.tint)), ("state", done.contains(access) ? "done" : access == step ? "now" : "next"),
-            ("place", access.place), ("how", access.switchLine), ("why", why(of: access))
+            ("place", access.place), ("how", access.switchLine), ("why", reason(of: access))
         ] }
         return blocks.map { fields in
             TextBlock(fields: fields.compactMap { key, value in value.map { TextBlock.Field(key: key, value: $0) } }).text

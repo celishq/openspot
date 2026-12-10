@@ -45,6 +45,21 @@ final class SpotSampleTests: XCTestCase {
         XCTAssertEqual(samples.card(of: "2-almost.frame", for: timer).subtitle, "Almost done")
     }
 
+    func testTheCardOfASpotWhoseSampleDrawsNoFaceIsItsPlainCardAtItsOwnSizeWithItsFirstSamplesWords() throws {
+        let timer = try spot("title = 'Timer'\nsize = 'wide'")
+        try write("frame=\ndetail=Five minutes left\nactive=true\n\nitem=a\ntitle=First\n", to: "1-five.frame")
+
+        let card = SpotSamples.read(of: timer).card(for: timer)
+        let bare = SpotSamples.read(of: try spot("title = 'Bare'\nsize = 'small'", named: "bare")).card(for: try spot("title = 'Bare'\nsize = 'small'", named: "bare"))
+
+        XCTAssertEqual(card.size, .wide)
+        XCTAssertEqual(card.state.subtitle, "Five minutes left")
+        XCTAssertTrue(card.state.isActive)
+        XCTAssertEqual(bare.size, .small)
+        XCTAssertEqual(bare.state.title, "Bare")
+        XCTAssertFalse(bare.state.isActive)
+    }
+
     func testASampleAnswersToItsNameWithOrWithoutItsExtension() throws {
         let timer = try spot()
         try write("item=a\ntitle=First\n", to: "1-first.frame")

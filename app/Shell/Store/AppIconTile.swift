@@ -11,5 +11,6 @@ struct AppIconTile: View {
             .frame(width: side / (1 - 2 * SpotTokens.appIconMargin), height: side / (1 - 2 * SpotTokens.appIconMargin))
             .frame(width: side, height: side)
             .clipShape(SpotRoundShape(radius: side * SpotTokens.settingsTileCorner))
+            .modifier(SettingsTileLight(side: side, isLit: false))
     }
 }

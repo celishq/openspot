@@ -11,7 +11,7 @@ public struct Spot: Equatable, Sendable {
 
         init(_ facts: SpotFacts) {
             self.facts = facts
-            needs = AccessNeed.list(own: facts.ownUses, actions: facts.actionUses, descriptions: facts.descriptions)
+            needs = AccessNeed.list(own: facts.ownUses, actions: facts.actionUses, reasons: facts.reasons)
             thingActions = facts.actions.filter { $0.title != nil }.compactMap { ThingAction($0, of: facts.name) }
             drops = facts.actions.filter { $0.files != nil }.compactMap { ThingAction($0, of: facts.name) }
         }

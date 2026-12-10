@@ -34,17 +34,16 @@ public struct SpotSamples: Equatable, Sendable {
         return sample(id).map { SpotState(output: $0.frame, header: header) } ?? SpotState(title: spot.name, subtitle: spot.subtitle, face: face)
     }
 
+    public func card(for spot: Spot) -> SampleCard {
+        SampleCard(size: drawsCard ? size : spot.size, state: first.map { card(of: $0.sample, for: spot) } ?? SpotState(title: spot.name, subtitle: spot.subtitle, face: face))
+    }
+
     func choice(of sample: SpotSample, keeping size: SampleSize) -> SampleChoice {
         SampleChoice(sample: sample.id, size: sample.sizes.contains(size) ? size : sample.sizes.first ?? .card(self.size))
     }
 
     func kept(_ choice: SampleChoice?) -> SampleChoice? {
         choice.flatMap { choice in sample(choice.sample).map { self.choice(of: $0, keeping: choice.size) } } ?? first
-    }
-
-    func sample(after id: String, by step: Int) -> SpotSample? {
-        guard let index = all.firstIndex(where: { $0.id == id }) else { return nil }
-        return all[((index + step) % all.count + all.count) % all.count]
     }
 
     static func read(of spot: Spot, count: Int = .max) -> SpotSamples {

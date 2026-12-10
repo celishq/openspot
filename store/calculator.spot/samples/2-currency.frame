@@ -1,0 +1,15 @@
+frame=
+
+number=answer
+class=large:flex grow
+value=13.46
+display=€13.46
+unit=€
+
+text=sum
+class=large:flex text-secondary
+value=15 USD in EUR
+
+button=press
+title=Copy
+scope=spot

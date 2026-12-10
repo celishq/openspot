@@ -148,6 +148,7 @@ extension SpotsModel {
         asOnePress {
             guard isLibraryOpen else { return }
             library.open(picking: library.store.first { !$0.isInstalled }?.id, in: .store)
+            library.show(LibraryLayout.icon)
         }
     }
 

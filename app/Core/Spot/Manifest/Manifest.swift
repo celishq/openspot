@@ -24,15 +24,15 @@ public struct Manifest: Equatable, Sendable {
         var bindings: [Binding] = []
         var events: [Event] = []
         var triggers = Triggers()
-        var descriptions: [String: String] = [:]
+        var reasons: [String: String] = [:]
 
         mutating func take(_ table: [(String, ConfigDocument.Value?)]) throws {
             for (name, value) in table {
                 let key = Manifest.path(name).joined(separator: ".")
                 if key == Manifest.usesKey {
-                    guard case .table(let reasons)? = value else { throw SpotError.fault(Manifest.usesFault) }
+                    guard case .table(let pairs)? = value else { throw SpotError.fault(Manifest.usesFault) }
                     written.append(key)
-                    try takeUses(reasons.sorted { $0.key < $1.key })
+                    try takeUses(pairs.sorted { $0.key < $1.key })
                     continue
                 }
                 if key == Manifest.stayKey, case .boolean = value {} else if key == Manifest.stayKey {
@@ -50,11 +50,11 @@ public struct Manifest: Equatable, Sendable {
             }
         }
 
-        mutating func takeUses(_ reasons: [(String, ConfigDocument.Value?)]) throws {
-            for (use, value) in reasons {
+        mutating func takeUses(_ pairs: [(String, ConfigDocument.Value?)]) throws {
+            for (use, value) in pairs {
                 guard case .string(let reason)? = value else { throw SpotError.fault(Manifest.usesFault) }
                 values[Manifest.usesKey, default: []].append(use)
-                if !reason.isEmpty { descriptions[use] = reason }
+                if !reason.isEmpty { reasons[use] = reason }
             }
         }
     }
@@ -81,7 +81,7 @@ public struct Manifest: Equatable, Sendable {
     public let events: [Event]
     public let stay: Bool?
     public let triggers: Triggers
-    public let descriptions: [String: String]
+    public let reasons: [String: String]
     public let main: String?
     public let protocolVersion: String?
     private let written: [String]
@@ -140,7 +140,7 @@ public struct Manifest: Equatable, Sendable {
         events = script.events
         stay = text(Self.stayKey).flatMap(Bool.init)
         triggers = script.triggers
-        descriptions = script.descriptions
+        reasons = script.reasons
         main = text(Self.mainKey)
         protocolVersion = text(Self.protocolKey)
         written = script.written
@@ -233,7 +233,7 @@ public struct Manifest: Equatable, Sendable {
                 script.actions.append(try Action(id: path[1], section: heading, table: section))
             } else if path.isEmpty {
                 script.values.merge(table.values) { $0 + $1 }
-                script.descriptions.merge(table.descriptions) { own, _ in own }
+                script.reasons.merge(table.reasons) { own, _ in own }
                 script.written += table.written
             } else {
                 script.written.append(path[0])

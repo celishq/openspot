@@ -6,6 +6,10 @@ public struct SpotState: Equatable, Sendable {
     public private(set) var icon: Icon?
     public private(set) var on: Bool?
     public private(set) var active: Bool?
+
+    public var isActive: Bool {
+        active == true
+    }
     public private(set) var level: Double?
     public let min: Double?
     public let max: Double?

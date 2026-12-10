@@ -36,11 +36,7 @@ struct LibraryItemStage: View {
         case .spot(let spot):
             LibraryTilePreview(model: model, id: item.id, spot: spot, scale: scale)
         case .store(let spot):
-            if let samples = model.samples(of: item.id), samples.drawsCard {
-                StoreCardPreview(spot: spot, face: samples.face, size: samples.size, scale: scale)
-            } else {
-                LibraryTileIcon(spot: spot)
-            }
+            StoreCardPreview(spot: spot, card: model.storeCard(of: spot, id: item.id), scale: scale)
         case .page, .account, .row:
             EmptyView()
         }

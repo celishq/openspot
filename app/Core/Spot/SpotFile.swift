@@ -46,8 +46,8 @@ public struct SpotFile: Equatable, Sendable {
         let ownUses = try SpotUse.set(manifest.uses, of: name)
         let actionUses = try Dictionary(actions.filter { !$0.uses.isEmpty }.map { ($0.id, try SpotUse.set($0.uses, of: name)) }) { first, _ in first }
         let uses = actionUses.values.reduce(ownUses) { $0.union($1) }
-        let reasons = actions.map(\.descriptions).reduce(manifest.descriptions) { $0.merging($1) { own, _ in own } }
-        let descriptions = Dictionary(uniqueKeysWithValues: reasons.compactMap { word, text in SpotUse(rawValue: word).map { ($0, text) } })
+        let written = actions.map(\.reasons).reduce(manifest.reasons) { $0.merging($1) { own, _ in own } }
+        let reasons = Dictionary(uniqueKeysWithValues: written.compactMap { word, text in SpotUse(rawValue: word).map { ($0, text) } })
         if uses.contains(.attachment), manifest.triggers.filters[EventName.panelOpen] != nil {
             throw SpotError.fault("\(name) uses attachment, so its [on] \"openspot.panel.open\" takes only true. Tie it to an app with \"openspot.attachment.pick\" = \"<regex>\"")
         }
@@ -118,7 +118,7 @@ public struct SpotFile: Equatable, Sendable {
         )
         command.actions = isDraft ? [] : actions
         command.actionUses = actionUses
-        command.descriptions = descriptions
+        command.reasons = reasons
         command.bindings = isDraft ? [] : manifest.bindings
         command.events = manifest.events
         command.isDraft = isDraft
