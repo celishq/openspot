@@ -17,9 +17,6 @@ func move(to pick: Pick, call: Call) {
     let output = Pipe()
     move.executableURL = URL(fileURLWithPath: "/usr/bin/env")
     move.arguments = ["openspot", "window", "move", pick.text]
-    var environment = ProcessInfo.processInfo.environment
-    environment["OPENSPOT_LINK"] = call.token
-    move.environment = environment
     move.standardInput = FileHandle.nullDevice
     move.standardOutput = output
     move.standardError = output
@@ -35,7 +32,7 @@ func moved(status: Int32, text: String, call: Call) {
     let lines = text.split(separator: "\n").map(String.init)
     guard status != 0 else { return done(call) }
     guard let link = lines.first(where: { $0.hasPrefix("help=") }).map({ String($0.dropFirst(5)) }) else {
-        return Openspot.run(["notify", lines.last ?? "Openspot cannot move the window."], for: call) { _, _, _ in done(call) }
+        return Openspot.run(["notify", lines.last ?? "Openspot cannot move the window."]) { _, _, _ in done(call) }
     }
     run(["open", link]) { done(call) }
 }

@@ -426,8 +426,7 @@ final class InlineScript: @unchecked Sendable {
             return work
         }
         let child = ScriptProcess(url: URL(fileURLWithPath: "/usr/bin/env"), arguments: ["openspot"] + arguments, mode: .once(input: input), dataName: dataName, variables: own, sandbox: sandbox, base: base)
-        ProcessGroups.own(child, as: SpotCaller(spot: spot))
-        child.link = held?.call.caller?.link
+        ProcessGroups.own(child, as: SpotCaller(spot: spot), first: held?.call.caller)
         return { await Self.answer(of: child) }
     }
 

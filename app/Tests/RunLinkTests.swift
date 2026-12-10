@@ -35,6 +35,27 @@ final class RunLinkTests: SpotRunsCase {
         try await wait("the end of the call in the sheet") { run.calls.isEmpty }
     }
 
+    func testAChildInAGroupOfItsOwnWithNoVariableHasTheRightsOfItsCall() async throws {
+        try script(toml: TestSpot.command, "perl -e 'setpgrp(0, 0); exec @ARGV' /usr/bin/env -i OPENSPOT_CONFIG='\(config.path)' '\(BuiltClient.url.path)' spot open script 2> '\(path("errors"))'; echo $? >> '\(path("done"))'")
+
+        try await press()
+
+        XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
+    }
+
+    func testACommandAfterTheEndOfItsCallHasOnlyTheSpotsOwnRights() async throws {
+        try script(body: "printf 'end=0\\n---\\n'; \(untilRelease); \(call("spot open script")) 2> '\(path("errors"))'; echo $? >> '\(path("done"))'")
+        let sheet = try sheet()
+
+        sheet.pressCard()
+        try await wait("the end of the call") { sheet.calls.isEmpty && sheet.liveActs.count == 1 }
+        openGate()
+
+        try await wait("the late command") { self.log("done").count == 1 }
+        XCTAssertEqual(log("done"), ["1"])
+        XCTAssertTrue(log("errors").joined().contains("open"), log("errors").joined(separator: "\n"))
+    }
+
     func testTwoCallsAtOnceInOneRunEachGetTheirOwnAnswer() async throws {
         try script(toml: TestSpot.command, "printf '2\\n' | \(call("cache set one")) 2>> '\(path("errors"))'; printf '42\\n' | \(call("cache set two")) 2>> '\(path("errors"))'; \(call("cache get one")) > '\(path("one"))' & \(call("cache get two")) > '\(path("two"))'; wait; echo 0 >> '\(path("done"))'")
 

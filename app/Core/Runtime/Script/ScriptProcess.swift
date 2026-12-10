@@ -43,13 +43,13 @@ public final class ScriptProcess: @unchecked Sendable {
     private var exitWatch: DispatchSourceProcess?
     private var exitHandlers: [@Sendable (ProcessTime) -> Void] = []
     private var startHandlers: [@Sendable (pid_t) -> Void] = []
+    private var stopHandlers: [@Sendable () -> Void] = []
     private var groupEndHandlers: [@Sendable (pid_t) -> Void] = []
     private var groupEnded = false
     private let errorText: ErrorTail
     private var unended: String?
     private var reader = SheetFrames()
     var fix: @Sendable () -> URL? = { nil }
-    var link: String?
 
     public init(url: URL, name: String? = nil, arguments: [String] = [], mode: Mode = .once(input: nil), limit: TimeInterval? = nil, stopPause: TimeInterval = 2, dataName: String? = nil, variables: [String: String] = [:], withheld: Set<String> = [], errorLimit: Int? = 64 * 1024, sandbox: Sandbox? = nil, base: [String: String]? = nil, folder: URL? = nil, clock: RunClock = RunClock(), stopClock: RunClock = RunClock()) {
         self.name = name
@@ -70,7 +70,6 @@ public final class ScriptProcess: @unchecked Sendable {
     }
 
     static let locale = "en_US.UTF-8"
-    static let linkVariable = "OPENSPOT_LINK"
 
     public static func environment(base: [String: String], app: String, dataName: String? = nil) -> [String: String] {
         let contents = URL(fileURLWithPath: app).deletingLastPathComponent().deletingLastPathComponent()
@@ -127,7 +126,6 @@ public final class ScriptProcess: @unchecked Sendable {
             hasInput = given != nil
         }
         var environment = Self.environment(base: base ?? ProcessInfo.processInfo.environment, app: Bundle.main.executablePath ?? "", dataName: dataName).merging(variables) { _, new in new }.filter { !withheld.contains($0.key) }
-        environment[Self.linkVariable] = link ?? variables[Self.linkVariable]
         let fence = sandbox?.words(in: environment) ?? []
         let errors = errorOutput
         signal(SIGPIPE, SIG_IGN)
@@ -215,6 +213,10 @@ public final class ScriptProcess: @unchecked Sendable {
         lock.withLock { startHandlers.append(handler) }
     }
 
+    func onStop(_ handler: @escaping @Sendable () -> Void) {
+        lock.withLock { stopHandlers.append(handler) }
+    }
+
     func onExit(_ handler: @escaping @Sendable (ProcessTime) -> Void) {
         lock.withLock { exitHandlers.append(handler) }
     }
@@ -245,12 +247,14 @@ public final class ScriptProcess: @unchecked Sendable {
     }
 
     func stop(because error: Error?) {
-        let (continuation, isLive): (AsyncThrowingStream<String, Error>.Continuation?, Bool) = lock.withLock {
-            guard !stopped, !groupEnded else { return (nil, false) }
+        let (continuation, isLive, handlers): (AsyncThrowingStream<String, Error>.Continuation?, Bool, [@Sendable () -> Void]) = lock.withLock {
+            guard !stopped, !groupEnded else { return (nil, false, []) }
             stopped = true
-            return (ended ? nil : self.continuation, true)
+            defer { stopHandlers = [] }
+            return (ended ? nil : self.continuation, true, stopHandlers)
         }
         guard isLive else { return }
+        handlers.forEach { $0() }
         stopGroup()
         continuation?.finish(throwing: error)
     }

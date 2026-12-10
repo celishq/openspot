@@ -17,7 +17,7 @@ final class ServedSpot: @unchecked Sendable {
         let rest = "\((tools ?? home.appendingPathComponent("tools")).path):/usr/bin:/bin"
         try "#!/bin/sh\nif [ \"$1\" = calls ]; then printf 'serve=1.0\\n\\n'; exec /bin/cat '\(pipe)'; fi\nPATH='\(rest)'\nexec openspot \"$@\"\n".writeScript(to: bin.appendingPathComponent("openspot"))
         var given = variables
-        given["OPENSPOT_LINK"] = "t0"
+        given["OPENSPOT_ID"] = given["OPENSPOT_ID"] ?? name
         process = ScriptProcess(url: program, name: name, arguments: [first], mode: .once(input: input), variables: given, base: ["PATH": "\(bin.path):\(rest)", "HOME": home.path, "OPENSPOT_SH": ProcessInfo.processInfo.environment["OPENSPOT_SH"] ?? ""])
         frames = SpotFrames(process.start())
         queue.async { [self, pipe] in

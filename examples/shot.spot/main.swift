@@ -13,7 +13,7 @@ var isAway = false
 /// Shows a toast, then ends a call.
 func end(_ call: Call, saying text: String) {
     guard !text.isEmpty else { return done(call) }
-    Openspot.run(["notify", text], for: call) { _, _, _ in done(call) }
+    Openspot.run(["notify", text]) { _, _, _ in done(call) }
 }
 
 /// Ends the call of a press, and exits when nothing shows Shot anymore.
@@ -25,7 +25,7 @@ func done(_ call: Call) {
 /// Takes a picture and opens it in the editor, or ends the call when the person takes none or the call stopped.
 func shoot(_ call: Call) {
     editing = call.id
-    Openspot.run(["screen", "shot"], for: call) { status, text, fault in
+    Openspot.run(["screen", "shot"]) { status, text, fault in
         guard editing == call.id else { return }
         guard status == 0 else {
             editing = nil
@@ -44,7 +44,7 @@ func shoot(_ call: Call) {
         editor = Editor(picture: picture, file: file) {
             editor = nil
             editing = nil
-            Openspot.run(["clipboard", "copy", file.path], for: call) { status, _, fault in
+            Openspot.run(["clipboard", "copy", file.path]) { status, _, fault in
                 end(call, saying: status == 0 ? "Copied the picture." : fault)
             }
         }

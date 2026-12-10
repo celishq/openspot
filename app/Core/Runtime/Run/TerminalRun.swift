@@ -61,15 +61,14 @@ public struct TerminalRun {
         let isInShow = called == ScriptEntry.show.name
         if spot.mode == .inline { return await inline(isInShow: isInShow, frame: frame) }
         let identity = SpotCaller(spot: spot)
-        let token = callers?.issue(for: spot, call: UUID(), reason: reason(isInShow: isInShow), request: nil)
-        defer { if let token { callers?.revoke(token) } }
+        let first = callers?.issue(for: spot, call: UUID(), reason: reason(isInShow: isInShow), request: nil)
+        defer { first?.end() }
         let process = ScriptProcess(
             spot: spot, sending: message(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil,
             settings: chosen, errorLimit: Self.errorLimit, base: environment, folder: folder
         )
         usage?.track(process, of: spot.id)
-        process.link = token?.link
-        ProcessGroups.own(process, as: identity)
+        ProcessGroups.own(process, as: identity, first: first)
         return await withTaskCancellationHandler {
             do {
                 let frames = process.start()

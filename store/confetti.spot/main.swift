@@ -49,7 +49,7 @@ var isAway = false
 func play(_ id: String, call: Call) {
     let (look, faults) = Look.read(shelf.file(of: id))
     if let fault = faults.first {
-        return Openspot.run(["notify", "\(shelf.title(of: id)) cannot play. \(fault)"], for: call) { _, _, _ in done(call) }
+        return Openspot.run(["notify", "\(shelf.title(of: id)) cannot play. \(fault)"]) { _, _, _ in done(call) }
     }
     plays[call.id] = Play(look) {
         plays[call.id] = nil
@@ -73,7 +73,7 @@ func look(_ call: Call) {
         Openspot.frame(form, for: call)
         return done(call)
     }
-    Openspot.run(["setting", "set", "look", shelf.title(of: picked)], for: call) { _, _, _ in
+    Openspot.run(["setting", "set", "look", shelf.title(of: picked)]) { _, _, _ in
         plays.values.forEach { $0.stop() }
         play(picked, call: call)
     }

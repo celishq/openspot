@@ -77,7 +77,7 @@ final class DictateExampleTests: RepoSpotsCase {
         defer { script.stop() }
         _ = try await frames(script, until: ["0"])
 
-        let frames = try await frames(script, sending: "call=2\ntoken=t2\narg=press\ninput.openspot.item=a\n\ncall=3\ntoken=t3\narg=delete\ninput.openspot.item=b\n\n", until: ["0", "2", "3"])
+        let frames = try await frames(script, sending: "call=2\narg=press\ninput.openspot.item=a\n\ncall=3\narg=delete\ninput.openspot.item=b\n\n", until: ["0", "2", "3"])
 
         let first = Array(frames.prefix { FrameRoot(text: $0).end != "0" })
         XCTAssertEqual(rows(first).map(\.run), ["b", "a"])
@@ -97,7 +97,7 @@ final class DictateExampleTests: RepoSpotsCase {
         defer { script.stop() }
         _ = try await frames(script, until: ["0"])
 
-        let frames = try await frames(script, sending: "call=2\ntoken=t2\narg=press\ninput.openspot.item=engine\n\n", until: ["0", "2"])
+        let frames = try await frames(script, sending: "call=2\narg=press\ninput.openspot.item=engine\n\n", until: ["0", "2"])
         let offer = rows(Array(frames.prefix(2))).first
 
         XCTAssertEqual(offer?.run, "engine")
@@ -115,7 +115,7 @@ final class DictateExampleTests: RepoSpotsCase {
         defer { script.stop() }
         _ = try await frames(script, until: ["0"])
 
-        let frames = try await frames(script, sending: "call=2\ntoken=t2\narg=press\ninput.openspot.item=whisper\n\n", until: ["0", "2"])
+        let frames = try await frames(script, sending: "call=2\narg=press\ninput.openspot.item=whisper\n\n", until: ["0", "2"])
         let offer = rows(Array(frames.prefix(2))).first
 
         XCTAssertEqual(offer?.run, "whisper")
@@ -143,7 +143,7 @@ final class DictateExampleTests: RepoSpotsCase {
 
         _ = try await frames(script, until: ["0"])
         let kept = try Data(contentsOf: part)
-        _ = try await frames(script, sending: "call=2\ntoken=t2\narg=dictate\n\n", until: ["2"])
+        _ = try await frames(script, sending: "call=2\narg=dictate\n\n", until: ["2"])
 
         XCTAssertTrue(toasts(in: folder).contains { $0.hasPrefix("Openspot cannot download the speech model.") })
         XCTAssertEqual(kept.count, 100_000)
@@ -161,14 +161,14 @@ final class DictateExampleTests: RepoSpotsCase {
         let pidFile = folder.appendingPathComponent("curl.pid")
         _ = try await frames(script, until: ["0"])
 
-        script.send(text: "call=1\ntoken=t1\narg=press\ninput.openspot.item=whisper\n\n")
+        script.send(text: "call=1\narg=press\ninput.openspot.item=whisper\n\n")
         try await wait("curl") { FileManager.default.fileExists(atPath: pidFile.path) }
         let curl = try XCTUnwrap(pid_t(try read("curl.pid", in: folder).trimmingCharacters(in: .whitespacesAndNewlines)))
         defer { kill(curl, SIGKILL) }
-        let during = try await frames(script, sending: "call=2\ntoken=t2\narg=show\n\n", until: ["2"])
+        let during = try await frames(script, sending: "call=2\narg=show\n\n", until: ["2"])
         _ = try await frames(script, sending: "stop=1\n\n", until: ["1"])
         let count = script.all.count
-        let after = Array(try await frames(script, sending: "call=3\ntoken=t3\narg=show\n\n", until: ["3"]).dropFirst(count))
+        let after = Array(try await frames(script, sending: "call=3\narg=show\n\n", until: ["3"]).dropFirst(count))
 
         XCTAssertNotEqual(kill(curl, 0), 0)
         XCTAssertEqual(rows(during).first?.title, "Downloading speech model")
@@ -212,7 +212,7 @@ final class DictateExampleTests: RepoSpotsCase {
         try await wait("curl") { FileManager.default.fileExists(atPath: pidFile.path) }
         let curl = try XCTUnwrap(pid_t(try read("curl.pid", in: folder).trimmingCharacters(in: .whitespacesAndNewlines)))
         defer { kill(curl, SIGKILL) }
-        _ = try await frames(script, sending: "call=2\ntoken=t2\narg=press\ninput.openspot.item=whisper\n\n", until: ["0", "2"])
+        _ = try await frames(script, sending: "call=2\narg=press\ninput.openspot.item=whisper\n\n", until: ["0", "2"])
 
         XCTAssertNotEqual(kill(curl, 0), 0)
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("data/\(Self.model).part").path))

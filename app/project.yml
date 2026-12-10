@@ -259,6 +259,7 @@ targets:
     sources:
       - path: Sentry
       - path: Shared/ProcessStart.swift
+      - path: Shared/ProcessTree.swift
     settings:
       base:
         PRODUCT_NAME: openspot-sentry

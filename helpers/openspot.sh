@@ -155,9 +155,8 @@ _openspot_decode() {
 # Runs a function for the first word, with the arguments of the run, then serves each later call and event of the spot
 # in this process (protocol: Serve later calls). It reads `serve=` before it ends the first call with `end=0`. It runs
 # the function for one call or event at a time, with its arguments, its stdin in memory for `value` and
-# `openspot_input`, and an empty stdin, marks each frame of a call with `call=<n>` and ends the call with `end=<n>`. It
-# sets OPENSPOT_LINK to the token of the call while the function runs for it, and to none for an event or once it serves
-# no more. At `stop=<n>` it stops each program that the function started for that call. It ends after
+# `openspot_input`, and an empty stdin, marks each frame of a call with `call=<n>` and ends the call with `end=<n>`. At
+# `stop=<n>` it stops each program that the function started for that call. It ends after
 # `openspot.panel.away`, or when `openspot calls` ends. Outside Openspot, or when another process serves, it runs the
 # function for the first word and ends. A function that fails on the first word ends the run with its code. Where it
 # cannot write a temporary folder, it serves but cannot stop a call.
@@ -165,11 +164,10 @@ openspot_calls() {
   _openspot_main=$1
   shift
   "$_openspot_main" "$@" </dev/null || return
-  [ -n "${OPENSPOT_LINK-}" ] || return 0
+  [ -n "${OPENSPOT_ID-}" ] || return 0
   _openspot_room=$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/openspot.XXXXXX" 2>/dev/null) || _openspot_room=
   openspot calls </dev/null 2>/dev/null | _openspot_stops | _openspot_answer | _openspot_tags
   [ -z "$_openspot_room" ] || /bin/rm -rf "$_openspot_room"
-  unset OPENSPOT_LINK
 }
 
 # Passes each line that `openspot calls` prints on, and at a block `stop=<n>` stops the programs of call <n>.
@@ -197,11 +195,11 @@ _openspot_end() {
   kill "$1" 2>/dev/null
 }
 
-# Reads the next call or event block that `openspot calls` prints, and fails at its end. It sets `_openspot_call` and
-# `_openspot_token` of a call, or `_openspot_event`, `_openspot_args` with one written argument on each line, and
+# Reads the next call or event block that `openspot calls` prints, and fails at its end. It sets `_openspot_call` of a
+# call, or `_openspot_event`, `_openspot_args` with one written argument on each line, and
 # `_openspot_stdin` with the other lines of the block. It skips each other block.
 _openspot_next() {
-  _openspot_kind= _openspot_call= _openspot_event= _openspot_token= _openspot_args= _openspot_stdin= _openspot_count=0
+  _openspot_kind= _openspot_call= _openspot_event= _openspot_args= _openspot_stdin= _openspot_count=0
   while IFS= read -r _openspot_line; do
     if [ -z "$_openspot_line" ]; then
       case $_openspot_kind in call | event) return 0 ;; esac
@@ -217,7 +215,6 @@ _openspot_next() {
       continue
     fi
     case $_openspot_kind:$_openspot_line in
-      call:token=*) _openspot_token=${_openspot_line#token=} ;;
       call:arg=*)
         [ "$_openspot_count" = 0 ] || _openspot_args=$_openspot_args$_openspot_nl
         _openspot_args=$_openspot_args${_openspot_line#arg=}
@@ -229,15 +226,14 @@ _openspot_next() {
   return 1
 }
 
-# Ends the first call once `openspot calls` serves or has failed, then answers each call and event with the function of
-# `openspot_calls`, and ends `openspot calls` when it ends, such as when the function exits.
+# Ends the first call once `openspot calls` serves, or else leaves it to the exit, then answers each call and event with
+# the function of `openspot_calls`, and ends `openspot calls` when it ends, such as when the function exits.
 _openspot_answer() {
   trap '/usr/bin/pkill -P $$ -f "openspot calls" 2>/dev/null' EXIT
   _openspot_self=$(exec /bin/sh -c 'echo $PPID')
   IFS= read -r _openspot_line
-  printf '\nend=0\n---\n'
   case $_openspot_line in serve=*) ;; *) return 0 ;; esac
-  unset OPENSPOT_LINK
+  printf '\nend=0\n---\n'
   while _openspot_next; do
     if [ -n "$_openspot_event" ]; then
       "$_openspot_main" "$_openspot_event" </dev/null
@@ -257,10 +253,7 @@ _openspot_answer() {
     done
     [ -z "$_openspot_room" ] || printf '%s %s' "$_openspot_self" "$_openspot_call" 2>/dev/null >"$_openspot_room/now"
     printf '_openspot_call=%s\n' "$_openspot_call"
-    OPENSPOT_LINK=$_openspot_token
-    export OPENSPOT_LINK
     "$_openspot_main" "$@" </dev/null
-    unset OPENSPOT_LINK
     [ -z "$_openspot_room" ] || true 2>/dev/null >"$_openspot_room/now"
     printf '\n_openspot_call=\nend=%s\n---\n' "$_openspot_call"
   done

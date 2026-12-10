@@ -21,11 +21,11 @@ final class ShellHelperTests: XCTestCase {
         let given = bin.appendingPathComponent("calls")
         try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
         try ("serve=1.0\n\n" + calls).write(to: given, atomically: true, encoding: .utf8)
-        try "#!/bin/sh\nprintf '%s %s\\n' \"${OPENSPOT_LINK-none}\" \"$*\" >> '\(path("told"))'\n[ \"$1\" != calls ] || exec /bin/cat '\(given.path)'\n".writeScript(to: bin.appendingPathComponent("openspot"))
+        try "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '\(path("told"))'\n[ \"$1\" != calls ] || exec /bin/cat '\(given.path)'\n".writeScript(to: bin.appendingPathComponent("openspot"))
         var environment = base
         environment["PATH"] = "\(bin.path):/usr/bin:/bin"
         let words = (fence.map { ["-p", $0, shell] } ?? []) + [url.path] + arguments
-        let process = ScriptProcess(url: URL(fileURLWithPath: fence == nil ? shell : "/usr/bin/sandbox-exec"), arguments: words, mode: .once(input: input), limit: 60, variables: ["OPENSPOT_LINK": "t0"], base: environment)
+        let process = ScriptProcess(url: URL(fileURLWithPath: fence == nil ? shell : "/usr/bin/sandbox-exec"), arguments: words, mode: .once(input: input), limit: 60, variables: ["OPENSPOT_ID": "script"], base: environment)
         var text = ""
         for try await frame in process.start() { text += frame + (frame.hasSuffix("\n") ? "" : "\n") + "---\n" }
         return text
@@ -58,7 +58,7 @@ final class ShellHelperTests: XCTestCase {
         let served = try script("main() { printf '%s|%s|' \"$1\" \"$(value secret)\"; openspot_input; /bin/cat; kept=yes; return 3; }\nopenspot_calls main \"$@\"\nprintf '|%s|%s' \"$?\" \"$kept\"")
         let stays = try script("count=0\nmain() { count=$((count + 1)); printf '%s|%s|%s|%s|' \"$count\" \"$(esc \"$1\")\" \"$#\" \"$(value secret)\"; openspot_input; /bin/cat; }\nopenspot_calls main \"$@\"")
         let tool = URL(fileURLWithPath: "/usr/bin/sandbox-exec")
-        let calls = "call=1\ntoken=t1\narg=a\\\\b\\nc\narg=\nsecret=hunter2\nb=1\n\ncall=2\ntoken=t2\narg=go\n\ncall=3\ntoken=t3\narg=x\nsecret=two\n\n"
+        let calls = "call=1\narg=a\\\\b\\nc\narg=\nsecret=hunter2\nb=1\n\ncall=2\narg=go\n\ncall=3\narg=x\nsecret=two\n\n"
 
         for shell in ["/bin/sh", "/bin/dash"] {
             let read = try await ScriptProcess.output(url: tool, arguments: ["-p", fence, shell, once.path], input: "a=one\\ntwo\nb=1\nc=2\nb=3\n", limit: 60)
@@ -85,8 +85,8 @@ final class ShellHelperTests: XCTestCase {
 
         for shell in ["/bin/sh", "/bin/dash"] {
             let ran = try await output(of: once, shell: shell, input: "a=1\n", base: base)
-            let stayed = try await served(stays, shell: shell, calls: "call=1\ntoken=t1\narg=a\na=1\n\ncall=2\ntoken=t2\narg=b\na=2\n\n", base: base)
-            _ = try? await served(stopped, shell: shell, calls: "call=1\ntoken=t1\narg=stop\n\(Self.large)\n\nstop=1\n\n", base: base)
+            let stayed = try await served(stays, shell: shell, calls: "call=1\narg=a\na=1\n\ncall=2\narg=b\na=2\n\n", base: base)
+            _ = try? await served(stopped, shell: shell, calls: "call=1\narg=stop\n\(Self.large)\n\nstop=1\n\n", base: base)
 
             XCTAssertEqual(ran, "1", shell)
             XCTAssertTrue(stayed.contains("1\n") && stayed.contains("2\n"), stayed)
@@ -114,18 +114,18 @@ final class ShellHelperTests: XCTestCase {
         }
     }
 
-    func testServedCallsEachRunWithOnlyTheirOwnTokenAndAnEventWithNone() async throws {
+    func testServedCallsAndEventsEachRunTheFunctionOnceInOrder() async throws {
         let stays = try script("main() { printf '%s|%s;' \"$1\" \"$(value a)\"; openspot notify \"$1\"; }\nopenspot_calls main \"$@\"\nopenspot notify after")
 
         for shell in ["/bin/sh", "/bin/dash"] {
             try? FileManager.default.removeItem(atPath: path("told"))
-            let stayed = try await served(stays, shell: shell, arguments: ["first"], calls: "call=1\ntoken=t1\narg=one\na=1\n\nevent=openspot.screen.wake\na=e\n\ncall=2\ntoken=t2\narg=two\na=2\n\nevent=openspot.panel.away\n\ncall=3\ntoken=t3\narg=late\n\n")
+            let stayed = try await served(stays, shell: shell, arguments: ["first"], calls: "call=1\narg=one\na=1\n\nevent=openspot.screen.wake\na=e\n\ncall=2\narg=two\na=2\n\nevent=openspot.panel.away\n\ncall=3\narg=late\n\n")
             let told = (try? String(contentsOfFile: path("told"), encoding: .utf8)) ?? ""
 
             let blocks = TextBlock.blocks(in: stayed)
             XCTAssertEqual(blocks.compactMap { $0.value("end") }, ["0", "1", "2"], stayed)
             XCTAssertEqual(blocks.filter { $0.value("call") == "1" }.count, 1, stayed)
-            XCTAssertEqual(told, "t0 notify first\nt0 calls\nt1 notify one\nnone notify openspot.screen.wake\nt2 notify two\nnone notify openspot.panel.away\nnone notify after\n", shell)
+            XCTAssertEqual(told, "notify first\ncalls\nnotify one\nnotify openspot.screen.wake\nnotify two\nnotify openspot.panel.away\nnotify after\n", shell)
         }
     }
 
@@ -145,7 +145,7 @@ final class ShellHelperTests: XCTestCase {
         var calls = ""
         for id in 1...20 {
             let word = ["none", "half", "all", "raw"][id % 4]
-            calls += "call=\(id)\ntoken=t\(id)\narg=\(word)\n" + (id % 5 == 0 ? "" : "\(Self.large)\n") + "\n"
+            calls += "call=\(id)\narg=\(word)\n" + (id % 5 == 0 ? "" : "\(Self.large)\n") + "\n"
         }
 
         for shell in ["/bin/sh", "/bin/dash"] {
@@ -180,7 +180,7 @@ final class ShellHelperTests: XCTestCase {
         """)
 
         for shell in ["/bin/sh", "/bin/dash"] {
-            let output = try await served(url, shell: shell, arguments: ["child"], input: "secret=old\n", calls: "call=2\ntoken=t2\narg=next\nb=new\n\n")
+            let output = try await served(url, shell: shell, arguments: ["child"], input: "secret=old\n", calls: "call=2\narg=next\nb=new\n\n")
 
             XCTAssertTrue(output.contains("got=new||\n"), "\(shell) \(output)")
         }
@@ -286,7 +286,7 @@ final class ShellHelperTests: XCTestCase {
         for try await frame in ScriptProcess(url: url, arguments: [handler], mode: .once(input: input), limit: 60).start() {
             onceText += frame
         }
-        let served = try await served(url, shell: "/bin/sh", arguments: ["first"], calls: Message(handler, given: input).block(id: 1, token: "t1"))
+        let served = try await served(url, shell: "/bin/sh", arguments: ["first"], calls: Message(handler, given: input).block(id: 1))
         let frames = served.components(separatedBy: "---\n").filter { $0.hasPrefix("call=1\n") }.map { String($0.dropFirst("call=1\n".count)) }
 
         XCTAssertEqual(TextBlock.blocks(in: onceText).first?.value("title"), "1|show||panel|x\ny|openspot.event=panel\ninput.note=x\\ny")
@@ -300,7 +300,7 @@ final class ShellHelperTests: XCTestCase {
         printf 'over=1\\n'
         """)
 
-        let printed = try await served(url, shell: "/bin/sh", arguments: ["first"], calls: Message(ScriptEntry.show.name, inputs: [.init(key: "a", value: "held")], given: "event=music.track\nevent.value=Song\n").block(id: 1, token: "t1") + "stop=1\n\n" + Message("go").block(id: 2, token: "t2"))
+        let printed = try await served(url, shell: "/bin/sh", arguments: ["first"], calls: Message(ScriptEntry.show.name, inputs: [.init(key: "a", value: "held")], given: "event=music.track\nevent.value=Song\n").block(id: 1) + "stop=1\n\n" + Message("go").block(id: 2))
 
         XCTAssertEqual(printed.components(separatedBy: "\n").filter { $0.hasPrefix("got=") || $0.hasPrefix("over=") }, ["got=first||", "got=show|Song|held", "got=go||", "over=1"])
         XCTAssertEqual(printed.components(separatedBy: "\n").filter { $0.hasPrefix("end=") }, ["end=0", "end=1", "end=2"])
@@ -309,7 +309,7 @@ final class ShellHelperTests: XCTestCase {
     func testServeKeepsAnEmptyFirstArgument() async throws {
         let url = try script("main() { printf 'count=%s|%s\\n' \"$#\" \"$1\"; }\nopenspot_calls main \"$@\"")
 
-        let printed = try await served(url, shell: "/bin/sh", arguments: ["first"], calls: Message("").block(id: 1, token: "t1"))
+        let printed = try await served(url, shell: "/bin/sh", arguments: ["first"], calls: Message("").block(id: 1))
 
         XCTAssertEqual(printed.components(separatedBy: "\n").filter { $0.hasPrefix("count=") }, ["count=1|first", "count=1|"])
     }

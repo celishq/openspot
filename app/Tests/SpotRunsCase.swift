@@ -46,7 +46,7 @@ class SpotRunsCase: XCTestCase, FolderCase {
     @discardableResult
     func script(_ name: String = "script", toml: String = "", log: String = "log", _ body: String = "") throws -> URL {
         let url = folder.spotFile(name)
-        try TestSpot(toml: toml.contains("places") ? toml : "places = ['card', 'menubar']\n" + toml, body: "echo $$ >> '\(path("pids"))'\necho \"$$ $OPENSPOT_LINK\" >> '\(path("links"))'\necho \"$*\" >> '\(path(log))'\n\(body)").write(to: url)
+        try TestSpot(toml: toml.contains("places") ? toml : "places = ['card', 'menubar']\n" + toml, body: "echo $$ >> '\(path("pids"))'\necho \"$*\" >> '\(path(log))'\n\(body)").write(to: url)
         return url
     }
 
@@ -98,7 +98,7 @@ class SpotRunsCase: XCTestCase, FolderCase {
     func blocks(ids: Bool = false) -> [String] {
         let text = (try? String(contentsOfFile: path("blocks"), encoding: .utf8)) ?? ""
         return text.components(separatedBy: "\n\n").filter { !$0.isEmpty }.map { block in
-            let hidden = ids ? ["token="] : ["call=", "token=", "event=", "event.value=", "route=", "setting."]
+            let hidden = ids ? [] : ["call=", "event=", "event.value=", "route=", "setting."]
             return block.split(separator: "\n").filter { line in !hidden.contains { line.hasPrefix($0) } }.joined(separator: "\n")
         }
     }

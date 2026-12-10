@@ -1,9 +1,8 @@
 import Foundation
 
-/// One call of Openspot: its number, its token, its arguments and the lines that stdin would hold for it.
+/// One call of Openspot: its number, its arguments and the lines that stdin would hold for it.
 struct Call {
     let id: String
-    let token: String?
     let arguments: [String]
     let input: [String]
 
@@ -19,7 +18,7 @@ struct Call {
 }
 
 /// One event that the spot hears, such as `openspot.panel.away`: its name and the lines that stdin would hold for it. It
-/// has no number, no token and no answer.
+/// has no number and no answer.
 struct Event {
     let name: String
     let input: [String]
@@ -36,14 +35,12 @@ enum Openspot {
     /// Reads the first word, starts `openspot calls` and reads its `serve=`, then hands the first call, each later call,
     /// each stop and each event to the main queue, one at a time. It hands `end` to the main queue when `openspot calls`
     /// ends, or, when the spot does not serve, such as outside Openspot or while another process serves, once the first
-    /// call has ended. It takes the token of the first call out of the environment, so that only `run` gives a token.
+    /// call has ended.
     static func calls(call: @escaping (Call) -> Void, stop: @escaping (String) -> Void = { _ in }, event: @escaping (Event) -> Void = { _ in }, end: @escaping () -> Void = { exit(0) }) {
         var input: [String] = []
         while let line = readLine() { input.append(line) }
-        let token = ProcessInfo.processInfo.environment[linkVariable]
-        unsetenv(linkVariable)
-        let first = Call(id: firstID, token: token, arguments: Array(CommandLine.arguments.dropFirst()), input: input)
-        let lines = token.flatMap(served)
+        let first = Call(id: firstID, arguments: Array(CommandLine.arguments.dropFirst()), input: input)
+        let lines = ProcessInfo.processInfo.environment[spotVariable] == nil ? nil : served()
         state.withLock { $0.end = lines == nil ? end : nil }
         DispatchQueue.main.async { call(first) }
         guard let lines else { return }
@@ -60,9 +57,8 @@ enum Openspot {
                 if let id = field("call", of: head) {
                     let next = Call(
                         id: id,
-                        token: rest.lazy.compactMap { field("token", of: $0) }.first,
                         arguments: rest.compactMap { field("arg", of: $0) }.map(plain),
-                        input: rest.filter { field("token", of: $0) == nil && field("arg", of: $0) == nil }
+                        input: rest.filter { field("arg", of: $0) == nil }
                     )
                     DispatchQueue.main.async { call(next) }
                 } else if let id = field("stop", of: head) {
@@ -94,15 +90,12 @@ enum Openspot {
         DispatchQueue.main.async(execute: end)
     }
 
-    /// Runs the `openspot` command with these words, such as `["notify", "Saved"]`, with the token of the call it runs
-    /// for, or with none for an event, and hands its status, its output and the last line of its errors to the main queue.
-    static func run(_ words: [String], for call: Call?, input: String? = nil, then: @escaping (Int32, String, String) -> Void = { _, _, _ in }) {
+    /// Runs the `openspot` command with these words, such as `["notify", "Saved"]`, and hands its status, its output and
+    /// the last line of its errors to the main queue.
+    static func run(_ words: [String], input: String? = nil, then: @escaping (Int32, String, String) -> Void = { _, _, _ in }) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         process.arguments = ["openspot"] + words
-        var environment = ProcessInfo.processInfo.environment
-        environment[linkVariable] = call?.token
-        process.environment = environment
         let given = Pipe()
         let output = Pipe()
         let errors = Pipe()
@@ -160,7 +153,7 @@ enum Openspot {
     }
 
     private static let firstID = "0"
-    private static let linkVariable = "OPENSPOT_LINK"
+    private static let spotVariable = "OPENSPOT_ID"
     private static let state = Locked(State())
 
     private struct State {
@@ -171,13 +164,10 @@ enum Openspot {
         line.hasPrefix("\(key)=") ? String(line.dropFirst(key.count + 1)) : nil
     }
 
-    private static func served(token: String) -> Lines? {
+    private static func served() -> Lines? {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         process.arguments = ["openspot", "calls"]
-        var environment = ProcessInfo.processInfo.environment
-        environment[linkVariable] = token
-        process.environment = environment
         process.standardInput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         let output = Pipe()

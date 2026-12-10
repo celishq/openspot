@@ -36,7 +36,7 @@ final class SpotServeTests: SpotRunsCase {
         log("pids").filter { !$0.isEmpty }
     }
 
-    func testALaterWordGoesToTheServerAsACallWithItsOwnTokenAndItsWord() async throws {
+    func testALaterWordGoesToTheServerAsACallWithItsNumberAndItsWord() async throws {
         try script(toml: TestSpot.command, server())
         let sheet = try sheet()
 
@@ -47,10 +47,7 @@ final class SpotServeTests: SpotRunsCase {
         try await wait("the served call") { self.log("blocks").contains("arg=press") && sheet.calls.isEmpty }
         let block = log("blocks").drop { !$0.hasPrefix("call=") }.prefix { !$0.isEmpty }
         XCTAssertEqual(block.first, "call=1")
-        XCTAssertEqual(block.dropFirst(2).first, "arg=press")
-        let token = try XCTUnwrap(block.dropFirst().first.flatMap { $0.hasPrefix("token=") ? String($0.dropFirst(6)) : nil })
-        XCTAssertFalse(token.isEmpty)
-        XCTAssertFalse(log("links").contains { $0.hasSuffix(" \(token)") })
+        XCTAssertEqual(block.dropFirst().first, "arg=press")
         XCTAssertEqual(pids().count, 1)
     }
 
@@ -94,7 +91,7 @@ final class SpotServeTests: SpotRunsCase {
         XCTAssertEqual(pids().count, 1)
     }
 
-    func testAnEventComesAsABlockWithNoNumberNoTokenAndNoAnswer() async throws {
+    func testAnEventComesAsABlockWithNoNumberAndNoAnswer() async throws {
         try script(toml: "[on]\n\"openspot.sheet.open\" = true\n\"openspot.screen.wake\" = true", server())
         let sheet = try sheet()
         runs.panelOpened()
@@ -104,7 +101,7 @@ final class SpotServeTests: SpotRunsCase {
         runs.raise(.named(EventName.screenWake, value: nil))
 
         try await wait("the event") { self.log("blocks").contains("event=openspot.screen.wake") }
-        XCTAssertFalse(log("blocks").contains { $0.hasPrefix("call=") || $0.hasPrefix("token=") })
+        XCTAssertFalse(log("blocks").contains { $0.hasPrefix("call=") })
         XCTAssertTrue(sheet.calls.isEmpty)
         XCTAssertEqual(pids().count, 1)
     }

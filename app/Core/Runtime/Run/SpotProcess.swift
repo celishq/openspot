@@ -16,9 +16,8 @@ public final class SpotProcess: Identifiable {
         self.first = first.id
         made = first.made
         caller = SpotCaller(spot: spot)
-        script.link = first.caller.link
         script.fix = { [caller = first.caller] in caller.takeFix() }
-        ProcessGroups.own(script, as: caller)
+        ProcessGroups.own(script, as: caller, first: first.caller)
     }
 
     nonisolated deinit {}

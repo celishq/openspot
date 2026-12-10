@@ -130,7 +130,7 @@ final class ScreenExamplesTests: RepoSpotsCase {
         let script = try await shot(in: folder)
         defer { script.stop() }
 
-        script.send(text: "call=1\ntoken=t1\narg=shoot\n\n")
+        script.send(text: "call=1\narg=shoot\n\n")
         try await wait("the end of the press") { script.ends == ["1"] }
 
         XCTAssertEqual(try read("calls", in: folder), "screen shot\n")
@@ -144,7 +144,7 @@ final class ScreenExamplesTests: RepoSpotsCase {
         let script = try await shot(in: folder, picture: picture.path + "\n")
         defer { script.stop() }
 
-        script.send(text: "call=1\ntoken=t1\narg=shoot\n\n")
+        script.send(text: "call=1\narg=shoot\n\n")
         try await wait("the end of the press") { script.ends == ["1"] }
 
         XCTAssertEqual(notes(in: folder), "edit a.png\n")
@@ -159,7 +159,7 @@ final class ScreenExamplesTests: RepoSpotsCase {
         let script = try await shot(in: folder, picture: file.path)
         defer { script.stop() }
 
-        script.send(text: "call=1\ntoken=t1\narg=shoot\n\n")
+        script.send(text: "call=1\narg=shoot\n\n")
         try await wait("the end of the press") { script.ends == ["1"] }
 
         XCTAssertEqual(toasts(in: folder), ["Openspot cannot open b.png to mark it."])
@@ -173,9 +173,9 @@ final class ScreenExamplesTests: RepoSpotsCase {
         let script = try await shot(in: folder, picture: picture.path, holds: true)
         defer { script.stop() }
 
-        script.send(text: "call=1\ntoken=t1\narg=shoot\n\n")
+        script.send(text: "call=1\narg=shoot\n\n")
         try await wait("the editor") { self.notes(in: folder) == "edit a.png\n" }
-        script.send(text: "call=2\ntoken=t2\narg=shoot\n\n")
+        script.send(text: "call=2\narg=shoot\n\n")
         try await wait("the end of the second press") { script.ends == ["2"] }
         script.send(text: "stop=1\n\n")
         try await wait("the closed editor") { self.notes(in: folder) == "edit a.png\nfront\nclose\n" }
@@ -191,7 +191,7 @@ final class ScreenExamplesTests: RepoSpotsCase {
         let script = try await shot(in: folder, picture: picture.path, holds: true)
         defer { script.stop() }
 
-        script.send(text: "call=1\ntoken=t1\narg=shoot\n\n")
+        script.send(text: "call=1\narg=shoot\n\n")
         try await wait("the editor") { self.notes(in: folder) == "edit a.png\n" }
         script.end()
 

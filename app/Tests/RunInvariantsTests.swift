@@ -10,14 +10,13 @@ final class RunInvariantsTests: SpotRunsCase {
         sheet.open {}
         let child = try await pid("child")
         let invariants = RunInvariants(runs: runs, folder: folder)
-        let group = try XCTUnwrap(invariants.links().first?.group)
+        let group = try XCTUnwrap(invariants.groups().first)
         try await wait("the child among the processes of the run") { invariants.processes().contains(child) }
 
         XCTAssertEqual(invariants.processes(), [group, child].sorted())
         XCTAssertEqual(invariants.ownerFaults(), [])
         XCTAssertEqual(invariants.openCalls, ["script show"])
         XCTAssertEqual(invariants.groupsLeft(), ["process group \(group)"])
-        XCTAssertEqual(invariants.tokenFaults(), ["the token of process group \(group) is still taken"])
 
         try await checkRunInvariants(of: runs, in: folder)
 

@@ -4,25 +4,16 @@ import Foundation
 
 @MainActor
 struct RunInvariants {
-    struct Link: Equatable {
-        let group: pid_t
-        let token: String
-    }
-
     let runs: SpotRuns
     let folder: URL
 
-    func links() -> [Link] {
-        let text = (try? String(contentsOf: folder.appendingPathComponent("links"), encoding: .utf8)) ?? ""
-        return text.split(separator: "\n").compactMap { line in
-            let parts = line.split(separator: " ", maxSplits: 1)
-            guard parts.count == 2, let group = pid_t(parts[0]) else { return nil }
-            return Link(group: group, token: String(parts[1]))
-        }
+    func groups() -> Set<pid_t> {
+        let text = (try? String(contentsOf: folder.appendingPathComponent("pids"), encoding: .utf8)) ?? ""
+        return Set(text.split(separator: "\n").compactMap { pid_t($0) })
     }
 
     func processes() -> [pid_t] {
-        let groups = Set(links().map(\.group))
+        let groups = groups()
         let count = proc_listallpids(nil, 0)
         guard count > 0, !groups.isEmpty else { return [] }
         var ids = [pid_t](repeating: 0, count: Int(count) * 2)
@@ -52,12 +43,6 @@ struct RunInvariants {
     }
 
     func groupsLeft() -> [String] {
-        Set(links().map(\.group)).filter { kill(-$0, 0) == 0 }.sorted().map { "process group \($0)" }
-    }
-
-    func tokenFaults() -> [String] {
-        links().compactMap { link in
-            runs.callers.caller(linked: link.token, peer: link.group) == nil ? nil : "the token of process group \(link.group) is still taken"
-        }
+        groups().filter { kill(-$0, 0) == 0 }.sorted().map { "process group \($0)" }
     }
 }

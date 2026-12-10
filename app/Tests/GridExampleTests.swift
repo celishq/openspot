@@ -94,7 +94,7 @@ final class GridExampleTests: RepoSpotsCase {
         let script = try await grid(in: folder, pick: "0 0 2 5")
         defer { script.stop() }
 
-        script.send(text: "call=1\ntoken=t1\narg=place\n\n")
+        script.send(text: "call=1\narg=place\n\n")
         try await wait("the end of the press") { script.ends == ["1"] }
 
         XCTAssertEqual(calls(in: folder), "window move 0 0 3/6 1\n")
@@ -108,7 +108,7 @@ final class GridExampleTests: RepoSpotsCase {
         let script = try await grid(in: folder, pick: "0 0 2 5", openspot: refused)
         defer { script.stop() }
 
-        script.send(text: "call=1\ntoken=t1\narg=place\n\n")
+        script.send(text: "call=1\narg=place\n\n")
         try await wait("the end of the press") { script.ends == ["1"] }
 
         XCTAssertEqual(try read("opened", in: folder), "\(Self.link)\n")
@@ -120,7 +120,7 @@ final class GridExampleTests: RepoSpotsCase {
         let script = try await grid(in: folder, pick: "0 0 2 5", openspot: "echo 'Openspot cannot find a window to move.' >&2\nexit 1")
         defer { script.stop() }
 
-        script.send(text: "call=1\ntoken=t1\narg=place\n\n")
+        script.send(text: "call=1\narg=place\n\n")
         try await wait("the end of the press") { script.ends == ["1"] }
 
         XCTAssertEqual(toasts(in: folder), ["Openspot cannot find a window to move."])
@@ -132,7 +132,7 @@ final class GridExampleTests: RepoSpotsCase {
         let script = try await grid(in: folder, pick: "cancel")
         defer { script.stop() }
 
-        script.send(text: "call=1\ntoken=t1\narg=place\n\n")
+        script.send(text: "call=1\narg=place\n\n")
         try await wait("the end of the press") { script.ends == ["1"] }
 
         XCTAssertEqual(calls(in: folder), "")
@@ -144,7 +144,7 @@ final class GridExampleTests: RepoSpotsCase {
         let script = try await grid(in: folder)
         defer { script.stop() }
 
-        script.send(text: "call=1\ntoken=t1\narg=place\n\ncall=2\ntoken=t2\narg=place\n\n")
+        script.send(text: "call=1\narg=place\n\ncall=2\narg=place\n\n")
         try await wait("the end of the second press") { script.ends == ["2"] }
         XCTAssertEqual(notes(in: folder), "show\n")
         script.send(text: "stop=1\n\n")
@@ -161,10 +161,10 @@ final class GridExampleTests: RepoSpotsCase {
         try await wait("the first read") { script.frames.ends == ["0"] }
         XCTAssertEqual(notes(in: folder), "")
 
-        script.send(text: "call=1\ntoken=t1\narg=show\n\n")
+        script.send(text: "call=1\narg=show\n\n")
         try await wait("the end of the plain read") { script.ends == ["1"] }
         XCTAssertEqual(notes(in: folder), "")
-        script.send(text: "call=2\ntoken=t2\narg=show\ninput.openspot.event=openspot.panel.open\n\n")
+        script.send(text: "call=2\narg=show\ninput.openspot.event=openspot.panel.open\n\n")
         try await wait("the end of the read") { script.ends == ["1", "2"] }
 
         XCTAssertEqual(notes(in: folder), "warm\n")
@@ -176,7 +176,7 @@ final class GridExampleTests: RepoSpotsCase {
         defer { script.stop() }
         try await wait("the warm grid") { self.notes(in: folder) == "warm\n" && script.frames.ends == ["0"] }
 
-        script.send(text: "call=1\ntoken=t1\narg=place\n\n")
+        script.send(text: "call=1\narg=place\n\n")
 
         try await wait("the grid") { self.notes(in: folder) == "warm\nshow\n" }
         XCTAssertTrue(script.process.isRunning)
@@ -187,7 +187,7 @@ final class GridExampleTests: RepoSpotsCase {
         let script = try await grid(in: folder)
         defer { script.stop() }
 
-        script.send(text: "call=1\ntoken=t1\narg=place\n\nevent=openspot.panel.away\n\n")
+        script.send(text: "call=1\narg=place\n\nevent=openspot.panel.away\n\n")
         try await wait("the grid") { self.notes(in: folder) == "show\n" }
         XCTAssertFalse(script.ended)
         script.send(text: "stop=1\n\n")
@@ -200,7 +200,7 @@ final class GridExampleTests: RepoSpotsCase {
         let script = try await grid(in: folder)
         defer { script.stop() }
 
-        script.send(text: "call=1\ntoken=t1\narg=place\n\n")
+        script.send(text: "call=1\narg=place\n\n")
         try await wait("the panel") { self.notes(in: folder) == "show\n" }
         script.end()
 

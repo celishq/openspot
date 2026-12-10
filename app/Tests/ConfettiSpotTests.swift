@@ -58,7 +58,7 @@ final class ConfettiSpotTests: RepoSpotsCase {
         let script = try served(try await program(in: folder), first: "show", data: folder)
         defer { script.stop() }
 
-        script.send(text: "call=2\ntoken=t2\narg=play\nsetting.look=Broken\n\n")
+        script.send(text: "call=2\narg=play\nsetting.look=Broken\n\n")
         try await wait("the end of the play") { script.ends == ["2"] }
         script.send(text: "event=openspot.panel.away\n\n")
 

@@ -130,7 +130,7 @@ class OnceMode: ScriptMode {
     }
 
     static func close(_ call: Call, _ end: ScriptCall.End, errors: String, in run: SpotRun?, runs: SpotRuns) async {
-        guard let run else { return call.close(in: runs.callers) }
+        guard let run else { return call.close() }
         await run.takeEnd(of: call, end)
         run.finish(call, end, errors: errors)
     }

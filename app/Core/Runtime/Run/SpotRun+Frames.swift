@@ -37,7 +37,7 @@ extension SpotRun {
     }
 
     func drop(_ call: Call) {
-        call.close(in: runs.callers)
+        call.close()
         opened.removeAll { $0 === call }
     }
 

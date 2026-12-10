@@ -23,7 +23,7 @@ final class SpotServer {
     func open(_ call: Call, message: Message) -> (number: Int, evicted: Call?) {
         count += 1
         open[count] = call
-        send(message.block(id: count, token: call.caller.link))
+        send(message.block(id: count))
         guard open.count > Self.openLimit, let oldest = open.keys.min() else { return (count, nil) }
         return (count, stop(oldest))
     }

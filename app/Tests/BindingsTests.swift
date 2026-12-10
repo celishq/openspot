@@ -134,27 +134,29 @@ final class BindingsTests: SpotRunsCase {
         try await wait("the value in the show") { self.runs.byID["asker"]?.rows.all.first?.title == "late" }
     }
 
-    func testAProcessWithNoChannelAndNoLinkCannotRunOrEmit() async throws {
+    func testAProcessOutsideEveryRunCannotRunOrEmit() async throws {
         let config = try temporaryFolder()
         let socket = try XCTUnwrap(CommandSocket(folder: config, api: try XCTUnwrap(runs.api)))
         defer { socket.close() }
         try picker()
-        try script("asker", toml: "\(TestSpot.command)\n[bindings]\npicker = { spot = 'picker' }\n[events.asked]\nwhen = 'text'", log: "asker-log", """
-        export OPENSPOT_CONFIG='\(config.path)'
-        unset OPENSPOT_LINK
-        '\(client.path)' run picker.pick when=now 11>&- 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'
-        '\(client.path)' emit asked when=now 11>&- 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'
-        """)
         _ = try scanned()
+        var errors: [String] = []
 
-        try XCTUnwrap(runs.byID["asker"]).pressCard()
+        for words in [["run", "picker.pick", "when=now"], ["emit", "asked", "when=now"]] {
+            let outside = Process()
+            let fault = Pipe()
+            outside.executableURL = client
+            outside.arguments = words
+            outside.environment = ["OPENSPOT_CONFIG": config.path, "HOME": folder.path, "PATH": "/usr/bin:/bin"]
+            outside.standardError = fault
+            outside.standardOutput = FileHandle.nullDevice
+            try outside.run()
+            try await wait("the end of the outside call") { !outside.isRunning }
+            XCTAssertEqual(outside.terminationStatus, 2)
+            errors.append(String(decoding: fault.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self))
+        }
 
-        try await wait("both calls") { self.log("done").count == 2 }
-        XCTAssertEqual(log("done"), ["2", "2"])
-        XCTAssertEqual(log("errors"), [
-            "`openspot run` runs only in a run of a spot, with the token of its call in `OPENSPOT_LINK`.",
-            "`openspot emit` runs only in a run of a spot, with the token of its call in `OPENSPOT_LINK`."
-        ])
+        XCTAssertEqual(errors, ["`openspot run` runs only in a run of a spot.\n", "`openspot emit` runs only in a run of a spot.\n"])
         XCTAssertEqual(log("picker-log"), [])
     }
 }

@@ -22,7 +22,7 @@ extension SpotRun {
         }
         let opened = open(call, limit: limit(of: call))
         guard link.send(opened) else {
-            opened.close(in: runs.callers)
+            opened.close()
             return false
         }
         return true

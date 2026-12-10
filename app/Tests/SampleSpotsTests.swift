@@ -78,7 +78,7 @@ final class SampleSpotsTests: RepoSpotsCase {
 
             var call = 1
             while !relay.all.contains(where: { $0.contains("title=hello") }), call < 40 {
-                relay.send(text: Message("send", inputs: [.init(key: "peer", value: "127.0.0.1:\(port)"), .init(key: "message", value: "hello")]).block(id: call, token: "t\(call)"))
+                relay.send(text: Message("send", inputs: [.init(key: "peer", value: "127.0.0.1:\(port)"), .init(key: "message", value: "hello")]).block(id: call))
                 try await wait("the end of call \(call)") { relay.ends.contains(String(call)) }
                 call += 1
             }

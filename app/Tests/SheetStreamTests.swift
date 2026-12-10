@@ -118,11 +118,11 @@ final class SheetStreamTests: XCTestCase {
     }
 
     func testACallOfAStayingScriptIsOneBlock() {
-        XCTAssertEqual(Message(ScriptEntry.show.name).block(id: 1, token: "t"), "call=1\ntoken=t\narg=show\n\n")
-        XCTAssertEqual(ShowEvent.clock.message().block(id: 5, token: "t"), "call=5\ntoken=t\narg=every\n\n")
-        XCTAssertEqual(Message("swap").block(id: 2, token: "t"), "call=2\ntoken=t\narg=swap\n\n")
-        XCTAssertEqual(Message("drop", inputs: [.init(key: "file", value: "/a b.mov"), .init(key: "file", value: "-rf.mov")]).block(id: 4, token: "t"), "call=4\ntoken=t\narg=drop\ninput.file=/a b.mov\ninput.file=-rf.mov\n\n")
-        XCTAssertEqual(Message("source", given: "input.input=one\\ntwo\ninput.source=auto\n").block(id: 7, token: "t"), "call=7\ntoken=t\narg=source\ninput.input=one\\ntwo\ninput.source=auto\n\n")
+        XCTAssertEqual(Message(ScriptEntry.show.name).block(id: 1), "call=1\narg=show\n\n")
+        XCTAssertEqual(ShowEvent.clock.message().block(id: 5), "call=5\narg=every\n\n")
+        XCTAssertEqual(Message("swap").block(id: 2), "call=2\narg=swap\n\n")
+        XCTAssertEqual(Message("drop", inputs: [.init(key: "file", value: "/a b.mov"), .init(key: "file", value: "-rf.mov")]).block(id: 4), "call=4\narg=drop\ninput.file=/a b.mov\ninput.file=-rf.mov\n\n")
+        XCTAssertEqual(Message("source", given: "input.input=one\\ntwo\ninput.source=auto\n").block(id: 7), "call=7\narg=source\ninput.input=one\\ntwo\ninput.source=auto\n\n")
     }
 
 }

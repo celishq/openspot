@@ -22,8 +22,8 @@ public struct Message: Equatable, Sendable {
         return text.isEmpty && given == nil ? nil : text
     }
 
-    public func block(id: Int, token: String) -> String {
-        lines(after: [TextBlock.Field(key: "call", value: String(id)), TextBlock.Field(key: "token", value: token), TextBlock.Field(key: "arg", value: handler)])
+    public func block(id: Int) -> String {
+        lines(after: [TextBlock.Field(key: "call", value: String(id)), TextBlock.Field(key: "arg", value: handler)])
     }
 
     func eventBlock() -> String {

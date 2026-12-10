@@ -34,10 +34,10 @@ final class PenExampleTests: RepoSpotsCase {
 
         try await wait("the overlay") { self.notes(in: folder) == "show\n" }
         XCTAssertEqual(spot.frames.ends, [])
-        spot.send(text: "call=1\ntoken=t1\narg=draw\n\n")
+        spot.send(text: "call=1\narg=draw\n\n")
         try await wait("the end of both presses") { Set(spot.frames.ends) == ["0", "1"] }
         XCTAssertEqual(notes(in: folder), "show\nclose\n")
-        spot.send(text: "call=2\ntoken=t2\narg=draw\n\n")
+        spot.send(text: "call=2\narg=draw\n\n")
         try await wait("a new overlay") { self.notes(in: folder) == "show\nclose\nshow\n" }
 
         XCTAssertEqual(Set(spot.frames.ends), ["0", "1"])
@@ -48,7 +48,7 @@ final class PenExampleTests: RepoSpotsCase {
         let spot = try await pen(in: folder)
         defer { spot.stop() }
 
-        spot.send(text: "call=1\ntoken=t1\narg=draw\n\n")
+        spot.send(text: "call=1\narg=draw\n\n")
         try await wait("the overlay") { self.notes(in: folder) == "show\n" }
         spot.send(text: "stop=1\n\n")
         try await wait("the end of the press") { spot.ends == ["1"] }
@@ -61,7 +61,7 @@ final class PenExampleTests: RepoSpotsCase {
         let spot = try await pen(in: folder, escape: true)
         defer { spot.stop() }
 
-        spot.send(text: "call=1\ntoken=t1\narg=draw\n\n")
+        spot.send(text: "call=1\narg=draw\n\n")
         try await wait("the end of the press") { spot.ends == ["1"] }
 
         XCTAssertEqual(notes(in: folder), "show\nclose\n")
@@ -72,7 +72,7 @@ final class PenExampleTests: RepoSpotsCase {
         let spot = try await pen(in: folder)
         defer { spot.stop() }
 
-        spot.send(text: "call=1\ntoken=t1\narg=draw\n\nevent=openspot.panel.away\n\n")
+        spot.send(text: "call=1\narg=draw\n\nevent=openspot.panel.away\n\n")
         try await wait("the overlay") { self.notes(in: folder) == "show\n" }
         XCTAssertFalse(spot.ended)
         spot.send(text: "stop=1\n\n")
@@ -85,7 +85,7 @@ final class PenExampleTests: RepoSpotsCase {
         let spot = try await pen(in: folder)
         defer { spot.stop() }
 
-        spot.send(text: "call=1\ntoken=t1\narg=draw\n\n")
+        spot.send(text: "call=1\narg=draw\n\n")
         try await wait("the overlay") { self.notes(in: folder) == "show\n" }
         spot.end()
 

@@ -107,12 +107,12 @@ final class Call {
         onLimit()
     }
 
-    func close(in callers: SpotCallers) {
+    func close() {
         guard !isClosed else { return }
         isClosed = true
         heard()
         onLimit = {}
-        callers.revoke(caller)
+        caller.end()
     }
 
     func outcome(_ end: ScriptCall.End) -> CallOutcome {

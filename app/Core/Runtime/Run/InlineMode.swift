@@ -42,7 +42,7 @@ final class InlineMode: ScriptMode {
 
     private func take(_ outcome: InlineCall.Outcome, of call: Call) {
         let made = call.made
-        guard let run else { return call.close(in: runs.callers) }
+        guard let run else { return call.close() }
         var text: String?
         var end = ScriptCall.End.stopped
         switch outcome {

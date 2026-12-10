@@ -101,10 +101,10 @@ final class AppCallsSocketTests: XCTestCase {
         listen(runs: runs)
         let reader = try XCTUnwrap(SpotsFolder(url: spots).scan().scripts.first { $0.id == "reader" })
         let caller = runs.callers.issue(for: reader)
-        defer { runs.callers.revoke(caller) }
+        defer { caller.end() }
         let home = try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"])
-        let script = ScriptProcess(url: URL(fileURLWithPath: "/bin/sh"), arguments: ["-c", "'\(BuiltClient.url.path)' spot run writer spot; echo $? > '\(folder.appendingPathComponent("code").path)'"], variables: ["OPENSPOT_LINK": caller.link], base: ["OPENSPOT_CONFIG": config.path, "PATH": "/usr/bin:/bin", "HOME": home])
-        ProcessGroups.own(script, as: caller)
+        let script = ScriptProcess(url: URL(fileURLWithPath: "/bin/sh"), arguments: ["-c", "'\(BuiltClient.url.path)' spot run writer spot; echo $? > '\(folder.appendingPathComponent("code").path)'"], base: ["OPENSPOT_CONFIG": config.path, "PATH": "/usr/bin:/bin", "HOME": home])
+        ProcessGroups.own(script, as: SpotCaller(spot: reader), first: caller)
 
         let person = try ask(["spot", "run", "writer", "person"])
         for try await _ in script.start() {}

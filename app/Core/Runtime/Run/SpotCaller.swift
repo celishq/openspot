@@ -16,7 +16,6 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
     }
 
     public let spot: Spot
-    let link = UUID().uuidString
     let call: UUID?
     let reason: String?
     let request: Request?
