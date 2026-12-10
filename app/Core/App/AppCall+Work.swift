@@ -16,7 +16,7 @@ extension AppCall {
             guard let app, let account = context.account else { return CommandAnswer.notRunning("app forget") }
             return CommandAnswer.work {
                 try await account.unlock(to: "forget everything", or: "Openspot forgets nothing")
-                await app.forget()
+                guard await app.end(with: .forget) else { throw SpotError.failed(1, "This copy of Openspot cannot quit by itself, so it forgets nothing.") }
                 return ""
             }
         case .backup(let folder, let keep):
@@ -37,7 +37,7 @@ extension AppCall {
                 let backup = Backup(url: Self.url(of: path, in: place))
                 _ = try backup.facts()
                 guard await app.allows("restore a backup") else { throw SpotError.failed(1, "Touch ID didn't pass, so Openspot restores nothing.") }
-                guard await app.restore(backup) else { throw SpotError.failed(1, "This copy of Openspot cannot start again by itself, so it restores nothing.") }
+                guard await app.end(with: .restore(backup)) else { throw SpotError.failed(1, "This copy of Openspot cannot start again by itself, so it restores nothing.") }
                 return ""
             }
         case .restart:
