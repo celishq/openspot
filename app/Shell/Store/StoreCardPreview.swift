@@ -13,10 +13,12 @@ struct StoreCardPreview: View {
         let shape = SpotRoundShape(radius: SurfaceEdge(card: size).radius)
         let isDrawn = face.draws(on: size)
         content(isDrawn: isDrawn)
+            .environment(\.spotIsOnSolid, isSolid)
             .padding(SpotTokens.cardPadding(for: size, isDrawn: isDrawn))
             .frame(width: frame.width, height: frame.height)
-            .background(SpotTheme.ink.opacity(SpotTheme.fill), in: shape)
-            .spotGlass(in: shape)
+            .background(SpotTheme.ink.opacity(isSolid ? 0 : SpotTheme.fill), in: shape)
+            .background { shape.fill(SpotTheme.solid).spotShown(isSolid) }
+            .spotGlass(!isSolid, in: shape)
             .environment(\.spotIsShown, true)
             .scaleEffect(scale(of: frame))
             .frame(width: frame.width * scale(of: frame), height: frame.height * scale(of: frame))
@@ -24,6 +26,10 @@ struct StoreCardPreview: View {
             .task(id: spot.id) {
                 for view in spot.views.values { await SpotViews.shared.load(view) }
             }
+    }
+
+    private var isSolid: Bool {
+        state?.active == true
     }
 
     private func scale(of frame: CGSize) -> CGFloat {
@@ -53,7 +59,7 @@ struct StoreCardPreview: View {
     }
 
     private var glyph: some View {
-        SpotGlyph(entry: SpotsModel.Entry(spot: spot, run: nil))
+        SpotGlyph(entry: SpotsModel.Entry(spot: spot, run: nil), showsDisc: size != .small && !isSolid)
     }
 
     private var words: some View {
@@ -61,10 +67,11 @@ struct StoreCardPreview: View {
             Text(state?.title ?? spot.name)
                 .font(SpotType.title)
                 .lineLimit(1)
+                .modifier(SpotInk())
             if let subtitle = state?.subtitle ?? spot.subtitle {
                 Text(subtitle)
                     .font(SpotType.detail)
-                    .foregroundStyle(.secondary)
+                    .modifier(SpotSecondaryText())
                     .lineLimit(1)
             }
         }
