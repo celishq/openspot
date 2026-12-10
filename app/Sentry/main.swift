@@ -54,10 +54,15 @@ var own: Set<pid_t> = [getpgrp()]
 
 @MainActor func stopAll() -> Never {
     let live = groups.filter(\.isSame)
+    let ids = Set(live.map(\.id))
+    let tree = ProcessTree.read()
+    let outside = tree.descendants(of: tree.nodes.filter { ids.contains($0.group) }).filter { !ids.contains($0.group) }
     live.forEach { kill(-$0.id, SIGTERM) }
+    outside.forEach { kill($0.id, SIGTERM) }
     if !live.isEmpty {
         sleep(stopPause)
         live.filter(\.isSame).forEach { kill(-$0.id, SIGKILL) }
+        outside.filter { ProcessTree.node(of: $0.id)?.start == $0.start }.forEach { kill($0.id, SIGKILL) }
     }
     exit(0)
 }

@@ -44,7 +44,7 @@ final class RunLinkTests: SpotRunsCase {
     }
 
     func testACommandAfterTheEndOfItsCallHasOnlyTheSpotsOwnRights() async throws {
-        try script(body: "printf 'end=0\\n---\\n'; \(untilRelease); \(call("spot open script")) 2> '\(path("errors"))'; echo $? >> '\(path("done"))'")
+        try script(body: "[ \"$1\" = press ] || exit 0; printf 'end=0\\n---\\n'; \(untilRelease); \(call("spot open script")) 2> '\(path("errors"))'; echo $? >> '\(path("done"))'")
         let sheet = try sheet()
 
         sheet.pressCard()
@@ -54,6 +54,30 @@ final class RunLinkTests: SpotRunsCase {
         try await wait("the late command") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["1"])
         XCTAssertTrue(log("errors").joined().contains("open"), log("errors").joined(separator: "\n"))
+    }
+
+    func testAChildInAGroupOfItsOwnThatCalledIsStoppedAtTheEndOfItsRun() async throws {
+        try script(toml: TestSpot.command, "perl -e 'setpgrp(0, 0); exec @ARGV' /bin/sh -c \"\(call("setting set tone own")) 2> '\(path("errors"))'; echo \\$$ > '\(path("child"))'; exec /bin/sleep 300\" </dev/null >/dev/null 2>&1 &\nwhile [ ! -s '\(path("child"))' ]; do sleep 0.02; done; echo 0 >> '\(path("done"))'")
+
+        try await press()
+        let child = try await pid("child")
+        addTeardownBlock { kill(child, SIGKILL) }
+
+        XCTAssertEqual(tone, "own", log("errors").joined(separator: "\n"))
+        try await wait("the stop of the child") { kill(child, 0) != 0 }
+    }
+
+    func testAProgramThatLeavesTheRunThroughLaunchdCallsAsAnOutsiderAndOutlivesTheRun() async throws {
+        try script(toml: TestSpot.command, "perl -MPOSIX -e 'fork and exit; POSIX::setsid(); fork and exit; exec @ARGV' /bin/sh -c \"while [ \\$(ps -o ppid= -p \\$$) -ne 1 ]; do sleep 0.02; done; \(call("emit late")) 2> '\(path("errors"))'; echo \\$$ > '\(path("child"))'; exec /bin/sleep 300\" </dev/null >/dev/null 2>&1\nwhile [ ! -s '\(path("child"))' ]; do sleep 0.02; done; echo 0 >> '\(path("done"))'")
+
+        try await press()
+        let child = try await pid("child")
+        addTeardownBlock { kill(child, SIGKILL) }
+        let invariants = RunInvariants(runs: runs, folder: folder)
+        try await wait("the end of the run's group") { invariants.groupsLeft().isEmpty }
+
+        XCTAssertEqual(log("errors"), ["`openspot emit` runs only in a run of a spot."])
+        XCTAssertEqual(kill(child, 0), 0)
     }
 
     func testTwoCallsAtOnceInOneRunEachGetTheirOwnAnswer() async throws {

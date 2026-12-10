@@ -273,10 +273,11 @@ public final class ScriptProcess: @unchecked Sendable {
         let group: pid_t = lock.withLock {
             guard lateKill == stop else { return 0 }
             lateKill = nil
-            if id > 0 { kill(-id, SIGKILL) }
             return id
         }
-        if group > 0 { settle(group, tries: Self.settleTries) }
+        guard group > 0 else { return }
+        Self.send(SIGKILL, to: group)
+        settle(group, tries: Self.settleTries)
     }
 
     private func settle(_ group: pid_t, tries: Int) {
@@ -298,7 +299,12 @@ public final class ScriptProcess: @unchecked Sendable {
 
     private func deliver(_ number: Int32) {
         let id = lock.withLock { self.id }
-        if id > 0 { kill(-id, number) }
+        if id > 0 { Self.send(number, to: id) }
+    }
+
+    private static func send(_ number: Int32, to group: pid_t) {
+        kill(-group, number)
+        ProcessGroups.outside(of: group).forEach { kill($0, number) }
     }
 
     private func follow(output: Pipe, errors: Pipe) {
@@ -446,7 +452,7 @@ public final class ScriptProcess: @unchecked Sendable {
         repeat { result = wait4(started, &code, 0, &usage) } while result == -1 && errno == EINTR
         if result == -1 { code = 1 << 8 }
         let time = read ?? ProcessTime(usage)
-        let isEmpty = kill(-started, 0) != 0
+        let isEmpty = kill(-started, 0) != 0 && ProcessGroups.outside(of: started).isEmpty
         let handlers = lock.withLock {
             waitStatus = code
             endTime = time

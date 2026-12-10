@@ -28,6 +28,8 @@ actor Tally {
     return Data("pid=\(getpid())\ncount=\(await tally.next())\n".utf8)
 }
 
+nonisolated(unsafe) var socket: CommandSocket?
+
 func run() -> Never {
     let arguments = CommandLine.arguments
     if arguments.count > 4, arguments[1] == "spots" {
@@ -36,6 +38,12 @@ func run() -> Never {
         Task { @MainActor in
             guard let sentry = Sentry(program: URL(fileURLWithPath: arguments[2])) else { exit(2) }
             let runs = SpotRuns(cache: SpotCache(folder: folder.appendingPathComponent("cache")), timeline: folder.appendingPathComponent("timeline"))
+            let environment = ProcessInfo.processInfo.environment
+            let places = AppPlaces(environment: environment, home: folder, defaults: UserDefaults(suiteName: "dev.openspot.standin.\(getpid())") ?? .standard, defaultConfig: nil)
+            let api = CommandAPI(mac: Mac(), places: places, runs: runs)
+            runs.api = api
+            let config = environment["OPENSPOT_CONFIG"] ?? (environment["HOME"] ?? NSHomeDirectory()) + "/.config/openspot"
+            socket = CommandSocket(folder: URL(fileURLWithPath: config, isDirectory: true), api: api)
             ProcessGroups.guarded(by: sentry)
             print(sentry.pid)
             fflush(stdout)

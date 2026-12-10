@@ -6,6 +6,7 @@ public enum ProcessGroups {
         let start: UInt64
         let caller: SpotCaller
         let first: SpotCaller?
+        var trusted: [ProcessTree.Node] = []
 
         var rights: SpotCaller {
             guard let first, !first.hasEnded else { return caller }
@@ -14,6 +15,7 @@ public enum ProcessGroups {
     }
 
     static let limit = 1024
+    static let trustLimit = 64
     static let refusal = "Openspot runs \(limit) programs of spots already, so it did not start one more. Stop one, then try again."
     private static let lock = NSLock()
     nonisolated(unsafe) private static var members: [pid_t: Member] = [:]
@@ -69,9 +71,32 @@ public enum ProcessGroups {
     }
 
     static func member(of peer: pid_t) -> Member? {
-        for node in ProcessTree.line(from: peer) {
-            if let member = lock.withLock({ members[node.id] }), member.start == node.start { return member }
+        let line = ProcessTree.line(from: peer)
+        for (index, node) in line.enumerated() {
+            guard let member = lock.withLock({ members[node.id] }), member.start == node.start else { continue }
+            trust(line.prefix(index).filter { $0.group != member.group }, in: member.group)
+            return member
         }
         return nil
+    }
+
+    static func outside(of group: pid_t) -> [pid_t] {
+        let trusted = lock.withLock { members[group]?.trusted ?? [] }
+        guard !trusted.isEmpty || kill(-group, 0) == 0 else { return [] }
+        let tree = ProcessTree.read()
+        let roots = tree.nodes.filter { node in node.group == group || trusted.contains { $0.id == node.id && $0.start == node.start } }
+        return (roots + tree.descendants(of: roots)).filter { $0.group != group }.map(\.id)
+    }
+
+    private static func trust(_ nodes: [ProcessTree.Node], in group: pid_t) {
+        guard !nodes.isEmpty else { return }
+        lock.withLock {
+            guard var member = members[group] else { return }
+            member.trusted.removeAll { kill($0.id, 0) != 0 }
+            for node in nodes where member.trusted.count < trustLimit && !member.trusted.contains(where: { $0.id == node.id && $0.start == node.start }) {
+                member.trusted.append(node)
+            }
+            members[group] = member
+        }
     }
 }

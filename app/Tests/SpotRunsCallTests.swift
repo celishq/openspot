@@ -225,8 +225,8 @@ final class SpotRunsCallTests: SpotRunsCase {
         runs.panelClosed()
         try await allEnded()
 
+        try await wait("the end of the call") { sheet.calls.isEmpty }
         XCTAssertFalse(exists("went-on"))
-        XCTAssertEqual(sheet.calls.count, 0)
     }
 
     func testClosingASheetLeavesAReadThatThePanelWants() async throws {

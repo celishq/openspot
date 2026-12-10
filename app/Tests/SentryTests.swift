@@ -24,7 +24,7 @@ final class SentryTests: XCTestCase {
         let parent = Process()
         parent.executableURL = products.appendingPathComponent("OpenspotStandIn")
         parent.arguments = ["spots", sentryProgram.path, script.path, folder.path]
-        parent.environment = TestEnvironment.values.merging(["HOME": folder.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path]) { $1 }
+        parent.environment = TestEnvironment.values.merging(["HOME": folder.path]) { $1 }
         let input = Pipe()
         let output = Pipe()
         parent.standardInput = input
@@ -54,6 +54,18 @@ final class SentryTests: XCTestCase {
         kill(parent.processIdentifier, SIGKILL)
 
         try await wait("the end of the child") { kill(child, 0) != 0 && kill(-group, 0) != 0 }
+        try await wait("the end of the sentry") { kill(sentry, 0) != 0 }
+    }
+
+    func testAKilledOpenspotStopsAChildOfARunInAGroupOfItsOwnThatCalledIt() async throws {
+        let (parent, _, sentry, folder) = try await openspot(running: "perl -e 'setpgrp(0, 0); exec @ARGV' /bin/sh -c \"'\(BuiltClient.url.path)' setting set tone kept </dev/null >/dev/null 2>PIDS.err; echo \\$? > PIDS.code; echo \\$$ > PIDS.part && mv PIDS.part PIDS; exec /bin/sleep 60\" </dev/null >/dev/null 2>&1 &\nwait")
+        try await wait("the child") { self.pids(in: folder).count == 1 }
+        let child = pids(in: folder)[0]
+        XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("pids.code"), encoding: .utf8), "0\n", (try? String(contentsOf: folder.appendingPathComponent("pids.err"), encoding: .utf8)) ?? "")
+
+        kill(parent.processIdentifier, SIGKILL)
+
+        try await wait("the end of the child") { kill(child, 0) != 0 }
         try await wait("the end of the sentry") { kill(sentry, 0) != 0 }
     }
 
