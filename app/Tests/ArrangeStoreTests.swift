@@ -68,6 +68,7 @@ final class ArrangeStoreTests: PanelCase {
         host.motions = []
         model.arrange()
         let pressMotions = host.motions
+        try await wait("the dock starts on the frame after the window opens", until: { model.libraryDock == .movingIn })
         nonisolated(unsafe) var told: [String] = []
         func watch(_ name: String, _ read: @escaping @MainActor () -> Void) {
             withObservationTracking(read, onChange: { told.append(name) })
@@ -92,7 +93,7 @@ final class ArrangeStoreTests: PanelCase {
         host.heldEnds?.forEach { $0() }
         host.heldEnds = nil
 
-        XCTAssertEqual(pressMotions, [.move, .dock(isOpen: true)])
+        XCTAssertEqual(pressMotions, [.move])
         XCTAssertEqual(host.motions, [.move, .dock(isOpen: true)])
         XCTAssertEqual(told, ["landing"])
         XCTAssertEqual(book.builds, builds)

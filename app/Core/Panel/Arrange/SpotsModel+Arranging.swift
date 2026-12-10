@@ -39,7 +39,7 @@ extension SpotsModel {
                 openLibrary()
                 endUndock()
                 host.showLibrary(true)
-                dock()
+                host.nextFrame { [self] in dock() }
             }
             hideAttachments()
         }
