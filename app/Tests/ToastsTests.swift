@@ -152,17 +152,20 @@ final class ToastsTests: XCTestCase {
         XCTAssertEqual(window.putAways, 0)
     }
 
-    func testHoverHoldsEveryTimerAndExpiryResumesAfter() async throws {
+    func testHoverPausesTheTimerAndLeavingResumesItFromTheTimeLeft() async throws {
         try await show("a")
         try await show("b")
 
+        try await pass(2, sleeps: 1, due: 5)
         toasts.hold(true)
         try await wait("no timer sleeps", until: { clock.sleepCount == 0 })
+        XCTAssertEqual(toasts.front?.left, 3)
         clock.advance(by: 60)
         XCTAssertEqual(toasts.count, 2)
 
         toasts.hold(false)
-        try await pass(4, sleeps: 1, due: 5)
+        XCTAssertNil(toasts.front?.left)
+        try await pass(2, sleeps: 1, due: 3)
         XCTAssertEqual(toasts.count, 2)
         try await pass(1, sleeps: 1, due: 1)
         try await wait("the next steps in", until: { front == "a" })

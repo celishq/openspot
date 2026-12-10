@@ -18,15 +18,4 @@ public enum PanelChange: Equatable, Sendable {
         case .columns: "Columns"
         }
     }
-
-    public var words: String {
-        switch self {
-        case .add(let name): "Added \(name) to the panel."
-        case .remove(let name): "Removed \(name) from the panel."
-        case .move(let name): "Moved \(name)."
-        case .resize(let name): "Resized \(name)."
-        case .pack: "Packed the panel."
-        case .columns(let count): "The panel has \(count) columns."
-        }
-    }
 }

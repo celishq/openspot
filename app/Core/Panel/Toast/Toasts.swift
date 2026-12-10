@@ -43,6 +43,7 @@ public final class Toasts {
         toast.fixKey = key
         toast.settle = settle
         toast.lasts = lasts
+        if toast.left != nil { toast.left = nil }
         toast.size = window?.measure(toast) ?? .zero
         var settled: [@MainActor () -> Void] = []
         if existing == nil {
@@ -75,6 +76,7 @@ public final class Toasts {
         if isHovered {
             ending?.cancel()
             ending = nil
+            if let endsAt, let front { front.left = max(endsAt.timeIntervalSince(clock.now()), 0) }
             if endsAt != nil { endsAt = nil }
         } else if let front = queue.first {
             end(front)
@@ -167,10 +169,12 @@ public final class Toasts {
     private func end(_ toast: Toast) {
         guard toast.note.kind != .work else { return }
         let id = toast.id
+        let wait = toast.left ?? toast.lasts
+        if toast.left != nil { toast.left = nil }
         ending?.cancel()
-        let ends = clock.now().addingTimeInterval(toast.lasts)
+        let ends = clock.now().addingTimeInterval(wait)
         if ends != endsAt { endsAt = ends }
-        ending = after(toast.lasts, leeway: Self.leeway) { [weak self] in self?.leave(id) }
+        ending = after(wait, leeway: Self.leeway) { [weak self] in self?.leave(id) }
     }
 
     @discardableResult
