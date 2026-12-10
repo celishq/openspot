@@ -6,13 +6,16 @@ struct LibraryTrailButtons: View {
 
     var body: some View {
         let library = model.library
-        Button { model.goBack() } label: { Label("Back", systemImage: "chevron.left") }
-            .disabled(!library.canGoBack)
-            .keyboardShortcut("[", modifiers: .command)
-            .help("Back")
-        Button { model.goForward() } label: { Label("Forward", systemImage: "chevron.right") }
-            .disabled(!library.canGoForward)
-            .keyboardShortcut("]", modifiers: .command)
-            .help("Forward")
+        HStack {
+            Button { model.goBack() } label: { Label("Back", systemImage: "chevron.left") }
+                .disabled(!library.canGoBack)
+                .keyboardShortcut("[", modifiers: .command)
+                .help("Back")
+            Button { model.goForward() } label: { Label("Forward", systemImage: "chevron.right") }
+                .disabled(!library.canGoForward)
+                .keyboardShortcut("]", modifiers: .command)
+                .help("Forward")
+        }
+        .labelStyle(.iconOnly)
     }
 }

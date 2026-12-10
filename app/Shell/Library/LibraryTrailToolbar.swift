@@ -5,7 +5,7 @@ struct LibraryTrailToolbar: ToolbarContent {
     let model: SpotsModel
 
     var body: some ToolbarContent {
-        ToolbarItemGroup(placement: .navigation) {
+        ToolbarItem(placement: .navigation) {
             LibraryTrailButtons(model: model)
         }
         ToolbarSpacer(.fixed, placement: .navigation)

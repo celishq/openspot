@@ -8,15 +8,14 @@ struct LibraryPaneTools: ToolbarContent {
         if model.library.isPaneShown {
             ToolbarSpacer(.flexible)
             ToolbarItem {
-                LibraryZoomMenu(model: model)
-            }
-            ToolbarItem {
-                LibraryColumnsMenu(model: model)
-            }
-            ToolbarItem {
-                Button { model.packPanel() } label: { Label("Pack", systemImage: "rectangle.compress.vertical") }
-                    .help("Pack")
-                    .accessibilityLabel("Pack")
+                HStack {
+                    LibraryZoomMenu(model: model)
+                    LibraryColumnsMenu(model: model)
+                    Button { model.packPanel() } label: { Label("Pack", systemImage: "rectangle.compress.vertical") }
+                        .help("Pack")
+                        .accessibilityLabel("Pack")
+                }
+                .labelStyle(.iconOnly)
             }
             ToolbarSpacer(.fixed)
         }
