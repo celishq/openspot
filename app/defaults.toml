@@ -86,6 +86,10 @@ id = "openspot/forget"
 panel = false
 
 [[spots]]
+id = "openspot/backup"
+panel = false
+
+[[spots]]
 id = "openspot/import"
 panel = false
 

@@ -46,6 +46,17 @@ final class BackupTests: XCTestCase {
         XCTAssertEqual(try backup.facts(), facts)
     }
 
+    func testABackupIntoAFolderOfTheStateLeavesItselfOut() throws {
+        try write("[keys]", to: "config.toml")
+        try write("kept", to: "home/notes.txt")
+        let inside = state.appendingPathComponent("home/Backups", isDirectory: true)
+        try FileManager.default.createDirectory(at: inside, withIntermediateDirectories: true)
+
+        let backup = try Backup.make(of: state, in: inside, facts: facts)
+
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: backup.url.path).sorted(), ["backup.json", "config.toml"])
+    }
+
     func testTwoBackupsInOneMomentKeepBoth() throws {
         try write("[keys]", to: "config.toml")
 

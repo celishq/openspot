@@ -16,7 +16,8 @@ public struct Backup: Equatable, Sendable {
         let files = FileManager.default
         try files.createDirectory(at: backup.url, withIntermediateDirectories: true)
         do {
-            for entry in try kept(in: state) {
+            let inside = backup.url.resolvingSymlinksInPath().path
+            for entry in try kept(in: state) where !inside.hasPrefix(entry.resolvingSymlinksInPath().path + "/") {
                 try files.copyItem(at: entry, to: backup.url.appendingPathComponent(entry.lastPathComponent))
             }
             let encoder = JSONEncoder()
