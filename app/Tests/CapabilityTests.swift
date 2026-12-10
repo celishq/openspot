@@ -197,6 +197,15 @@ final class CapabilityTests: XCTestCase {
         XCTAssertEqual(answer, text)
     }
 
+    func testAHandedStdoutReachesTheHelperWhichWritesToTheReaderAfterTheCallerExits() async throws {
+        let url = folder.appendingPathComponent("hand-\(UUID().uuidString.prefix(8))")
+        try "#!/bin/sh\nprintf 'hand later' | '\(tool.path)' hand \(label) | cat\n".writeScript(to: url)
+
+        let output = try await ScriptProcess.output(url: url, limit: 30, base: environment)
+
+        XCTAssertEqual(output, "later")
+    }
+
     func testACallToAHelperThatNeverAnswersEndsAtItsLimit() async throws {
         let listener = try fakeHelper { _ in }
         defer { Darwin.close(listener) }

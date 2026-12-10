@@ -46,6 +46,14 @@ final class HandedStreams: @unchecked Sendable {
         await input.read()
     }
 
+    func outputCopy() -> FileHandle? {
+        queue.sync {
+            guard !isClosed else { return nil }
+            let copy = fcntl(descriptors[1], F_DUPFD_CLOEXEC, 0)
+            return copy < 0 ? nil : FileHandle(fileDescriptor: copy, closeOnDealloc: true)
+        }
+    }
+
     func write(_ bytes: Data, isError: Bool) {
         (isError ? errors : output).write(bytes)
     }

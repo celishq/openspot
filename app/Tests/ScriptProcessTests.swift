@@ -287,6 +287,20 @@ final class ScriptProcessTests: XCTestCase {
         try await wait("the end of the script and its child") { !self.runs(script) && !self.runs(child) }
     }
 
+    func testAGroupThatTheLifelineKeepsEndsAtItsEnd() async throws {
+        let spot = try writeSpot("kept.sh", "#!/bin/sh\n\(writesPid("script"))\nprintf 'a=1\\n---\\n'\n\(String.longLoop)\n")
+        let process = ScriptProcess(url: spot.url, stopPause: 30)
+        var frames = process.start().makeAsyncIterator()
+        _ = try await frames.next()
+        let script = try await pid("script")
+        let lifeline = Lifeline(stopPause: Self.stopPause)
+        lifeline.keep(script)
+
+        lifeline.end()
+
+        try await wait("the end of the kept group") { !self.runs(script) }
+    }
+
     func testAScriptAndAChildThatIgnoreTheTerminateSignalAreGoneOnePauseAfterAStop() async throws {
         let spot = try writeSpot("deaf.sh", "#!/bin/sh\n\(marksTerm("script-term"))\n\(writesPid("script"))\n\(deafChild(marking: "child-term"))printf 'a=1\\n---\\n'\n\(String.longLoop)\n")
         let clock = FakeClock()
