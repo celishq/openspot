@@ -274,7 +274,8 @@ Openspot starts each run in a process group of its own. Each `openspot` command 
 your spot, so Openspot knows which spot and which run asks.
 
 - Openspot knows the caller by its process group, not by the variables of the process.
-- Each process your program starts joins its group, in any language.
+- Each process your program starts joins its group. From Swift, start a process with `posix_spawn`, since Foundation's
+  `Process` starts it in a group of its own.
 - A process that leaves the group, such as with `setsid`, and an app your spot opens are no longer your spot.
 - The link ends when the last process of the run ends.
 - A call that runs in a process of its own, such as one the running app hands back, has only the rights of your spot's
