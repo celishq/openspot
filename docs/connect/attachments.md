@@ -68,12 +68,13 @@ an attachment, and Return runs the first.
 
 ## Take the bytes
 
-Give an action a `pipe` input when your program works on bytes, such as a picture, and not on a path. Optimizer, from
+Give an action a `pipe` input when your program works on bytes, such as a picture, and not on a path. Optimize, from
 [Pipe through another spot](other-spots.md#pipe-through-another-spot), takes pictures:
 
 ```toml
 [actions.optimize]
 title = "Optimize"
+offers = ["attachments"]
 takes = ["image"]
 inputs.picture = { type = "pipe", required = true }
 outputs.picture = { type = "pipe" }
