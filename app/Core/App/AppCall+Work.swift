@@ -12,14 +12,6 @@ extension AppCall {
                 await app.quit()
                 return CommandAnswer()
             }
-        case .forget:
-            guard let app, let account = context.account else { return CommandAnswer.notRunning("app forget") }
-            return CommandAnswer.work { [caller = context.caller] in
-                try account.admit(caller)
-                try await account.unlock(to: "forget everything", or: "Openspot forgets nothing")
-                await app.forget()
-                return ""
-            }
         case .restart:
             guard let app else { return CommandAnswer.notRunning("app restart") }
             return CommandAnswer.work {

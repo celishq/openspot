@@ -27,31 +27,30 @@ extension SpotTokens {
     public static let pictureScale: CGFloat = 2
     public static let pictureRimLine: CGFloat = 0.5
     public static let offScreen = CGPoint(x: -9000, y: -9000)
-    public static var wholeClip: CGRect { CGRect(x: offScreen.x, y: offScreen.y, width: -2 * offScreen.x, height: -2 * offScreen.y) }
     public static let scrollFadeLength = 56.0
     public static let arrangeRegionRadius: CGFloat = 28
     public static let libraryMargin: CGFloat = 24
     public static let libraryToolbarRoom: CGFloat = 104
     public static let libraryMenuWidth: CGFloat = 56
-    public static var libraryContentMin: CGFloat { max(libraryToolbarRoom + 2 * librarySwitchWidth + libraryMenuWidth, 2 * (libraryTileLeast + pageMargin) + libraryTileGap) }
+    public static var libraryListMin: CGFloat { max(libraryToolbarRoom + 2 * librarySwitchWidth + libraryMenuWidth, 2 * (libraryTileLeast + pageMargin) + libraryTileGap) }
     public static let libraryPaneRoom: CGFloat = 120
+    public static let librarySidebarInset: CGFloat = 8
     public static let libraryPinchStep: CGFloat = 0.1
-    public static var libraryContentMax: CGFloat { 3 * libraryTile + 2 * libraryTileGap + 2 * pageMargin }
-    public static var libraryDetailsMax: CGFloat { 2 * libraryContentMax }
+    public static var libraryListMax: CGFloat { 3 * libraryTile + 2 * libraryTileGap + 2 * pageMargin }
+    public static var libraryDetailsMax: CGFloat { 2 * libraryListMax }
     public static var libraryPanelSize: CGSize { CGSize(width: panelWidth, height: windowHeight - 2 * halo) }
     public static var libraryWindowMinSize: CGSize {
         CGSize(width: LibraryColumns.windowWidths.lowerBound, height: settingsWindowMinSize.height)
     }
     public static var libraryWindowSize: CGSize {
-        CGSize(width: libraryWindowMinSize.width + libraryContentMin, height: libraryToolbar + libraryPanelSize.height + 2 * libraryMargin)
+        CGSize(width: libraryWindowMinSize.width + libraryListMin, height: libraryToolbar + libraryPanelSize.height + 2 * libraryMargin)
     }
     public static let libraryDetailsLeast: CGFloat = 320
-    public static var libraryDetails: CGFloat { max(libraryDetailsLeast, width(columns: SpotSize.large.columns) + 2 * (pageFormInset + pageTileBleed)) }
-    public static let libraryDetailsShare: CGFloat = 0.4
+    public static var libraryDetailsMin: CGFloat { max(libraryDetailsLeast, width(columns: SpotSize.large.columns) + 2 * (pageFormInset + pageTileBleed)) }
     public static let libraryToolbar: CGFloat = 52
     public static let libraryRowPadding: CGFloat = 8
     public static let libraryRowGap: CGFloat = 2
-    public static let libraryListIcon: CGFloat = 20
+    public static let libraryListIcon: CGFloat = 22
     public static let libraryListRow: CGFloat = libraryListIcon
     public static let libraryDot: CGFloat = 7
     public static let libraryHeadTop: CGFloat = 14
@@ -303,7 +302,13 @@ extension SpotTokens {
     public static let pageToolbarTitleGap: CGFloat = 12
     public static let settingsBarFade: CGFloat = 14
     public static let settingsSectionTile: CGFloat = 20
-    public static let settingsRowTile: CGFloat = 22
+    public static let settingsRowTile: CGFloat = 24
+    public static let settingsTileNudges: [String: CGSize] = ["hand.tap": CGSize(width: -0.0125, height: -0.04)]
+
+    public static func settingsTileNudge(of symbol: String, box: CGFloat) -> CGSize {
+        guard let share = settingsTileNudges[symbol] else { return .zero }
+        return CGSize(width: share.width * box, height: share.height * box)
+    }
     public static let settingsFoundTile: CGFloat = 24
     public static let settingsPlaceMinWidth: CGFloat = 132
     public static let settingsPlaceHeight: CGFloat = 104
@@ -331,7 +336,15 @@ extension SpotTokens {
     public static let settingsSpaceWidth: CGFloat = 180
     public static var settingsShiftWidth: CGFloat { settingsKeySide + settingsKeyStagger * 3 - settingsKeyGap }
     public static let settingsModifierWidth: CGFloat = 44
-    public static let settingsTileCorner: CGFloat = 0.225
+    public static let settingsTileCorner: CGFloat = 0.26
+    public static let settingsTileRim: CGFloat = 0.5
+    public static let settingsTileShadowRadius: CGFloat = 0.5
+    public static let settingsTileShadowDrop: CGFloat = 0.5
+    public static let settingsTileFarShadowRadius: CGFloat = 1.5
+    public static let settingsTileFarShadowDrop: CGFloat = 1
+    public static let settingsTileGlyphShadowRadius: CGFloat = 1
+    public static let settingsTileGlyphShadowDrop: CGFloat = 0.5
+    public static let settingsTileLightEnd: CGFloat = 0.55
     public static let settingsBadge: CGFloat = 18
     public static let settingsRowGap: CGFloat = 10
     public static let settingsRim: CGFloat = 0.5

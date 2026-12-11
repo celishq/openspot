@@ -15,8 +15,15 @@ actor Tally {
     }
 }
 
-@Sendable func answer(_ request: Data, tally: Tally, folder: URL) async -> Data {
+@Sendable func answer(_ request: Data, handed: FileHandle?, tally: Tally, folder: URL) async -> Data {
     let text = String(decoding: request, as: UTF8.self)
+    if text.hasPrefix("hand "), let handed {
+        Task.detached {
+            handed.write(Data(text.dropFirst(5).utf8))
+            try? handed.close()
+        }
+        return Data()
+    }
     if text == "die" { exit(3) }
     if text == "empty" { return Data() }
     if text.hasPrefix("echo ") { return Data(text.dropFirst(5).utf8) }
@@ -51,10 +58,11 @@ func run() -> Never {
                 try? line.write(to: idles)
             }
             return await tally.isHeld
-        }) { await answer($0, tally: tally, folder: place) }
+        }, handed: { await answer($0, handed: $1, tally: tally, folder: place) })
     }
     do {
-        let result = try capability.call(FileHandle.standardInput.readDataToEndOfFile())
+        let handed = arguments[1] == "hand" ? FileHandle.standardOutput : nil
+        let result = try capability.call(FileHandle.standardInput.readDataToEndOfFile(), handing: handed)
         FileHandle.standardOutput.write(result)
         exit(0)
     } catch {

@@ -7,13 +7,13 @@ extension SpotsModel {
         entry.item == nil ? SpotSize.all : [entry.size]
     }
 
-    public func arrange() {
+    public func arrange(at tab: LibraryTab = .library) {
         asOnePress {
             guard !isLibraryOpen else { return }
             if openSheetID != nil { closeSheet(moving: false) }
             showWindow()
-            readColumns()
-            begin(.library)
+            if !library.isPlaced { readColumns() }
+            begin(.library, at: tab)
         }
     }
 
@@ -23,23 +23,29 @@ extension SpotsModel {
         return true
     }
 
-    private func begin(_ mode: ArrangeMode) {
+    private func begin(_ mode: ArrangeMode, at tab: LibraryTab = .library) {
         asOnePress {
             guard openSheetID == nil else { return }
             leaveMenu()
             missedSearch.drop()
             if mode == .library { openLibraryStore() }
-            change(.move) {
+            change(mode == .library ? nil : .move) {
                 arranging = mode
                 query = ""
                 forgetArrangements()
                 updateVisible()
             }
             if mode == .library {
-                openLibrary()
+                openLibrary(at: tab)
                 endUndock()
+                if library.isFilled { library.isFilled = false }
+                isCopyDrawn = false
+                if library.isPlaced { dock() }
                 host.showLibrary(true)
-                dock()
+                host.nextFrame { [self] in
+                    dock()
+                    fillLibrary()
+                }
             }
             hideAttachments()
         }
@@ -98,40 +104,47 @@ extension SpotsModel {
             guard isArranging else { return }
             stopDragWait()
             let wasLibrary = isLibraryOpen
-            var leaving = libraryDock
+            let isStowed = libraryDock == .inLibrary
             let wasDocked = libraryDock != .away
+            var next = LibraryDock.away
             if wasLibrary {
                 library.settlePane()
                 saveColumns()
-                leaving = undock()
+                next = undock()
                 library.close()
-            }
-            change(moving ? motion(leaving: leaving, wasDocked: wasDocked) : nil, {
-                if libraryDock != leaving { libraryDock = leaving }
-                arranging = nil
-                tip = nil
-                gesture = nil
-                landing = nil
-                carry = nil
-                pointerMove = nil
-                selected = 0
-                forgetArrangements()
-                libraryStore = nil
-                if settingsBook.isOpen { settingsBook.closed() }
-                updateVisible()
-            }, completion: { [self] in endUndock() })
-            if wasLibrary {
-                if wasDocked { host.stow(false) }
                 host.showLibrary(false)
             }
-            takePanePreview()
-            if wasLibrary { readLibraryAhead() }
+            if isStowed { host.stow(false) }
+            leave(to: next, motion: moving && !wasDocked ? .move : nil, flies: moving && next == .movingOut, wasLibrary: wasLibrary)
         }
     }
 
-    private func motion(leaving: LibraryDock, wasDocked: Bool) -> PanelMotion {
-        guard wasDocked else { return .move }
-        return leaving == .movingOut ? .dock(isOpen: false) : .fade
+    private func leave(to leaving: LibraryDock, motion: PanelMotion?, flies: Bool, wasLibrary: Bool) {
+        dockFlights += 1
+        let flight = dockFlights
+        let landed: @MainActor () -> Void = { [self] in if flight == dockFlights { endUndock() } }
+        let body = { [self] in
+            if libraryDock != leaving { libraryDock = leaving }
+            arranging = nil
+            tip = nil
+            gesture = nil
+            landing = nil
+            carry = nil
+            pointerMove = nil
+            selected = 0
+            forgetArrangements()
+            libraryStore = nil
+            if settingsBook.isOpen { settingsBook.closed() }
+            updateVisible()
+        }
+        if flies {
+            snap(body)
+            host.fly(isOpen: false, landed: landed)
+        } else {
+            change(motion, body, completion: landed)
+        }
+        takePanePreview()
+        if wasLibrary { readLibraryAhead() }
     }
 
     func moveSelectedSpot(dx: Int, dy: Int) {

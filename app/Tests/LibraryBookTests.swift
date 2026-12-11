@@ -76,6 +76,20 @@ final class LibraryBookTests: PanelCase {
         XCTAssertEqual(library.listStart, .row("alpha"))
     }
 
+    func testAReopenOfAListLeftAtItsTopStartsAtTheTopNotAtAnOffset() async throws {
+        try await arrange()
+        library.keep(listOffset: 0)
+
+        model.endArranging(moving: false)
+        model.arrange()
+
+        XCTAssertEqual(library.listStart, .top)
+        library.keep(listOffset: -12)
+        model.endArranging(moving: false)
+        model.arrange()
+        XCTAssertEqual(library.listStart, .top)
+    }
+
     func testATypedKeyGoesToTheSearchAndEscapeClearsTheSearchThenClosesTheWindow() async throws {
         try await arrange()
         let escape = ActionKey(name: "escape")

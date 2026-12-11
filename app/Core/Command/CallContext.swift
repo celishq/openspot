@@ -14,7 +14,7 @@ struct CallContext {
     let caller: Spot?
     let spot: String?
     let isInShow: Bool
-    let input: @Sendable () async -> String
+    let stdin: any ByteStream
     let output: CommandOutput
     let calendar: CalendarCalls
     let reminders: RemindersCalls
@@ -26,10 +26,6 @@ struct CallContext {
 
     var folder: URL {
         request.place
-    }
-
-    var channel: Spot? {
-        request.isFromGroup ? nil : caller
     }
 
     func readFence() -> (caller: Spot, sandbox: Sandbox)? {

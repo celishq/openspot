@@ -39,12 +39,12 @@ public struct Capability: Sendable {
     private var lockPath: String { folder.appendingPathComponent("openspot-\(name).lock").path }
     private var folderFix: String { "Make sure that you can write to \(folder.path), then run the call again." }
 
-    public func call(_ request: Data) throws -> Data {
+    public func call(_ request: Data, handing handed: FileHandle? = nil) throws -> Data {
         signal(SIGPIPE, SIG_IGN)
         let connection = try reach()
         defer { connection.close() }
-        guard connection.send(request) else { throw Failure.noAnswer(name: name) }
-        switch connection.receive() {
+        guard connection.send(request, handing: handed?.fileDescriptor) else { throw Failure.noAnswer(name: name) }
+        switch connection.receive().received {
         case .message(let answer): return answer
         case .tooLarge: throw Failure.tooLarge(name: name)
         case .late: throw Failure.noAnswerInTime(name: name, seconds: limit)
@@ -56,6 +56,14 @@ public struct Capability: Sendable {
         isBusy: @escaping @Sendable () async -> Bool = { false },
         runMain: () -> Never = dispatchMain,
         _ answer: @escaping @Sendable (Data) async -> Data
+    ) -> Never {
+        serve(isBusy: isBusy, runMain: runMain, handed: { request, _ in await answer(request) })
+    }
+
+    public func serve(
+        isBusy: @escaping @Sendable () async -> Bool = { false },
+        runMain: () -> Never = dispatchMain,
+        handed answer: @escaping @Sendable (Data, FileHandle?) async -> Data
     ) -> Never {
         signal(SIGPIPE, SIG_IGN)
         signal(SIGHUP, SIG_IGN)
@@ -163,13 +171,14 @@ public struct Capability: Sendable {
         }
     }
 
-    private static func answerNext(on listener: Int32, with answer: @Sendable (Data) async -> Data) async {
+    private static func answerNext(on listener: Int32, with answer: @Sendable (Data, FileHandle?) async -> Data) async {
         let descriptor = accept(listener, nil, nil)
         guard descriptor >= 0 else { return }
         let connection = Connection(descriptor: descriptor, limit: stalledCallerSeconds)
         defer { connection.close() }
-        guard case .message(let request) = connection.receive() else { return }
-        _ = connection.send(await answer(request))
+        let (received, handed) = connection.receive()
+        guard case .message(let request) = received else { return }
+        _ = connection.send(await answer(request, handed))
     }
 }
 
@@ -220,17 +229,30 @@ private struct Connection: Sendable {
         Darwin.close(descriptor)
     }
 
-    func send(_ message: Data) -> Bool {
+    func send(_ message: Data, handing handed: Int32? = nil) -> Bool {
         var length = UInt64(message.count).littleEndian
-        return withUnsafeBytes(of: &length) { write($0) } && message.withUnsafeBytes { write($0) }
+        let head = withUnsafeBytes(of: &length) { Array($0) }
+        var sent = 0
+        if let handed {
+            sent = SocketRights.send(head, descriptors: [handed], on: descriptor)
+            guard sent > 0 else { return false }
+        }
+        return head[sent...].withUnsafeBytes { write($0) } && message.withUnsafeBytes { write($0) }
     }
 
-    func receive() -> Received {
-        let head = read(count: MemoryLayout<UInt64>.size)
-        guard case .message(let bytes) = head else { return head }
-        let length = bytes.reduce(UInt64(0)) { ($0 >> 8) | (UInt64($1) << 56) }
-        guard length <= UInt64(Capability.messageLimit) else { return .tooLarge }
-        return read(count: Int(length))
+    func receive() -> (received: Received, handed: FileHandle?) {
+        var first = [UInt8](repeating: 0, count: MemoryLayout<UInt64>.size)
+        var (count, descriptors) = SocketRights.receive(on: descriptor, into: &first)
+        while count < 0, errno == EINTR { (count, descriptors) = SocketRights.receive(on: descriptor, into: &first) }
+        let isLate = count < 0 && errno == EAGAIN
+        let handed = descriptors.first.map { FileHandle(fileDescriptor: $0, closeOnDealloc: true) }
+        descriptors.dropFirst().forEach { Darwin.close($0) }
+        guard count > 0 else { return (isLate ? .late : .ended, handed) }
+        let rest = read(count: first.count - count)
+        guard case .message(let tail) = rest else { return (rest, handed) }
+        let length = (Array(first[..<count]) + Array(tail)).reduce(UInt64(0)) { ($0 >> 8) | (UInt64($1) << 56) }
+        guard length <= UInt64(Capability.messageLimit) else { return (.tooLarge, handed) }
+        return (read(count: Int(length)), handed)
     }
 
     private func write(_ bytes: UnsafeRawBufferPointer) -> Bool {

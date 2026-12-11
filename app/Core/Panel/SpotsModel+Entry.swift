@@ -111,7 +111,7 @@ extension SpotsModel {
         }
 
         @MainActor public var isOn: Bool {
-            run?.isOn ?? (fixedState.active == true)
+            run?.isOn ?? fixedState.isActive
         }
 
         @MainActor public var isActive: Bool {

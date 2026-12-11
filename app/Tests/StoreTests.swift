@@ -383,7 +383,7 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(samples.all.map(\.sizes), [SpotSize.all.map(SampleSize.card), [.sheet]])
     }
 
-    func testASampleThatLacksTheShownFormShowsItsFirstAndTheSamplesStepRoundInALoop() async throws {
+    func testASampleThatLacksTheShownFormShowsItsFirst() async throws {
         try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\nvalue=21:45\n", to: "clock.spot/samples/1-evening.frame")
         try sample("item=a\ntitle=Stand-up\n", to: "clock.spot/samples/2-meetings.frame")
         await store.read()
@@ -391,12 +391,10 @@ final class StoreTests: XCTestCase {
         await store.open("clock")
 
         store.show(size: .card(.large))
-        store.step(samples: 1)
+        store.show(sample: "2-meetings.frame")
         XCTAssertEqual(store.shown, SampleChoice(sample: "2-meetings.frame", size: .sheet))
-        store.step(samples: 1)
+        store.show(sample: "1-evening.frame")
         XCTAssertEqual(store.shown, SampleChoice(sample: "1-evening.frame", size: .card(.small)))
-        store.step(samples: -1)
-        XCTAssertEqual(store.shown, SampleChoice(sample: "2-meetings.frame", size: .sheet))
         store.show(sample: "1-evening.frame")
         store.show(size: .card(.wide))
         XCTAssertEqual(store.shown, SampleChoice(sample: "1-evening.frame", size: .card(.wide)))
@@ -750,9 +748,9 @@ final class StoreTests: XCTestCase {
         let app = FakeRunningApp()
         let api = CommandAPI(mac: Mac(), places: places, app: app)
 
-        let answer = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "clock"], folder: root.path), input: { "" }))()
-        let searched = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--search", "a clock"], folder: root.path), input: { "" }))()
-        let unknown = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "nope"], folder: root.path), input: { "" }))()
+        let answer = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "clock"], folder: root.path)))()
+        let searched = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--search", "a clock"], folder: root.path)))()
+        let unknown = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "nope"], folder: root.path)))()
 
         XCTAssertEqual(answer.code, 0, answer.errors)
         XCTAssertEqual(searched.code, 0, searched.errors)
@@ -768,9 +766,9 @@ final class StoreTests: XCTestCase {
         let spot = root.appendingPathComponent("given/clock.spot")
         try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
 
-        let answer = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", spot.path], folder: root.path), input: { "" }))()
-        let link = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", "https://example.com/clock.spot"], folder: root.path), input: { "" }))()
-        let plain = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", root.path], folder: root.path), input: { "" }))()
+        let answer = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", spot.path], folder: root.path)))()
+        let link = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", "https://example.com/clock.spot"], folder: root.path)))()
+        let plain = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", root.path], folder: root.path)))()
 
         XCTAssertEqual(answer.code, 0, answer.errors)
         XCTAssertEqual(link.code, 0, link.errors)

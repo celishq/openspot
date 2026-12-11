@@ -198,14 +198,71 @@ final class ReviewSpotTests: XCTestCase {
 
     func testWhatItCanDoSaysEachFactAsAPlainSentence() throws {
         let quiet = try review("title = 'Copy'\nuses = { clipboard = '' }", body: "rm \"$OPENSPOT_DATA/old\"\n")
-        XCTAssertEqual(quiet.sentences.map(\.words), ["Reads and fills your clipboard", "Runs only when you use it", "Deletes only its own files"])
+        XCTAssertEqual(quiet.sentences.map(\.words), ["Reads and fills your clipboard", "Runs only when you use it"])
         XCTAssertEqual(quiet.sentences.first?.symbol, SpotUse.clipboard.symbol)
 
         let busy = try review("title = 'Standup'\nuses = { screen = '' }\n\n[on]\n\"openspot.app.launch\" = true", body: "rm /tmp/x\n")
-        XCTAssertEqual(busy.sentences.map(\.words), ["Takes pictures of your screen", "Asks to record your screen", "Runs by itself when Openspot starts", "Deletes files"])
+        XCTAssertEqual(busy.sentences.map(\.words), ["Takes pictures of your screen", "Runs by itself when Openspot starts", "Deletes files"])
         XCTAssertFalse(busy.sentences.contains { $0.words.contains("`") })
 
         XCTAssertEqual(try review("title = 'Weather'").sentences.map(\.words), ["Uses no Mac features", "Runs only when you use it"])
+    }
+
+    func testWhatItCanDoNamesFullAccessWithItsReasonAndFoldsWhatTheCodeDoesIntoIt() throws {
+        let apps = try review("title = 'Apps'\nuses = { full-access = 'Quits your apps.' }", body: "rm -rf \"$HOME/x\"\nosascript -e 'quit app \"Mail\"'\n")
+
+        XCTAssertEqual(apps.sentences.map(\.words), ["Full access", "Runs only when you use it"])
+        XCTAssertEqual(apps.sentences.first?.detail, "Quits your apps.")
+    }
+
+    func testWhatItCanDoGivesEachDeclaredUseItsReason() throws {
+        let copy = try review("title = 'Copy'\nuses = { clipboard = 'Copies the result.', timer = '' }")
+
+        XCTAssertEqual(copy.sentences.first { $0.words == "Reads and fills your clipboard" }?.detail, "Copies the result.")
+        XCTAssertNil(copy.sentences.first { $0.words == "Keeps its own timers" }?.detail)
+    }
+
+    func testWhatItCanDoShowsAUseByTheAppItActsOn() throws {
+        let links = try review("title = 'Links'\nuses = { reminders = '', browser = '', timeline = '', spots = '', clipboard = '' }")
+        func owner(_ words: String) -> UseOwner? { links.sentences.first { $0.words == words }?.owner }
+
+        XCTAssertEqual(owner("Reads and changes your reminders"), .app("com.apple.reminders"))
+        XCTAssertEqual(owner("Opens and closes browser tabs"), .browser)
+        XCTAssertEqual(owner("Keeps its own timeline"), .openspot)
+        XCTAssertEqual(owner("Runs and changes your other spots"), .openspot)
+        XCTAssertNil(owner("Reads and fills your clipboard"))
+    }
+
+    func testWhatItCanDoNamesNoPermissionApartFromTheUseThatNeedsIt() throws {
+        let emoji = try review("title = 'Emoji'\nuses = { paste = 'Types the emoji into your app.' }")
+
+        XCTAssertEqual(emoji.sentences.map(\.words), ["Types into the front app", "Runs only when you use it"])
+        XCTAssertEqual(emoji.sentences.first?.access, .accessibility)
+    }
+
+    func testWhatItCanDoCountsNeitherItsTestsNorItsSamplesNorABuildThatClearsItsOwnFolder() throws {
+        let shared = try spot([
+            ("pen.spot/pen.sh", "#!/bin/sh\n", true),
+            ("pen.spot/spot.toml", "title = 'Pen'\nbuild = 'swiftc main.swift -o .arm64; lipo .arm64 -output pen; rm -f .arm64 .x86_64'", false),
+            ("pen.spot/tests/run.sh", "#!/bin/sh\ntrap 'rm -rf \"$out\"' EXIT\n", true),
+            ("pen.spot/samples/1-ink.frame", "item=a\ntitle=Ink\ndetail=~/Desktop\n", false)
+        ])
+
+        let words = try ReviewSpot(spot: shared, folder: folder).sentences.map(\.words)
+
+        XCTAssertFalse(words.contains("Deletes files"))
+        XCTAssertFalse(words.contains("Works with files in your home folder"))
+    }
+
+    func testWhatItCanDoSaysItWorksWithYourHomeFolderOnlyForAPathInsideIt() throws {
+        XCTAssertFalse(try review("title = 'Shelf'", body: "case \"$f\" in \"$HOME\"*) f=\"~${f#\"$HOME\"}\" ;; esac\n").sentences.contains { $0.symbol == "folder" })
+        XCTAssertTrue(try review("title = 'Repos'", body: "ls \"$HOME/Developer\"\n").sentences.map(\.words).contains("Works with files in your home folder"))
+    }
+
+    func testWhatItCanDoSaysNoUseTwiceAndNamesNoEvent() throws {
+        let copy = try review("title = 'Copy'\nuses = { clipboard = '' }\n\n[on]\n\"openspot.sheet.more\" = true", body: "printf x | pbcopy\n")
+
+        XCTAssertEqual(copy.sentences.map(\.words), ["Reads and fills your clipboard", "Runs only when you use it"])
     }
 
     func testWhatItCanDoSaysWhatItDoesWithYourDataFirstWithTheMarkOfItsPermission() throws {

@@ -36,6 +36,165 @@ final class SpotRunsCallTests: SpotRunsCase {
         try await wait("the end of the act") { kill(pid, 0) != 0 }
     }
 
+    func testAnActThatLeavesWorkBehindAnswersAtOnceAndItsWorkOutlivesTheLimitAsItsSpot() async throws {
+        let clock = FakeClock()
+        runs = SpotRuns(runLimit: 0.5, clock: clock.value)
+        try script(toml: "", """
+        case "$1" in
+          show) printf 'frame=\\ntitle=1\\n\\nitem=a\\ntitle=A\\n' ;;
+          press) sh -c 'echo $$ > "\(path("job.new"))"; mv "\(path("job.new"))" "\(path("job"))"; exec sleep 30' & ;;
+        esac
+        """)
+        let sheet = try sheet()
+        sheet.show()
+        try await wait("the row") { sheet.list.shown.count == 1 }
+
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+
+        try await wait("the job") { !self.log("job").isEmpty }
+        let job = try XCTUnwrap(Int32(log("job")[0]))
+        defer { kill(job, SIGKILL) }
+        try await wait("the answer of the act") { sheet.calls.isEmpty }
+        clock.advance(by: 1)
+        XCTAssertEqual(kill(job, 0), 0)
+        XCTAssertEqual(runs.callers.caller(of: job)?.spot.id, sheet.spot.id)
+    }
+
+    func testASpotHoldsOneJobAtATimeIsOnWhileItLivesAndAStopEndsIt() async throws {
+        let sheet = try jobSheet()
+        sheet.show()
+        try await wait("the row") { sheet.list.shown.count == 1 }
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+        try await wait("the first job") { self.log("jobs").count == 1 && sheet.isOn }
+        let first = try XCTUnwrap(Int32(log("jobs")[0]))
+        defer { kill(first, SIGKILL) }
+
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+        try await wait("the second job") { self.log("jobs").count == 2 }
+        let second = try XCTUnwrap(Int32(log("jobs")[1]))
+        defer { kill(second, SIGKILL) }
+        try await wait("the end of the first job") { kill(first, 0) != 0 }
+        XCTAssertEqual(kill(second, 0), 0)
+        XCTAssertTrue(sheet.isOn)
+
+        runs.stopJob(of: sheet.spot.id)
+
+        try await wait("the end of the second job and of the card's light") { kill(second, 0) != 0 && !sheet.isOn && !self.runs.hasJob(sheet.spot.id) }
+    }
+
+    func testTheJobOfASpotEndsWhenTheSpotIsRemoved() async throws {
+        let sheet = try jobSheet()
+        sheet.show()
+        try await wait("the row") { sheet.list.shown.count == 1 }
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+        try await wait("the job") { self.log("jobs").count == 1 && self.runs.hasJob(sheet.spot.id) }
+        let job = try XCTUnwrap(Int32(log("jobs")[0]))
+        defer { kill(job, SIGKILL) }
+
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("script.spot"))
+        _ = try scanned()
+
+        try await wait("the end of the job") { kill(job, 0) != 0 }
+    }
+
+    func testALateFrameOfAJobChangesItsCard() async throws {
+        let sheet = try await lateSheet()
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+        try await wait("the job") { self.runs.hasJob(sheet.spot.id) }
+
+        FileManager.default.createFile(atPath: path("gate"), contents: nil)
+
+        try await wait("the late rows") { sheet.list.shown.map(\.title) == ["B1"] }
+    }
+
+    func testALateFrameOfAHeadAloneChangesTheTitleAndDetailOfItsCard() async throws {
+        try script(toml: "[on]\n\"openspot.panel.open\" = true", """
+        case "$1" in
+          show) printf 'frame=\\ntitle=1\\n\\nitem=a\\ntitle=A\\n' ;;
+          press) ( until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'frame=\\ntitle=2\\ndetail=Later\\n---\\n' ) & ;;
+        esac
+        """)
+        let sheet = try sheet()
+        sheet.show()
+        try await wait("the row") { sheet.list.shown.count == 1 }
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+        try await wait("the job") { self.runs.hasJob(sheet.spot.id) }
+
+        FileManager.default.createFile(atPath: path("gate"), contents: nil)
+
+        try await wait("the late head") { sheet.shownState.title == "2" && sheet.shownState.subtitle == "Later" }
+        XCTAssertEqual(sheet.list.shown.map(\.title), ["A"])
+    }
+
+    func testTheHeadOfAPressChangesTheTitleAndDetailOfItsCardAtOnce() async throws {
+        try script(toml: "[on]\n\"openspot.panel.open\" = true", """
+        case "$1" in
+          show) [ ! -f '\(path("gate"))' ] || exec sleep 30; printf 'frame=\\ntitle=1\\n\\nitem=a\\ntitle=A\\n' ;;
+          press) touch '\(path("gate"))'; printf 'frame=\\ntitle=2\\ndetail=Pressed\\n' ;;
+        esac
+        """)
+        let sheet = try sheet()
+        sheet.show()
+        try await wait("the row") { sheet.list.shown.count == 1 }
+
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+
+        try await wait("the head of the press") { sheet.shownState.title == "2" && sheet.shownState.subtitle == "Pressed" }
+    }
+
+    func testOnlyTheNewestJobOfASpotChangesItsCard() async throws {
+        let sheet = try await lateSheet()
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+        try await wait("the first job") { self.log().filter { $0 == "press" }.count == 1 && self.runs.hasJob(sheet.spot.id) }
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+        try await wait("the second job") { self.log().filter { $0 == "press" }.count == 2 && self.runs.hasJob(sheet.spot.id) }
+
+        FileManager.default.createFile(atPath: path("gate"), contents: nil)
+
+        try await wait("the rows of the second job") { sheet.list.shown.map(\.title) == ["B2"] }
+    }
+
+    func testWhatAJobWritesToStderrAfterItsAnswerGoesToTheTimelineOfItsSpot() async throws {
+        try script(toml: "", """
+        case "$1" in
+          show) printf 'frame=\\ntitle=1\\n\\nitem=a\\ntitle=A\\n' ;;
+          press) ( until [ -f '\(path("gate"))' ]; do sleep 0.05; done; echo 'half way' >&2 ) & ;;
+        esac
+        """)
+        let sheet = try sheet()
+        sheet.show()
+        try await wait("the row") { sheet.list.shown.count == 1 }
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+        try await wait("the job") { self.runs.hasJob(sheet.spot.id) }
+
+        FileManager.default.createFile(atPath: path("gate"), contents: nil)
+
+        try await wait("the entry") { self.runs.timeline.list(Timeline.Query(spots: [sheet.spot.id]), at: self.clock.time)?.contains { $0.value == "half way" } == true }
+    }
+
+    private func lateSheet() async throws -> SpotRun {
+        try script(toml: "", """
+        case "$1" in
+          show) printf 'frame=\\ntitle=1\\n\\nitem=a\\ntitle=A\\n' ;;
+          press) n=$(grep -c '^press' '\(path("log"))'); ( until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'frame=\\ntitle=2\\n\\nitem=b\\ntitle=B%s\\n---\\n' "$n" ) & ;;
+        esac
+        """)
+        let sheet = try sheet()
+        sheet.show()
+        try await wait("the row") { sheet.list.shown.count == 1 }
+        return sheet
+    }
+
+    private func jobSheet() throws -> SpotRun {
+        try script(toml: "", """
+        case "$1" in
+          show) printf 'frame=\\ntitle=1\\n\\nitem=a\\ntitle=A\\n' ;;
+          press) sh -c 'echo $$ >> "\(path("jobs"))"; exec sleep 30' & ;;
+        esac
+        """)
+        return try sheet()
+    }
+
     func testAReadHasTenSecondsAndAnyOtherRunSixty() async throws {
         XCTAssertEqual(SpotRuns().showLimit, 10)
         XCTAssertEqual(SpotRuns().runLimit, 60)

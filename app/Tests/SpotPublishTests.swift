@@ -19,7 +19,7 @@ final class SpotPublishTests: XCTestCase {
 
     private func call(_ words: [String], app: FakeRunningApp? = nil) async throws -> CommandAnswer {
         let api = CommandAPI(mac: Mac(), places: places, app: app ?? self.app)
-        return await (try XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: root.path), input: { "" })))()
+        return await (try XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: root.path))))()
     }
 
     private func signIn() throws {
@@ -52,7 +52,7 @@ final class SpotPublishTests: XCTestCase {
     func testPublishNeedsAnAccountAndTheApp() async throws {
         let none = try await call(["spot", "publish", "cups", store.path])
         let api = CommandAPI(mac: Mac(), places: places)
-        let noApp = await (try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "publish", "cups", store.path], folder: root.path), input: { "" })))()
+        let noApp = await (try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "publish", "cups", store.path], folder: root.path))))()
 
         XCTAssertEqual(none.errors, "This Mac has no account to sign Cups. Share a spot once in the panel to make one.\n")
         XCTAssertEqual(noApp.code, 3)

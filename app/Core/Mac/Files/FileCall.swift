@@ -39,9 +39,9 @@ public enum FileCall: NounCall {
         case .write(let path):
             let file = SpotPath(path, in: context)
             if let refusal = file.refusal(in: context) { return refusal }
-            let input = context.input
+            let stdin = context.stdin
             return CommandAnswer.work {
-                let text = await input()
+                let text = await stdin.text()
                 let place = file.url.deletingLastPathComponent()
                 if file.isInData {
                     try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)

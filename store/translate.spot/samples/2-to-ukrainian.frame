@@ -1,0 +1,129 @@
+frame=
+class=gap-inner
+
+box=pair
+class=relative grow gap-inner
+
+box=top
+parent=pair
+class=grow gap-inner
+
+field=source
+type=choice
+parent=top
+class=self-start
+value=auto
+
+option=auto
+parent=source
+title=Auto (English)
+
+option=en
+parent=source
+title=English
+
+option=fr
+parent=source
+title=French
+
+option=de
+parent=source
+title=German
+
+option=it
+parent=source
+title=Italian
+
+option=ja
+parent=source
+title=Japanese
+
+option=es
+parent=source
+title=Spanish
+
+option=uk
+parent=source
+title=Ukrainian
+
+box=text
+parent=top
+class=relative grow
+
+field=input
+parent=text
+class=absolute inset-0
+variant=multiline
+placeholder=Type or paste text
+value=Where is the nearest train station?
+
+box=seam
+parent=pair
+class=absolute inset-0 justify-center items-end pr-2
+
+button=swap
+parent=seam
+class=backdrop-blur rounded-full
+icon=arrow.up.arrow.down
+shortcut=cmd+shift+s
+close=false
+
+box=bottom
+parent=pair
+class=grow gap-inner
+
+field=target
+type=choice
+parent=bottom
+class=self-start
+value=uk
+
+option=en
+parent=target
+title=English
+
+option=fr
+parent=target
+title=French
+
+option=de
+parent=target
+title=German
+
+option=it
+parent=target
+title=Italian
+
+option=ja
+parent=target
+title=Japanese
+
+option=es
+parent=target
+title=Spanish
+
+option=uk
+parent=target
+title=Ukrainian
+
+box=result
+parent=bottom
+class=relative grow
+
+field=output
+parent=result
+class=absolute inset-0
+variant=multiline
+value=Де найближчий вокзал?
+placeholder=Translation
+readonly=true
+
+box=corner
+parent=result
+class=absolute inset-0 justify-end items-end p-2
+
+button=copy
+parent=corner
+class=rounded-full
+title=Copy
+shortcut=cmd+return

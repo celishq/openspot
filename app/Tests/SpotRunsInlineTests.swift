@@ -154,7 +154,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
     }
 
     func testOpenspotCallAsksTheAPIInTheApp() async throws {
-        runs.api = CommandAPI(mac: Mac(), places: .test(), runs: runs)
+        listen(CommandAPI(mac: Mac(), places: .test(), runs: runs))
         try inline(toml: "[on]\nsearch = true", """
         export default {
           search({ "openspot.query": text }) {
@@ -170,6 +170,26 @@ final class SpotRunsInlineTests: SpotRunsCase {
         try await wait("the answer of the API") { sheet.answers.map(\.run) == ["2+2"] }
         XCTAssertEqual(sheet.answers.first?.title, Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown")
         XCTAssertEqual(sheet.answers.first?.subtitle, "0")
+    }
+
+    func testOpenspotCallHandsBytesToACommandAndGivesItsBytesBack() async throws {
+        listen(CommandAPI(mac: Mac(), places: .test(), runs: runs, nouns: CommandNoun.all + [EchoCall.noun]))
+        try inline(toml: "", """
+        export default {
+          show() {
+            const sent = new Uint8Array(256).map((_, at) => at)
+            const whole = openspot.call(["echo", "bytes"], sent, { bytes: true })
+            const part = openspot.call(["echo", "bytes"], sent.subarray(250), { bytes: true }).stdout
+            const text = openspot.call(["echo", "bytes"], "héllo").stdout
+            return [whole.stdout instanceof Uint8Array, whole.code, Array.from(whole.stdout).join(","), Array.from(part).join(","), typeof text, text].join("|")
+          },
+        }
+        """)
+        let spot = try XCTUnwrap(try scanned().scripts.first)
+
+        let text = try await runs.answer(of: spot, "show", limit: 60)
+
+        XCTAssertEqual(text, ["true", "0", (0...255).map(String.init).joined(separator: ","), "250,251,252,253,254,255", "string", "héllo"].joined(separator: "|"))
     }
 
     func testAPickRunsItsOpenFunctionWithTheRow() async throws {

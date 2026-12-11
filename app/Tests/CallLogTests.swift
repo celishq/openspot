@@ -78,7 +78,7 @@ final class CallLogTests: SpotRunsCase {
     func testTheLogKeepsItsNewestCallsWithinItsLimitAndItsFileWithinTwiceIt() async throws {
         let small = CallLog(folder: folder.appendingPathComponent("small"), limit: 2_000)
         for number in 0..<40 {
-            small.write(CallLog.Record(spot: "big", arguments: ["run", "\(number)"], input: nil, frames: [String(repeating: "x", count: 100)], errors: "", end: .ended, started: time, seconds: 0.1))
+            small.write(CallLog.Record(spot: "big", arguments: ["run", "\(number)"], input: nil, frames: [String(repeating: "x", count: 100)], errors: Data(), end: .ended, started: time, seconds: 0.1))
         }
 
         let text = small.text(of: "big")
@@ -97,7 +97,7 @@ final class CallLogTests: SpotRunsCase {
         for number in 0..<100 {
             small.add("frame \(number) " + String(repeating: "x", count: 90), to: &frames)
         }
-        small.write(CallLog.Record(spot: "many", arguments: ["show"], input: nil, frames: frames, errors: "", end: .ended, started: time, seconds: 0.1))
+        small.write(CallLog.Record(spot: "many", arguments: ["show"], input: nil, frames: frames, errors: Data(), end: .ended, started: time, seconds: 0.1))
 
         let text = small.text(of: "many")
 
@@ -109,8 +109,31 @@ final class CallLogTests: SpotRunsCase {
     func testARecordMarksTheCutWhenItDropsAnOlderFrame() {
         let small = CallLog(folder: folder.appendingPathComponent("small"), limit: 2_000)
 
-        small.write(CallLog.Record(spot: "cut", arguments: ["show"], input: nil, frames: [String(repeating: "a", count: 10), String(repeating: "b", count: 500)], errors: "", end: .ended, started: time, seconds: 0.1))
+        small.write(CallLog.Record(spot: "cut", arguments: ["show"], input: nil, frames: [String(repeating: "a", count: 10), String(repeating: "b", count: 500)], errors: Data(), end: .ended, started: time, seconds: 0.1))
 
         XCTAssertTrue(small.text(of: "cut").contains("stdout:\n…" + String(repeating: "b", count: 500)))
+    }
+
+    func testAStreamThatIsNotTextShowsAsItsSize() async throws {
+        try script(body: "cat > /dev/null; printf 'frame=\\ntitle=Done\\n'; printf '\\377\\376\\000\\001' >&2; exit 3")
+        let sheet = try sheet()
+
+        sheet.run(CommandAction(id: "send", title: "Send"), item: SpotItem(title: "Home", run: "home"))
+        try await wait("the record") { self.log.text(of: "script").contains("exit 3") }
+
+        let text = log.text(of: "script")
+        XCTAssertTrue(text.contains("stderr:\nbinary, 4 bytes"), text)
+        XCTAssertFalse(text.contains("\u{FFFD}"), text)
+        XCTAssertTrue(text.contains("title=Done"), text)
+    }
+
+    func testAStreamOfTextThatHoldsTheReplacementCharacterShowsAsText() async throws {
+        try script(body: "cat > /dev/null; printf 'frame=\\ntitle=Done\\n'; printf 'odd \\357\\277\\275 sign' >&2; exit 3")
+        let sheet = try sheet()
+
+        sheet.run(CommandAction(id: "send", title: "Send"), item: SpotItem(title: "Home", run: "home"))
+        try await wait("the record") { self.log.text(of: "script").contains("exit 3") }
+
+        XCTAssertTrue(log.text(of: "script").contains("stderr:\nodd \u{FFFD} sign"), log.text(of: "script"))
     }
 }

@@ -14,9 +14,9 @@ enum TranslateCall: NounCall {
 
     func work(in context: CallContext) -> CommandAPI.Work? {
         switch self {
-        case .text(let from, let to): CommandAnswer.work { [mac = context.mac.translation, input = context.input] in
+        case .text(let from, let to): CommandAnswer.work { [mac = context.mac.translation, stdin = context.stdin] in
             guard let mac else { throw SpotError.fault("This Mac cannot translate.") }
-            return try await mac.translate(await input(), from: from, to: to).block.text
+            return try await mac.translate(await stdin.text(), from: from, to: to).block.text
         }
         case .languages: CommandAnswer.work { [mac = context.mac.translation] in
             guard let mac else { return "" }

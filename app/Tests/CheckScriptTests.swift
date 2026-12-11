@@ -45,7 +45,8 @@ final class CheckScriptTests: XCTestCase {
         ("spots", "core/weather.spot/spot.toml", "title = \"Weather\"\n\n[on]\nevery = 5\n"),
         ("spots", "store/weather.spot/spot.toml", "title = \"Weather\"\n\n[on]\nevery = 5\n"),
         ("spots", "examples/weather.spot/weather.sh", "#!/bin/sh\necho 1 > \"${TMPDIR:-/tmp}/weather\"\n"),
-        ("spots", "core/music.spot/music.sh", "#!/bin/sh\nosascript -e 'tell application \"Music\" to playpause'\n")
+        ("spots", "core/music.spot/music.sh", "#!/bin/sh\nosascript -e 'tell application \"Music\" to playpause'\n"),
+        ("spots", "store/weather.spot/main.swift", "let process = Process()\nprocess.arguments = [\"openspot\", \"notify\", \"Rain\"]\n")
     ]
 
     private var scripts: URL {

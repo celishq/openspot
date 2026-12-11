@@ -97,6 +97,15 @@ final class LibraryDragTests: PanelCase {
         XCTAssertEqual(model.carry?.isOverPanel, true)
     }
 
+    func testAStoreSpotWhoseSamplesDrawNoCardFaceStillFitsTheStageAsItsCard() throws {
+        let spot = Spot(id: "plain", name: "Plain", url: try temporaryFolder().appendingPathComponent("plain.sh"))
+        let item = LibraryListItem(id: "plain", kind: .store(spot), title: "Plain", line: "")
+
+        let fit = try XCTUnwrap(model.stageFit(of: item, in: CGSize(width: 130, height: SpotTokens.libraryStage)))
+
+        XCTAssertGreaterThan(fit.rect.width, SpotTokens.libraryStageIcon)
+    }
+
     func testASpotPickedUpFromTheListOrTheDetailsLeavesAnEmptySlotAtItsSourceUntilItIsDropped() async throws {
         try await arrange()
         let away = CGPoint(x: SpotTokens.panelOrigin().x - 2 * SpotTokens.cell, y: 40)
@@ -227,6 +236,7 @@ final class LibraryDragTests: PanelCase {
 
         model.endArranging()
         model.arrange()
+        model.show(tab: .store)
         try await wait("the store lists clock again", until: { model.library.items.contains { $0.id == "clock" } })
         model.get("clock")
 

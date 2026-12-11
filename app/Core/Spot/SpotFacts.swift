@@ -25,7 +25,7 @@ public struct SpotFacts: Equatable, Sendable {
     public internal(set) var uses: Set<SpotUse>
     public internal(set) var ownUses: Set<SpotUse>
     public internal(set) var actionUses: [String: Set<SpotUse>] = [:]
-    public internal(set) var descriptions: [SpotUse: String] = [:]
+    public internal(set) var reasons: [SpotUse: String] = [:]
     public let commands: [Manifest.Action]
     public internal(set) var offeredActions: [OfferedAction]
     public internal(set) var actions: [Manifest.Action] = []

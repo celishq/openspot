@@ -13,7 +13,7 @@ final class BrowserPageTests: XCTestCase {
             "source of tab 1 of window 1": ["<title>Lamp</title>"],
         ])
         let places = AppPlaces(environment: ["OPENSPOT_CONFIG": folder.path], home: folder, defaults: .standard, defaultConfig: nil)
-        return try await XCTUnwrap(CommandAPI(mac: Mac(reads: reads), places: places).work(for: .test(["browser", "page"] + arguments), input: { "" }))()
+        return try await XCTUnwrap(CommandAPI(mac: Mac(reads: reads), places: places).work(for: .test(["browser", "page"] + arguments)))()
     }
 
     func testItFindsTheTabThatShowsThePageInAnyBrowser() async throws {

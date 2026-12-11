@@ -41,9 +41,16 @@ struct SpotRunningApp: RunningApp {
         }
     }
 
-    func forget() async {
-        await MainActor.run { model.forgetsAtQuit = true }
-        await quit()
+    func end(with change: StateChange) async -> Bool {
+        await MainActor.run {
+            guard let app = NSApp.delegate as? OpenspotApp else { return false }
+            model.changeAtQuit = change
+            switch change {
+            case .forget: DispatchQueue.main.asyncAfter(deadline: .now() + Self.answerPause) { NSApp.terminate(nil) }
+            case .restore: app.restart(after: Self.answerPause)
+            }
+            return true
+        }
     }
 
     func apply(_ theme: Theme) async {

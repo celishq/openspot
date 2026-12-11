@@ -13,7 +13,7 @@ final class SpotEffectTests: PanelCase {
         try await super.setUp()
         client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
         try BuiltClient.copy(to: client)
-        model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
     }
 
     private func writeFlow(show: String = "") throws {
@@ -63,7 +63,7 @@ final class SpotEffectTests: PanelCase {
 
     private func call(_ words: [String], input: String = "") async throws -> CommandAnswer {
         let api = try XCTUnwrap(model.runs.api)
-        let work = try XCTUnwrap(api.work(for: .test(words), input: { input }))
+        let work = try XCTUnwrap(api.work(for: .test(words), stdin: DataStream(input)))
         return await work()
     }
 

@@ -82,6 +82,7 @@ public enum SpotCall: NounCall {
         act(.edit, "Opens the file of a spot to edit, as the action of a card's menu does.", rule: CallRule(use: .spots, used: "opened the file of a spot", inShow: .changes(window))),
         act(.prompt, "Copies a prompt to change a spot, as the action of a card's menu does.", rule: CallRule(use: .spots, used: "copied a prompt to change a spot", inShow: .changes(window))),
         act(.share, "Shares a spot, as the action of a card's menu does.", rule: CallRule(use: .spots, used: "shared a spot", inShow: .changes(window))),
+        act(.stop, "Stops the work that a spot left running in the background, as Stop in a card's menu does.", rule: CallRule(use: .spots, used: "stopped the work of a spot", inShow: .changes(window))),
         act(.delete, "Moves the folder of a spot to the Trash and keeps its data, as Remove in a card's menu does.", rule: CallRule(use: .spots, used: "deleted a spot", inShow: .changes(folder))),
         CommandVerb("verify", "<file.spot | folder>", "Checks the proof of a spot: that each file is the one its last release signed, and that each release and account event is signed and follows the one before. Prints who signed it, its version and what it was forked from, or the first fault.") { $0.one.map(Self.verify) },
         CommandVerb(

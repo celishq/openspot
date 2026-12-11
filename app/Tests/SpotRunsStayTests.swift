@@ -153,7 +153,7 @@ final class SpotRunsStayTests: SpotRunsCase {
     }
 
     func testAnActOfAStayingScriptPastItsRunLimitIsStopped() async throws {
-        runs = SpotRuns(environment: ProcessInfo.processInfo.environment, runLimit: 0.5, clock: clock.value, stopPause: 0.2, cache: SpotCache(folder: folder.appendingPathComponent("cache")))
+        runs = SpotRuns(environment: environment, runLimit: 0.5, clock: clock.value, stopPause: 0.2, cache: SpotCache(folder: folder.appendingPathComponent("cache")))
         try script(toml: "stay = true", String(format: Self.ends, path("blocks"), path("done"), path("done")))
         let sheet = try sheet()
         runs.panelOpened()
@@ -167,7 +167,7 @@ final class SpotRunsStayTests: SpotRunsCase {
     }
 
     func testAnActThatAPersonStartedAndThatBeganItsAnswerHoldsItOpenWithNoRunLimit() async throws {
-        runs = SpotRuns(environment: ProcessInfo.processInfo.environment, runLimit: 1, clock: clock.value, stopPause: 0.2, cache: SpotCache(folder: folder.appendingPathComponent("cache")))
+        runs = SpotRuns(environment: environment, runLimit: 1, clock: clock.value, stopPause: 0.2, cache: SpotCache(folder: folder.appendingPathComponent("cache")))
         try script(toml: "stay = true", String(format: Self.begins, path("blocks")))
         let sheet = try sheet()
         runs.panelOpened()
@@ -199,6 +199,37 @@ final class SpotRunsStayTests: SpotRunsCase {
         XCTAssertEqual(sheet.calls.count, 1)
         try await wait("the stop") { self.blocks(ids: true).last == "stop=2" }
         try await wait("the end that the script prints") { sheet.calls.isEmpty }
+    }
+
+    func testAStartMarkOfAHeldCallKeepsTheDetailItsCardShows() async throws {
+        try script(toml: "stay = true", """
+        held=
+        row=a
+        while IFS= read -r line; do
+          case "$line" in
+            call=*) call=${line#call=}; arg= ;;
+            arg=*) arg=${line#arg=} ;;
+            '')
+              case "$arg" in
+                press) held=$call; row=b; printf 'call=%s\\n---\\nframe=\\ndetail=On\\n---\\n' "$call" ;;
+                *)
+                  [ -z "$held" ] || printf 'call=%s\\n---\\n' "$held"
+                  printf 'call=%s\\n---\\nitem=%s\\ntitle=A\\n---\\nend=%s\\n---\\n' "$call" "$row" "$call" ;;
+              esac ;;
+          esac
+        done
+        """)
+        let sheet = try sheet()
+        runs.panelOpened()
+        sheet.open {}
+        try await wait("the rows") { !sheet.list.all.isEmpty }
+        sheet.pressCard()
+        try await wait("the detail of the held call") { sheet.shownState.subtitle == "On" }
+        sheet.close()
+        sheet.open {}
+
+        try await wait("the rows of the open") { sheet.list.all.first?.run == "b" }
+        XCTAssertEqual(sheet.shownState.subtitle, "On")
     }
 
     func testEachFrameWithABlockReplacesAllAndOnlyTheFrameThatEndsAReadAnswersIt() async throws {
@@ -821,6 +852,20 @@ final class SpotRunsStayTests: SpotRunsCase {
         _ = try scanned()
 
         try await wait("the end") { self.exists("ended") }
+    }
+
+    func testAStayingScriptThatIgnoresItsClosedInputEndsWhenItLeavesTheFolder() async throws {
+        menuBar.insert("script")
+        try script(toml: "stay = true", "printf 'frame=\\ntext=n\\nclass=menubar:flex\\nvalue=3\\n---\\n'\nexec sleep 30")
+        _ = try scanned()
+        try await wait("the stay") { !self.log("pids").isEmpty }
+        let pid = try XCTUnwrap(Int32(log("pids")[0]))
+        defer { kill(pid, SIGKILL) }
+
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("script.spot"))
+        _ = try scanned()
+
+        try await wait("the end of the stay") { kill(pid, 0) != 0 }
     }
 
     private static let givenUp = "Script failed 3 times in one minute. Openspot will not start it again until its file changes."

@@ -10,7 +10,8 @@ final class CallRouteTests: XCTestCase {
     private struct Screen: MacScreen {
         func devices() async -> [ScreenDevice] { [ScreenDevice(kind: .display, id: "1", name: "Built-in", detail: "1728×1117")] }
         func shot(_ capture: ScreenCapture, in folder: URL) async throws -> URL? { folder.appendingPathComponent(capture.file ?? "shot.png") }
-        func startRecording(_ capture: ScreenCapture, in folder: URL) async throws {}
+        func picture(of capture: ScreenCapture) async throws -> ScreenPicture? { nil }
+        func startRecording(_ capture: ScreenCapture, in folder: URL, stream: FileHandle?) async throws {}
         func stopRecording() async throws -> ScreenRecording { ScreenRecording(file: "/shots/a.mp4") }
         func recording() async throws -> ScreenRecording? { nil }
     }
@@ -55,9 +56,9 @@ final class CallRouteTests: XCTestCase {
         let environment = ProcessInfo.processInfo.environment.merging(variables) { _, new in new }.merging(["PWD": folder.path]) { _, new in new }
         let call = try XCTUnwrap(CommandLineCall(arguments: argv, environment: environment))
         let printed = Printed()
-        let output = CommandOutput { text, isError in printed.add(text, isError: isError) }
-        let request = CommandRequest(arguments: argv, folder: folder.path, isPiped: input != nil)
-        let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment)).work(for: call, request: request, input: { input ?? "" }, output: output))
+        let output = CommandOutput(sink: printed)
+        let request = CommandRequest(arguments: argv, folder: folder.path, hasStdin: input != nil)
+        let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment)).work(for: call, request: request, stdin: DataStream(input ?? ""), output: output))
         let answer = await work()
         output.print(answer.output)
         output.report(answer.errors)
@@ -67,8 +68,8 @@ final class CallRouteTests: XCTestCase {
     private func app(_ argv: [String], input: String?) throws -> Answer {
         let connection = SocketConnection(path: folder.appendingPathComponent(CommandSocket.name).path)
         defer { connection.close() }
-        try connection.send(["jsonrpc": "2.0", "id": 1, "method": "ask", "params": ["argv": argv, "cwd": folder.path, "piped": input != nil]])
-        let exchange = try connection.exchange(input: input.map { [$0] } ?? [])
+        try connection.send(["jsonrpc": "2.0", "id": 1, "method": "ask", "params": ["argv": argv, "cwd": folder.path]], input: input.map { [$0] })
+        let exchange = try connection.exchange()
         return Answer(stdout: exchange.stdout, stderr: exchange.stderr, code: exchange.code ?? -1)
     }
 
@@ -110,7 +111,7 @@ final class CallRouteTests: XCTestCase {
     }
 }
 
-private final class Printed: @unchecked Sendable {
+private final class Printed: CommandSink, @unchecked Sendable {
     private let lock = NSLock()
     private var output = ""
     private var errors = ""
@@ -118,7 +119,8 @@ private final class Printed: @unchecked Sendable {
     var stdout: String { lock.withLock { output } }
     var stderr: String { lock.withLock { errors } }
 
-    func add(_ text: String, isError: Bool) {
+    func write(_ bytes: Data, isError: Bool) {
+        let text = String(decoding: bytes, as: UTF8.self)
         lock.withLock {
             if isError { errors += text } else { output += text }
         }

@@ -234,11 +234,6 @@ public final class Store {
         show(samples.choice(of: sample, keeping: shown?.size ?? .card(samples.size)))
     }
 
-    public func step(samples step: Int) {
-        guard let shown, let next = page?.samples.sample(after: shown.sample, by: step) else { return }
-        show(sample: next.id)
-    }
-
     private func show(_ choice: SampleChoice?) {
         if choice != shown { shown = choice }
     }

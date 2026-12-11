@@ -7,6 +7,9 @@ public struct ScreenRecording: Equatable, Sendable {
         case idle
     }
 
+    public static let stream = "-"
+    private static let stdout = "stdout"
+
     public let file: String
     public let camera: String?
     public let events: String?
@@ -26,7 +29,7 @@ public struct ScreenRecording: Equatable, Sendable {
     }
 
     public init?(block: TextBlock) {
-        guard let file = block.value("file") else { return nil }
+        guard let file = block.value("file") ?? block.value("stream").map({ _ in Self.stream }) else { return nil }
         self.init(
             file: file, camera: block.value("camera"), events: block.value("events"), seconds: block.value("seconds").flatMap(Int.init) ?? 0,
             state: block.value("state").flatMap(State.init) ?? .recording, fault: block.value("fault"), isLogFull: block.value("log") == Self.full
@@ -55,10 +58,11 @@ public struct ScreenRecording: Equatable, Sendable {
     }
 
     var paths: String {
-        files.map { $0.value + "\n" }.joined()
+        ([file == Self.stream ? nil : file, camera, events].compactMap { $0 }).map { $0 + "\n" }.joined()
     }
 
     private var files: [TextBlock.Field] {
-        [("file", file), ("camera", camera), ("events", events)].compactMap { key, value in value.map { .init(key: key, value: $0) } }
+        let video: (String, String?) = file == Self.stream ? ("stream", Self.stdout) : ("file", file)
+        return [video, ("camera", camera), ("events", events)].compactMap { key, value in value.map { .init(key: key, value: $0) } }
     }
 }

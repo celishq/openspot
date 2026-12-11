@@ -19,7 +19,7 @@ final class ThemeCallTests: XCTestCase {
     }
 
     private func answer(_ api: CommandAPI, _ arguments: [String]) async throws -> CommandAnswer {
-        try await XCTUnwrap(api.work(for: .test(arguments), input: { "" }))()
+        try await XCTUnwrap(api.work(for: .test(arguments)))()
     }
 
     func testEachVerbAnswersAndTheAppDrawsWithTheThemeInUse() async throws {

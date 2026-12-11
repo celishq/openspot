@@ -29,6 +29,7 @@ public final class SpotRuns {
     let frameWait: DispatchTimeInterval
     public nonisolated let usage: StatsLog
     public nonisolated let callers: SpotCallers
+    public nonisolated let media = LiveMediaShelf()
     @ObservationIgnored let clock: RunClock
     @ObservationIgnored public var fetch = Fetch()
     public nonisolated let cache: SpotCache
@@ -79,6 +80,8 @@ public final class SpotRuns {
         return search
     }
     @ObservationIgnored private(set) var processes: [ScriptProcess] = []
+    @ObservationIgnored var jobs: [String: (process: ScriptProcess, stamp: FileStamp?, turn: Int)] = [:]
+    @ObservationIgnored var turns: [String: Int] = [:]
     @ObservationIgnored var loaded: [String: (stamp: FileStamp?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: FileStamp] = [:]
     @ObservationIgnored var standIn: ((Spot) -> ScriptMode)?
@@ -163,10 +166,12 @@ public final class SpotRuns {
         for (id, kept) in loaded where kept.stamp != stamps[id] { dropScript(of: id) }
         self.menuBar = menuBar
         order = scripts.map(\.id)
+        for (id, job) in jobs where job.stamp != stamps[id] || !order.contains(id) { job.process.endJob() }
         let owners = Dictionary(scan.spots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for (id, run) in byID where !order.contains(id) {
             if let owner = OwnedSheet.owner(of: id), owner.sheet == .edit, owners[owner.spot] != nil, editor != nil { continue }
             byID[id] = nil
+            turns[id] = nil
             if run.isOpen { onReport(id, .closed) }
             if floating.remove(id) != nil { onReport(id, .landed) }
             run.close()
@@ -177,6 +182,7 @@ public final class SpotRuns {
         showMarks()
         showActs()
         usage.take(views: scripts)
+        media.take(views: scripts)
         usage.take(versions: stamps.mapValues(\.version))
         updateClock()
         runSchedule()
@@ -379,7 +385,7 @@ public final class SpotRuns {
     }
 
     @discardableResult
-    func record(_ spot: Spot, _ handler: String, input: String?, frames: [String], errors: String, end: ScriptCall.End, event: ShowEvent?, started: Date, begin: Date) -> CallLog.Record? {
+    func record(_ spot: Spot, _ handler: String, input: String?, frames: [String], errors: Data, end: ScriptCall.End, event: ShowEvent?, started: Date, begin: Date) -> CallLog.Record? {
         guard records(spot) else { return nil }
         let record = CallLog.Record(
             spot: spot.id,
@@ -409,7 +415,7 @@ public final class SpotRuns {
         let caller = callers.issue(for: spot, reason: reason, keepsFix: true)
         caller.attach(call, as: SpotCaller.Request(call))
         let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
-        process.limitsWhole = limit == nil && message.handler != ScriptEntry.show.name
+        process.limitsSilence = limit == nil && message.handler != ScriptEntry.show.name
         track(process, of: spot.id, caller: caller)
         process.fix = { caller.takeFix() }
         let stream = process.start()
@@ -462,6 +468,18 @@ public final class SpotRuns {
     private func track(_ process: ScriptProcess, of spot: String, caller: SpotCaller) {
         usage.track(process, of: spot)
         callers.attach(process, to: caller)
+        let stamp = stamps[spot]
+        let turn = (turns[spot] ?? 0) + 1
+        turns[spot] = turn
+        process.onLateFrame { [weak self] frame in
+            Task { @MainActor in await self?.took(late: frame, of: spot, turn: turn) }
+        }
+        process.onJob { [weak self, weak process] in
+            Task { @MainActor in if let process { self?.took(job: process, of: spot, stamp: stamp, turn: turn) } }
+        }
+        process.onGroupEnd { [weak self, weak process] in
+            Task { @MainActor in if let process { self?.ended(job: process, of: spot) } }
+        }
     }
 
     private func keep(_ process: ScriptProcess) {

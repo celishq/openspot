@@ -433,6 +433,19 @@ final class ShellHelperTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "pip\nnpm\n")
     }
 
+    func testASizeInKilobytesReadsInTheLargestUnitThatHoldsItAndAHomePathStartsWithATilde() async throws {
+        let url = try script("""
+        for kb in 12 1024 1956 1048576 3200000; do openspot_size "$kb"; echo; done
+        openspot_tilde "$HOME/Library/Caches"; echo
+        openspot_tilde /Applications; echo
+        openspot_tilde "$HOME"; echo
+        """)
+
+        let output = try await ScriptProcess.output(url: url, arguments: [], base: TestEnvironment.values.merging(["HOME": "/Users/someone"]) { _, new in new })
+
+        XCTAssertEqual(output, "12 KB\n1 MB\n1 MB\n1.0 GB\n3.1 GB\n~/Library/Caches\n/Applications\n~\n")
+    }
+
     func testAFootDrawsItsActOnlyWithATitleAndItsLeaveAlways() async throws {
         let url = try script("""
         openspot_foot remove 'Move 2 to Trash' keep 'Keep all' Removing

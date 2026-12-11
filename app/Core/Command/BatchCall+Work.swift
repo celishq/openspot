@@ -2,14 +2,14 @@ import Foundation
 
 extension BatchCall {
     func work(in context: CallContext) -> CommandAPI.Work? {
-        { [api = context.api, request = context.request, input = context.input, output = context.output] in
-            for line in await input().split(separator: "\n") {
+        { [api = context.api, request = context.request, stdin = context.stdin, output = context.output] in
+            for line in await stdin.text().split(separator: "\n") {
                 guard !Task.isCancelled else { return CommandAnswer(code: 130) }
                 let words = line.split { $0 == " " || $0 == "\t" }.map(String.init)
                 guard !words.isEmpty else { continue }
                 let asked = request.asking(words)
                 guard let call = api.call(of: asked), call.isFault || call.rule.isBatched,
-                      let work = api.work(for: api.admit(call, request: asked), request: asked, input: { "" })
+                      let work = api.work(for: api.admit(call, request: asked), request: asked)
                 else {
                     return CommandAnswer(errors: "openspot batch cannot run `\(line)`, because it does not print data. Run it on its own.\n", code: 2)
                 }

@@ -67,9 +67,10 @@ struct LibraryHero: PageView {
         case .store(let spot):
             if let store = model.libraryStore, let page = store.page, page.id == item.id {
                 StorePreview(store: store, model: model, page: page)
-            } else if let samples = model.samples(of: item.id) {
-                StoreCardPreview(spot: spot, face: samples.face, size: samples.size, scale: 1)
-                    .modifier(LibraryCardLift(model: model, id: item.id, size: samples.size))
+            } else {
+                let card = model.storeCard(of: spot, id: item.id)
+                StoreCardPreview(spot: spot, card: card, scale: 1)
+                    .modifier(LibraryCardLift(model: model, id: item.id, size: card.size))
                     .modifier(LibraryStageWell())
             }
         case .page, .account, .row:

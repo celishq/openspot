@@ -15,7 +15,7 @@ private enum BellCall: NounCall {
     func work(in context: CallContext) -> CommandAPI.Work? {
         switch self {
         case .ring(let words): { CommandAnswer(output: "rang \(words)\n") }
-        case .count: { [input = context.input] in CommandAnswer(output: "\(await input().split(separator: "\n").count)\n") }
+        case .count: { [stdin = context.stdin] in CommandAnswer(output: "\(await stdin.text().split(separator: "\n").count)\n") }
         }
     }
 }
@@ -35,7 +35,7 @@ final class CommandNounTests: XCTestCase {
 
     private func ask(_ arguments: [String], from spot: Spot? = nil, input: String = "") async throws -> CommandAnswer {
         let request = CommandRequest(arguments: arguments, folder: folder.path, caller: spot.map { runs.callers.issue(for: $0) })
-        return try await XCTUnwrap(api.work(for: request, input: { input }))()
+        return try await XCTUnwrap(api.work(for: request, stdin: DataStream(input)))()
     }
 
     private func spot(uses: Set<SpotUse>) -> Spot {
@@ -59,7 +59,7 @@ final class CommandNounTests: XCTestCase {
         let caller = Spot(id: "board", name: "Board", url: folder.appendingPathComponent("board.sh"), dataName: "board", uses: [.spots])
         let request = CommandRequest(arguments: ["spot", "run", "echo"], folder: folder.path, caller: runs.callers.issue(for: caller))
 
-        XCTAssertNil(api.work(for: request, input: { "" }))
+        XCTAssertNil(api.work(for: request))
     }
 
     func testARunThatOpenspotRefusesCountsNothing() async throws {

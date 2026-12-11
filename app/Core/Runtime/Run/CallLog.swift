@@ -6,12 +6,12 @@ public final class CallLog: Sendable {
         public let arguments: [String]
         public let input: String?
         public let frames: [String]
-        public let errors: String
+        public let errors: Data
         public let end: ScriptCall.End
         public let started: Date
         public let seconds: Double
 
-        public init(spot: String, arguments: [String], input: String?, frames: [String], errors: String, end: ScriptCall.End, started: Date, seconds: Double) {
+        public init(spot: String, arguments: [String], input: String?, frames: [String], errors: Data, end: ScriptCall.End, started: Date, seconds: Double) {
             self.spot = spot
             self.arguments = arguments
             self.input = input
@@ -35,9 +35,9 @@ public final class CallLog: Sendable {
             let head = "\(CallLog.recordMark)\(started.formatted(.iso8601)) · \(arguments.joined(separator: " ")) · \(ending) · \(String(format: "%.2f", seconds)) s\n"
             let share = limit / 4
             let printed = frames[CallLog.firstShown(of: frames, within: share)...].joined(separator: CallLog.frameSeparator)
-            let parts = [("stdin", input ?? ""), ("stdout", printed), ("stderr", errors)]
+            let parts = [("stdin", Data((input ?? "").utf8)), ("stdout", Data(printed.utf8)), ("stderr", errors)]
                 .filter { !$0.1.isEmpty }
-                .map { "\($0.0):\n\(Self.tail(of: $0.1, within: share))" }
+                .map { "\($0.0):\n\(String(validating: $0.1, as: UTF8.self).map { Self.tail(of: $0, within: share) } ?? "binary, \($0.1.count) bytes")" }
             return head + parts.map { $0.hasSuffix("\n") ? $0 : $0 + "\n" }.joined() + "\n"
         }
 

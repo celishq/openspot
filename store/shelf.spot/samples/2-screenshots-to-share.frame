@@ -1,0 +1,35 @@
+box=list
+role=list
+recents=false
+
+button=reveal
+title=Show in Finder
+shortcut=cmd+return
+
+button=remove
+title=Remove from Shelf
+shortcut=cmd+backspace
+close=false
+
+button=clear
+title=Clear Shelf
+scope=spot
+close=false
+
+item=/Users/you/Pictures/Screenshots/checkout-before.png
+title=checkout-before.png
+detail=~/Pictures/Screenshots
+icon=/Users/you/Pictures/Screenshots/checkout-before.png
+file=/Users/you/Pictures/Screenshots/checkout-before.png
+
+item=/Users/you/Pictures/Screenshots/checkout-after.png
+title=checkout-after.png
+detail=~/Pictures/Screenshots
+icon=/Users/you/Pictures/Screenshots/checkout-after.png
+file=/Users/you/Pictures/Screenshots/checkout-after.png
+
+item=/Users/you/Movies/checkout-demo.mov
+title=checkout-demo.mov
+detail=~/Movies
+icon=/Users/you/Movies/checkout-demo.mov
+file=/Users/you/Movies/checkout-demo.mov

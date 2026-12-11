@@ -16,6 +16,7 @@ Each card on the panel is a spot, such as Clipboard or Links.
 - [Get spots in the Store](docs/use/store.md): find, install and update spots.
 - [Change Settings](docs/use/change-settings.md): change a shortcut, a setting or a permission.
 - [Change the look of Openspot](docs/use/themes.md): choose a theme, or make your own.
+- [Back up Openspot and move it to another Mac](docs/use/back-up.md): keep a copy, and restore it.
 
 ## Trust a spot
 

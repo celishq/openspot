@@ -1,4 +1,5 @@
 import XCTest
+import ImageIO
 @testable import OpenspotCore
 
 final class MacCallsTests: XCTestCase {
@@ -40,7 +41,17 @@ final class MacCallsTests: XCTestCase {
             return URL(fileURLWithPath: "/shots/a.png")
         }
 
-        func startRecording(_ capture: ScreenCapture, in folder: URL) async throws {
+        func picture(of capture: ScreenCapture) async throws -> ScreenPicture? {
+            acts.keep("picture")
+            guard capture.source != .window(nil) else { return nil }
+            if capture.source == .display(2) { throw SpotError.failed(1, "Openspot cannot see the screen.", fix: URL(string: "x-apple.systempreferences:screen")) }
+            let context = try XCTUnwrap(CGContext(data: nil, width: 3, height: 2, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.setFillColor(CGColor(srgbRed: 1, green: 0.5, blue: 0, alpha: 1))
+            context.fill(CGRect(x: 0, y: 0, width: 3, height: 2))
+            return ScreenPicture(image: try XCTUnwrap(context.makeImage()), scale: 2)
+        }
+
+        func startRecording(_ capture: ScreenCapture, in folder: URL, stream: FileHandle?) async throws {
             acts.keep("record \(capture.file ?? "-") in \(folder.lastPathComponent)")
         }
 
@@ -124,6 +135,105 @@ final class MacCallsTests: XCTestCase {
         XCTAssertEqual(board.pasteCount, 1)
     }
 
+    private func bytes(_ arguments: [String], input: Data = Data()) throws -> (output: Data, errors: String, code: Int32) {
+        let call = try client.start(arguments)
+        let writer = call.input.fileHandleForWriting
+        DispatchQueue.global().async {
+            writer.write(input)
+            try? writer.close()
+        }
+        let output = call.output.fileHandleForReading.readDataToEndOfFile()
+        let errors = call.errors.fileHandleForReading.readDataToEndOfFile()
+        call.process.waitUntilExit()
+        return (output, String(decoding: errors, as: UTF8.self), call.process.terminationStatus)
+    }
+
+    private func picture(in data: Data) -> (type: String, width: Int)? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil), let type = CGImageSourceGetType(source),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        return (type as String, image.width)
+    }
+
+    func testAShotToADashWritesAPNGToStdoutAndAFormatPicksAnother() throws {
+        let png = try bytes(["screen", "shot", "display:1", "-"])
+        let jpeg = try bytes(["screen", "shot", "--format", "jpg", "display:1", "-"])
+        let heic = try bytes(["screen", "shot", "display:1", "--format", "heic", "-"])
+
+        XCTAssertEqual([png.code, jpeg.code, heic.code], [0, 0, 0], png.errors + jpeg.errors + heic.errors)
+        XCTAssertEqual(picture(in: png.output)?.type, "public.png")
+        XCTAssertEqual(picture(in: png.output)?.width, 3)
+        XCTAssertEqual(picture(in: jpeg.output)?.type, "public.jpeg")
+        XCTAssertEqual(picture(in: heic.output)?.type, "public.heic")
+        XCTAssertEqual(acts.all, ["picture", "picture", "picture"])
+    }
+
+    func testAShotToADashThatThePersonCancelsPrintsNothing() throws {
+        let cancelled = try bytes(["screen", "shot", "window", "-"])
+
+        XCTAssertEqual(cancelled.code, 0, cancelled.errors)
+        XCTAssertEqual(cancelled.output, Data())
+        XCTAssertEqual(cancelled.errors, "")
+    }
+
+    func testAShotToADashThatFailsKeepsItsFixOffStdout() throws {
+        let denied = try bytes(["screen", "shot", "display:2", "-"])
+
+        XCTAssertEqual(denied.code, 1)
+        XCTAssertEqual(denied.output, Data())
+        XCTAssertEqual(denied.errors, "Openspot cannot see the screen.\nlink=x-apple.systempreferences:screen\n")
+    }
+
+    func testAShotWhoseFormatDisagreesWithItsFileFails() throws {
+        let shot = try run(["screen", "shot", "--format", "jpg", "a.png"])
+
+        XCTAssertEqual(shot.code, 1)
+        XCTAssertEqual(shot.errors, "Openspot cannot write a .jpg picture as a.png. Name a .jpg file, or leave out --format.\n")
+        XCTAssertEqual(acts.all, [])
+    }
+
+    func testAShotToADashRefusesATerminalBeforeItCaptures() throws {
+        var main: Int32 = -1
+        var side: Int32 = -1
+        XCTAssertEqual(openpty(&main, &side, nil, nil, nil), 0)
+        let terminal = FileHandle(fileDescriptor: main, closeOnDealloc: true)
+        let errors = Pipe()
+        let process = Process()
+        process.executableURL = client.program
+        process.arguments = ["screen", "shot", "display:1", "-"]
+        process.environment = ["OPENSPOT_CONFIG": config.path, "PATH": "/usr/bin:/bin"]
+        process.standardOutput = FileHandle(fileDescriptor: side, closeOnDealloc: true)
+        process.standardError = errors
+        process.standardInput = FileHandle.nullDevice
+        try process.run()
+        process.waitUntilExit()
+        _ = terminal
+
+        XCTAssertEqual(process.terminationStatus, 1)
+        XCTAssertEqual(String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self), "Openspot cannot write a picture to the terminal. Name a file, or pipe it to a command.\n")
+        XCTAssertEqual(acts.all, [])
+    }
+
+    func testAPictureOnStdinCopiesAsAPictureAndEmptyStdinCopiesNothing() throws {
+        let png = try bytes(["screen", "shot", "display:1", "-"]).output
+        let jpeg = try bytes(["screen", "shot", "--format", "jpg", "display:1", "-"]).output
+        let before = board.count()
+
+        let empty = try bytes(["clipboard", "copy"])
+        let kept = (board.count(), board.text())
+        let copied = try bytes(["clipboard", "copy"], input: png)
+        let pictureTypes = board.types()
+        let picture = board.image()
+        let copiedJPEG = try bytes(["clipboard", "copy"], input: jpeg)
+        let jpegTypes = board.types()
+
+        XCTAssertEqual([empty.code, copied.code, copiedJPEG.code], [0, 0, 0], empty.errors + copied.errors + copiedJPEG.errors)
+        XCTAssertEqual(kept.0, before)
+        XCTAssertEqual(kept.1, "kept text")
+        XCTAssertEqual(pictureTypes, ["public.png"])
+        XCTAssertEqual(picture, png)
+        XCTAssertEqual(jpegTypes, ["public.jpeg"])
+    }
+
     func testTheAppReadsAndMovesTheWindowInFront() throws {
         let frame = try run(["window", "frame"])
         let moved = try run(["window", "move", "0 0 1/2 1", "1/2 0 1/2 1"])
@@ -188,7 +298,7 @@ final class MacCallsTests: XCTestCase {
         try FileManager.default.createSymbolicLink(at: folder.appendingPathComponent("away"), withDestinationURL: URL(fileURLWithPath: "/usr", isDirectory: true))
         func answer(_ arguments: [String], _ caller: SpotCaller, in place: URL) async throws -> CommandAnswer {
             let request = CommandRequest(arguments: arguments, folder: place.path, caller: caller)
-            let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request, input: { "" }))
+            let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request))
             return await work()
         }
 
@@ -232,7 +342,7 @@ final class MacCallsTests: XCTestCase {
     func testAMacWithNoPartSaysSoAndAFakeStubsOneNoun() async throws {
         let api = CommandAPI(mac: Mac(windows: Windows(acts: acts)), places: .test(["OPENSPOT_CONFIG": config.path]))
         func answer(_ arguments: [String]) async throws -> CommandAnswer {
-            try await XCTUnwrap(api.work(for: .test(arguments), input: { "" }))()
+            try await XCTUnwrap(api.work(for: .test(arguments)))()
         }
 
         let frame = try await answer(["window", "frame"])

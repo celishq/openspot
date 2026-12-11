@@ -28,11 +28,12 @@ struct StorePreview: View {
     }
 
     private func sampleSwitch(_ samples: SpotSamples, shown: SampleChoice) -> some View {
-        SpotStepMenu(
-            label: "Sample", titles: samples.all.map(\.title),
-            selection: Binding(get: { samples.all.firstIndex { $0.id == shown.sample } ?? 0 }, set: { store.show(sample: samples.all[$0].id) }),
-            step: { store.step(samples: $0) }
-        )
+        Picker("Sample", selection: Binding(get: { shown.sample }, set: { store.show(sample: $0) })) {
+            ForEach(samples.all, id: \.id) { Text($0.title).tag($0.id) }
+        }
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .fixedSize()
     }
 
     @ViewBuilder

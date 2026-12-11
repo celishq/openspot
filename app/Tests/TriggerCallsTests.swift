@@ -22,7 +22,7 @@ final class TriggerCallsTests: SpotRunsCase {
 
     func testASpotReadsItsOwnSecretWithSettingGet() async throws {
         takeCalls()
-        try AppPlaces.test(["OPENSPOT_CONFIG": folder.path]).secrets.keep("MARKER-5b1e", key: "token", of: "script")
+        try AppPlaces.test(["HOME": folder.appendingPathComponent("home").path, "OPENSPOT_CONFIG": folder.path]).secrets.keep("MARKER-5b1e", key: "token", of: "script")
         try script(toml: "[settings]\ntoken = { type = 'secret' }\n\(TestSpot.sheet)", """
         '\(client)' setting get token > '\(path("read"))'
         \(TestSpot.frame)

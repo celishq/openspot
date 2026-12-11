@@ -104,6 +104,9 @@ Puts the [clipboard](#the-clipboard) in the field as an attachment. Needs `attac
 
 Copies the file as Finder does, the words of `--text`, or stdin. Needs `clipboard`. Fails in a read.
 
+Stdin that holds a PNG, JPEG, HEIC or TIFF copies as a picture, which pastes into an app such as Preview. Other bytes
+copy as text, and empty stdin copies nothing.
+
 ## clipboard paste
 
 `openspot clipboard paste [file] [--text <words>]`

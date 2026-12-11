@@ -21,6 +21,16 @@ extension SpotUse {
         Self.accessTable[self]?.maybe ?? []
     }
 
+    public var owner: UseOwner? {
+        switch self {
+        case .app, .spots, .timer, .attachment, .timeline, .account: .openspot
+        case .calendar: .app("com.apple.iCal")
+        case .reminders: .app("com.apple.reminders")
+        case .browser: .browser
+        case .screen, .windows, .color, .clipboard, .paste, .power, .context, .network, .fullAccess: nil
+        }
+    }
+
     public var symbol: String {
         switch self {
         case .app: "app.badge"

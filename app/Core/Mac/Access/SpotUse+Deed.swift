@@ -26,7 +26,7 @@ extension SpotUse {
         case .browser: "Opens and closes browser tabs"
         case .timeline: "Keeps its own timeline"
         case .network: "Reaches the internet"
-        case .fullAccess: "Runs outside the sandbox"
+        case .fullAccess: "Full access"
         case .account: "Signs with your account key"
         }
     }

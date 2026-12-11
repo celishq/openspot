@@ -37,11 +37,11 @@ enum AttachmentCall: NounCall {
                 return { CommandAnswer(errors: "`openspot attachment add clipboard` needs `clipboard` in the `uses` of your spot.toml. Add it, then open the panel again.\n", code: 1) }
             }
             return Self.addClipboard(context.mac.clipboard, within: within, images: context.places.clipboard, to: runs, from: caller)
-        case .add(let words): return add(words, to: runs, from: caller, input: context.input)
+        case .add(let words): return add(words, to: runs, from: caller, stdin: context.stdin)
         }
     }
 
-    private func add(_ words: [String], to runs: SpotRuns, from caller: SpotCaller, input: @escaping @Sendable () async -> String) -> CommandAPI.Work {
+    private func add(_ words: [String], to runs: SpotRuns, from caller: SpotCaller, stdin: any ByteStream) -> CommandAPI.Work {
         guard let form = Self.addForm.fit(words) else {
             return { CommandAnswer(errors: "`openspot attachment add` takes --id <id> and --for <time> once each, each with its value.\n", code: 2) }
         }
@@ -62,7 +62,7 @@ enum AttachmentCall: NounCall {
             return Self.add(fields, id: id, lasts: lasts ?? nil, to: runs, from: caller)
         }
         return {
-            let blocks = TextBlock.blocks(in: await input())
+            let blocks = TextBlock.blocks(in: await stdin.text())
             let fields = (blocks.first?.fields ?? []).filter { Self.keys.contains($0.key) }
             guard fields.contains(where: { !Self.notes.contains($0.key) }) else { return CommandAnswer() }
             let details = Array(blocks.dropFirst())

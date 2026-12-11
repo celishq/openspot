@@ -34,13 +34,13 @@ enum LibraryPicture {
             for group in model.library.groups where scene.folded.contains(group.title) { model.fold(group.id) }
             if scene.hidesPane { model.showPane(false) }
             if scene.hidesList { model.showList(false) }
-            if scene.isSmallest { model.keepColumns(list: SpotTokens.libraryContentMin) }
+            if scene.isSmallest { model.keepColumns(list: LibraryColumns.listWidths.lowerBound) }
             model.zoomCanvas(scene.zoom ?? .fit)
             if scene.showsSigners, let at = scene.at { model.showSigners(of: at) }
             let content = PagePicture.still(LibraryView(model: model).environment(\.spotIsShown, true).overlay(alignment: .topLeading) { SpotSubmenuPicture(model: model) })
             let window = SpotSheetWindow.make(library: model, remembers: false, content: content)
             if scene.isSmallest, settings != nil {
-                let size = CGSize(width: SpotTokens.libraryDetails, height: SpotTokens.libraryWindowMinSize.height)
+                let size = CGSize(width: LibraryColumns.detailsWidths.lowerBound, height: SpotTokens.libraryWindowMinSize.height)
                 window.minSize = size
                 window.setContentSize(size)
             } else if scene.isSmallest {

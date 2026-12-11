@@ -43,7 +43,7 @@ final class LibraryGridTests: PanelCase {
     }
 
     func testTheNarrowestListColumnHoldsTwoTilesOfTheGrid() {
-        let room = SpotTokens.libraryContentMin - 2 * SpotTokens.pageMargin
+        let room = LibraryColumns.listWidths.lowerBound - 2 * SpotTokens.pageMargin
         XCTAssertGreaterThanOrEqual(room, 2 * SpotTokens.libraryTileLeast + SpotTokens.libraryTileGap)
         XCTAssertLessThan(SpotTokens.libraryTileLeast, SpotTokens.libraryTile)
     }

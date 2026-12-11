@@ -24,7 +24,7 @@ final class SpotsModelConfigTests: PanelCase {
         let arguments = ["spot", "allow", "a", "clipboard"]
         let request = CommandRequest.test(arguments, in: model.files.environment)
 
-        let answer = await api.work(for: request, input: { "" })?()
+        let answer = await api.work(for: request)?()
 
         XCTAssertEqual(answer?.code, 0, answer?.errors ?? "")
         XCTAssertEqual(model.runs.byID["a"]?.spot.uses, [.clipboard])

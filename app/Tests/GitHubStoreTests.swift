@@ -53,7 +53,7 @@ final class GitHubStoreTests: XCTestCase {
 
     private func run(_ words: [String]) async throws -> CommandAnswer {
         let api = CommandAPI(mac: Mac(), places: places)
-        return await (try XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: root.path), input: { "" })))()
+        return await (try XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: root.path))))()
     }
 
     private func listed() -> [String] {

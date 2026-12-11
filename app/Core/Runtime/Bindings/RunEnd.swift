@@ -2,6 +2,7 @@ import Foundation
 
 enum RunEnd: Equatable, Sendable {
     case values([TextBlock.Field])
+    case piped([TextBlock.Field])
     case failed(String)
     case refused(String)
     case unanswered(String)
@@ -9,7 +10,7 @@ enum RunEnd: Equatable, Sendable {
 
     var code: Int32 {
         switch self {
-        case .values: 0
+        case .values, .piped: 0
         case .failed: 1
         case .refused: 2
         case .unanswered: 3

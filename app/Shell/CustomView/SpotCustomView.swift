@@ -55,7 +55,7 @@ struct SpotCustomView: View, @MainActor Equatable {
     }
 
     private var mediaView: (String) -> AnyView {
-        { source in AnyView(SpotMedia(source: source)) }
+        { [view = source] source in AnyView(SpotMedia(source: source, view: view)) }
     }
 
     private var close: () -> Void {

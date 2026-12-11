@@ -7,6 +7,7 @@ public struct OfferedAction: Equatable, Sendable {
     public let origins: Set<SpotOrigin>
     public let isOffPanelOnly: Bool
     public let isOnPanelOnly: Bool
+    public let isRunningOnly: Bool
     public let when: String?
 
     static let place = "actions"
@@ -14,14 +15,16 @@ public struct OfferedAction: Equatable, Sendable {
     static let originWords: [String: SpotOrigin] = ["mine": .mine, "core": .core, "builtin": .builtIn]
     static let offPanelWord = "off-panel"
     static let onPanelWord = "on-panel"
+    static let runningWord = "running"
 
-    public init(action: CommandAction, owner: String = "", group: String? = nil, origins: Set<SpotOrigin> = [], isOffPanelOnly: Bool = false, isOnPanelOnly: Bool = false, when: String? = nil) {
+    public init(action: CommandAction, owner: String = "", group: String? = nil, origins: Set<SpotOrigin> = [], isOffPanelOnly: Bool = false, isOnPanelOnly: Bool = false, isRunningOnly: Bool = false, when: String? = nil) {
         self.action = action
         self.owner = owner
         self.group = group
         self.origins = origins
         self.isOffPanelOnly = isOffPanelOnly
         self.isOnPanelOnly = isOnPanelOnly
+        self.isRunningOnly = isRunningOnly
         self.when = when
     }
 
@@ -49,10 +52,11 @@ public struct OfferedAction: Equatable, Sendable {
                 confirm: command.confirm
             )
             let words = Self.words(String((line ?? place).dropFirst(place.count)))
-            let origins = try parent?.origins ?? Self.origins(words.filter { $0 != offPanelWord && $0 != onPanelWord }, of: name)
+            let origins = try parent?.origins ?? Self.origins(words.filter { $0 != offPanelWord && $0 != onPanelWord && $0 != runningWord }, of: name)
             let isOffPanelOnly = parent?.isOffPanelOnly ?? words.contains(offPanelWord)
             let isOnPanelOnly = parent?.isOnPanelOnly ?? words.contains(onPanelWord)
-            offered.append(OfferedAction(action: menuAction, owner: owner, group: name, origins: origins, isOffPanelOnly: isOffPanelOnly, isOnPanelOnly: isOnPanelOnly, when: when))
+            let isRunningOnly = parent?.isRunningOnly ?? words.contains(runningWord)
+            offered.append(OfferedAction(action: menuAction, owner: owner, group: name, origins: origins, isOffPanelOnly: isOffPanelOnly, isOnPanelOnly: isOnPanelOnly, isRunningOnly: isRunningOnly, when: when))
         }
         return offered
     }
@@ -75,7 +79,7 @@ public struct OfferedAction: Equatable, Sendable {
     private static func origins(_ words: [String], of name: String) throws -> Set<SpotOrigin> {
         try Set(words.map { word in
             guard let origin = originWords[word] else {
-                throw SpotError.fault("\(name) offers actions to an unknown card: \(word). Use mine, core, builtin, on-panel or off-panel")
+                throw SpotError.fault("\(name) offers actions to an unknown card: \(word). Use mine, core, builtin, on-panel, off-panel or running")
             }
             return origin
         })

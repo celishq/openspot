@@ -13,7 +13,7 @@ final class CommandHelpTests: XCTestCase {
     }
 
     private func answer(_ arguments: [String]) async throws -> CommandAnswer {
-        try await XCTUnwrap(api.work(for: .test(arguments), input: { "" }))()
+        try await XCTUnwrap(api.work(for: .test(arguments)))()
     }
 
     func testANounWithNoVerbPrintsOnlyItsOwnVerbsWithCode2() async throws {

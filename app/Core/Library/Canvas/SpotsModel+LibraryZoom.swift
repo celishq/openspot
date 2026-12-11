@@ -3,8 +3,8 @@ import Foundation
 extension SpotsModel {
     public func zoomCanvas(_ zoom: LibraryZoom) {
         asOnePress {
-            guard isLibraryOpen, library.isPaneShown, zoom != library.columns.zoom else { return }
-            placingLibrary { library.zoom(zoom) }
+            guard isLibraryOpen, library.isPaneShown, zoom != library.keptColumns.zoom else { return }
+            library.zoom(zoom)
             saveColumns()
         }
     }

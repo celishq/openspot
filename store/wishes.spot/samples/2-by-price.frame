@@ -1,0 +1,65 @@
+frame=
+detail=3 wishes
+
+box=items
+role=list
+recents=false
+hotkeys=true
+
+button=new
+parent=items
+title=Add wish
+icon=plus.circle.fill
+shortcut=cmd+n
+scope=spot
+close=false
+placeholder=Paste a product link
+
+text=s1-head
+parent=items
+class=font-section
+value=Under $25
+
+box=s1
+parent=items
+
+item=w1
+parent=s1
+title=The Design of Everyday Things
+detail=$18 · Books · bookshop.org
+icon=book
+
+text=s2-head
+parent=items
+class=font-section
+value=€50 – €100
+
+box=s2
+parent=items
+
+item=w2
+parent=s2
+title=Wool sweater
+detail=€89 · Clothes · example.com
+icon=tshirt
+
+text=s3-head
+parent=items
+class=font-section
+value=$250 – $500
+
+box=s3
+parent=items
+
+item=w3
+parent=s3
+title=Noise cancelling headphones
+detail=$349 · Gadgets · example.com
+icon=headphones
+
+item=share
+parent=items
+title=Share list
+detail=Copies your wishes as text, by price range
+icon=square.and.arrow.up
+pin=bottom

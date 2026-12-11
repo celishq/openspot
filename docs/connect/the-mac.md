@@ -4,37 +4,27 @@ Your spot reaches the Mac, such as the clipboard, the screen or a timer, through
 command you run in Terminal, so you can try each call by hand.
 
 The examples on this page come from Dates, a spot that lists today's date in three forms and copies the one you press.
+Each section shows only the lines it adds, and [the whole spot](#the-whole-spot) is at the end.
 
 ## Change the Mac from an action
 
 Use a command that changes the Mac, such as `clipboard copy`, when people press something. Dates names the use in its
-`dates.spot/spot.toml`, with why it needs it:
+`spot.toml`, with why it needs it:
 
 ```toml
-main = "dates.sh"
-title = "Dates"
-icon = "calendar"
-
 [uses]
 clipboard = "Copies the date you pick."
 ```
 
-People see that reason before your spot runs. `dates.sh` lists the dates in `show`, and copies one in `press`:
+People see that reason before your spot runs. When they press a date, `press` reads it with `value`, from the
+[shell helper](../reference/protocol.md#the-shell-helper), copies it and says so:
 
-```sh
-#!/bin/sh
-case "$1" in
-  show)
-    for format in %F '%d %b %Y' %d/%m/%Y; do
-      printf 'item=%s\ntitle=%s\n\n' "$(date "+$format")" "$(date "+$format")"
-    done
-    ;;
-  press)
-    date=$(sed -n 's/^input.openspot.item=//p')
-    printf %s "$date" | openspot clipboard copy
-    openspot notify "Copied $date"
-    ;;
-esac
+```sh part
+press)
+  date=$(value openspot.item)
+  printf %s "$date" | openspot clipboard copy
+  openspot notify "Copied $date"
+  ;;
 ```
 
 ![Dates: three items, 2026-11-23, 23 Nov 2026 and 23/11/2026](../images/dates-list.png)
@@ -81,6 +71,43 @@ Uses also mark what your spot can't do. Without the use `network`, your spot can
 its [data folder](../remember/data.md), the temp folders and the folders of
 [`files`](../remember/settings.md#write-only-to-some-folders). [The sandbox](../../TRUST.md#the-sandbox) says what else
 it holds.
+
+## The whole spot
+
+<details>
+<summary>Dates</summary>
+
+`dates.spot/spot.toml`:
+
+```toml
+main = "dates.sh"
+title = "Dates"
+icon = "calendar"
+
+[uses]
+clipboard = "Copies the date you pick."
+```
+
+`dates.spot/dates.sh`:
+
+```sh
+#!/bin/sh
+. "$OPENSPOT_SH"
+case "$1" in
+  show)
+    for format in %F '%d %b %Y' %d/%m/%Y; do
+      printf 'item=%s\ntitle=%s\n\n' "$(date "+$format")" "$(date "+$format")"
+    done
+    ;;
+  press)
+    date=$(value openspot.item)
+    printf %s "$date" | openspot clipboard copy
+    openspot notify "Copied $date"
+    ;;
+esac
+```
+
+</details>
 
 ## See also
 

@@ -8,6 +8,7 @@ class PanelCase: XCTestCase, FolderCase {
     var suite = ""
     var host: FakeHost!
     var model: SpotsModel!
+    var callSockets: [CommandSocket] = []
 
     var stopPause: TimeInterval {
         0.2
@@ -42,7 +43,7 @@ class PanelCase: XCTestCase, FolderCase {
     }
 
     var runEnvironment: [String: String] {
-        TestEnvironment.values.merging(["OPENSPOT_CONFIG": configFolder.path]) { _, new in new }
+        TestEnvironment.values.merging(["OPENSPOT_CONFIG": configFolder.path, "HOME": folder.path]) { _, new in new }
     }
 
     override func setUp() async throws {
@@ -78,6 +79,7 @@ class PanelCase: XCTestCase, FolderCase {
     }
 
     override func tearDown() async throws {
+        callSockets.forEach { $0.close() }
         model.quit()
         SpotTokens.take(SpotTokens.layout.with(columns: SpotTokens.columns))
         defaults.removePersistentDomain(forName: suite)
@@ -88,7 +90,13 @@ class PanelCase: XCTestCase, FolderCase {
     }
 
     func takeCalls(mac: Mac = Mac()) {
-        model.runs.api = CommandAPI(mac: mac, places: model.files, app: ModelApp(model: model), runs: model.runs)
+        listen(CommandAPI(mac: mac, places: model.files, app: ModelApp(model: model), runs: model.runs))
+    }
+
+    func listen(_ api: CommandAPI) {
+        model.runs.api = api
+        callSockets.forEach { $0.close() }
+        callSockets = [configFolder, folder.appendingPathComponent(".config/openspot")].compactMap { CommandSocket(folder: $0, api: api) }
     }
 
     var spots: URL {

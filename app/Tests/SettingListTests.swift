@@ -27,7 +27,7 @@ final class SettingListTests: XCTestCase {
 
     private func answer(_ arguments: [String], mac: Mac = Mac(), app: (any RunningApp)? = nil) async throws -> CommandAnswer {
         let call = try XCTUnwrap(CommandLineCall(arguments: arguments, environment: environment))
-        let work = try XCTUnwrap(CommandAPI(mac: mac, places: places, app: app).work(for: call, request: .test(arguments, in: environment), input: { "" }))
+        let work = try XCTUnwrap(CommandAPI(mac: mac, places: places, app: app).work(for: call, request: .test(arguments, in: environment)))
         return await work()
     }
 

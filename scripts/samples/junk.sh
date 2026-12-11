@@ -35,7 +35,5 @@ sample 1-a-busy-mac "at	$at
 $rows" ""
 sample 2-removing-old-builds "at	$at
 $rows" "removing	xcode-builds	5	14	Openspot-dkqzrtvbhw"
-sample 3-measuring-again "at	$at
-$(printf '%s\n' "$rows" | head -n 2)" "scanning	0.412	7	17	npm cache	$home/.npm/_cacache"
-sample 4-all-clean "at	$at" ""
-sample 5-not-measured "" ""
+sample 3-all-clean "at	$at" ""
+sample 4-not-measured "" ""

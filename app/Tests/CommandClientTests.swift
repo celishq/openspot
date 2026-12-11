@@ -22,7 +22,7 @@ final class CommandClientTests: XCTestCase {
     }
 
     private func listen() {
-        socket = CommandSocket(folder: config, api: CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": config.path])))
+        socket = CommandSocket(folder: config, api: CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": config.path]), nouns: CommandNoun.all + [EchoCall.noun]))
     }
 
     private func run(_ program: URL, _ arguments: [String], input: String = "", variables: [String: String] = [:]) throws -> (output: String, errors: String, code: Int32) {
@@ -129,6 +129,51 @@ final class CommandClientTests: XCTestCase {
         let unknown = try run(client, ["calc", "2+2"])
         XCTAssertTrue(unknown.errors.hasPrefix("openspot cannot do this: calc 2+2\n"))
         XCTAssertEqual(unknown.code, 2)
+    }
+
+    func testEveryByteGoesThroughTheCommandBothWaysUnchanged() throws {
+        listen()
+        let bytes = Data((0..<(256 * 1024)).map { UInt8($0 % 256) })
+        let process = Process()
+        let output = Pipe()
+        let stdin = Pipe()
+        process.executableURL = client
+        process.arguments = ["echo", "bytes"]
+        process.environment = ["OPENSPOT_CONFIG": config.path, "PATH": "/usr/bin:/bin"]
+        process.standardOutput = output
+        process.standardInput = stdin
+        try process.run()
+        let writer = stdin.fileHandleForWriting
+        DispatchQueue.global().async {
+            writer.write(bytes)
+            try? writer.close()
+        }
+        let printed = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+
+        XCTAssertEqual(process.terminationStatus, 0)
+        XCTAssertEqual(printed, bytes)
+    }
+
+    func testACallKnowsWhetherItsStdoutIsATerminal() throws {
+        listen()
+        var main: Int32 = -1
+        var side: Int32 = -1
+        XCTAssertEqual(openpty(&main, &side, nil, nil, nil), 0)
+        let terminal = FileHandle(fileDescriptor: main, closeOnDealloc: true)
+        let process = Process()
+        process.executableURL = client
+        process.arguments = ["echo", "terminal"]
+        process.environment = ["OPENSPOT_CONFIG": config.path, "PATH": "/usr/bin:/bin"]
+        process.standardOutput = FileHandle(fileDescriptor: side, closeOnDealloc: true)
+        process.standardInput = FileHandle.nullDevice
+        try process.run()
+        process.waitUntilExit()
+        let shown = String(decoding: terminal.availableData, as: UTF8.self)
+
+        XCTAssertEqual(process.terminationStatus, 0)
+        XCTAssertTrue(shown.hasPrefix("terminal"), shown)
+        XCTAssertEqual(try run(client, ["echo", "terminal"]).output, "pipe\n")
     }
 
     func testACallThatTakesNoStdinLeavesItForTheNextReader() throws {

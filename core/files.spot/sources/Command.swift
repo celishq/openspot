@@ -7,8 +7,8 @@ protocol Programs {
     func run(_ program: String, _ arguments: [String], input: String?) -> Bool
 }
 
-/// Starts each program with `posix_spawnp`, which keeps the link that tells Openspot which spot asks, where Foundation's
-/// `Process` closes it.
+/// Starts each program with `posix_spawnp`, which keeps it in the spot's process group, the link that tells Openspot which
+/// spot asks, where Foundation's `Process` starts a group of its own.
 struct Command: Programs {
     @discardableResult
     func run(_ program: String, _ arguments: [String], input: String?) -> Bool {

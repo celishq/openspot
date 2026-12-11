@@ -12,7 +12,7 @@ final class WelcomeLaunchTests: PanelCase {
     }
 
     override var runEnvironment: [String: String] {
-        ProcessInfo.processInfo.environment.merging(environment.merging(["PATH": "\(tools.path):/usr/bin:/bin"]) { _, new in new }) { _, new in new }
+        super.runEnvironment.merging(environment.merging(["PATH": "\(tools.path):/usr/bin:/bin"]) { _, new in new }) { _, new in new }
     }
 
     private var tools: URL {

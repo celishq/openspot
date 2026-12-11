@@ -312,7 +312,7 @@ final class StayMode: ScriptMode {
         records[id]?.isDropped ?? (id < droppedBelow)
     }
 
-    private func loseAll(_ end: ScriptCall.End, errors: String = "") {
+    private func loseAll(_ end: ScriptCall.End, errors: Data = Data()) {
         let lost = records.sorted { $0.key < $1.key }.map(\.value)
         lost.forEach { $0.timer?.cancel() }
         records = [:]
@@ -350,9 +350,9 @@ final class StayMode: ScriptMode {
         self.script = nil
         if let failure {
             failed(failure)
-            loseAll(.failed(failure), errors: script.errors)
+            loseAll(.failed(failure), errors: script.errorBytes)
         } else {
-            loseAll(.ended, errors: script.errors)
+            loseAll(.ended, errors: script.errorBytes)
         }
         run?.lost()
     }

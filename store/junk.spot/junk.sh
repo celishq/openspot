@@ -56,20 +56,12 @@ kb_of() {
   tr '\n' '\0' | xargs -0 du -sk 2>/dev/null | awk '{ s += $1 } END { print s + 0 }'
 }
 
-size() {
-  awk -v kb="$1" 'BEGIN { if (kb >= 1048576) printf "%.1f GB", kb / 1048576; else if (kb >= 1024) printf "%d MB", kb / 1024; else printf "%d KB", kb }'
-}
-
 short() {
   awk -v kb="$1" 'BEGIN { if (kb >= 10485760) printf "%dG", kb / 1048576; else if (kb >= 1048576) printf "%.1fG", kb / 1048576; else printf "%dM", kb / 1024 }'
 }
 
 ago() {
   awk -v s="$1" 'BEGIN { if (s < 120) print "just now"; else if (s < 7200) printf "%d min ago\n", s / 60; else if (s < 172800) printf "%d h ago\n", s / 3600; else printf "%d days ago\n", s / 86400 }'
-}
-
-tilde() {
-  printf '%s' "$1" | sed "s|^$HOME|~|"
 }
 
 # Keeps the progress of a scan or a removal, which redraws the open sheet.
@@ -227,7 +219,7 @@ measure() {
       openspot_kv parent "$1"
       openspot_kv title "$m_title"
       openspot_kv value "$m_kb"
-      openspot_kv display "$(size "$m_kb")"
+      openspot_kv display "$(openspot_size "$m_kb")"
       [ -z "$kind" ] && [ "$m_paint" != - ] && openspot_kv color "$m_paint"
     done
   else
@@ -265,7 +257,7 @@ card_removing() {
 card_busy() {
   card_box
   ring "$(short "$total")" parts ""
-  words "$(size "$total")" "to free · $(ago $((now - at)))"
+  words "$(openspot_size "$total")" "to free · $(ago $((now - at)))"
   bar parts ""
   caches
 }
@@ -278,7 +270,7 @@ card_clean() {
 
 finish() {
   trashes && f_verb="Moved to the Trash:" || f_verb=Freed
-  openspot notify --icon trash "$f_verb $(size "$1")." </dev/null
+  openspot notify --icon trash "$f_verb $(openspot_size "$1")." </dev/null
 }
 
 case "$1" in
@@ -300,7 +292,7 @@ case "$1" in
     if [ "$(printf '%s' "$state" | cut -f5)" = "Xcode builds" ]; then
       scanning_what="Xcode builds · ${scan_entry##*/}"
     else
-      scanning_what=$(tilde "$scan_entry")
+      scanning_what=$(openspot_tilde "$scan_entry")
     fi
 
     printf 'frame=\nclass=gap-inner\n'
@@ -340,7 +332,7 @@ case "$1" in
       if [ "$kind" = removing ] && [ "$(printf '%s' "$state" | cut -f2)" = "$r_id" ]; then
         openspot_kv detail "Removing $(printf '%s' "$state" | cut -f3) of $(printf '%s' "$state" | cut -f4) · $(printf '%s' "$state" | cut -f5)"
       else
-        openspot_kv detail "$(size "$r_kb") · $(tilde "$r_path")"
+        openspot_kv detail "$(openspot_size "$r_kb") · $(openspot_tilde "$r_path")"
       fi
       openspot_kv icon "$r_icon"
       openspot_kv data.path "$r_path"
@@ -355,7 +347,7 @@ $(printf '%s\n' "$rows" | awk -F '\t' '$7 == "true" { n++; s += $1 } END { print
 EOF
       c_title=
       if [ "$c_n" -gt 0 ]; then
-        if trashes; then c_title="Move $c_n to Trash · $(size "$c_kb")"; else c_title="Delete $c_n · $(size "$c_kb")"; fi
+        if trashes; then c_title="Move $c_n to Trash · $(openspot_size "$c_kb")"; else c_title="Delete $c_n · $(openspot_size "$c_kb")"; fi
       fi
       openspot_foot remove "$c_title" keep "Keep all" Removing
       printf '\nbutton=reveal\ntitle=Show in Finder\nicon=folder\nscope=item\nshortcut=cmd+o\n'

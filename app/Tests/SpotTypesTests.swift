@@ -6,7 +6,7 @@ final class SpotTypesTests: SpotRunsCase {
     private func types(_ id: String, in spots: URL) async throws -> CommandAnswer {
         let places = AppPlaces.test(["OPENSPOT_CONFIG": folder.appendingPathComponent("config").path, "OPENSPOT_SPOTS": spots.path])
         let api = CommandAPI(mac: Mac(), places: places, runs: nil)
-        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["types", id], folder: spots.path), input: { "" }))
+        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["types", id], folder: spots.path)))
         return await work()
     }
 
@@ -82,6 +82,53 @@ final class SpotTypesTests: SpotRunsCase {
         XCTAssertTrue(passed.hasSuffix("exit=0\n"), passed)
         XCTAssertFalse(failed.hasSuffix("exit=0\n"), failed)
         XCTAssertTrue(failed.contains("'uri'"), failed)
+    }
+
+    func testAPipeIsBytesInTheDeclarationsAndAPipeInTheListing() async throws {
+        try write(("[actions.optimize]\ninputs.picture = { type = 'pipe', required = true }\noutputs.picture = 'pipe'\noutputs.saved = 'number'").naming(main: "optimizer.sh"), to: folder.appendingPathComponent("optimizer.spot/spot.toml"))
+        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("optimizer.spot/optimizer.sh"))
+        try write(("uses = { screen = \"\", clipboard = \"\" }\n[actions.shrink]\ninputs.picture = { type = 'pipe', required = true }\ninputs.level = 'number'\noutputs.picture = 'pipe'\n[bindings]\noptimizer = { spot = \"optimizer\" }").naming(main: "shrinker.js"), to: folder.appendingPathComponent("shrinker.spot/spot.toml"))
+        let spot = folder.appendingPathComponent("shrinker.spot/shrinker.js")
+        try write("export default {}", to: spot)
+
+        let answer = try await types("shrinker", in: folder)
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        let optimizer = try XCTUnwrap(try SpotsFolder(url: folder).scan().scripts.first { $0.id == "optimizer" })
+        let listed = try XCTUnwrap((CallShape.listing(of: optimizer)["actions"] as? [[String: Any]])?.first)
+        let inputs = try XCTUnwrap((listed["inputs"] as? [String: Any])?["properties"] as? [String: [String: String]])
+        let outputs = try XCTUnwrap((listed["outputs"] as? [String: Any])?["properties"] as? [String: Any])
+        XCTAssertEqual(inputs["picture"], ["format": "pipe"])
+        XCTAssertEqual(outputs["picture"] as? [String: String], ["format": "pipe"])
+        guard let tsc else { throw XCTSkip("tsc is not installed on this Mac.") }
+        try write("""
+        export default /** @satisfies {import("./openspot").Handlers} */ ({
+          async shrink({ level }, env) {
+            const picture = await env.screen.shot("area", "-", { bytes: true })
+            const small = await env.optimizer.optimize({ picture }, { bytes: true })
+            const values = await env.optimizer.optimize({ picture })
+            if (small) await env.clipboard.copy(undefined, { stdin: small })
+            const said = await env.clipboard.read()
+            return `text=${said.length} ${values?.saved ?? level ?? 0}\\n`
+          },
+        })
+        """, to: spot)
+        let wrong = folder.appendingPathComponent("wrong.js")
+        try write("""
+        export default /** @satisfies {import("./shrinker.spot/openspot").Handlers} */ ({
+          async shrink(input, env) {
+            const small = await env.optimizer.optimize({ picture: "words" }, { bytes: true })
+            return `text=${small?.length}\\n`
+          },
+        })
+        """, to: wrong)
+
+        let passed = try await check(spot, with: tsc)
+        let failed = try await check(wrong, with: tsc)
+
+        XCTAssertTrue(passed.hasSuffix("exit=0\n"), passed)
+        XCTAssertFalse(failed.hasSuffix("exit=0\n"), failed)
+        XCTAssertTrue(failed.contains("Uint8Array"), failed)
     }
 
     func testTheDeclarationsGiveShowTheEventThatAskedForIt() async throws {

@@ -22,8 +22,19 @@ struct SettingsTile: View {
 
     var body: some View {
         SpotRoundShape(radius: side * SpotTokens.settingsTileCorner)
-            .fill(color.gradient)
+            .fill(LinearGradient(colors: [color], startPoint: .top, endPoint: .bottom))
             .frame(width: side, height: side)
-            .overlay(Image(systemName: symbol).font(SpotType.settingsTile(side: side)).foregroundStyle(SpotTheme.settingsTileInk))
+            .overlay(
+                Image(systemName: symbol)
+                    .resizable()
+                    .scaledToFit()
+                    .symbolVariant(.fill)
+                    .fontWeight(SpotType.settingsTileWeight)
+                    .frame(width: side * SpotType.settingsTileBox, height: side * SpotType.settingsTileBox)
+                    .offset(SpotTokens.settingsTileNudge(of: symbol, box: side * SpotType.settingsTileBox))
+                    .foregroundStyle(SpotTheme.settingsTileInk)
+                    .shadow(color: SpotTheme.settingsTileGlyphShadow, radius: SpotTokens.settingsTileGlyphShadowRadius, y: SpotTokens.settingsTileGlyphShadowDrop)
+            )
+            .modifier(SettingsTileLight(side: side))
     }
 }

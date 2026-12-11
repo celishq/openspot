@@ -46,7 +46,18 @@ extension OpenspotApp: PanelRoom {
     }
 
     func stow(_ isStowed: Bool) {
+        if isStowed, let library {
+            panel?.contentView?.alphaValue = 0
+            library.contentView?.layoutSubtreeIfNeeded()
+            library.displayIfNeeded()
+            CATransaction.flush()
+        }
         panel?.stow(isStowed)
+    }
+
+    func fly(isOpen: Bool, landed: @escaping @MainActor () -> Void) {
+        guard let panel else { return landed() }
+        panel.fly(isOpen: isOpen, landed: landed)
     }
 
     func undock() {

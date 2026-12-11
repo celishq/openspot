@@ -22,7 +22,7 @@ extension Manifest {
         public let outputs: [Parameter]
         public private(set) var offers: [String]
         public let uses: [String]
-        let descriptions: [String: String]
+        let reasons: [String: String]
         let takes: [Thing.ContentType]?
         public let files: DropKinds?
         private(set) var shortcut: String?
@@ -43,7 +43,7 @@ extension Manifest {
             var takes: [Thing.ContentType]?
             var takenWords: [String]?
             var uses: [String] = []
-            var descriptions: [String: String] = [:]
+            var reasons: [String: String] = [:]
             var skipped: [String] = []
             var dryRun = false
             for key in table.keys {
@@ -68,15 +68,15 @@ extension Manifest {
                     guard case .boolean(let isOn)? = table[key] else { throw fault("takes true or false in dry-run.") }
                     dryRun = isOn
                 } else if key == Self.usesKey || path.count == 2 && path[0] == Self.usesKey {
-                    let reasons: [(String, ConfigDocument.Value)] = switch table[key] {
-                    case .table(let reasons) where path.count == 1: reasons.sorted { $0.key < $1.key }
+                    let pairs: [(String, ConfigDocument.Value)] = switch table[key] {
+                    case .table(let table) where path.count == 1: table.sorted { $0.key < $1.key }
                     case let reason? where path.count == 2: [(path[1], reason)]
                     default: throw fault("takes a table of why it needs each use in uses, such as uses = { paste = \"Types the date into your app.\" }.")
                     }
-                    for (use, reason) in reasons {
+                    for (use, reason) in pairs {
                         guard case .string(let text) = reason else { throw fault("takes a text for each use in uses, such as uses = { paste = \"Types the date into your app.\" }.") }
                         uses.append(use)
-                        if !text.isEmpty { descriptions[use] = text }
+                        if !text.isEmpty { reasons[use] = text }
                     }
                 } else if Self.appKeys.contains(key) {
                     appOrder.append(key)
@@ -93,6 +93,10 @@ extension Manifest {
                     skipped.append("\(section) \(key)")
                 }
             }
+            for (word, parameters) in [("inputs", inputs), ("outputs", outputs)] {
+                let pipes = parameters.filter { $0.type.kind == .pipe }.map(\.name).sorted()
+                if pipes.count > 1 { throw fault("has \(pipes.count) pipe \(word): \(pipes.joined(separator: ", ")). An action has one pipe input and one pipe output at most, since each runs on stdin or stdout.") }
+            }
             self.id = id
             self.section = section
             title = texts["title"]
@@ -104,9 +108,9 @@ extension Manifest {
             self.outputs = outputs
             offers = appValues["offers"] ?? []
             self.uses = uses
-            self.descriptions = descriptions
+            self.reasons = reasons
             self.takes = takes
-            files = inputs.contains { $0.type.kind == .file && $0.type.isList } ? DropKinds(takenWords ?? ["*"]) : nil
+            files = inputs.contains { $0.type.kind == .file && $0.type.isList || $0.type.kind == .pipe && $0.isRequired } ? DropKinds(takenWords ?? ["*"]) : nil
             shortcut = appValues["shortcut"]?.first
             close = appValues["close"]?.first.flatMap(Bool.init)
             when = appValues["when"]?.first
@@ -145,11 +149,23 @@ extension Manifest.Action {
         Manifest.InputCheck(owner: id, kind: .input, parameters: inputs)
     }
 
+    var pipeInput: Manifest.Parameter? {
+        inputs.first { $0.type.kind == .pipe }
+    }
+
+    var pipeOutput: Manifest.Parameter? {
+        outputs.first { $0.type.kind == .pipe }
+    }
+
+    var valueOutputs: [Manifest.Parameter] {
+        outputs.filter { $0.type.kind != .pipe }
+    }
+
     func fault(in outputs: [TextBlock.Field]) -> String? {
-        if let unknown = outputs.first(where: { output in !self.outputs.contains { $0.name == output.key } }) {
+        if let unknown = outputs.first(where: { output in !valueOutputs.contains { $0.name == output.key } }) {
             return "\(id) answered \(unknown.key) in its out= block, which its outputs do not hold"
         }
-        for output in self.outputs {
+        for output in valueOutputs {
             let values = outputs.filter { $0.key == output.name }.map(\.value)
             if values.isEmpty, output.isRequired { return "\(id) answered no \(output.name) in its out= block" }
             if !values.isEmpty, let fault = output.fault(in: values) { return "\(id) answered a wrong \(output.name) in its out= block: \(fault)" }
@@ -169,7 +185,7 @@ extension Manifest.Action {
     }
 
     public func itemForm(values: [String: String] = [:], title: String? = nil) -> ItemForm {
-        ItemForm(title: title ?? self.title ?? id, fields: inputs.map { $0.formField(value: values[$0.name]) })
+        ItemForm(title: title ?? self.title ?? id, fields: inputs.filter { $0.type.kind != .pipe }.map { $0.formField(value: values[$0.name]) })
     }
 }
 

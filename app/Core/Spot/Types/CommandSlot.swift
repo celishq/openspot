@@ -43,7 +43,8 @@ struct CommandSlot: Equatable, Sendable {
                     guard let option = choice.first, option.hasPrefix("--") else { continue }
                     slots.append(CommandSlot(name: String(option.dropFirst(2)), kind: choice.count > 1 ? .option : .flag, isRequired: false, option: option, isRepeated: repeats))
                 }
-                let words = choices.filter { $0.first?.hasPrefix("--") == false }
+                let isValueOfOption = choices.first.map { $0.count > 1 && $0[0].hasPrefix("--") } == true
+                let words = isValueOfOption ? [] : choices.filter { $0.first?.hasPrefix("--") == false && $0 != ["-"] }
                 guard let first = words.first?.first else { continue }
                 slots.append(positional(words.count > 1 ? "value" : first, repeats: repeats || inside.hasSuffix("..."), isRepeated: repeats, isRequired: false))
             }

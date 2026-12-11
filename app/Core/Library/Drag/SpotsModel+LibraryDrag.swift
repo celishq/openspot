@@ -39,14 +39,17 @@ extension SpotsModel {
         libraryStore?.samples[id]
     }
 
+    public func storeCard(of spot: Spot, id: String) -> SampleCard {
+        (samples(of: id) ?? SpotSamples([], spot: spot)).card(for: spot)
+    }
+
     public func stageFit(of item: LibraryListItem, in box: CGSize) -> CardFit? {
         let room = CGSize(width: box.width - 2 * SpotTokens.storeTilePadding, height: box.height - 2 * SpotTokens.storeTilePadding)
         switch item.kind {
         case .spot:
             return entry(item.id).map { CardFit(size: $0.size, in: box, room: room) }
         case .store(let spot):
-            if let samples = samples(of: item.id), samples.drawsCard { return CardFit(size: samples.size, in: box, room: room) }
-            return CardFit(size: Entry(spot: spot, run: nil).size, in: box, room: CGSize(width: SpotTokens.libraryStageIcon, height: SpotTokens.libraryStageIcon))
+            return CardFit(size: storeCard(of: spot, id: item.id).size, in: box, room: room)
         case .page, .account, .row:
             return nil
         }

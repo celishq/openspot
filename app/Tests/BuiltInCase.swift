@@ -19,7 +19,7 @@ class BuiltInCase: XCTestCase {
     let reads = FakeReads()
     let accesses = FakeAccesses()
     let clipboard = FakeClipboard()
-    private var socket: CommandSocket?
+    private var sockets: [CommandSocket] = []
 
     var file: ConfigFile {
         ConfigFile(url: root.appendingPathComponent("config.toml"))
@@ -78,11 +78,12 @@ class BuiltInCase: XCTestCase {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         }
         try BuiltClient.copy(to: tools.appendingPathComponent("openspot"))
-        socket = CommandSocket(folder: root, api: CommandAPI(mac: Mac(calendar: FakeCalendar(), reminders: FakeReminders(), clipboard: clipboard, reads: reads, accesses: accesses, guide: guide, theme: repoSpots.deletingLastPathComponent().appendingPathComponent("app/Themes/openspot.theme/theme.toml"), openText: { [mac] in mac.opened.append($0) }, openFiles: { [mac] in mac.files.append("open " + $0.map(\.path).joined(separator: " ")) }, revealFiles: { [mac] in mac.files.append("reveal " + $0.map(\.path).joined(separator: " ")) }), places: .test(TestEnvironment.values), app: app, runs: runs))
+        let api = CommandAPI(mac: Mac(calendar: FakeCalendar(), reminders: FakeReminders(), clipboard: clipboard, reads: reads, accesses: accesses, guide: guide, theme: repoSpots.deletingLastPathComponent().appendingPathComponent("app/Themes/openspot.theme/theme.toml"), openText: { [mac] in mac.opened.append($0) }, openFiles: { [mac] in mac.files.append("open " + $0.map(\.path).joined(separator: " ")) }, revealFiles: { [mac] in mac.files.append("reveal " + $0.map(\.path).joined(separator: " ")) }), places: .test(TestEnvironment.values), app: app, runs: runs)
+        sockets = [root, root.appendingPathComponent("home/.config/openspot")].compactMap { CommandSocket(folder: $0, api: api) }
     }
 
     override func tearDown() async throws {
-        socket?.close()
+        sockets.forEach { $0.close() }
         try? FileManager.default.removeItem(at: root)
     }
 

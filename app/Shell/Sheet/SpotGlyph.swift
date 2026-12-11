@@ -7,6 +7,10 @@ struct SpotGlyph: View {
     var icon: Icon?
     @Environment(\.spotIsOnSolid) private var isOnSolid
 
+    static func showsDisc(on size: SpotSize, isSolid: Bool) -> Bool {
+        size != .small && !isSolid
+    }
+
     @ViewBuilder
     var body: some View {
         if let icon {

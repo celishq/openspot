@@ -80,6 +80,13 @@ An `openspot` command: its words in order, then an object of its inputs, then it
 
 - A verb of two words is in camelCase, such as `env.screen.recordStop()`.
 - A command of one word is a method of `env`, such as `env.notify()`.
+- `stdin` in the object gives the command its stdin, a string or a `Uint8Array`, as
+  [`openspot.call()`](#openspotcall) does. `bytes: true` gives back what it printed as a `Uint8Array`:
+
+```js norun
+const picture = await env.screen.shot("area", "-", { bytes: true })
+await env.clipboard.copy(undefined, { stdin: picture })
+```
 
 ### env.notify()
 
@@ -92,6 +99,10 @@ An array of blocks in place of the words draws a frame.
 An action of a spot you [bind](spot-toml.md#bindings), with an object of its inputs.
 
 It gives back its `out=` block as an object, or `null` when people close what it shows.
+
+- A `Uint8Array` as the value of its [`pipe` input](spot-toml.md#inputsname) is the stream of that input.
+- `{ bytes: true }` after the inputs gives back its [`pipe` output](spot-toml.md#outputsname) as a `Uint8Array`, such as
+  `await env.optimizer.optimize({ picture }, { bytes: true })`.
 
 ### env.emit()
 
@@ -152,6 +163,14 @@ Your spot's settings, by name; see [Inputs](#inputs).
 `{ stdout, stderr, code }`.
 
 Use it also for a command that reads stdin, such as `clipboard copy`.
+
+`stdin` is a string or a `Uint8Array`, and a command gets the bytes of a `Uint8Array` unchanged. `stdout` is a string.
+To get it as a `Uint8Array`, such as the bytes of a picture, pass `{ bytes: true }` after `stdin`:
+
+```js norun
+const picture = openspot.call(["screen", "shot", "area", "-"], null, { bytes: true }).stdout
+openspot.call(["clipboard", "copy"], picture)
+```
 
 ### openspot.blocks()
 

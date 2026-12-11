@@ -46,7 +46,7 @@ public enum ManifestSchema {
         var scriptProperties = script["properties"] as? [String: Any] ?? [:]
         scriptProperties[scripts] = nil
         script["properties"] = scriptProperties
-        let names = ValueType.Kind.allCases.flatMap { [ValueType($0).name, ValueType($0, isList: true).name] }
+        let names = ValueType.Kind.allCases.flatMap { $0 == .pipe ? [ValueType($0).name] : [ValueType($0).name, ValueType($0, isList: true).name] }
         let value: [String: Any] = ["type": ["string", "number", "boolean"]]
         let fields: [String: [String: Any]] = [
             "type": reference("type"), "required": ["type": "boolean"], "default": value, "description": ["type": "string"],

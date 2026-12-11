@@ -14,7 +14,9 @@ extension Manifest {
             self.name = name
             values = try table.keys.map { key in
                 guard Setting.isKey(key) else { throw SpotError.fault("\(Manifest.fileName): \(section) has a key with a space: \(key).") }
-                return try Parameter(name: key, value: table[key], keys: Parameter.inputKeys, place: "\(section) \(key)")
+                let value = try Parameter(name: key, value: table[key], keys: Parameter.inputKeys, place: "\(section) \(key)")
+                guard value.type.kind != .pipe else { throw SpotError.fault("\(Manifest.fileName): \(section) \(key) is a pipe, which only an input or an output of an action takes.") }
+                return value
             }
         }
 

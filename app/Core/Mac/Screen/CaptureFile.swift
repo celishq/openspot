@@ -29,9 +29,9 @@ public struct CaptureFile: Sendable {
 
     public let url: URL
 
-    public init(path: String?, kind: Kind, folder: URL, current: URL, now: Date = Date(), timeZone: TimeZone = .current) throws {
+    public init(path: String?, kind: Kind, folder: URL, current: URL, now: Date = Date(), timeZone: TimeZone = .current, pathExtension: String? = nil) throws {
         guard let path else {
-            url = Self.free(kind: kind, folder: folder, now: now, timeZone: timeZone)
+            url = Self.free(kind: kind, pathExtension: pathExtension ?? kind.extensions[0], folder: folder, now: now, timeZone: timeZone)
             return
         }
         let url = path.hasPrefix("/") ? URL(fileURLWithPath: path) : current.appendingPathComponent(path)
@@ -43,13 +43,12 @@ public struct CaptureFile: Sendable {
         video.deletingPathExtension().appendingPathExtension("camera").appendingPathExtension("mov")
     }
 
-    private static func free(kind: Kind, folder: URL, now: Date, timeZone: TimeZone) -> URL {
+    private static func free(kind: Kind, pathExtension: String, folder: URL, now: Date, timeZone: TimeZone) -> URL {
         let format = DateFormatter()
         format.locale = Locale(identifier: "en_US_POSIX")
         format.timeZone = timeZone
         format.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
         let base = "\(kind.title) \(format.string(from: now))"
-        let pathExtension = kind.extensions[0]
         var url = folder.appendingPathComponent("\(base).\(pathExtension)")
         var number = 2
         while FileManager.default.fileExists(atPath: url.path) {
