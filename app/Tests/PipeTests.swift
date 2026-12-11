@@ -58,6 +58,26 @@ final class PipeTests: SpotRunsCase {
         XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: path("out"))), bytes)
     }
 
+    func testAnInlineSpotPipesBytesThroughABoundActionOfEnv() async throws {
+        try filter()
+        try """
+        export default {
+          async go(input, env) {
+            const sent = new Uint8Array(1024).map((_, at) => at % 256)
+            const back = await env.filter.copy({ data: sent }, { bytes: true })
+            const values = await env.filter.copy({ data: sent })
+            return { said: [back instanceof Uint8Array, back.length, back[255], back[256], JSON.stringify(values)].join("|") }
+          },
+        }
+
+        """.writeInline(to: folder.spotFile("asker", extension: "js"), toml: "[bindings]\nfilter = { spot = 'filter' }\n[actions.go]\noutputs.said = 'text'")
+        let asker = try XCTUnwrap(try scanned().scripts.first { $0.id == "asker" })
+
+        let text = try await runs.answer(of: asker, "go", limit: 60)
+
+        XCTAssertEqual(Frame(text: text).outputs, [.init(key: "said", value: "true|1024|255|0|{}")], text)
+    }
+
     func testAPipeThroughASpotThatIsNotBoundIsRefused() async throws {
         try filter()
         try asker(binds: "", "'\(client.path)' run filter.copy < /dev/null")
