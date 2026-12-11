@@ -317,6 +317,7 @@ public final class SpotsModel {
     public var isArranging: Bool { arranging != nil }
     public var isLibraryOpen: Bool { arranging == .library }
     @ObservationIgnored var dockFlights = 0
+    @ObservationIgnored var isCopyDrawn = false
     public internal(set) var libraryDock = LibraryDock.away
     public var showsBackdrop: Bool { !isLibraryOpen }
     var command = CommandHold.up

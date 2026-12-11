@@ -35,14 +35,30 @@ extension SpotsModel {
         asOnePress {
             guard isLibraryOpen, !library.isFilled else { return }
             snap { library.isFilled = true }
-            if libraryDock == .inLibrary, library.isPaneShown { host.stow(true) }
+            host.nextFrame { [self] in
+                guard isLibraryOpen, library.isFilled else { return }
+                isCopyDrawn = true
+                handOver()
+            }
         }
     }
 
     func settleDock() {
-        guard libraryDock != .inLibrary else { return }
-        libraryDock = .inLibrary
-        if library.isFilled || !library.isPaneShown { host.stow(true) }
+        guard libraryDock == .movingIn || libraryDock == .landed else { return }
+        guard library.isPaneShown else {
+            libraryDock = .inLibrary
+            return host.stow(true)
+        }
+        libraryDock = .landed
+        handOver()
+    }
+
+    private func handOver() {
+        asOnePress {
+            guard libraryDock == .landed, isCopyDrawn else { return }
+            libraryDock = .inLibrary
+            host.stow(true)
+        }
     }
 
     func undock() -> LibraryDock {

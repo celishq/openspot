@@ -245,7 +245,7 @@ takes its look from the surface's progress, by `SheetMorph`, and keeps no curve 
 - A window that opens beside a motion it is not the subject of, such as the Library under the panel's flight, shows a light
   frame at the press and fills its content, its toolbar's controls and the pane's copy in one cut on the next frame
   (`LibraryFilled`, `LibraryToolbar`), since the motion plays in the render server and its frames do not wait for the fill.
-  The panel gives way to its copy in the update that shows the copy: its content hides in the same Core Animation commit that draws the copy, and its window leaves the screen after, since a window's order is no part of that commit, so the two never show together.
+  The copy is built hidden and shows no sooner than the frame after, since a view's first commit can come without its drawing, so a panel that lands first waits in the pane (`LibraryDock.landed`). The panel gives way to its copy in the update that shows the copy: its content hides in the same Core Animation commit that draws the copy, and its window leaves the screen after, since a window's order is no part of that commit, so the two never show together.
 - A sheet opens and closes by one rule, whatever its source (`SheetMorph.Source`): a card in sight, or the field for any
   other sheet. The source shows its own look and words, and they fade over the first half of the motion. The sheet's
   content, its title too, fades in from `MotionTokens.contentStart`, softened by `MotionTokens.contentSoftness`, and fades

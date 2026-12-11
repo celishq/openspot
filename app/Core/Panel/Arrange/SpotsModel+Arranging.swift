@@ -39,6 +39,7 @@ extension SpotsModel {
                 openLibrary(at: tab)
                 endUndock()
                 if library.isFilled { library.isFilled = false }
+                isCopyDrawn = false
                 if library.isPlaced { dock() }
                 host.showLibrary(true)
                 host.nextFrame { [self] in

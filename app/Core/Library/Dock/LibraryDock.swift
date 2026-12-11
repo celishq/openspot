@@ -3,6 +3,7 @@ import Foundation
 public enum LibraryDock: Equatable, Sendable {
     case away
     case movingIn
+    case landed
     case inLibrary
     case movingOut
 
@@ -16,7 +17,7 @@ public enum LibraryDock: Equatable, Sendable {
 
     func leaving(isPaneShown: Bool) -> LibraryDock {
         switch self {
-        case .inLibrary: isPaneShown ? .movingOut : .away
+        case .landed, .inLibrary: isPaneShown ? .movingOut : .away
         default: .away
         }
     }

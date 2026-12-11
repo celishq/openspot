@@ -146,13 +146,15 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(LibraryDock.inLibrary.leaving(isPaneShown: false), .away)
         XCTAssertEqual(LibraryDock.away.leaving(isPaneShown: true), .away)
     }
-    func testThePanelGivesWayToItsCopyInTheUpdateThatShowsIt() async throws {
+    func testThePanelGivesWayToACopyDrawnAFrameBeforeInTheUpdateThatShowsIt() async throws {
         try await spots(["a"])
         model.isShown = true
         openWindow()
         host.heldEnds = []
+        host.heldFrames = []
         model.arrange()
-        try await wait("the window fills while the panel flies", until: { model.library.isFilled })
+        host.passFrame()
+        host.passFrame()
 
         host.heldEnds?.forEach { $0() }
 
@@ -160,19 +162,26 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.docksAtStow, [.inLibrary])
     }
 
-    func testAPanelThatLandsBeforeTheWindowFillsGivesWayWhenItsCopyIsBuilt() async throws {
+    func testAPanelThatLandsBeforeItsCopyIsDrawnWaitsInThePaneUntilTheFrameAfterTheFill() async throws {
         try await spots(["a"])
         model.isShown = true
         openWindow()
         host.heldEnds = []
+        host.heldFrames = []
         model.arrange()
 
         host.heldEnds?.forEach { $0() }
-
-        XCTAssertEqual(model.libraryDock, .inLibrary)
-        XCTAssertEqual(host.stows, [])
-        try await wait("the copy is built and the panel gives way", until: { host.stows == [true] })
+        host.heldEnds = nil
+        XCTAssertEqual(model.libraryDock, .landed)
+        XCTAssertFalse(model.libraryDock.showsCopy)
+        host.passFrame()
         XCTAssertTrue(model.library.isFilled)
+        XCTAssertEqual(model.libraryDock, .landed)
+        XCTAssertEqual(host.stows, [])
+        host.passFrame()
+
+        XCTAssertEqual(host.stows, [true])
+        XCTAssertEqual(host.docksAtStow, [.inLibrary])
     }
 
     func testThePanelMovesIntoTheLibraryAndTheCopyShowsOnlyWhenTheMoveEnds() async throws {
@@ -212,7 +221,7 @@ final class ArrangeTests: PanelCase {
 
         XCTAssertEqual(host.rooms.filter { $0 != "close library" }, ["undock", "dock", "open library"])
         XCTAssertEqual(host.docks.last, model.library.dockFrame)
-        XCTAssertEqual(model.libraryDock, .inLibrary)
+        try await wait("the copy is drawn and the panel gives way", until: { model.libraryDock == .inLibrary })
     }
 
     private let content = CGRect(x: 200, y: 100, width: 1400, height: 800)
@@ -248,7 +257,7 @@ final class ArrangeTests: PanelCase {
 
         try await dockIn()
 
-        XCTAssertEqual(model.libraryDock, .inLibrary)
+        try await wait("the copy is drawn and the panel gives way", until: { model.libraryDock == .inLibrary })
         XCTAssertEqual(host.docks, [screenFrame(of: copy, in: content)])
         XCTAssertEqual(host.docks.first?.frame.minX, 200 + 905)
         XCTAssertEqual(host.docks.first?.frame.maxY, 100 + 800 - 40)
@@ -396,7 +405,7 @@ final class ArrangeTests: PanelCase {
         host.heldEnds = nil
         ends.forEach { $0() }
 
-        XCTAssertEqual(model.libraryDock, .inLibrary)
+        try await wait("the copy is drawn and the panel gives way", until: { model.libraryDock == .inLibrary })
         XCTAssertEqual(host.docks, Array(repeating: screenFrame(of: copy, in: content), count: 2))
     }
 
@@ -506,7 +515,7 @@ final class ArrangeTests: PanelCase {
 
         XCTAssertEqual(model.libraryDock, .movingIn)
         host.heldEnds?.forEach { $0() }
-        XCTAssertEqual(model.libraryDock, .inLibrary)
+        try await wait("the copy is drawn and the panel gives way", until: { model.libraryDock == .inLibrary })
     }
 
     func testTheSettingsFactsAreReadAheadSoNoneReachTheLibraryAfterThePress() async throws {

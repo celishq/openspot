@@ -241,6 +241,17 @@ final class FakeHost: SpotsHost {
     }
 
     var flights: [Bool] = []
+    var heldFrames: [@MainActor () -> Void]?
+
+    func nextFrame(_ body: @escaping @MainActor () -> Void) {
+        if heldFrames != nil { heldFrames?.append(body) } else { DispatchQueue.main.async(execute: body) }
+    }
+
+    func passFrame() {
+        let bodies = heldFrames ?? []
+        heldFrames = []
+        bodies.forEach { $0() }
+    }
 
     func fly(isOpen: Bool, landed: @escaping @MainActor () -> Void) {
         flights.append(isOpen)
