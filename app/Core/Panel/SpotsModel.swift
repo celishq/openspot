@@ -525,10 +525,11 @@ public final class SpotsModel {
         loaded = (load.stamp, hosted, allowed)
         let others = ids.map { ids in { (stamps: [String: FileStamp]) in stamps.filter { !ids.contains($0.key) } } }
         let isOnlyNamed = others.map { $0(stamps) == $0(fileStamps) } ?? false
+        let isInstalledSetChanged = Set(scan.spots.map(\.url)) != Set(scanned.map(\.url)) || stamps != fileStamps
         fileStamps = stamps
         holdAssignedKeys(config)
         if panel != config.panel { panel = config.panel }
-        if let store = libraryStore, Set(scan.spots.map(\.url)) != Set(scanned.map(\.url)) { Task { await store.read() } }
+        if let store = libraryStore, isInstalledSetChanged { Task { await store.read() } }
         scanned = scan.spots
         if panelSeen == nil { seePanel() }
         if let ids, isOnlyNamed { patchEntries(ids) } else { rebuildEntries() }

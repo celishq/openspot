@@ -13,14 +13,14 @@ extension AppPlaces {
 
     @concurrent
     @discardableResult
-    public func refreshStores(now: Date) async -> StoreRefresh {
+    public func refreshStores(now: Date, force: Bool = false) async -> StoreRefresh {
         var changed = false
         let found = foundStores(in: config.read())
         var failure: StoreFault?
         for store in found.compactMap(\.relay) {
             do {
                 guard let network else { throw StoreFault.noNetwork }
-                if try await store.refresh(network: network, now: now) { changed = true }
+                if try await store.refresh(network: network, now: now, force: force) { changed = true }
             } catch {
                 failure = StoreFault(error)
             }

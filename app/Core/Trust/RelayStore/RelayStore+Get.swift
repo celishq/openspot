@@ -2,6 +2,14 @@ import Foundation
 
 extension RelayStore {
     func get(_ name: String, network: StoreNetwork, reuse: @escaping (String) -> Data? = { _ in nil }) async throws {
+        do {
+            try await fetch(name, network: network, reuse: reuse)
+        } catch {
+            throw StoreFault(error)
+        }
+    }
+
+    private func fetch(_ name: String, network: StoreNetwork, reuse: @escaping (String) -> Data?) async throws {
         let place = folder.appendingPathComponent(name, isDirectory: true)
         guard let record = readRecord(), record.listings.contains(where: { $0.folder == name }), Self.isCard(place), let proof = SpotProof(installedIn: place) else { return }
         let title = Manifest(folder: place).title ?? proof.last.spot

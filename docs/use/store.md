@@ -65,8 +65,13 @@ at the end, shows its author, version and size. In the toolbar, ⋯ opens its me
 
 ### Update a spot
 
-A spot you installed updates from its store until you edit it. The Store shows the date of its version, such as
+To update a spot, choose Update on its row or its page. To update every spot that waits, choose Update All. A spot
+you installed takes updates from its store until you edit it. The Store shows the date of its version, such as
 "Updated 3 Nov".
+
+When a newer version of a spot of the Store is approved, Update shows on that spot. It shows only for a version by the
+same account that made yours, never for someone else's copy. Openspot never installs it by itself. If the version
+changes after you look at it, Openspot installs nothing and shows the spot again.
 
 Updates, near the top of the list, lists each spot whose newer version waits for your yes. Update names only what the
 new version adds, and Update All, beside the title of Updates, updates each one. A spot that updated keeps its row

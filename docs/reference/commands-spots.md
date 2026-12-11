@@ -192,9 +192,14 @@ panel. Needs `spots`. Fails in a read.
 
 `openspot store update [<id>] [--yes]`
 
-Updates a spot that `store get` installed to the newest version of its store, or each such spot with no id. Needs
-`spots`. Fails in a read.
+To update a spot that `store get` installed, run `openspot store update <id>`. With no id, it updates each such spot.
+`store list` shows `copy=update` on each spot with an update. Needs `spots`. Fails in a read.
 
+- When a newer version of a spot of the Store is approved, it's an update. It must come from the same account, and
+  its proof must hold each release you have. A release by another account, a fork, or one not yet approved is no update.
+  Openspot checks the relay first, fetches the new version's files, checks each hash, and records its `store:<event id>`
+  in `spots.lock`.
+- When the relay, a file or the proof fails, the update stops, prints why, and keeps the version you have.
 - A spot you imported from GitHub takes no update, and Openspot asks GitHub nothing.
 - An update that asks for a new use, binding or power prints only what it adds and needs `--yes`.
 - A spot you edited takes no update.

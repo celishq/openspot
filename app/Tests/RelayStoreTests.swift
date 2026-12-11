@@ -54,6 +54,27 @@ final class RelayStoreTests: XCTestCase {
         return release
     }
 
+    private func publish(_ id: String = "cups", on mac: String = "author") async throws -> StoreRelease {
+        let answer = try await call(["spot", "publish", id, "--store"], on: mac)
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        return try StoreRelease(event: XCTUnwrap(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).last))
+    }
+
+    private func approve(_ release: StoreRelease) async throws -> StoreRelease {
+        let answer = try await call(["store", "approve", release.id], on: "admin")
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        return release
+    }
+
+    private func change(_ id: String, to words: String, on mac: String = "author") throws {
+        let title = id.prefix(1).uppercased() + id.dropFirst()
+        try "#!/bin/sh\necho 'title=\(words)'\n".writeScript(to: spots(of: mac).appendingPathComponent("\(id).spot/\(id).sh"), toml: "title = '\(title)'")
+    }
+
+    private func source(of id: String, on mac: String = "reader") throws -> String? {
+        try places(mac).lock.entries().first { $0.holds(id) }?.source
+    }
+
     private func listed(on mac: String) async throws -> [String] {
         let places = places(mac)
         try await places.relayStore(in: places.config.read()).refresh(network: XCTUnwrap(places.network), now: Date(), force: true)
@@ -239,5 +260,105 @@ final class RelayStoreTests: XCTestCase {
 
         let published = try StoreRelease(event: XCTUnwrap(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).last))
         XCTAssertEqual(published.proof, proof)
+    }
+
+    func testAnApprovedNewerReleaseOfTheSameAccountIsAnUpdateThatStoreUpdateInstalls() async throws {
+        _ = try await approve(published())
+        _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
+        try change("cups", to: "Cups 2")
+        let next = try await approve(publish())
+        let written = root.appendingPathComponent("written", isDirectory: true)
+        let wrote = try await call(["spot", "publish", "cups", written.path], on: "author")
+        _ = try await listed(on: "reader")
+
+        let list = try await call(["store", "list"], on: "reader")
+        let updated = try await call(["store", "update"], on: "reader")
+
+        XCTAssertEqual(wrote.code, 0, wrote.errors)
+        XCTAssertEqual(next.last.version, 2)
+        XCTAssertTrue(list.output.contains("copy=update"), list.output)
+        XCTAssertEqual(updated.code, 0, updated.errors)
+        XCTAssertTrue(updated.output.hasPrefix("Updated Cups to its version of "), updated.output)
+        XCTAssertEqual(try tree(spots(of: "reader").appendingPathComponent("cups.spot")), try tree(written.appendingPathComponent("cups.spot")))
+        XCTAssertEqual(try source(of: "cups"), "store:\(next.id)")
+    }
+
+    func testANewerReleaseOfAnotherAccountIsNoUpdate() async throws {
+        let first = try await approve(published())
+        _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
+        try places("other").account.keep(AccountRecord(key: DemoAccount.carol.key(), isBackedUp: true, handle: "carol"))
+        try FileManager.default.createDirectory(at: spots(of: "other"), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: spots(of: "reader").appendingPathComponent("cups.spot"), to: spots(of: "other").appendingPathComponent("cups.spot"))
+        try change("cups", to: "Carol's cups", on: "other")
+        let fork = try await approve(publish(on: "other"))
+        _ = try await listed(on: "reader")
+
+        let list = try await call(["store", "list"], on: "reader")
+        let updated = try await call(["store", "update"], on: "reader")
+
+        XCTAssertEqual(fork.last.version, 2)
+        XCTAssertNotEqual(fork.proof.owner.id, first.proof.owner.id)
+        XCTAssertFalse(list.output.contains("copy="), list.output)
+        XCTAssertEqual(updated.output, "Each spot is up to date.\n", updated.errors)
+        XCTAssertEqual(try source(of: "cups"), "store:\(first.id)")
+    }
+
+    func testANewerReleaseNotApprovedIsNoUpdate() async throws {
+        let first = try await approve(published())
+        _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
+        try change("cups", to: "Cups 2")
+        _ = try await publish()
+        _ = try await listed(on: "reader")
+
+        let updated = try await call(["store", "update"], on: "reader")
+
+        XCTAssertEqual(updated.output, "Each spot is up to date.\n", updated.errors)
+        XCTAssertEqual(try source(of: "cups"), "store:\(first.id)")
+    }
+
+    func testUpdateAllInstallsEachUpdateShownAndNothingThatChangedSince() async throws {
+        try "#!/bin/sh\necho 'title=Mugs'\n".writeScript(to: spots(of: "author").appendingPathComponent("mugs.spot/mugs.sh"), toml: "title = 'Mugs'")
+        _ = try await approve(publish("cups"))
+        let mugs = try await approve(publish("mugs"))
+        _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
+        _ = try await call(["store", "get", "mugs", "--yes"], on: "reader")
+        try change("cups", to: "Cups 2")
+        try change("mugs", to: "Mugs 2")
+        let cups = try await approve(publish("cups"))
+        _ = try await approve(publish("mugs"))
+        _ = try await listed(on: "reader")
+        var toasts: [String] = []
+        let store = Store(places: places("reader"), toast: { toasts.append($0.words) })
+        await store.read()
+        let shown = store.updates.map(\.id)
+        let waited = try source(of: "cups")
+        try change("mugs", to: "Mugs 3")
+        _ = try await approve(publish("mugs"))
+        _ = try await listed(on: "reader")
+
+        await store.updateAll()
+
+        XCTAssertEqual(shown, ["cups", "mugs"])
+        XCTAssertNotEqual(waited, "store:\(cups.id)")
+        XCTAssertEqual(try source(of: "cups"), "store:\(cups.id)")
+        XCTAssertEqual(try source(of: "mugs"), "store:\(mugs.id)")
+        XCTAssertEqual(toasts.count, 1)
+        XCTAssertTrue(toasts.first?.contains("Updated Cups") == true, toasts.joined())
+        XCTAssertTrue(toasts.first?.contains("Mugs changed after you looked at it") == true, toasts.joined())
+    }
+
+    func testWithNoNetworkTheStoreShowsNoUpdateAndNoFailure() async throws {
+        let first = try await approve(published())
+        _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
+        try change("cups", to: "Cups 2")
+        _ = try await approve(publish())
+        var toasts: [String] = []
+        let store = Store(places: places("reader", isOnline: false), toast: { toasts.append($0.words) })
+
+        await store.read()
+
+        XCTAssertEqual(store.updates, [])
+        XCTAssertEqual(toasts, [])
+        XCTAssertEqual(try source(of: "cups"), "store:\(first.id)")
     }
 }

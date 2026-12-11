@@ -129,11 +129,12 @@ public struct SpotLock: Equatable, Sendable {
         naming: String? = nil,
         asking: String? = nil,
         updating: String? = nil,
+        succeeding: String? = nil,
         needsProof: Bool = false,
         discard: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
     ) async throws -> String {
         try await locked {
-            let old = try entries().first { $0.source == source.text && (naming == nil || $0.folders == [naming]) }
+            let old = try entries().first { $0.source == (succeeding ?? source.text) && (naming == nil || $0.folders == [naming]) }
             var facts: Facts?
             let command = updating ?? "openspot spot add \(source.text) --yes"
             let (commit, paths) = try await source.add(to: folder, at: nil, base: environment, relay: relayStore(for: source), network: network, naming: naming, replacing: (old?.paths ?? []) + replaces, discard: discard) { work, paths in
@@ -300,6 +301,17 @@ public struct SpotLock: Equatable, Sendable {
     func relayStore(for source: SpotSource) -> RelayStore? {
         guard case .relay = source, let config else { return nil }
         return RelayStore.standard(environment: environment, config: config.read(), keptIn: config.keptStores)
+    }
+
+    func update(of entry: Entry) -> SpotSource? {
+        let origin = origin(of: entry)
+        guard case .relay = origin else {
+            guard let revision = entry.revision.flatMap(SpotRevision.init(text:)), let newer = find(entry).flatMap({ try? SpotRevisions.kept.revision(of: $0) }),
+                  newer.isNewer(than: revision) else { return nil }
+            return origin
+        }
+        guard let release = entry.release, let account = entry.account, let listing = relayStore(for: origin)?.update(of: release, by: account) else { return nil }
+        return .relay(event: listing.event)
     }
 
     func find(_ entry: Entry) -> URL? {

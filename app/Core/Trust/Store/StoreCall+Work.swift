@@ -34,7 +34,7 @@ extension StoreCall {
             }
         case .update(let id, let isConfirmed):
             CommandAnswer.work {
-                await places.refreshStores(now: RunClock().now())
+                await places.refreshStores(now: RunClock().now(), force: true)
                 let said = try await SpotUpdate(places: places).run(id, isConfirmed: isConfirmed)
                 await app?.spotsChanged()
                 return said

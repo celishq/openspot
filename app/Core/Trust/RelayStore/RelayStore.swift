@@ -63,6 +63,10 @@ public struct RelayStore: Hashable, Sendable {
         readRecord()?.listings.first { $0.event == event }
     }
 
+    func update(of release: String, by account: String) -> StoreListing? {
+        readRecord()?.listings.first { SpotProof(installedIn: folder.appendingPathComponent($0.folder, isDirectory: true))?.isUpdate(of: release, by: account) == true }
+    }
+
     @discardableResult
     public func refresh(network: StoreNetwork, now: Date, force: Bool = false) async throws -> Bool {
         try FileManager.default.createDirectory(at: lockURL.deletingLastPathComponent(), withIntermediateDirectories: true)

@@ -33,6 +33,7 @@ public final class Store {
     @ObservationIgnored private var opened: StoreSource?
     @ObservationIgnored private var checking: Task<Void, Never>?
     @ObservationIgnored private var failure: StoreFault?
+    @ObservationIgnored private var offers: [String: String] = [:]
     @ObservationIgnored private(set) var reads = 0
     @ObservationIgnored private let places: AppPlaces
     @ObservationIgnored private let clock: RunClock
@@ -76,6 +77,7 @@ public final class Store {
         if sources != shelf.sources { sources = shelf.sources }
         if states != shelf.states { states = shelf.states }
         shelves = shelf.shelves
+        offers = shelf.offers
         orders = shelves.filter { $0.key != .mine }.mapValues { $0.all.map(\.id) }
         if shelves[place] == nil {
             place = .mine
@@ -275,6 +277,12 @@ public final class Store {
     }
 
     public func update(_ id: String) async {
+        let update = SpotUpdate(places: places, clock: clock)
+        if case .failure(let error) = await Self.run({ try await update.fetch(id) }) {
+            toast(.failure("Openspot did not update \((try? update.name(of: id)) ?? id). \(SpotsModel.reason(error))"))
+            await read()
+            return
+        }
         await ask(id, as: StoreAsk.update)
     }
 
@@ -289,7 +297,8 @@ public final class Store {
 
     public func updateAll() async {
         let update = SpotUpdate(places: places, clock: clock)
-        _ = await act { try await update.run(nil, isConfirmed: false) }
+        let seen = offers
+        _ = await act { try await update.run(nil, isConfirmed: false, seen: seen) }
     }
 
     public func revert(_ id: String) async {
@@ -314,7 +323,7 @@ public final class Store {
             await act(landing: review.install.landing(clash), at: clashCell) { try await review.install.run(clash, isConfirmed: true) }
         case .update(let change):
             self.ask = nil
-            await act { try await update.run(change.id, isConfirmed: true, reviewed: change.reviewed) }
+            if !(await act { try await update.run(change.id, isConfirmed: true, reviewed: change.reviewed) }) { await read() }
         case .revert(let change):
             self.ask = nil
             await act { try await update.revert(change.id, isConfirmed: true, reviewed: change.reviewed) }
@@ -408,7 +417,8 @@ public final class Store {
 
     @concurrent
     private nonisolated static func read(_ places: AppPlaces, opened: StoreSource?, orders: [StorePlace: [String]], failure: StoreFault?, now: Date) async -> StoreRead {
-        let tookUpdates = await SpotUpdate(places: places).takeEachWithNoNewPower()
+        let update = SpotUpdate(places: places)
+        let tookUpdates = await update.takeEachWithNoNewPower()
         let config = places.config.read()
         let sources = sources(in: places, config: config, opened: opened)
         let mine = SpotCatalog(places: places, config: config, stores: []).read().filter(\.isAdded).map {
@@ -426,7 +436,10 @@ public final class Store {
             }, kept: orders[.source(source)])
         }
         let states = sources.map { ($0, $0.readState(failure: $0.relay == nil ? nil : failure, hasSpots: cards[.source($0)]?.isEmpty == false)) }
-        return StoreRead(sources: sources, states: Dictionary(states.filter { $0.1 != .ready }) { first, _ in first }, shelves: cards.mapValues { SearchList($0) { $0.readSearchText() } }, tookUpdates: tookUpdates)
+        return StoreRead(
+            sources: sources, states: Dictionary(states.filter { $0.1 != .ready }) { first, _ in first }, shelves: cards.mapValues { SearchList($0) { $0.readSearchText() } },
+            tookUpdates: tookUpdates, offers: update.readOffers()
+        )
     }
 
     private nonisolated static func card(id: String, spot: Spot, mark: StoreMark?, proof: SpotProof?, updated: String?, published: Date? = nil, in places: AppPlaces) -> StoreCard {
