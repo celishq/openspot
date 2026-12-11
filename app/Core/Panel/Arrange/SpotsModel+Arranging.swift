@@ -106,6 +106,7 @@ extension SpotsModel {
             let wasLibrary = isLibraryOpen
             var leaving = libraryDock
             let wasDocked = libraryDock != .away
+            let restsInPane = libraryDock == .inLibrary
             if wasLibrary {
                 library.settlePane()
                 saveColumns()
@@ -114,6 +115,7 @@ extension SpotsModel {
                 library.close()
             }
             guard !(moving && leaving == .movingOut) else {
+                guard restsInPane else { return goHome(moving: true) }
                 snap { libraryDock = .leavingPane }
                 host.stow(false)
                 host.nextFrame { [self] in flyHome() }
@@ -137,12 +139,18 @@ extension SpotsModel {
     private func flyHome(moving: Bool = true) {
         asOnePress {
             guard libraryDock == .leavingPane else { return }
-            leave(to: .movingOut, motion: moving ? .dock(isOpen: false) : nil, wasLibrary: true)
-            host.showLibrary(false)
+            goHome(moving: moving)
         }
     }
 
+    private func goHome(moving: Bool) {
+        leave(to: .movingOut, motion: moving ? .dock(isOpen: false) : nil, wasLibrary: true)
+        host.showLibrary(false)
+    }
+
     private func leave(to leaving: LibraryDock, motion: PanelMotion?, wasLibrary: Bool) {
+        dockFlights += 1
+        let flight = dockFlights
         change(motion, {
             if libraryDock != leaving { libraryDock = leaving }
             arranging = nil
@@ -156,7 +164,7 @@ extension SpotsModel {
             libraryStore = nil
             if settingsBook.isOpen { settingsBook.closed() }
             updateVisible()
-        }, completion: { [self] in endUndock() })
+        }, completion: { [self] in if flight == dockFlights { endUndock() } })
         takePanePreview()
         if wasLibrary { readLibraryAhead() }
     }

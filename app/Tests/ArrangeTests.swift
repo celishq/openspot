@@ -458,6 +458,40 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.docks.last, screenFrame(of: copy, in: content))
     }
 
+    func testClosingWhileThePanelFliesInTurnsItHomeInThePressWithNoCopyInThePane() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+        host.heldEnds = []
+        try await arrangeAndDock()
+        host.motions = []
+
+        model.endArranging()
+
+        XCTAssertEqual(model.libraryDock, .movingOut)
+        XCTAssertFalse(model.libraryDock.showsCopy)
+        XCTAssertEqual(host.motions, [.dock(isOpen: false)])
+        XCTAssertEqual(host.rooms.last, "close library")
+    }
+
+    func testTheEndOfAFlightThatAnotherReplacedLandsNothing() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+        host.heldEnds = []
+        try await arrangeAndDock()
+        let first = host.heldEnds ?? []
+        host.heldEnds = []
+
+        model.endArranging()
+        model.arrange()
+        first.forEach { $0() }
+
+        XCTAssertEqual(model.libraryDock, .movingIn)
+        host.heldEnds?.forEach { $0() }
+        XCTAssertEqual(model.libraryDock, .inLibrary)
+    }
+
     func testTheSettingsFactsAreReadAheadSoNoneReachTheLibraryAfterThePress() async throws {
         try await spots(["a"])
         listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))

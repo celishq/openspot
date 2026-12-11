@@ -25,8 +25,10 @@ extension SpotsModel {
             guard isLibraryOpen, libraryDock == .away else { return }
             guard library.isPaneShown else { return fadeDock() }
             host.dock(at: library.dockFrame)
+            dockFlights += 1
+            let flight = dockFlights
             change(.dock(isOpen: true), { libraryDock = .movingIn }, completion: { [self] in
-                guard isLibraryOpen, libraryDock == .movingIn else { return }
+                guard flight == dockFlights, isLibraryOpen, libraryDock == .movingIn else { return }
                 settleDock()
             })
         }
