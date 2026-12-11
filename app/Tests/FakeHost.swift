@@ -210,7 +210,10 @@ final class FakeHost: SpotsHost {
 
     var heldDuringArranges: [Bool] = []
 
+    var docksAtClose: [LibraryDock] = []
+
     func showLibrary(_ isShown: Bool) {
+        if !isShown { docksAtClose.append(model?.libraryDock ?? .away) }
         arranged.append(isShown)
         rooms.append(isShown ? "open library" : "close library")
         if isShown { heldDuringArranges.append(model?.holdsFocus ?? false) }
@@ -227,7 +230,6 @@ final class FakeHost: SpotsHost {
     }
 
     var docksAtStow: [LibraryDock] = []
-
     func stow(_ isStowed: Bool) {
         stows.append(isStowed)
         docksAtStow.append(model?.libraryDock ?? .away)
@@ -236,6 +238,24 @@ final class FakeHost: SpotsHost {
 
     func undock() {
         rooms.append("undock")
+    }
+
+    var flights: [Bool] = []
+    var heldFrames: [@MainActor () -> Void]?
+
+    func nextFrame(_ body: @escaping @MainActor () -> Void) {
+        if heldFrames != nil { heldFrames?.append(body) } else { DispatchQueue.main.async(execute: body) }
+    }
+
+    func passFrame() {
+        let bodies = heldFrames ?? []
+        heldFrames = []
+        bodies.forEach { $0() }
+    }
+
+    func fly(isOpen: Bool, landed: @escaping @MainActor () -> Void) {
+        flights.append(isOpen)
+        if heldEnds != nil { heldEnds?.append(landed) } else { landed() }
     }
 
     var libraryFocuses = 0

@@ -204,8 +204,8 @@ below is one a reviewer can check in a diff.
 
 ### Motion
 
-Each motion is one of six kinds, each with one curve in `Shell/Surface/SpotMotion.swift`: grow (and its way back), move,
-fade, press and zoom, the scale of the Library's canvas. Each duration, bounce and motion scale is in `Core/Theme/MotionTokens.swift`. A part of a surface that grows
+Each motion is one of seven kinds, each with one curve in `Shell/Surface/SpotMotion.swift`: grow (and its way back), move,
+fade, press, zoom, the scale of the Library's canvas, and dock, the panel's flight into the Library and home, which starts fast and bows down (`DockArc`). The dock is one Core Animation animation of the panel's layer, so the render server plays it while the main thread builds the Library. SwiftUI never sees it: the panel's content keeps its place on screen while its window grows to reach the pane, and a pane that moves during the flight leaves it as it is, since the copy shows where the pane rests when the panel lands. Each duration, bounce and motion scale is in `Core/Theme/MotionTokens.swift`. A part of a surface that grows
 takes its look from the surface's progress, by `SheetMorph`, and keeps no curve of its own. `Core/Panel/Motion/` holds the geometry and the clock of each motion, such as `SheetMorph`, `SheetPush` and `SheetOpening`. `make verify` runs
 `scripts/check-motion.sh`, which fails on a curve written anywhere else in `app/` or `scripts/`, except the base that `SpotSpring` builds for each spring of `SpotMotion`.
 
@@ -242,6 +242,10 @@ takes its look from the surface's progress, by `SheetMorph`, and keeps no curve 
   (`SpringEnd`). It reports its logical end on the same frame as the plain spring, and its removal comes sooner.
 - Content that reaches a surface during its open or close motion is applied when the motion ends. A close that cuts an open
   short holds the content to the close's end.
+- A window that opens beside a motion it is not the subject of, such as the Library under the panel's flight, shows a light
+  frame at the press and fills its content, its toolbar's controls and the pane's copy in one cut on the next frame
+  (`LibraryFilled`, `LibraryToolbar`), since the motion plays in the render server and its frames do not wait for the fill.
+  The copy is built hidden and shows no sooner than the frame after, since a view's first commit can come without its drawing, so a panel that lands first waits in the pane (`LibraryDock.landed`). The panel gives way to its copy in the update that shows the copy: its content hides in the same Core Animation commit that draws the copy, and its window leaves the screen after, since a window's order is no part of that commit, so the two never show together.
 - A sheet opens and closes by one rule, whatever its source (`SheetMorph.Source`): a card in sight, or the field for any
   other sheet. The source shows its own look and words, and they fade over the first half of the motion. The sheet's
   content, its title too, fades in from `MotionTokens.contentStart`, softened by `MotionTokens.contentSoftness`, and fades

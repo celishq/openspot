@@ -1875,8 +1875,8 @@ final class SpotsModelTests: PanelCase {
 
         XCTAssertNotEqual(model.panelHint, panel)
         XCTAssertEqual(model.panelHint, HintWords(model.hint))
-        XCTAssertEqual(host.motions.last, .dock(isOpen: true))
-        XCTAssertEqual(host.joinedHints.last, .dock(isOpen: true))
+        XCTAssertEqual(host.motions.last, .some(nil))
+        XCTAssertEqual(host.joinedHints.last, .some(nil))
         XCTAssertFalse(host.motions.contains(.fade))
     }
 
@@ -2021,7 +2021,7 @@ final class SpotsModelTests: PanelCase {
         XCTAssertEqual(begin, 1)
         XCTAssertEqual(end, 1)
         XCTAssertEqual(host.hintWrites.count, writes)
-        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.dock(isOpen: true), .dock(isOpen: false)])
+        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [nil, nil])
     }
 
     func testThePanelShowsNoBackdropWhileItArrangesThePanel() async throws {
@@ -2035,15 +2035,31 @@ final class SpotsModelTests: PanelCase {
         XCTAssertTrue(model.showsBackdrop)
     }
 
-    func testLeavingEditSpotsByACutStillFadesTheHintInAChangeOfItsOwn() async throws {
+    func testAQuickArrangeWritesTheHintInItsOwnMotion() async throws {
+        try await followThreeCards()
+        let writes = host.hintWrites.count
+        let joined = host.joinedHints.count
+
+        model.holdCommand(true)
+        model.arrangeByKey()
+
+        XCTAssertEqual(model.arranging, .quick)
+        XCTAssertEqual(host.hintWrites.count, writes)
+        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.move])
+        XCTAssertEqual(model.panelHint, HintWords(model.hint))
+    }
+
+    func testLeavingEditSpotsByACutWritesTheHintInTheCutsOwnTransaction() async throws {
         try await followThreeCards()
         model.arrange()
         await hopsEnd()
         let writes = host.hintWrites.count
+        let joined = host.joinedHints.count
 
         model.endArranging(moving: false)
 
-        XCTAssertEqual(host.hintWrites.dropFirst(writes).map(\.motion), [.fade])
+        XCTAssertEqual(host.hintWrites.count, writes)
+        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [nil])
         XCTAssertEqual(model.panelHint, HintWords(model.hint))
     }
 
@@ -2057,9 +2073,10 @@ final class SpotsModelTests: PanelCase {
         let joined = host.joinedHints.count
 
         model.endArranging()
+        try await wait("the flight home starts", until: { model.arranging == nil })
 
         XCTAssertEqual(host.hintWrites.count, writes)
-        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.dock(isOpen: false)])
+        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [nil])
         XCTAssertEqual(model.panelHint, HintWords(model.hint))
     }
 

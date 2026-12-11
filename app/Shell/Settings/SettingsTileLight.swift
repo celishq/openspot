@@ -19,7 +19,7 @@ struct SettingsTileLight: ViewModifier {
                 )
                 .clipShape(shape)
                 .allowsHitTesting(false)
-                .opacity(isLit ? 1 : 0)
+                .spotShown(isLit)
             )
             .overlay(shape.strokeBorder(SpotTheme.settingsTileRim, lineWidth: SpotTokens.settingsTileRim))
             .overlay(

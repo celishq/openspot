@@ -22,6 +22,7 @@ public final class LibraryBook {
     @ObservationIgnored var paneMotion: Int?
     @ObservationIgnored var paneMotions = 0
     public internal(set) var isPaneShown = true
+    public internal(set) var isFilled = false
     public internal(set) var isListShown = true
     public internal(set) var paneWidth = LibraryColumns.paneWidths.lowerBound
     public internal(set) var canvas = LibraryCanvas()
@@ -119,7 +120,11 @@ public final class LibraryBook {
         listOffset = offset
     }
 
-    func reopen(in next: LibrarySession) {
+    func reopen(in next: LibrarySession, at home: LibraryTab) {
+        if home != tab {
+            let state = take(tab: home)
+            if picked != state.picked { picked = state.picked }
+        }
         session.end()
         session = next
         isPickStale = true
@@ -134,7 +139,7 @@ public final class LibraryBook {
         wasOpen = true
         anchor = picked
         mark([])
-        let start = listOffset.map(LibraryListStart.offset) ?? .top
+        let start = listOffset.map(LibraryListStart.init(kept:)) ?? .top
         go(to: start)
         settle()
     }
@@ -148,27 +153,32 @@ public final class LibraryBook {
         return true
     }
 
-    private func turn(to next: LibraryTab) {
-        followsSearch = false
+    private func take(tab next: LibraryTab) -> LibraryTabState {
         kept[tab] = LibraryTabState(picked: picked, listOffset: listOffset, folded: folded)
         let state = kept[next] ?? LibraryTabState()
         tab = next
         folded = state.folded
         listOffset = state.listOffset
+        return state
+    }
+
+    private func turn(to next: LibraryTab) {
+        followsSearch = false
+        let state = take(tab: next)
         reshelve()
         regroup()
         let chosen = state.picked.flatMap { id in items.contains { $0.id == id } ? id : nil } ?? firstListed
         if chosen != picked { picked = chosen }
         anchor = picked
         mark([])
-        let start = state.listOffset.map(LibraryListStart.offset) ?? .top
+        let start = state.listOffset.map(LibraryListStart.init(kept:)) ?? .top
         go(to: start)
         settle()
     }
 
-    func open(picking id: String? = nil, in home: LibraryTab = .library) {
+    func open(picking id: String? = nil, in home: LibraryTab = .library, fromTop: Bool = false) {
         let last = leave()
-        land(on: home, picking: id, start: id.map(LibraryListStart.row))
+        land(on: home, picking: id, start: fromTop ? .top : id.map(LibraryListStart.row))
         record(from: last)
     }
 
@@ -378,7 +388,6 @@ public final class LibraryBook {
 
     func close() {
         session.end()
-        session = LibrarySession()
     }
 
     @discardableResult

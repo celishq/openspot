@@ -44,7 +44,7 @@ extension LibraryBook {
     }
 
     private func restore(_ next: LibraryStop) {
-        land(on: next.tab, picking: next.picked, start: next.listOffset.map(LibraryListStart.offset) ?? next.picked.map(LibraryListStart.row))
+        land(on: next.tab, picking: next.picked, start: next.listOffset.map(LibraryListStart.init(kept:)) ?? next.picked.map(LibraryListStart.row))
         if next.listOffset != nil { listOffset = next.listOffset }
         subpage = next.page.flatMap { page in next.picked.map { ($0, page) } }
         isPickStale = true

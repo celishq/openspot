@@ -132,7 +132,11 @@ extension SpotsModel {
     }
 
     public func showStore(_ id: String?, search text: String?) async -> Bool {
-        arrange()
+        asOnePress {
+            arrange(at: .store)
+            if id == nil, text == nil { openStore() }
+        }
+        guard id != nil || text != nil else { return libraryStore != nil }
         guard let store = libraryStore else { return false }
         guard await store.show(id, search: text) else { return false }
         guard let id else {
@@ -147,7 +151,7 @@ extension SpotsModel {
     private func openStore() {
         asOnePress {
             guard isLibraryOpen else { return }
-            library.open(picking: library.store.first { !$0.isInstalled }?.id, in: .store)
+            library.open(picking: library.store.first { !$0.isInstalled }?.id, in: .store, fromTop: true)
             library.show(LibraryLayout.icon)
         }
     }
@@ -213,9 +217,8 @@ extension SpotsModel {
             var motion = 0
             change(.move, {
                 motion = library.showPane(isShown)
-                if isShown, libraryDock == .faded { libraryDock = .inLibrary }
             }, completion: { [library] in library.settlePane(motion) })
-            if !isShown, libraryDock == .movingIn { settleDock() }
+            if !isShown, libraryDock == .movingIn || libraryDock == .landed { settleDock() }
             if !isShown, tip != nil { tip = nil }
         }
     }
@@ -254,10 +257,11 @@ extension SpotsModel {
 
     private static let columnsKey = "libraryColumns"
 
-    func openLibrary() {
+
+    func openLibrary(at tab: LibraryTab) {
         if !settingsBook.isOpen { settingsBook.open(at: nil) }
         takeLibraryItems()
-        library.reopen(in: LibrarySession(clock: runs.clock))
+        library.reopen(in: LibrarySession(clock: runs.clock), at: tab)
         library.forgetTrail()
     }
 

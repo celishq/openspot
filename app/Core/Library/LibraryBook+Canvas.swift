@@ -5,6 +5,10 @@ extension LibraryBook {
         canvas.scale
     }
 
+    var isPlaced: Bool {
+        !place.content.isEmpty
+    }
+
     public var dockFrame: DockFrame {
         place.dock(on: canvas)
     }

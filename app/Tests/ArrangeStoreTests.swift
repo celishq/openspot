@@ -68,6 +68,7 @@ final class ArrangeStoreTests: PanelCase {
         host.motions = []
         model.arrange()
         let pressMotions = host.motions
+        try await wait("the dock starts on the frame after the window opens", until: { model.libraryDock == .movingIn })
         nonisolated(unsafe) var told: [String] = []
         func watch(_ name: String, _ read: @escaping @MainActor () -> Void) {
             withObservationTracking(read, onChange: { told.append(name) })
@@ -87,13 +88,14 @@ final class ArrangeStoreTests: PanelCase {
         let builds = book.builds
         let reads = store.reads
 
-        try await wait("the move is under way", until: { host.heldEnds?.isEmpty == false })
+        try await wait("the move is under way and the window's content has faded in", until: { host.heldEnds?.isEmpty == false && self.model.library.isFilled })
         XCTAssertEqual(told, [])
         host.heldEnds?.forEach { $0() }
         host.heldEnds = nil
 
-        XCTAssertEqual(pressMotions, [.move, .dock(isOpen: true)])
-        XCTAssertEqual(host.motions, [.move, .dock(isOpen: true)])
+        XCTAssertEqual(pressMotions, [nil])
+        XCTAssertEqual(host.motions, [nil, nil, nil])
+        XCTAssertEqual(host.flights, [true])
         XCTAssertEqual(told, ["landing"])
         XCTAssertEqual(book.builds, builds)
         XCTAssertEqual(store.reads, reads)
@@ -355,12 +357,60 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertEqual(model.library.tab, .store)
     }
 
+    func testArrangingAfterTheStoreClosedOpensTheLibraryTab() async throws {
+        try await arrange()
+        _ = await model.showStore(nil, search: nil)
+        model.endArranging(moving: false)
+
+        model.arrange()
+
+        XCTAssertTrue(model.isLibraryOpen)
+        XCTAssertEqual(model.library.tab, .library)
+    }
+
+    func testShowStoreFromThePanelLandsOnTheStoreInItsPressAndReadsNothingAgain() async throws {
+        model.panelWillShow()
+        try await wait("the store reads ahead", until: { model.storeAhead?.reads == 1 })
+        let store = try XCTUnwrap(model.storeAhead)
+
+        let opened = await model.showStore(nil, search: nil)
+
+        XCTAssertTrue(opened)
+        XCTAssertEqual(model.library.tab, .store)
+        XCTAssertEqual(store.reads, 1)
+    }
+
+    func testShowStoreFromThePanelLandsOnTheStoreInItsPressBeforeItsFirstReadAndListsItOnceTheReadEnds() async throws {
+        XCTAssertNil(model.storeAhead)
+
+        let opened = await model.showStore(nil, search: nil)
+
+        XCTAssertTrue(opened)
+        XCTAssertEqual(model.library.tab, .store)
+        XCTAssertEqual(model.library.listStart, .top)
+        let store = try XCTUnwrap(model.libraryStore)
+        XCTAssertEqual(store.reads, 0)
+        let goes = model.library.listGoes
+        try await wait("the store tab lists its spots", until: { Set(model.library.items.map(\.id)) == ["clock", "paste"] })
+        XCTAssertEqual(model.library.tab, .store)
+        XCTAssertEqual(model.library.listGoes, goes)
+    }
+
     func testShowStoreWithNoIdOrWordsShowsTheStoreAsAGrid() async throws {
         try await arrange()
 
         _ = await model.showStore(nil, search: nil)
 
         XCTAssertEqual(model.library.shownLayout, .icon)
+    }
+
+    func testShowStoreWithNoIdOrWordsStartsTheGridAtTheTopAndPicksTheFirstSpotYouLack() async throws {
+        try await arrange()
+
+        _ = await model.showStore(nil, search: nil)
+
+        XCTAssertEqual(model.library.listStart, .top)
+        XCTAssertEqual(model.library.picked, model.library.store.first { !$0.isInstalled }?.id)
     }
 
     func testShowStoreOpensTheSpotInDiscover() async throws {

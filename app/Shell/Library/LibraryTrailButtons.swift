@@ -1,12 +1,12 @@
 import OpenspotCore
 import SwiftUI
 
-struct LibraryTrailToolbar: ToolbarContent {
+struct LibraryTrailButtons: View {
     let model: SpotsModel
 
-    var body: some ToolbarContent {
+    var body: some View {
         let library = model.library
-        ToolbarItemGroup(placement: .navigation) {
+        HStack {
             Button { model.goBack() } label: { Label("Back", systemImage: "chevron.left") }
                 .disabled(!library.canGoBack)
                 .keyboardShortcut("[", modifiers: .command)
@@ -16,14 +16,6 @@ struct LibraryTrailToolbar: ToolbarContent {
                 .keyboardShortcut("]", modifiers: .command)
                 .help("Forward")
         }
-        ToolbarSpacer(.fixed, placement: .navigation)
-        ToolbarItem(placement: .navigation) {
-            LibraryPickedName(model: model)
-        }
-        .sharedBackgroundVisibility(.hidden)
-        ToolbarSpacer(.flexible)
-        ToolbarItem(placement: .automatic) {
-            LibraryPickedActions(model: model)
-        }
+        .labelStyle(.iconOnly)
     }
 }
