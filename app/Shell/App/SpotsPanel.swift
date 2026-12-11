@@ -19,6 +19,7 @@ final class SpotsPanel: NSPanel {
     var guides: SpotScreenGuides?
     var flight: PanelFlight?
     var dockPane: DockFrame?
+    private var isRaised = false
     private lazy var pointer = ToastPointer(area: { [weak self] in self?.clickFrame ?? .infinite }) { [weak self] inside in
         self?.ignoresMouseEvents = !inside
     }
@@ -142,11 +143,29 @@ final class SpotsPanel: NSPanel {
         takeBackdrop()
     }
 
+    func raise() {
+        guard model?.isShown == true, model?.isWarming != true else { return }
+        isRaised = true
+        alphaValue = 0
+        NSApp.activate()
+        orderFrontRegardless()
+        contentView?.layoutSubtreeIfNeeded()
+        displayIfNeeded()
+        CATransaction.flush()
+        makeKey()
+    }
+
     func stow(_ isStowed: Bool) {
         pointer.check()
         guard !isStowed else {
             orderOut(nil)
             screenBackdrop?.orderOut(nil)
+            reveal()
+            return
+        }
+        guard !isRaised else {
+            reveal()
+            screenBackdrop?.show(on: screen, below: self)
             return
         }
         NSApp.activate()
@@ -157,6 +176,12 @@ final class SpotsPanel: NSPanel {
         CATransaction.flush()
         screenBackdrop?.show(on: screen, below: self)
         makeKey()
+    }
+
+    private func reveal() {
+        guard isRaised else { return }
+        isRaised = false
+        alphaValue = 1
     }
 
     func dock(at pane: DockFrame) {

@@ -51,7 +51,7 @@ extension SpotsModel {
     func undock() -> LibraryDock {
         guard libraryDock != .away else { return .away }
         let next = libraryDock.leaving(isPaneShown: library.isPaneShown)
-        if next == .movingOut { host.dock(at: library.dockFrame) } else { host.undock() }
+        if next == .away { host.undock() } else { host.dock(at: library.dockFrame) }
         return next
     }
 

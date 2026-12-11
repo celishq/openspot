@@ -238,6 +238,10 @@ final class FakeHost: SpotsHost {
         rooms.append("undock")
     }
 
+    func raise() {
+        rooms.append("raise")
+    }
+
     var libraryFocuses = 0
 
     func focusLibrary() {

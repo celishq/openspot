@@ -104,27 +104,28 @@ extension SpotsModel {
             guard isArranging, libraryDock != .leavingPane else { return }
             stopDragWait()
             let wasLibrary = isLibraryOpen
-            var leaving = libraryDock
             let wasDocked = libraryDock != .away
-            let restsInPane = libraryDock == .inLibrary
+            var next = LibraryDock.away
             if wasLibrary {
                 library.settlePane()
                 saveColumns()
                 savePlace()
-                leaving = undock()
+                next = undock()
                 library.close()
             }
-            guard !(moving && leaving == .movingOut) else {
-                guard restsInPane else { return goHome(moving: true) }
+            switch next {
+            case .leavingPane where moving:
                 snap { libraryDock = .leavingPane }
-                host.stow(false)
+                host.raise()
                 host.nextFrame { [self] in flyHome() }
-                return
-            }
-            leave(to: leaving, motion: moving ? (wasDocked ? .fade : .move) : nil, wasLibrary: wasLibrary)
-            if wasLibrary {
-                if wasDocked { host.stow(false) }
-                host.showLibrary(false)
+            case .movingOut where moving:
+                goHome()
+            default:
+                leave(to: next == .away ? .away : .movingOut, motion: moving ? (wasDocked ? .fade : .move) : nil, wasLibrary: wasLibrary)
+                if wasLibrary {
+                    if wasDocked { host.stow(false) }
+                    host.showLibrary(false)
+                }
             }
         }
     }
@@ -139,12 +140,14 @@ extension SpotsModel {
     private func flyHome(moving: Bool = true) {
         asOnePress {
             guard libraryDock == .leavingPane else { return }
-            goHome(moving: moving)
+            leave(to: .movingOut, motion: moving ? .dock(isOpen: false) : nil, wasLibrary: true)
+            host.stow(false)
+            host.showLibrary(false)
         }
     }
 
-    private func goHome(moving: Bool) {
-        leave(to: .movingOut, motion: moving ? .dock(isOpen: false) : nil, wasLibrary: true)
+    private func goHome() {
+        leave(to: .movingOut, motion: .dock(isOpen: false), wasLibrary: true)
         host.showLibrary(false)
     }
 

@@ -49,6 +49,10 @@ extension OpenspotApp: PanelRoom {
         panel?.stow(isStowed)
     }
 
+    func raise() {
+        panel?.raise()
+    }
+
     func undock() {
         panel?.undock()
         if panel?.isVisible == true { panel?.makeKey() }

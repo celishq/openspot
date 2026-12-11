@@ -33,6 +33,10 @@ public enum LibraryDock: Equatable, Sendable {
     }
 
     func leaving(isPaneShown: Bool) -> LibraryDock {
-        self == .movingIn || self == .inLibrary && isPaneShown ? .movingOut : .away
+        switch self {
+        case .movingIn: .movingOut
+        case .inLibrary: isPaneShown ? .leavingPane : .away
+        default: .away
+        }
     }
 }
