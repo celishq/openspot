@@ -65,7 +65,7 @@ final class RecordingStreamTests: XCTestCase {
 
     private func alone(_ argv: [String], isTerminal: Bool) async -> CommandAnswer {
         let api = CommandAPI(mac: Mac(screen: screen), places: .test(["OPENSPOT_CONFIG": folder.path]))
-        let output = CommandOutput(isTerminal: isTerminal) { _, _ in }
+        let output = CommandOutput(isTerminal: isTerminal)
         return await api.work(for: .test(argv), output: output)?() ?? CommandAnswer()
     }
 

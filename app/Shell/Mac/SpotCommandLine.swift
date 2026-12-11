@@ -7,7 +7,7 @@ enum SpotCommandLine {
 
     static func run(_ call: CommandLineCall, words: [String]) -> Never {
         enterBundle()
-        let output = CommandOutput(isTerminal: isatty(STDOUT_FILENO) == 1) { bytes, isError in (isError ? FileHandle.standardError : FileHandle.standardOutput).write(bytes) }
+        let output = CommandOutput(isTerminal: isatty(STDOUT_FILENO) == 1, sink: StandardStreams())
         var info = stat()
         let isPiped = fstat(0, &info) == 0 && (info.st_mode & S_IFMT == S_IFIFO || info.st_mode & S_IFMT == S_IFREG)
         let request = CommandRequest(arguments: words, folder: FileManager.default.currentDirectoryPath, isPiped: isPiped)
@@ -109,5 +109,11 @@ enum SpotCommandLine {
             exit(1)
         }
         SpotSheetPicture.run(text: text, path: path, spot: spot, isLight: isLight)
+    }
+}
+
+private struct StandardStreams: CommandSink {
+    func write(_ bytes: Data, isError: Bool) {
+        (isError ? FileHandle.standardError : FileHandle.standardOutput).write(bytes)
     }
 }

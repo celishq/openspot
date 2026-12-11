@@ -5,7 +5,6 @@ public final class CommandSocket: @unchecked Sendable {
     static let unreadableCode = -32700
     static let aloneCode = -32000
     static let strangerCode = -32001
-    static let brokenPipeCode: Int32 = 141
     private static let queueLength: Int32 = 64
 
     private let path: String
@@ -79,7 +78,7 @@ public final class CommandSocket: @unchecked Sendable {
             return link.end(fault(strangerCode, "Openspot cannot tell which process sent this call.", id: asked.id))
         }
         let request = api.request(asked, from: peer)
-        let output = CommandOutput(isTerminal: streams.isTerminal, copy: { streams.outputCopy() }) { bytes, isError in streams.write(bytes, isError: isError) }
+        let output = CommandOutput(isTerminal: streams.isTerminal, sink: streams)
         guard let work = api.work(for: request, stdin: streams.input, isSandboxed: SpotCallers.isSandboxedApart(peer), output: output) else {
             streams.close()
             return link.end(fault(aloneCode, "Run this call in a process of its own.", id: request.id))
@@ -87,7 +86,7 @@ public final class CommandSocket: @unchecked Sendable {
         streams.watch { fault in
             stop.cancel()
             guard fault == .broken else { return link.cut() }
-            link.end(reply(code: brokenPipeCode, id: request.id))
+            link.end(reply(code: CommandOutput.brokenPipeCode, id: request.id))
         }
         let task = Task.detached { await work() }
         stop.hold(task)

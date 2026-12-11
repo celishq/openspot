@@ -1,6 +1,6 @@
 import Foundation
 
-final class HandedStreams: @unchecked Sendable {
+final class HandedStreams: CommandSink, @unchecked Sendable {
     let isPiped: Bool
     let isTerminal: Bool
     private let descriptors: [Int32]
@@ -42,7 +42,7 @@ final class HandedStreams: @unchecked Sendable {
         watcher = nil
     }
 
-    func outputCopy() -> FileHandle? {
+    func handOff() -> FileHandle? {
         queue.sync {
             guard !isClosed else { return nil }
             let copy = fcntl(descriptors[1], F_DUPFD_CLOEXEC, 0)

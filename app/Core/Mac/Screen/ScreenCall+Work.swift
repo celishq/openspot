@@ -26,19 +26,19 @@ extension ScreenCall {
 
     private static func stream(of capture: ScreenCapture, to output: CommandOutput) throws -> FileHandle? {
         guard capture.isPiped else { return nil }
-        if output.isTerminal { throw TerminalRefusal(kind: .video).error }
+        try output.refuseBinary("a video")
         if capture.inputs.contains(where: { $0.kind == "camera" }) {
             throw SpotError.fault("Openspot cannot stream the camera. Name a .mp4 or .mov file to record it beside the video.")
         }
-        guard let copy = output.stdoutCopy() else {
+        guard let copy = output.handOff() else {
             throw SpotError.fault("Openspot can stream a video only to the stdout of the `openspot` command. Name a file.")
         }
         return copy
     }
 
     private static func piped(_ capture: ScreenCapture, in context: CallContext) -> CommandAPI.Work {
-        guard !context.output.isTerminal else { return { CommandAnswer(failure: TerminalRefusal(kind: .picture).error) } }
-        return CommandAnswer.work { [mac = context.mac.screen, output = context.output] in
+        CommandAnswer.work { [mac = context.mac.screen, output = context.output] in
+            try output.refuseBinary("a picture")
             guard let picture = try await Mac.part(mac, "screen").picture(of: capture) else { return "" }
             guard let data = try capture.pictureFormat().data(of: picture) else { throw SpotError.fault("Openspot cannot write the picture. Try again.") }
             output.write(data)

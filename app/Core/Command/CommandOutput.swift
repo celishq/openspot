@@ -1,30 +1,21 @@
 import Foundation
 
 public final class CommandOutput: @unchecked Sendable {
+    static let brokenPipeCode: Int32 = 141
+
     public let isTerminal: Bool
-    private let place: (@Sendable (_ bytes: Data, _ isError: Bool) -> Void)?
-    private let copy: @Sendable () -> FileHandle?
-    private let drain: (@Sendable () async -> Bool)?
+    private let sink: (any CommandSink)?
     private let lock = NSLock()
     private var output = Data()
     private var errors = Data()
 
-    public init(isTerminal: Bool = false, copy: @escaping @Sendable () -> FileHandle? = { nil }, place: @escaping @Sendable (_ bytes: Data, _ isError: Bool) -> Void, drain: (@Sendable () async -> Bool)? = nil) {
+    public init(isTerminal: Bool = false, sink: (any CommandSink)? = nil) {
         self.isTerminal = isTerminal
-        self.copy = copy
-        self.place = place
-        self.drain = drain
+        self.sink = sink
     }
 
-    init() {
-        isTerminal = false
-        copy = { nil }
-        place = nil
-        drain = nil
-    }
-
-    public func stdoutCopy() -> FileHandle? {
-        copy()
+    public func handOff() -> FileHandle? {
+        sink?.handOff()
     }
 
     public func print(_ text: String) {
@@ -39,14 +30,13 @@ public final class CommandOutput: @unchecked Sendable {
         take(bytes, isError: false)
     }
 
-    func drained() async -> Bool {
-        await drain?() ?? true
+    func refuseBinary(_ what: String) throws {
+        guard isTerminal else { return }
+        throw SpotError.fault("Openspot cannot write \(what) to the terminal. Name a file, or pipe it to a command.")
     }
 
-    func answer(ending answer: CommandAnswer) -> CommandAnswer {
-        lock.withLock {
-            CommandAnswer(output: String(decoding: output, as: UTF8.self) + answer.output, errors: String(decoding: errors, as: UTF8.self) + answer.errors, code: answer.code)
-        }
+    func drained() async -> Bool {
+        await sink?.drained() ?? true
     }
 
     func bytes(ending answer: CommandAnswer) -> (output: Data, errors: String) {
@@ -55,11 +45,11 @@ public final class CommandOutput: @unchecked Sendable {
 
     private func take(_ bytes: Data, isError: Bool) {
         guard !bytes.isEmpty else { return }
-        guard let place else {
+        guard let sink else {
             return lock.withLock {
                 if isError { errors.append(bytes) } else { output.append(bytes) }
             }
         }
-        place(bytes, isError)
+        sink.write(bytes, isError: isError)
     }
 }

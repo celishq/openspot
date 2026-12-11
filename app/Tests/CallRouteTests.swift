@@ -56,7 +56,7 @@ final class CallRouteTests: XCTestCase {
         let environment = ProcessInfo.processInfo.environment.merging(variables) { _, new in new }.merging(["PWD": folder.path]) { _, new in new }
         let call = try XCTUnwrap(CommandLineCall(arguments: argv, environment: environment))
         let printed = Printed()
-        let output = CommandOutput { bytes, isError in printed.add(String(decoding: bytes, as: UTF8.self), isError: isError) }
+        let output = CommandOutput(sink: printed)
         let request = CommandRequest(arguments: argv, folder: folder.path, isPiped: input != nil)
         let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment)).work(for: call, request: request, stdin: DataStream(input ?? ""), output: output))
         let answer = await work()
@@ -111,7 +111,7 @@ final class CallRouteTests: XCTestCase {
     }
 }
 
-private final class Printed: @unchecked Sendable {
+private final class Printed: CommandSink, @unchecked Sendable {
     private let lock = NSLock()
     private var output = ""
     private var errors = ""
@@ -119,7 +119,8 @@ private final class Printed: @unchecked Sendable {
     var stdout: String { lock.withLock { output } }
     var stderr: String { lock.withLock { errors } }
 
-    func add(_ text: String, isError: Bool) {
+    func write(_ bytes: Data, isError: Bool) {
+        let text = String(decoding: bytes, as: UTF8.self)
         lock.withLock {
             if isError { errors += text } else { output += text }
         }

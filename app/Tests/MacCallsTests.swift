@@ -200,8 +200,7 @@ final class MacCallsTests: XCTestCase {
         _ = terminal
 
         XCTAssertEqual(process.terminationStatus, 1)
-        XCTAssertEqual(String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self), TerminalRefusal(kind: .picture).error.reason + "\n")
-        XCTAssertEqual(TerminalRefusal(kind: .picture).error.reason, "Openspot cannot write a picture to the terminal. Name a file, or pipe it to a command.")
+        XCTAssertEqual(String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self), "Openspot cannot write a picture to the terminal. Name a file, or pipe it to a command.\n")
         XCTAssertEqual(acts.all, [])
     }
 

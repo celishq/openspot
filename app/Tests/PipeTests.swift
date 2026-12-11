@@ -20,11 +20,14 @@ final class PipeTests: SpotRunsCase {
         [actions.ignore]
         inputs.data = 'pipe'
         [actions.plain]
+        [actions.emit]
+        outputs.data = 'pipe'
         """, log: "filter-log", """
         case "$1" in
           copy) '\(client.path)' pipe in | cat | '\(client.path)' pipe out ;;
           ignore) true ;;
           plain) '\(client.path)' pipe in > /dev/null 2> '\(path("pipe-errors"))'; echo $? >> '\(path("pipe-done"))' ;;
+          emit) printf abc | '\(client.path)' pipe out 2> '\(path("pipe-errors"))'; echo $? >> '\(path("pipe-done"))' ;;
         esac
         """)
     }
@@ -75,6 +78,22 @@ final class PipeTests: SpotRunsCase {
         XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
         XCTAssertEqual(log("pipe-done"), ["2"])
         XCTAssertEqual(log("pipe-errors"), ["plain has no pipe input in this call. Declare one in its spot.toml, such as inputs.picture = \"pipe\", and run it with openspot run."])
+    }
+
+    func testPipeOutRefusesACallerWhoseStdoutIsATerminal() async throws {
+        var main: Int32 = -1
+        var side: Int32 = -1
+        XCTAssertEqual(openpty(&main, &side, nil, nil, nil), 0)
+        let terminal = FileHandle(fileDescriptor: main, closeOnDealloc: true)
+        let screen = FileHandle(fileDescriptor: side, closeOnDealloc: true)
+        try filter()
+        try asker("'\(client.path)' run filter.emit > '\(String(cString: ttyname(side)))'")
+
+        try await press()
+        _ = (terminal, screen)
+
+        XCTAssertEqual(log("pipe-done"), ["1"])
+        XCTAssertEqual(log("pipe-errors"), ["Openspot cannot write a stream of bytes to the terminal. Name a file, or pipe it to a command."])
     }
 
     func testAnActionThatNeverReadsItsPipeEndsTheCallCleanly() async throws {

@@ -1,17 +1,21 @@
 import Foundation
 
-final class PipeCopy: @unchecked Sendable {
+final class PipeCopy: CommandSink, @unchecked Sendable {
     static let limit = 256 << 20
     private let lock = NSLock()
     private var bytes = Data()
     private var isOver = false
 
     var output: CommandOutput {
-        CommandOutput(place: { [self] bytes, isError in
-            if !isError { take(bytes) }
-        }, drain: { [self] in
-            lock.withLock { !isOver }
-        })
+        CommandOutput(sink: self)
+    }
+
+    func write(_ bytes: Data, isError: Bool) {
+        if !isError { take(bytes) }
+    }
+
+    func drained() async -> Bool {
+        lock.withLock { !isOver }
     }
 
     func copy(to board: (any MacClipboard)?) {

@@ -22,7 +22,10 @@ enum PipeCall: NounCall {
             return { await Self.relay(from: stream, to: context.output) }
         case .output:
             guard let output = pipe?.output else { return Self.refusal("\(handler) has no pipe output in this call. Declare one in its spot.toml, such as outputs.picture = \"pipe\", and run it with openspot run.") }
-            return { await Self.relay(from: context.stdin, to: output) }
+            return {
+                do { try output.refuseBinary("a stream of bytes") } catch { return CommandAnswer(failure: error) }
+                return await Self.relay(from: context.stdin, to: output)
+            }
         }
     }
 
@@ -31,6 +34,6 @@ enum PipeCall: NounCall {
     }
 
     private static func relay(from stream: any ByteStream, to output: CommandOutput) async -> CommandAnswer {
-        await stream.pump(into: output) ? CommandAnswer() : CommandAnswer(code: CommandSocket.brokenPipeCode)
+        await stream.pump(into: output) ? CommandAnswer() : CommandAnswer(code: CommandOutput.brokenPipeCode)
     }
 }

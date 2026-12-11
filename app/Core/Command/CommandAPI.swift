@@ -73,7 +73,11 @@ public final class CommandAPI: @unchecked Sendable {
         guard let output else {
             let kept = CommandOutput()
             guard let work = work(for: call, request: request, stdin: stdin, isSandboxed: isSandboxed, output: kept) else { return nil }
-            return { kept.answer(ending: await work()) }
+            return {
+                let answer = await work()
+                let (output, errors) = kept.bytes(ending: answer)
+                return CommandAnswer(output: String(decoding: output, as: UTF8.self), errors: errors, code: answer.code)
+            }
         }
         let caller = caller(of: request)
         if call.rule.flags.contains(.startsScripts), caller?.isBuiltIn != true, isSandboxed || caller != nil { return nil }
