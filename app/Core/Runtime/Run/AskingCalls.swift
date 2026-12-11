@@ -15,7 +15,7 @@ final class AskingCalls {
         run.track(call.made)
     }
 
-    func close(_ call: OpenCall, _ end: ScriptCall.End, errors: String, in run: SpotRun?) async {
+    func close(_ call: OpenCall, _ end: ScriptCall.End, errors: Data, in run: SpotRun?) async {
         await run?.takeEnd(of: call, end)
         drop(call.made)
         run?.finish(call, end, errors: errors)
