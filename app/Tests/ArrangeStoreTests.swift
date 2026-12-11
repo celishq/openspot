@@ -93,8 +93,8 @@ final class ArrangeStoreTests: PanelCase {
         host.heldEnds?.forEach { $0() }
         host.heldEnds = nil
 
-        XCTAssertEqual(pressMotions, [.move])
-        XCTAssertEqual(host.motions.compactMap { $0 }, [.move, .dock(isOpen: true)])
+        XCTAssertEqual(pressMotions, [nil])
+        XCTAssertEqual(host.motions.compactMap { $0 }, [.dock(isOpen: true)])
         XCTAssertEqual(told, ["landing"])
         XCTAssertEqual(book.builds, builds)
         XCTAssertEqual(store.reads, reads)
@@ -354,6 +354,18 @@ final class ArrangeStoreTests: PanelCase {
 
         XCTAssertTrue(opened)
         XCTAssertEqual(model.library.tab, .store)
+    }
+
+    func testShowStoreFromThePanelLandsOnTheStoreInItsPressAndReadsNothingAgain() async throws {
+        model.panelWillShow()
+        try await wait("the store reads ahead", until: { model.storeAhead?.reads == 1 })
+        let store = try XCTUnwrap(model.storeAhead)
+
+        let opened = await model.showStore(nil, search: nil)
+
+        XCTAssertTrue(opened)
+        XCTAssertEqual(model.library.tab, .store)
+        XCTAssertEqual(store.reads, 1)
     }
 
     func testShowStoreWithNoIdOrWordsShowsTheStoreAsAGrid() async throws {

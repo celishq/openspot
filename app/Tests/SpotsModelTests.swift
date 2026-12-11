@@ -1875,8 +1875,8 @@ final class SpotsModelTests: PanelCase {
 
         XCTAssertNotEqual(model.panelHint, panel)
         XCTAssertEqual(model.panelHint, HintWords(model.hint))
-        XCTAssertEqual(host.motions.last, .move)
-        XCTAssertEqual(host.joinedHints.last, .move)
+        XCTAssertEqual(host.motions.last, .some(nil))
+        XCTAssertEqual(host.joinedHints.last, .some(nil))
         XCTAssertFalse(host.motions.contains(.fade))
     }
 
@@ -2021,7 +2021,7 @@ final class SpotsModelTests: PanelCase {
         XCTAssertEqual(begin, 1)
         XCTAssertEqual(end, 1)
         XCTAssertEqual(host.hintWrites.count, writes)
-        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.move, .dock(isOpen: false)])
+        XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [nil, .dock(isOpen: false)])
     }
 
     func testThePanelShowsNoBackdropWhileItArrangesThePanel() async throws {

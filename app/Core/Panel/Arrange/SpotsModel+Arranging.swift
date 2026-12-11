@@ -30,7 +30,7 @@ extension SpotsModel {
             leaveMenu()
             missedSearch.drop()
             if mode == .library { openLibraryStore() }
-            change(.move) {
+            change(mode == .library ? nil : .move) {
                 arranging = mode
                 query = ""
                 forgetArrangements()
