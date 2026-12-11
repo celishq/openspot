@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
-final class LiveStream: @unchecked Sendable {
+final class LivePlay: @unchecked Sendable {
     enum Fault: Error, Equatable {
         case tooLarge
         case unknown
@@ -11,8 +11,8 @@ final class LiveStream: @unchecked Sendable {
 
     private enum Format {
         case start
-        case pictures(PictureStream)
-        case movie(MovieStream)
+        case pictures(PictureSequence)
+        case movie(MovieFragments)
     }
 
     let key: LiveMediaShelf.Key
@@ -64,7 +64,7 @@ final class LiveStream: @unchecked Sendable {
         let taken: Result<Data?, Fault> = lock.withLock {
             Result { () throws(Fault) in
                 if case .start = format, let first = chunk.first {
-                    format = first == 0 ? .movie(MovieStream(limit: limit)) : .pictures(PictureStream(limit: limit))
+                    format = first == 0 ? .movie(MovieFragments(limit: limit)) : .pictures(PictureSequence(limit: limit))
                 }
                 switch format {
                 case .start:
@@ -72,12 +72,12 @@ final class LiveStream: @unchecked Sendable {
                 case .pictures(var pictures):
                     format = .start
                     defer { format = .pictures(pictures) }
-                    do throws(PictureStream.Fault) { return try pictures.take(chunk) } catch .tooLarge { throw .tooLarge } catch { throw .unknown }
+                    do throws(PictureSequence.Fault) { return try pictures.take(chunk) } catch .tooLarge { throw .tooLarge } catch { throw .unknown }
                 case .movie(var movie):
                     format = .start
                     defer { format = .movie(movie) }
                     let samples: [MovieSample]
-                    do throws(MovieStream.Fault) { samples = try movie.take(chunk) } catch .tooLarge { throw .tooLarge } catch .codec(let codec) { throw .codec(codec) } catch { throw .unknown }
+                    do throws(MovieFragments.Fault) { samples = try movie.take(chunk) } catch .tooLarge { throw .tooLarge } catch .codec(let codec) { throw .codec(codec) } catch { throw .unknown }
                     guard !isEnded else { return nil }
                     let shows = shows()
                     for sample in samples {

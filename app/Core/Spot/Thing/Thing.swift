@@ -74,11 +74,18 @@ public struct Thing: Equatable, Sendable {
         }
     }
 
-    func stream(from board: (any MacClipboard)?) throws -> ThingStream {
-        guard let copy, copy.image != nil else { return ThingStream(try whole(from: board)) }
+    var stream: any ByteStream {
+        switch payload {
+        case .files(let files): files.paths.first.map { FileStream($0) as any ByteStream } ?? DataStream()
+        case .url(let text), .text(let text): DataStream(text)
+        }
+    }
+
+    func stream(from board: (any MacClipboard)?) throws -> any ByteStream {
+        guard let copy, copy.image != nil else { return try whole(from: board).stream }
         guard let board else { throw SpotError.fault("This Mac has no clipboard.") }
         guard let picture = try Clipboard(board: board).picture(of: copy) else { throw SpotError.fault(Clipboard.changed) }
-        return ThingStream(.bytes(picture))
+        return DataStream(picture)
     }
 
     public var kind: Kind {

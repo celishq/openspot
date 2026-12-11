@@ -128,7 +128,7 @@ Takes your notification with the id away.
 
 `openspot media play <name>`
 
-Plays the video on stdin, as it comes, in each view of your spot that draws `spot.media("<name>")`. Here, a spot
+Plays the video on stdin, as it comes, as the live media `<name>`, in each view of your spot that draws `spot.media("<name>")`. Here, a spot
 shows the screen as it records:
 
 ```sh norun
@@ -146,5 +146,5 @@ openspot screen record start display - | openspot media play screen &
 - It ends when stdin ends or when your spot's run ends, and the view then shows nothing. Started with `&`, it's your
   spot's job; see [How a run ends](protocol.md#how-a-run-ends).
 - A picture or a part of the video over 16 MB, video of another codec, or bytes of another kind end it with code 1.
-- A name has no dot and no slash. A new stream of a name ends the one before.
+- A name has no dot and no slash. A new `media play` of a name ends the live media that played under it.
 - It runs only in a run of a spot.

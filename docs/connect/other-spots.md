@@ -84,8 +84,8 @@ inputs.picture = { type = "pipe", required = true }
 outputs.picture = { type = "pipe" }
 ```
 
-Your program's own stdin and stdout carry its calls, so it reads the stream with `openspot pipe in` and sends the
-result with `openspot pipe out`. Optimize does it in Swift, in `store/optimize.spot/main.swift`. A shell spot that
+Your program's own stdin and stdout carry its calls, so it reads the `pipe` input with `openspot pipe in` and sends
+the `pipe` output with `openspot pipe out`. Optimize does it in Swift, in `store/optimize.spot/main.swift`. A shell spot that
 shrinks a PNG with `pngquant` does it in one line:
 
 ```sh norun

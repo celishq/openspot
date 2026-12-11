@@ -80,7 +80,7 @@ extension SpotRun {
     @discardableResult
     public func drop(_ value: Thing, as name: String? = nil) -> Bool {
         guard let offer = spot.dropActions(value).first(where: { name == nil || $0.name == name }) else { return false }
-        waitingFiles.append((offer.message(for: value), offer.takesPipe ? pipe(for: offer, stream: ThingStream(value)) : nil))
+        waitingFiles.append((offer.message(for: value), offer.takesPipe ? pipe(for: offer, stream: value.stream) : nil))
         startWaitingFiles()
         return true
     }
@@ -197,18 +197,18 @@ extension SpotRun {
         press(acting(action, item: item), ended: ended)
     }
 
-    func run(_ offer: ThingAction, with value: Thing, stream: ThingStream? = nil) {
+    func run(_ offer: ThingAction, with value: Thing, stream: (any ByteStream)? = nil) {
         guard offer.takesPipe else { return press(offer.message(for: value)) }
-        press(offer.message(for: value), pipe: pipe(for: offer, stream: stream ?? ThingStream(value)))
+        press(offer.message(for: value), pipe: pipe(for: offer, stream: stream ?? value.stream))
     }
 
-    func take(subject value: Thing, of offer: ThingAction, stream: ThingStream?) {
+    func take(subject value: Thing, of offer: ThingAction, stream: (any ByteStream)?) {
         take(subject: offer.message(for: value).inputs + (value.app.map { [.init(key: ThingAction.appInput, value: $0)] } ?? []))
         guard offer.takesPipe else { return }
-        subjectPipe = (offer.name, pipe(for: offer, stream: stream ?? ThingStream(value)))
+        subjectPipe = (offer.name, pipe(for: offer, stream: stream ?? value.stream))
     }
 
-    private func pipe(for offer: ThingAction, stream: ThingStream) -> CallPipe {
+    private func pipe(for offer: ThingAction, stream: any ByteStream) -> CallPipe {
         let copy = offer.pipesOut ? ClipboardOutput() : nil
         let board = runs.api?.mac.clipboard
         return CallPipe(input: stream, output: copy?.output) { end in

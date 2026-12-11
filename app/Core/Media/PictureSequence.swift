@@ -1,6 +1,6 @@
 import Foundation
 
-struct PictureStream {
+struct PictureSequence {
     enum Fault: Error, Equatable {
         case tooLarge
         case unknown

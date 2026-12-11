@@ -116,14 +116,14 @@ struct SpotView: View {
 }
 ```
 
-ffmpeg writes such a stream too:
+ffmpeg writes such video too:
 
 ```sh norun
 ffmpeg -re -i talk.mov -c:v libx264 -an -f mp4 -movflags frag_keyframe+empty_moov+default_base_moof - | openspot media play talk &
 ```
 
 The view fits the newest picture in its room. It moves only while it shows, and while it doesn't, Openspot stops
-reading, so the program that writes the stream waits.
+reading, so the program that pipes the video waits.
 
 ## Take a click in a sheet
 

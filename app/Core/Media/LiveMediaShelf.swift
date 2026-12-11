@@ -15,10 +15,10 @@ public final class LiveMediaShelf: @unchecked Sendable {
     }
 
     public static let frameLimit = 16 << 20
-    static let streamLimit = 8
+    static let playLimit = 8
 
     private let lock = NSLock()
-    private var streams: [Key: LiveStream] = [:]
+    private var plays: [Key: LivePlay] = [:]
     private var watchers: [Key: [UUID: Show]] = [:]
     private var views: [String: String] = [:]
 
@@ -40,12 +40,12 @@ public final class LiveMediaShelf: @unchecked Sendable {
     public func watch(_ key: Key, show: @escaping Show) -> UUID {
         let id = UUID()
         let add = { self.lock.withLock { self.watchers[key, default: [:]][id] = show } }
-        guard let stream = lock.withLock({ streams[key] }) else {
+        guard let play = lock.withLock({ plays[key] }) else {
             add()
             return id
         }
-        stream.join(show, adding: add)
-        stream.wake()
+        play.join(show, adding: add)
+        play.wake()
         return id
     }
 
@@ -56,25 +56,25 @@ public final class LiveMediaShelf: @unchecked Sendable {
         }
     }
 
-    func open(_ key: Key) -> LiveStream? {
-        let stream = LiveStream(key: key, limit: Self.frameLimit) { [weak self] in self?.shows(of: key) ?? [] }
+    func open(_ key: Key) -> LivePlay? {
+        let play = LivePlay(key: key, limit: Self.frameLimit) { [weak self] in self?.shows(of: key) ?? [] }
         let (isOpen, older) = lock.withLock {
-            let older = streams[key]
-            guard older != nil || streams.keys.count(where: { $0.spot == key.spot }) < Self.streamLimit else { return (false, older) }
-            streams[key] = stream
+            let older = plays[key]
+            guard older != nil || plays.keys.count(where: { $0.spot == key.spot }) < Self.playLimit else { return (false, older) }
+            plays[key] = play
             return (true, older)
         }
         older?.end()
-        return isOpen ? stream : nil
+        return isOpen ? play : nil
     }
 
-    func close(_ stream: LiveStream) {
+    func close(_ play: LivePlay) {
         let shows = lock.withLock {
-            guard streams[stream.key] === stream else { return [Show]() }
-            streams[stream.key] = nil
-            return watchers[stream.key].map { Array($0.values) } ?? []
+            guard plays[play.key] === play else { return [Show]() }
+            plays[play.key] = nil
+            return watchers[play.key].map { Array($0.values) } ?? []
         }
-        stream.end()
+        play.end()
         shows.forEach { $0(nil) }
     }
 

@@ -445,7 +445,7 @@ A type or an [input](#an-input) table. Default: none.
 
 A value the action takes. [Ask for details in a form](../act/forms.md) shows how people fill it in.
 
-A `pipe` input is the stream that the caller of [`openspot run`](commands-spots.md#run) pipes in, or the bytes of
+A `pipe` input holds the bytes that the caller of [`openspot run`](commands-spots.md#run) pipes in, or the bytes of
 [an attachment](../connect/attachments.md#take-the-bytes) or a drop. Your program reads
 it with [`openspot pipe in`](commands-spots.md#pipe-in), since its own stdin carries the protocol. An action has one
 `pipe` input at most, and `openspot check spots` fails on a second. Only an input or an output of an action takes
@@ -457,7 +457,7 @@ A type or an [input](#an-input) table. Default: none.
 
 A value the action gives back, as a key of its [`out=` answer](protocol.md#the-answer).
 
-A `pipe` output is a stream that your program sends with [`openspot pipe out`](commands-spots.md#pipe-out), and that
+A `pipe` output holds the bytes that your program sends with [`openspot pipe out`](commands-spots.md#pipe-out), and that
 `openspot run` prints in place of the `out=` block. Run on an attachment or a drop, it replaces the clipboard. An action
 has one `pipe` output at most.
 

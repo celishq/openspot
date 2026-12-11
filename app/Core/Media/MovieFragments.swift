@@ -1,6 +1,6 @@
 import Foundation
 
-struct MovieStream {
+struct MovieFragments {
     enum Fault: Error, Equatable {
         case tooLarge
         case unknown

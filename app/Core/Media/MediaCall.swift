@@ -25,14 +25,14 @@ enum MediaCall: NounCall {
         let key = LiveMediaShelf.Key(spot: spot.id, name: name)
         let stdin = context.stdin
         return {
-            guard let stream = media.open(key) else {
-                return CommandAnswer(errors: "\(spot.name) already streams \(LiveMediaShelf.streamLimit) live media. End one first.\n", code: 1)
+            guard let play = media.open(key) else {
+                return CommandAnswer(errors: "\(spot.name) already plays \(LiveMediaShelf.playLimit) live media. End one first.\n", code: 1)
             }
-            defer { media.close(stream) }
-            while await stream.wanted() {
+            defer { media.close(play) }
+            while await play.wanted() {
                 guard let chunk = await stdin.next() else { break }
-                do throws(LiveStream.Fault) {
-                    try stream.take(chunk)
+                do throws(LivePlay.Fault) {
+                    try play.take(chunk)
                 } catch .tooLarge {
                     return CommandAnswer(errors: "A part of the stream is over \(LiveMediaShelf.frameLimit >> 20) MB, so Openspot cut the stream.\n", code: 1)
                 } catch .codec(let codec?) {
