@@ -88,13 +88,13 @@ final class ArrangeStoreTests: PanelCase {
         let builds = book.builds
         let reads = store.reads
 
-        try await wait("the move is under way", until: { host.heldEnds?.isEmpty == false })
+        try await wait("the move is under way and the window has filled", until: { host.heldEnds?.isEmpty == false && self.model.library.isFilled })
         XCTAssertEqual(told, [])
         host.heldEnds?.forEach { $0() }
         host.heldEnds = nil
 
         XCTAssertEqual(pressMotions, [nil])
-        XCTAssertEqual(host.motions.compactMap { $0 }, [.dock(isOpen: true)])
+        XCTAssertEqual(host.motions, [nil, .dock(isOpen: true), nil])
         XCTAssertEqual(told, ["landing"])
         XCTAssertEqual(book.builds, builds)
         XCTAssertEqual(store.reads, reads)

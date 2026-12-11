@@ -395,8 +395,8 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.arranged, [true])
         XCTAssertEqual(model.libraryDock, .away)
         XCTAssertEqual(host.motions, [nil])
-        try await wait("the dock starts on the frame after the window opens", until: { model.libraryDock == .movingIn })
-        XCTAssertEqual(host.motions.compactMap { $0 }, [.dock(isOpen: true)])
+        try await wait("the dock starts and the window fills on the frame after it opens", until: { model.libraryDock == .movingIn && model.library.isFilled })
+        XCTAssertEqual(host.motions, [nil, .dock(isOpen: true), nil])
     }
 
     func testWhenTheWindowsPlaceIsKnownThePressStartsTheMoveIntoItBeforeTheWindowOpens() async throws {
