@@ -16,21 +16,18 @@ struct LibraryView: View {
                 .searchable(text: Binding(get: { library.query }, set: { model.searchLibrary($0) }), placement: .sidebar)
                 .searchFocused($isSearching)
                 .onChange(of: library.searchFocus) { isSearching = true }
-                .toolbar {
-                    LibraryFilledTools(model: model, content: LibraryTabToolbar(model: model))
-                    LibraryFilledTools(model: model, content: LibraryViewToolbar(model: model))
-                }
+                .toolbar { LibraryToolbar(model: model, column: .list) }
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(list: $0) }
                 .navigationSplitViewColumnWidth(min: SpotTokens.libraryContentMin, ideal: columns.list(in: SpotTokens.libraryWindowSize.width), max: SpotTokens.libraryContentMax)
         } detail: {
             LibraryFilled(model: model, content: LibraryDetails(model: model, drawsGlass: drawsGlass))
                 .navigationSplitViewColumnWidth(min: SpotTokens.libraryDetails, ideal: columns.details(in: SpotTokens.libraryWindowSize.width), max: SpotTokens.libraryDetailsMax)
-                .toolbar { LibraryFilledTools(model: model, content: LibraryTrailToolbar(model: model)) }
+                .toolbar { LibraryToolbar(model: model, column: .details) }
         }
         .inspector(isPresented: Binding(get: { library.isPaneShown }, set: { [model] in model.showPane($0) })) {
             LibraryCanvasView(model: model, drawsGlass: drawsGlass)
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
-                .toolbar { LibraryFilledTools(model: model, content: LibraryPaneTools(model: model)) }
+                .toolbar { LibraryToolbar(model: model, column: .pane) }
                 .inspectorColumnWidth(min: panes.lowerBound, ideal: library.paneWidth, max: panes.upperBound)
         }
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] rect in
