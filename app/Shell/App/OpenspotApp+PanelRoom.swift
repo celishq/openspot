@@ -45,17 +45,13 @@ extension OpenspotApp: PanelRoom {
         panel?.dock(at: pane)
     }
 
-    func stow(_ isStowed: Bool) {
+    func stow(_ isStowed: Bool, fading: Bool) {
         if isStowed, let library {
             library.contentView?.layoutSubtreeIfNeeded()
             library.displayIfNeeded()
             CATransaction.flush()
         }
-        panel?.stow(isStowed)
-    }
-
-    func raise() {
-        panel?.raise()
+        panel?.stow(isStowed, fading: fading)
     }
 
     func undock() {

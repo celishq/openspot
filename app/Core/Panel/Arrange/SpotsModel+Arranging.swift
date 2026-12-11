@@ -9,7 +9,6 @@ extension SpotsModel {
 
     public func arrange(at tab: LibraryTab = .library) {
         asOnePress {
-            if libraryDock == .leavingPane { flyHome(moving: false) }
             guard !isLibraryOpen else { return }
             if openSheetID != nil { closeSheet(moving: false) }
             showWindow()
@@ -101,10 +100,10 @@ extension SpotsModel {
 
     public func endArranging(moving: Bool = true) {
         asOnePress {
-            guard isArranging, libraryDock != .leavingPane else { return }
+            guard isArranging else { return }
             stopDragWait()
             let wasLibrary = isLibraryOpen
-            let wasDocked = libraryDock != .away
+            let isStowed = libraryDock == .inLibrary
             var next = LibraryDock.away
             if wasLibrary {
                 library.settlePane()
@@ -112,19 +111,10 @@ extension SpotsModel {
                 savePlace()
                 next = undock()
                 library.close()
+                host.showLibrary(false)
             }
-            switch next {
-            case .leavingPane where moving:
-                snap { libraryDock = .leavingPane }
-                host.raise()
-                host.nextFrame { [self] in flyHome() }
-            case .movingOut where moving:
-                goHome()
-            default:
-                if wasLibrary { host.showLibrary(false) }
-                leave(to: next == .away ? .away : .movingOut, motion: moving ? (wasDocked ? .fade : .move) : nil, wasLibrary: wasLibrary)
-                if wasLibrary, wasDocked { host.stow(false) }
-            }
+            if isStowed { host.stow(false, fading: moving && next == .away) }
+            leave(to: next, motion: moving ? (next == .movingOut ? .dock(isOpen: false) : isStowed ? nil : .move) : nil, wasLibrary: wasLibrary)
         }
     }
 
@@ -132,22 +122,8 @@ extension SpotsModel {
         asOnePress {
             guard isLibraryOpen, !library.isFilled else { return }
             snap { library.isFilled = true }
-            if libraryDock == .inLibrary { host.stow(true) }
+            if libraryDock == .inLibrary, library.isPaneShown { host.stow(true, fading: false) }
         }
-    }
-
-    private func flyHome(moving: Bool = true) {
-        asOnePress {
-            guard libraryDock == .leavingPane else { return }
-            host.showLibrary(false)
-            leave(to: .movingOut, motion: moving ? .dock(isOpen: false) : nil, wasLibrary: true)
-            host.stow(false)
-        }
-    }
-
-    private func goHome() {
-        host.showLibrary(false)
-        leave(to: .movingOut, motion: .dock(isOpen: false), wasLibrary: true)
     }
 
     private func leave(to leaving: LibraryDock, motion: PanelMotion?, wasLibrary: Bool) {

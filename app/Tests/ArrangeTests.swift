@@ -64,7 +64,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.libraryFocuses, 1)
     }
 
-    func testClosingTheLibraryRaisesThePanelUnseenOverTheCopyAndShowsItAsItsMoveHomeStartsOnTheFrameAfter() async throws {
+    func testClosingTheLibraryShowsThePanelOverTheCopyAndStartsItsMoveHomeInTheSamePress() async throws {
         try await spots(["a"])
         model.isShown = true
         model.arrange()
@@ -74,19 +74,13 @@ final class ArrangeTests: PanelCase {
 
         model.endArranging()
 
-        XCTAssertEqual(host.motions, [nil])
-        XCTAssertEqual(model.arranging, .library)
-        XCTAssertEqual(model.libraryDock, .leavingPane)
-        XCTAssertEqual(host.rooms.last, "raise")
-        XCTAssertEqual(host.stows.last, true)
-        XCTAssertEqual(host.arranged, [true])
-        try await wait("the move home starts on the frame after", until: { model.libraryDock == .movingOut })
-        XCTAssertEqual(host.motions, [nil, .dock(isOpen: false)])
+        XCTAssertEqual(host.motions, [.dock(isOpen: false)])
+        XCTAssertEqual(model.libraryDock, .movingOut)
         XCTAssertEqual(host.stows.last, false)
+        XCTAssertEqual(host.docksAtStow.last, .inLibrary)
         XCTAssertNil(model.arranging)
         XCTAssertEqual(host.arranged, [true, false])
     }
-
     func testAReopenBeforeTheMoveHomeStartsEndsTheCloseAtOnceAndOpensAgain() async throws {
         try await spots(["a"])
         model.isShown = true
@@ -101,7 +95,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertTrue(model.isLibraryOpen)
     }
 
-    func testClosingTheLibraryWithItsPaneHiddenLandsThePanelAtHomeWithNoMove() async throws {
+    func testClosingTheLibraryWithItsPaneHiddenFadesThePanelInAtHomeWithNoMove() async throws {
         try await spots(["a"])
         model.isShown = true
         try await arrangeAndDock()
@@ -112,13 +106,13 @@ final class ArrangeTests: PanelCase {
 
         model.endArranging()
 
-        XCTAssertEqual(host.motions, [.fade])
+        XCTAssertEqual(host.motions, [nil])
+        XCTAssertEqual(host.stowFades.last, true)
         XCTAssertEqual(model.libraryDock, .away)
         XCTAssertEqual(host.rooms, ["undock", "close library", "show"])
         XCTAssertEqual(host.docksAtClose, [.inLibrary])
         try await wait("the window closes", until: { host.arranged == [true, false] })
     }
-
     func testWithThePaneHiddenTheFloatingPanelFadesOutAsTheLibraryOpensAndInAsItClosesWithNoMove() async throws {
         try await spots(["a"])
         model.isShown = true
@@ -127,52 +121,34 @@ final class ArrangeTests: PanelCase {
         model.showPane(false)
         model.endArranging()
         try await wait("the panel is home", until: { model.libraryDock == .away })
-        host.motions = []
         host.docks = []
         host.stows = []
-        host.heldEnds = []
+        host.stowFades = []
 
         try await arrangeAndDock()
 
-        XCTAssertEqual(host.motions.last, .fade)
-        XCTAssertEqual(model.libraryDock, .faded)
-        XCTAssertFalse(model.libraryDock.showsPanel)
-        XCTAssertTrue(model.libraryDock.fades)
+        XCTAssertEqual(model.libraryDock, .inLibrary)
         XCTAssertEqual(host.docks, [])
-        XCTAssertEqual(host.stows, [])
-        let ends = host.heldEnds ?? []
-        host.heldEnds = []
-        ends.forEach { $0() }
-        try await wait("the faded panel is stowed", until: { host.stows == [true] })
+        XCTAssertEqual(host.stows, [true])
+        XCTAssertEqual(host.stowFades, [true])
         host.motions = []
         host.rooms = []
 
         model.endArranging()
 
-        XCTAssertEqual(host.motions, [.fade])
+        XCTAssertEqual(host.motions, [nil])
         XCTAssertEqual(model.libraryDock, .away)
-        XCTAssertTrue(model.libraryDock.showsPanel)
-        XCTAssertTrue(model.libraryDock.fades)
-        XCTAssertEqual(host.docksAtStow.last, .away)
+        XCTAssertEqual(host.stows, [true, false])
+        XCTAssertEqual(host.stowFades, [true, true])
         XCTAssertEqual(host.rooms, ["undock", "close library", "show"])
         XCTAssertEqual(host.docks, [])
     }
-
     func testTheCloseTakesItsPathFromWhereTheDockIs() {
         XCTAssertEqual(LibraryDock.movingIn.leaving(isPaneShown: true), .movingOut)
-        XCTAssertEqual(LibraryDock.inLibrary.leaving(isPaneShown: true), .leavingPane)
+        XCTAssertEqual(LibraryDock.inLibrary.leaving(isPaneShown: true), .movingOut)
         XCTAssertEqual(LibraryDock.inLibrary.leaving(isPaneShown: false), .away)
-        XCTAssertEqual(LibraryDock.faded.leaving(isPaneShown: false), .away)
         XCTAssertEqual(LibraryDock.away.leaving(isPaneShown: true), .away)
     }
-
-    func testThePanelAndTheCopyNeverBothHideAndOverlapOnlyInThePane() {
-        for dock in [LibraryDock.away, .movingIn, .inLibrary, .leavingPane, .movingOut] {
-            XCTAssertTrue(dock.showsPanel || dock.showsCopy, "\(dock)")
-            XCTAssertEqual(dock.showsPanel && dock.showsCopy, dock == .inLibrary || dock == .leavingPane, "\(dock)")
-        }
-    }
-
     func testThePanelGivesWayToItsCopyInTheUpdateThatShowsIt() async throws {
         try await spots(["a"])
         model.isShown = true
@@ -381,7 +357,7 @@ final class ArrangeTests: PanelCase {
         host.motions = []
 
         try await arrangeAndDock()
-        XCTAssertEqual(model.libraryDock, .faded)
+        XCTAssertEqual(model.libraryDock, .inLibrary)
         model.showPane(true)
 
         XCTAssertEqual(model.libraryDock, .inLibrary)
@@ -559,7 +535,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(writes, 0)
     }
 
-    func testTheClosesFirstUpdateRaisesThePanelUnseenAndTheNextStartsItsMoveHomeThenShowsItAndClosesTheWindow() async throws {
+    func testTheCloseShowsThePanelAndStartsItsMoveHomeInOnePress() async throws {
         try await spots(["a"])
         model.isShown = true
         openWindow()
@@ -571,17 +547,14 @@ final class ArrangeTests: PanelCase {
 
         model.endArranging()
 
-        XCTAssertEqual(host.rooms, ["dock", "raise"])
-        XCTAssertEqual(host.motions, [nil])
+        XCTAssertEqual(host.rooms, ["dock", "close library", "show"])
+        XCTAssertEqual(host.motions, [.dock(isOpen: false)])
         XCTAssertEqual(host.docks.last, screenFrame(of: copy, in: content))
-        try await wait("the move home starts on the frame after", until: { host.rooms == ["dock", "raise", "close library", "show"] })
-        XCTAssertEqual(host.docksAtClose, [.leavingPane])
-        XCTAssertEqual(host.docksAtStow.last, .movingOut)
-        XCTAssertEqual(host.motions, [nil, .dock(isOpen: false)])
+        XCTAssertEqual(host.docksAtClose, [.inLibrary])
+        XCTAssertEqual(host.docksAtStow.last, .inLibrary)
         host.heldEnds?.forEach { $0() }
-        XCTAssertEqual(host.rooms, ["dock", "raise", "close library", "show", "undock"])
+        XCTAssertEqual(host.rooms, ["dock", "close library", "show", "undock"])
     }
-
     func testThePanelMovesIntoTheLibraryAndHomeOnTheDockCurveOfItsOwnDuration() async throws {
         try await spots(["a"])
         model.isShown = true
@@ -592,7 +565,7 @@ final class ArrangeTests: PanelCase {
 
         model.endArranging()
 
-        try await wait("the move home starts on the frame after", until: { host.motions.last == .dock(isOpen: false) })
+        XCTAssertEqual(host.motions.last, .dock(isOpen: false))
         XCTAssertEqual(MotionTokens.dock, 0.3 * MotionTokens.slow)
     }
 

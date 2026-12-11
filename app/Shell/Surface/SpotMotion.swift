@@ -45,6 +45,14 @@ enum SpotMotion {
         .easeOut(duration: isShown ? MotionTokens.fadeIn : MotionTokens.fadeOut)
     }
 
+    static func fade(_ window: NSWindow, isShown: Bool, then done: @escaping @MainActor () -> Void) {
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = isShown ? MotionTokens.fadeIn : MotionTokens.fadeOut
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            window.animator().alphaValue = isShown ? 1 : 0
+        }, completionHandler: { MainActor.assumeIsolated { done() } })
+    }
+
     static var shake: some Keyframes<CGFloat> {
         let reach = MotionTokens.shakeReach
         let step = MotionTokens.shake / 5

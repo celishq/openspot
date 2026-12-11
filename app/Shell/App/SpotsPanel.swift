@@ -19,7 +19,6 @@ final class SpotsPanel: NSPanel {
     var guides: SpotScreenGuides?
     var flight: PanelFlight?
     var dockPane: DockFrame?
-    private var isRaised = false
     private lazy var pointer = ToastPointer(area: { [weak self] in self?.clickFrame ?? .infinite }) { [weak self] inside in
         self?.ignoresMouseEvents = !inside
     }
@@ -143,45 +142,27 @@ final class SpotsPanel: NSPanel {
         takeBackdrop()
     }
 
-    func raise() {
-        guard model?.isShown == true, model?.isWarming != true else { return }
-        isRaised = true
-        alphaValue = 0
-        NSApp.activate()
-        orderFrontRegardless()
-        contentView?.layoutSubtreeIfNeeded()
-        displayIfNeeded()
-        CATransaction.flush()
-        makeKey()
-    }
-
-    func stow(_ isStowed: Bool) {
+    func stow(_ isStowed: Bool, fading: Bool) {
         pointer.check()
         guard !isStowed else {
-            orderOut(nil)
             screenBackdrop?.orderOut(nil)
-            reveal()
-            return
-        }
-        guard !isRaised else {
-            reveal()
-            screenBackdrop?.show(on: screen, below: self)
-            return
+            guard fading else { return orderOut(nil) }
+            return SpotMotion.fade(self, isShown: false) { [weak self] in
+                guard let self, self.alphaValue == 0 else { return }
+                self.orderOut(nil)
+                self.alphaValue = 1
+            }
         }
         NSApp.activate()
         guard model?.isShown == true, model?.isWarming != true else { return show() }
+        if fading { alphaValue = 0 }
         orderFrontRegardless()
         contentView?.layoutSubtreeIfNeeded()
         displayIfNeeded()
         CATransaction.flush()
         screenBackdrop?.show(on: screen, below: self)
         makeKey()
-    }
-
-    private func reveal() {
-        guard isRaised else { return }
-        isRaised = false
-        alphaValue = 1
+        if fading { SpotMotion.fade(self, isShown: true) {} }
     }
 
     func dock(at pane: DockFrame) {

@@ -23,7 +23,10 @@ extension SpotsModel {
     func dock() {
         asOnePress {
             guard isLibraryOpen, libraryDock == .away else { return }
-            guard library.isPaneShown else { return fadeDock() }
+            guard library.isPaneShown else {
+                libraryDock = .inLibrary
+                return host.stow(true, fading: true)
+            }
             host.dock(at: library.dockFrame)
             dockFlights += 1
             let flight = dockFlights
@@ -34,16 +37,10 @@ extension SpotsModel {
         }
     }
 
-    private func fadeDock() {
-        change(.fade, { libraryDock = .faded }, completion: { [self] in
-            if libraryDock == .faded { host.stow(true) }
-        })
-    }
-
     func settleDock() {
         guard libraryDock != .inLibrary else { return }
         libraryDock = .inLibrary
-        if library.isFilled { host.stow(true) }
+        if library.isFilled || !library.isPaneShown { host.stow(true, fading: false) }
     }
 
     func undock() -> LibraryDock {

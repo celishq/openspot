@@ -13,7 +13,6 @@ struct SpotsWindowView: View {
                 .scaleEffect(dock.isHeadingHome ? 1 : place.scale, anchor: .topLeading)
                 .animation(nil) { $0.offset(x: origin.x, y: origin.y) }
                 .offset(dock.isHeadingHome ? place.home : .zero)
-                .animation(dock.fades ? SpotMotion.fade(isShown: dock.showsPanel) : nil) { $0.spotShown(dock.showsPanel) }
             PanelOverlays(model: model, origin: origin)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
