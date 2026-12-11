@@ -9,8 +9,7 @@ spot.
 
 ## Install a spot
 
-The Store holds the spots of Openspot, which come with the app. Those of each folder or GitHub link you added follow
-them.
+The Store holds the spots of Openspot, which come with the app. Those of each folder you added follow them.
 
 1. Look through its sections: Featured, New, Updates when one waits, then More. A spot you have shows Installed, or
    Update.
@@ -86,15 +85,19 @@ folder, has Copy Link.
 
 ## Import spots from a folder or a link
 
-The Openspot store isn't the only one. A friend or a team can keep their spots in a folder or a GitHub repository.
+The Openspot store isn't the only one. A friend or a team can keep their spots in a folder, or share them on GitHub.
 
 To get spots from a folder, a `.spot` file or a GitHub repository, click Import… in the bar at the bottom of the Store tab's
 list:
 
 - Choose Folder or Spot File… to pick a folder of spots or one `.spot` file. A folder adds its spots to the Store. A file
   opens its page, where Get is the review.
-- Choose GitHub Repository… to paste a link to a public repository, and optionally a folder in it, then click Add. Its
-  spots join the Store, and Openspot checks it for a new commit once an hour. A link never installs a spot by itself.
+- Choose GitHub Repository… to paste a link to a public repository, and optionally a folder in it, then click Import.
+  Openspot fetches its spots once and opens the page of the first one, where Get is the review. A link never installs
+  a spot by itself.
+
+A GitHub repository isn't a store. Openspot never checks it for a new commit, so a spot you import from it gets no
+update. To take a newer version, import it again.
 
 To open one `.spot` file, you can also drag it onto the Library window, or onto the panel.
 
@@ -103,14 +106,13 @@ You can also use the Import spot:
 1. Search for Import and press Return.
 2. Type a folder, or a link to a public GitHub repository, such as `github.com/celishq/openspot/tree/main/examples`.
    You can drag a folder into the field.
-3. Press Find Spots (`⌘⏎`). Import lists every `.spot` folder in it, at any depth, or only those under the folder the
-   link names.
+3. Press Find Spots (`⌘⏎`). For a folder, Import lists every `.spot` folder in it, at any depth. For a link, it opens
+   the spots of the repository, or of the folder the link names, in the Store, where Get is the review.
 4. Press Return on a spot to open its page in the Library window, where Install is the review. Or press Install All
    (`⇧⌘⏎`) to install each one at once.
 
 - Openspot installs only a spot that someone signed. A spot Install All couldn't install stays in the list.
-- Openspot keeps the folder or the link, so it updates the spots you installed from it. It checks a link for a new
-  commit at most once an hour, and keeps the last copy, so it works offline.
+- Openspot keeps the folder, so it updates the spots you installed from it. It keeps no link.
 - A spot with a view that its author didn't build needs the Command Line Tools. On a Mac without them, its page says
   so.
 
@@ -130,4 +132,5 @@ The Nightly build takes the same links, starting with `openspot-nightly://`.
 ## Use the Store from Terminal
 
 Everything you do in the Store is also a command, so your coding agent can do it too: `openspot store list`,
-`store get`, `store update`, `store revert`, `store add`, `store remove` and `store open`.
+`store get`, `store update`, `store revert`, `store add`, `store remove` and `store open`. To import from GitHub, run
+`openspot store open --file <link>`.

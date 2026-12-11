@@ -179,8 +179,7 @@ extension SpotsModel {
 
     private func addStore(_ given: String) async {
         do {
-            let source = try await StoreSource.read(given, keptIn: files.config.keptStores, fetch: files.fetch)
-            let said = try await source.add(to: files.config, fetch: files.fetch, now: runs.clock.now())
+            let said = try StoreSource.read(given).add(to: files.config)
             toast(ToastNote(words: said.trimmingCharacters(in: .newlines)))
             await spotsChanged()
             await libraryStore?.read()

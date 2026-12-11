@@ -8,7 +8,6 @@ final class OneSpotLinkTests: XCTestCase {
     private var owner = ""
     private var published: SpotProof?
     private let first = String(repeating: "a", count: 40)
-    private let second = String(repeating: "b", count: 40)
 
     override func setUp() async throws {
         root = try temporaryFolder()
@@ -64,7 +63,7 @@ final class OneSpotLinkTests: XCTestCase {
         FileManager.default.fileExists(atPath: spots.appendingPathComponent("clock.spot/clock.sh").path)
     }
 
-    func testAddTakesALinkToOneSpotFolderOnGitHubAndRecordsItsStore() async throws {
+    func testAddTakesALinkToOneSpotFolderOnGitHubAndRecordsItsLink() async throws {
         try await push("title = 'Clock'", at: first)
 
         let added = try await run(["spot", "add", "https://github.com/\(owner)/spots/tree/main/examples/clock.spot"])
@@ -87,20 +86,6 @@ final class OneSpotLinkTests: XCTestCase {
         XCTAssertEqual(kept.code, 0, kept.errors)
         XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("clock-2.spot").path))
         XCTAssertEqual(places.config.read().arrangement.isOnPanel(of: "clock-2"), false)
-    }
-
-    func testAPushedChangeReachesASpotAddedFromItsLink() async throws {
-        try await push("title = 'Clock'", at: first)
-        _ = try await run(["spot", "add", "github.com/\(owner)/spots/tree/main/examples/clock.spot"])
-        try await push("title = 'Clock'\ndetail = 'New'", at: second)
-        let record = places.config.keptStores.appendingPathComponent(".\(owner)-spots-examples-clock.spot-at-main.json")
-        try String(contentsOf: record, encoding: .utf8).replacingOccurrences(of: #""checked":[0-9.e+-]+"#, with: #""checked":0"#, options: .regularExpression)
-            .write(to: record, atomically: true, encoding: .utf8)
-
-        let updated = try await run(["store", "update", "clock"])
-
-        XCTAssertEqual(updated.code, 0, updated.errors)
-        XCTAssertTrue(try String(contentsOf: spots.appendingPathComponent("clock.spot/spot.toml"), encoding: .utf8).contains("New"), updated.output)
     }
 
     func testAddTakesASignedSpotFileFromAnyHttpsAddress() async throws {
@@ -148,8 +133,8 @@ final class OneSpotLinkTests: XCTestCase {
 
     func testALinkToShareNamesASpotOfTheBuiltInStoreOrOfAOneSpotLink() {
         let kept = root.appendingPathComponent("kept", isDirectory: true)
-        let one = GitHubStore(link: GitHubLink(owner: "o", repo: "r", ref: "main", path: "examples/clock.spot"), folder: kept)
-        let many = GitHubStore(link: GitHubLink(owner: "o", repo: "r", ref: "main", path: "examples"), folder: kept)
+        let one = GitHubImport(link: GitHubLink(owner: "o", repo: "r", ref: "main", path: "examples/clock.spot"), folder: kept)
+        let many = GitHubImport(link: GitHubLink(owner: "o", repo: "r", ref: "main", path: "examples"), folder: kept)
 
         XCTAssertEqual(StoreSource.builtIn(kept).link(of: kept.appendingPathComponent("ports.spot"))?.absoluteString, "https://openspot.sh/spot/ports")
         XCTAssertEqual(

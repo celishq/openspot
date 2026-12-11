@@ -37,15 +37,20 @@ says what Openspot keeps.
 
 ## Publish it to a store
 
-Use this to offer your spot to everyone who adds your store, not to one friend. A store is a folder of spots or a public
-GitHub repository, such as `github.com/you/spots`. To publish Ports into it, run:
+Use this to offer your spot to everyone who adds your store, not to one friend. A store is a folder of spots. To publish
+Ports into it, run:
 
 ```sh
 openspot spot publish ports ~/Developer/spots
 ```
 
 It signs as Share does, after Touch ID, and writes the signed folder, with `.openspot/`, over
-`~/Developer/spots/ports.spot/`. Then commit and push it. Your friend adds the store with the Import spot.
+`~/Developer/spots/ports.spot/`. Your friend adds the folder as a store with the Import spot, and takes each update
+from it.
+
+If you push the folder to a public GitHub repository, such as `github.com/you/spots`, your friend can import its spots
+with the Import spot or `openspot store open --file <link>`. GitHub isn't a store: Openspot fetches the link once and
+never checks it for an update, so your friend imports it again to take a newer version.
 
 A spot copied into the store by hand doesn't install; see
 [What a share writes](../reference/spot-file.md#what-a-share-writes).

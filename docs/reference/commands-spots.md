@@ -76,7 +76,8 @@ Adds a spot to your spots folder and records it in `spots.lock`. Needs `spots`. 
 
 - A git spot comes at its newest commit. A source that `spots.lock` has already updates its spot.
 - A link to one spot is an https address of a `.spot` file, or a GitHub link to a `.spot` folder, such as
-  `https://github.com/owner/spots/tree/main/clock.spot`, which `store update` keeps up to date.
+  `https://github.com/owner/spots/tree/main/clock.spot`. Openspot fetches a link once and never checks it for an
+  update. To take a newer version, add the link again.
 - Openspot adds such a link only when someone signed it, and leaves it off the panel.
 - When your spots have its id, `--replace` moves yours to the Trash first, and `--keep-both` adds it under a new id.
 - With no source, it adds each spot of `spots.lock` that is missing, at its commit.
@@ -194,6 +195,7 @@ panel. Needs `spots`. Fails in a read.
 Updates a spot that `store get` installed to the newest version of its store, or each such spot with no id. Needs
 `spots`. Fails in a read.
 
+- A spot you imported from GitHub takes no update, and Openspot asks GitHub nothing.
 - An update that asks for a new use, binding or power prints only what it adds and needs `--yes`.
 - A spot you edited takes no update.
 
@@ -208,20 +210,18 @@ Fails in a read.
 
 ### store add
 
-`openspot store add <folder or link>`
+`openspot store add <folder>`
 
 Adds a folder that holds spot folders, at any depth, as a source of spots, as the Import spot does, so that `store get`
 installs them and `store update` keeps them up to date. Needs `spots`. Fails in a read.
 
-- A link to a public GitHub repository, such as `celishq/openspot/tree/main/examples`, adds each spot folder of the
-  repository at any depth, or only those under the folder that the link names.
+- A GitHub link isn't a store, so `store add` refuses it. To import its spots, run `openspot store open --file <link>`.
 
 ### store remove
 
-`openspot store remove <folder or link>`
+`openspot store remove <folder>`
 
-Removes a store that `store add` added, and deletes the copy that Openspot keeps of a GitHub store. The spots you got
-from it stay. Needs `spots`. Fails in a read.
+Removes a store that `store add` added. The spots you got from it stay. Needs `spots`. Fails in a read.
 
 ### store folders
 
@@ -237,7 +237,10 @@ found. Needs `spots`.
 Opens the Store tab of the Library when given nothing. Fails in a read.
 
 - An id opens the page of a spot, and `--search` puts its words in the search.
-- `--file` opens the review of a spot folder or of a link to one spot, which it can install.
+- `--file` opens the review of a spot folder, of a link to one spot, or of a link to a public GitHub repository or a
+  folder in it, such as `https://github.com/celishq/openspot/tree/main/examples`. Openspot fetches a GitHub link once
+  and lists each spot folder in it, at any depth. Get installs a spot after its review. Openspot never checks the link
+  for an update.
 
 ### store proposed
 

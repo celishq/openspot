@@ -65,7 +65,7 @@ These words are for the developer pages. [The model](SPOTS.md#the-model) shows h
 | `.spot` file | One signed file that holds a spot, to share it.                                            |
 | relay store | The relay and the Blossom server that hold the releases people publish. The Store tab lists the approved ones. |
 | folder store | A folder of spots on your Mac that you add as a store. The Store tab lists its spots too.  |
-| GitHub store | A folder of spots in a GitHub repository that you add as a store. Openspot keeps a copy of it. |
+| import      | A one-time fetch of spots from a GitHub link, which opens their review. GitHub isn't a store, so an imported spot takes no update. |
 | release     | One signed version of a spot. A release in the relay store carries the spot's proof and its `spot.toml`. |
 | proposed release | A release in the relay store that no admin approved yet. Only an admin sees it.      |
 | approval    | An admin's signed yes to a proposed release, after which the Store lists it.               |

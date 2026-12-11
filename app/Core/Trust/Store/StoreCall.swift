@@ -29,12 +29,12 @@ enum StoreCall: NounCall {
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.revert(fit.rest[0], isConfirmed: fit.has("--yes"))
         },
-        CommandVerb("add", "<folder or link>", "Adds a folder that holds spot folders, at any depth, as a source of spots, as the Import spot does, so that store get installs them and store update keeps them up to date. A link to a public GitHub repository, such as celishq/openspot/tree/main/examples, adds each spot folder of the repository, or of its folder that the link names.", rule: CallRule(use: .spots, used: "added a store", inShow: .changes("changes your stores"))) { $0.one.map(Self.add) },
-        CommandVerb("remove", "<folder or link>", "Removes a store that store add added, and deletes the copy that Openspot keeps of a GitHub store. The spots you got from it stay.", rule: CallRule(use: .spots, used: "removed a store", inShow: .changes("changes your stores"))) { $0.one.map(Self.remove) },
+        CommandVerb("add", "<folder>", "Adds a folder that holds spot folders, at any depth, as a source of spots, as the Import spot does, so that store get installs them and store update keeps them up to date. A GitHub link is no store: store open --file imports its spots.", rule: CallRule(use: .spots, used: "added a store", inShow: .changes("changes your stores"))) { $0.one.map(Self.add) },
+        CommandVerb("remove", "<folder>", "Removes a store that store add added. The spots you got from it stay.", rule: CallRule(use: .spots, used: "removed a store", inShow: .changes("changes your stores"))) { $0.one.map(Self.remove) },
         CommandVerb("folders", "[--json]", "Prints the built-in store Openspot, then each store that store add added, with its name and whether its folder is found. --json prints them as JSON.", rule: CallRule(use: .spots, used: "read the stores")) { words in
             words.form.map(Self.folders)
         },
-        CommandVerb("open", "[<id>] [--search <text>] [--file <spot folder or link>]", "Opens the Store, at the page of a spot when given its id, with the words of --search in its search, or at the review of the spot folder or the link to one spot of --file, which it can install.", rule: CallRule(inShow: .changes("opens the Store"))) { words in
+        CommandVerb("open", "[<id>] [--search <text>] [--file <spot folder or link>]", "Opens the Store, at the page of a spot when given its id, with the words of --search in its search, or at the review of --file: a spot folder, a link to one spot, or a link to a public GitHub repository or a folder in it, whose spots Openspot fetches once and lists. Get installs a spot after its review, and Openspot never checks GitHub for an update.", rule: CallRule(inShow: .changes("opens the Store"))) { words in
             guard let fit = words.fit, fit.rest.count <= 1, fit.rest.isEmpty || fit.value("--file") == nil else { return nil }
             return Self.open(fit.rest.first, search: fit.value("--search"), file: fit.value("--file"))
         },

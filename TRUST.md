@@ -56,6 +56,9 @@ spot's page and `openspot store get`.
 A spot that `store get` installed updates from its own store. While its files are as they came, a newer version applies
 when the Store or `openspot store list` reads the stores, or when you run `openspot store update`.
 
+A spot you imported from GitHub takes no update, since Openspot never checks GitHub. To take a newer version, import
+it again.
+
 - The review of an update names only what the update adds.
 - An update that asks for nothing new applies quietly.
 - An update with a new use, binding, Can also or Runs by itself waits for `--yes`. So does an update that removes an

@@ -4,28 +4,34 @@ extension StoreSource {
     static let fetchedName = "fetched"
 
     public static func namesOneSpot(_ text: String) -> Bool {
-        spotAddress(of: text) != nil
+        address(of: text, takesFolder: false) != nil
     }
 
-    public static func read(oneSpot text: String, keptIn stores: URL, fetch: Fetch) async throws -> StoreSource {
-        guard let address = spotAddress(of: text) else {
-            throw SpotError.failed(1, "Openspot cannot read \(text) as a link to one spot. Give one such as https://github.com/celishq/openspot/tree/main/examples/clock.spot.")
+    public static func namesImport(_ text: String) -> Bool {
+        address(of: text, takesFolder: true) != nil
+    }
+
+    public static func read(import text: String, keptIn stores: URL, fetch: Fetch) async throws -> StoreSource {
+        guard let address = address(of: text, takesFolder: true) else {
+            throw SpotError.failed(1, "Openspot cannot read \(text) as a GitHub link or a link to one spot. Give one such as https://github.com/celishq/openspot/tree/main/examples.")
         }
         guard address.scheme == "https" else { throw SpotError.failed(1, "Openspot fetches a spot only over https, so it cannot take \(text).") }
+        let fetched = stores.deletingLastPathComponent().appendingPathComponent(fetchedName, isDirectory: true)
         guard isFile(address) else {
-            let source = try await read(address.absoluteString, keptIn: stores, fetch: fetch)
-            try await source.github?.refresh(fetch: fetch, now: RunClock().now(), force: true)
-            return source
+            let link = try await GitHubImport.resolve(address.absoluteString, fetch: fetch)
+            let found = GitHubImport(link: link, fetchedIn: fetched)
+            try await found.fetch(fetch)
+            return .github(found)
         }
-        return try StoreSource(file: try await download(address, into: stores.deletingLastPathComponent().appendingPathComponent(fetchedName, isDirectory: true), fetch: fetch))
+        return try StoreSource(file: try await download(address, into: fetched, fetch: fetch))
     }
 
-    private static func spotAddress(of text: String) -> URL? {
+    private static func address(of text: String, takesFolder: Bool) -> URL? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let full = trimmed.lowercased().hasPrefix("github.com/") ? "https://" + trimmed : trimmed
         guard full.contains("://"), let url = URL(string: full), ["http", "https"].contains(url.scheme?.lowercased() ?? ""), url.host() != nil else { return nil }
         guard isGitHub(url) else { return url.pathExtension == SpotPackage.fileExtension ? url : nil }
-        guard GitHubLink.readings(of: full).first?.isOneSpot == true else { return nil }
+        guard let link = GitHubLink.readings(of: full).first, takesFolder || link.isOneSpot else { return nil }
         guard url.pathComponents.dropFirst(3).first == "blob", url.pathExtension == SpotPackage.fileExtension else { return url }
         return URL(string: full.replacingOccurrences(of: "/blob/", with: "/raw/"))
     }

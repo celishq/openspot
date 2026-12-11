@@ -775,6 +775,6 @@ final class StoreTests: XCTestCase {
         let opened = await app.opened
         XCTAssertEqual(opened, ["store source \(spot.path)", "store source https://example.com/clock.spot"])
         XCTAssertEqual(plain.code, 1)
-        XCTAssertEqual(plain.errors, "`\(root.path)` is not a spot folder or a link to one spot. Give the path of a folder whose name ends in .spot, or an https link to one spot.\n")
+        XCTAssertEqual(plain.errors, "`\(root.path)` is not a spot folder or a link. Give the path of a folder whose name ends in .spot, an https link to one spot, or a GitHub link.\n")
     }
 }

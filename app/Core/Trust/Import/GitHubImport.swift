@@ -1,12 +1,6 @@
 import Foundation
 
-public struct GitHubStore: Hashable, Sendable {
-    struct Record: Codable, Equatable {
-        let commit: String
-        let checked: Date
-    }
-
-    static let checkEvery: TimeInterval = 3600
+public struct GitHubImport: Hashable, Sendable {
     static let archiveLimit = 200 << 20
     private static let tar = URL(fileURLWithPath: "/usr/bin/tar")
 
@@ -16,6 +10,10 @@ public struct GitHubStore: Hashable, Sendable {
     public init(link: GitHubLink, folder: URL) {
         self.link = link
         self.folder = folder
+    }
+
+    public init(link: GitHubLink, fetchedIn fetched: URL) {
+        self.init(link: link, folder: fetched.appendingPathComponent("github", isDirectory: true).appendingPathComponent(link.folderName, isDirectory: true))
     }
 
     public static func resolve(_ text: String, fetch: Fetch) async throws -> GitHubLink {
@@ -49,46 +47,13 @@ public struct GitHubStore: Hashable, Sendable {
         }
     }
 
-    func isKept() -> Bool {
-        var isFolder: ObjCBool = false
-        return FileManager.default.fileExists(atPath: folder.path, isDirectory: &isFolder) && isFolder.boolValue
-    }
-
-    private var recordURL: URL {
-        folder.deletingLastPathComponent().appendingPathComponent(".\(folder.lastPathComponent).json")
-    }
-
-    func discard() throws {
-        for url in [folder, recordURL] where FileManager.default.fileExists(atPath: url.path) {
-            try FileManager.default.removeItem(at: url)
-        }
-    }
-
-    func readRecord() -> Record? {
-        (try? Data(contentsOf: recordURL)).flatMap { try? JSONDecoder().decode(Record.self, from: $0) }
-    }
-
-    private func write(_ record: Record) throws {
-        try FileManager.default.createDirectory(at: recordURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(record).write(to: recordURL, options: .atomic)
-    }
-
-    @discardableResult
-    public func refresh(fetch: Fetch, now: Date, force: Bool = false) async throws -> Bool {
-        let record = readRecord()
-        if !force, isKept(), let record, now.timeIntervalSince(record.checked) < Self.checkEvery { return false }
+    public func fetch(_ fetch: Fetch) async throws {
         let session = fetch.session()
         defer { session.finishTasksAndInvalidate() }
         guard let commit = try await Self.commit(of: link, fetch: fetch, in: session) else {
             throw SpotError.fault("GitHub has no public repository or branch at \(link.text).")
         }
-        if isKept(), record?.commit == commit {
-            try write(Record(commit: commit, checked: now))
-            return false
-        }
         try await take(commit, fetch: fetch, in: session)
-        try write(Record(commit: commit, checked: now))
-        return true
     }
 
     private func take(_ commit: String, fetch: Fetch, in session: URLSession) async throws {
@@ -108,7 +73,7 @@ public struct GitHubStore: Hashable, Sendable {
             guard FileManager.default.fileExists(atPath: root.path) else { throw SpotError.fault("\(link.owner)/\(link.repo) has no folder \(link.path).") }
             let count = try Self.place(Self.spotFolders(in: root), in: kept)
             guard count > 0 else {
-                throw SpotError.fault("\(link.text) has no spot folder, so it cannot be a store. Give a link to a folder that holds a folder such as weather.spot.")
+                throw SpotError.fault("\(link.text) has no spot folder, so Openspot imported nothing. Give a link to a folder that holds a folder such as weather.spot.")
             }
         }
     }
@@ -127,7 +92,7 @@ public struct GitHubStore: Hashable, Sendable {
         }
         let size = (try FileManager.default.attributesOfItem(atPath: saved.path)[.size] as? Int) ?? 0
         guard size <= Self.archiveLimit else {
-            throw SpotError.fault("\(link.owner)/\(link.repo) is over \(Self.archiveLimit >> 20) MB, the most a store takes. Give a link to its folder of spots.")
+            throw SpotError.fault("\(link.owner)/\(link.repo) is over \(Self.archiveLimit >> 20) MB, the most an import takes. Give a link to its folder of spots.")
         }
         try FileManager.default.moveItem(at: saved, to: file)
     }

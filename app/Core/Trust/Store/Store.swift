@@ -99,7 +99,7 @@ public final class Store {
     }
 
     private func check() {
-        guard checking == nil, sources.contains(where: { $0.link != nil || $0.relay != nil }) else { return }
+        guard checking == nil, sources.contains(where: { $0.relay != nil }) else { return }
         let places = places
         let now = clock.now()
         checking = Task { [weak self] in
@@ -140,8 +140,8 @@ public final class Store {
     public func show(source text: String) async -> Bool {
         let stores = places.config.keptStores
         let fetch = places.fetch
-        let isLink = StoreSource.namesOneSpot(text)
-        switch await Self.run({ isLink ? try await StoreSource.read(oneSpot: text, keptIn: stores, fetch: fetch) : try StoreSource(file: URL(fileURLWithPath: text)) }) {
+        let isLink = StoreSource.namesImport(text)
+        switch await Self.run({ isLink ? try await StoreSource.read(import: text, keptIn: stores, fetch: fetch) : try StoreSource(file: URL(fileURLWithPath: text)) }) {
         case .failure(let error):
             toast(.failure("Openspot cannot open \(isLink ? text : URL(fileURLWithPath: text).lastPathComponent). \(SpotsModel.reason(error))"))
             return false
@@ -328,11 +328,9 @@ public final class Store {
     @discardableResult
     public func addSource(_ text: String) async -> String? {
         let config = places.config
-        let fetch = places.fetch
-        let now = clock.now()
         let added = await Self.run {
-            let source = try await StoreSource.read(text, keptIn: config.keptStores, fetch: fetch)
-            return (source: source, said: try await source.add(to: config, fetch: fetch, now: now))
+            let source = try StoreSource.read(text)
+            return (source: source, said: try source.add(to: config))
         }
         switch added {
         case .failure(let error):
@@ -350,17 +348,6 @@ public final class Store {
         let config = places.config
         let address = source.address
         await act { try StoreSource.remove(address, from: config) }
-    }
-
-    public func retry(_ source: StoreSource) async {
-        guard let github = source.github else { return }
-        let fetch = places.fetch
-        let now = clock.now()
-        let name = source.name
-        await act {
-            try await github.refresh(fetch: fetch, now: now, force: true)
-            return "Fetched \(name) from GitHub."
-        }
     }
 
     @discardableResult

@@ -59,7 +59,7 @@ extension SpotCall {
                     await app?.spotsChanged()
                     return answer
                 }
-                let store = try await StoreSource.read(oneSpot: source, keptIn: places.config.keptStores, fetch: places.fetch)
+                let store = try await StoreSource.read(import: source, keptIn: places.config.keptStores, fetch: places.fetch)
                 guard let id = store.spots().first?.id else { throw SpotError.failed(1, "\(source) holds no spot.") }
                 let config = places.config.read()
                 let catalog = SpotCatalog(places: places, config: config, stores: places.foundStores(in: config))

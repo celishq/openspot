@@ -5,7 +5,7 @@ public enum SpotSource: Equatable, Sendable {
     case folder(URL)
     case file(URL)
     case builtIn(URL)
-    case github(GitHubStore, spot: String)
+    case github(GitHubImport, spot: String)
     case relay(event: String)
 
     private static let builtInPrefix = "openspot:"
@@ -31,14 +31,14 @@ public enum SpotSource: Equatable, Sendable {
         }
     }
 
-    init(recorded text: String, builtIn: StoreSource?, keptStores: URL) {
+    init(recorded text: String, builtIn: StoreSource?, fetched: URL) {
         if text.hasPrefix(Self.relayPrefix) {
             self = .relay(event: String(text.dropFirst(Self.relayPrefix.count)))
             return
         }
         if text.hasPrefix(Self.githubPrefix), let cut = text.lastIndex(of: "#"),
            let link = GitHubLink(recorded: String(text[text.index(text.startIndex, offsetBy: Self.githubPrefix.count)..<cut])) {
-            self = .github(GitHubStore(link: link, folder: keptStores.appendingPathComponent(link.folderName, isDirectory: true)), spot: String(text[text.index(after: cut)...]))
+            self = .github(GitHubImport(link: link, fetchedIn: fetched), spot: String(text[text.index(after: cut)...]))
             return
         }
         guard text.hasPrefix(Self.builtInPrefix), let builtIn else {
@@ -90,6 +90,7 @@ public enum SpotSource: Equatable, Sendable {
 
     func find(in relay: RelayStore?) -> URL? {
         var isFolder: ObjCBool = false
+        if case .github = self { return nil }
         guard let url = local(in: relay) else { return nil }
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) && isFolder.boolValue ? url : nil
     }
@@ -171,6 +172,9 @@ public enum SpotSource: Equatable, Sendable {
                 try await relay.get(listing.folder, network: network)
             }
             guard let url = local(in: relay) else { return (nil, []) }
+            if case .github(let found, _) = self, !FileManager.default.fileExists(atPath: url.path) {
+                throw SpotError.fault("Openspot fetches nothing from GitHub on its own. To import it again, run `openspot store open --file \(found.link.address)`.")
+            }
             let own = Self.spotName(url.lastPathComponent)
             try Self.checkFree([naming ?? own], in: folder, replacing: replacing)
             try FileManager.default.copyItem(at: url, to: work.appendingPathComponent(own))

@@ -79,7 +79,7 @@ Openspot is in beta, and we use it every day.
 |  3  | Signed spots, with an account that outlives its key     |   ✅   |
 |  4  | Per-spot permissions, enforced by Openspot              |   ✅   |
 |  5  | Any spot in any place: panel, menu bar, window, float   |   ✅   |
-|  6  | A store of folders and GitHub repositories              |   ✅   |
+|  6  | A store of folders, and imports from GitHub             |   ✅   |
 |  7  | A stable protocol                                       |   ✅   |
 |  8  | A store on Nostr                                        |   🚧   |
 |  9  | macOS before 26                                         |   ❌   |

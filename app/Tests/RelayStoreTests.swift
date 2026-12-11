@@ -179,7 +179,7 @@ final class RelayStoreTests: XCTestCase {
         let places = places("reader")
         try FileManager.default.createDirectory(at: places.config.url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data("[store]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\n".utf8).write(to: places.config.url)
-        let source = SpotSource(recorded: "store:abc", builtIn: nil, keptStores: places.config.keptStores)
+        let source = SpotSource(recorded: "store:abc", builtIn: nil, fetched: places.config.keptStores)
 
         let store = try XCTUnwrap(places.lock.relayStore(for: source))
 

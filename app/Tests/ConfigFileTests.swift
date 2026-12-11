@@ -84,6 +84,21 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(config.browsers.last?.bundleID, "company.thebrowser.dia")
     }
 
+    func testAGitHubStoreLoadsWithAWarningThatNamesItAndTheNextWriteDropsIt() throws {
+        let disk = FakeDisk(text: "theme = \"Dusk\"\n\n[[stores]]\ngithub = \"celishq/openspot\"\npath = \"examples\"\n\n[[stores]]\npath = \"/Users/me/Spots\"\n")
+        let file = ConfigFile(url: file.url, disk: disk)
+
+        let read = file.read()
+        try file.change { $0.set(theme: "Dawn") }
+
+        XCTAssertEqual(read.stores, [StoreSource(url: URL(fileURLWithPath: "/Users/me/Spots"))])
+        XCTAssertEqual(read.faults, [
+            "config.toml: Openspot skipped the GitHub store celishq/openspot, since a GitHub repository is no longer a store. To get its spots, import them in the Store.",
+        ])
+        XCTAssertFalse(try XCTUnwrap(disk.text).contains("github"))
+        XCTAssertEqual(Config(text: disk.text ?? "").stores, read.stores)
+    }
+
     func testAnUnknownKeyIsAFaultAndTheOthersStillLoad() {
         let config = Config(text: "look = \"dark\"\npanel-key = \"cmd+k\"\n")
 

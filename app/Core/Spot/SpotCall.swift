@@ -52,7 +52,7 @@ public enum SpotCall: NounCall {
         },
         CommandVerb(
             "add", "[git url | folder | file.spot | link to one spot] [--yes] [--replace | --keep-both]",
-            "Puts a spot in the spots folder, a git one at its newest commit, and records it in spots.lock. A link to one spot is an https address of a .spot file, or a GitHub link to a .spot folder, which store update keeps up to date; Openspot adds it only when someone signed it, off the panel, and when your spots have its id, --replace moves yours to the Trash first and --keep-both adds it under a new id. A source that spots.lock has already updates its spot. With no source, it adds each spot of spots.lock that is missing, at its commit. An update that adds a use needs --yes.",
+            "Puts a spot in the spots folder, a git one at its newest commit, and records it in spots.lock. A link to one spot is an https address of a .spot file, or a GitHub link to a .spot folder, which Openspot fetches once and never checks for an update; Openspot adds it only when someone signed it, off the panel, and when your spots have its id, --replace moves yours to the Trash first and --keep-both adds it under a new id. A source that spots.lock has already updates its spot. With no source, it adds each spot of spots.lock that is missing, at its commit. An update that adds a use needs --yes.",
             rule: CallRule(use: .spots, used: "added a spot", inShow: .changes(folder))
         ) { words in
             guard let fit = words.fit, fit.rest.count <= 1, !(fit.has("--replace") && fit.has("--keep-both")) else { return nil }

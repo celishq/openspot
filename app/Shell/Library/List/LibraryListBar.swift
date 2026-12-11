@@ -25,10 +25,10 @@ struct LibraryListBar: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .help("Add spots from a folder, a .spot file or a GitHub repository")
+            .help("Import spots from a folder, a .spot file or a GitHub repository")
             .padding(SpotTokens.settingsAccountInset)
             .sheet(isPresented: $asksLink) {
-                if let store = model.libraryStore { StoreLinkForm(store: store, isShown: $asksLink) }
+                GitHubImportForm(model: model, isShown: $asksLink)
             }
         case .library:
             button("New Spot…", symbol: "plus", help: "Make a spot of your own") { model.openNewSpot() }

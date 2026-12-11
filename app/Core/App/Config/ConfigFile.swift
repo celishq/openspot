@@ -30,7 +30,7 @@ public struct ConfigFile: Equatable, Sendable {
 
     public func read() -> Config {
         do {
-            return Config(text: try disk.read(url) ?? "", keptStores: keptStores)
+            return Config(text: try disk.read(url) ?? "")
         } catch {
             return Config(unreadable: error.localizedDescription)
         }
@@ -51,14 +51,14 @@ public struct ConfigFile: Equatable, Sendable {
             let old = if let kept, kept.config.isReadable, kept.stamp == disk.readStamp(of: url) {
                 kept.config
             } else {
-                Config(document: try ConfigDocument(text: try disk.read(url) ?? ""), keptStores: keptStores)
+                Config(document: try ConfigDocument(text: try disk.read(url) ?? ""))
             }
             var config = old
             try work(&config)
             guard config != old else { return KeptConfig(config: old, stamp: disk.readStamp(of: url)) }
             let text = config.text
             try disk.write(text, to: url)
-            return KeptConfig(config: Config(text: text, keptStores: keptStores), stamp: disk.readStamp(of: url))
+            return KeptConfig(config: Config(text: text), stamp: disk.readStamp(of: url))
         }
     }
 

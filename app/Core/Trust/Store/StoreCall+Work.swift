@@ -47,8 +47,7 @@ extension StoreCall {
             }
         case .add(let path):
             CommandAnswer.work {
-                let source = try await StoreSource.read(path, keptIn: places.config.keptStores, fetch: places.fetch)
-                let said = try await source.add(to: places.config, fetch: places.fetch, now: RunClock().now())
+                let said = try StoreSource.read(path).add(to: places.config)
                 await app?.spotsChanged()
                 return said
             }
@@ -90,9 +89,9 @@ extension StoreCall {
         return CommandAnswer.work { [places = context.places] in
             if let file {
                 var isFolder: ObjCBool = false
-                let isLink = StoreSource.namesOneSpot(file)
+                let isLink = StoreSource.namesImport(file)
                 guard isLink || file.hasSuffix(".spot") && FileManager.default.fileExists(atPath: file, isDirectory: &isFolder) && isFolder.boolValue else {
-                    throw SpotError.failed(1, "`\(file)` is not a spot folder or a link to one spot. Give the path of a folder whose name ends in .spot, or an https link to one spot.")
+                    throw SpotError.failed(1, "`\(file)` is not a spot folder or a link. Give the path of a folder whose name ends in .spot, an https link to one spot, or a GitHub link.")
                 }
                 guard await app.openStore(source: file) else { throw SpotError.failed(1, "Openspot did not open the Store.") }
                 return ""

@@ -15,12 +15,7 @@ extension AppPlaces {
     @discardableResult
     public func refreshStores(now: Date) async -> StoreRefresh {
         var changed = false
-        var seen = Set<GitHubStore>()
         let found = foundStores(in: config.read())
-        let stores = (found.compactMap(\.github) + installedStores()).filter { seen.insert($0).inserted }
-        for store in stores where (try? await store.refresh(fetch: fetch, now: now)) == true {
-            changed = true
-        }
         var failure: StoreFault?
         for store in found.compactMap(\.relay) {
             do {
@@ -41,12 +36,6 @@ extension AppPlaces {
         guard let network else { throw StoreFault.noNetwork }
         let proofs = proofs
         try await store.get(folder.lastPathComponent, network: network) { proofs.readBlob($0) }
-    }
-
-    func installedStores() -> [GitHubStore] {
-        ((try? lock.entries()) ?? []).compactMap { entry in
-            if case .github(let store, _) = lock.origin(of: entry), store.link.isOneSpot { store } else { nil }
-        }
     }
 
     public func readStartingSet() -> StartingSet {

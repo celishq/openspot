@@ -1,9 +1,10 @@
 #!/bin/sh
 . "$OPENSPOT_SH"
 
-# Finds the spots in a folder or a GitHub link, at any depth, and keeps their ids. Return on one opens its page over
-# Arrange, where Install is the review. Install All installs each one at once, since you picked the place. Openspot keeps
-# the place as a source, so it updates what you install.
+# Finds the spots in a folder, at any depth, and keeps their ids. Return on one opens its page over Arrange, where
+# Install is the review. Install All installs each one at once, since you picked the place. Openspot keeps the folder as
+# a source, so it updates what you install. A GitHub link opens the review of its spots in the Store, and nothing
+# updates them.
 
 found="$OPENSPOT_DATA/found"
 
@@ -20,7 +21,7 @@ records() {
 # Prints the field, then the spots last found, each marked Installed once you have it.
 page() {
   printf 'frame=\nclass=gap-section\n\nbox=ask\nclass=flex-row gap-inner\n\n'
-  printf 'field=from\nparent=ask\nclass=grow\nplaceholder=A folder, or a GitHub link such as owner/repo/tree/main/spots\n'
+  printf 'field=from\nparent=ask\nclass=grow\nplaceholder=A folder, or a GitHub link such as github.com/owner/repo/tree/main/spots\n'
   printf '\nbutton=look\nparent=ask\ntitle=Find Spots\nclass=bg-accent\nshortcut=cmd+return\nclose=false\nwait=Finding spots…\n'
   ids=$(cat "$found" 2>/dev/null)
   [ -n "$ids" ] || return 0
@@ -41,9 +42,9 @@ case "$1" in
   look | from)
     from=$(value input.from | awk '{ sub(/^[ \t]+/, ""); sub(/[ \t]+$/, ""); print }')
     [ -n "$from" ] || { page; exit 0; }
-    said=$(openspot store add "$from") || exit 1
-    case $from in /*) name=$from ;; *) name=$(printf '%s\n' "$said" | sed -n 's/^Added the store \(.*\) with [0-9]* spots*\.$/\1/p') ;; esac
-    records '' "$name" | cut -f 1 | openspot_keep "$found"
+    case $from in /*) ;; *) exec openspot store open --file "$from" ;; esac
+    openspot store add "$from" >/dev/null || exit 1
+    records '' "$from" | cut -f 1 | openspot_keep "$found"
     page
     ;;
   press) exec openspot store open "$(value openspot.item)" ;;
