@@ -7,20 +7,29 @@ extension ScreenCall {
         case .sources:
             CommandAnswer.work { ScreenDevice.rows(of: try await Mac.part(mac, "screen").devices()) }
         case .shot(let capture):
-            Self.refusal(of: capture, in: context) ?? (capture.isToStdout ? Self.piped(capture, in: context) : CommandAnswer.work {
+            Self.refusal(of: capture, in: context) ?? (capture.isToStdout ? Self.keepingStdout(true, Self.piped(capture, in: context)) : CommandAnswer.work {
                 _ = try capture.pictureFormat()
                 return try await Mac.part(mac, "screen").shot(capture, in: folder).map { $0.path + "\n" } ?? ""
             })
         case .recordStart(let capture):
-            Self.refusal(of: capture, in: context) ?? CommandAnswer.work { [output = context.output] in
+            Self.refusal(of: capture, in: context) ?? Self.keepingStdout(capture.isToStdout, CommandAnswer.work { [output = context.output] in
                 let stream = try Self.stream(of: capture, to: output)
                 try await Mac.part(mac, "screen").startRecording(capture, in: folder, stream: stream)
                 return ""
-            }
+            })
         case .recordStop:
             { do { return try await Mac.part(mac, "screen").stopRecording().stopAnswer } catch { return CommandAnswer(failure: error) } }
         case .recordStatus:
             CommandAnswer.work { ScreenRecording.status(of: try await Mac.part(mac, "screen").recording()) }
+        }
+    }
+
+    private static func keepingStdout(_ isToStdout: Bool, _ work: @escaping CommandAPI.Work) -> CommandAPI.Work {
+        guard isToStdout else { return work }
+        return {
+            let answer = await work()
+            guard answer.code != 0, !answer.output.isEmpty else { return answer }
+            return CommandAnswer(errors: answer.errors + answer.output, code: answer.code)
         }
     }
 

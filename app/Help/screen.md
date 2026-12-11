@@ -120,7 +120,7 @@ openspot screen record start display - | openspot media live &
 - One recording runs at a time. It goes on after the call that started it ends, until `openspot screen record stop` or,
   for a stream, until its reader quits. A stream cut at any point plays up to its last second (S10).
 - When macOS does not allow a capture, the command fails with `link=` to its pane in System Settings: Screen Recording,
-  Microphone or Camera (S11).
+  Microphone or Camera (S11). With `-`, the `link=` line goes to stderr, so the next command in the pipe gets no text.
 
 ## Decisions
 

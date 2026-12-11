@@ -44,6 +44,7 @@ final class MacCallsTests: XCTestCase {
         func picture(of capture: ScreenCapture) async throws -> ScreenPicture? {
             acts.keep("picture")
             guard capture.source != .window(nil) else { return nil }
+            if capture.source == .display(2) { throw SpotError.failed(1, "Openspot cannot see the screen.", fix: URL(string: "x-apple.systempreferences:screen")) }
             let context = try XCTUnwrap(CGContext(data: nil, width: 3, height: 2, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
             context.setFillColor(CGColor(srgbRed: 1, green: 0.5, blue: 0, alpha: 1))
             context.fill(CGRect(x: 0, y: 0, width: 3, height: 2))
@@ -172,6 +173,14 @@ final class MacCallsTests: XCTestCase {
         XCTAssertEqual(cancelled.code, 0, cancelled.errors)
         XCTAssertEqual(cancelled.output, Data())
         XCTAssertEqual(cancelled.errors, "")
+    }
+
+    func testAShotToADashThatFailsKeepsItsFixOffStdout() throws {
+        let denied = try bytes(["screen", "shot", "display:2", "-"])
+
+        XCTAssertEqual(denied.code, 1)
+        XCTAssertEqual(denied.output, Data())
+        XCTAssertEqual(denied.errors, "Openspot cannot see the screen.\nlink=x-apple.systempreferences:screen\n")
     }
 
     func testAShotWhoseFormatDisagreesWithItsFileFails() throws {
