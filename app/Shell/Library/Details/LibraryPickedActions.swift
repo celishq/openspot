@@ -6,7 +6,7 @@ struct LibraryPickedActions: View {
     let model: SpotsModel
 
     var body: some View {
-        Button { model.showPickedMenu(at: SpotSheetWindow.click(NSApp.currentEvent, origin: model.library.panelOrigin)) } label: { Label("Actions", systemImage: "ellipsis.circle") }
+        Button { model.showPickedMenu(at: SpotSheetWindow.click(NSApp.currentEvent, origin: model.library.panelOrigin)) } label: { Label("Actions", systemImage: "ellipsis") }
             .help("Actions")
             .disabled(model.library.pickedItem?.isYours != true)
     }

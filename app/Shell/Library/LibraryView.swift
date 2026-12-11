@@ -22,12 +22,12 @@ struct LibraryView: View {
             LibraryFilled(model: model, content: LibraryDetails(model: model, drawsGlass: drawsGlass))
                 .navigationSplitViewColumnWidth(min: LibraryColumns.detailsWidths.lowerBound, ideal: split.details, max: LibraryColumns.detailsWidths.upperBound)
                 .toolbar { LibraryToolbar(model: model, column: .details) }
-                .inspector(isPresented: Binding(get: { library.isPaneShown }, set: { [model] in model.showPane($0) })) {
-                    LibraryCanvasView(model: model, drawsGlass: drawsGlass)
-                        .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
-                        .toolbar { LibraryToolbar(model: model, column: .pane) }
-                        .inspectorColumnWidth(min: LibraryColumns.paneWidths.lowerBound, ideal: split.pane, max: LibraryColumns.paneWidths.upperBound)
-                }
+        }
+        .inspector(isPresented: Binding(get: { library.isPaneShown }, set: { [model] in model.showPane($0) })) {
+            LibraryCanvasView(model: model, drawsGlass: drawsGlass)
+                .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
+                .toolbar { LibraryToolbar(model: model, column: .pane) }
+                .inspectorColumnWidth(min: LibraryColumns.paneWidths.lowerBound, ideal: split.pane, max: LibraryColumns.paneWidths.upperBound)
         }
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] rect in
             model.library.keep(bounds: rect)
