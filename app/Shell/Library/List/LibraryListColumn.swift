@@ -7,6 +7,7 @@ struct LibraryListColumn: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            LibraryListTools(model: model)
             Group {
                 switch model.library.shownLayout {
                 case .icon:

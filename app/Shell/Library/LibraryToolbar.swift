@@ -9,15 +9,9 @@ struct LibraryToolbar: ToolbarContent {
         if model.library.isFilled {
             switch column {
             case .list:
-                ToolbarItem {
-                    LibraryTabSegments(model: model)
+                ToolbarItem(placement: .navigation) {
+                    LibraryListToggle(model: model)
                 }
-                .hidden(!model.library.isListShown)
-                ToolbarSpacer(.flexible)
-                ToolbarItem {
-                    LibraryViewMenu(model: model)
-                }
-                .hidden(!model.library.isListShown)
             case .details:
                 ToolbarItemGroup(placement: .navigation) {
                     LibraryTrailButtons(model: model)
@@ -32,18 +26,6 @@ struct LibraryToolbar: ToolbarContent {
                     LibraryPickedActions(model: model)
                 }
             case .pane:
-                ToolbarSpacer(.flexible)
-                ToolbarItem {
-                    LibraryZoomMenu(model: model)
-                }
-                ToolbarSpacer(.fixed)
-                ToolbarItemGroup {
-                    LibraryColumnsMenu(model: model)
-                    Button { model.packPanel() } label: { Label("Pack", systemImage: "rectangle.compress.vertical") }
-                        .help("Pack")
-                        .accessibilityLabel("Pack")
-                }
-                ToolbarSpacer(.fixed)
                 ToolbarItem {
                     LibraryPaneToggle(model: model)
                 }

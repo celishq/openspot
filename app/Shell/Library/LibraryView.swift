@@ -16,6 +16,7 @@ struct LibraryView: View {
                 .searchFocused($isSearching)
                 .onChange(of: library.searchFocus) { isSearching = true }
                 .toolbar { LibraryToolbar(model: model, column: .list) }
+                .toolbar(removing: .sidebarToggle)
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(list: $0) }
                 .navigationSplitViewColumnWidth(min: LibraryColumns.listWidths.lowerBound, ideal: split.list, max: LibraryColumns.listWidths.upperBound)
         } detail: {
@@ -24,10 +25,13 @@ struct LibraryView: View {
                 .toolbar { LibraryToolbar(model: model, column: .details) }
         }
         .inspector(isPresented: Binding(get: { library.isPaneShown }, set: { [model] in model.showPane($0) })) {
-            LibraryCanvasView(model: model, drawsGlass: drawsGlass)
-                .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
-                .toolbar { LibraryToolbar(model: model, column: .pane) }
-                .inspectorColumnWidth(min: LibraryColumns.paneWidths.lowerBound, ideal: split.pane, max: LibraryColumns.paneWidths.upperBound)
+            VStack(spacing: 0) {
+                LibraryFilled(model: model, content: LibraryPaneTools(model: model))
+                LibraryCanvasView(model: model, drawsGlass: drawsGlass)
+            }
+            .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
+            .toolbar { LibraryToolbar(model: model, column: .pane) }
+            .inspectorColumnWidth(min: LibraryColumns.paneWidths.lowerBound, ideal: split.pane, max: LibraryColumns.paneWidths.upperBound)
         }
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] rect in
             model.library.keep(bounds: rect)
