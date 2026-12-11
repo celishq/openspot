@@ -112,7 +112,7 @@ public struct RelayStore: Hashable, Sendable {
             taken.insert(free)
             let name = SpotID(free).folderName
             try await Self.writeCard(of: release, to: kept.appendingPathComponent(name, isDirectory: true), from: server)
-            listings.append(StoreListing(spot: release.last.spot, account: release.proof.owner.id, folder: name, event: release.id, line: release.event.line))
+            listings.append(StoreListing(spot: release.last.spot, account: release.proof.owner.id, folder: name, event: release.id))
         }
         try Task.checkCancellation()
         if FileManager.default.fileExists(atPath: folder.path) { try FileManager.default.moveItem(at: folder, to: work.appendingPathComponent("old", isDirectory: true)) }
@@ -122,7 +122,7 @@ public struct RelayStore: Hashable, Sendable {
 
     private static func writeCard(of release: StoreRelease, to place: URL, from server: BlobServer) async throws {
         let named = Dictionary(release.last.files.map { ($0.path, $0) }) { first, _ in first }
-        var files = [Manifest.fileName: Data(release.manifest.utf8)]
+        var files = [Manifest.fileName: Data(release.manifest.utf8), SpotProof.folder + "/" + SpotProof.fileName: Data(release.proof.text.utf8)]
         let readme = Data(release.last.readme.utf8)
         if named[Readme.name]?.hash == FileHash.name(of: readme) { files[Readme.name] = readme }
         let pictures = release.last.readme.matches(of: #/!\[[^\]]*\]\(([^)\s]+)\)/#).map { String($0.1) }
@@ -141,39 +141,42 @@ public struct RelayStore: Hashable, Sendable {
 
     func fetch(_ name: String, network: StoreNetwork, reuse: @escaping (String) -> Data? = { _ in nil }) async throws {
         let place = folder.appendingPathComponent(name, isDirectory: true)
-        guard let record = readRecord(), let listing = record.listings.first(where: { $0.folder == name }) else { return }
-        let release = try StoreRelease(event: NostrEvent(line: listing.line))
-        if SpotProof(installedIn: place)?.last.id == release.last.id { return }
+        guard let record = readRecord(), record.listings.contains(where: { $0.folder == name }), Self.isCard(place), let proof = SpotProof(installedIn: place) else { return }
+        let title = Manifest(folder: place).title ?? proof.last.spot
         let server = network.blobs(URL(string: record.blossom) ?? blossom)
         let take = { (hash: String) async throws -> Data? in
             if let data = reuse(hash), FileHash.name(of: data) == hash { return data }
             return try await Self.fetch(hash, from: server)
         }
         var found: [String: Data] = [:]
-        for file in release.last.files where found[file.hash] == nil {
+        for file in proof.last.files where found[file.hash] == nil {
             guard let data = try await take(file.hash) else {
-                throw SpotError.fault("The store's Blossom server has no file \(file.path) of \(release.title), so Openspot took nothing.")
+                throw SpotError.fault("The store's Blossom server has no file \(file.path) of \(title), so Openspot took nothing.")
             }
             found[file.hash] = data
         }
-        for hash in release.proof.hashes where found[hash] == nil {
+        for hash in proof.hashes where found[hash] == nil {
             found[hash] = try? await take(hash)
         }
-        for chop in release.proof.releases.compactMap(\.chop) {
+        for chop in proof.releases.compactMap(\.chop) {
             for hash in found[chop].flatMap(ChopFiles.init(json:))?.blobHashes ?? [] where found[hash] == nil {
                 found[hash] = try? await take(hash)
             }
         }
-        let files = release.last.files.sorted { $0.path < $1.path }.map { file in
+        let files = proof.last.files.sorted { $0.path < $1.path }.map { file in
             SpotPackage.File(path: name + "/" + file.path, isExecutable: file.isExecutable, contents: found[file.hash] ?? Data())
         }
-        let package = try SpotPackage(files: files).proving(release.proof) { found[$0] }
+        let package = try SpotPackage(files: files).proving(proof) { found[$0] }
         _ = try package.checkedProof()
         let work = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: folder, create: true)
         defer { try? FileManager.default.removeItem(at: work) }
         try package.write(to: work.appendingPathComponent("spot", isDirectory: true))
         if FileManager.default.fileExists(atPath: place.path) { try FileManager.default.moveItem(at: place, to: work.appendingPathComponent("card", isDirectory: true)) }
         try FileManager.default.moveItem(at: work.appendingPathComponent("spot", isDirectory: true).appendingPathComponent(name), to: place)
+    }
+
+    static func isCard(_ spot: URL) -> Bool {
+        !FileManager.default.fileExists(atPath: spot.appendingPathComponent(SpotProof.folder).appendingPathComponent(SpotProof.blobsName).path)
     }
 
     private static func fetch(_ hash: String, from server: BlobServer) async throws -> Data? {

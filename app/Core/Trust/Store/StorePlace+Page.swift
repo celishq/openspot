@@ -25,14 +25,13 @@ extension StorePlace {
                   let spot = source.spots().first(where: { $0.id == id })?.spots.first else { return nil }
             let spotFolder = spot.url.deletingLastPathComponent()
             let lacksTools = source.isBuiltIn ? false : !(await tools.hasTools())
-            let card = SpotProof(installedIn: spotFolder) == nil
-                ? source.relay?.listing(named: spotFolder.lastPathComponent).flatMap { try? StoreRelease(event: NostrEvent(line: $0.line)) } : nil
-            let review = card != nil ? nil : try? ReviewSpot(
+            let isCard = source.relay != nil && RelayStore.isCard(spotFolder)
+            let review = isCard ? nil : try? ReviewSpot(
                 spot: SpotPackage(paths: [spotFolder.lastPathComponent], in: spotFolder.deletingLastPathComponent()), folder: folder.url, core: folder.core,
                 lacksTools: lacksTools, chains: places.knownChains
             )
             let text = Self.readme(beside: spot)
-            let signedProof = card?.proof ?? SpotProof(installedIn: spotFolder)
+            let signedProof = SpotProof(installedIn: spotFolder)
             let proof = Self.signed(signedProof, beside: spot, in: places, now: now)
             var page = StorePage(
                 id: id, spot: spot, from: "From \(source.from)", updated: (try? SpotRevisions.kept.revision(of: spotFolder))?.updatedLine(now: now),
@@ -41,7 +40,7 @@ extension StorePlace {
                 files: Self.files(review?.lines, beside: spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, signer: signedProof.map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }, isFile: source.isFile,
                 link: source.link(of: spotFolder)
             )
-            page.isCard = card != nil
+            page.isCard = isCard
             return page
         }
     }

@@ -35,16 +35,16 @@ public struct NextRelease: Sendable {
     }
 
     @concurrent
-    public func signed(views: ViewLibrary = .standard(), by signer: @Sendable () async throws -> Signer?) async throws -> SpotPackage? {
+    public func signed(views: ViewLibrary = .standard(), by signer: @Sendable () async throws -> Signer?) async throws -> (package: SpotPackage, proof: SpotProof)? {
         let package = package.needsCompile ? try await package.compiled(views: views) : package
-        if let base, (try? base.check(package.releaseFiles)) != nil { return package.proving(base, blob: blob) }
+        if let base, (try? base.check(package.releaseFiles)) != nil { return (package.proving(base, blob: blob), base) }
         guard let (owner, key) = try await signer() else { return nil }
         let chain = try owner.chain(known: places.knownChains)
         let chop = ChopFiles.read(places.chop(of: chain.id))
         let proof = try package.signed(spot: id, over: base, by: chain, key: key, handle: owner.handle, chop: chop?.hash)
         try places.proofs.keep(proof)
         try places.proofs.keepBlobs(package.files.filter { !SpotDigest.isBuilt($0.path) }.map(\.contents) + (chop?.blobs ?? []))
-        return package.proving(proof, blob: blob)
+        return (package.proving(proof, blob: blob), proof)
     }
 
     private func blob(_ hash: String) -> Data? {

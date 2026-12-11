@@ -5,5 +5,4 @@ struct StoreListing: Codable, Equatable {
     let account: String
     let folder: String
     let event: String
-    let line: String
 }

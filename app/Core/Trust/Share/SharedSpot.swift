@@ -12,17 +12,13 @@ public struct SharedSpot: Equatable, Sendable {
     var fileCount: Int?
     var author: Author
     var isReady = false
-    var publish: (@Sendable () async throws -> String)?
+    var package: SpotPackage?
+    var publication: Publication?
 
     init(file: URL, symbol: String, author: Author) {
         self.file = file
         self.symbol = symbol
         self.author = author
-    }
-
-    public static func == (one: SharedSpot, other: SharedSpot) -> Bool {
-        one.file == other.file && one.symbol == other.symbol && one.fileCount == other.fileCount && one.author == other.author && one.isReady == other.isReady
-            && (one.publish == nil) == (other.publish == nil)
     }
 
     public var spot: Spot {
@@ -34,9 +30,10 @@ public struct SharedSpot: Equatable, Sendable {
 
     func answer(_ arguments: [String]) async throws -> HostAnswer {
         guard let first = arguments.first, ["show", "done", "file", "stamp", "publish"].contains(first) else { throw SpotError.failed(1, "This sheet cannot do that.") }
-        guard first == "publish", let publish else { return HostAnswer(frame: frame) }
+        guard first == "publish", let package, let publication else { return HostAnswer(frame: frame) }
         do {
-            return HostAnswer(frame: frame, effects: [.toast(ToastNote(words: try await publish().trimmingCharacters(in: .newlines)))])
+            let said = try await publication.publish(package, to: publication.places.relayStore(in: publication.places.config.read()))
+            return HostAnswer(frame: frame, effects: [.toast(ToastNote(words: said.trimmingCharacters(in: .newlines)))])
         } catch {
             return HostAnswer(frame: frame, effects: [.toast(.failure("Openspot didn't publish it. \(SpotsModel.reason(error))"))])
         }
@@ -63,7 +60,7 @@ public struct SharedSpot: Equatable, Sendable {
             ] + author.stamp)
         ]
         blocks.append(TextBlock("box", "end", [("class", "flex-row gap-inner pt-6")]))
-        if isReady, publish != nil {
+        if isReady, package != nil, publication != nil {
             blocks.append(TextBlock("button", "publish", [("parent", "end"), ("title", "Publish to Store"), ("close", "false"), ("wait", "Publishing…")]))
         }
         blocks.append(TextBlock("button", "done", [("parent", "end"), ("title", "Done"), ("class", "bg-accent")]))

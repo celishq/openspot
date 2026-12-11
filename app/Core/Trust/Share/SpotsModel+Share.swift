@@ -37,8 +37,7 @@ extension SpotsModel {
             let shown = page
             let id = entry.id
             let symbol = spot.symbol
-            guard let package = try await release.signed(by: { try await self.signer(of: id, symbol: symbol, owner: owner, unlocked: unlocked, file: file, page: shown) }),
-                  let proof = package.proof else { return }
+            guard case let (package, proof)? = try await release.signed(by: { try await self.signer(of: id, symbol: symbol, owner: owner, unlocked: unlocked, file: file, page: shown) }) else { return }
             let signed = SharedSpot(file: file, symbol: spot.symbol, author: await author(account: proof.last.account, handle: proof.last.handle))
             try await send(package, in: signed, of: spot)
         } catch {
@@ -72,10 +71,8 @@ extension SpotsModel {
         toast(ToastNote(words: package.notice(name: spot.name)))
         shared.isReady = true
         shared.fileCount = package.files.count
-        let (places, account, place) = (files, account, spot.url.deletingLastPathComponent())
-        shared.publish = {
-            try await Publication(places: places, account: account).publish(spot.id, at: place, to: places.relayStore(in: places.config.read()))
-        }
+        shared.package = package
+        shared.publication = Publication(places: files, account: account)
         if sharedSpot != nil { await showSharedAgain(shared) }
     }
 

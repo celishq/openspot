@@ -194,4 +194,44 @@ final class RelayStoreTests: XCTestCase {
             XCTAssertEqual(($0 as? SpotError)?.reason, "The store lists no release of Cups, so Openspot installed nothing. Open the Store again, then try again.")
         }
     }
+    func testACardCarriesItsProofAndNoBlobsAndGetFetchesItsSpotOnce() async throws {
+        let release = try await approved()
+        _ = try await listed(on: "reader")
+        let places = places("reader")
+        let store = places.relayStore(in: Config())
+        let card = store.folder.appendingPathComponent("cups.spot")
+        let blobs = card.appendingPathComponent(SpotProof.folder).appendingPathComponent(SpotProof.blobsName)
+        let read = { await StorePlace.source(.relay(store)).readPage("cups", in: places, opened: nil, tools: SwiftBuild(tools: self.root), now: Date()) }
+
+        let shown = await read()
+        XCTAssertEqual(SpotProof(installedIn: card), release.proof)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: blobs.path))
+        XCTAssertEqual(shown?.isCard, true)
+        XCTAssertEqual(shown?.releases.count, 1)
+        try await places.fetchStoreSpot("cups")
+        let fetched = server.fetched.count
+        try await places.fetchStoreSpot("cups")
+
+        XCTAssertEqual(server.fetched.count, fetched)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: blobs.path))
+        let whole = await read()
+        XCTAssertEqual(whole?.isCard, false)
+    }
+    func testSharePublishesThePackageItShared() async throws {
+        let places = places("author")
+        let record = try XCTUnwrap(places.account.record())
+        let spot = try XCTUnwrap(places.spots.scan().spots.first { $0.id == "cups" })
+        let release = try await NextRelease(spot, in: places.spots, owner: record.account, places: places)
+        let signed = try await release.signed { (record, try DemoAccount.alice.key()) }
+        let (package, proof) = try XCTUnwrap(signed)
+        try "#!/bin/sh\necho 'title=Mugs'\n".writeScript(to: spot.url, toml: "title = 'Cups'")
+        var shared = SharedSpot(file: root.appendingPathComponent("cups.spot.zip"), symbol: "cup", author: places.readAuthor(account: proof.last.account, handle: "alice"))
+        shared.package = package
+        shared.publication = Publication(places: places, account: Account(store: places.account, allows: { _ in true }))
+
+        _ = try await shared.answer(["publish"])
+
+        let published = try StoreRelease(event: XCTUnwrap(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).last))
+        XCTAssertEqual(published.proof, proof)
+    }
 }

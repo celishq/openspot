@@ -1,9 +1,19 @@
 import Foundation
 
-struct Publication: Sendable {
+final class Publication: Equatable, Sendable {
     let places: AppPlaces
     let account: Account
-    var views = ViewLibrary.standard()
+    let views: ViewLibrary
+
+    init(places: AppPlaces, account: Account, views: ViewLibrary = .standard()) {
+        self.places = places
+        self.account = account
+        self.views = views
+    }
+
+    static func == (one: Publication, other: Publication) -> Bool {
+        one === other
+    }
 
     func publish(_ id: String, at place: URL? = nil, to store: URL) async throws -> String {
         let (spot, package, proof) = try await sign(id, at: place)
@@ -13,12 +23,16 @@ struct Publication: Sendable {
     }
 
     func publish(_ id: String, at place: URL? = nil, to store: RelayStore) async throws -> String {
-        let (spot, package, proof) = try await sign(id, at: place)
-        guard let key = try await account.signing(), key.publicKey == proof.last.event.publicKey else {
-            throw SpotError.failed(1, "This Mac's account key didn't sign \(spot.name) Version \(proof.version), so it can't publish it. Change the spot, then publish again.")
+        try await publish(sign(id, at: place).package, to: store)
+    }
+
+    func publish(_ package: SpotPackage, to store: RelayStore) async throws -> String {
+        guard let proof = package.proof, let root = package.roots.first, let manifest = package.text(of: Manifest.fileName, in: root) else {
+            throw SpotError.failed(1, "This spot has no proof or no spot.toml, so the Store can't list it.")
         }
-        guard let root = package.roots.first, let manifest = package.text(of: Manifest.fileName, in: root) else {
-            throw SpotError.failed(1, "\(spot.name) has no spot.toml, so the Store can't list it.")
+        let name = Manifest(text: manifest, folder: root).title ?? proof.last.spot
+        guard let key = try await account.signing(), key.publicKey == proof.last.event.publicKey else {
+            throw SpotError.failed(1, "This Mac's account key didn't sign \(name) Version \(proof.version), so it can't publish it. Change the spot, then publish again.")
         }
         let blobs = package.files.map(\.contents) + package.blobs.values + [Data(proof.text.utf8)]
         let server = places.network.blobs(store.blossom)
@@ -30,7 +44,7 @@ struct Publication: Sendable {
         try await server.upload(missing, by: key)
         let release = try StoreRelease.sign(proof: proof, manifest: manifest, blossom: store.blossom, by: key)
         try await places.network.relay(store.relay).publish(release.event)
-        return "Published \(spot.name) Version \(proof.version) to \(store.name). Its event is \(release.id).\n"
+        return "Published \(name) Version \(proof.version) to \(store.name). Its event is \(release.id).\n"
     }
 
     private func sign(_ id: String, at place: URL?) async throws -> (spot: Spot, package: SpotPackage, proof: SpotProof) {
@@ -46,8 +60,9 @@ struct Publication: Sendable {
         }
         let release = try await NextRelease(spot, in: folder, owner: owner.account, places: places)
         let signing = account
-        let signed = try await release.signed(views: views) { try await signing.signing().map { (owner, $0) } }
-        guard let package = signed, let proof = package.proof else { throw SpotError.failed(1, "This Mac has no account to sign \(spot.name).") }
+        guard case let (package, proof)? = try await release.signed(views: views, by: { try await signing.signing().map { (owner, $0) } }) else {
+            throw SpotError.failed(1, "This Mac has no account to sign \(spot.name).")
+        }
         return (spot, package, proof)
     }
 }

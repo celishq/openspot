@@ -432,8 +432,7 @@ public final class Store {
         for source in sources {
             cards[.source(source)] = ordered(source.spots().compactMap { file in
                 file.spots.first.map { spot in
-                    let listing = source.relay?.listing(named: spot.url.deletingLastPathComponent().lastPathComponent)
-                    let proof = listing.flatMap { try? StoreRelease(event: NostrEvent(line: $0.line)).proof } ?? places.readProof(of: spot)
+                    let proof = places.readProof(of: spot)
                     let published = proof.map { Date(timeIntervalSince1970: TimeInterval($0.last.event.createdAt)) }
                     return card(id: file.id, spot: spot, mark: had.contains(file.id) ? .installed : nil, proof: proof, updated: published.map { SpotRevision(date: $0, hash: "").day(now: now) }, published: published, in: places)
                 }
