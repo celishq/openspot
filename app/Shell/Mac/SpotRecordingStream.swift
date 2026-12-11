@@ -23,6 +23,8 @@ final class SpotRecordingStream: NSObject, SCStreamOutput, AVAssetWriterDelegate
     private let lock = NSLock()
     private var broken = false
     private var isFinished = false
+    private let mix: SpotAudioMix?
+    private var fault: Error?
 
     init(output: FileHandle, inputs: [ScreenInput], readerLimit: TimeInterval = CommandOutput.readerLimit, ended: @escaping @Sendable () -> Void) {
         self.output = output
@@ -35,6 +37,7 @@ final class SpotRecordingStream: NSObject, SCStreamOutput, AVAssetWriterDelegate
             case .camera: nil
             }
         }
+        mix = tracks.contains(.sound) && tracks.contains(.voice) ? SpotAudioMix(of: [.sound, .voice]) : nil
         _ = fcntl(output.fileDescriptor, F_SETNOSIGPIPE, 1)
     }
 
@@ -58,20 +61,21 @@ final class SpotRecordingStream: NSObject, SCStreamOutput, AVAssetWriterDelegate
         }
     }
 
-    func finish() async {
-        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+    func finish() async -> Error? {
+        await withCheckedContinuation { (done: CheckedContinuation<Error?, Never>) in
             queue.async { [self] in
                 isFinished = true
                 guard let writer, writer.status == .writing, !isBroken else {
                     writer?.cancelWriting()
                     try? output.close()
-                    return done.resume()
+                    return done.resume(returning: fault)
                 }
+                if let mixed = mix?.flush() { put(mixed, .sound) }
                 inputs.values.forEach { $0.markAsFinished() }
                 writer.finishWriting { [self] in
                     queue.async {
                         try? self.output.close()
-                        done.resume()
+                        done.resume(returning: writer.status == .failed ? writer.error ?? self.fault : self.fault)
                     }
                 }
             }
@@ -94,9 +98,20 @@ final class SpotRecordingStream: NSObject, SCStreamOutput, AVAssetWriterDelegate
             guard track == .screen, let pixels = CMSampleBufferGetImageBuffer(sample) else { return }
             begin(width: CVPixelBufferGetWidth(pixels), height: CVPixelBufferGetHeight(pixels), at: sample.presentationTimeStamp)
         }
-        guard let start, let input = inputs[track], input.isReadyForMoreMediaData, sample.presentationTimeStamp >= start,
-              let moved = Self.moved(sample, by: start) else { return }
-        input.append(moved)
+        guard let start, sample.presentationTimeStamp >= start, let moved = Self.moved(sample, by: start) else { return }
+        guard let mix, track != .screen else { return put(moved, track) }
+        if let mixed = mix.add(moved, from: track) { put(mixed, .sound) }
+    }
+
+    private func put(_ sample: CMSampleBuffer, _ track: Track) {
+        guard !isBroken, let input = inputs[track], input.isReadyForMoreMediaData, !input.append(sample) else { return }
+        fail(writer?.error)
+    }
+
+    private func fail(_ error: Error?) {
+        fault = error ?? CocoaError(.fileWriteUnknown)
+        lock.withLock { broken = true }
+        ended()
     }
 
     private func begin(width: Int, height: Int, at time: CMTime) {
@@ -112,7 +127,7 @@ final class SpotRecordingStream: NSObject, SCStreamOutput, AVAssetWriterDelegate
             AVVideoCompressionPropertiesKey: [AVVideoMaxKeyFrameIntervalDurationKey: Self.segment.seconds]
         ])
         var inputs = [Track.screen: video]
-        for track in tracks where track != .screen {
+        for track in tracks where track != .screen && (mix == nil || track == .sound) {
             inputs[track] = AVAssetWriterInput(mediaType: .audio, outputSettings: [
                 AVFormatIDKey: kAudioFormatMPEG4AAC,
                 AVSampleRateKey: 48_000,
@@ -123,7 +138,7 @@ final class SpotRecordingStream: NSObject, SCStreamOutput, AVAssetWriterDelegate
             input.expectsMediaDataInRealTime = true
             writer.add(input)
         }
-        guard writer.startWriting() else { return }
+        guard writer.startWriting() else { return fail(writer.error) }
         writer.startSession(atSourceTime: .zero)
         self.writer = writer
         self.inputs = inputs

@@ -67,6 +67,46 @@ final class SpotRecordingStreamTests: XCTestCase {
         return offset == data.endIndex ? names : names + ["cut"]
     }
 
+    private func sound(seconds: Int, rate: Double, channels: AVAudioChannelCount, loudFrom: Double, loudUntil: Double, from start: Double = 500) -> [CMSampleBuffer] {
+        let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: channels)!
+        let size: AVAudioFrameCount = 1024
+        return (0..<(Int(Double(seconds) * rate) / Int(size))).compactMap { index in
+            let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: size)!
+            buffer.frameLength = size
+            let first = Double(index * Int(size)) / rate
+            let level: Float = first >= loudFrom && first < loudUntil ? 0.5 : 0
+            for channel in 0..<Int(channels) {
+                for frame in 0..<Int(size) {
+                    buffer.floatChannelData![channel][frame] = level * sin(Float(index * Int(size) + frame) * 2 * .pi * 440 / Float(rate))
+                }
+            }
+            var timing = CMSampleTimingInfo(duration: CMTime(value: 1, timescale: CMTimeScale(rate)), presentationTimeStamp: CMTime(seconds: start + first, preferredTimescale: CMTimeScale(rate)), decodeTimeStamp: .invalid)
+            var sample: CMSampleBuffer?
+            CMSampleBufferCreate(allocator: nil, dataBuffer: nil, dataReady: false, makeDataReadyCallback: nil, refcon: nil, formatDescription: format.formatDescription, sampleCount: CMItemCount(size), sampleTimingEntryCount: 1, sampleTimingArray: &timing, sampleSizeEntryCount: 0, sampleSizeArray: nil, sampleBufferOut: &sample)
+            guard let sample, CMSampleBufferSetDataBufferFromAudioBufferList(sample, blockBufferAllocator: nil, blockBufferMemoryAllocator: nil, flags: 0, bufferList: buffer.audioBufferList) == noErr else { return nil }
+            return sample
+        }
+    }
+
+    private func loudness(of file: URL, from: Double, until: Double) async throws -> Float {
+        let asset = AVURLAsset(url: file)
+        let tracks = try await asset.loadTracks(withMediaType: .audio)
+        let track = try XCTUnwrap(tracks.first)
+        let reader = try AVAssetReader(asset: asset)
+        reader.timeRange = CMTimeRange(start: CMTime(seconds: from, preferredTimescale: 600), end: CMTime(seconds: until, preferredTimescale: 600))
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: [AVFormatIDKey: kAudioFormatLinearPCM, AVLinearPCMBitDepthKey: 32, AVLinearPCMIsFloatKey: true, AVLinearPCMIsNonInterleaved: false, AVLinearPCMIsBigEndianKey: false])
+        reader.add(output)
+        XCTAssertTrue(reader.startReading())
+        var peak: Float = 0
+        while let sample = output.copyNextSampleBuffer(), let block = CMSampleBufferGetDataBuffer(sample) {
+            let data = Data(try block.dataBytes())
+            data.withUnsafeBytes { bytes in
+                for value in bytes.bindMemory(to: Float.self) { peak = max(peak, abs(value)) }
+            }
+        }
+        return peak
+    }
+
     private func pipe() -> (read: Int32, write: FileHandle) {
         var ends: [Int32] = [-1, -1]
         XCTAssertEqual(Darwin.pipe(&ends), 0)
@@ -87,7 +127,7 @@ final class SpotRecordingStreamTests: XCTestCase {
         XCTAssertEqual(Array(boxes(in: received.data).prefix(2)), ["ftyp", "moov"])
         XCTAssertFalse(received.hasEnded)
 
-        await stream.finish()
+        _ = await stream.finish()
 
         try await wait("the end of the stream") { received.hasEnded }
         let found = boxes(in: received.data)
@@ -108,7 +148,7 @@ final class SpotRecordingStreamTests: XCTestCase {
         }
 
         try await wait("the end the stalled reader caused") { ended.value }
-        await stream.finish()
+        _ = await stream.finish()
         close(end)
     }
 
@@ -124,6 +164,55 @@ final class SpotRecordingStreamTests: XCTestCase {
         }
 
         try await wait("the end the quit reader caused") { ended.value }
-        await stream.finish()
+        _ = await stream.finish()
+    }
+
+    func testAStreamWithSystemSoundAndTheMicHoldsOneAudioTrackOfBoth() async throws {
+        let (end, output) = pipe()
+        let received = Received(end)
+        let stream = SpotRecordingStream(output: output, inputs: [.system, .mic(nil)]) {}
+        let parts = frames(seconds: 4).map { ($0, SpotRecordingStream.Track.screen) }
+            + sound(seconds: 4, rate: 48_000, channels: 2, loudFrom: 0, loudUntil: 1.5).map { ($0, .sound) }
+            + sound(seconds: 4, rate: 44_100, channels: 1, loudFrom: 2, loudUntil: 4).map { ($0, .voice) }
+
+        for (sample, track) in parts.sorted(by: { $0.0.presentationTimeStamp < $1.0.presentationTimeStamp }) {
+            try await wait("room for a sample") { stream.isReady }
+            stream.append(sample, to: track)
+        }
+        let fault = await stream.finish()
+
+        XCTAssertNil(fault)
+        try await wait("the end of the stream") { received.hasEnded }
+        let file = try temporaryFolder().appendingPathComponent("both.mp4")
+        try received.data.write(to: file)
+        let asset = AVURLAsset(url: file)
+        let video = try await asset.loadTracks(withMediaType: .video)
+        let audio = try await asset.loadTracks(withMediaType: .audio)
+        XCTAssertEqual(video.count, 1)
+        XCTAssertEqual(audio.count, 1)
+        let sound = try await loudness(of: file, from: 0.2, until: 1.2)
+        let voice = try await loudness(of: file, from: 2.4, until: 3.4)
+        let silence = try await loudness(of: file, from: 1.7, until: 1.9)
+        XCTAssertGreaterThan(sound, 0.2)
+        XCTAssertGreaterThan(voice, 0.2)
+        XCTAssertLessThan(silence, 0.05)
+    }
+
+    func testAWriterFaultEndsTheStreamAndFailsItsFinish() async throws {
+        let (end, output) = pipe()
+        let received = Received(end)
+        let ended = Flag()
+        let stream = SpotRecordingStream(output: output, inputs: []) { ended.set() }
+        let shown = frames(seconds: 1)
+
+        for frame in shown + shown where !ended.value {
+            try await wait("room for a frame") { stream.isReady || ended.value }
+            stream.append(frame, to: .screen)
+        }
+
+        try await wait("the end the fault caused") { ended.value }
+        let fault = await stream.finish()
+        XCTAssertNotNil(fault)
+        try await wait("the end of the stream") { received.hasEnded }
     }
 }

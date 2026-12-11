@@ -290,6 +290,7 @@ targets:
       - path: Shell/App/AppPresence.swift
       - path: Shell/Mac/SpotKeyLayouts.swift
       - path: Shell/Mac/SpotRecordingStream.swift
+      - path: Shell/Mac/SpotAudioMix.swift
       - path: Shell/Media/SpotMovieSession.swift
       - path: Shell/Media/MovieTrack+Format.swift
       - path: Shell/Media/MovieSample+Buffer.swift

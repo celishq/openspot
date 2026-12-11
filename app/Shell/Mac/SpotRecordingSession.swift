@@ -59,7 +59,7 @@ final class SpotRecordingSession {
             try await SpotScreen.allowed { try await stream.startCapture() }
         } catch {
             events?.stop()
-            await piped?.finish()
+            _ = await piped?.finish()
             throw error
         }
         if piped != nil { events?.begin() }
@@ -121,7 +121,7 @@ final class SpotRecordingSession {
         try? await stream.stopCapture()
         var failure: Error?
         if let piped {
-            await piped.finish()
+            failure = await piped.finish()
         } else {
             do { try await videoEnd.wait() } catch { failure = error }
         }
@@ -131,7 +131,8 @@ final class SpotRecordingSession {
             camera.session.stopRunning()
         }
         let now = status
-        let fault = failure.map { "The recording stopped with a fault: \($0.localizedDescription) What it wrote is in \(plan.file)." }
+        let place = plan.file == ScreenRecording.stream ? "went to stdout" : "is in \(plan.file)"
+        let fault = failure.map { "The recording stopped with a fault: \($0.localizedDescription) What it wrote \(place)." }
         let stopped = ScreenRecording(file: now.file, camera: now.camera, events: now.events, seconds: now.seconds, fault: fault, isLogFull: now.isLogFull)
         result = stopped
         return stopped
