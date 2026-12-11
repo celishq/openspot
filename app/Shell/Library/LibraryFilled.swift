@@ -3,11 +3,11 @@ import SwiftUI
 
 struct LibraryFilled<Content: View>: View {
     let model: SpotsModel
-    @ViewBuilder let content: () -> Content
+    let content: Content
 
     var body: some View {
         if model.library.isFilled {
-            content()
+            content
         } else {
             Color.clear
         }
