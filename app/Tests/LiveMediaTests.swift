@@ -17,7 +17,7 @@ final class LiveMediaTests: XCTestCase {
         }
     }
 
-    private actor Input {
+    private actor Input: ByteStream {
         private var chunks: AsyncStream<Data>.Iterator
         private(set) var taken = 0
 
@@ -54,7 +54,7 @@ final class LiveMediaTests: XCTestCase {
         let api = CommandAPI(mac: Mac(), places: .test([:]), runs: runs)
         let request = CommandRequest(arguments: ["media", "live"] + arguments, folder: "/", caller: runs.callers.issue(for: spot))
         let parsed = api.admit(try XCTUnwrap(api.call(of: request)), request: request)
-        let work = try XCTUnwrap(api.work(for: parsed, request: request, input: { "" }, inputChunk: { await input.next() }))
+        let work = try XCTUnwrap(api.work(for: parsed, request: request, stdin: input))
         return Task.detached { await work() }
     }
 

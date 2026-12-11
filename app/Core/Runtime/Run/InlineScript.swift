@@ -444,12 +444,11 @@ final class InlineScript: @unchecked Sendable {
             return { CommandAnswer(errors: "openspot needs a call, such as version.\n", code: 2) }
         }
         let request = CommandRequest(arguments: arguments, folder: base["PWD"] ?? FileManager.default.currentDirectoryPath, caller: caller)
-        let text = input.map { String(decoding: $0, as: UTF8.self) }
-        if let api, api.work(for: call, request: request, input: { text ?? "" }) != nil,
-           let work = api.work(for: api.admit(call, request: request), request: request, input: { text ?? "" }, inputBytes: { input ?? Data() }, output: output) {
+        if let api, api.work(for: call, request: request) != nil,
+           let work = api.work(for: api.admit(call, request: request), request: request, stdin: DataStream(input ?? Data()), output: output) {
             return work
         }
-        let child = ScriptProcess(url: URL(fileURLWithPath: "/usr/bin/env"), arguments: ["openspot"] + arguments, mode: .once(input: text), dataName: dataName, variables: own, sandbox: sandbox, base: base)
+        let child = ScriptProcess(url: URL(fileURLWithPath: "/usr/bin/env"), arguments: ["openspot"] + arguments, mode: .once(input: input.map { String(decoding: $0, as: UTF8.self) }), dataName: dataName, variables: own, sandbox: sandbox, base: base)
         if let caller { callers?.lend(child, to: caller) }
         return { await Self.answer(of: child) }
     }

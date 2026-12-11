@@ -13,7 +13,7 @@ extension SpotRuns {
         let pipe: CallPipe?
         do {
             action = try bound.action(name)
-            try action.check.refuse(unknown: run.inputs.map(\.key) + (run.stdin.map { [$0.name] } ?? []))
+            try action.check.refuse(unknown: run.inputs.map(\.key) + (run.stdin.map { [$0] } ?? []))
             pipe = try run.pipe(for: action)
         } catch {
             return .refused(Self.reason(error))

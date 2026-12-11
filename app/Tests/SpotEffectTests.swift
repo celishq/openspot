@@ -63,7 +63,7 @@ final class SpotEffectTests: PanelCase {
 
     private func call(_ words: [String], input: String = "") async throws -> CommandAnswer {
         let api = try XCTUnwrap(model.runs.api)
-        let work = try XCTUnwrap(api.work(for: .test(words), input: { input }))
+        let work = try XCTUnwrap(api.work(for: .test(words), stdin: DataStream(input)))
         return await work()
     }
 

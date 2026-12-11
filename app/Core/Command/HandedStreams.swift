@@ -6,7 +6,7 @@ final class HandedStreams: @unchecked Sendable {
     private let descriptors: [Int32]
     private let flags: [Int32]
     private let queue = DispatchQueue(label: "dev.openspot.api.streams")
-    private let input: Inlet
+    let input: Inlet
     private let output: Outlet
     private let errors: Outlet
     private var isClosed = false
@@ -42,20 +42,12 @@ final class HandedStreams: @unchecked Sendable {
         watcher = nil
     }
 
-    func read() async -> Data {
-        await input.read()
-    }
-
     func outputCopy() -> FileHandle? {
         queue.sync {
             guard !isClosed else { return nil }
             let copy = fcntl(descriptors[1], F_DUPFD_CLOEXEC, 0)
             return copy < 0 ? nil : FileHandle(fileDescriptor: copy, closeOnDealloc: true)
         }
-    }
-
-    func next() async -> Data? {
-        await input.next()
     }
 
     func drained() async -> Bool {

@@ -58,7 +58,7 @@ final class CallRouteTests: XCTestCase {
         let printed = Printed()
         let output = CommandOutput { bytes, isError in printed.add(String(decoding: bytes, as: UTF8.self), isError: isError) }
         let request = CommandRequest(arguments: argv, folder: folder.path, isPiped: input != nil)
-        let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment)).work(for: call, request: request, input: { input ?? "" }, output: output))
+        let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment)).work(for: call, request: request, stdin: DataStream(input ?? ""), output: output))
         let answer = await work()
         output.print(answer.output)
         output.report(answer.errors)

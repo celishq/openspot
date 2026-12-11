@@ -80,8 +80,7 @@ public final class CommandSocket: @unchecked Sendable {
         }
         let request = api.request(asked, from: peer)
         let output = CommandOutput(isTerminal: streams.isTerminal, copy: { streams.outputCopy() }) { bytes, isError in streams.write(bytes, isError: isError) }
-        let input: @Sendable () async -> Data = { await streams.read() }
-        guard let work = api.work(for: request, input: { String(decoding: await input(), as: UTF8.self) }, inputBytes: input, inputChunk: { await streams.next() }, isSandboxed: SpotCallers.isSandboxedApart(peer), output: output) else {
+        guard let work = api.work(for: request, stdin: streams.input, isSandboxed: SpotCallers.isSandboxedApart(peer), output: output) else {
             streams.close()
             return link.end(fault(aloneCode, "Run this call in a process of its own.", id: request.id))
         }

@@ -748,9 +748,9 @@ final class StoreTests: XCTestCase {
         let app = FakeRunningApp()
         let api = CommandAPI(mac: Mac(), places: places, app: app)
 
-        let answer = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "clock"], folder: root.path), input: { "" }))()
-        let searched = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--search", "a clock"], folder: root.path), input: { "" }))()
-        let unknown = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "nope"], folder: root.path), input: { "" }))()
+        let answer = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "clock"], folder: root.path)))()
+        let searched = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--search", "a clock"], folder: root.path)))()
+        let unknown = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "nope"], folder: root.path)))()
 
         XCTAssertEqual(answer.code, 0, answer.errors)
         XCTAssertEqual(searched.code, 0, searched.errors)
@@ -766,9 +766,9 @@ final class StoreTests: XCTestCase {
         let spot = root.appendingPathComponent("given/clock.spot")
         try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
 
-        let answer = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", spot.path], folder: root.path), input: { "" }))()
-        let link = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", "https://example.com/clock.spot"], folder: root.path), input: { "" }))()
-        let plain = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", root.path], folder: root.path), input: { "" }))()
+        let answer = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", spot.path], folder: root.path)))()
+        let link = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", "https://example.com/clock.spot"], folder: root.path)))()
+        let plain = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "open", "--file", root.path], folder: root.path)))()
 
         XCTAssertEqual(answer.code, 0, answer.errors)
         XCTAssertEqual(link.code, 0, link.errors)

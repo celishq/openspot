@@ -94,7 +94,7 @@ enum TimelineCall: NounCall {
                 return Self.add(fields, of: spot, to: runs)
             }
             return {
-                let blocks = TextBlock.blocks(in: await context.input())
+                let blocks = TextBlock.blocks(in: await context.stdin.text())
                 let fields = (blocks.first?.fields ?? []).filter { Self.keys.contains($0.key) }
                 guard fields.contains(where: { !Self.notes.contains($0.key) }) else { return CommandAnswer() }
                 return await Self.add(fields, of: spot, to: runs, peek: Self.peek(in: blocks.dropFirst()))()

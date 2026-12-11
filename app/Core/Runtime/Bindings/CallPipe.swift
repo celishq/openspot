@@ -1,6 +1,6 @@
 import Foundation
 
 struct CallPipe: Sendable {
-    let input: (@Sendable () async -> Data?)?
+    let input: (any ByteStream)?
     let output: CommandOutput?
 }

@@ -85,7 +85,7 @@ final class ArrangeHoldTests: PanelCase {
     }
 
     private func call(_ arguments: [String]) async throws -> CommandAnswer {
-        let work = try XCTUnwrap(model.runs.api?.work(for: .test(arguments), input: { "" }))
+        let work = try XCTUnwrap(model.runs.api?.work(for: .test(arguments)))
         return await work()
     }
 

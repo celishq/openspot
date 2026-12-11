@@ -1,6 +1,6 @@
 import Foundation
 
-final class ThingStream: @unchecked Sendable {
+final class ThingStream: ByteStream, @unchecked Sendable {
     enum Source {
         case bytes(Data)
         case file(String)
@@ -20,10 +20,6 @@ final class ThingStream: @unchecked Sendable {
         case .files(let files): self.init(files.paths.first.map(Source.file) ?? .bytes(Data()))
         case .url(let text), .text(let text): self.init(.bytes(Data(text.utf8)))
         }
-    }
-
-    var pipe: @Sendable () async -> Data? {
-        { [self] in next() }
     }
 
     func next() -> Data? {

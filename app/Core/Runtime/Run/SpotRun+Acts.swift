@@ -205,7 +205,7 @@ extension SpotRun {
     private func piped(_ offer: ThingAction, stream: ThingStream) -> Piped {
         let copy = offer.pipesOut ? PipeCopy() : nil
         let board = runs.api?.mac.clipboard
-        return Piped(pipe: CallPipe(input: stream.pipe, output: copy?.output)) { end in
+        return Piped(pipe: CallPipe(input: stream, output: copy?.output)) { end in
             if case .ended = end { copy?.copy(to: board) }
         }
     }

@@ -61,7 +61,7 @@ enum RunCall: NounCall {
         guard let binding = spot.bindings.first(where: { $0.name == name }) else {
             return { CommandAnswer(errors: "\(spot.name) has no binding \(name). Add it to the [bindings] of its spot.toml, such as \(name) = { spot = \"<id>\" }.\n", code: 2) }
         }
-        let run = BoundRun(binding: binding, action: action, inputs: inputs, out: out, stdin: stdin.map { name in (name, context.input) }, isPiped: context.request.isPiped, inputChunk: context.inputChunk, output: context.output)
+        let run = BoundRun(binding: binding, action: action, inputs: inputs, out: out, stdin: stdin, isPiped: context.request.isPiped, stream: context.stdin, output: context.output)
         return { [app = context.app] in
             let end = await runs.run(run, from: caller, app: app)
             switch end {

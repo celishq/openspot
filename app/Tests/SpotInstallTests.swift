@@ -192,7 +192,7 @@ final class SpotInstallTests: XCTestCase {
         _ = try await install("clock", .keepBoth, isConfirmed: true)
         _ = try places.lock.remove("clock", from: spots, discard: places.trash)
         let api = CommandAPI(mac: Mac(), places: places)
-        let add = { (words: [String]) in await (try XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: self.root.path), input: { "" })))() }
+        let add = { (words: [String]) in await (try XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: self.root.path))))() }
 
         let asked = try await add(["spot", "add", source.appendingPathComponent("clock.spot").path])
         let added = try await add(["spot", "add", source.appendingPathComponent("clock.spot").path, "--yes"])

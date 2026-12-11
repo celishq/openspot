@@ -14,7 +14,7 @@ final class PanelCallTests: PanelCase {
     }
 
     private func call(_ words: String...) async throws -> CommandAnswer {
-        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["panel"] + words, folder: folder.path), input: { "" }))
+        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["panel"] + words, folder: folder.path)))
         return await work()
     }
 

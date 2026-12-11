@@ -19,7 +19,7 @@ final class FileCallTests: XCTestCase {
             revealFiles: { files in acts.keep("reveal " + files.map(\.lastPathComponent).joined(separator: " ")) }
         )
         let api = CommandAPI(mac: mac, places: .test(["OPENSPOT_CONFIG": folder.path]))
-        return try await XCTUnwrap(api.work(for: .test(arguments, in: ["PWD": folder.path]), input: { "" }))()
+        return try await XCTUnwrap(api.work(for: .test(arguments, in: ["PWD": folder.path])))()
     }
 
     func testFileOpenOpensEachFileAndRevealShowsThemInFinder() async throws {
@@ -61,7 +61,7 @@ final class FileCallTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: outside) }
         func answer(_ arguments: [String], _ caller: SpotCaller, stdin: String = "") async throws -> CommandAnswer {
             let request = CommandRequest(arguments: arguments, folder: folder.path, caller: caller)
-            let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request, input: { stdin }))
+            let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request, stdin: DataStream(stdin)))
             return await work()
         }
         let shelf = "lists-\(UUID().uuidString.prefix(8))"
@@ -102,7 +102,7 @@ final class FileCallTests: XCTestCase {
         let api = CommandAPI(mac: Mac(), places: places, runs: runs)
         func answer(_ arguments: [String]) async throws -> CommandAnswer {
             let request = CommandRequest(arguments: arguments, folder: folder.path, caller: fenced)
-            let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request, input: { "" }))
+            let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request))
             return await work()
         }
         let shelf = "remove-\(UUID().uuidString.prefix(8))"

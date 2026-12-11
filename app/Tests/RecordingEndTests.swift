@@ -15,7 +15,7 @@ final class RecordingEndTests: XCTestCase {
 
     private func answers(_ ended: ScreenRecording) async -> (stop: CommandAnswer, status: CommandAnswer) {
         let api = CommandAPI(mac: Mac(screen: EndedScreen(ended: ended)), places: .test())
-        return (await api.work(for: .test(["screen", "record", "stop"]), input: { "" })?() ?? CommandAnswer(), await api.work(for: .test(["screen", "record", "status"]), input: { "" })?() ?? CommandAnswer())
+        return (await api.work(for: .test(["screen", "record", "stop"]))?() ?? CommandAnswer(), await api.work(for: .test(["screen", "record", "status"]))?() ?? CommandAnswer())
     }
 
     func testARecordingThatEndedByAFaultStillGivesItsFilesAndSaysTheFault() async {

@@ -13,7 +13,7 @@ final class GuideTests: XCTestCase {
     }
 
     private func answer(_ arguments: [String]) async throws -> CommandAnswer {
-        try await XCTUnwrap(api.work(for: .test(arguments), input: { "" }))()
+        try await XCTUnwrap(api.work(for: .test(arguments)))()
     }
 
     func testEachCommandThatTheBuiltGuidePrintsOpensAPart() throws {
@@ -40,7 +40,7 @@ final class GuideTests: XCTestCase {
     func testTheHelpOfANounFindsItsPageWithNoGuideFile() async throws {
         let bare = CommandAPI(mac: Mac(guide: nil, pages: pages), places: .test(["OPENSPOT_CONFIG": try temporaryFolder().path]))
 
-        let screen = try await XCTUnwrap(bare.work(for: .test(["help", "screen"]), input: { "" }))()
+        let screen = try await XCTUnwrap(bare.work(for: .test(["help", "screen"])))()
 
         XCTAssertTrue(screen.output.contains("\n# openspot screen"), screen.output)
     }

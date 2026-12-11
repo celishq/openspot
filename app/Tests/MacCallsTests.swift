@@ -290,7 +290,7 @@ final class MacCallsTests: XCTestCase {
         try FileManager.default.createSymbolicLink(at: folder.appendingPathComponent("away"), withDestinationURL: URL(fileURLWithPath: "/usr", isDirectory: true))
         func answer(_ arguments: [String], _ caller: SpotCaller, in place: URL) async throws -> CommandAnswer {
             let request = CommandRequest(arguments: arguments, folder: place.path, caller: caller)
-            let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request, input: { "" }))
+            let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request))
             return await work()
         }
 
@@ -334,7 +334,7 @@ final class MacCallsTests: XCTestCase {
     func testAMacWithNoPartSaysSoAndAFakeStubsOneNoun() async throws {
         let api = CommandAPI(mac: Mac(windows: Windows(acts: acts)), places: .test(["OPENSPOT_CONFIG": config.path]))
         func answer(_ arguments: [String]) async throws -> CommandAnswer {
-            try await XCTUnwrap(api.work(for: .test(arguments), input: { "" }))()
+            try await XCTUnwrap(api.work(for: .test(arguments)))()
         }
 
         let frame = try await answer(["window", "frame"])

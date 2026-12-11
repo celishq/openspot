@@ -683,6 +683,7 @@
 		65CA29163C2EF03ED756B408 /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = D32E3F3601A99424C07437D7 /* Backup.swift */; };
 		66076A94C26E3C18963BE6F3 /* StoreChange.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB57CCC09D7BD095AB83063D /* StoreChange.swift */; };
 		6607BC01E1538D50267219A2 /* KeyLook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A2DAD489CDD3399F6986570 /* KeyLook.swift */; };
+		660AEBC7FFEF82D99B82BA03 /* ByteStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB26908200341308DB36208F /* ByteStream.swift */; };
 		660C11DE18E570D8473C4666 /* SettingRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDA20B45AB6D274A97306325 /* SettingRows.swift */; };
 		665C12F01D06F1F2842D24A5 /* Guide.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3F429FC6AAB9E1AA2BFE0F7 /* Guide.swift */; };
 		66DBC56C155C42A8C9C717A3 /* SpotRemindersApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E6EEE51BE15780871A1B2D5 /* SpotRemindersApp.swift */; };
@@ -715,6 +716,7 @@
 		6C0C24934AE06ABEAA9A9269 /* CommandSlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B99152F165C4630A95F0821 /* CommandSlot.swift */; };
 		6C2399F958853F661B5D51E4 /* CheckCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39C3762C3B68DBD9A62BD536 /* CheckCall.swift */; };
 		6C4F71F7A090530B524EFFE1 /* Browser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8966460EFB48B8F0A43A90C4 /* Browser.swift */; };
+		6CC8CF7F059A0CE987598805 /* DataStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5562D9DE8A30D8DFD5D1B85D /* DataStream.swift */; };
 		6CDD592EDAA46594ADD7DFF7 /* CommandForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7AD05A504A0D7136167A5CE /* CommandForm.swift */; };
 		6CFA5431807EE993E88639CA /* SlowApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE3B8F7AB4FD2121EE1DDF6A /* SlowApp.swift */; };
 		6D45C556AFA53CB04469E7C7 /* LibraryBookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10E8C8897818ACC6FDCE425A /* LibraryBookTests.swift */; };
@@ -2477,6 +2479,7 @@
 		550FE3E0AFC9BC3E5767FB62 /* SpotPeekView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotPeekView.swift; sourceTree = "<group>"; };
 		554B3AB9B49180A9D199F68C /* Stats+Refused.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Stats+Refused.swift"; sourceTree = "<group>"; };
 		555DABAD561B09F8F28247CB /* PowerCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PowerCall.swift; sourceTree = "<group>"; };
+		5562D9DE8A30D8DFD5D1B85D /* DataStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataStream.swift; sourceTree = "<group>"; };
 		55AD9D22DD903ADF727D5AF6 /* PanelAct.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelAct.swift; sourceTree = "<group>"; };
 		55C62E8E8D423D973217454D /* MovieFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MovieFile.swift; sourceTree = "<group>"; };
 		55E0B4618833F8A70A7002E5 /* EmojiCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiCall.swift; sourceTree = "<group>"; };
@@ -3111,6 +3114,7 @@
 		AAEC231B097F755BBBBB66E6 /* SpotUpdate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotUpdate.swift; sourceTree = "<group>"; };
 		AAF3A11B717BEBD57C109826 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		AB17974916552EFBAD737558 /* SpotSamplesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotSamplesTests.swift; sourceTree = "<group>"; };
+		AB26908200341308DB36208F /* ByteStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ByteStream.swift; sourceTree = "<group>"; };
 		AB2C04C14BEDDADBEE03CBAF /* LibraryListItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryListItem.swift; sourceTree = "<group>"; };
 		AB4C876B74746CC1FF5730EC /* SpotEmptyField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotEmptyField.swift; sourceTree = "<group>"; };
 		AB57CCC09D7BD095AB83063D /* StoreChange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreChange.swift; sourceTree = "<group>"; };
@@ -4086,6 +4090,7 @@
 			children = (
 				5BD78FB3457AD468DB372707 /* BatchCall.swift */,
 				666A9B69AF334B0681BE84CE /* BatchCall+Work.swift */,
+				AB26908200341308DB36208F /* ByteStream.swift */,
 				133FB2416E783FB5C8F41B98 /* CallContext.swift */,
 				236AF4F9819D3C802724633A /* CallFault.swift */,
 				FC99890CC2A74D1501CD9BB6 /* CallRule.swift */,
@@ -4105,6 +4110,7 @@
 				CCCA6365538DE0995B91D6C2 /* CommandSocket.swift */,
 				4D92094FEFE2DE6DF031020E /* CommandStop.swift */,
 				794BB9A99E4CC17FD9DE85B7 /* CommandVerb.swift */,
+				5562D9DE8A30D8DFD5D1B85D /* DataStream.swift */,
 				B3F429FC6AAB9E1AA2BFE0F7 /* Guide.swift */,
 				0960588E5C8E206704C7E9A5 /* GuideCall.swift */,
 				81C5B8D083F78A81B1FEBBCC /* GuideTopic.swift */,
@@ -7053,6 +7059,7 @@
 				417F1D5EE3DE6C4E77EAB816 /* BoxPlacements.swift in Sources */,
 				6C4F71F7A090530B524EFFE1 /* Browser.swift in Sources */,
 				FA716A9DF3D47E6BCFD39DC0 /* BrowserCall.swift in Sources */,
+				660AEBC7FFEF82D99B82BA03 /* ByteStream.swift in Sources */,
 				55AA8ACBCAB73CFD091D40E5 /* CacheCall.swift in Sources */,
 				9F4A0AFF12842EA67F7B9294 /* CalendarAccess.swift in Sources */,
 				695D609B0B33DA2D7EF26B84 /* CalendarCall.swift in Sources */,
@@ -7132,6 +7139,7 @@
 				148F2F78D93F7C4661EA82F9 /* Countdown.swift in Sources */,
 				632820D6FC7826AC5A6B06E1 /* CronLine.swift in Sources */,
 				B150BBB0BF84CEDA843E923C /* Data+Hex.swift in Sources */,
+				6CC8CF7F059A0CE987598805 /* DataStream.swift in Sources */,
 				7AB4E2A016605E2FFE9E7CB4 /* DateCall.swift in Sources */,
 				2C2DBCAEAD41BAB2E4EB4EFE /* DayParts.swift in Sources */,
 				1793690B3FAF22892F46AD10 /* DeepLink.swift in Sources */,

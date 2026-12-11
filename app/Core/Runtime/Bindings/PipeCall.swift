@@ -18,11 +18,11 @@ enum PipeCall: NounCall {
         let handler = caller.request?.handler ?? caller.spot.name
         switch self {
         case .input:
-            guard let next = pipe?.input else { return Self.refusal("\(handler) has no pipe input in this call. Declare one in its spot.toml, such as inputs.picture = \"pipe\", and run it with openspot run.") }
-            return { await Self.relay(from: next, to: context.output) }
+            guard let stream = pipe?.input else { return Self.refusal("\(handler) has no pipe input in this call. Declare one in its spot.toml, such as inputs.picture = \"pipe\", and run it with openspot run.") }
+            return { await Self.relay(from: stream, to: context.output) }
         case .output:
             guard let output = pipe?.output else { return Self.refusal("\(handler) has no pipe output in this call. Declare one in its spot.toml, such as outputs.picture = \"pipe\", and run it with openspot run.") }
-            return { await Self.relay(from: context.inputChunk, to: output) }
+            return { await Self.relay(from: context.stdin, to: output) }
         }
     }
 
@@ -30,11 +30,7 @@ enum PipeCall: NounCall {
         { CommandAnswer(errors: line + "\n", code: 2) }
     }
 
-    private static func relay(from next: @Sendable () async -> Data?, to output: CommandOutput) async -> CommandAnswer {
-        while let bytes = await next() {
-            output.write(bytes)
-            guard await output.drained() else { return CommandAnswer(code: CommandSocket.brokenPipeCode) }
-        }
-        return CommandAnswer()
+    private static func relay(from stream: any ByteStream, to output: CommandOutput) async -> CommandAnswer {
+        await stream.pump(into: output) ? CommandAnswer() : CommandAnswer(code: CommandSocket.brokenPipeCode)
     }
 }

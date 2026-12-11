@@ -4,8 +4,8 @@ extension CheckCall {
     func work(in context: CallContext) -> CommandAPI.Work? {
         switch self {
         case .sheet:
-            return { [input = context.input] in
-                let faults = FrameCheck(text: await input()).sheetFaults
+            return { [stdin = context.stdin] in
+                let faults = FrameCheck(text: await stdin.text()).sheetFaults
                 let text = faults.map { $0 + "\n" }.joined() + (faults.isEmpty ? "No faults.\n" : "\(faults.count) faults.\n")
                 return CommandAnswer(output: text, code: faults.isEmpty ? 0 : 1)
             }

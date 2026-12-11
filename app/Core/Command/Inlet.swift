@@ -1,6 +1,6 @@
 import Foundation
 
-final class Inlet: @unchecked Sendable {
+final class Inlet: ByteStream, @unchecked Sendable {
     private static let chunk = 65_536
 
     private let descriptor: Int32
@@ -22,7 +22,7 @@ final class Inlet: @unchecked Sendable {
         self.queue = queue
     }
 
-    func read() async -> Data {
+    func bytes() async -> Data {
         await withCheckedContinuation { reader in
             queue.async { [self] in
                 guard !isEnded else { return reader.resume(returning: taken) }

@@ -184,7 +184,7 @@ extension SpotCall {
     }
 
     private func run(_ id: String, _ arguments: [String], isDryRun: Bool, in context: CallContext) -> CommandAPI.Work {
-        let input = context.request.isPiped ? context.input : nil
+        let stdin = context.request.isPiped ? context.stdin : nil
         return { [places = context.places, folder = context.folder, runs = context.runs, caller = context.caller, output = context.output] in
             let spots = places.spots
             let id = caller.map { places.lock.meant(id, by: $0.id) } ?? id
@@ -206,7 +206,7 @@ extension SpotCall {
             } catch {
                 return CommandAnswer(errors: SpotRuns.reason(error) + "\n", code: 2)
             }
-            let text = await input?()
+            let text = await stdin?.text()
             let usage = caller == nil || spot.reachesAccountKey ? nil : runs?.usage
             let chosen = CallContext.chosenSettings(of: spot.id, in: places)
             let settings = FieldValues(of: spot, in: chosen, secrets: places.secrets.values(of: spot.id)).settings

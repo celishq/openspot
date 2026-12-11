@@ -23,14 +23,14 @@ enum MediaCall: NounCall {
         }
         let media = runs.media
         let key = LiveMedia.Key(spot: spot.id, name: name)
-        let next = context.inputChunk
+        let stdin = context.stdin
         return {
             guard let stream = media.open(key) else {
                 return CommandAnswer(errors: "\(spot.name) already streams \(LiveMedia.streamLimit) live media. End one first.\n", code: 1)
             }
             defer { media.close(stream) }
             while await stream.wanted() {
-                guard let chunk = await next() else { break }
+                guard let chunk = await stdin.next() else { break }
                 do {
                     try stream.take(chunk)
                 } catch PictureStream.Fault.tooLarge {

@@ -13,8 +13,8 @@ enum EchoCall: NounCall {
     func work(in context: CallContext) -> CommandAPI.Work? {
         switch self {
         case .bytes:
-            { [input = context.inputBytes, output = context.output] in
-                output.write(await input())
+            { [stdin = context.stdin, output = context.output] in
+                output.write(await stdin.bytes())
                 return CommandAnswer()
             }
         case .terminal:
