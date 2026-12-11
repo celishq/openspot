@@ -56,7 +56,7 @@ extension StoreSource {
         guard answer.url?.scheme == "https" else { throw SpotError.fault("\(address.absoluteString) led to an address that is not https, so Openspot took nothing.") }
         let size = (try FileManager.default.attributesOfItem(atPath: saved.path)[.size] as? Int) ?? 0
         guard size <= Fetch.mostLimit else { throw SpotError.fault("\(address.lastPathComponent) is over \(Fetch.mostLimit >> 20) MB, the most a spot file takes.") }
-        let place = folder.appendingPathComponent(BLAKE3.hash(Data(address.absoluteString.utf8)).hex.prefix(16).description, isDirectory: true)
+        let place = folder.appendingPathComponent(FileHash.hex(of: Data(address.absoluteString.utf8)).prefix(16).description, isDirectory: true)
         try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
         let file = place.appendingPathComponent(address.lastPathComponent)
         if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }

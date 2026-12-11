@@ -14,7 +14,7 @@ public enum StoreSource: Hashable, Sendable {
 
     public init(file url: URL) throws {
         let package = try SpotPackage(contentsOf: url)
-        let hash = BLAKE3.hash(Data((SpotDigest(package.files).hash + (package.proof?.text ?? "")).utf8)).hex
+        let hash = FileHash.hex(of: Data((SpotDigest(package.files).hash + (package.proof?.text ?? "")).utf8))
         let staged = Self.staged(hash)
         if !package.files.allSatisfy({ FileManager.default.fileExists(atPath: staged.appendingPathComponent($0.path).path) }) {
             try? FileManager.default.removeItem(at: staged)

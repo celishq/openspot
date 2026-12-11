@@ -11,7 +11,7 @@ Cups.spot
   cups.sh
   .openspot/
     proof.jsonl          account records and releases, oldest first
-    blobs/<b3 hash>      each older version of a file and each chop file, once; it can be left out
+    blobs/<sha256 hex>   each older version of a file and each chop file, once; it can be left out
 ```
 
 To check one, run `openspot spot verify`:
@@ -50,7 +50,7 @@ calls an event.
 
 - Its `id` is the sha256 of `[0, pubkey, created_at, kind, tags, content]`.
 - Its `sig` is a Schnorr signature of the `id` over secp256k1.
-- A file hash is BLAKE3, written `b3:<64 hex>`.
+- A file hash is sha256, written `sha256:<64 lowercase hex>`. A blob in `.openspot/blobs/` is named by its hex alone.
 
 ### Account record, kind 3060
 
@@ -72,16 +72,16 @@ calls an event.
 
 ### Release, kind 30063
 
-| Tag                                            | Is                                                     |
-| ---------------------------------------------- | ------------------------------------------------------ |
-| `["d", "<spot id>@<version>"]`                 | Required.                                              |
-| `["i", <spot id>]`                             | The `id` of `spot.toml`. Required.                     |
-| `["version", <n>]`                             | Its place in the chain: the first release is 1.        |
-| `["o", <account id>]`                          | The account that signed it. Required.                  |
-| `["handle", <handle>]`                         | The handle of the account when it signed, such as `tony@openspot.sh`. |
-| `["e", <id>, "", "parent"]`                    | The release before it. Every release but the first.    |
-| `["chop", "b3:<hex>"]`                         | The hash of the signer's `chop.json`.                  |
-| `["file", <path>, "b3:<hex>", <size>, <mode>]` | One for each file, with the mode `755` or `644`.       |
+| Tag                                                | Is                                                                    |
+| -------------------------------------------------- | --------------------------------------------------------------------- |
+| `["d", "<spot id>@<version>"]`                     | Required.                                                             |
+| `["i", <spot id>]`                                 | The `id` of `spot.toml`. Required.                                    |
+| `["version", <n>]`                                 | Its place in the chain: the first release is 1.                       |
+| `["o", <account id>]`                              | The account that signed it. Required.                                 |
+| `["handle", <handle>]`                             | The handle of the account when it signed, such as `tony@openspot.sh`. |
+| `["e", <id>, "", "parent"]`                        | The release before it. Every release but the first.                   |
+| `["chop", "sha256:<hex>"]`                         | The hash of the signer's `chop.json`.                                 |
+| `["file", <path>, "sha256:<hex>", <size>, <mode>]` | One for each file, with the mode `755` or `644`.                      |
 
 The content is the spot's `readme.md`.
 
@@ -110,7 +110,7 @@ Settings › General › Handle registries, `openspot.sh` by default.
 `chop.json` maps each file of the signer's chop to its hash. It and each file it names are in `.openspot/blobs/`:
 
 ```json
-{"chop.toml":"b3:…","shape.svg":"b3:…"}
+{"chop.toml":"sha256:…","shape.svg":"sha256:…"}
 ```
 
 - It names any of `chop.toml`, `shape.svg`, `body.png`, `normal.png`, `relief.png`, `relief.svg` and `finish.png`.

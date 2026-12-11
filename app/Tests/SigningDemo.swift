@@ -69,13 +69,13 @@ struct SigningDemo {
             .init(path: "\(name).spot/\(name).sh", isExecutable: true, contents: Data("#!/bin/sh\necho 'title=\(title)'\n".utf8)),
             .init(path: "\(name).spot/readme.md", isExecutable: false, contents: Data("\(title).\n".utf8))
         ]
-        for file in files { blobs[BLAKE3.name(of: file.contents)] = file.contents }
+        for file in files { blobs[FileHash.name(of: file.contents)] = file.contents }
         return try SpotPackage(naming: files)
     }
 
     private mutating func sign(_ spot: SpotPackage, over base: SpotProof?, as account: DemoAccount, key index: Int = 0, day: Double) throws -> SpotProof {
         let chop = try account.chop(in: work.appendingPathComponent("chops", isDirectory: true))
-        for data in chop.blobs { blobs[BLAKE3.name(of: data)] = data }
+        for data in chop.blobs { blobs[FileHash.name(of: data)] = data }
         guard let id = spot.roots.first.flatMap({ spot.text(of: Manifest.fileName, in: $0) }).flatMap({ Manifest(text: $0, folder: "").id }) else {
             throw SpotError.fault("A demo spot names no id.")
         }

@@ -425,7 +425,7 @@ final class SpotAddTests: XCTestCase {
         let package = try SpotPackage(naming: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))])
         let account = try AccountChain.derive(from: words, through: 0)
         let proof = try package.signed(spot: "k3j9", over: nil, by: account, key: AccountKey(words: words), handle: "cups", chop: travel.hash)
-        let named = Dictionary(travel.blobs.map { (BLAKE3.name(of: $0), $0) }, uniquingKeysWith: { first, _ in first })
+        let named = Dictionary(travel.blobs.map { (FileHash.name(of: $0), $0) }, uniquingKeysWith: { first, _ in first })
         let file = root.appendingPathComponent("Cups.spot")
         try package.proving(proof, blob: { hash in hash != travel.hash && isSwapped ? Data("symbol = \"bolt\"\n".utf8) : named[hash] }).zip(to: file)
         return (file, account.id)

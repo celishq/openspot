@@ -546,7 +546,7 @@ final class StoreTests: XCTestCase {
             .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'".utf8))
         ])
         let proof = try cups.signed(spot: "c1", over: base, by: AccountChain.derive(from: words, through: 0), key: AccountKey(words: words), handle: symbol, chop: travel.hash)
-        let named = Dictionary(travel.blobs.map { (BLAKE3.name(of: $0), $0) }, uniquingKeysWith: { first, _ in first })
+        let named = Dictionary(travel.blobs.map { (FileHash.name(of: $0), $0) }, uniquingKeysWith: { first, _ in first })
         let earlier = base.flatMap { _ in try? SpotPackage(contentsOf: root.appendingPathComponent("Cups.spot")).blobs } ?? [:]
         return cups.proving(proof) { hash in hash != travel.hash && isSwapped ? Data("symbol = \"bolt\"\n".utf8) : named[hash] ?? earlier[hash] }
     }
