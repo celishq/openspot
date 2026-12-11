@@ -18,6 +18,7 @@ final class SpotsPanel: NSPanel {
     var dragPress: NSPoint?
     var guides: SpotScreenGuides?
     var flight: PanelFlight?
+    var dockPane: DockFrame?
     private lazy var pointer = ToastPointer(area: { [weak self] in self?.clickFrame ?? .infinite }) { [weak self] inside in
         self?.ignoresMouseEvents = !inside
     }
@@ -161,8 +162,9 @@ final class SpotsPanel: NSPanel {
     func dock(at pane: DockFrame) {
         let change = panelFrame.dock(frame: frame, at: pane.frame)
         place.scale = pane.scale
+        dockPane = pane
         apply(change)
-        addFlight()
+        retarget(toward: pane)
     }
 
     func undock() {

@@ -3,11 +3,11 @@ import OpenspotCore
 
 extension SpotsPanel {
     func fly(isOpen: Bool, landed: @escaping @MainActor () -> Void) {
+        guard let pane = dockPane else { return landed() }
         contentView?.layoutSubtreeIfNeeded()
         displayIfNeeded()
-        let now = CACurrentMediaTime()
-        let from = flight?.progress(at: now) ?? (isOpen ? 0 : 1)
-        flight = PanelFlight(from: from, to: isOpen ? 1 : 0, start: now) { [weak self] flight in
+        let path = DockFlight(isOpen: isOpen, at: CACurrentMediaTime(), toward: pane, home: place.home, after: flight?.path)
+        flight = PanelFlight(path: path) { [weak self] flight in
             if self?.flight === flight { self?.flight = nil }
             landed()
         }
@@ -15,12 +15,18 @@ extension SpotsPanel {
         CATransaction.flush()
     }
 
-    func addFlight() {
+    func retarget(toward pane: DockFrame) {
         guard let flight else { return }
-        guard flight.duration > 0, let view = contentView, let layer = view.layer else { return flight.land() }
-        let poses = DockArc(from: place.home).flight(from: flight.from, to: flight.to, scale: place.scale, origin: CGPoint(x: place.left, y: place.top))
-        let animation = SpotMotion.dock(through: poses.map { CATransform3DMakeAffineTransform(Self.move($0, of: view, around: layer.position)) }, duration: flight.duration)
-        animation.beginTime = layer.convertTime(flight.start, from: nil)
+        flight.path.retarget(toward: pane, home: place.home, at: CACurrentMediaTime())
+        addFlight()
+    }
+
+    private func addFlight() {
+        guard let flight else { return }
+        guard flight.path.duration > 0, let view = contentView, let layer = view.layer else { return flight.land() }
+        let poses = flight.path.poses(origin: CGPoint(x: place.left, y: place.top))
+        let animation = SpotMotion.dock(through: poses.map { CATransform3DMakeAffineTransform(Self.move($0, of: view, around: layer.position)) }, duration: flight.path.duration)
+        animation.beginTime = layer.convertTime(flight.path.start, from: nil)
         flight.take(animation)
         layer.add(animation, forKey: Self.flightKey)
     }

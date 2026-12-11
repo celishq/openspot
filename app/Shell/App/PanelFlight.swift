@@ -2,29 +2,16 @@ import AppKit
 import OpenspotCore
 
 @MainActor final class PanelFlight: NSObject, CAAnimationDelegate {
-    let from: Double
-    let to: Double
-    let duration: Double
-    let start: CFTimeInterval
-    private var take = 0
+    var path: DockFlight
     private var landed: ((PanelFlight) -> Void)?
 
-    init(from: Double, to: Double, start: CFTimeInterval, landed: @escaping (PanelFlight) -> Void) {
-        self.from = from
-        self.to = to
-        self.duration = MotionTokens.dock * abs(to - from)
-        self.start = start
+    init(path: DockFlight, landed: @escaping (PanelFlight) -> Void) {
+        self.path = path
         self.landed = landed
     }
 
-    func progress(at time: CFTimeInterval) -> Double {
-        guard duration > 0 else { return to }
-        return from + (to - from) * DockTiming.progress(at: (time - start) / duration)
-    }
-
     func take(_ animation: CAAnimation) {
-        take += 1
-        animation.setValue(take, forKey: Self.takeKey)
+        animation.setValue(path.take, forKey: Self.takeKey)
         animation.delegate = self
     }
 
@@ -37,7 +24,7 @@ import OpenspotCore
     nonisolated func animationDidStop(_ animation: CAAnimation, finished: Bool) {
         let ended = animation.value(forKey: Self.takeKey) as? Int
         MainActor.assumeIsolated {
-            guard ended == take else { return }
+            guard ended == path.take else { return }
             land()
         }
     }

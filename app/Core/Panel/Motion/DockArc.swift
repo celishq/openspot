@@ -20,20 +20,8 @@ public struct DockArc: Equatable, Sendable {
 
     public static let steps = 32
 
-    public func flight(from start: Double, to end: Double, scale: CGFloat, origin: CGPoint) -> [CGAffineTransform] {
-        let laidOut = pose(at: end, scale: scale).inverted()
-        let toPanel = CGAffineTransform(translationX: -origin.x, y: -origin.y)
-        let toWindow = CGAffineTransform(translationX: origin.x, y: origin.y)
-        return (0...Self.steps).map { step in
-            let progress = start + (end - start) * Double(step) / Double(Self.steps)
-            return toPanel.concatenating(laidOut).concatenating(pose(at: progress, scale: scale)).concatenating(toWindow)
-        }
-    }
-
-    private func pose(at progress: Double, scale: CGFloat) -> CGAffineTransform {
-        let size = 1 + (scale - 1) * CGFloat(progress)
-        let shift = offset(at: progress)
-        return CGAffineTransform(scaleX: size, y: size).concatenating(CGAffineTransform(translationX: shift.width, y: shift.height))
+    func pose(at progress: Double, scale: CGFloat) -> DockPose {
+        DockPose(offset: offset(at: progress), scale: 1 + (scale - 1) * CGFloat(progress))
     }
 
     private var control: CGSize {
