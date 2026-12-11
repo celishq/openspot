@@ -61,6 +61,30 @@ final class AttachmentPipeTests: AttachmentCase {
         XCTAssertEqual(log("squeeze-inputs"), ["input.openspot.title=Copied image"])
     }
 
+    func testAnActionThatKeepsThePanelGivesItsStreamOnceToTheCallOfItsSheetsForm() async throws {
+        board.copy(image: picture, kind: "png")
+        try script("squeeze", toml: "title = 'Squeeze'\n[actions.squeeze]\ntitle = 'Squeeze'\nclose = false\noffers = ['attachments']\ntakes = ['image']\ninputs.picture = { type = 'pipe', required = true }\ninputs.level = 'text'\n", """
+        case "$1" in
+          show) grep '^input\\.' >> '\(path("show-inputs"))'; \(cli) pipe in > /dev/null 2>&1; echo $? >> '\(path("show-pipe"))'; printf 'form=squeeze\\ntitle=Squeeze\\n\\nfield=level\\ntitle=Level\\n' ;;
+          squeeze) grep '^input\\.' >> '\(path("squeeze-inputs"))'; \(cli) pipe in > '\(path("piped"))' 2>> '\(path("squeeze-errors"))'; echo $? >> '\(path("squeeze-done"))' ;;
+        esac
+        """)
+        try await openCopy()
+        XCTAssertTrue(model.handleKey(tab))
+        pressReturn()
+        try await wait("the form of the sheet") { self.model.form?.draft.form.title == "Squeeze" }
+
+        model.setFormValue("9", for: "level")
+        model.submitForm()
+        try await wait("the call of the form") { self.log("squeeze-done").count == 1 }
+
+        XCTAssertTrue(log("show-inputs").contains("input.openspot.title=Copied image"), "\(log("show-inputs"))")
+        XCTAssertEqual(log("show-pipe"), ["2"])
+        XCTAssertEqual(log("squeeze-done"), ["0"], log("squeeze-errors").joined(separator: "\n"))
+        XCTAssertEqual(piped, picture)
+        XCTAssertEqual(Set(log("squeeze-inputs")), ["input.level=9", "input.openspot.title=Copied image"])
+    }
+
     func testAFileAttachmentReachesPipeInAsItsBytes() async throws {
         let shot = path("shot.png")
         try picture.write(to: URL(fileURLWithPath: shot))

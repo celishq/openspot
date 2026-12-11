@@ -199,6 +199,7 @@ extension SpotRun {
     func take(subject inputs: [TextBlock.Field]?) {
         guard inputs != nil || subject != nil else { return }
         subject = inputs
+        subjectPipe = nil
         answered = nil
         shownEvent = nil
         shownFrame = nil

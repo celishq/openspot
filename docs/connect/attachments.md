@@ -119,6 +119,8 @@ it runs. Return then opens your sheet on the value instead of running the action
 - The sheet shows Loading… until `show` answers.
 - A [form](../act/forms.md) that `show` prints replaces the list. Return calls its action with its values and the
   attachment's value, and Save shows its `wait` until the action answers. Esc closes the sheet.
+- With a [`pipe` input](#take-the-bytes), each call of the sheet gets only the value's title. The first call of the
+  action that the form makes gets the bytes, and its `pipe` output replaces the clipboard when it ends well.
 - With every value at hand, your spot calls the action itself.
 
 ## See also

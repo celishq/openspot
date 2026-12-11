@@ -254,6 +254,7 @@ public final class SpotRun {
     @ObservationIgnored var actCalls: [ScriptCall] = []
     @ObservationIgnored var held: (route: String?, asking: String)?
     @ObservationIgnored var subject: [TextBlock.Field]?
+    @ObservationIgnored var subjectPipe: (action: String, pipe: CallPipe)?
     var answerHeader: SpotState.Header?
     public internal(set) var acts: [ScriptCall] = [] {
         didSet { if acts.first?.status?.detail != oldValue.first?.status?.detail { settle() } }
