@@ -29,7 +29,7 @@ public final class SpotRuns {
     let frameWait: DispatchTimeInterval
     public nonisolated let usage: StatsLog
     public nonisolated let callers: SpotCallers
-    public nonisolated let media = LiveMedia()
+    public nonisolated let media = LiveMediaShelf()
     @ObservationIgnored let clock: RunClock
     @ObservationIgnored public var fetch = Fetch()
     public nonisolated let cache: SpotCache

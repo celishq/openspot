@@ -18,15 +18,15 @@ enum MediaCall: NounCall {
         guard let runs = context.runs, let spot = context.caller else {
             return { CommandAnswer(errors: "`openspot media` \(RunCall.runOnly)\n", code: 2) }
         }
-        guard LiveMedia.isLive(name) else {
+        guard LiveMediaShelf.isLive(name) else {
             return { CommandAnswer(errors: "`\(name)` holds a dot or a slash. Name live media with a word, such as `live`.\n", code: 2) }
         }
         let media = runs.media
-        let key = LiveMedia.Key(spot: spot.id, name: name)
+        let key = LiveMediaShelf.Key(spot: spot.id, name: name)
         let stdin = context.stdin
         return {
             guard let stream = media.open(key) else {
-                return CommandAnswer(errors: "\(spot.name) already streams \(LiveMedia.streamLimit) live media. End one first.\n", code: 1)
+                return CommandAnswer(errors: "\(spot.name) already streams \(LiveMediaShelf.streamLimit) live media. End one first.\n", code: 1)
             }
             defer { media.close(stream) }
             while await stream.wanted() {
@@ -34,7 +34,7 @@ enum MediaCall: NounCall {
                 do {
                     try stream.take(chunk)
                 } catch PictureStream.Fault.tooLarge {
-                    return CommandAnswer(errors: "A picture of the stream is over \(LiveMedia.frameLimit >> 20) MB, so Openspot cut the stream.\n", code: 1)
+                    return CommandAnswer(errors: "A picture of the stream is over \(LiveMediaShelf.frameLimit >> 20) MB, so Openspot cut the stream.\n", code: 1)
                 } catch {
                     return CommandAnswer(errors: "The stream is not PNG or JPEG pictures, one after another.\n", code: 1)
                 }

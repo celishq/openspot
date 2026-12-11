@@ -21,7 +21,7 @@ extension CommandAPI {
     }
 
     func answer(_ call: any NounCall, as name: String) async -> CommandAnswer {
-        let request = CommandRequest(arguments: name.split(separator: " ").map(String.init), folder: places.config.url.deletingLastPathComponent().path, isPiped: false)
+        let request = CommandRequest(arguments: name.split(separator: " ").map(String.init), folder: places.config.url.deletingLastPathComponent().path, hasStdin: false)
         guard let work = work(for: CommandLineCall(name: name, call: call), request: request) else {
             return CommandAnswer(errors: "openspot cannot do this: \(name)\n", code: 2)
         }

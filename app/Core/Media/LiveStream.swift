@@ -3,8 +3,8 @@ import Foundation
 import ImageIO
 
 final class LiveStream: @unchecked Sendable {
-    let key: LiveMedia.Key
-    private let shows: @Sendable () -> [LiveMedia.Show]
+    let key: LiveMediaShelf.Key
+    private let shows: @Sendable () -> [LiveMediaShelf.Show]
     private let lock = NSLock()
     private var pictures: PictureStream
     private var waiting: CheckedContinuation<Void, Never>?
@@ -12,7 +12,7 @@ final class LiveStream: @unchecked Sendable {
     private var image: CGImage?
     private var isEnded = false
 
-    init(key: LiveMedia.Key, limit: Int, shows: @escaping @Sendable () -> [LiveMedia.Show]) {
+    init(key: LiveMediaShelf.Key, limit: Int, shows: @escaping @Sendable () -> [LiveMediaShelf.Show]) {
         self.key = key
         self.shows = shows
         pictures = PictureStream(limit: limit)
@@ -66,7 +66,7 @@ final class LiveStream: @unchecked Sendable {
         }?.resume()
     }
 
-    private func show(_ frame: Data, to shows: [LiveMedia.Show]) {
+    private func show(_ frame: Data, to shows: [LiveMediaShelf.Show]) {
         guard let source = CGImageSourceCreateWithData(frame as CFData, nil),
               let decoded = CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) else { return }
         guard lock.withLock({

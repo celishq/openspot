@@ -1,7 +1,7 @@
 import Foundation
 
 final class HandedStreams: CommandSink, @unchecked Sendable {
-    let isPiped: Bool
+    let hasStdin: Bool
     let isTerminal: Bool
     private let descriptors: [Int32]
     private let flags: [Int32]
@@ -22,7 +22,7 @@ final class HandedStreams: CommandSink, @unchecked Sendable {
         flags = descriptors.map { fcntl($0, F_GETFL) }
         for (descriptor, flag) in zip(descriptors, flags) where flag >= 0 { _ = fcntl(descriptor, F_SETFL, flag | O_NONBLOCK) }
         var info = stat()
-        isPiped = fstat(descriptors[0], &info) == 0 && (info.st_mode & S_IFMT == S_IFIFO || info.st_mode & S_IFMT == S_IFREG)
+        hasStdin = fstat(descriptors[0], &info) == 0 && (info.st_mode & S_IFMT == S_IFIFO || info.st_mode & S_IFMT == S_IFREG)
         isTerminal = isatty(descriptors[1]) == 1
         input = Inlet(descriptor: descriptors[0], queue: queue)
         output = Outlet(descriptor: descriptors[1], queue: queue, limits: limits, clock: clock)

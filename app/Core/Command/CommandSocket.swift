@@ -64,7 +64,7 @@ public final class CommandSocket: @unchecked Sendable {
     private static func answer(_ line: Data, handed: [Int32], on link: CommandConnection, from peer: pid_t?, limits: CommandConnection.Limits, _ api: CommandAPI) {
         let unreadable = fault(unreadableCode, "Openspot cannot read this request.", id: nil)
         guard let streams = HandedStreams(handed, limits: limits) else { return link.end(unreadable) }
-        guard let asked = CommandRequest(line: line, isPiped: streams.isPiped) else {
+        guard let asked = CommandRequest(line: line, hasStdin: streams.hasStdin) else {
             streams.close()
             return link.end(unreadable)
         }

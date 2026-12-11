@@ -21,8 +21,8 @@ struct SpotMedia: View {
     }
 
     var body: some View {
-        if LiveMedia.isLive(source), let media = place.model?.runs.media, let spot = view.flatMap(media.spot(ofView:)) {
-            SpotLiveMedia(media: media, key: LiveMedia.Key(spot: spot, name: source), isPlaying: place.plays(isShown: isShown, moves: moves))
+        if LiveMediaShelf.isLive(source), let media = place.model?.runs.media, let spot = view.flatMap(media.spot(ofView:)) {
+            SpotLiveMedia(media: media, key: LiveMediaShelf.Key(spot: spot, name: source), isPlaying: place.plays(isShown: isShown, moves: moves))
                 .clipShape(Self.edge)
         } else if let frames {
             SpotMovingPicture(frames: frames, gravity: .resizeAspect, isPlaying: place.plays(isShown: isShown, moves: moves))

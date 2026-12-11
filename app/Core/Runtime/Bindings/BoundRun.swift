@@ -6,7 +6,7 @@ struct BoundRun: Sendable {
     let inputs: [TextBlock.Field]
     let out: String?
     let stdin: String?
-    var isPiped = false
+    var hasStdin = false
     var stream: any ByteStream = DataStream()
     var output: CommandOutput?
 
@@ -27,9 +27,9 @@ struct BoundRun: Sendable {
         if let input, let stdin, stdin != input.name {
             throw SpotError.fault("\(action.id) takes stdin as its pipe input \(input.name), so --stdin cannot give it to \(stdin).")
         }
-        if let input, input.isRequired, !isPiped {
+        if let input, input.isRequired, !hasStdin {
             throw SpotError.fault("\(action.id) needs \(input.name), which is a pipe. Pipe bytes into it, such as cat picture.png | openspot run \(name).")
         }
-        return CallPipe(input: input == nil ? nil : isPiped ? stream : DataStream(), output: output == nil ? nil : self.output)
+        return CallPipe(input: input == nil ? nil : hasStdin ? stream : DataStream(), output: output == nil ? nil : self.output)
     }
 }

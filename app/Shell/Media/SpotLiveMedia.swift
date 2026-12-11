@@ -4,14 +4,14 @@ import os
 import SwiftUI
 
 struct SpotLiveMedia: NSViewRepresentable {
-    let media: LiveMedia
-    let key: LiveMedia.Key
+    let media: LiveMediaShelf
+    let key: LiveMediaShelf.Key
     let isPlaying: Bool
 
     final class Stage: NSView {
         private let picture = CALayer()
         private let latest = OSAllocatedUnfairLock<(image: CGImage?, isDue: Bool)>(initialState: (nil, false))
-        private var watch: (media: LiveMedia, key: LiveMedia.Key, id: UUID)?
+        private var watch: (media: LiveMediaShelf, key: LiveMediaShelf.Key, id: UUID)?
 
         init() {
             super.init(frame: .zero)

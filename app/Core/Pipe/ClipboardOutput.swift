@@ -1,6 +1,6 @@
 import Foundation
 
-final class PipeCopy: CommandSink, @unchecked Sendable {
+final class ClipboardOutput: CommandSink, @unchecked Sendable {
     static let limit = 256 << 20
     private let lock = NSLock()
     private var bytes = Data()

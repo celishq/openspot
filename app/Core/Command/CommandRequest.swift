@@ -19,19 +19,19 @@ public struct CommandRequest: Equatable, Sendable {
     public let arguments: [String]
     public let folder: String
     public var caller: SpotCaller?
-    public let isPiped: Bool
+    public let hasStdin: Bool
 
-    public init(arguments: [String], folder: String, caller: SpotCaller? = nil, isPiped: Bool = true, id: Int? = nil) {
+    public init(arguments: [String], folder: String, caller: SpotCaller? = nil, hasStdin: Bool = true, id: Int? = nil) {
         self.id = id
         self.arguments = arguments
         self.folder = folder
         self.caller = caller
-        self.isPiped = isPiped
+        self.hasStdin = hasStdin
     }
 
-    init?(line: Data, isPiped: Bool = false) {
+    init?(line: Data, hasStdin: Bool = false) {
         guard let line = try? JSONDecoder().decode(Line.self, from: line), line.jsonrpc == "2.0", line.method == Self.method else { return nil }
-        self.init(arguments: line.params.argv, folder: line.params.cwd, isPiped: isPiped, id: line.id)
+        self.init(arguments: line.params.argv, folder: line.params.cwd, hasStdin: hasStdin, id: line.id)
     }
 
     var place: URL {

@@ -36,7 +36,7 @@ final class LiveMediaTests: XCTestCase {
 
     private let runs = SpotRuns()
     private let spot = Spot(id: "cam", name: "Cam", url: URL(fileURLWithPath: "/spots/cam.spot/cam.sh"), views: ["feed": "/spots/cam.spot/feed.swift"])
-    private let key = LiveMedia.Key(spot: "cam", name: "live")
+    private let key = LiveMediaShelf.Key(spot: "cam", name: "live")
 
     private func picture(width: Int, as type: UTType = .png) throws -> Data {
         let context = try XCTUnwrap(CGContext(data: nil, width: width, height: 1, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
@@ -62,7 +62,7 @@ final class LiveMediaTests: XCTestCase {
         let (stream, feed) = AsyncStream.makeStream(of: Data.self)
         let first = try picture(width: 1)
         let seen = Seen()
-        _ = runs.media.watch(LiveMedia.Key(spot: "cam", name: "camera")) { seen.keep($0) }
+        _ = runs.media.watch(LiveMediaShelf.Key(spot: "cam", name: "camera")) { seen.keep($0) }
 
         let call = try live(["camera"], input: Input(stream))
         feed.yield(first.prefix(10))
@@ -91,7 +91,7 @@ final class LiveMediaTests: XCTestCase {
         feed.yield(try picture(width: 1))
         feed.yield(Data([0xFF, 0xD8, 0xFF, 0xDA, 0x00, 0x02]))
         let chunk = Data(count: 1 << 20)
-        for _ in 0..<(LiveMedia.frameLimit >> 20) + 4 { feed.yield(chunk) }
+        for _ in 0..<(LiveMediaShelf.frameLimit >> 20) + 4 { feed.yield(chunk) }
         let answer = await call.value
         feed.finish()
 
@@ -99,7 +99,7 @@ final class LiveMediaTests: XCTestCase {
         XCTAssertEqual(answer.errors, "A picture of the stream is over 16 MB, so Openspot cut the stream.\n")
         XCTAssertEqual(seen.widths, [1, nil])
         let taken = await input.taken
-        XCTAssertLessThan(taken, (LiveMedia.frameLimit >> 20) + 6)
+        XCTAssertLessThan(taken, (LiveMediaShelf.frameLimit >> 20) + 6)
     }
 
     func testBytesThatAreNoPictureEndTheStream() async throws {

@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-public final class LiveMedia: @unchecked Sendable {
+public final class LiveMediaShelf: @unchecked Sendable {
     public typealias Show = @Sendable (CGImage?) -> Void
 
     public struct Key: Hashable, Sendable {
