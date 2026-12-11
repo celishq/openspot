@@ -22,14 +22,22 @@ final class PipeTests: SpotRunsCase {
         [actions.plain]
         [actions.emit]
         outputs.data = 'pipe'
+        [actions.swift]
+        inputs.data = { type = 'pipe', required = true }
+        outputs.data = 'pipe'
         """, log: "filter-log", """
         case "$1" in
+          swift) PATH='\(client.deletingLastPathComponent().path)':$PATH '\(caller.path)' ;;
           copy) '\(client.path)' pipe in | cat | '\(client.path)' pipe out ;;
           ignore) true ;;
           plain) '\(client.path)' pipe in > /dev/null 2> '\(path("pipe-errors"))'; echo $? >> '\(path("pipe-done"))' ;;
           emit) printf abc | '\(client.path)' pipe out 2> '\(path("pipe-errors"))'; echo $? >> '\(path("pipe-done"))' ;;
         esac
         """)
+    }
+
+    private var caller: URL {
+        folder.spotFile("filter").deletingLastPathComponent().appendingPathComponent("caller")
     }
 
     private func asker(binds: String = "filter = { spot = 'filter' }", _ line: String) throws {
@@ -51,6 +59,21 @@ final class PipeTests: SpotRunsCase {
         try bytes.write(to: URL(fileURLWithPath: path("given")))
         try filter()
         try asker("'\(client.path)' run filter.copy < '\(path("given"))' > '\(path("out"))'")
+
+        try await press()
+
+        XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: path("out"))), bytes)
+    }
+
+    func testASwiftProgramThatStartsOpenspotAsItsPageShowsKeepsItsRun() async throws {
+        let shown = try XCTUnwrap(RepoDoc("docs/further/swift.md").fences.first { $0.language.hasPrefix("swift") && $0.text.contains("posix_spawnp") })
+        try filter()
+        let source = try temporaryFolder().appendingPathComponent("caller.swift")
+        try (shown.text + "let given = openspot([\"pipe\", \"in\"])\nexit(openspot([\"pipe\", \"out\"], input: given.output).status)\n").write(to: source, atomically: true, encoding: .utf8)
+        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: [source.path, "-o", caller.path], limit: 300, base: TestEnvironment.values)
+        try bytes.write(to: URL(fileURLWithPath: path("given")))
+        try asker("'\(client.path)' run filter.swift < '\(path("given"))' > '\(path("out"))'")
 
         try await press()
 

@@ -11,18 +11,12 @@ var shown: String?
 /// Moves the front window to the block, then ends the call. Without Accessibility it opens the settings page that the
 /// move names, and shows no failure.
 func move(to pick: Pick, call: String) {
-    let move = Process()
-    let output = Pipe()
-    move.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-    move.arguments = ["openspot", "window", "move", pick.text]
-    move.standardInput = FileHandle.nullDevice
-    move.standardOutput = output
-    move.standardError = output
-    move.terminationHandler = { done in
-        let text = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        DispatchQueue.main.async { moved(status: done.terminationStatus, text: text, call: call) }
+    let words = ["window", "move", pick.text]
+    DispatchQueue.global().async {
+        let done = openspot(words)
+        let text = String(decoding: done.output + done.errors, as: UTF8.self)
+        DispatchQueue.main.async { moved(status: done.status, text: text, call: call) }
     }
-    do { try move.run() } catch { moved(status: 1, text: "", call: call) }
 }
 
 func moved(status: Int32, text: String, call: String) {
@@ -30,7 +24,11 @@ func moved(status: Int32, text: String, call: String) {
     let lines = text.split(separator: "\n").map(String.init)
     guard status != 0 else { return Link.end(call) }
     guard let link = lines.first(where: { $0.hasPrefix("link=") }).map({ String($0.dropFirst(5)) }) else {
-        return run(["openspot", "notify", lines.last ?? "Openspot cannot move the window."]) { Link.end(call) }
+        let words = ["notify", lines.last ?? "Openspot cannot move the window."]
+        return DispatchQueue.global().async {
+            _ = openspot(words)
+            DispatchQueue.main.async { Link.end(call) }
+        }
     }
     run(["open", link]) { Link.end(call) }
 }
@@ -44,6 +42,37 @@ func run(_ words: [String], done: @escaping () -> Void) {
     process.standardOutput = FileHandle.nullDevice
     process.terminationHandler = { _ in DispatchQueue.main.async(execute: done) }
     do { try process.run() } catch { done() }
+}
+
+/// Runs `openspot` with these words in this program's process group, hands it the bytes on its stdin, and gives back its
+/// status, what it printed and its errors.
+func openspot(_ words: [String], input: Data = Data()) -> (status: Int32, output: Data, errors: Data) {
+    var ends: [[Int32]] = [[0, 0], [0, 0], [0, 0]]
+    guard ends.indices.allSatisfy({ pipe(&ends[$0]) == 0 }) else { return (1, Data(), Data()) }
+    var actions: posix_spawn_file_actions_t?
+    posix_spawn_file_actions_init(&actions)
+    for (fd, end) in [ends[0][0], ends[1][1], ends[2][1]].enumerated() { posix_spawn_file_actions_adddup2(&actions, end, Int32(fd)) }
+    for end in ends.joined() { posix_spawn_file_actions_addclose(&actions, end) }
+    let arguments = (["openspot"] + words).map { strdup($0) } + [nil]
+    var process: pid_t = 0
+    let spawned = posix_spawnp(&process, "openspot", &actions, nil, arguments, environ)
+    posix_spawn_file_actions_destroy(&actions)
+    arguments.forEach { free($0) }
+    [ends[0][0], ends[1][1], ends[2][1]].forEach { close($0) }
+    let given = FileHandle(fileDescriptor: ends[0][1], closeOnDealloc: true)
+    let printed = FileHandle(fileDescriptor: ends[1][0], closeOnDealloc: true)
+    let failed = FileHandle(fileDescriptor: ends[2][0], closeOnDealloc: true)
+    guard spawned == 0 else { return (127, Data(), Data("Openspot cannot run `openspot`.\n".utf8)) }
+    var errors = Data()
+    let reading = DispatchGroup()
+    DispatchQueue.global().async(group: reading) { errors = failed.readDataToEndOfFile() }
+    try? given.write(contentsOf: input)
+    try? given.close()
+    let output = printed.readDataToEndOfFile()
+    reading.wait()
+    var status: Int32 = 0
+    waitpid(process, &status, 0)
+    return (status & 0x7f == 0 ? (status >> 8) & 0xff : 128 + status & 0x7f, output, errors)
 }
 
 /// Answers `pick` and `frames` with the math of the grid and quits, so a test reaches it with no window.
