@@ -453,7 +453,6 @@
 		417F1D5EE3DE6C4E77EAB816 /* BoxPlacements.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B6DC871542298A15BDD0F4B /* BoxPlacements.swift */; };
 		41942C953B6FD5F320465AEF /* SpotFaultTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39A95D19000F5C1357154B1B /* SpotFaultTests.swift */; };
 		41948B2C227497A6F2DFD983 /* SpotRoundShape.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6EB57C4B9237A364B7BD4C8 /* SpotRoundShape.swift */; };
-		4196E5F30B7C6B0EE1A28DA6 /* LibraryFilledTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7256DCF54FCCD01981267EB1 /* LibraryFilledTools.swift */; };
 		41B60E3D59E5D08081ACEC52 /* GuideImageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96BBEE55FE461CA42CDD90AD /* GuideImageTests.swift */; };
 		41F0E1A42A86AF1147B253D9 /* PageScrollBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A8FFECD6303CA32CC21EE6F /* PageScrollBar.swift */; };
 		42072286AC359C7100440812 /* RunLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDA731A39257FDA6094369BB /* RunLinkTests.swift */; };
@@ -2658,7 +2657,6 @@
 		7246D0251C90D51869EC2002 /* SettingCalls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingCalls.swift; sourceTree = "<group>"; };
 		724BFBE6D29F65F18D2C285C /* EventStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventStore.swift; sourceTree = "<group>"; };
 		724E60DC832FD47BED2A03EB /* SpotNativeIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotNativeIcon.swift; sourceTree = "<group>"; };
-		7256DCF54FCCD01981267EB1 /* LibraryFilledTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryFilledTools.swift; sourceTree = "<group>"; };
 		72638E1D79E36A1B4B4F9038 /* SpotRunsCallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotRunsCallTests.swift; sourceTree = "<group>"; };
 		726A1362015441DF65600F97 /* AskedRange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskedRange.swift; sourceTree = "<group>"; };
 		72BD7DADB263F55E1F52EABD /* SpotHint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotHint.swift; sourceTree = "<group>"; };
@@ -4155,7 +4153,6 @@
 			isa = PBXGroup;
 			children = (
 				C7E0D93069B4A55B2A9383DA /* LibraryFilled.swift */,
-				7256DCF54FCCD01981267EB1 /* LibraryFilledTools.swift */,
 				8750B94DA4B37778527C6389 /* LibraryTabSegments.swift */,
 				F028F24E113D8D958C979E74 /* LibraryTabToolbar.swift */,
 				4C344FA9606DD406B81B56F5 /* LibraryTrailButtons.swift */,
@@ -7836,7 +7833,6 @@
 				145381ED9BCDBD4E5BE489F0 /* LibraryDropCover.swift in Sources */,
 				EDB5292C6A2C62CE98067FE1 /* LibraryFactStrip.swift in Sources */,
 				0740E0FC38FB21B9838F3402 /* LibraryFilled.swift in Sources */,
-				4196E5F30B7C6B0EE1A28DA6 /* LibraryFilledTools.swift in Sources */,
 				19E91960B4F560F0D2208F04 /* LibraryGrid.swift in Sources */,
 				E3BB60C2BCCA4A6C873AE18D /* LibraryHero.swift in Sources */,
 				0156E164969159F8ABD5D7F8 /* LibraryHideDrop.swift in Sources */,
