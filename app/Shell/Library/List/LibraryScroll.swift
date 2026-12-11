@@ -10,7 +10,7 @@ struct LibraryScroll: ViewModifier {
             .scrollPosition($position)
             .onScrollPhaseChange { _, phase, context in
                 guard phase == .idle else { return }
-                library.keep(listOffset: context.geometry.contentOffset.y)
+                library.keep(listOffset: context.geometry.contentOffset.y + context.geometry.contentInsets.top)
             }
             .onChange(of: library.listGoes, initial: true) { go(to: library.listStart) }
     }

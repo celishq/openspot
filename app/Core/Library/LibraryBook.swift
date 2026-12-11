@@ -139,7 +139,7 @@ public final class LibraryBook {
         wasOpen = true
         anchor = picked
         mark([])
-        let start = listOffset.map(LibraryListStart.offset) ?? .top
+        let start = listOffset.map(LibraryListStart.init(kept:)) ?? .top
         go(to: start)
         settle()
     }
@@ -171,7 +171,7 @@ public final class LibraryBook {
         if chosen != picked { picked = chosen }
         anchor = picked
         mark([])
-        let start = state.listOffset.map(LibraryListStart.offset) ?? .top
+        let start = state.listOffset.map(LibraryListStart.init(kept:)) ?? .top
         go(to: start)
         settle()
     }
