@@ -17,20 +17,20 @@ struct LibraryView: View {
                 .searchFocused($isSearching)
                 .onChange(of: library.searchFocus) { isSearching = true }
                 .toolbar {
-                    LibraryTabToolbar(model: model)
-                    LibraryViewToolbar(model: model)
+                    LibraryFilledTools(model: model, content: LibraryTabToolbar(model: model))
+                    LibraryFilledTools(model: model, content: LibraryViewToolbar(model: model))
                 }
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(list: $0) }
                 .navigationSplitViewColumnWidth(min: SpotTokens.libraryContentMin, ideal: columns.list(in: SpotTokens.libraryWindowSize.width), max: SpotTokens.libraryContentMax)
         } detail: {
             LibraryFilled(model: model, content: LibraryDetails(model: model, drawsGlass: drawsGlass))
                 .navigationSplitViewColumnWidth(min: SpotTokens.libraryDetails, ideal: columns.details(in: SpotTokens.libraryWindowSize.width), max: SpotTokens.libraryDetailsMax)
-                .toolbar { LibraryTrailToolbar(model: model) }
+                .toolbar { LibraryFilledTools(model: model, content: LibraryTrailToolbar(model: model)) }
         }
         .inspector(isPresented: Binding(get: { library.isPaneShown }, set: { [model] in model.showPane($0) })) {
             LibraryCanvasView(model: model, drawsGlass: drawsGlass)
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
-                .toolbar { LibraryPaneTools(model: model) }
+                .toolbar { LibraryFilledTools(model: model, content: LibraryPaneTools(model: model)) }
                 .inspectorColumnWidth(min: panes.lowerBound, ideal: library.paneWidth, max: panes.upperBound)
         }
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] rect in
