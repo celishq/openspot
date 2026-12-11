@@ -96,6 +96,22 @@ final class SpotRecordingStreamTests: XCTestCase {
         XCTAssertFalse(found.contains("cut") || found.contains("broken"), "\(found)")
     }
 
+    func testAReaderThatStallsPastTheReaderLimitEndsTheStream() async throws {
+        let (end, output) = pipe()
+        XCTAssertNotEqual(fcntl(output.fileDescriptor, F_SETFL, fcntl(output.fileDescriptor, F_GETFL) | O_NONBLOCK), -1)
+        let ended = Flag()
+        let stream = SpotRecordingStream(output: output, inputs: [], readerLimit: 0.05) { ended.set() }
+
+        for frame in frames(seconds: 60) where !ended.value {
+            try await wait("room for a frame") { stream.isReady }
+            stream.append(frame, to: .screen)
+        }
+
+        try await wait("the end the stalled reader caused") { ended.value }
+        await stream.finish()
+        close(end)
+    }
+
     func testAReaderThatQuitsEndsTheStream() async throws {
         let (end, output) = pipe()
         close(end)

@@ -2,6 +2,7 @@ import Foundation
 
 public final class CommandOutput: @unchecked Sendable {
     static let brokenPipeCode: Int32 = 141
+    public static let readerLimit: TimeInterval = 300
 
     public let isTerminal: Bool
     private let sink: (any CommandSink)?
