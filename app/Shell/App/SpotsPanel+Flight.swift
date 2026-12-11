@@ -6,7 +6,7 @@ extension SpotsPanel {
         guard let pane = dockPane else { return landed() }
         contentView?.layoutSubtreeIfNeeded()
         displayIfNeeded()
-        let path = DockFlight(isOpen: isOpen, at: CACurrentMediaTime(), toward: pane, home: place.home)
+        let path = DockFlight(isOpen: isOpen, at: CACurrentMediaTime(), toward: pane, home: dockHome)
         flight = PanelFlight(path: path) { [weak self] flight in
             if self?.flight === flight { self?.flight = nil }
             landed()
@@ -17,21 +17,25 @@ extension SpotsPanel {
 
     func retarget(toward pane: DockFrame) {
         guard let flight else { return }
-        flight.path.retarget(toward: pane, home: place.home, at: CACurrentMediaTime())
+        flight.path.retarget(toward: pane, home: dockHome, at: CACurrentMediaTime())
         addFlight()
     }
 
     func endFlight() {
         flight = nil
-        contentView?.layer?.removeAnimation(forKey: Self.flightKey)
+        hosting?.layer?.removeAnimation(forKey: Self.flightKey)
     }
 
     private func addFlight() {
         guard let flight else { return }
-        guard flight.path.duration > 0, let view = contentView, let layer = view.layer else { return flight.land() }
+        guard flight.path.duration > 0, let view = hosting, let layer = view.layer else { return flight.land() }
         let poses = flight.path.poses(origin: CGPoint(x: place.left, y: place.top))
         let animation = SpotMotion.dock(through: poses.map { CATransform3DMakeAffineTransform(Self.move($0, of: view, around: layer.position)) }, duration: flight.path.duration)
         animation.beginTime = layer.convertTime(flight.path.start, from: nil)
+        if flight.path.to == 1 {
+            animation.fillMode = .forwards
+            animation.isRemovedOnCompletion = false
+        }
         flight.take(animation)
         layer.add(animation, forKey: Self.flightKey)
     }

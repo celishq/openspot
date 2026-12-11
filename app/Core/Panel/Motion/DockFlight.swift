@@ -40,9 +40,10 @@ public struct DockFlight: Equatable, Sendable {
     }
 
     public func poses(origin: CGPoint) -> [CGAffineTransform] {
-        let laidOut = Self.transform(of: pose(at: to)).inverted()
-        let toPanel = CGAffineTransform(translationX: -origin.x, y: -origin.y)
-        let toWindow = CGAffineTransform(translationX: origin.x, y: origin.y)
+        let home = arc.pose(at: 0, scale: scale)
+        let laidOut = Self.transform(of: home).inverted()
+        let toPanel = CGAffineTransform(translationX: home.offset.width - origin.x, y: home.offset.height - origin.y)
+        let toWindow = toPanel.inverted()
         return (0...DockArc.steps).map { step in
             let progress = from + (to - from) * Double(step) / Double(DockArc.steps)
             return toPanel.concatenating(laidOut).concatenating(Self.transform(of: pose(at: progress))).concatenating(toWindow)

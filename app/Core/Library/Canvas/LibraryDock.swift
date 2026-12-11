@@ -6,10 +6,6 @@ public enum LibraryDock: Equatable, Sendable {
     case inLibrary
     case movingOut
 
-    public var isHeadingHome: Bool {
-        self == .away || self == .movingOut
-    }
-
     public var isMoving: Bool {
         self == .movingIn || self == .movingOut
     }

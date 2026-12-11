@@ -6,14 +6,12 @@ public struct PanelFrame: Sendable, Equatable {
         public var origin: CGPoint?
         public var offset: CGPoint?
         public var home: CGSize?
-        public var isUndocked: Bool
 
-        public init(frame: CGRect? = nil, origin: CGPoint? = nil, offset: CGPoint? = nil, home: CGSize? = nil, isUndocked: Bool = false) {
+        public init(frame: CGRect? = nil, origin: CGPoint? = nil, offset: CGPoint? = nil, home: CGSize? = nil) {
             self.frame = frame
             self.origin = origin
             self.offset = offset
             self.home = home
-            self.isUndocked = isUndocked
         }
     }
 
@@ -39,7 +37,7 @@ public struct PanelFrame: Sendable, Equatable {
     }
 
     public func contentFrame(in frame: CGRect, offset: CGPoint, size: CGSize) -> CGRect {
-        reachRest ?? CGRect(x: frame.minX + offset.x, y: frame.maxY - offset.y - size.height, width: size.width, height: size.height)
+        dockRest ?? reachRest ?? CGRect(x: frame.minX + offset.x, y: frame.maxY - offset.y - size.height, width: size.width, height: size.height)
     }
 
     public func hasRoomRight(of sheet: CGRect, for width: CGFloat, frame: CGRect, area: CGRect?) -> Bool {
@@ -100,17 +98,13 @@ public struct PanelFrame: Sendable, Equatable {
 
     private func span(from rest: CGRect, to pane: CGRect) -> Change {
         let span = rest.union(pane)
-        return Change(
-            frame: span,
-            offset: CGPoint(x: pane.minX - span.minX, y: span.maxY - pane.maxY),
-            home: CGSize(width: rest.minX - pane.minX, height: pane.maxY - rest.maxY)
-        )
+        return Change(frame: span, home: CGSize(width: rest.minX - pane.minX, height: pane.maxY - rest.maxY))
     }
 
     public mutating func undock() -> Change? {
         guard let rest = dockRest else { return nil }
         dockRest = nil
-        return Change(frame: rest, offset: .zero, isUndocked: true)
+        return Change(frame: rest, offset: .zero)
     }
 
     public mutating func placed(at origin: CGPoint) {

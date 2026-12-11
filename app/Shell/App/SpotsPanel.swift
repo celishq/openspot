@@ -19,6 +19,8 @@ final class SpotsPanel: NSPanel {
     var guides: SpotScreenGuides?
     var flight: PanelFlight?
     var dockPane: DockFrame?
+    var dockHome = CGSize.zero
+    private(set) var hosting: NSView?
     private lazy var pointer = ToastPointer(area: { [weak self] in self?.clickFrame ?? .infinite }) { [weak self] inside in
         self?.ignoresMouseEvents = !inside
     }
@@ -161,15 +163,31 @@ final class SpotsPanel: NSPanel {
 
     func dock(at pane: DockFrame) {
         let change = panelFrame.dock(frame: frame, at: pane.frame)
-        place.scale = pane.scale
         dockPane = pane
-        apply(change)
+        dockHome = change.home ?? .zero
+        if let span = change.frame { hold(in: span) }
         retarget(toward: pane)
     }
 
     func undock() {
         endFlight()
-        apply(panelFrame.undock())
+        guard let change = panelFrame.undock(), let rest = change.frame else { return }
+        hold(in: rest)
+        hosting?.frame = contentView?.bounds ?? .zero
+        hosting?.autoresizingMask = [.width, .height]
+        if place.left != 0 { place.left = 0 }
+        if place.top != 0 { place.top = 0 }
+    }
+
+    private func hold(in span: NSRect) {
+        guard let hosting else { return resize(to: span) }
+        let shown = convertToScreen(hosting.convert(hosting.bounds, to: nil))
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        hosting.autoresizingMask = []
+        setFrame(span, display: false)
+        hosting.frame = convertFromScreen(shown)
+        CATransaction.commit()
     }
 
     func apply(_ change: PanelFrame.Change?) {
@@ -177,11 +195,6 @@ final class SpotsPanel: NSPanel {
         if let offset = change.offset {
             place.left = offset.x
             place.top = offset.y
-        }
-        if let home = change.home { place.home = home }
-        if change.isUndocked {
-            place.home = .zero
-            place.scale = 1
         }
         if let frame = change.frame { resize(to: frame) }
         if let origin = change.origin { setFrameOrigin(origin) }
@@ -335,7 +348,13 @@ final class SpotsPanel: NSPanel {
         let hosting = NSHostingView(rootView: SpotsWindowView(model: model, place: panel.place))
         hosting.sizingOptions = []
         hosting.wantsLayer = true
-        panel.contentView = hosting
+        hosting.autoresizingMask = [.width, .height]
+        let root = NSView()
+        root.wantsLayer = true
+        root.addSubview(hosting)
+        panel.contentView = root
+        hosting.frame = root.bounds
+        panel.hosting = hosting
         panel.watchFrontApp(model: model)
         panel.watchInputSource(model: model)
         panel.center()

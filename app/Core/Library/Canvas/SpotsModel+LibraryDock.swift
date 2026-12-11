@@ -14,10 +14,15 @@ extension SpotsModel {
     }
 
     func placingLibrary(_ edit: () -> Void) {
-        let before = library.dockFrame
         edit()
-        guard libraryDock == .movingIn, library.dockFrame != before else { return }
-        host.dock(at: library.dockFrame)
+        guard libraryDock == .movingIn, !isBending else { return }
+        isBending = true
+        host.nextFrame { [self] in
+            isBending = false
+            guard libraryDock == .movingIn, library.dockFrame != dockedAt else { return }
+            dockedAt = library.dockFrame
+            host.dock(at: library.dockFrame)
+        }
     }
 
     func dock() {
@@ -27,6 +32,7 @@ extension SpotsModel {
                 libraryDock = .inLibrary
                 return host.stow(true)
             }
+            dockedAt = library.dockFrame
             host.dock(at: library.dockFrame)
             dockFlights += 1
             let flight = dockFlights

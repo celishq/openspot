@@ -7,12 +7,9 @@ struct SpotsWindowView: View {
 
     var body: some View {
         let origin = CGPoint(x: place.left, y: place.top)
-        let dock = model.libraryDock
         ZStack(alignment: .topLeading) {
             SpotsView(model: model)
-                .scaleEffect(dock.isHeadingHome ? 1 : place.scale, anchor: .topLeading)
                 .animation(nil) { $0.offset(x: origin.x, y: origin.y) }
-                .offset(dock.isHeadingHome ? place.home : .zero)
             PanelOverlays(model: model, origin: origin)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

@@ -319,13 +319,29 @@ final class ArrangeTests: PanelCase {
         model.keepLibrary(window: moved)
         model.keepLibraryPanel(corner: CGPoint(x: 1095, y: 130))
 
-        XCTAssertEqual(host.docks.last, screenFrame(of: CGPoint(x: 1005, y: 40), in: moved))
+        try await wait("the flight bends on the next frame", until: { host.docks.last == self.screenFrame(of: CGPoint(x: 1005, y: 40), in: moved) })
         let flights = host.docks.count
         host.heldEnds?.forEach { $0() }
         host.heldEnds = nil
         XCTAssertEqual(model.libraryDock, .inLibrary)
         model.keepLibrary(window: content)
         XCTAssertEqual(host.docks.count, flights)
+    }
+
+    func testAPlaceThatPassesAndComesBackWithinAFrameBendsNothing() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+        host.heldEnds = []
+        try await arrangeAndDock()
+        let docks = host.docks.count
+
+        model.keepLibrary(window: CGRect(x: 0, y: 0, width: 700, height: 500))
+        model.keepLibrary(window: content)
+        model.arrange()
+        try await wait("a frame passes", until: { self.model.library.isFilled })
+
+        XCTAssertEqual(host.docks.count, docks)
     }
 
     func testAPaneMeasureDuringTheMoveDoesNotMoveItsEnd() async throws {
