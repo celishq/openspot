@@ -92,7 +92,6 @@ public struct SpotUpdate: Sendable {
     public func takeEachWithNoNewPower() async -> Bool {
         let before = try? lock.entries()
         for entry in before ?? [] where Self.state(of: entry, in: spots, lock: lock)?.state == .update {
-            if case .relay = lock.origin(of: entry) { continue }
             _ = try? await take(entry, named: name(of: entry), isConfirmed: false, command: "")
         }
         return (try? lock.entries()) != before

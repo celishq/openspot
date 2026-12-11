@@ -66,9 +66,21 @@ final class RelayStoreTests: XCTestCase {
         return release
     }
 
-    private func change(_ id: String, to words: String, on mac: String = "author") throws {
+    private func change(_ id: String, to words: String, on mac: String = "author", asking: Bool = false) throws {
         let title = id.prefix(1).uppercased() + id.dropFirst()
-        try "#!/bin/sh\necho 'title=\(words)'\n".writeScript(to: spots(of: mac).appendingPathComponent("\(id).spot/\(id).sh"), toml: "title = '\(title)'")
+        let toml = "title = '\(title)'" + (asking ? "\nuses = { clipboard = '' }" : "")
+        try "#!/bin/sh\necho 'title=\(words)'\n".writeScript(to: spots(of: mac).appendingPathComponent("\(id).spot/\(id).sh"), toml: toml)
+    }
+
+    private func hide(_ releases: [StoreRelease]) async throws -> [(hash: String, data: Data)] {
+        var hidden: [(hash: String, data: Data)] = []
+        for release in releases {
+            let hash = try scriptHash(of: release, release.last.spot + ".sh")
+            let data = try await server.blob(hash)
+            hidden.append((hash, try XCTUnwrap(data)))
+            server.drop(hash)
+        }
+        return hidden
     }
 
     private func source(of id: String, on mac: String = "reader") throws -> String? {
@@ -283,15 +295,17 @@ final class RelayStoreTests: XCTestCase {
     func testAnApprovedNewerReleaseOfTheSameAccountIsAnUpdateThatStoreUpdateInstalls() async throws {
         _ = try await approve(published())
         _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
-        try change("cups", to: "Cups 2")
+        try change("cups", to: "Cups 2", asking: true)
         let next = try await approve(publish())
         let written = root.appendingPathComponent("written", isDirectory: true)
         let wrote = try await call(["spot", "publish", "cups", written.path], on: "author")
         _ = try await listed(on: "reader")
 
         let list = try await call(["store", "list"], on: "reader")
-        let updated = try await call(["store", "update"], on: "reader")
+        let waiting = try await call(["store", "update"], on: "reader")
+        let updated = try await call(["store", "update", "cups", "--yes"], on: "reader")
 
+        XCTAssertEqual(waiting.output, "Cups waits for your yes. Run `openspot store update cups` to see what it adds.\n", waiting.errors)
         XCTAssertEqual(wrote.code, 0, wrote.errors)
         XCTAssertEqual(next.last.version, 2)
         XCTAssertTrue(list.output.contains("copy=update"), list.output)
@@ -343,14 +357,16 @@ final class RelayStoreTests: XCTestCase {
         try change("cups", to: "Cups 2")
         try change("mugs", to: "Mugs 2")
         let cups = try await approve(publish("cups"))
-        _ = try await approve(publish("mugs"))
+        let next = try await approve(publish("mugs"))
         _ = try await listed(on: "reader")
         var toasts: [String] = []
         let store = Store(places: places("reader"), toast: { toasts.append($0.words) })
+        let hidden = try await hide([cups, next])
         await store.read()
+        for blob in hidden { server.keep(blob.data, as: blob.hash) }
         let shown = store.updates.map(\.id)
         let waited = try source(of: "cups")
-        try change("mugs", to: "Mugs 3")
+        try change("mugs", to: "Mugs 3", asking: true)
         _ = try await approve(publish("mugs"))
         _ = try await listed(on: "reader")
 
@@ -381,12 +397,14 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testUpdateOfChosenRowsInstallsOnlyTheReleasesShown() async throws {
-        let (cups, _, _) = try await updatesOfTwo()
+        let (cups, next, _) = try await updatesOfTwo()
         let mugs = try XCTUnwrap(try source(of: "mugs"))
         var toasts: [String] = []
         let store = Store(places: places("reader"), toast: { toasts.append($0.words) })
+        let hidden = try await hide([cups, next])
         await store.read()
-        try change("mugs", to: "Mugs 3")
+        for blob in hidden { server.keep(blob.data, as: blob.hash) }
+        try change("mugs", to: "Mugs 3", asking: true)
         _ = try await approve(publish("mugs"))
         _ = try await listed(on: "reader")
 
@@ -402,19 +420,21 @@ final class RelayStoreTests: XCTestCase {
     func testUpdateOfARelaySpotFetchesItBeforeItsAskAndInstallsNothingChangedSince() async throws {
         let first = try await approve(published())
         _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
-        try change("cups", to: "Cups 2")
-        _ = try await approve(publish())
+        try change("cups", to: "Cups 2", asking: true)
+        let next = try await approve(publish())
         _ = try await listed(on: "reader")
         var toasts: [String] = []
         let store = Store(places: places("reader"), toast: { toasts.append($0.words) })
         let card = places("reader").relayStore(in: Config()).folder.appendingPathComponent("cups.spot")
+        let hidden = try await hide([next])
         await store.read()
+        for blob in hidden { server.keep(blob.data, as: blob.hash) }
         let wasCard = RelayStore.isCard(card)
 
         await store.update("cups")
         guard case .update? = store.ask else { return XCTFail("No ask of the update") }
         let isCard = RelayStore.isCard(card)
-        try change("cups", to: "Cups 3")
+        try change("cups", to: "Cups 3", asking: true)
         _ = try await approve(publish())
         _ = try await listed(on: "reader")
         await store.confirm()
@@ -461,5 +481,35 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertTrue(updated.errors.contains("Openspot did not update Cups. The store's Blossom server gave a file whose sha256 is not \(hash), so Openspot took nothing.\n"), updated.errors)
         XCTAssertEqual(try source(of: "cups"), "store:\(first.id)")
         XCTAssertEqual(try source(of: "mugs"), "store:\(mugs.id)")
+    }
+
+    func testARelayUpdateWithNoNewPowerInstallsOnRefresh() async throws {
+        _ = try await approve(published())
+        _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
+        try change("cups", to: "Cups 2")
+        let next = try await approve(publish())
+        _ = try await listed(on: "reader")
+        let store = Store(places: places("reader"))
+
+        await store.read()
+
+        XCTAssertEqual(try source(of: "cups"), "store:\(next.id)")
+        XCTAssertEqual(store.updates, [])
+    }
+
+    func testARelayUpdateThatAddsAPowerWaitsAndShowsUpdate() async throws {
+        let first = try await approve(published())
+        _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
+        try change("cups", to: "Cups 2", asking: true)
+        _ = try await approve(publish())
+        _ = try await listed(on: "reader")
+        let store = Store(places: places("reader"))
+
+        await store.read()
+        await store.open("cups")
+
+        XCTAssertEqual(try source(of: "cups"), "store:\(first.id)")
+        XCTAssertEqual(store.updates.map(\.id), ["cups"])
+        XCTAssertEqual(store.page?.button, .update)
     }
 }
