@@ -2,11 +2,10 @@ import Foundation
 
 public protocol ByteStream: Sendable {
     func next() async -> Data?
-    func bytes() async -> Data
 }
 
 extension ByteStream {
-    public func bytes() async -> Data {
+    func bytes() async -> Data {
         var all = Data()
         while let chunk = await next() { all.append(chunk) }
         return all

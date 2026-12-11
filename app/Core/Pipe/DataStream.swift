@@ -22,8 +22,4 @@ public final class DataStream: ByteStream {
         let read = await read()
         return read.isEmpty ? nil : read
     }
-
-    public func bytes() async -> Data {
-        await read()
-    }
 }
