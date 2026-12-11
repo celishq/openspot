@@ -20,6 +20,10 @@ final class CaptureFileTests: XCTestCase {
         XCTAssertEqual(try file(nil, .picture).deletingLastPathComponent().path, folder.path)
     }
 
+    func testAFormatNamesTheFreeFileWithItsExtension() throws {
+        XCTAssertEqual(try CaptureFile(path: nil, kind: .picture, folder: folder, current: folder, now: moment, timeZone: zone, pathExtension: "jpg").url.lastPathComponent, "Screenshot 2026-11-10 at 09.21.07.jpg")
+    }
+
     func testANameThatIsTakenGetsANumber() throws {
         FileManager.default.createFile(atPath: try file(nil, .picture).path, contents: Data())
 

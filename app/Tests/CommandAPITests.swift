@@ -33,7 +33,7 @@ final class CommandAPITests: XCTestCase {
     private func answer(_ arguments: [String], input: String = "", environment: [String: String]? = nil) async throws -> CommandAnswer {
         let environment = environment ?? self.environment
         let call = try XCTUnwrap(CommandLineCall(arguments: arguments, environment: environment))
-        let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment)).work(for: call, request: .test(arguments, in: environment), input: { input }))
+        let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment)).work(for: call, request: .test(arguments, in: environment), stdin: DataStream(input)))
         return await work()
     }
 
@@ -46,9 +46,9 @@ final class CommandAPITests: XCTestCase {
     }
 
     func testAStoppedBatchRunsNoMoreLines() async throws {
-        let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment)).work(for: .test(["batch"]), input: {
+        let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment)).work(for: .test(["batch"]), stdin: DataStream {
             withUnsafeCurrentTask { $0?.cancel() }
-            return "version\nversion\n"
+            return Data("version\nversion\n".utf8)
         }))
 
         let answer = await Task { await work() }.value
@@ -154,7 +154,7 @@ final class CommandAPITests: XCTestCase {
         let call = try XCTUnwrap(CommandLineCall(arguments: ["calendar", "calendars"], environment: environment))
 
         for _ in 0..<10 {
-            _ = await api.work(for: call, request: .test(), input: { "" })?()
+            _ = await api.work(for: call, request: .test())?()
         }
 
         XCTAssertEqual(calendar.made, 1)
@@ -165,10 +165,10 @@ final class CommandAPITests: XCTestCase {
         let api = CommandAPI(mac: host, places: .test(environment))
         let call = try XCTUnwrap(CommandLineCall(arguments: ["calendar", "calendars"], environment: environment))
 
-        _ = await api.work(for: call, request: .test(), input: { "" })?()
+        _ = await api.work(for: call, request: .test())?()
         calendar.access = .allowed
-        _ = await api.work(for: call, request: .test(), input: { "" })?()
-        _ = await api.work(for: call, request: .test(), input: { "" })?()
+        _ = await api.work(for: call, request: .test())?()
+        _ = await api.work(for: call, request: .test())?()
 
         XCTAssertEqual(calendar.made, 2)
     }
@@ -178,7 +178,7 @@ final class CommandAPITests: XCTestCase {
         let runs = SpotRuns()
         runs.usage.called(Spot(id: "a", name: "Alpha", url: folder), CallOutcome(seconds: 1), at: Date())
         let call = try XCTUnwrap(CommandLineCall(arguments: ["spot", "stats"], environment: environment))
-        let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment), runs: runs).work(for: call, request: .test(), input: { "" }))
+        let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment), runs: runs).work(for: call, request: .test()))
 
         let answer = await work()
 
@@ -199,15 +199,15 @@ final class CommandAPITests: XCTestCase {
     func testACallThatTheShellDoesOrThatNeedsTheAppHasNoWorkInCoreWithNoApp() throws {
         for arguments in [["render", "sheet", "a.png"], ["helper", "calc"], ["spot", "open", "notes", "--select"]] {
             let call = try XCTUnwrap(CommandLineCall(arguments: arguments, environment: [:]))
-            XCTAssertNil(CommandAPI(mac: host, places: .test()).work(for: call, request: .test(), input: { "" }), arguments.joined(separator: " "))
+            XCTAssertNil(CommandAPI(mac: host, places: .test()).work(for: call, request: .test()), arguments.joined(separator: " "))
         }
     }
 
     func testACallThatStartsScriptsForASandboxedCallerRunsAloneInItsSandbox() throws {
         for arguments in [["check", "spots"], ["check", "spots", "--json"], ["spot", "run", "notes"]] {
             let call = try XCTUnwrap(CommandLineCall(arguments: arguments, environment: [:]))
-            XCTAssertNil(CommandAPI(mac: host, places: .test(), app: FakeRunningApp()).work(for: call, request: .test(), input: { "" }, isSandboxed: true), arguments.joined(separator: " "))
-            XCTAssertNotNil(CommandAPI(mac: host, places: .test(), app: FakeRunningApp()).work(for: call, request: .test(), input: { "" }), arguments.joined(separator: " "))
+            XCTAssertNil(CommandAPI(mac: host, places: .test(), app: FakeRunningApp()).work(for: call, request: .test(), isSandboxed: true), arguments.joined(separator: " "))
+            XCTAssertNotNil(CommandAPI(mac: host, places: .test(), app: FakeRunningApp()).work(for: call, request: .test()), arguments.joined(separator: " "))
         }
     }
 }

@@ -74,6 +74,7 @@ public final class SpotRun {
         var isPressed = true
         var install: InstallGrant?
         var isPreviewed = false
+        var pipe: CallPipe?
 
         var handler: String {
             message.handler
@@ -253,6 +254,7 @@ public final class SpotRun {
     @ObservationIgnored var actCalls: [ScriptCall] = []
     @ObservationIgnored var held: (route: String?, asking: String)?
     @ObservationIgnored var subject: [TextBlock.Field]?
+    @ObservationIgnored var subjectPipe: (action: String, pipe: CallPipe)?
     var answerHeader: SpotState.Header?
     public internal(set) var acts: [ScriptCall] = [] {
         didSet { if acts.first?.status?.detail != oldValue.first?.status?.detail { settle() } }
@@ -285,7 +287,7 @@ public final class SpotRun {
     @ObservationIgnored var pauses: [String: Task<Void, Never>] = [:]
     @ObservationIgnored var editing: String?
     @ObservationIgnored var typed: String?
-    @ObservationIgnored var waitingFiles: [Message] = []
+    @ObservationIgnored var waitingFiles: [(message: Message, pipe: CallPipe?)] = []
     @ObservationIgnored var waitingKeys: [String] = []
     @ObservationIgnored var clockShown: Date?
     public internal(set) var page: FlowSheet

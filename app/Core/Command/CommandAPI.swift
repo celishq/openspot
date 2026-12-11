@@ -12,7 +12,7 @@ public final class CommandAPI: @unchecked Sendable {
     private(set) weak var runs: SpotRuns?
     private let calendar: CalendarCalls
     private let reminders: RemindersCalls
-    private let nouns: [CommandNoun]
+    let nouns: [CommandNoun]
 
     public init(mac: Mac, places: AppPlaces, raise: (@Sendable (AppSignal) async -> Void)? = nil, app: (any RunningApp)? = nil, runs: SpotRuns? = nil, nouns: [CommandNoun] = CommandNoun.all) {
         self.mac = mac
@@ -64,23 +64,27 @@ public final class CommandAPI: @unchecked Sendable {
         return call
     }
 
-    public func work(for request: CommandRequest, input: @escaping @Sendable () async -> String, isSandboxed: Bool = false, output: CommandOutput? = nil) -> Work? {
+    public func work(for request: CommandRequest, stdin: any ByteStream = DataStream(), isSandboxed: Bool = false, output: CommandOutput? = nil) -> Work? {
         guard let call = call(of: request) else { return nil }
-        return work(for: admit(call, request: request), request: request, input: input, isSandboxed: isSandboxed, output: output)
+        return work(for: admit(call, request: request), request: request, stdin: stdin, isSandboxed: isSandboxed, output: output)
     }
 
-    public func work(for call: CommandLineCall, request: CommandRequest, input: @escaping @Sendable () async -> String, isSandboxed: Bool = false, output: CommandOutput? = nil) -> Work? {
+    public func work(for call: CommandLineCall, request: CommandRequest, stdin: any ByteStream = DataStream(), isSandboxed: Bool = false, output: CommandOutput? = nil) -> Work? {
         guard let output else {
             let kept = CommandOutput()
-            guard let work = work(for: call, request: request, input: input, isSandboxed: isSandboxed, output: kept) else { return nil }
-            return { kept.answer(ending: await work()) }
+            guard let work = work(for: call, request: request, stdin: stdin, isSandboxed: isSandboxed, output: kept) else { return nil }
+            return {
+                let answer = await work()
+                let (output, errors) = kept.bytes(ending: answer)
+                return CommandAnswer(output: String(decoding: output, as: UTF8.self), errors: errors, code: answer.code)
+            }
         }
         let caller = caller(of: request)
         if call.rule.flags.contains(.startsScripts), caller?.isBuiltIn != true, isSandboxed || caller != nil { return nil }
         let (spot, reason) = values(of: request)
         let work = call.call.work(in: CallContext(
             mac: mac, api: self, request: request, places: places, app: app, runs: runs, account: account, secrets: places.secrets, trash: places.trash, raise: raise, caller: caller,
-            spot: spot, isInShow: reason != nil, input: input, output: output, calendar: calendar, reminders: reminders, nouns: nouns
+            spot: spot, isInShow: reason != nil, stdin: stdin, output: output, calendar: calendar, reminders: reminders, nouns: nouns
         ))
         guard let work, let spotCaller = request.caller, caller != nil else { return work }
         return {

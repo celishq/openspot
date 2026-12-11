@@ -71,4 +71,40 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertNil(recording("--events"))
         XCTAssertNil(recording("--events a.jsonl --events b.jsonl"))
     }
+
+    func testARecordingTakesADashAsItsFileToStreamToStdout() {
+        XCTAssertEqual(recording("area mic -"), ScreenCapture(source: .area(nil), inputs: [.mic(nil)], file: "-"))
+        XCTAssertNil(recording("- -"))
+    }
+
+    func testAShotTakesAFormatAndADashForStdout() {
+        XCTAssertEqual(shot("area - --format jpg"), ScreenCapture(source: .area(nil), file: "-", format: .jpeg))
+        XCTAssertEqual(shot("--format heic a.heic")?.format, .heic)
+        XCTAssertEqual(shot("-")?.isToStdout, true)
+        XCTAssertNil(shot("--format gif -"))
+        XCTAssertNil(shot("--format"))
+        XCTAssertNil(shot("--format png --format jpg -"))
+        XCTAssertNil(recording("--format png a.mp4"))
+    }
+
+    func testTheFormatOfAShotComesFromItsFileOrItsFlagAndTheyMustAgree() throws {
+        XCTAssertEqual(try shot("-")?.pictureFormat(), .png)
+        XCTAssertEqual(try shot("--format jpg -")?.pictureFormat(), .jpeg)
+        XCTAssertEqual(try shot("a.HEIC")?.pictureFormat(), .heic)
+        XCTAssertEqual(try shot("--format jpg a.jpeg")?.pictureFormat(), .jpeg)
+        XCTAssertEqual(try shot("--format heic")?.pictureFormat(), .heic)
+        XCTAssertThrowsError(try shot("--format jpg a.png")?.pictureFormat()) {
+            XCTAssertEqual(($0 as? SpotError)?.reason, "Openspot cannot write a .jpg picture as a.png. Name a .jpg file, or leave out --format.")
+        }
+    }
+
+    func testPictureBytesTellTheirFormat() {
+        XCTAssertEqual(PictureFormat(bytes: Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0])), .png)
+        XCTAssertEqual(PictureFormat(bytes: Data([0xFF, 0xD8, 0xFF, 0xE0])), .jpeg)
+        XCTAssertEqual(PictureFormat(bytes: Data([0, 0, 0, 0x18]) + Data("ftypheic".utf8)), .heic)
+        XCTAssertEqual(PictureFormat(bytes: Data("II*".utf8) + Data([0])), .tiff)
+        XCTAssertEqual(PictureFormat(bytes: Data("MM".utf8) + Data([0, 42])), .tiff)
+        XCTAssertNil(PictureFormat(bytes: Data("hello".utf8)))
+        XCTAssertNil(PictureFormat(bytes: Data()))
+    }
 }

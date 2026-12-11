@@ -12,6 +12,14 @@ struct Clipboard {
 
     let board: any MacClipboard
 
+    func copy(bytes: Data) throws {
+        if let format = PictureFormat(bytes: bytes) {
+            try board.copy(picture: bytes, format: format)
+        } else if !bytes.isEmpty {
+            try board.copy(text: String(decoding: bytes, as: UTF8.self))
+        }
+    }
+
     func copy(secret text: String, clock: RunClock) throws -> ClipboardLoan {
         let loan = try board.lend(.text(text), marked: ClipboardContents.secretTypes)
         clock.after(Self.secretHold) { [board] in _ = board.end(loan) }
@@ -64,7 +72,7 @@ struct Clipboard {
         for old in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] where old.lastPathComponent != image.lastPathComponent && old != copy.thumbnail {
             try? FileManager.default.removeItem(at: old)
         }
-        guard let data = autoreleasepool(invoking: { board.image() }) else { throw SpotError.fault("Openspot cannot find the copied image. Copy it again.") }
+        guard let data = try picture(of: copy) else { return nil }
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try data.write(to: image, options: .atomic)
@@ -72,6 +80,12 @@ struct Clipboard {
             throw SpotError.fault("Openspot could not save the copied image. Copy it again.")
         }
         return value
+    }
+
+    func picture(of copy: ClipboardCopy) throws -> Data? {
+        guard board.count() == copy.count else { return nil }
+        guard let data = autoreleasepool(invoking: { board.image() }) else { throw SpotError.fault("Openspot cannot find the copied image. Copy it again.") }
+        return data
     }
 
     private static func save(_ thumbnail: Data, as file: URL) -> URL? {

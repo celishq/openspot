@@ -375,8 +375,10 @@ Each setting, input, output, value of an event and [field](blocks.md#fields) tak
 | `secret`     | Words kept in the Keychain, 8 characters or more.  |
 | `shortcut`   | A key with modifiers, such as `cmd+shift+k`.       |
 | `attachment` | A link, words or files; see [Take any kind](../connect/attachments.md#take-any-kind). |
+| `pipe`       | A stream of bytes; see [inputs.\<name\>](#inputsname). |
 
-A type in brackets is a list, such as `[file]` or `[choice]`. Each value is one line, with the key repeated.
+A type in brackets is a list, such as `[file]` or `[choice]`. Each value is one line, with the key repeated. `pipe`
+has no list.
 
 ## [settings]
 
@@ -392,7 +394,7 @@ A setting's table takes these keys:
 
 | Key           | Is                                                          |
 | ------------- | ----------------------------------------------------------- |
-| `type`        | Required. One of the [types](#types), but not `attachment`. |
+| `type`        | Required. One of the [types](#types), but not `attachment` or `pipe`. |
 | `title`       | The words of its row. Default: its name, capitalised.       |
 | `description` | What it's for.                                              |
 | `icon`        | The icon of its row.                                        |
@@ -443,11 +445,21 @@ A type or an [input](#an-input) table. Default: none.
 
 A value the action takes. [Ask for details in a form](../act/forms.md) shows how people fill it in.
 
+A `pipe` input holds the bytes that the caller of [`openspot run`](commands-spots.md#run) pipes in, or the bytes of
+[an attachment](../connect/attachments.md#take-the-bytes) or a drop. Your program reads
+it with [`openspot pipe in`](commands-spots.md#pipe-in), since its own stdin carries the protocol. An action has one
+`pipe` input at most, and `openspot check spots` fails on a second. Only an input or an output of an action takes
+`pipe`.
+
 ### outputs.\<name\>
 
 A type or an [input](#an-input) table. Default: none.
 
 A value the action gives back, as a key of its [`out=` answer](protocol.md#the-answer).
+
+A `pipe` output holds the bytes that your program sends with [`openspot pipe out`](commands-spots.md#pipe-out), and that
+`openspot run` prints in place of the `out=` block. Run on an attachment or a drop, it replaces the clipboard. An action
+has one `pipe` output at most.
 
 ### close
 

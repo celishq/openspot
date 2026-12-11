@@ -58,6 +58,8 @@ These words are for the developer pages. [The model](SPOTS.md#the-model) shows h
 | class       | A word that sets how a block looks or where it shows, such as `card:hidden`.                |
 | place       | Where a spot shows: `card`, `sheet`, `search`, `menubar`, `notification`, `peek` or `attachments`. |
 | input, output | A typed value an action takes or gives back.                                              |
+| pipe        | An input or an output of `type = "pipe"`: a stream of bytes, which the action reads with `openspot pipe in` and writes with `openspot pipe out`. |
 | setting     | A value that people choose for a spot in Settings.                                          |
 | view        | A SwiftUI file that draws a block of its own kind.                                          |
+| live media  | A video that a spot's program pipes to `openspot media play <name>`, and that its view draws with `spot.media(name)`. |
 | `.spot` file | One signed file that holds a spot, to share it.                                            |

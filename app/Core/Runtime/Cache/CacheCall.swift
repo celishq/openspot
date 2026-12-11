@@ -35,7 +35,7 @@ enum CacheCall: NounCall {
             guard SpotCache.isName(name) else { return Self.badName(name) }
             return {
                 do {
-                    try env.keep(await context.input(), as: name)
+                    try env.keep(await context.stdin.text(), as: name)
                 } catch {
                     return CommandAnswer(errors: "\(spot.name) keeps 16 MB at most in its cache. Keep less, or set a smaller value.\n", code: 2)
                 }

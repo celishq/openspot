@@ -153,7 +153,7 @@ final class SandboxTests: SpotRunsCase {
         _ = try writing()
         let api = try api(folders: outside.appendingPathComponent("b").path)
 
-        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run", "script"], folder: folder.path), input: { "" }))
+        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run", "script"], folder: folder.path)))
         let answer = await work()
 
         XCTAssertEqual(answer.code, 0, answer.errors)
@@ -171,7 +171,7 @@ final class SandboxTests: SpotRunsCase {
 
     private func call(_ arguments: [String], from spot: Spot, in api: CommandAPI) async throws -> CommandAnswer {
         let request = CommandRequest(arguments: arguments, folder: folder.path, caller: runs.callers.issue(for: spot))
-        return try await XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request, input: { "" }))()
+        return try await XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request))()
     }
 
     func testASpotCannotChooseTheFoldersItWritesTo() async throws {

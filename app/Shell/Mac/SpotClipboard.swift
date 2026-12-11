@@ -22,6 +22,20 @@ struct SpotClipboard: MacClipboard {
         guard autoreleasepool(invoking: { Self.board.withLock { _ in Self.copy(url, to: .general) } }) else { throw SpotError.fault("Openspot could not copy \(url.lastPathComponent). Copy it from Finder instead.") }
     }
 
+    func copy(picture: Data, format: PictureFormat) throws {
+        let tiff = format == .tiff ? nil : NSImage(data: picture)?.tiffRepresentation
+        let isCopied = autoreleasepool {
+            Self.board.withLock { _ in
+                let item = NSPasteboardItem()
+                item.setData(picture, forType: NSPasteboard.PasteboardType(format.rawValue))
+                if let tiff { item.setData(tiff, forType: .tiff) }
+                NSPasteboard.general.clearContents()
+                return NSPasteboard.general.writeObjects([item])
+            }
+        }
+        guard isCopied else { throw SpotError.fault("Openspot could not copy the picture. Try again.") }
+    }
+
     func copy(text: String) throws {
         let isCopied = Self.board.withLock { _ in
             NSPasteboard.general.clearContents()

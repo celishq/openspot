@@ -1,7 +1,7 @@
 import Foundation
 
-final class Lifeline: @unchecked Sendable {
-    static let shared = Lifeline()
+public final class Lifeline: @unchecked Sendable {
+    public static let shared = Lifeline()
 
     private static let script = """
     trap '' INT TERM HUP
@@ -27,6 +27,7 @@ final class Lifeline: @unchecked Sendable {
     private var groups: Set<pid_t> = []
     private var writer: Int32 = -1
     private var keeper: pid_t = 0
+    private var watches: [pid_t: any DispatchSourceProcess] = [:]
 
     init(stopPause: TimeInterval = 2) {
         self.stopPause = stopPause
@@ -43,11 +44,21 @@ final class Lifeline: @unchecked Sendable {
         }
     }
 
+    public func keep(_ group: pid_t) {
+        enter(group)
+        let watch = DispatchSource.makeProcessSource(identifier: group, eventMask: .exit, queue: .global(qos: .utility))
+        watch.setEventHandler { [weak self] in self?.leave(group) }
+        lock.withLock { watches.updateValue(watch, forKey: group) }?.cancel()
+        watch.resume()
+        if kill(group, 0) != 0 { leave(group) }
+    }
+
     func leave(_ group: pid_t) {
-        lock.withLock {
-            guard groups.remove(group) != nil else { return }
-            tell("- \(group)\n")
+        let watch = lock.withLock {
+            if groups.remove(group) != nil { tell("- \(group)\n") }
+            return watches.removeValue(forKey: group)
         }
+        watch?.cancel()
     }
 
     func end() {

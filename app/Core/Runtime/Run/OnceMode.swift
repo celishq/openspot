@@ -52,7 +52,7 @@ class OnceMode: ScriptMode {
             }
             runs.dropFinished()
             if let failed = process?.failedFrame { call.frames.append(failed) }
-            await asking.close(call, made.isStopped ? .stopped : end, errors: process?.errors ?? "", in: run)
+            await asking.close(call, made.isStopped ? .stopped : end, errors: process?.errorBytes ?? Data(), in: run)
         }
         return true
     }

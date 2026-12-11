@@ -1,0 +1,13 @@
+main = "optimize"
+build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-apple-macos26.0 main.swift -o .$cpu || exit 1; done; lipo -create .arm64 .x86_64 -output optimize; rm -f .arm64 .x86_64"
+title = "Optimize"
+icon = "arrow.down.right.and.arrow.up.left"
+detail = "Make a picture smaller"
+keywords = ["compress", "shrink", "jpeg", "png", "image", "стиснути"]
+
+[actions.optimize]
+title = "Optimize"
+offers = ["attachments"]
+takes = ["image"]
+inputs.picture = { type = "pipe", required = true }
+outputs.picture = { type = "pipe" }

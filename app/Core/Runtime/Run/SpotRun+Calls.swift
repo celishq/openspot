@@ -72,9 +72,9 @@ extension SpotRun {
         runs.usage.acted(spot, at: runs.clock.now())
     }
 
-    func answer(to message: Message, key: String, chain: [String] = [], isPressed: Bool = true) async throws -> Frame? {
+    func answer(to message: Message, key: String, chain: [String] = [], isPressed: Bool = true, pipe: CallPipe? = nil) async throws -> Frame? {
         try await withCheckedThrowingContinuation { waiting in
-            if !send(Call(message: message, key: key, purpose: .form(waiting), chain: chain, isPressed: isPressed)) { waiting.resume(returning: nil) }
+            if !send(Call(message: message, key: key, purpose: .form(waiting), chain: chain, isPressed: isPressed, pipe: pipe)) { waiting.resume(returning: nil) }
         }
     }
 
@@ -132,7 +132,7 @@ extension SpotRun {
         }
     }
 
-    func take(answers text: String?, to query: String, of call: OpenCall, _ end: ScriptCall.End, errors: String) {
+    func take(answers text: String?, to query: String, of call: OpenCall, _ end: ScriptCall.End, errors: Data) {
         takeAnswers(text.map { Frame(text: $0).answers } ?? [], to: query, isStopped: Self.isStop(end))
         call.hasAnswer = text != nil
         finish(call, end, errors: errors)
@@ -149,7 +149,7 @@ extension SpotRun {
         return false
     }
 
-    func finish(_ call: OpenCall, _ end: ScriptCall.End, errors: String = "") {
+    func finish(_ call: OpenCall, _ end: ScriptCall.End, errors: Data = Data()) {
         var end = end
         if case .ended = end, let refusal = call.refusal { end = .failed(refusal) }
         let silent = Self.silentFailure(of: call, end, errors: errors)
@@ -163,7 +163,7 @@ extension SpotRun {
         runs.settlePushed(of: spot.id)
     }
 
-    func lose(_ call: OpenCall, _ end: ScriptCall.End, errors: String = "") {
+    func lose(_ call: OpenCall, _ end: ScriptCall.End, errors: Data = Data()) {
         log(call, end, errors: errors)
         switch call.request.purpose {
         case .ask(.answer(let query)):
@@ -180,7 +180,7 @@ extension SpotRun {
         }
     }
 
-    private func log(_ call: OpenCall, _ end: ScriptCall.End, errors: String) {
+    private func log(_ call: OpenCall, _ end: ScriptCall.End, errors: Data) {
         guard isLogged else { return }
         let request = call.request
         let values = fieldValues

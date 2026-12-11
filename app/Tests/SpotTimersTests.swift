@@ -45,7 +45,7 @@ final class SpotTimersTests: PanelCase {
         let api = try XCTUnwrap(model.runs.api)
         let caller = try spot.map { SpotCaller(spot: try XCTUnwrap(model.runsByID[$0]?.spot)) }
         let request = CommandRequest(arguments: words, folder: folder.path, caller: caller)
-        let work = try XCTUnwrap(api.work(for: request, input: { "" }))
+        let work = try XCTUnwrap(api.work(for: request))
         return await work()
     }
 

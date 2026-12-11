@@ -87,7 +87,7 @@ extension SpotRun {
         spot.triggers.searchesSheet ? .script : lines?.search ?? .local
     }
 
-    func takes(search text: String, to query: String, of call: OpenCall, _ end: ScriptCall.End, errors: String) -> Bool {
+    func takes(search text: String, to query: String, of call: OpenCall, _ end: ScriptCall.End, errors: Data) -> Bool {
         let lines = Frame(text: text, kinds: spot.kinds)
         guard lines.root?.value(RootKey.error.rawValue) == nil, lines.errors.isEmpty else { return false }
         call.hasAnswer = true

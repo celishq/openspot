@@ -29,7 +29,7 @@ public indirect enum PeekAct: Equatable, Sendable {
     private static func failure(of lines: [ActionLine], on api: CommandAPI, by caller: SpotCaller) async -> String? {
         for line in lines {
             let request = CommandRequest(arguments: line.words, folder: "/", caller: caller)
-            guard let work = api.work(for: request, input: { "" }) else { return "Openspot has no command `openspot \(line.words.joined(separator: " "))`." }
+            guard let work = api.work(for: request) else { return "Openspot has no command `openspot \(line.words.joined(separator: " "))`." }
             let answer = await work()
             guard answer.code == 0 else { return answer.errors.trimmingCharacters(in: .whitespacesAndNewlines) }
         }

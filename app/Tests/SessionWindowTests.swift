@@ -155,7 +155,7 @@ final class SessionWindowTests: PanelCase {
         try script("kept", toml: "title = 'Kept'", "printf 'item=k\\ntitle=Kept\\n'")
         await model.reload()
         let api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
-        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "open", "kept", "--query", "is:session "], folder: folder.path), input: { "" }))
+        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "open", "kept", "--query", "is:session "], folder: folder.path)))
         let answer = await work()
 
         XCTAssertEqual(answer.code, 0, answer.errors)

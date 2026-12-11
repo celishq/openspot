@@ -29,6 +29,6 @@ enum DateCall: NounCall, Equatable {
     func work(in context: CallContext) -> CommandAPI.Work? {
         guard case .read(let words, let choices) = self else { return nil }
         if let words { return CommandAnswer.work { Self.block(of: words, choices: choices) } }
-        return CommandAnswer.work { [input = context.input] in Self.blocks(of: await input(), choices: choices) }
+        return CommandAnswer.work { [stdin = context.stdin] in Self.blocks(of: await stdin.text(), choices: choices) }
     }
 }

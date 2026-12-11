@@ -28,7 +28,7 @@ final class AccountCallsTests: XCTestCase {
     private func call(_ arguments: [String], from spot: Spot? = nil, input: String = "") async throws -> CommandAnswer {
         let request = CommandRequest(arguments: arguments, folder: folder.path, caller: spot.map { runs.callers.issue(for: $0) })
         let parsed = api.admit(try XCTUnwrap(api.call(of: request)), request: request)
-        let work = try XCTUnwrap(api.work(for: parsed, request: request, input: { input }))
+        let work = try XCTUnwrap(api.work(for: parsed, request: request, stdin: DataStream(input)))
         return await work()
     }
 
@@ -244,7 +244,7 @@ final class AccountCallsTests: XCTestCase {
         let alone = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]))
         let request = CommandRequest(arguments: ["account", "show"], folder: folder.path)
 
-        let work = try XCTUnwrap(alone.work(for: try XCTUnwrap(alone.call(of: request)), request: request, input: { "" }))
+        let work = try XCTUnwrap(alone.work(for: try XCTUnwrap(alone.call(of: request)), request: request))
         let answer = await work()
 
         XCTAssertEqual(answer.code, 3)
@@ -273,7 +273,7 @@ final class AccountCallsTests: XCTestCase {
             "params": ["argv": ["account", "show"], "cwd": other.path, "env": ["OPENSPOT_CONFIG": other.path]]
         ])
         let request = try XCTUnwrap(CommandRequest(line: line))
-        let work = try XCTUnwrap(api.work(for: api.admit(try XCTUnwrap(api.call(of: request)), request: request), request: request, input: { "" }))
+        let work = try XCTUnwrap(api.work(for: api.admit(try XCTUnwrap(api.call(of: request)), request: request), request: request))
 
         let answer = await work()
 
