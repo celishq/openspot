@@ -85,7 +85,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.arranged, [true, false])
     }
 
-    func testAPressBeforeTheMoveHomeStartsLetsTheCloseFinish() async throws {
+    func testAReopenBeforeTheMoveHomeStartsEndsTheCloseAtOnceAndOpensAgain() async throws {
         try await spots(["a"])
         model.isShown = true
         model.arrange()
@@ -93,11 +93,10 @@ final class ArrangeTests: PanelCase {
 
         model.endArranging()
         model.arrange()
-        model.endArranging()
 
-        try await wait("the panel is home", until: { model.libraryDock == .away })
-        XCTAssertEqual(host.arranged, [true, false])
-        XCTAssertFalse(model.isLibraryOpen)
+        try await wait("the copy shows in the pane again", until: { model.libraryDock == .inLibrary })
+        XCTAssertEqual(host.arranged, [true, false, true])
+        XCTAssertTrue(model.isLibraryOpen)
     }
 
     func testClosingTheLibraryWithItsPaneHiddenLandsThePanelAtHomeWithNoMove() async throws {

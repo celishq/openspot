@@ -9,6 +9,7 @@ extension SpotsModel {
 
     public func arrange() {
         asOnePress {
+            if isLeavingLibrary { flyHome(moving: false) }
             guard !isLibraryOpen else { return }
             if openSheetID != nil { closeSheet(moving: false) }
             showWindow()
@@ -120,11 +121,11 @@ extension SpotsModel {
         }
     }
 
-    private func flyHome() {
+    private func flyHome(moving: Bool = true) {
         asOnePress {
+            guard isLeavingLibrary else { return }
             isLeavingLibrary = false
-            guard isArranging else { return }
-            leave(to: .movingOut, motion: .dock(isOpen: false), wasLibrary: true)
+            leave(to: .movingOut, motion: moving ? .dock(isOpen: false) : nil, wasLibrary: true)
             host.showLibrary(false)
         }
     }
