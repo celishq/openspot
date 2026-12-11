@@ -15,12 +15,14 @@ struct LibraryCanvasView: View {
             Color.clear
                 .frame(width: content.width, height: content.height)
                 .overlay(alignment: .topLeading) {
-                    SpotsView(model: model, drawsMenu: false)
-                        .environment(\.spotDrawsGlass, drawsGlass)
-                        .animation(nil) { $0.spotShown(model.libraryDock.showsCopy) }
-                        .frame(width: panel.width, height: panel.height)
-                        .animation(SpotMotion.zoom) { $0.scaleEffect(scale, anchor: .topLeading) }
-                        .offset(x: SpotTokens.libraryMargin, y: SpotTokens.libraryMargin)
+                    if model.library.fill != .light {
+                        SpotsView(model: model, drawsMenu: false)
+                            .environment(\.spotDrawsGlass, drawsGlass)
+                            .animation(nil) { $0.spotShown(model.libraryDock.showsCopy) }
+                            .frame(width: panel.width, height: panel.height)
+                            .animation(SpotMotion.zoom) { $0.scaleEffect(scale, anchor: .topLeading) }
+                            .offset(x: SpotTokens.libraryMargin, y: SpotTokens.libraryMargin)
+                    }
                 }
                 .clipped()
                 .onGeometryChange(for: CGPoint.self, of: { $0.frame(in: .global).origin }) { [model] corner in

@@ -41,7 +41,7 @@ extension SpotsModel {
                 openLibrary(at: tab)
                 endUndock()
                 let isPlaced = library.isPlaced
-                if library.isFilled { library.isFilled = false }
+                if library.fill != .light { library.fill = .light }
                 if isPlaced { dock() }
                 host.showLibrary(true)
                 if !isPlaced { host.nextFrame { [self] in dock() } }
@@ -130,8 +130,16 @@ extension SpotsModel {
 
     private func fillLibrary() {
         asOnePress {
-            guard isLibraryOpen, !library.isFilled else { return }
-            snap { library.isFilled = true }
+            guard isLibraryOpen, library.fill == .light else { return }
+            snap { library.fill = .built }
+            host.nextFrame { [self] in showFill() }
+        }
+    }
+
+    private func showFill() {
+        asOnePress {
+            guard isLibraryOpen, library.fill == .built else { return }
+            change(.fade) { library.fill = .shown }
         }
     }
 

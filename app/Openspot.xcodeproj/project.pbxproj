@@ -1049,6 +1049,7 @@
 		9E13561CB9DAD69582F63CC9 /* NodeButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = F13017B4B327B5B125971901 /* NodeButton.swift */; };
 		9E5A03F3F3E95182E93C19CC /* SettingsAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED2436A203F907739FE0AA19 /* SettingsAvatar.swift */; };
 		9E5AF1323D7C55C48192D767 /* GroupWatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0768DC76427B624A9214D87 /* GroupWatch.swift */; };
+		9E944E361C45B52F4E1E77F2 /* LibraryFill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2CF2118C6519E18F127EE2 /* LibraryFill.swift */; };
 		9E9790194A4FB26840D3127A /* TranslatedText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 474F230AFB4FEBAC0752D3A6 /* TranslatedText.swift */; };
 		9EA98C3C5C12E79EC768A76E /* SpotFailureTip.swift in Sources */ = {isa = PBXBuildFile; fileRef = D37B7AE6F005A35E858E0FB3 /* SpotFailureTip.swift */; };
 		9ECF2104E1F9A6C4CD1E0994 /* TextBlock+Patch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 785BB3C9A0814F4E630C66C0 /* TextBlock+Patch.swift */; };
@@ -2956,6 +2957,7 @@
 		9955C2C93C0305D1433681AD /* AccountKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountKey.swift; sourceTree = "<group>"; };
 		995DCC9B67C9F4865C42329D /* ArrangeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrangeTests.swift; sourceTree = "<group>"; };
 		99F407B796A0ED1F6B737103 /* Foil.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Foil.metal; sourceTree = "<group>"; };
+		9A2CF2118C6519E18F127EE2 /* LibraryFill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryFill.swift; sourceTree = "<group>"; };
 		9A439B394F45B2EB15178C42 /* ViewTreePartsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewTreePartsTests.swift; sourceTree = "<group>"; };
 		9A614617496947307A19C45A /* PeekPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeekPane.swift; sourceTree = "<group>"; };
 		9A762EA0DF88B438D5851ABD /* OpenspotViews */ = {isa = PBXFileReference; includeInIndex = 0; path = OpenspotViews; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -5656,6 +5658,7 @@
 				02E0F23D305887F01F27BC49 /* LibraryBook+Search.swift */,
 				02633778C92D57239873D11D /* LibraryBook+Trail.swift */,
 				C4AB4A45D78BCC957BFCA666 /* LibraryEditing.swift */,
+				9A2CF2118C6519E18F127EE2 /* LibraryFill.swift */,
 				07829E3C3E6176941D8C672A /* LibraryMeter.swift */,
 				C69D8799C2FB0CE46CFBB734 /* LibrarySession.swift */,
 				FF516E1EFC0FB5A34AC4B276 /* SpotsModel+Library.swift */,
@@ -7213,6 +7216,7 @@
 				A23052B3A1C46D198B0E33AF /* LibraryDrag.swift in Sources */,
 				2609C0488B181D8BD7163600 /* LibraryEditing.swift in Sources */,
 				22946FC5FAC3FDC476FE9949 /* LibraryElsewhere.swift in Sources */,
+				9E944E361C45B52F4E1E77F2 /* LibraryFill.swift in Sources */,
 				3775A78740A0C3C38F6BBA28 /* LibraryFlash.swift in Sources */,
 				510F2F917265B7C470F8A1ED /* LibraryFound.swift in Sources */,
 				D643B01654E24ACD1048DA0C /* LibraryGroup.swift in Sources */,

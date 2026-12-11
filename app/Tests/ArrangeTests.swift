@@ -406,8 +406,10 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.arranged, [true])
         XCTAssertEqual(model.libraryDock, .away)
         XCTAssertEqual(host.motions, [nil])
-        try await wait("the dock starts and the window fills on the frame after it opens", until: { model.libraryDock == .movingIn && model.library.isFilled })
-        XCTAssertEqual(host.motions, [nil, .dock(isOpen: true), nil])
+        try await wait("the dock starts and the window builds its content on the frame after it opens", until: { model.libraryDock == .movingIn && model.library.fill != .light })
+        XCTAssertEqual(Array(host.motions.prefix(3)), [nil, .dock(isOpen: true), nil])
+        try await wait("the content fades in on the frame after it is built", until: { model.library.fill == .shown })
+        XCTAssertEqual(host.motions, [nil, .dock(isOpen: true), nil, .fade])
     }
 
     func testWhenTheWindowsPlaceIsKnownThePressStartsTheMoveIntoItBeforeTheWindowOpens() async throws {
@@ -423,20 +425,20 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(Array(host.rooms.prefix(2)), ["dock", "open library"])
     }
 
-    func testTheLibraryOpensEmptyAndFillsItsContentOnTheFrameAfterItsWindowShows() async throws {
+    func testTheLibraryOpensLightBuildsItsContentHiddenOnTheFrameAfterAndFadesItInOnTheNext() async throws {
         try await spots(["a"])
         model.isShown = true
         openWindow()
         try await arrangeAndDock()
-        try await wait("the content fills", until: { model.library.isFilled })
+        try await wait("the content shows", until: { model.library.fill == .shown })
         model.endArranging()
         try await wait("the panel is home", until: { model.libraryDock == .away })
 
         model.arrange()
 
         XCTAssertEqual(host.rooms.last, "open library")
-        XCTAssertFalse(model.library.isFilled)
-        try await wait("the content fills on the frame after", until: { model.library.isFilled })
+        XCTAssertEqual(model.library.fill, .light)
+        try await wait("the content fades in on the next", until: { model.library.fill == .shown })
     }
 
     func testThePanelTakesItsArrangedLookInThePressSoItFliesAsTheCopyLooks() async throws {
