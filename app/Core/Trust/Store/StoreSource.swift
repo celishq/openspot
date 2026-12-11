@@ -173,13 +173,17 @@ public enum StoreSource: Hashable, Sendable {
         }
     }
 
-    func origin(of spot: URL) -> SpotSource {
+    func origin(of spot: URL, named name: String) throws -> SpotSource {
         switch self {
-        case .builtIn: .builtIn(spot)
-        case .folder: .folder(spot)
-        case .github(let store): .github(store, spot: spot.lastPathComponent)
-        case .file(let url, _): .file(url)
-        case .relay(let store): .store(store, event: store.listing(named: spot.lastPathComponent)?.event ?? "")
+        case .builtIn: return .builtIn(spot)
+        case .folder: return .folder(spot)
+        case .github(let store): return .github(store, spot: spot.lastPathComponent)
+        case .file(let url, _): return .file(url)
+        case .relay(let store):
+            guard let listing = store.listing(named: spot.lastPathComponent) else {
+                throw SpotError.failed(1, "The store lists no release of \(name), so Openspot installed nothing. Open the Store again, then try again.")
+            }
+            return .store(event: listing.event)
         }
     }
 

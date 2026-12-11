@@ -392,7 +392,7 @@ public final class Store {
         var taken = Set<String>()
         let nextStores = sources.map { source in
             StoreShelf(
-                id: source.address, name: source.name, isBuiltIn: source.isBuiltIn, state: state(of: source),
+                id: source.address, name: source.name, isRelay: source.relay != nil, state: state(of: source),
                 spots: (shelves[.source(source)]?.all ?? []).map(\.id).filter { taken.insert($0).inserted }
             )
         }

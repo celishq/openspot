@@ -35,14 +35,6 @@ public struct RelayStore: Hashable, Sendable {
         )
     }
 
-    public static func == (one: RelayStore, other: RelayStore) -> Bool {
-        one.folder == other.folder
-    }
-
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(folder)
-    }
-
     public var name: String {
         relay.host() ?? relay.absoluteString
     }

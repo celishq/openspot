@@ -169,4 +169,29 @@ final class RelayStoreTests: XCTestCase {
         let card = places("reader").relayStore(in: Config()).folder.appendingPathComponent("cups.spot")
         XCTAssertEqual(try Data(contentsOf: card.appendingPathComponent("cup.png")), Data("png".utf8))
     }
+    func testASpotsLockEntryOfTheStoreReadsTheStoreOfTheConfig() throws {
+        let places = places("reader")
+        try FileManager.default.createDirectory(at: places.config.url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("[store]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\n".utf8).write(to: places.config.url)
+        let source = SpotSource(recorded: "store:abc", builtIn: nil, keptStores: places.config.keptStores)
+
+        let store = try XCTUnwrap(places.lock.relayStore(for: source))
+
+        XCTAssertEqual(source, .store(event: "abc"))
+        XCTAssertEqual(source.text, "store:abc")
+        XCTAssertEqual([store.relay, store.blossom].map(\.absoluteString), ["ws://localhost:8787", "http://localhost:8788"])
+    }
+
+    func testAnInstallFromTheStoreWithNoListingIsRefused() throws {
+        let places = places("reader")
+        let store = places.relayStore(in: places.config.read())
+        let folder = store.folder.appendingPathComponent("cups.spot", isDirectory: true)
+        try "#!/bin/sh\necho 'title=Cups'\n".writeScript(to: folder.appendingPathComponent("cups.sh"), toml: "title = 'Cups'")
+        try Data(#"{"blossom":"http://blobs.test","listings":[],"checked":0}"#.utf8).write(to: store.folder.deletingLastPathComponent().appendingPathComponent(".relay.json"))
+        let catalog = SpotCatalog(places: places, config: places.config.read(), stores: [.relay(store)])
+
+        XCTAssertThrowsError(try catalog.install("cups", in: places, from: .relay(store))) {
+            XCTAssertEqual(($0 as? SpotError)?.reason, "The store lists no release of Cups, so Openspot installed nothing. Open the Store again, then try again.")
+        }
+    }
 }

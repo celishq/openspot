@@ -45,7 +45,7 @@ public struct AppPlaces: Sendable {
         config = .standard(in: configFolder, disk: disk)
         spots = .standard(environment: environment, home: home)
         builtInStore = StoreSource.builtIn(environment: environment)
-        lock = .standard(environment: environment, home: home, network: network)
+        lock = .standard(environment: environment, home: home, network: network, config: config)
     }
 
     public static func systemTrash(_ url: URL) throws {

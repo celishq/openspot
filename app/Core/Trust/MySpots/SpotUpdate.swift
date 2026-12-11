@@ -20,7 +20,7 @@ public struct SpotUpdate: Sendable {
     public static func state(of entry: SpotLock.Entry, in spots: URL, lock: SpotLock) -> (state: State, revision: SpotRevision)? {
         guard let revision = entry.revision.flatMap(SpotRevision.init(text:)), let path = entry.paths.first else { return nil }
         guard (try? SpotRevisions.kept.hash(of: spots.appendingPathComponent(path))) == revision.hash else { return (.edited, revision) }
-        guard let newer = lock.origin(of: entry).find().flatMap({ try? SpotRevisions.kept.revision(of: $0) }), newer.isNewer(than: revision) else { return (.current, revision) }
+        guard let newer = lock.find(entry).flatMap({ try? SpotRevisions.kept.revision(of: $0) }), newer.isNewer(than: revision) else { return (.current, revision) }
         return (.update, revision)
     }
 
@@ -45,7 +45,7 @@ public struct SpotUpdate: Sendable {
         let name = name(of: entry)
         guard Self.state(of: entry, in: spots, lock: lock)?.state == .edited else { return "\(name) has no edit to revert.\n" }
         let origin = lock.origin(of: entry)
-        guard let source = origin.find(), let path = entry.paths.first else {
+        guard let source = lock.find(entry), let path = entry.paths.first else {
             throw SpotError.failed(1, "Openspot cannot find the store of \(name), so it kept your edit.")
         }
         _ = try await lock.add(
@@ -56,7 +56,7 @@ public struct SpotUpdate: Sendable {
 
     public func powers(_ id: String) throws -> [String] {
         let entry = try entry(id)
-        guard let source = lock.origin(of: entry).find() else { return [] }
+        guard let source = lock.find(entry) else { return [] }
         let review = try ReviewSpot(
             spot: SpotPackage(paths: [source.lastPathComponent], in: source.deletingLastPathComponent()),
             folder: ReviewSpot.noFolder
@@ -66,7 +66,7 @@ public struct SpotUpdate: Sendable {
     }
 
     public func readSourceHash(_ id: String) throws -> String? {
-        try lock.origin(of: try entry(id)).find().map { try SpotRevision.hash(of: $0) }
+        try lock.find(try entry(id)).map { try SpotRevision.hash(of: $0) }
     }
 
     public func name(of id: String) throws -> String {
@@ -98,7 +98,7 @@ public struct SpotUpdate: Sendable {
 
     private func take(_ entry: SpotLock.Entry, named name: String, isConfirmed: Bool, command: String, reviewed: String? = nil) async throws -> String {
         let origin = lock.origin(of: entry)
-        guard let source = origin.find(), let path = entry.paths.first else { return "" }
+        guard let source = lock.find(entry), let path = entry.paths.first else { return "" }
         _ = try await lock.add(
             origin, to: spots, isConfirmed: isConfirmed, reviewed: reviewed, naming: path, updating: command, discard: trash
         )

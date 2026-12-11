@@ -94,19 +94,21 @@ public struct SpotLock: Equatable, Sendable {
     public let url: URL
     public let environment: [String: String]
     let network: StoreNetwork
+    let config: ConfigFile?
 
-    public init(url: URL, environment: [String: String] = ProcessInfo.processInfo.environment, network: StoreNetwork = .offline) {
+    public init(url: URL, environment: [String: String] = ProcessInfo.processInfo.environment, network: StoreNetwork = .offline, config: ConfigFile? = nil) {
         self.url = url
         self.environment = environment
         self.network = network
+        self.config = config
     }
 
     public static func == (one: SpotLock, other: SpotLock) -> Bool {
-        one.url == other.url && one.environment == other.environment
+        one.url == other.url && one.environment == other.environment && one.config == other.config
     }
 
-    public static func standard(environment: [String: String], home: URL = FileManager.default.homeDirectoryForCurrentUser, network: StoreNetwork = .offline) -> SpotLock {
-        SpotLock(url: SpotsFolder.config(environment: environment, home: home).appendingPathComponent(name), environment: environment, network: network)
+    public static func standard(environment: [String: String], home: URL = FileManager.default.homeDirectoryForCurrentUser, network: StoreNetwork = .offline, config: ConfigFile? = nil) -> SpotLock {
+        SpotLock(url: SpotsFolder.config(environment: environment, home: home).appendingPathComponent(name), environment: environment, network: network, config: config)
     }
 
     public func entries() throws -> [Entry] {
@@ -134,7 +136,7 @@ public struct SpotLock: Equatable, Sendable {
             let old = try entries().first { $0.source == source.text && (naming == nil || $0.folders == [naming]) }
             var facts: Facts?
             let command = updating ?? "openspot spot add \(source.text) --yes"
-            let (commit, paths) = try await source.add(to: folder, at: nil, base: environment, network: network, naming: naming, replacing: (old?.paths ?? []) + replaces, discard: discard) { work, paths in
+            let (commit, paths) = try await source.add(to: folder, at: nil, base: environment, relay: relayStore(for: source), network: network, naming: naming, replacing: (old?.paths ?? []) + replaces, discard: discard) { work, paths in
                 if let expecting, try SpotPackage(paths: paths, in: work) != expecting { throw Self.changed }
                 if let reviewed, try paths.first.map({ try SpotRevision.hash(of: work.appendingPathComponent($0)) }) != reviewed { throw Self.changed }
                 let new = try Self.facts(of: paths, in: work, chains: chains(beside: folder))
@@ -175,7 +177,7 @@ public struct SpotLock: Equatable, Sendable {
             }
             let entry = Entry(
                 source: source.text, commit: commit, paths: paths, hash: facts?.hash, uses: facts?.uses ?? [], canDo: facts?.canDo ?? [], spot: facts?.proof?.last.spot,
-                account: facts?.proof?.owner.id, release: facts?.proof?.last.id, revision: try source.revision()?.text
+                account: facts?.proof?.owner.id, release: facts?.proof?.last.id, revision: try source.revision(in: relayStore(for: source))?.text
             )
             try write(try entries().filter { Set($0.paths).isDisjoint(with: paths) && (naming != nil || $0.source != source.text) } + [entry])
             keepChops(of: facts)
@@ -211,7 +213,7 @@ public struct SpotLock: Equatable, Sendable {
             do {
                 let origin = origin(of: entry)
                 var facts: Facts?
-                _ = try await origin.add(to: folder, at: entry.commit, base: environment, network: network, naming: entry.paths.first, check: { work, paths in
+                _ = try await origin.add(to: folder, at: entry.commit, base: environment, relay: relayStore(for: origin), network: network, naming: entry.paths.first, check: { work, paths in
                     let new = try Self.facts(of: paths, in: work, chains: chains(beside: folder))
                     if !isConfirmed, new.hash != entry.hash {
                         try Self.refuseGrowth(from: entry.uses, entry.canDo, to: new, confirm: "openspot spot add --yes")
@@ -221,7 +223,7 @@ public struct SpotLock: Equatable, Sendable {
                 entries[index] = Entry(
                     source: entry.source, commit: entry.commit, paths: entry.paths, hash: facts?.hash, uses: facts?.uses ?? [], canDo: facts?.canDo ?? [],
                     spot: facts?.proof?.last.spot, account: facts?.proof?.owner.id, release: facts?.proof?.last.id,
-                    revision: entry.revision == nil ? nil : try origin.revision()?.text
+                    revision: entry.revision == nil ? nil : try origin.revision(in: relayStore(for: origin))?.text
                 )
                 changed[entry.paths.first ?? entry.source] = entries[index]
                 keepChops(of: facts)
@@ -293,6 +295,16 @@ public struct SpotLock: Equatable, Sendable {
         }
         try write(entries)
         return entry
+    }
+
+    func relayStore(for source: SpotSource) -> RelayStore? {
+        guard case .store = source, let config else { return nil }
+        return RelayStore.standard(environment: environment, config: config.read(), keptIn: config.keptStores)
+    }
+
+    func find(_ entry: Entry) -> URL? {
+        let origin = origin(of: entry)
+        return origin.find(in: relayStore(for: origin))
     }
 
     func origin(of entry: Entry) -> SpotSource {

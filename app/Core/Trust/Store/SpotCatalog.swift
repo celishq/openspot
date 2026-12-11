@@ -94,7 +94,7 @@ public struct SpotCatalog: Sendable {
         }
         let expecting = try found.source.readPackage()
         return SpotInstall(
-            id: id, name: found.name, source: found.folder, origin: found.source.origin(of: found.folder), expecting: expecting,
+            id: id, name: found.name, source: found.folder, origin: try found.source.origin(of: found.folder, named: found.name), expecting: expecting,
             reviewed: expecting == nil ? try SpotRevision.hash(of: found.folder) : nil, spots: folder.url, core: folder.core, lock: places.lock, config: places.config,
             command: command ?? "openspot store get \(id)", trash: places.trash
         )

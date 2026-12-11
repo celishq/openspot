@@ -6,7 +6,7 @@ enum LibraryShelf {
     }
 
     static func groups(of store: [LibraryListItem], updates held: Set<String> = [], stores: [StoreShelf] = []) -> [LibraryGroup] {
-        let own = stores.filter { !$0.isBuiltIn }
+        let own = stores.filter(\.isRelay)
         let apart = Set(own.flatMap(\.spots))
         let shelved = store.filter { !apart.contains($0.id) }
         let featured = featured(of: shelved)
@@ -17,11 +17,10 @@ enum LibraryShelf {
         let shown = taken.union(new.map(\.id))
         let rest = shelved.filter { !shown.contains($0.id) }
         let items = Dictionary(store.map { ($0.id, $0) }) { first, _ in first }
-        let builtIn = stores.filter { $0.isBuiltIn && shows($0.state) }.map { LibraryGroup(id: "store:\($0.id)", title: $0.name, items: [], state: $0.state) }
         let apartGroups = own.map { shelf in
             LibraryGroup(id: "store:\(shelf.id)", title: shelf.name, items: shelf.spots.filter { !updated.contains($0) }.compactMap { items[$0] }, state: shows(shelf.state) ? shelf.state : nil)
         }
-        return (builtIn + [
+        return ([
             LibraryGroup(updates: updates),
             LibraryGroup(title: "Featured", items: featured),
             LibraryGroup(title: "New", items: new),
