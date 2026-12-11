@@ -95,8 +95,7 @@ final class SpotRecordingSession {
         let recording = SCRecordingOutputConfiguration()
         recording.outputURL = file
         recording.outputFileType = file.pathExtension.lowercased() == "mov" ? .mov : .mp4
-        let fits = CGFloat(size.width) <= SpotRecordingStream.h264Limit.width && CGFloat(size.height) <= SpotRecordingStream.h264Limit.height
-        recording.videoCodecType = fits ? .h264 : .hevc
+        recording.videoCodecType = SpotRecordingStream.codec(width: size.width, height: size.height)
         return recording
     }
 

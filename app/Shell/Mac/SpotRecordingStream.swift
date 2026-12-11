@@ -10,7 +10,7 @@ final class SpotRecordingStream: NSObject, SCStreamOutput, AVAssetWriterDelegate
     }
 
     private static let segment = CMTime(value: 1, timescale: 1)
-    static let h264Limit = CGSize(width: 4096, height: 2304)
+    private static let h264Limit = CGSize(width: 4096, height: 2304)
     private static let stallLimit: Int32 = 30_000
 
     let queue = DispatchQueue(label: "dev.openspot.recording.stream")
@@ -104,9 +104,8 @@ final class SpotRecordingStream: NSObject, SCStreamOutput, AVAssetWriterDelegate
         writer.preferredOutputSegmentInterval = Self.segment
         writer.initialSegmentStartTime = .zero
         writer.delegate = self
-        let fits = CGFloat(width) <= Self.h264Limit.width && CGFloat(height) <= Self.h264Limit.height
         let video = AVAssetWriterInput(mediaType: .video, outputSettings: [
-            AVVideoCodecKey: fits ? AVVideoCodecType.h264 : AVVideoCodecType.hevc,
+            AVVideoCodecKey: Self.codec(width: width, height: height),
             AVVideoWidthKey: width - width % 2,
             AVVideoHeightKey: height - height % 2,
             AVVideoCompressionPropertiesKey: [AVVideoMaxKeyFrameIntervalDurationKey: Self.segment.seconds]
@@ -128,6 +127,10 @@ final class SpotRecordingStream: NSObject, SCStreamOutput, AVAssetWriterDelegate
         self.writer = writer
         self.inputs = inputs
         start = time
+    }
+
+    static func codec(width: Int, height: Int) -> AVVideoCodecType {
+        CGFloat(width) <= h264Limit.width && CGFloat(height) <= h264Limit.height ? .h264 : .hevc
     }
 
     private func send(_ data: Data) -> Bool {
