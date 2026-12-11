@@ -396,7 +396,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(model.libraryDock, .away)
         XCTAssertEqual(host.motions, [.move])
         try await wait("the dock starts on the frame after the window opens", until: { model.libraryDock == .movingIn })
-        XCTAssertEqual(host.motions, [.move, .dock(isOpen: true)])
+        XCTAssertEqual(host.motions.compactMap { $0 }, [.move, .dock(isOpen: true)])
     }
 
     func testWhenTheWindowsPlaceIsKnownThePressStartsTheMoveIntoItBeforeTheWindowOpens() async throws {
@@ -410,6 +410,22 @@ final class ArrangeTests: PanelCase {
 
         XCTAssertEqual(model.libraryDock, .movingIn)
         XCTAssertEqual(Array(host.rooms.prefix(2)), ["dock", "open library"])
+    }
+
+    func testTheLibraryOpensEmptyAndFillsItsContentOnTheFrameAfterItsWindowShows() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+        try await arrangeAndDock()
+        try await wait("the content fills", until: { model.library.isFilled })
+        model.endArranging()
+        try await wait("the panel is home", until: { model.libraryDock == .away })
+
+        model.arrange()
+
+        XCTAssertEqual(host.rooms.last, "open library")
+        XCTAssertFalse(model.library.isFilled)
+        try await wait("the content fills on the frame after", until: { model.library.isFilled })
     }
 
     func testTheSettingsFactsAreReadAheadSoNoneReachTheLibraryAfterThePress() async throws {

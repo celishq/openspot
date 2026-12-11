@@ -94,7 +94,7 @@ final class ArrangeStoreTests: PanelCase {
         host.heldEnds = nil
 
         XCTAssertEqual(pressMotions, [.move])
-        XCTAssertEqual(host.motions, [.move, .dock(isOpen: true)])
+        XCTAssertEqual(host.motions.compactMap { $0 }, [.move, .dock(isOpen: true)])
         XCTAssertEqual(told, ["landing"])
         XCTAssertEqual(book.builds, builds)
         XCTAssertEqual(store.reads, reads)
