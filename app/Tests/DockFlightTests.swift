@@ -25,27 +25,4 @@ final class DockFlightTests: XCTestCase {
         XCTAssertEqual(point.applying(poses[0]).y, 100 + 0.5 * 20, accuracy: 0.001)
         XCTAssertEqual(poses.last, .identity)
     }
-
-    func testTheFlightRunsItsWholeTimeFromItsStart() {
-        let flight = DockFlight(isOpen: true, at: 10, toward: pane, home: home)
-
-        XCTAssertEqual(flight.duration, MotionTokens.dock)
-        XCTAssertEqual(flight.progress(at: 10), 0)
-        XCTAssertEqual(flight.progress(at: 10 + MotionTokens.dock / 2), DockTiming.progress(at: 0.5), accuracy: 0.0001)
-        XCTAssertEqual(flight.progress(at: 10 + MotionTokens.dock), 1)
-    }
-
-    func testAPaneThatMovesMidFlightBendsTheFlightFromWhereThePanelIs() {
-        var flight = DockFlight(isOpen: true, at: 10, toward: pane, home: home)
-        let moved = DockFrame(frame: pane.frame.offsetBy(dx: 60, dy: -40), scale: 0.6)
-        let now = 10 + MotionTokens.dock / 3
-        let before = flight.place(at: flight.progress(at: now))
-
-        flight.retarget(toward: moved, home: CGSize(width: -460, height: -40), at: now)
-
-        XCTAssertEqual(flight.place(at: flight.progress(at: now)).offset.width, before.offset.width, accuracy: 0.001)
-        XCTAssertEqual(flight.place(at: flight.progress(at: now)).offset.height, before.offset.height, accuracy: 0.001)
-        XCTAssertEqual(flight.place(at: flight.progress(at: now)).scale, before.scale, accuracy: 0.001)
-        XCTAssertEqual(flight.place(at: 1), DockPose(offset: CGSize(width: 960, height: -460), scale: 0.6))
-    }
 }

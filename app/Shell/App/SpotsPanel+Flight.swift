@@ -15,12 +15,6 @@ extension SpotsPanel {
         CATransaction.flush()
     }
 
-    func retarget(toward pane: DockFrame) {
-        guard let flight else { return }
-        flight.path.retarget(toward: pane, home: dockHome, at: CACurrentMediaTime())
-        addFlight()
-    }
-
     func endFlight() {
         flight = nil
         hosting?.layer?.removeAnimation(forKey: Self.flightKey)
@@ -32,11 +26,11 @@ extension SpotsPanel {
         let poses = flight.path.poses(origin: CGPoint(x: place.left, y: place.top))
         let animation = SpotMotion.dock(through: poses.map { CATransform3DMakeAffineTransform(Self.move($0, of: view, around: layer.position)) }, duration: flight.path.duration)
         animation.beginTime = layer.convertTime(flight.path.start, from: nil)
-        if flight.path.to == 1 {
+        if flight.path.isOpen {
             animation.fillMode = .forwards
             animation.isRemovedOnCompletion = false
         }
-        flight.take(animation)
+        animation.delegate = flight
         layer.add(animation, forKey: Self.flightKey)
     }
 

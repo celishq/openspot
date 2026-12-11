@@ -167,7 +167,6 @@ final class SpotsPanel: NSPanel {
         dockPane = pane
         dockHome = change.home ?? .zero
         if let span = change.frame { hold(in: span) }
-        retarget(toward: pane)
     }
 
     func undock() {

@@ -2,27 +2,15 @@ import Foundation
 
 extension SpotsModel {
     public func keepLibrary(window content: CGRect) {
-        placingLibrary { library.keep(window: content) }
+        library.keep(window: content)
     }
 
     public func keepLibraryPanel(corner: CGPoint) {
-        placingLibrary { library.keep(panelCorner: corner) }
+        library.keep(panelCorner: corner)
     }
 
     public func keepCanvas(pane: CGRect) {
-        placingLibrary { host.snap { library.keep(canvas: pane) } }
-    }
-
-    func placingLibrary(_ edit: () -> Void) {
-        edit()
-        guard libraryDock == .movingIn, !isBending else { return }
-        isBending = true
-        host.nextFrame { [self] in
-            isBending = false
-            guard libraryDock == .movingIn, library.dockFrame != dockedAt else { return }
-            dockedAt = library.dockFrame
-            host.dock(at: library.dockFrame)
-        }
+        host.snap { library.keep(canvas: pane) }
     }
 
     func dock() {
@@ -32,7 +20,6 @@ extension SpotsModel {
                 libraryDock = .inLibrary
                 return host.stow(true)
             }
-            dockedAt = library.dockFrame
             host.dock(at: library.dockFrame)
             dockFlights += 1
             let flight = dockFlights

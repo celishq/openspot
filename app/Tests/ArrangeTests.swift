@@ -308,40 +308,26 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(model.carry?.scale, scale)
     }
 
-    func testAWindowMovedOrResizedDuringTheMoveRetargetsItsEnd() async throws {
+    func testAWindowMovedDuringTheMoveLeavesTheFlightAndTheCopyTakesTheNewPlaceWhenItLands() async throws {
         try await spots(["a"])
         model.isShown = true
         openWindow()
         host.heldEnds = []
         try await arrangeAndDock()
         let moved = CGRect(x: 260, y: 140, width: 1500, height: 800)
+        let docks = host.docks
 
         model.keepLibrary(window: moved)
         model.keepLibraryPanel(corner: CGPoint(x: 1095, y: 130))
-
-        try await wait("the flight bends on the next frame", until: { host.docks.last == self.screenFrame(of: CGPoint(x: 1005, y: 40), in: moved) })
-        let flights = host.docks.count
+        var passed = false
+        host.nextFrame { passed = true }
+        try await wait("a frame passes", until: { passed })
         host.heldEnds?.forEach { $0() }
         host.heldEnds = nil
+
+        XCTAssertEqual(host.docks, docks)
         XCTAssertEqual(model.libraryDock, .inLibrary)
-        model.keepLibrary(window: content)
-        XCTAssertEqual(host.docks.count, flights)
-    }
-
-    func testAPlaceThatPassesAndComesBackWithinAFrameBendsNothing() async throws {
-        try await spots(["a"])
-        model.isShown = true
-        openWindow()
-        host.heldEnds = []
-        try await arrangeAndDock()
-        let docks = host.docks.count
-
-        model.keepLibrary(window: CGRect(x: 0, y: 0, width: 700, height: 500))
-        model.keepLibrary(window: content)
-        model.arrange()
-        try await wait("a frame passes", until: { self.model.library.isFilled })
-
-        XCTAssertEqual(host.docks.count, docks)
+        XCTAssertEqual(host.stows.last, true)
     }
 
     func testAPaneMeasureDuringTheMoveDoesNotMoveItsEnd() async throws {
