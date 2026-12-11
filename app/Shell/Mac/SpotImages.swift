@@ -3,7 +3,7 @@ import OpenspotCore
 import Vision
 
 struct SpotImages: MacImages {
-    static let capability = Capability(name: "images")
+    static let capability = Capability(name: "images", limit: 120)
 
     private struct Request: Codable {
         let ask: String

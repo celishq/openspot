@@ -234,6 +234,8 @@ Prints the text in a picture, one line for each line it finds. It reads a PNG, J
 from stdin with `-` or no file, so `openspot screen shot - | openspot image text` reads the text on the screen.
 
 - It prints nothing when stdin is empty, and fails when what it reads is no picture.
+- The first read after you install or update Openspot can take up to a minute, while macOS prepares its text model.
+  Show that your spot is working, such as with a `Reading…` detail.
 
 ## image codes
 
