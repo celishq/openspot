@@ -173,6 +173,35 @@ final class ArrangeTests: PanelCase {
         }
     }
 
+    func testThePanelGivesWayToItsCopyInTheUpdateThatShowsIt() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+        host.heldEnds = []
+        model.arrange()
+        try await wait("the window fills while the panel flies", until: { model.library.isFilled })
+
+        host.heldEnds?.forEach { $0() }
+
+        XCTAssertEqual(host.stows, [true])
+        XCTAssertEqual(host.docksAtStow, [.inLibrary])
+    }
+
+    func testAPanelThatLandsBeforeTheWindowFillsGivesWayWhenItsCopyIsBuilt() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+        host.heldEnds = []
+        model.arrange()
+
+        host.heldEnds?.forEach { $0() }
+
+        XCTAssertEqual(model.libraryDock, .inLibrary)
+        XCTAssertEqual(host.stows, [])
+        try await wait("the copy is built and the panel gives way", until: { host.stows == [true] })
+        XCTAssertTrue(model.library.isFilled)
+    }
+
     func testThePanelMovesIntoTheLibraryAndTheCopyShowsOnlyWhenTheMoveEnds() async throws {
         try await spots(["a"])
         model.isShown = true
@@ -406,10 +435,8 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.arranged, [true])
         XCTAssertEqual(model.libraryDock, .away)
         XCTAssertEqual(host.motions, [nil])
-        try await wait("the dock starts and the window builds its content on the frame after it opens", until: { model.libraryDock == .movingIn && model.library.fill != .light })
-        XCTAssertEqual(Array(host.motions.prefix(3)), [nil, .dock(isOpen: true), nil])
-        try await wait("the content fades in on the frame after it is built", until: { model.library.fill == .shown })
-        XCTAssertEqual(host.motions, [nil, .dock(isOpen: true), nil, .fade])
+        try await wait("the dock starts and the window fills in one cut on the frame after it opens", until: { model.libraryDock == .movingIn && model.library.isFilled })
+        XCTAssertEqual(host.motions, [nil, .dock(isOpen: true), nil])
     }
 
     func testWhenTheWindowsPlaceIsKnownThePressStartsTheMoveIntoItBeforeTheWindowOpens() async throws {
@@ -425,20 +452,20 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(Array(host.rooms.prefix(2)), ["dock", "open library"])
     }
 
-    func testTheLibraryOpensLightBuildsItsContentHiddenOnTheFrameAfterAndFadesItInOnTheNext() async throws {
+    func testTheLibraryOpensLightAndFillsItsContentInOneCutOnTheFrameAfter() async throws {
         try await spots(["a"])
         model.isShown = true
         openWindow()
         try await arrangeAndDock()
-        try await wait("the content shows", until: { model.library.fill == .shown })
+        try await wait("the content shows", until: { model.library.isFilled })
         model.endArranging()
         try await wait("the panel is home", until: { model.libraryDock == .away })
 
         model.arrange()
 
         XCTAssertEqual(host.rooms.last, "open library")
-        XCTAssertEqual(model.library.fill, .light)
-        try await wait("the content fades in on the next", until: { model.library.fill == .shown })
+        XCTAssertFalse(model.library.isFilled)
+        try await wait("the content fills on the frame after", until: { model.library.isFilled })
     }
 
     func testThePanelTakesItsArrangedLookInThePressSoItFliesAsTheCopyLooks() async throws {
@@ -530,21 +557,6 @@ final class ArrangeTests: PanelCase {
         try await wait("the copy shows", until: { model.libraryDock == .inLibrary })
         XCTAssertEqual(book.builds, builds)
         XCTAssertEqual(writes, 0)
-    }
-
-    func testTheCopyShowsAtTheEndOfTheMoveAndTheFloatingPanelIsStowedAFrameLater() async throws {
-        try await spots(["a"])
-        model.isShown = true
-        host.heldEnds = []
-        model.arrange()
-        XCTAssertEqual(host.rooms, ["open library"])
-        try await wait("the dock starts a frame after the window opens", until: { host.rooms == ["open library", "dock"] })
-
-        host.heldEnds?.forEach { $0() }
-
-        XCTAssertEqual(model.libraryDock, .inLibrary)
-        XCTAssertEqual(host.rooms, ["open library", "dock"])
-        try await wait("the floating panel is stowed", until: { host.rooms == ["open library", "dock", "stow"] })
     }
 
     func testTheClosesFirstUpdateRaisesThePanelUnseenAndTheNextStartsItsMoveHomeThenShowsItAndClosesTheWindow() async throws {

@@ -43,9 +43,7 @@ extension SpotsModel {
     func settleDock() {
         guard libraryDock != .inLibrary else { return }
         libraryDock = .inLibrary
-        host.nextFrame { [self] in
-            if libraryDock == .inLibrary { host.stow(true) }
-        }
+        if library.isFilled { host.stow(true) }
     }
 
     func undock() -> LibraryDock {

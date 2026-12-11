@@ -6,7 +6,7 @@ struct LibraryFilledTools<Content: ToolbarContent>: ToolbarContent {
     let content: Content
 
     var body: some ToolbarContent {
-        if model.library.fill != .light {
+        if model.library.isFilled {
             content
         }
     }

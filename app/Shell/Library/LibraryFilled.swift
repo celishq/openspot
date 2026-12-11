@@ -6,11 +6,10 @@ struct LibraryFilled<Content: View>: View {
     let content: Content
 
     var body: some View {
-        let fill = model.library.fill
-        if fill == .light {
-            Color.clear
+        if model.library.isFilled {
+            content
         } else {
-            content.spotShown(fill == .shown)
+            Color.clear
         }
     }
 }

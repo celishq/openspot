@@ -22,7 +22,7 @@ public final class LibraryBook {
     @ObservationIgnored var paneMotion: Int?
     @ObservationIgnored var paneMotions = 0
     public internal(set) var isPaneShown = true
-    public internal(set) var fill = LibraryFill.light
+    public internal(set) var isFilled = false
     public internal(set) var isListShown = true
     public internal(set) var paneWidth = LibraryColumns.paneWidths.lowerBound
     public internal(set) var canvas = LibraryCanvas()

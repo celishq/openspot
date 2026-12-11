@@ -46,6 +46,11 @@ extension OpenspotApp: PanelRoom {
     }
 
     func stow(_ isStowed: Bool) {
+        if isStowed, let library {
+            library.contentView?.layoutSubtreeIfNeeded()
+            library.displayIfNeeded()
+            CATransaction.flush()
+        }
         panel?.stow(isStowed)
     }
 

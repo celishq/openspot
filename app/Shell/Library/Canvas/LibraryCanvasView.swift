@@ -15,7 +15,7 @@ struct LibraryCanvasView: View {
             Color.clear
                 .frame(width: content.width, height: content.height)
                 .overlay(alignment: .topLeading) {
-                    if model.library.fill != .light {
+                    if model.library.isFilled {
                         SpotsView(model: model, drawsMenu: false)
                             .environment(\.spotDrawsGlass, drawsGlass)
                             .animation(nil) { $0.spotShown(model.libraryDock.showsCopy) }

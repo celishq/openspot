@@ -243,8 +243,9 @@ takes its look from the surface's progress, by `SheetMorph`, and keeps no curve 
 - Content that reaches a surface during its open or close motion is applied when the motion ends. A close that cuts an open
   short holds the content to the close's end.
 - A window that opens beside a motion it is not the subject of, such as the Library under the panel's flight, shows a light
-  frame at the press, builds its content hidden on the next frame and fades it in on the frame after (`LibraryFill`,
-  `LibraryFilled`), since the motion plays in the render server and its frames do not wait for the build. Its toolbar's controls come with the content (`LibraryFilledTools`), since they are the costliest part of its layout.
+  frame at the press and fills its content, its toolbar's controls and the pane's copy in one cut on the next frame
+  (`LibraryFilled`, `LibraryFilledTools`), since the motion plays in the render server and its frames do not wait for the fill.
+  The panel gives way to its copy in the update that shows the copy, with the Library window drawn first, so the two never overlap.
 - A sheet opens and closes by one rule, whatever its source (`SheetMorph.Source`): a card in sight, or the field for any
   other sheet. The source shows its own look and words, and they fade over the first half of the motion. The sheet's
   content, its title too, fades in from `MotionTokens.contentStart`, softened by `MotionTokens.contentSoftness`, and fades
