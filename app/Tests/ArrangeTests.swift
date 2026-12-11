@@ -677,7 +677,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertTrue(model.library.session.showsHideDrop)
         XCTAssertFalse(model.isOverHideDrop)
         let area = model.library.dropArea(in: CGSize(width: 1200, height: 700))
-        XCTAssertEqual(area.maxX, 1200 - model.library.paneWidth - SpotTokens.libraryRowPadding)
+        XCTAssertEqual(area.maxX, 1200 - model.library.shownColumns.pane - SpotTokens.libraryRowPadding)
         XCTAssertEqual(area.minY, SpotTokens.libraryRowPadding)
         model.dragSpot("a", by: onList)
         XCTAssertTrue(model.isOverHideDrop)

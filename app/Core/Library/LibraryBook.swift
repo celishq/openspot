@@ -18,13 +18,12 @@ public final class LibraryBook {
     @ObservationIgnored var keptBounds: CGRect?
     public internal(set) var panelOrigin = CGPoint.zero
     @ObservationIgnored public internal(set) var place = LibraryPlace()
-    @ObservationIgnored public internal(set) var columns = LibraryColumns()
+    @ObservationIgnored public internal(set) var keptColumns = LibraryColumns()
     @ObservationIgnored var paneMotion: Int?
     @ObservationIgnored var paneMotions = 0
-    public internal(set) var isPaneShown = true
+    public internal(set) var shownColumns = LibraryColumns()
     public internal(set) var isFilled = false
     public internal(set) var isListShown = true
-    public internal(set) var paneWidth = LibraryColumns.paneWidths.lowerBound
     public internal(set) var canvas = LibraryCanvas()
     @ObservationIgnored public private(set) var listStart = LibraryListStart.top
     public private(set) var listGoes = 0
