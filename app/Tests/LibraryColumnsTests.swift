@@ -25,7 +25,7 @@ final class LibraryColumnsTests: PanelCase {
         XCTAssertEqual(widths[4]?.0, widths[8]?.0)
         XCTAssertEqual(widths[4]?.1, widths[8]?.1)
         XCTAssertEqual(widths[8]?.0.lowerBound ?? 0, 337, accuracy: 0.5)
-        XCTAssertEqual(widths[8]?.1.lowerBound ?? 0, 986, accuracy: 0.5)
+        XCTAssertEqual(widths[8]?.1.lowerBound ?? 0, 994, accuracy: 0.5)
     }
 
     func testTheListAndTheDetailsKeepTheirOwnLeastWidthsWhateverTheColumns() {
@@ -34,6 +34,42 @@ final class LibraryColumnsTests: PanelCase {
         XCTAssertGreaterThan(SpotTokens.libraryContentMax, SpotTokens.libraryContentMin)
         XCTAssertGreaterThan(SpotTokens.libraryDetailsMax, SpotTokens.libraryContentMax)
         XCTAssertEqual(LibraryColumns().list(in: 4000), SpotTokens.libraryContentMax)
+    }
+
+    func testWidthsThatFitTheWindowStayAsTheyAre() {
+        let columns = LibraryColumns(list: 400, pane: 380)
+
+        XCTAssertEqual(columns.fitted(in: 1286), columns)
+    }
+
+    func testAListAndAPaneTooWideForTheWindowGiveBackRoomListFirstSoTheDetailsKeepTheirLeastWidth() {
+        let tight = LibraryColumns(list: 500, pane: 457).fitted(in: 1000)
+
+        XCTAssertEqual(tight.list(in: 1000), SpotTokens.libraryContentMin, accuracy: 0.5)
+        XCTAssertEqual(Self.details(of: tight, in: 1000), SpotTokens.libraryDetails, accuracy: 0.5)
+        XCTAssertGreaterThanOrEqual(tight.pane, LibraryColumns.paneWidths.lowerBound)
+    }
+
+    func testTheListIsNeverWiderThanTheDetails() {
+        let wide = LibraryColumns(list: 500, pane: 457).fitted(in: 1294)
+        let hidden = LibraryColumns(list: 700, pane: 457, isPaneShown: false).fitted(in: 1000)
+
+        XCTAssertEqual(wide.pane, 457)
+        XCTAssertEqual(wide.list(in: 1294) + SpotTokens.librarySidebarInset, Self.details(of: wide, in: 1294), accuracy: 0.5)
+        XCTAssertEqual(hidden.pane, 457)
+        XCTAssertEqual(hidden.list(in: 1000) + SpotTokens.librarySidebarInset, Self.details(of: hidden, in: 1000), accuracy: 0.5)
+    }
+
+    func testTheListLeavesRoomForThePaneToGrowToItsWidest() {
+        let width = SpotTokens.libraryWindowSize.width
+        let opened = LibraryColumns().fitted(in: width)
+        let widest = LibraryColumns(list: opened.list(in: width), pane: LibraryColumns.paneWidths.upperBound)
+
+        XCTAssertLessThanOrEqual(widest.list(in: width) + SpotTokens.librarySidebarInset, Self.details(of: widest, in: width) + 0.5)
+    }
+
+    private static func details(of columns: LibraryColumns, in width: CGFloat) -> CGFloat {
+        width - columns.list(in: width) - SpotTokens.librarySidebarInset - (columns.isPaneShown ? columns.pane : 0)
     }
 
     func testTheNarrowestDetailsHoldTheWidestCardAtItsRealSize() {

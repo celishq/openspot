@@ -5,6 +5,14 @@ extension LibraryBook {
         canvas.scale
     }
 
+    public var windowWidth: CGFloat {
+        place.content.isEmpty ? SpotTokens.libraryWindowSize.width : place.content.width
+    }
+
+    public var idealColumns: LibraryColumns {
+        LibraryColumns(list: columns.list, pane: paneWidth, isPaneShown: isPaneShown, zoom: columns.zoom).fitted(in: windowWidth)
+    }
+
     var isPlaced: Bool {
         !place.content.isEmpty
     }
