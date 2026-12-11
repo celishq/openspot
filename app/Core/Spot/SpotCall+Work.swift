@@ -162,7 +162,9 @@ extension SpotCall {
                     return expanded.hasPrefix("/") ? URL(fileURLWithPath: expanded, isDirectory: true) : folder.appendingPathComponent(expanded, isDirectory: true)
                 }
                 let spot = id.contains("/") ? place(id) : nil
-                return try await Publication(places: places, account: account).publish(id, at: spot, to: place(store))
+                let publication = Publication(places: places, account: account)
+                guard let store else { return try await publication.publish(id, at: spot, to: places.relayStore(in: places.config.read())) }
+                return try await publication.publish(id, at: spot, to: place(store))
             }
         }
     }

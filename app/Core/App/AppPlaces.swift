@@ -15,6 +15,7 @@ public struct AppPlaces: Sendable {
     public let builtInStore: StoreSource?
     public let lock: SpotLock
     public let fetch: Fetch
+    public let network: StoreNetwork
     let configFolder: URL
 
     public init(
@@ -25,9 +26,11 @@ public struct AppPlaces: Sendable {
         kinds: @escaping @Sendable ([String]) -> FileKinds = { FileKinds.Disk().read($0) },
         defaultConfig: URL? = Bundle.main.url(forResource: "defaults", withExtension: "toml"),
         disk: any ConfigDisk = LocalDisk(),
-        fetch: Fetch = Fetch()
+        fetch: Fetch = Fetch(),
+        network: StoreNetwork = .offline
     ) {
         self.fetch = fetch
+        self.network = network
         self.environment = environment
         self.home = home
         self.defaults = defaults
@@ -42,7 +45,7 @@ public struct AppPlaces: Sendable {
         config = .standard(in: configFolder, disk: disk)
         spots = .standard(environment: environment, home: home)
         builtInStore = StoreSource.builtIn(environment: environment)
-        lock = .standard(environment: environment, home: home)
+        lock = .standard(environment: environment, home: home, network: network)
     }
 
     public static func systemTrash(_ url: URL) throws {
@@ -52,7 +55,7 @@ public struct AppPlaces: Sendable {
     public static var standard: AppPlaces {
         AppPlaces(
             environment: standardEnvironment(ProcessInfo.processInfo.environment),
-            home: FileManager.default.homeDirectoryForCurrentUser, defaults: .standard
+            home: FileManager.default.homeDirectoryForCurrentUser, defaults: .standard, network: .live
         )
     }
 

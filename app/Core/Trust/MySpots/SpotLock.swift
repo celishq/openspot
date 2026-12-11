@@ -93,14 +93,20 @@ public struct SpotLock: Equatable, Sendable {
 
     public let url: URL
     public let environment: [String: String]
+    let network: StoreNetwork
 
-    public init(url: URL, environment: [String: String] = ProcessInfo.processInfo.environment) {
+    public init(url: URL, environment: [String: String] = ProcessInfo.processInfo.environment, network: StoreNetwork = .offline) {
         self.url = url
         self.environment = environment
+        self.network = network
     }
 
-    public static func standard(environment: [String: String], home: URL = FileManager.default.homeDirectoryForCurrentUser) -> SpotLock {
-        SpotLock(url: SpotsFolder.config(environment: environment, home: home).appendingPathComponent(name), environment: environment)
+    public static func == (one: SpotLock, other: SpotLock) -> Bool {
+        one.url == other.url && one.environment == other.environment
+    }
+
+    public static func standard(environment: [String: String], home: URL = FileManager.default.homeDirectoryForCurrentUser, network: StoreNetwork = .offline) -> SpotLock {
+        SpotLock(url: SpotsFolder.config(environment: environment, home: home).appendingPathComponent(name), environment: environment, network: network)
     }
 
     public func entries() throws -> [Entry] {
@@ -128,7 +134,7 @@ public struct SpotLock: Equatable, Sendable {
             let old = try entries().first { $0.source == source.text && (naming == nil || $0.folders == [naming]) }
             var facts: Facts?
             let command = updating ?? "openspot spot add \(source.text) --yes"
-            let (commit, paths) = try await source.add(to: folder, at: nil, base: environment, naming: naming, replacing: (old?.paths ?? []) + replaces, discard: discard) { work, paths in
+            let (commit, paths) = try await source.add(to: folder, at: nil, base: environment, network: network, naming: naming, replacing: (old?.paths ?? []) + replaces, discard: discard) { work, paths in
                 if let expecting, try SpotPackage(paths: paths, in: work) != expecting { throw Self.changed }
                 if let reviewed, try paths.first.map({ try SpotRevision.hash(of: work.appendingPathComponent($0)) }) != reviewed { throw Self.changed }
                 let new = try Self.facts(of: paths, in: work, chains: chains(beside: folder))
@@ -205,7 +211,7 @@ public struct SpotLock: Equatable, Sendable {
             do {
                 let origin = origin(of: entry)
                 var facts: Facts?
-                _ = try await origin.add(to: folder, at: entry.commit, base: environment, naming: entry.paths.first, check: { work, paths in
+                _ = try await origin.add(to: folder, at: entry.commit, base: environment, network: network, naming: entry.paths.first, check: { work, paths in
                     let new = try Self.facts(of: paths, in: work, chains: chains(beside: folder))
                     if !isConfirmed, new.hash != entry.hash {
                         try Self.refuseGrowth(from: entry.uses, entry.canDo, to: new, confirm: "openspot spot add --yes")

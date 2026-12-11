@@ -9,6 +9,8 @@ enum StoreCall: NounCall {
     case remove(String)
     case folders(PrintForm)
     case open(String?, search: String?, file: String? = nil)
+    case proposed
+    case approve(String)
 
     static let noun = CommandNoun("store", group: .build, verbs: [
         CommandVerb("list", "[--json]", "Prints each spot of the store, and whether you have it. --json prints them as JSON.", rule: CallRule(use: .spots, used: "read the store")) { words in
@@ -36,5 +38,10 @@ enum StoreCall: NounCall {
             guard let fit = words.fit, fit.rest.count <= 1, fit.rest.isEmpty || fit.value("--file") == nil else { return nil }
             return Self.open(fit.rest.first, search: fit.value("--search"), file: fit.value("--file"))
         },
+        CommandVerb("proposed", "", "Prints each proposed release of the Store, one that no admin approved yet, with its event id, spot, title, version and author. Your account signs in to the Store's relay after Touch ID, since only an admin sees a proposed release.", rule: CallRule(use: .spots, used: "read the proposed releases of the Store", flags: .needsApp)) { words in
+            guard let fit = words.fit, fit.rest.isEmpty else { return nil }
+            return Self.proposed
+        },
+        CommandVerb("approve", "<event>", "Approves a release by the event id that store proposed prints, signed by your account after Touch ID, so the Store lists it. Only an admin of the Store can.", rule: CallRule(use: .spots, used: "approved a release", inShow: .changes("signs an approval"), flags: .needsApp)) { $0.one.map(Self.approve) },
     ])
 }

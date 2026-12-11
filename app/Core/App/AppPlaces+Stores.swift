@@ -1,20 +1,44 @@
 import Foundation
 
 extension AppPlaces {
+    public func relayStore(in config: Config) -> RelayStore {
+        RelayStore.standard(environment: environment, config: config, keptIn: self.config.keptStores)
+    }
+
     public func foundStores(in config: Config) -> [StoreSource] {
-        ([builtInStore].compactMap { $0 }.filter { $0.exists() }) + config.stores
+        let relay = relayStore(in: config)
+        let relays = !network.isOffline || relay.holdsCopy() ? [StoreSource.relay(relay)] : []
+        return ([builtInStore].compactMap { $0 }.filter { $0.exists() }) + relays + config.stores
     }
 
     @concurrent
     @discardableResult
-    public func refreshStores(now: Date) async -> Bool {
+    public func refreshStores(now: Date, force: Bool = false) async -> StoreRefresh {
         var changed = false
         var seen = Set<GitHubStore>()
-        let stores = (foundStores(in: config.read()).compactMap(\.github) + installedStores()).filter { seen.insert($0).inserted }
+        let found = foundStores(in: config.read())
+        let stores = (found.compactMap(\.github) + installedStores()).filter { seen.insert($0).inserted }
         for store in stores where (try? await store.refresh(fetch: fetch, now: now)) == true {
             changed = true
         }
-        return changed
+        var failure: RelayFault?
+        for store in found.compactMap(\.relay) {
+            do {
+                if try await store.refresh(network: network, now: now, force: force) { changed = true }
+            } catch {
+                failure = RelayFault(error)
+            }
+        }
+        return StoreRefresh(changed: changed, failure: failure)
+    }
+
+    @concurrent
+    public func fetchStoreSpot(_ id: String) async throws {
+        let config = config.read()
+        let store = relayStore(in: config)
+        guard let folder = StoreSource.relay(store).fetch(id) else { return }
+        let proofs = proofs
+        try await store.fetch(folder.lastPathComponent, network: network) { proofs.readBlob($0) }
     }
 
     func installedStores() -> [GitHubStore] {

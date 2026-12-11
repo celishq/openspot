@@ -157,7 +157,7 @@ final class ShareFlowTests: PanelCase {
         try await wait("the Ready to share page") { self.model.openSheetID == SharedSpot.id && self.words("heading") == "Ready to share" }
         defer { dropSharedFile() }
         let shared = try XCTUnwrap(model.sharedSpot)
-        for part in ["file", "stamp"] { XCTAssertNoThrow(try shared.answer([part])) }
+        for part in ["file", "stamp"] { _ = try await shared.answer([part]) }
     }
 
     func testAnUnchangedSpotSharedFromANewAccountNamesTheKeyThatSignedIt() async throws {

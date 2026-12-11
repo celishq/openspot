@@ -154,11 +154,14 @@ is signed and follows the one before.
 
 ### spot publish
 
-`openspot spot publish <id | folder> <store folder>`
+`openspot spot publish <id | folder> [<store folder>] [--store]`
 
 Signs a spot, by its id or its folder, as Share does, with the account of the app, and writes its signed folder into a
 folder of a store, in place of an older copy. Only you can run it.
 
+- With `--store` in place of a folder, it uploads each file and `proof.jsonl` that the Store's Blossom server lacks,
+  then posts the release to the Store's relay and prints its event id. The release is proposed until an admin approves
+  it; see [Publish to the Store](../further/share.md#publish-to-the-store).
 - Its own folder keeps only the id that Share writes.
 
 ### store list
@@ -179,6 +182,8 @@ Installs a spot of a store: copies its folder into your spots folder, where sear
 panel. Needs `spots`. Fails in a read.
 
 - A spot that the review would warn of prints the review and installs only with `--yes`.
+- A spot of the Store comes from its relay's approved release. Openspot fetches each of its files by its sha256, reuses
+  the ones this Mac has, checks each hash and the proof, and records `store:<event id>` in `spots.lock`.
 - When your spots have its id, `--replace` moves yours to the Trash first, and `--keep-both` installs it under a new
   id, such as `ports-2`, and its own `openspot spot run ports` runs the copy.
 
@@ -233,3 +238,21 @@ Opens the Store tab of the Library when given nothing. Fails in a read.
 
 - An id opens the page of a spot, and `--search` puts its words in the search.
 - `--file` opens the review of a spot folder or of a link to one spot, which it can install.
+
+### store proposed
+
+`openspot store proposed`
+
+Prints each proposed release of the Store, one that no admin approved yet, with its event id, spot, title, version and
+author. Your account signs in to the Store's relay after Touch ID, since only an admin sees a proposed release.
+
+- A key that isn't an admin's sees none, and the command says so.
+
+### store approve
+
+`openspot store approve <event>`
+
+Approves a release by the event id that `store proposed` prints, signed by your account after Touch ID, so the Store
+lists it. Only an admin of the Store can.
+
+- When your key isn't an admin's, it prints the relay's refusal.

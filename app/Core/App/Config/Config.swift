@@ -22,6 +22,8 @@ public struct Config: Equatable, Sendable {
     public private(set) var restoreWithin = Self.restoreTimes[1].name
     public private(set) var undoWithin = Self.undoTimes[0].name
     public private(set) var registries: [String]?
+    public private(set) var storeRelay: String?
+    public private(set) var storeBlossom: String?
     public private(set) var search = SearchChoices()
     public private(set) var actionOrder = ActionOrder()
     private(set) var browsers = Browser.builtIn
@@ -52,7 +54,7 @@ public struct Config: Equatable, Sendable {
         Self.gone.forEach { kept.remove($0) }
         let known = ["spots", "keys", "settings", "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
-        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section]
+        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section, "store"]
         for key in names.sorted() where !(values + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
@@ -69,6 +71,15 @@ public struct Config: Equatable, Sendable {
         case .string(let name)?: theme = name
         case nil: break
         default: fault(.theme, "is the name of a theme, such as \"Openspot\".")
+        }
+        for table in document.sections where table.name == "store" {
+            for key in table.keys {
+                switch (key, table[key]) {
+                case ("relay", .string(let url)?): storeRelay = url
+                case ("blossom", .string(let url)?): storeBlossom = url
+                default: faults.append("config.toml: [store] takes relay and blossom, each a URL.")
+                }
+            }
         }
         for table in document.sections where table.name == "browsers" {
             for key in table.keys {

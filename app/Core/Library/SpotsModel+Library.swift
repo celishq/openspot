@@ -337,7 +337,7 @@ extension SpotsModel {
             return item
         }
         let settings = Self.sections.map { LibraryListItem(id: Self.item(of: $0), kind: .page($0), title: $0.title, line: $0.summary) }
-        library.take(installed: yours, store: offered, pinned: [accountItem] + settings)
+        library.take(installed: yours, store: offered, pinned: [accountItem] + settings, stores: libraryStore?.stores ?? [])
         if pressDepth == 0 { takePick() }
     }
 

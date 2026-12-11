@@ -50,6 +50,29 @@ It signs as Share does, after Touch ID, and writes the signed folder, with `.ope
 A spot copied into the store by hand doesn't install; see
 [What a share writes](../reference/spot-file.md#what-a-share-writes).
 
+## Publish to the Store
+
+Use this to offer your spot to everyone who opens the Store tab. To publish Ports to the Store, run:
+
+```sh norun
+openspot spot publish ports --store
+```
+
+Or choose Publish to Store on the Ready to share page. Openspot signs as Share does, uploads the files the Store lacks,
+and posts the release. It prints the release's event id.
+
+The release is proposed until an admin of the Store approves it. Only an admin sees it before then. An admin lists the
+proposed releases and approves one by its event id:
+
+```sh norun
+openspot store proposed
+openspot store approve <event>
+```
+
+Then the Store tab lists Ports, and Get installs it. The Store keeps a copy of its list, so it shows while your Mac is
+offline. To use a store of your own, set `relay` and `blossom` under `[store]` in `config.toml`, or run Openspot with
+`OPENSPOT_RELAY` and `OPENSPOT_BLOSSOM`.
+
 ## Add a shared spot
 
 On the other side, your friend has `Ports.spot` in a message. To add a shared spot, your friend double-clicks

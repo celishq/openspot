@@ -105,9 +105,9 @@ struct Account: Sendable {
         return words
     }
 
-    func signing() async throws -> AccountKey? {
+    func signing(to act: String = "sign your spot") async throws -> AccountKey? {
         guard let key = try store.key() else { return nil }
-        try await unlock(to: "sign your spot", or: "Openspot signed nothing")
+        try await unlock(to: act, or: "Openspot signed nothing")
         return key
     }
 

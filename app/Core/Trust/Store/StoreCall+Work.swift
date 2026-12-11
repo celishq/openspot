@@ -22,6 +22,8 @@ extension StoreCall {
             }
         case .get(let id, let isConfirmed, let clash):
             CommandAnswer.work {
+                await places.refreshStores(now: RunClock().now())
+                try await places.fetchStoreSpot(id)
                 let catalog = Self.catalog(in: places)
                 guard let install = try catalog.install(id, in: places) else {
                     return "\(catalog.readItem(id)?.spot.name ?? id) is one of your spots already.\n"
@@ -63,6 +65,17 @@ extension StoreCall {
             }
         case .open(let id, let search, let file):
             open(id, search: search, file: file, in: context)
+        case .proposed:
+            moderate(in: context, as: "store proposed") { try await $0.proposed() }
+        case .approve(let event):
+            moderate(in: context, as: "store approve \(event)") { try await $0.approve(event) }
+        }
+    }
+
+    private func moderate(in context: CallContext, as call: String, _ act: @escaping @Sendable (StoreModeration) async throws -> String) -> CommandAPI.Work {
+        guard let account = context.account else { return CommandAnswer.notRunning(call) }
+        return CommandAnswer.work { [places = context.places] in
+            try await act(StoreModeration(store: places.relayStore(in: places.config.read()), network: places.network, account: account))
         }
     }
 

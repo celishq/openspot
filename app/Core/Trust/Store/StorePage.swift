@@ -18,6 +18,7 @@ public struct StorePage: Equatable, Sendable {
     public let signer: String?
     public let isFile: Bool
     public let link: URL?
+    public var isCard = false
 
     public var warning: Remark? {
         guard button == .install, spot.uses.contains(.fullAccess) else { return nil }

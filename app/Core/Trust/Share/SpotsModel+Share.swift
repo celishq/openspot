@@ -72,6 +72,10 @@ extension SpotsModel {
         toast(ToastNote(words: package.notice(name: spot.name)))
         shared.isReady = true
         shared.fileCount = package.files.count
+        let (places, account, place) = (files, account, spot.url.deletingLastPathComponent())
+        shared.publish = {
+            try await Publication(places: places, account: account).publish(spot.id, at: place, to: places.relayStore(in: places.config.read()))
+        }
         if sharedSpot != nil { await showSharedAgain(shared) }
     }
 

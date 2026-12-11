@@ -7,6 +7,7 @@ public enum StoreSource: Hashable, Sendable {
     case folder(URL)
     case file(URL, hash: String)
     case github(GitHubStore)
+    case relay(RelayStore)
 
     public init(url: URL) {
         self = .folder(Self.standard(url))
@@ -47,6 +48,7 @@ public enum StoreSource: Hashable, Sendable {
         switch self {
         case .builtIn(let url), .folder(let url), .file(let url, _): url
         case .github(let store): store.folder
+        case .relay(let store): store.folder
         }
     }
 
@@ -54,6 +56,7 @@ public enum StoreSource: Hashable, Sendable {
         switch self {
         case .builtIn(let url), .folder(let url): url
         case .github(let store): store.folder
+        case .relay(let store): store.folder
         case .file(_, let hash): Self.staged(hash)
         }
     }
@@ -63,14 +66,14 @@ public enum StoreSource: Hashable, Sendable {
         case .builtIn: "sparkles"
         case .folder: "folder"
         case .file: "doc"
-        case .github: "globe"
+        case .github, .relay: "globe"
         }
     }
 
     public var canRemove: Bool {
         switch self {
         case .folder, .github: true
-        case .builtIn, .file: false
+        case .builtIn, .file, .relay: false
         }
     }
 
@@ -79,6 +82,7 @@ public enum StoreSource: Hashable, Sendable {
         case .builtIn: "Openspot"
         case .folder(let url), .file(let url, _): url.lastPathComponent
         case .github(let store): store.link.name
+        case .relay(let store): store.name
         }
     }
 
@@ -89,11 +93,17 @@ public enum StoreSource: Hashable, Sendable {
 
     public var address: String {
         if case .github(let store) = self { return store.link.address }
+        if case .relay(let store) = self { return store.relay.absoluteString }
         return url.path
     }
 
     public var github: GitHubStore? {
         if case .github(let store) = self { return store }
+        return nil
+    }
+
+    public var relay: RelayStore? {
+        if case .relay(let store) = self { return store }
         return nil
     }
 
@@ -123,7 +133,12 @@ public enum StoreSource: Hashable, Sendable {
         ])
     }
 
-    public func readState() -> StoreState {
+    public func readState(failure: RelayFault? = nil, hasSpots: Bool = true) -> StoreState {
+        if let relay {
+            if let failure { return .failed(failure) }
+            guard relay.holdsCopy() else { return .loading }
+            return hasSpots ? .ready : .empty
+        }
         guard canRemove, !exists() else { return .ready }
         return link == nil ? .gone : .unfetched
     }
@@ -153,7 +168,7 @@ public enum StoreSource: Hashable, Sendable {
             var parts = URLComponents(string: "https://\(OpenspotSite.host)/install")
             parts?.percentEncodedQueryItems = [URLQueryItem(name: "from", value: store.link.address.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-._~"))))]
             return parts?.url
-        case .github, .folder, .file:
+        case .github, .folder, .file, .relay:
             return nil
         }
     }
@@ -164,6 +179,7 @@ public enum StoreSource: Hashable, Sendable {
         case .folder: .folder(spot)
         case .github(let store): .github(store, spot: spot.lastPathComponent)
         case .file(let url, _): .file(url)
+        case .relay(let store): .store(store, event: store.listing(named: spot.lastPathComponent)?.event ?? "")
         }
     }
 
