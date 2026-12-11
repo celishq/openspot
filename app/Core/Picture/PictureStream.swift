@@ -14,6 +14,7 @@ struct PictureStream {
     }
 
     private static let png: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
+    private static let jpeg: [UInt8] = [0xFF, 0xD8, 0xFF]
     private static let pngEnd: [UInt8] = Array("IEND".utf8)
 
     let limit: Int
@@ -43,15 +44,16 @@ struct PictureStream {
             switch part {
             case .start:
                 guard !bytes.isEmpty else { return nil }
-                if bytes.count >= 2, bytes[0] == 0xFF, bytes[1] == 0xD8 {
+                switch PictureFormat(bytes: Data(bytes.prefix(Self.png.count))) {
+                case .jpeg:
                     part = .jpegMarks
                     scan = 2
-                } else if bytes.count >= Self.png.count, Array(bytes[..<Self.png.count]) == Self.png {
+                case .png:
                     part = .png
                     scan = Self.png.count
-                } else if Self.png.starts(with: bytes.prefix(Self.png.count)) || bytes == [0xFF] {
+                case _ where bytes.count < Self.png.count && (Self.png.starts(with: bytes) || Self.jpeg.starts(with: bytes)):
                     return nil
-                } else {
+                default:
                     throw .unknown
                 }
             case .png:
