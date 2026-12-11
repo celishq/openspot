@@ -51,9 +51,9 @@ final class LiveMediaTests: XCTestCase {
         return data as Data
     }
 
-    private func live(_ arguments: [String] = [], input: Input) throws -> Task<CommandAnswer, Never> {
+    private func live(_ arguments: [String] = ["live"], input: Input) throws -> Task<CommandAnswer, Never> {
         let api = CommandAPI(mac: Mac(), places: .test([:]), runs: runs)
-        let request = CommandRequest(arguments: ["media", "live"] + arguments, folder: "/", caller: runs.callers.issue(for: spot))
+        let request = CommandRequest(arguments: ["media", "play"] + arguments, folder: "/", caller: runs.callers.issue(for: spot))
         let parsed = api.admit(try XCTUnwrap(api.call(of: request)), request: request)
         let work = try XCTUnwrap(api.work(for: parsed, request: request, stdin: input))
         return Task.detached { await work() }
@@ -74,6 +74,16 @@ final class LiveMediaTests: XCTestCase {
 
         XCTAssertEqual(answer.code, 0, answer.errors)
         XCTAssertEqual(seen.widths, [2, 3, nil])
+    }
+
+    func testPlayNeedsTheNameThatTheViewDraws() {
+        let api = CommandAPI(mac: Mac(), places: .test([:]), runs: runs)
+
+        let play = { (words: [String]) in api.call(of: CommandRequest(arguments: ["media"] + words, folder: "/"))?.call as? MediaCall }
+
+        XCTAssertNil(play(["play"]))
+        XCTAssertEqual(play(["play", "screen"]), .play("screen"))
+        XCTAssertNil(play(["live"]))
     }
 
     func testAViewFindsTheSpotOfItsMediaByItsSource() {

@@ -106,10 +106,10 @@ openspot screen record start area mic - | ffmpeg -i - talk.webm
 The command still returns at once, and the stream goes on after it ends. `mic` and `system` go into the stream, and
 `--events` still writes its file. The camera needs a file, and a stream to the terminal fails.
 
-A view of your spot can show the stream as it records, with `openspot media live`:
+A view of your spot can show the stream as it records, with `openspot media play`:
 
 ```sh norun
-openspot screen record start display - | openspot media live &
+openspot screen record start display - | openspot media play screen &
 ```
 
 ## Rules

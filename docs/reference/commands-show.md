@@ -124,15 +124,15 @@ Takes your notification with the id away.
 
 ## Live media
 
-### media live
+### media play
 
-`openspot media live [<name>]`
+`openspot media play <name>`
 
-Shows the video on stdin, as it comes, in each view of your spot that draws `spot.media("<name>")`. With no name,
-the name is `live`. Here, a spot shows the screen as it records:
+Plays the video on stdin, as it comes, in each view of your spot that draws `spot.media("<name>")`. Here, a spot
+shows the screen as it records:
 
 ```sh norun
-openspot screen record start display - | openspot media live &
+openspot screen record start display - | openspot media play screen &
 ```
 
 - Stdin holds fragmented MP4, or PNG or JPEG pictures one after another. Openspot tells them apart by the first bytes.

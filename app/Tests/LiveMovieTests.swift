@@ -67,7 +67,7 @@ final class LiveMovieTests: XCTestCase {
 
     private func live(_ input: Input) throws -> Task<CommandAnswer, Never> {
         let api = CommandAPI(mac: Mac(), places: .test([:]), runs: runs)
-        let request = CommandRequest(arguments: ["media", "live", key.name], folder: "/", caller: runs.callers.issue(for: spot))
+        let request = CommandRequest(arguments: ["media", "play", key.name], folder: "/", caller: runs.callers.issue(for: spot))
         let parsed = api.admit(try XCTUnwrap(api.call(of: request)), request: request)
         let work = try XCTUnwrap(api.work(for: parsed, request: request, stdin: input))
         return Task.detached { await work() }

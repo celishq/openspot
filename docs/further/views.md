@@ -96,11 +96,11 @@ To have your editor check each member, run `openspot types cups`. It writes `Ope
 ## Show live media
 
 A view can show video as your program makes it, with no file. Pipe fragmented MP4 of H.264 or HEVC, or PNG or JPEG
-pictures one after another, to [`openspot media live`](../reference/commands-show.md#media-live), and draw it with
-`spot.media("live")`. Here, a view shows the screen as it records:
+pictures one after another, to [`openspot media play`](../reference/commands-show.md#media-play) with a name, and draw it with
+`spot.media("<name>")`. Here, a view shows the screen as it records:
 
 ```sh norun
-openspot screen record start display - | openspot media live &
+openspot screen record start display - | openspot media play screen &
 ```
 
 ```swift
@@ -110,7 +110,7 @@ struct SpotView: View {
     let spot: SpotInput
 
     var body: some View {
-        spot.media("live")
+        spot.media("screen")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -119,7 +119,7 @@ struct SpotView: View {
 ffmpeg writes such a stream too:
 
 ```sh norun
-ffmpeg -re -i talk.mov -c:v libx264 -an -f mp4 -movflags frag_keyframe+empty_moov+default_base_moof - | openspot media live &
+ffmpeg -re -i talk.mov -c:v libx264 -an -f mp4 -movflags frag_keyframe+empty_moov+default_base_moof - | openspot media play talk &
 ```
 
 The view fits the newest picture in its room. It moves only while it shows, and while it doesn't, Openspot stops
