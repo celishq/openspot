@@ -3,7 +3,7 @@ import Foundation
 final class CommandConnection: @unchecked Sendable {
     struct Limits: Sendable {
         var caller: TimeInterval = 5
-        var reader: TimeInterval = 300
+        var reader = CommandOutput.readerLimit
         var line = 8 << 20
         var output = 64 << 20
     }

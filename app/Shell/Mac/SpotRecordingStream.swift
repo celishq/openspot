@@ -11,12 +11,12 @@ final class SpotRecordingStream: NSObject, SCStreamOutput, AVAssetWriterDelegate
 
     private static let segment = CMTime(value: 1, timescale: 1)
     private static let h264Limit = CGSize(width: 4096, height: 2304)
-    private static let stallLimit: Int32 = 30_000
 
     let queue = DispatchQueue(label: "dev.openspot.recording.stream")
     private let output: FileHandle
     private let tracks: [Track]
     private let ended: @Sendable () -> Void
+    private let readerLimit: Int32
     private var writer: AVAssetWriter?
     private var inputs: [Track: AVAssetWriterInput] = [:]
     private var start: CMTime?
@@ -24,9 +24,10 @@ final class SpotRecordingStream: NSObject, SCStreamOutput, AVAssetWriterDelegate
     private var broken = false
     private var isFinished = false
 
-    init(output: FileHandle, inputs: [ScreenInput], ended: @escaping @Sendable () -> Void) {
+    init(output: FileHandle, inputs: [ScreenInput], readerLimit: TimeInterval = CommandOutput.readerLimit, ended: @escaping @Sendable () -> Void) {
         self.output = output
         self.ended = ended
+        self.readerLimit = Int32(readerLimit * 1000)
         tracks = [.screen] + inputs.compactMap { input in
             switch input {
             case .system: .sound
@@ -142,7 +143,7 @@ final class SpotRecordingStream: NSObject, SCStreamOutput, AVAssetWriterDelegate
                     offset += count
                 } else if count < 0, errno == EAGAIN {
                     var ready = pollfd(fd: output.fileDescriptor, events: Int16(POLLOUT), revents: 0)
-                    guard poll(&ready, 1, Self.stallLimit) > 0, ready.revents & Int16(POLLOUT) != 0 else { return false }
+                    guard poll(&ready, 1, readerLimit) > 0, ready.revents & Int16(POLLOUT) != 0 else { return false }
                 } else if count >= 0 || errno != EINTR {
                     return false
                 }

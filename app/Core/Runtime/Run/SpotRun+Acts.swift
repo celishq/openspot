@@ -202,6 +202,12 @@ extension SpotRun {
         press(offer.message(for: value), pipe: pipe(for: offer, stream: stream ?? ThingStream(value)))
     }
 
+    func take(subject value: Thing, of offer: ThingAction, stream: ThingStream?) {
+        take(subject: offer.message(for: value).inputs + (value.app.map { [.init(key: ThingAction.appInput, value: $0)] } ?? []))
+        guard offer.takesPipe else { return }
+        subjectPipe = (offer.name, pipe(for: offer, stream: stream ?? ThingStream(value)))
+    }
+
     private func pipe(for offer: ThingAction, stream: ThingStream) -> CallPipe {
         let copy = offer.pipesOut ? ClipboardOutput() : nil
         let board = runs.api?.mac.clipboard
@@ -261,11 +267,14 @@ extension SpotRun {
         guard let key = freeKey(call, item: word == nil ? item?.run : nil) else { return .stopped }
         let message = word.map { ScriptEntry.command.message([$0], then: draft.inputs) }
             ?? Message(call, inputs: draft.inputs + (item.map { [TextBlock.Field(key: Self.itemInput, value: $0.run)] } ?? []))
+        let pipe = subjectPipe.flatMap { word == nil && $0.action == call ? $0.pipe : nil }
+        if pipe != nil { subjectPipe = nil }
         guard !scriptMode.keepsState else {
-            act(message, key: key)
+            act(message, key: key, as: Act(ended: pipe?.ended), pipe: pipe)
             return .done
         }
-        guard let output = try await answer(to: message, key: key) else { return .stopped }
+        guard let output = try await answer(to: message, key: key, pipe: pipe) else { return .stopped }
+        pipe?.ended?(.ended)
         if let form = Self.form(in: output) {
             if draft.isMultiple { show(need: .change) }
             return .form(form)

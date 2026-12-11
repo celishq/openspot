@@ -179,7 +179,7 @@ extension SpotsModel {
 
     private func hand(_ value: Thing, stream: ThingStream? = nil, to id: String, by offer: ThingAction) {
         if offer.after == .stay {
-            runsByID[id]?.take(subject: offer.message(for: value).inputs + (value.app.map { [.init(key: ThingAction.appInput, value: $0)] } ?? []))
+            runsByID[id]?.take(subject: value, of: offer, stream: stream)
             guard isShown else {
                 leaveAttachment()
                 return presentSheet(of: id) { showWindow() }
