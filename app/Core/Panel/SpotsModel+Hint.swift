@@ -68,13 +68,15 @@ extension SpotsModel {
         hintTakes += 1
         let onSheet = openSheetID != nil || spotDrop != nil
         guard words != (onSheet ? sheetHint : panelHint) else { return }
-        let motion: PanelMotion? = (isArranging || hintIsForArranging) && !isLibraryOpen || incomingDrop.field != nil ? .fade : nil
+        let fades = isArranging || hintIsForArranging || incomingDrop.field != nil
         hintIsForArranging = isArranging
         let write = { [self] in if onSheet { sheetHint = words } else { panelHint = words } }
-        switch (pressChange, motion) {
-        case (.move, _), (.cut, nil): host.join(write)
-        case (_, let motion?): change(motion, write)
-        case (nil, nil): write()
+        if pressChange != nil {
+            host.join(write)
+        } else if fades {
+            change(.fade, write)
+        } else {
+            write()
         }
     }
 
