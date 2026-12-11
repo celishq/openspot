@@ -23,9 +23,9 @@ struct LibraryGrid: View {
                 }
             }
             .scrollTargetLayout()
-            .padding(.vertical, SpotTokens.libraryTileGap)
-            .padding(.horizontal, SpotTokens.pageMargin)
         }
+        .contentMargins(.vertical, SpotTokens.libraryTileGap, for: .scrollContent)
+        .contentMargins(.horizontal, SpotTokens.pageMargin, for: .scrollContent)
         .modifier(LibraryScroll(library: library))
         .overlay {
             if library.isEmpty {

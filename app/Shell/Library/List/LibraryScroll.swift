@@ -12,8 +12,7 @@ struct LibraryScroll: ViewModifier {
                 guard phase == .idle else { return }
                 library.keep(listOffset: context.geometry.contentOffset.y)
             }
-            .onChange(of: library.listGoes) { go(to: library.listStart) }
-            .onAppear { if library.listStart != .top { go(to: library.listStart) } }
+            .onChange(of: library.listGoes, initial: true) { go(to: library.listStart) }
     }
 
     private func go(to start: LibraryListStart) {
