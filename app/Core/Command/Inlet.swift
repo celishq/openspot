@@ -7,12 +7,8 @@ final class Inlet: ByteStream, @unchecked Sendable {
     private let queue: DispatchQueue
     private var source: (any DispatchSourceRead)?
     private var sources = 0
-    private var taken = Data()
-    private var readers: [CheckedContinuation<Data, Never>] = []
-    private var waiting: CheckedContinuation<Data?, Never>?
-    private var isChunked = false
+    private var readers: [CheckedContinuation<Data?, Never>] = []
     private var isPaused = false
-    private var isStarted = false
     private var isEnded = false
     private var isClosed = false
     private var isReleased = false
@@ -22,25 +18,12 @@ final class Inlet: ByteStream, @unchecked Sendable {
         self.queue = queue
     }
 
-    func bytes() async -> Data {
-        await withCheckedContinuation { reader in
-            queue.async { [self] in
-                guard !isEnded else { return reader.resume(returning: taken) }
-                readers.append(reader)
-                guard !isStarted else { return }
-                isStarted = true
-                pull()
-            }
-        }
-    }
-
     func next() async -> Data? {
         await withCheckedContinuation { reader in
             queue.async { [self] in
-                guard !isEnded, waiting == nil else { return reader.resume(returning: nil) }
-                isChunked = true
-                waiting = reader
-                pullChunk()
+                guard !isEnded else { return reader.resume(returning: nil) }
+                readers.append(reader)
+                if readers.count == 1 { pull() }
             }
         }
     }
@@ -54,33 +37,17 @@ final class Inlet: ByteStream, @unchecked Sendable {
 
     private func pull() {
         var buffer = [UInt8](repeating: 0, count: Self.chunk)
-        while !isEnded {
+        while !isEnded, !readers.isEmpty {
             let count = Darwin.read(descriptor, &buffer, buffer.count)
             if count > 0 {
-                taken.append(contentsOf: buffer[..<count])
+                readers.removeFirst().resume(returning: Data(buffer[..<count]))
             } else if count < 0, errno == EAGAIN {
                 return waitForTheWriter()
             } else if count == 0 || errno != EINTR {
                 return end()
             }
         }
-    }
-
-    private func pullChunk() {
-        guard let reader = waiting else { return pause() }
-        var buffer = [UInt8](repeating: 0, count: Self.chunk)
-        let count = Darwin.read(descriptor, &buffer, buffer.count)
-        if count > 0 {
-            waiting = nil
-            pause()
-            reader.resume(returning: Data(buffer[..<count]))
-        } else if count < 0, errno == EAGAIN {
-            waitForTheWriter()
-        } else if count < 0, errno == EINTR {
-            pullChunk()
-        } else {
-            end()
-        }
+        pause()
     }
 
     private func pause() {
@@ -96,7 +63,7 @@ final class Inlet: ByteStream, @unchecked Sendable {
             return source.resume()
         }
         let made = DispatchSource.makeReadSource(fileDescriptor: descriptor, queue: queue)
-        made.setEventHandler { [self] in isChunked ? pullChunk() : pull() }
+        made.setEventHandler { [self] in pull() }
         made.setCancelHandler { [self] in
             sources -= 1
             release()
@@ -117,9 +84,7 @@ final class Inlet: ByteStream, @unchecked Sendable {
         source = nil
         let waiting = readers
         readers = []
-        for reader in waiting { reader.resume(returning: taken) }
-        self.waiting?.resume(returning: nil)
-        self.waiting = nil
+        for reader in waiting { reader.resume(returning: nil) }
     }
 
     private func release() {

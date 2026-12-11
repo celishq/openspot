@@ -28,6 +28,11 @@ struct FieldValues: Equatable, Sendable {
         secrets.reduce(text) { $0.replacingOccurrences(of: $1, with: Self.hidden) }
     }
 
+    func hiding(_ bytes: Data) -> Data {
+        guard !secrets.isEmpty, let text = String(validating: bytes, as: UTF8.self) else { return bytes }
+        return Data(hiding(text).utf8)
+    }
+
     func hiding(_ text: String?) -> String? {
         text.map(hiding)
     }

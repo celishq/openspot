@@ -117,4 +117,18 @@ final class PipeTests: SpotRunsCase {
         XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: path("out"))), Data(count: 10))
         try await allEnded()
     }
+
+    func testASlowReaderHoldsBackTheWholeChainAndGetsEveryByte() async throws {
+        takeCalls(limits: CommandConnection.Limits(output: 65_536))
+        let given = Data((0..<4_000_000).map { UInt8(truncatingIfNeeded: $0 &* 7) })
+        try given.write(to: URL(fileURLWithPath: path("given")))
+        try filter()
+        try asker("'\(client.path)' run filter.copy < '\(path("given"))' | dd bs=512 of='\(path("out"))'")
+
+        try await press()
+
+        XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: path("out"))), given)
+        try await allEnded()
+    }
 }

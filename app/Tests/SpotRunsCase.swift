@@ -51,15 +51,15 @@ class SpotRunsCase: XCTestCase, FolderCase {
         try script("script", toml: "", body)
     }
 
-    func takeCalls() {
-        listen(CommandAPI(mac: Mac(), places: .test(["HOME": folder.appendingPathComponent("home").path, "OPENSPOT_CONFIG": folder.path]), app: FakeRunningApp(), runs: runs))
+    func takeCalls(limits: CommandConnection.Limits = CommandConnection.Limits()) {
+        listen(CommandAPI(mac: Mac(), places: .test(["HOME": folder.appendingPathComponent("home").path, "OPENSPOT_CONFIG": folder.path]), app: FakeRunningApp(), runs: runs), limits: limits)
     }
 
-    func listen(_ api: CommandAPI) {
+    func listen(_ api: CommandAPI, limits: CommandConnection.Limits = CommandConnection.Limits()) {
         runs.api = api
         callSockets.forEach { $0.close() }
         let home = URL(fileURLWithPath: environment["HOME"] ?? folder.appendingPathComponent("home").path).appendingPathComponent(".config/openspot")
-        callSockets = [folder, home].compactMap { CommandSocket(folder: $0, api: api) }
+        callSockets = [folder, home].compactMap { CommandSocket(folder: $0, api: api, limits: limits) }
     }
 
     func scanned() throws -> ScanResult {
