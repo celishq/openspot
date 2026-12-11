@@ -5,9 +5,14 @@ import Synchronization
 final class FakeRelay: Relay {
     private let kept = Mutex<[NostrEvent]>([])
     private let admins: Set<String>
+    private let isDown = Mutex(false)
 
     init(admins: [String] = []) {
         self.admins = Set(admins)
+    }
+
+    func goDown() {
+        isDown.withLock { $0 = true }
     }
 
     func stored(_ filter: RelayFilter) -> [NostrEvent] {
@@ -32,6 +37,7 @@ final class FakeRelay: Relay {
     }
 
     func events(_ filter: RelayFilter, signedIn: RelaySignIn?) async throws -> [NostrEvent] {
+        if isDown.withLock({ $0 }) { throw StoreFault.unreachable("Openspot can't reach relay.test.") }
         var key: String?
         if let signedIn {
             let event = try signedIn.event(answering: "challenge", of: URL(fileURLWithPath: "/"))

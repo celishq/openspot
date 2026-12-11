@@ -288,9 +288,10 @@ public final class Store {
 
     public func update(_ ids: [String]) async {
         let update = SpotUpdate(places: places, clock: clock)
+        let seen = offers
         _ = await act {
             var said = ""
-            for id in ids { said += try await update.run(id, isConfirmed: false) }
+            for id in ids { said += try await update.run(id, isConfirmed: false, seen: seen) }
             return said
         }
     }

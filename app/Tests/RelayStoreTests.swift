@@ -75,6 +75,24 @@ final class RelayStoreTests: XCTestCase {
         try places(mac).lock.entries().first { $0.holds(id) }?.source
     }
 
+    private func updatesOfTwo() async throws -> (cups: StoreRelease, mugs: StoreRelease, first: StoreRelease) {
+        try "#!/bin/sh\necho 'title=Mugs'\n".writeScript(to: spots(of: "author").appendingPathComponent("mugs.spot/mugs.sh"), toml: "title = 'Mugs'")
+        let first = try await approve(publish("cups"))
+        _ = try await approve(publish("mugs"))
+        _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
+        _ = try await call(["store", "get", "mugs", "--yes"], on: "reader")
+        try change("cups", to: "Cups 2")
+        try change("mugs", to: "Mugs 2")
+        let cups = try await approve(publish("cups"))
+        let mugs = try await approve(publish("mugs"))
+        _ = try await listed(on: "reader")
+        return (cups, mugs, first)
+    }
+
+    private func scriptHash(of release: StoreRelease, _ path: String) throws -> String {
+        try FileHash.blobName(of: XCTUnwrap(release.last.files.first { $0.path == path }).hash)
+    }
+
     private func listed(on mac: String) async throws -> [String] {
         let places = places(mac)
         try await places.relayStore(in: places.config.read()).refresh(network: XCTUnwrap(places.network), now: Date(), force: true)
@@ -360,5 +378,88 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(store.updates, [])
         XCTAssertEqual(toasts, [])
         XCTAssertEqual(try source(of: "cups"), "store:\(first.id)")
+    }
+
+    func testUpdateOfChosenRowsInstallsOnlyTheReleasesShown() async throws {
+        let (cups, _, _) = try await updatesOfTwo()
+        let mugs = try XCTUnwrap(try source(of: "mugs"))
+        var toasts: [String] = []
+        let store = Store(places: places("reader"), toast: { toasts.append($0.words) })
+        await store.read()
+        try change("mugs", to: "Mugs 3")
+        _ = try await approve(publish("mugs"))
+        _ = try await listed(on: "reader")
+
+        await store.update(["cups", "mugs"])
+
+        XCTAssertEqual(try source(of: "cups"), "store:\(cups.id)")
+        XCTAssertEqual(try source(of: "mugs"), mugs)
+        XCTAssertEqual(toasts.count, 1)
+        XCTAssertTrue(toasts.first?.contains("Updated Cups") == true, toasts.joined())
+        XCTAssertTrue(toasts.first?.contains("Mugs changed after you looked at it") == true, toasts.joined())
+    }
+
+    func testUpdateOfARelaySpotFetchesItBeforeItsAskAndInstallsNothingChangedSince() async throws {
+        let first = try await approve(published())
+        _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
+        try change("cups", to: "Cups 2")
+        _ = try await approve(publish())
+        _ = try await listed(on: "reader")
+        var toasts: [String] = []
+        let store = Store(places: places("reader"), toast: { toasts.append($0.words) })
+        let card = places("reader").relayStore(in: Config()).folder.appendingPathComponent("cups.spot")
+        await store.read()
+        let wasCard = RelayStore.isCard(card)
+
+        await store.update("cups")
+        guard case .update? = store.ask else { return XCTFail("No ask of the update") }
+        let isCard = RelayStore.isCard(card)
+        try change("cups", to: "Cups 3")
+        _ = try await approve(publish())
+        _ = try await listed(on: "reader")
+        await store.confirm()
+
+        XCTAssertTrue(wasCard)
+        XCTAssertFalse(isCard)
+        XCTAssertEqual(try source(of: "cups"), "store:\(first.id)")
+        XCTAssertEqual(toasts, ["The file changed after you looked at it, so Openspot added nothing. Open it again to see it."])
+        XCTAssertEqual(store.updates.map(\.id), ["cups"])
+    }
+
+    func testStoreUpdateWithAnUnreachableRelayPrintsItsLineAndUpdatesFromTheKeptCopy() async throws {
+        let (cups, mugs, _) = try await updatesOfTwo()
+        relay.goDown()
+
+        let updated = try await call(["store", "update"], on: "reader")
+
+        XCTAssertEqual(updated.code, 1)
+        XCTAssertTrue(updated.errors.hasSuffix("Openspot can't reach relay.test.\n"), updated.errors)
+        XCTAssertEqual(try source(of: "cups"), "store:\(cups.id)")
+        XCTAssertEqual(try source(of: "mugs"), "store:\(mugs.id)")
+    }
+
+    func testStoreUpdateWithAMissingBlobPrintsItsLineAndUpdatesTheOthers() async throws {
+        let (cups, mugs, first) = try await updatesOfTwo()
+        server.drop(try scriptHash(of: cups, "cups.sh"))
+
+        let updated = try await call(["store", "update"], on: "reader")
+
+        XCTAssertEqual(updated.code, 1)
+        XCTAssertTrue(updated.errors.contains("Openspot did not update Cups. The store's Blossom server has no file cups.sh of Cups, so Openspot took nothing.\n"), updated.errors)
+        XCTAssertEqual(try source(of: "cups"), "store:\(first.id)")
+        XCTAssertEqual(try source(of: "mugs"), "store:\(mugs.id)")
+    }
+
+    func testStoreUpdateWithAFileThatBreaksItsProofPrintsItsLineAndUpdatesTheOthers() async throws {
+        let (cups, mugs, first) = try await updatesOfTwo()
+        let hash = try scriptHash(of: cups, "cups.sh")
+        server.keep(Data("#!/bin/sh\necho 'title=Not cups'\n".utf8), as: hash)
+
+        let updated = try await call(["store", "update"], on: "reader")
+
+        XCTAssertEqual(updated.code, 1)
+        XCTAssertTrue(updated.errors.contains("Openspot did not update Cups. The store's Blossom server gave a file whose sha256 is not \(hash), so Openspot took nothing.\n"), updated.errors)
+        XCTAssertEqual(try source(of: "cups"), "store:\(first.id)")
+        XCTAssertEqual(try source(of: "mugs"), "store:\(mugs.id)")
     }
 }

@@ -27,7 +27,9 @@ public struct SpotUpdate: Sendable {
         guard let id else { return try await all(isConfirmed: isConfirmed, seen: seen) }
         let entry = try entry(id)
         let name = name(of: entry)
-        switch Self.state(of: entry, in: spots, lock: lock)?.state {
+        let state = Self.state(of: entry, in: spots, lock: lock)?.state
+        if let seen, state == .update, seen[id] != offer(of: entry) { return changed(name) }
+        switch state {
         case nil:
             throw SpotError.failed(1, "\(name) did not come from a store, so it takes no update.")
         case .edited:
@@ -103,7 +105,7 @@ public struct SpotUpdate: Sendable {
             let id = SpotID(path: entry.paths.first ?? entry.source).name
             let name = name(of: entry)
             if let seen, seen[id] != offer(of: entry) {
-                said += "\(name) changed after you looked at it, so Openspot left it. Open the Store again to see it.\n"
+                said += changed(name)
                 continue
             }
             do {
@@ -116,6 +118,10 @@ public struct SpotUpdate: Sendable {
         }
         if !faults.isEmpty { throw StoreFault.other((said + faults).trimmingCharacters(in: .newlines)) }
         return said.isEmpty ? "Each spot is up to date.\n" : said
+    }
+
+    private func changed(_ name: String) -> String {
+        "\(name) changed after you looked at it, so Openspot left it. Open the Store again to see it.\n"
     }
 
     private func offer(of entry: SpotLock.Entry) -> String? {

@@ -34,9 +34,16 @@ extension StoreCall {
             }
         case .update(let id, let isConfirmed):
             CommandAnswer.work {
-                await places.refreshStores(now: RunClock().now(), force: true)
-                let said = try await SpotUpdate(places: places).run(id, isConfirmed: isConfirmed)
+                let unchecked = await places.refreshStores(now: RunClock().now(), force: true).failure?.errorDescription
+                let said: String
+                do {
+                    said = try await SpotUpdate(places: places).run(id, isConfirmed: isConfirmed)
+                } catch let fault as StoreFault {
+                    await app?.spotsChanged()
+                    throw StoreFault.other([fault.errorDescription, unchecked].compactMap { $0 }.joined(separator: "\n"))
+                }
                 await app?.spotsChanged()
+                if let unchecked { throw StoreFault.other(said + unchecked) }
                 return said
             }
         case .revert(let id, let isConfirmed):

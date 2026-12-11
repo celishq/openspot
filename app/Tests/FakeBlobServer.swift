@@ -15,6 +15,10 @@ final class FakeBlobServer: BlobServer {
         blobs.withLock { $0[sha256] = data }
     }
 
+    func drop(_ sha256: String) {
+        blobs.withLock { $0[sha256] = nil }
+    }
+
     var uploaded: [String] {
         taken.withLock { $0 }
     }
