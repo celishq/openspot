@@ -179,7 +179,7 @@ final class PanelSearchTests: PanelCase {
         await model.reload()
         takeCalls()
         let call = { (arguments: [String]) async throws -> CommandAnswer in
-            let work = try XCTUnwrap(self.model.runs.api?.work(for: .test(arguments), input: { "" }))
+            let work = try XCTUnwrap(self.model.runs.api?.work(for: .test(arguments)))
             return await work()
         }
 
@@ -199,7 +199,7 @@ final class PanelSearchTests: PanelCase {
         await model.reload()
         takeCalls()
         let call = { (arguments: [String]) async throws -> CommandAnswer in
-            let work = try XCTUnwrap(self.model.runs.api?.work(for: .test(arguments), input: { "" }))
+            let work = try XCTUnwrap(self.model.runs.api?.work(for: .test(arguments)))
             return await work()
         }
         model.isShown = true
@@ -237,7 +237,7 @@ final class PanelSearchTests: PanelCase {
         XCTAssertEqual(model.searchSources.first { $0.id == "apps" }?.isOn, false)
         model.changeSearch(.turn("apps", isOn: true))
         try await wait("the row again") { self.shown.contains { $0.hasPrefix("apps\n") } }
-        let work = try XCTUnwrap(model.runs.api?.work(for: .test(["setting", "set", "--spot", "apps", "search", "false"]), input: { "" }))
+        let work = try XCTUnwrap(model.runs.api?.work(for: .test(["setting", "set", "--spot", "apps", "search", "false"])))
         let answer = await work()
         XCTAssertEqual(answer.code, 0, answer.errors)
         try await wait("no row by the setting") { !self.shown.contains { $0.hasPrefix("apps\n") } }
@@ -252,7 +252,7 @@ final class PanelSearchTests: PanelCase {
         model.query = "openspot"
         try await wait("the item") { self.shown.contains("apps\napp") }
 
-        let work = try XCTUnwrap(model.runs.api?.work(for: .test(["setting", "set", "--spot", "apps", "search-items", "false"]), input: { "" }))
+        let work = try XCTUnwrap(model.runs.api?.work(for: .test(["setting", "set", "--spot", "apps", "search-items", "false"])))
         let answer = await work()
 
         XCTAssertEqual(answer.code, 0, answer.errors)

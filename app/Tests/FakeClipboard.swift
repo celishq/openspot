@@ -66,6 +66,14 @@ final class FakeClipboard: MacClipboard, MacEvents, @unchecked Sendable {
     }
 
     func copy(text: String) throws { copy(text) }
+    func copy(picture: Data, format: PictureFormat) throws {
+        lock.withLock {
+            imageValue = picture
+            typesValue = [format.rawValue]
+            filesValue = []
+            countValue += 1
+        }
+    }
     var staysHere: Bool { lock.withLock { staysHereValue } }
     func copy(file: URL) throws { copy(file.absoluteString) }
     func text() -> String {
@@ -78,6 +86,7 @@ final class FakeClipboard: MacClipboard, MacEvents, @unchecked Sendable {
     func types() -> Set<String> { lock.withLock { typesValue } }
     func files() -> [URL] { lock.withLock { filesValue } }
     func count() -> Int { lock.withLock { countValue } }
+    func picture() -> Data { lock.withLock { imageValue } }
     func image() -> Data? {
         lock.withLock {
             guard typesValue.contains(ClipboardContents.pngType) || typesValue.contains(ClipboardContents.tiffType) else { return nil }

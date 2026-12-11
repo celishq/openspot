@@ -10,7 +10,8 @@ openspot store update
 
 ## Talk to another spot
 
-Each command here needs the other spot in your `[bindings]`; see [Talk to other spots](../connect/other-spots.md).
+`run` and `emit` need the other spot in your `[bindings]`; see [Talk to other spots](../connect/other-spots.md).
+`pipe in` and `pipe out` run in the action that `run` calls, or that people run on an attachment or a drop.
 
 ### run
 
@@ -22,6 +23,26 @@ Runs an action of a spot you bind, waits, and prints its [`out=` block](protocol
 - It works in a read, but the action it runs can't show a view there.
 - When the action answers with a view, the view shows over your sheet. Until the run ends, each call of that view has
   your spot's id in `input.openspot.for`.
+- When the action has a `pipe` input, your stdin goes to it. A required one needs stdin from a pipe or a file.
+- When the action has a `pipe` output, its bytes go to your stdout in place of the `out=` block. `--out <name>`
+  still prints that output after the bytes.
+- [Pipe through another spot](../connect/other-spots.md#pipe-through-another-spot) shows both at work.
+
+### pipe in
+
+`openspot pipe in`
+
+Prints the bytes of the action's [`pipe` input](spot-toml.md#inputsname), byte for byte. It runs only in an action
+that `run`, an attachment or a drop called, and exits 2 in an action with no `pipe` input.
+
+### pipe out
+
+`openspot pipe out`
+
+Sends its stdin, byte for byte, as the action's [`pipe` output](spot-toml.md#outputsname) to the stdout of `run`, or
+to the clipboard after an attachment or a drop. It runs only in an action that `run`, an attachment or a drop called,
+and exits 2 in an action with no `pipe` output. When the reader of that
+stdout quits early, it exits 141, as a command that a broken pipe ends does.
 
 ### emit
 

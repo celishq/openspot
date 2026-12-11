@@ -27,8 +27,8 @@ openspot.answer = function answer(value) {
 }
 openspot.env = function env(call, spec, bindings, settings, mac) {
   const failure = (argv, answer) => new Error(answer.errors || `openspot ${argv.join(" ")} exited ${answer.code}.`)
-  const run = async (argv, input) => {
-    const answer = await openspot.ask(call, argv, input)
+  const run = async (argv, input, options) => {
+    const answer = await openspot.ask(call, argv, input, options)
     if (answer.code !== 0) throw failure(argv, answer)
     return answer
   }
@@ -50,7 +50,11 @@ openspot.env = function env(call, spec, bindings, settings, mac) {
   }
   const env = { settings, locale: mac.locale, currency: mac.currency }
   for (const [noun, verbs] of Object.entries(spec)) {
-    const command = (verb) => async (...args) => (await run([...verb.words, ...words(verb.slots, args)])).output.replace(/\n$/, "")
+    const command = (verb) => async (...args) => {
+      const options = args[verb.slots.filter((slot) => !slot.option).length] || {}
+      const answer = await run([...verb.words, ...words(verb.slots, args)], options.stdin, options)
+      return options.bytes === true ? answer.output : answer.output.replace(/\n$/, "")
+    }
     env[noun] = verbs[""] ? command(verbs[""]) : {}
     for (const [method, verb] of Object.entries(verbs)) {
       if (method !== "") env[noun][method] = command(verb)
@@ -86,12 +90,14 @@ openspot.env = function env(call, spec, bindings, settings, mac) {
   env.item = (block, press) => press ? [block, { button: "press", parent: block.item, title: press }] : [block]
   for (const name of bindings) {
     env[name] = new Proxy({}, {
-      get: (_, action) => typeof action !== "string" || action === "then" ? undefined : async (inputs) => {
-        const argv = ["run", `${name}.${action}`, ...pairs(inputs)]
-        const answer = await openspot.ask(call, argv)
+      get: (_, action) => typeof action !== "string" || action === "then" ? undefined : async (inputs, options) => {
+        const given = Object.entries(inputs || {})
+        const stream = given.find(([, value]) => value instanceof Uint8Array)
+        const argv = ["run", `${name}.${action}`, ...pairs(Object.fromEntries(given.filter(([, value]) => !(value instanceof Uint8Array))))]
+        const answer = await openspot.ask(call, argv, stream && stream[1], options)
         if (answer.code === 4) return null
         if (answer.code !== 0) throw failure(argv, answer)
-        return answer.values
+        return options && options.bytes === true ? answer.output : answer.values
       },
     })
   }

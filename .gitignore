@@ -16,3 +16,4 @@ app/Local.xcconfig
 /examples/shot.spot/shot
 /store/draw.spot/draw
 /app/build/
+/store/optimize.spot/optimize

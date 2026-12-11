@@ -22,7 +22,7 @@ final class ReadUseCallTests: XCTestCase {
     private func call(_ arguments: [String], from spot: Spot? = nil, reason: String? = nil) async throws -> CommandAnswer {
         let request = CommandRequest(arguments: arguments, folder: folder.path, caller: spot.map { runs.callers.issue(for: $0, reason: reason) })
         let parsed = api.admit(try XCTUnwrap(api.call(of: request)), request: request)
-        let work = try XCTUnwrap(api.work(for: parsed, request: request, input: { "" }))
+        let work = try XCTUnwrap(api.work(for: parsed, request: request))
         return await work()
     }
 

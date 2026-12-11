@@ -43,11 +43,11 @@ struct SpotTypes: Sendable {
         lines.append("")
         lines.append("export interface Inputs {")
         for shape in shapes {
-            lines.append("  \(Self.quoted(shape.name)): \(shape.isLoose ? "Record<string, string | string[]>" : Self.object(shape.inputs, present: Self.isPresent))")
+            lines.append("  \(Self.quoted(shape.name)): \(shape.isLoose ? "Record<string, string | string[]>" : Self.object(Self.given(shape.inputs), present: Self.isPresent))")
         }
         lines += ["}", "", "export interface Outputs {"]
-        for shape in shapes where !shape.outputs.isEmpty {
-            lines.append("  \(Self.quoted(shape.name)): \(Self.object(shape.outputs, present: \.isRequired))")
+        for shape in shapes where !Self.given(shape.outputs).isEmpty {
+            lines.append("  \(Self.quoted(shape.name)): \(Self.object(Self.given(shape.outputs), present: \.isRequired))")
         }
         lines += ["}", "", "export interface Events {"]
         for event in spot.events {
@@ -57,7 +57,7 @@ struct SpotTypes: Sendable {
         for (noun, verbs) in Dictionary(grouping: commands, by: \.noun).sorted(by: { $0.key < $1.key }) {
             lines.append("  \(Self.quoted(noun)): {")
             for verb in verbs {
-                lines.append("    \(verb.method.isEmpty ? "" : Self.quoted(verb.method))(\(Self.parameters(of: verb.slots))): Promise<string>")
+                lines.append("    \(verb.method.isEmpty ? "" : Self.quoted(verb.method))<B extends boolean = false>(\(Self.parameters(of: verb.slots))): Promise<B extends true ? Uint8Array : string>")
             }
             lines.append("  }")
         }
@@ -70,7 +70,7 @@ struct SpotTypes: Sendable {
             for action in other.actions {
                 let optional = action.inputs.contains { $0.isRequired && $0.defaultValue == nil } ? "" : "?"
                 let inputs = Self.object(action.inputs) { $0.isRequired && $0.defaultValue == nil }
-                lines.append("    \(Self.quoted(action.id))(inputs\(optional): \(inputs)): Promise<\(Self.object(action.outputs, present: \.isRequired)) | null>")
+                lines.append("    \(Self.quoted(action.id))<B extends boolean = false>(inputs\(optional): \(inputs), options?: { bytes?: B }): Promise<(B extends true ? Uint8Array : \(Self.object(Self.given(action.outputs), present: \.isRequired))) | null>")
             }
             lines.append("  }")
         }
@@ -94,12 +94,13 @@ struct SpotTypes: Sendable {
             }
             parameters.append("\(key(slot.key))\(isOptional ? "?" : ""): \(type)")
         }
-        let options = slots.filter { !$0.isPositional }
-        if !options.isEmpty {
-            let fields = options.map { "\(quoted($0.key))?: \($0.kind == .flag ? "boolean" : "string | number | (string | number)[]")" }
-            parameters.append("options?: { \(fields.joined(separator: "; ")) }")
-        }
+        let fields = slots.filter { !$0.isPositional }.map { "\(quoted($0.key))?: \($0.kind == .flag ? "boolean" : "string | number | (string | number)[]")" }
+        parameters.append("options?: { \((fields + ["stdin?: string | Uint8Array", "bytes?: B"]).joined(separator: "; ")) }")
         return parameters.joined(separator: ", ")
+    }
+
+    private static func given(_ parameters: [Manifest.Parameter]) -> [Manifest.Parameter] {
+        parameters.filter { $0.type.kind != .pipe }
     }
 
     private static func object(_ parameters: [Manifest.Parameter], present: (Manifest.Parameter) -> Bool) -> String {

@@ -80,20 +80,21 @@ extension SpotRun {
     @discardableResult
     public func drop(_ value: Thing, as name: String? = nil) -> Bool {
         guard let offer = spot.dropActions(value).first(where: { name == nil || $0.name == name }) else { return false }
-        waitingFiles.append(offer.message(for: value))
+        waitingFiles.append((offer.message(for: value), offer.takesPipe ? pipe(for: offer, stream: value.stream) : nil))
         startWaitingFiles()
         return true
     }
 
     public func dragged(_ items: [SpotItem]) {
         guard !items.isEmpty else { return }
-        waitingFiles.append(ScriptEntry.drag.message(items.map(\.run)))
+        waitingFiles.append((ScriptEntry.drag.message(items.map(\.run)), nil))
         startWaitingFiles()
     }
 
     func startWaitingFiles() {
         guard !waitingFiles.isEmpty, !calls.contains(where: \.isAct) else { return }
-        act(waitingFiles.removeFirst(), key: Self.cardKey)
+        let (message, pipe) = waitingFiles.removeFirst()
+        act(message, key: Self.cardKey, as: Act(ended: pipe?.ended), pipe: pipe)
     }
 
     public func pressKey(_ call: String) {
@@ -196,8 +197,23 @@ extension SpotRun {
         press(acting(action, item: item), ended: ended)
     }
 
-    func run(_ offer: ThingAction, with value: Thing) {
-        press(offer.message(for: value))
+    func run(_ offer: ThingAction, with value: Thing, stream: (any ByteStream)? = nil) {
+        guard offer.takesPipe else { return press(offer.message(for: value)) }
+        press(offer.message(for: value), pipe: pipe(for: offer, stream: stream ?? value.stream))
+    }
+
+    func take(subject value: Thing, of offer: ThingAction, stream: (any ByteStream)?) {
+        take(subject: offer.message(for: value).inputs + (value.app.map { [.init(key: ThingAction.appInput, value: $0)] } ?? []))
+        guard offer.takesPipe else { return }
+        subjectPipe = (offer.name, pipe(for: offer, stream: stream ?? value.stream))
+    }
+
+    private func pipe(for offer: ThingAction, stream: any ByteStream) -> CallPipe {
+        let copy = offer.pipesOut ? ClipboardOutput() : nil
+        let board = runs.api?.mac.clipboard
+        return CallPipe(input: stream, output: copy?.output) { end in
+            if case .ended = end { copy?.copy(to: board) }
+        }
     }
 
     func pickAttachment(over front: String?, ended: @escaping (ScriptCall.End) -> Void) {
@@ -251,11 +267,14 @@ extension SpotRun {
         guard let key = freeKey(call, item: word == nil ? item?.run : nil) else { return .stopped }
         let message = word.map { ScriptEntry.command.message([$0], then: draft.inputs) }
             ?? Message(call, inputs: draft.inputs + (item.map { [TextBlock.Field(key: Self.itemInput, value: $0.run)] } ?? []))
+        let pipe = subjectPipe.flatMap { word == nil && $0.action == call ? $0.pipe : nil }
+        if pipe != nil { subjectPipe = nil }
         guard !scriptMode.keepsState else {
-            act(message, key: key)
+            act(message, key: key, as: Act(ended: pipe?.ended), pipe: pipe)
             return .done
         }
-        guard let output = try await answer(to: message, key: key) else { return .stopped }
+        guard let output = try await answer(to: message, key: key, pipe: pipe) else { return .stopped }
+        pipe?.ended?(.ended)
         if let form = Self.form(in: output) {
             if draft.isMultiple { show(need: .change) }
             return .form(form)
@@ -347,18 +366,18 @@ extension SpotRun {
         key(call: message.handler, item: message.inputs.first { $0.key == itemInput }?.value)
     }
 
-    private func press(_ message: Message, ended: (() -> Void)? = nil, closes: Bool = false) {
+    private func press(_ message: Message, ended: (() -> Void)? = nil, closes: Bool = false, pipe: CallPipe? = nil) {
         let key = Self.key(of: message)
         if let running = running(key) { return pressAgain(running) }
         if closes { holdsPictures = true }
-        act(message, key: key, as: Act(ended: ended.map { ended in { _ in ended() } }, closes: closes))
+        act(message, key: key, as: Act(ended: pipe?.ended ?? ended.map { ended in { _ in ended() } }, closes: closes), pipe: pipe)
     }
 
-    private func act(_ message: Message, key: String, as act: Act = Act()) {
+    private func act(_ message: Message, key: String, as act: Act = Act(), pipe: CallPipe? = nil) {
         answered = nil
         var act = act
         act.started = runs.clock.now()
-        send(Call(message: message, key: key, purpose: .act(act)))
+        send(Call(message: message, key: key, purpose: .act(act), pipe: pipe))
     }
 }
 

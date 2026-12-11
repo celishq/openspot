@@ -27,7 +27,7 @@ enum ToastCall: NounCall {
             guard source.words == nil else { return Self.show(source, in: context) }
             return {
                 var read = source
-                read.frame = await context.input()
+                read.frame = await context.stdin.text()
                 read.kinds = context.caller?.kinds ?? BlockKind.all
                 return await Self.show(read, in: context)()
             }

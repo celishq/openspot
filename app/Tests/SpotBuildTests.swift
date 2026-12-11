@@ -20,7 +20,7 @@ final class SpotBuildTests: XCTestCase {
 
     private func call(_ words: [String]) async throws -> CommandAnswer {
         let api = CommandAPI(mac: Mac(), places: places, app: FakeRunningApp())
-        return await (try XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: root.path), input: { "" })))()
+        return await (try XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: root.path))))()
     }
 
     private var builds: Int {

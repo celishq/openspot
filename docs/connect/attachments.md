@@ -48,6 +48,7 @@ action shows under the attachment when it has a `title` and one required input o
 - `text` for words
 - `[file]` for files
 - [`attachment`](#take-any-kind) for any kind
+- [`pipe`](#take-the-bytes) for the bytes of any kind
 
 Its other inputs are optional. [`takes`](../reference/spot-toml.md#actionsid) narrows it, such as `takes = ["image"]`.
 Its item shows the action's title over your spot's title.
@@ -64,6 +65,29 @@ People hand files from more places than the field, such as a drop on your card. 
 action whose input has the type `[file]`. The action gets one `input.<name>=` line for each file. An attachment, Tab and
 a drop on your card all run it. When several actions take a drop, the `⌘K` menu opens with only those and the files as
 an attachment, and Return runs the first.
+
+## Take the bytes
+
+Give an action a `pipe` input when your program works on bytes, such as a picture, and not on a path. Optimize, from
+[Pipe through another spot](other-spots.md#pipe-through-another-spot), takes pictures:
+
+```toml
+[actions.optimize]
+title = "Optimize"
+offers = ["attachments"]
+takes = ["image"]
+inputs.picture = { type = "pipe", required = true }
+outputs.picture = { type = "pipe" }
+```
+
+Copy a picture, open the panel, press Tab, and pick Optimize. Your program reads the bytes with `openspot pipe in`:
+
+- A copied picture comes as its bytes, and Openspot writes no file for it.
+- A file, from an attachment or a drop on your card, comes as the bytes of the file. It takes one file, not a folder.
+- A link or a text comes as its UTF-8.
+
+What your program sends with `openspot pipe out` replaces the clipboard when the action ends well: a picture as a
+picture, other bytes as text.
 
 ## Offer an action
 
@@ -96,6 +120,8 @@ it runs. Return then opens your sheet on the value instead of running the action
 - The sheet shows Loading… until `show` answers.
 - A [form](../act/forms.md) that `show` prints replaces the list. Return calls its action with its values and the
   attachment's value, and Save shows its `wait` until the action answers. Esc closes the sheet.
+- With a [`pipe` input](#take-the-bytes), each call of the sheet gets only the value's title. The first call of the
+  action that the form makes gets the bytes, and its `pipe` output replaces the clipboard when it ends well.
 - With every value at hand, your spot calls the action itself.
 
 ## See also

@@ -6,6 +6,7 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
         let install: InstallGrant?
         let chain: [String]
         let handler: String
+        let pipe: CallPipe?
 
         @MainActor init?(_ call: OpenCall?) {
             guard let request = call?.request else { return nil }
@@ -13,6 +14,7 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
             install = request.install
             chain = request.chain
             handler = request.handler
+            pipe = request.pipe
         }
     }
 

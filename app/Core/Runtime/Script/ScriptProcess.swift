@@ -235,6 +235,10 @@ public final class ScriptProcess: @unchecked Sendable {
         errorText.text
     }
 
+    public var errorBytes: Data {
+        errorText.bytes
+    }
+
     public var failedFrame: String? {
         lock.withLock { unended }
     }
@@ -656,7 +660,7 @@ private final class LastLine: @unchecked Sendable {
 private final class ErrorTail: @unchecked Sendable {
     private let limit: Int?
     private let lock = NSLock()
-    private var bytes = Data()
+    private var held = Data()
 
     init(limit: Int?) {
         self.limit = limit
@@ -664,15 +668,19 @@ private final class ErrorTail: @unchecked Sendable {
 
     func take(_ data: Data) {
         lock.withLock {
-            bytes.append(data)
-            guard let limit, bytes.count > 2 * limit else { return }
-            var cut = bytes.endIndex - limit
-            while cut < bytes.endIndex, bytes[cut] & 0xC0 == 0x80 { cut += 1 }
-            bytes = Data(bytes[cut...])
+            held.append(data)
+            guard let limit, held.count > 2 * limit else { return }
+            var cut = held.endIndex - limit
+            while cut < held.endIndex, held[cut] & 0xC0 == 0x80 { cut += 1 }
+            held = Data(held[cut...])
         }
     }
 
     var text: String {
-        lock.withLock { String(decoding: bytes, as: UTF8.self) }
+        String(decoding: self.bytes, as: UTF8.self)
+    }
+
+    var bytes: Data {
+        lock.withLock { held }
     }
 }

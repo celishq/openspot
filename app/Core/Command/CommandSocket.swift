@@ -55,34 +55,52 @@ public final class CommandSocket: @unchecked Sendable {
     }
 
     static func serve(_ connection: Int32, limits: CommandConnection.Limits = CommandConnection.Limits(), peer: @escaping @Sendable (Int32) -> pid_t? = CommandSocket.peer(of:), _ api: CommandAPI) {
-        _ = CommandConnection(descriptor: connection, limits: limits) { link, line in
+        _ = CommandConnection(descriptor: connection, limits: limits) { link, line, handed in
             let process = peer(connection)
-            DispatchQueue.global().async { Self.answer(line, on: link, from: process, api) }
+            DispatchQueue.global().async { Self.answer(line, handed: handed, on: link, from: process, limits: limits, api) }
         }
     }
 
-    private static func answer(_ line: Data, on link: CommandConnection, from peer: pid_t?, _ api: CommandAPI) {
-        guard let asked = CommandRequest(line: line) else {
-            return link.end(fault(unreadableCode, "Openspot cannot read this request.", id: nil))
+    private static func answer(_ line: Data, handed: [Int32], on link: CommandConnection, from peer: pid_t?, limits: CommandConnection.Limits, _ api: CommandAPI) {
+        let unreadable = fault(unreadableCode, "Openspot cannot read this request.", id: nil)
+        guard let streams = HandedStreams(handed, limits: limits) else { return link.end(unreadable) }
+        guard let asked = CommandRequest(line: line, hasStdin: streams.hasStdin) else {
+            streams.close()
+            return link.end(unreadable)
+        }
+        let stop = CommandStop()
+        link.listen {
+            stop.cancel()
+            streams.close()
         }
         guard let peer else {
+            streams.close()
             return link.end(fault(strangerCode, "Openspot cannot tell which process sent this call.", id: asked.id))
         }
         let request = api.request(asked, from: peer)
-        let output = CommandOutput { text, isError in link.notify(isError ? "stderr" : "stdout", text: text) }
-        guard let work = api.work(for: request, input: { await link.stdin() }, isSandboxed: SpotCallers.isSandboxedApart(peer), output: output) else {
+        let output = CommandOutput(isTerminal: streams.isTerminal, sink: streams)
+        guard let work = api.work(for: request, stdin: streams.input, isSandboxed: SpotCallers.isSandboxedApart(peer), output: output) else {
+            streams.close()
             return link.end(fault(aloneCode, "Run this call in a process of its own.", id: request.id))
         }
-        let stop = CommandStop()
-        link.listen { stop.cancel() }
+        streams.watch { fault in
+            stop.cancel()
+            guard fault == .broken else { return link.cut() }
+            link.end(reply(code: CommandOutput.brokenPipeCode, id: request.id))
+        }
         let task = Task.detached { await work() }
         stop.hold(task)
         Task.detached {
             let answer = await task.value
-            await link.deliver("stdout", text: answer.output)
-            await link.deliver("stderr", text: answer.errors)
-            link.end(["jsonrpc": "2.0", "id": request.id.map { $0 as Any } ?? NSNull(), "result": ["code": answer.code]])
+            output.print(answer.output)
+            output.report(answer.errors)
+            guard await streams.finish() else { return }
+            link.end(reply(code: answer.code, id: request.id))
         }
+    }
+
+    private static func reply(code: Int32, id: Int?) -> [String: Any] {
+        ["jsonrpc": "2.0", "id": id.map { $0 as Any } ?? NSNull(), "result": ["code": code]]
     }
 
     private static func fault(_ code: Int, _ message: String, id: Int?) -> [String: Any] {

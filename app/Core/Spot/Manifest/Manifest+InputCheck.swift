@@ -59,7 +59,7 @@ extension Manifest {
                 if values.isEmpty, parameter.isRequired { throw SpotError.fault("\(owner) needs \(parameter.name), which is \(parameter.type.article).") }
                 checked += values
             }
-            for parameter in parameters where parameter.type.kind != .attachment {
+            for parameter in parameters where parameter.type.kind != .attachment && parameter.type.kind != .pipe {
                 var values = given.filter { $0.key == parameter.name && !$0.value.isEmpty }.map(\.value)
                 if values.isEmpty, let defaultValue = parameter.defaultValue { values = [defaultValue] }
                 if values.isEmpty {

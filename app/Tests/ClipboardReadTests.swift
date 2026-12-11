@@ -18,7 +18,7 @@ final class ClipboardReadTests: XCTestCase {
 
     private func call(_ arguments: [String]) async throws -> CommandAnswer {
         let request = CommandRequest(arguments: ["clipboard", "read"] + arguments, folder: folder.path)
-        let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request, input: { "" }))
+        let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request))
         return await work()
     }
 

@@ -14,7 +14,7 @@ final class ManifestSchemaTests: XCTestCase {
 
     private func answer(_ arguments: [String]) async throws -> CommandAnswer {
         let call = try XCTUnwrap(CommandLineCall(arguments: arguments, environment: environment))
-        let work = try XCTUnwrap(CommandAPI(mac: Mac(), places: .test(environment), app: FakeRunningApp()).work(for: call, request: .test(arguments, in: environment), input: { "" }))
+        let work = try XCTUnwrap(CommandAPI(mac: Mac(), places: .test(environment), app: FakeRunningApp()).work(for: call, request: .test(arguments, in: environment)))
         return await work()
     }
 
@@ -34,7 +34,7 @@ final class ManifestSchemaTests: XCTestCase {
         let types = try XCTUnwrap(((schema["$defs"] as? [String: Any])?["type"] as? [String: Any])?["enum"] as? [String])
 
         XCTAssertEqual(Set(properties.keys), Manifest.keys.union(Manifest.tables).union(["scripts"]))
-        XCTAssertEqual(Set(types), Set(ValueType.Kind.allCases.flatMap { [$0.rawValue, "[\($0.rawValue)]"] }))
+        XCTAssertEqual(Set(types), Set(ValueType.Kind.allCases.flatMap { $0 == .pipe ? [$0.rawValue] : [$0.rawValue, "[\($0.rawValue)]"] }))
         XCTAssertEqual(schema["additionalProperties"] as? Bool, false)
     }
 

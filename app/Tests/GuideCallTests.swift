@@ -63,7 +63,7 @@ final class GuideCallTests: XCTestCase {
     }
 
     private func answer(_ arguments: String...) async throws -> CommandAnswer {
-        try await XCTUnwrap(api.work(for: .test(["guide"] + arguments), input: { "" }))()
+        try await XCTUnwrap(api.work(for: .test(["guide"] + arguments)))()
     }
 
     func testAnAddressOfAPageAndASectionPrintsThatSectionWithItsSubsections() async throws {

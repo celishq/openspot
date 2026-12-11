@@ -19,7 +19,7 @@ final class SpotUpdateTests: XCTestCase {
 
     private func call(_ words: [String]) async throws -> CommandAnswer {
         let api = CommandAPI(mac: Mac(), places: places)
-        return try await XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: root.path), input: { "" }))()
+        return try await XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: root.path)))()
     }
 
     private func installed(_ id: String) async throws {

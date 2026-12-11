@@ -1,6 +1,6 @@
 # What your spot shows
 
-These commands change the sheet of your spot and show a notification:
+These commands change the sheet of your spot, show a notification and show live media in your views:
 
 ```sh
 openspot route push details --title Details
@@ -121,3 +121,30 @@ variant=ring
 `openspot notify --remove <id>`
 
 Takes your notification with the id away.
+
+## Live media
+
+### media play
+
+`openspot media play <name>`
+
+Plays the video on stdin, as it comes, as the live media `<name>`, in each view of your spot that draws `spot.media("<name>")`. Here, a spot
+shows the screen as it records:
+
+```sh norun
+openspot screen record start display - | openspot media play screen &
+```
+
+- Stdin holds fragmented MP4, or PNG or JPEG pictures one after another. Openspot tells them apart by the first bytes.
+- Fragmented MP4 holds H.264 or HEVC video. `openspot screen record start display -` writes it, and so does ffmpeg with
+  `-f mp4 -movflags frag_keyframe+empty_moov+default_base_moof`. Openspot shows the first video track, and skips sound.
+- ffmpeg writes pictures with `-f image2pipe`, such as `-f image2pipe -c:v mjpeg`.
+- The view shows each picture of the video as it arrives, and skips one it has no time to draw. Give ffmpeg `-re`
+  to send a file at its own speed.
+- While no view of the media shows, Openspot doesn't read stdin, so the program that writes it waits. A view that
+  shows again starts at the last full picture of the video.
+- It ends when stdin ends or when your spot's run ends, and the view then shows nothing. Started with `&`, it's your
+  spot's job; see [How a run ends](protocol.md#how-a-run-ends).
+- A picture or a part of the video over 16 MB, video of another codec, or bytes of another kind end it with code 1.
+- A name has no dot and no slash. A new `media play` of a name ends the live media that played under it.
+- It runs only in a run of a spot.

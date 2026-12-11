@@ -289,6 +289,11 @@ targets:
       - path: Shell/App/NSEvent+Key.swift
       - path: Shell/App/AppPresence.swift
       - path: Shell/Mac/SpotKeyLayouts.swift
+      - path: Shell/Mac/SpotRecordingStream.swift
+      - path: Shell/Mac/SpotAudioMix.swift
+      - path: Shell/Media/SpotMovieSession.swift
+      - path: Shell/Media/MovieTrack+Format.swift
+      - path: Shell/Media/MovieSample+Buffer.swift
       - path: Core/Runtime/Run/InlineScript.js
         buildPhase: resources
     dependencies:

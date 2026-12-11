@@ -29,6 +29,7 @@ public final class SpotRuns {
     let frameWait: DispatchTimeInterval
     public nonisolated let usage: StatsLog
     public nonisolated let callers: SpotCallers
+    public nonisolated let media = LiveMediaShelf()
     @ObservationIgnored let clock: RunClock
     @ObservationIgnored public var fetch = Fetch()
     public nonisolated let cache: SpotCache
@@ -181,6 +182,7 @@ public final class SpotRuns {
         showMarks()
         showActs()
         usage.take(views: scripts)
+        media.take(views: scripts)
         usage.take(versions: stamps.mapValues(\.version))
         updateClock()
         runSchedule()
@@ -383,7 +385,7 @@ public final class SpotRuns {
     }
 
     @discardableResult
-    func record(_ spot: Spot, _ handler: String, input: String?, frames: [String], errors: String, end: ScriptCall.End, event: ShowEvent?, started: Date, begin: Date) -> CallLog.Record? {
+    func record(_ spot: Spot, _ handler: String, input: String?, frames: [String], errors: Data, end: ScriptCall.End, event: ShowEvent?, started: Date, begin: Date) -> CallLog.Record? {
         guard records(spot) else { return nil }
         let record = CallLog.Record(
             spot: spot.id,

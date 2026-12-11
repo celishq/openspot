@@ -165,21 +165,21 @@ extension SpotsModel {
         guard !value.isWhole else { return hand(value, to: id, by: offer) }
         let board = runs.api?.mac.clipboard
         Task { [weak self] in
-            let whole = await Task.detached { Result { try value.whole(from: board) } }.value
+            let whole = await Task.detached { Result { offer.takesPipe ? (value, try value.stream(from: board)) : (try value.whole(from: board), nil) } }.value
             guard let self else { return }
             asOnePress {
                 guard holds() else { return }
                 switch whole {
-                case .success(let whole): hand(whole, to: id, by: offer)
+                case .success(let (whole, stream)): hand(whole, stream: stream, to: id, by: offer)
                 case .failure(let error): failing((error as? SpotError)?.reason ?? error.localizedDescription)
                 }
             }
         }
     }
 
-    private func hand(_ value: Thing, to id: String, by offer: ThingAction) {
+    private func hand(_ value: Thing, stream: (any ByteStream)? = nil, to id: String, by offer: ThingAction) {
         if offer.after == .stay {
-            runsByID[id]?.take(subject: offer.message(for: value).inputs + (value.app.map { [.init(key: ThingAction.appInput, value: $0)] } ?? []))
+            runsByID[id]?.take(subject: value, of: offer, stream: stream)
             guard isShown else {
                 leaveAttachment()
                 return presentSheet(of: id) { showWindow() }
@@ -188,7 +188,7 @@ extension SpotsModel {
         }
         leaveAttachment()
         if isShown { host.dismiss() }
-        runsByID[id]?.run(offer, with: value)
+        runsByID[id]?.run(offer, with: value, stream: stream)
     }
 
     func takeTab(back: Bool) -> Bool? {

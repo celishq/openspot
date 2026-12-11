@@ -26,7 +26,7 @@ final class BackupCallsTests: XCTestCase {
     private func call(_ arguments: [String], from spot: Spot? = nil, in place: URL? = nil) async throws -> CommandAnswer {
         let request = CommandRequest(arguments: arguments, folder: (place ?? folder).path, caller: spot.map { runs.callers.issue(for: $0) })
         let parsed = api.admit(try XCTUnwrap(api.call(of: request)), request: request)
-        let work = try XCTUnwrap(api.work(for: parsed, request: request, input: { "" }))
+        let work = try XCTUnwrap(api.work(for: parsed, request: request))
         return await work()
     }
 

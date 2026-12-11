@@ -32,6 +32,10 @@ final class SpotFileEnd: NSObject, SCStreamDelegate, SCRecordingOutputDelegate, 
         waiters = []
     }
 
+    func close() {
+        end(.success(()))
+    }
+
     func stream(_ stream: SCStream, didStopWithError error: any Error) {
         end(.failure(error))
     }

@@ -4,10 +4,15 @@ extension ClipboardCall {
     func work(in context: CallContext) -> CommandAPI.Work? {
         let mac = context.mac.clipboard
         switch self {
+        case .copy(.input):
+            return CommandAnswer.work { [stdin = context.stdin] in
+                try Clipboard(board: try Mac.part(mac, "clipboard")).copy(bytes: await stdin.bytes())
+                return ""
+            }
         case .copy(let given):
-            return CommandAnswer.work { [folder = context.folder, input = context.input] in
+            return CommandAnswer.work { [folder = context.folder, stdin = context.stdin] in
                 let clipboard = try Mac.part(mac, "clipboard")
-                switch await Self.value(of: given, in: folder, input: input) {
+                switch await Self.value(of: given, in: folder, stdin: stdin) {
                 case .file(let url): try clipboard.copy(file: url)
                 case .text(let text): try clipboard.copy(text: text)
                 }
@@ -21,7 +26,7 @@ extension ClipboardCall {
         case .paste(let given?):
             guard let runs = context.runs else { return CommandAnswer.notRunning("clipboard paste") }
             return CommandAnswer.work { [folder = context.folder] in
-                try await Clipboard(board: try Mac.part(mac, "clipboard")).paste(await Self.value(of: given, in: folder, input: { "" }), runs: runs)
+                try await Clipboard(board: try Mac.part(mac, "clipboard")).paste(await Self.value(of: given, in: folder, stdin: DataStream()), runs: runs)
                 return ""
             }
         case .read(nil, false):
@@ -40,9 +45,9 @@ extension ClipboardCall {
         }
     }
 
-    private static func value(of given: ClipboardGiven, in folder: URL, input: @Sendable () async -> String) async -> Pasted {
+    private static func value(of given: ClipboardGiven, in folder: URL, stdin: any ByteStream) async -> Pasted {
         switch given {
-        case .input: .text(await input())
+        case .input: .text(await stdin.text())
         case .text(let text): .text(text)
         case .file(let path): .file(URL(fileURLWithPath: path, relativeTo: folder).standardizedFileURL)
         }

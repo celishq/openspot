@@ -6,7 +6,7 @@ public enum ClipboardCall: NounCall {
     case read(within: TimeInterval?, blocks: Bool = false)
 
     static let noun = CommandNoun("clipboard", group: .mac, verbs: [
-        CommandVerb("copy", "[file] [--text text]", "Copies the file as Finder does, the text of --text, or the text on stdin.", rule: CallRule(use: .clipboard, used: "copied to the clipboard", inShow: .changes("changes the clipboard"))) { words in
+        CommandVerb("copy", "[file] [--text text]", "Copies the file as Finder does, the text of --text, or stdin: a PNG, JPEG, HEIC or TIFF as a picture, other bytes as text, and nothing when stdin is empty.", rule: CallRule(use: .clipboard, used: "copied to the clipboard", inShow: .changes("changes the clipboard"))) { words in
             guard let fit = words.fit else { return nil }
             if let text = fit.value("--text") { return fit.rest.isEmpty ? Self.copy(.text(text)) : nil }
             return fit.rest.count <= 1 ? Self.copy(fit.rest.first.map(ClipboardGiven.file) ?? .input) : nil

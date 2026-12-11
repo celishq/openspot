@@ -192,6 +192,25 @@ final class InlineHandlersTests: SpotRunsCase {
         """)
     }
 
+    func testEnvHandsBytesToACommandAndGivesBytesBackOnlyWhenAsked() async throws {
+        listen(CommandAPI(mac: Mac(), places: .test(["HOME": folder.appendingPathComponent("home").path, "OPENSPOT_CONFIG": folder.path]), app: FakeRunningApp(), runs: runs, nouns: CommandNoun.all + [EchoCall.noun]))
+        try inline("byter", toml: "[actions.go]\noutputs.said = 'text'", """
+        export default {
+          async go(input, env) {
+            const sent = new Uint8Array(256).map((_, at) => at)
+            const whole = await env.echo.bytes({ stdin: sent, bytes: true })
+            const text = await env.echo.bytes({ stdin: "héllo" })
+            const none = await env.echo.bytes()
+            return { said: [whole instanceof Uint8Array, Array.from(whole).join(","), typeof text, text, typeof none, none.length].join("|") }
+          },
+        }
+        """)
+
+        let text = try await runs.answer(of: try spot("byter"), "go", limit: 60)
+
+        XCTAssertEqual(Frame(text: text).outputs, [.init(key: "said", value: ["true", (0...255).map(String.init).joined(separator: ","), "string", "héllo", "string", "0"].joined(separator: "|"))], text)
+    }
+
     func testEnvHoldsEachCommandThatNeedsNoUseAndNoCommandOfAnUndeclaredUse() async throws {
         try inline("summer", toml: "[actions.sum]\noutputs.sum = 'text'\noutputs.kinds = 'text'", """
         export default {
