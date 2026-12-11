@@ -6,7 +6,7 @@ struct LibraryTrailButtons: View {
 
     var body: some View {
         let library = model.library
-        HStack {
+        Group {
             Button { model.goBack() } label: { Label("Back", systemImage: "chevron.left") }
                 .disabled(!library.canGoBack)
                 .keyboardShortcut("[", modifiers: .command)
