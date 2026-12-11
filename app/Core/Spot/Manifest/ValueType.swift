@@ -66,7 +66,7 @@ public struct ValueType: Equatable, Sendable {
         case .url: ["type": "string", "format": "uri"]
         case .file: ["type": "string", "pattern": "^/"]
         case .choice: ["enum": options]
-        case .pipe: [:]
+        case .pipe: ["format": "pipe"]
         }
     }
 
@@ -75,6 +75,7 @@ public struct ValueType: Equatable, Sendable {
         case .number, .duration: "number"
         case .bool: "boolean"
         case .choice: options.map(SpotTypes.quoted).joined(separator: " | ")
+        case .pipe: "Uint8Array"
         default: "string"
         }
         guard isList else { return one }
