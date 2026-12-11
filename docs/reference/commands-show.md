@@ -128,18 +128,23 @@ Takes your notification with the id away.
 
 `openspot media live [<name>]`
 
-Shows the pictures on stdin, as they come, in each view of your spot that draws `spot.media("<name>")`. With no name,
-the name is `live`. Here, a spot shows the camera:
+Shows the video on stdin, as it comes, in each view of your spot that draws `spot.media("<name>")`. With no name,
+the name is `live`. Here, a spot shows the screen as it records:
 
 ```sh norun
-ffmpeg -f avfoundation -framerate 30 -i 0 -vf fps=10 -f image2pipe -c:v mjpeg - | openspot media live &
+openspot screen record start display - | openspot media live &
 ```
 
-- Stdin holds PNG or JPEG pictures, one after another. ffmpeg writes them with `-f image2pipe`.
-- The view shows the newest picture, and skips one it has no time to draw.
-- While no view of the media shows, Openspot doesn't read stdin, so the program that writes it waits.
+- Stdin holds fragmented MP4, or PNG or JPEG pictures one after another. Openspot tells them apart by the first bytes.
+- Fragmented MP4 holds H.264 or HEVC video. `openspot screen record start display -` writes it, and so does ffmpeg with
+  `-f mp4 -movflags frag_keyframe+empty_moov+default_base_moof`. Openspot shows the first video track, and skips sound.
+- ffmpeg writes pictures with `-f image2pipe`, such as `-f image2pipe -c:v mjpeg`.
+- The view shows each picture of the video as it arrives, and skips one it has no time to draw. Give ffmpeg `-re`
+  to send a file at its own speed.
+- While no view of the media shows, Openspot doesn't read stdin, so the program that writes it waits. A view that
+  shows again starts at the last full picture of the video.
 - It ends when stdin ends or when your spot's run ends, and the view then shows nothing. Started with `&`, it's your
   spot's job; see [How a run ends](protocol.md#how-a-run-ends).
-- A picture over 16 MB, or bytes that aren't PNG or JPEG, end it with code 1.
+- A picture or a part of the video over 16 MB, video of another codec, or bytes of another kind end it with code 1.
 - A name has no dot and no slash. A new stream of a name ends the one before.
 - It runs only in a run of a spot.

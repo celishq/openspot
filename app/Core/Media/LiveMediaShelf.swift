@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 public final class LiveMediaShelf: @unchecked Sendable {
-    public typealias Show = @Sendable (CGImage?) -> Void
+    public typealias Show = @Sendable (LiveFrame?) -> Void
 
     public struct Key: Hashable, Sendable {
         public let spot: String
@@ -39,12 +39,13 @@ public final class LiveMediaShelf: @unchecked Sendable {
 
     public func watch(_ key: Key, show: @escaping Show) -> UUID {
         let id = UUID()
-        let stream = lock.withLock {
-            watchers[key, default: [:]][id] = show
-            return streams[key]
+        let add = { self.lock.withLock { self.watchers[key, default: [:]][id] = show } }
+        guard let stream = lock.withLock({ streams[key] }) else {
+            add()
+            return id
         }
-        if let image = stream?.latest { show(image) }
-        stream?.wake()
+        stream.join(show, adding: add)
+        stream.wake()
         return id
     }
 

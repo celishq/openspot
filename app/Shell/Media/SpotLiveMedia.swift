@@ -9,8 +9,15 @@ struct SpotLiveMedia: NSViewRepresentable {
     let isPlaying: Bool
 
     final class Stage: NSView {
+        private enum Contents: @unchecked Sendable {
+            case image(CGImage)
+            case pixels(CVPixelBuffer)
+        }
+
         private let picture = CALayer()
-        private let latest = OSAllocatedUnfairLock<(image: CGImage?, isDue: Bool)>(initialState: (nil, false))
+        private let movie = SpotMovieSession()
+        private let latest = OSAllocatedUnfairLock<(contents: Contents?, isDue: Bool)>(initialState: (nil, false))
+        private var shown: Contents?
         private var watch: (media: LiveMediaShelf, key: LiveMediaShelf.Key, id: UUID)?
 
         init() {
@@ -30,7 +37,8 @@ struct SpotLiveMedia: NSViewRepresentable {
             guard !live.isPlaying || !isSame else { return }
             stop()
             guard live.isPlaying else { return }
-            let id = live.media.watch(live.key) { [weak self] image in self?.arrive(image) }
+            movie.restart()
+            let id = live.media.watch(live.key) { [weak self] frame in self?.arrive(frame) }
             watch = (live.media, live.key, id)
         }
 
@@ -40,9 +48,25 @@ struct SpotLiveMedia: NSViewRepresentable {
             self.watch = nil
         }
 
-        private func arrive(_ image: CGImage?) {
+        func end() {
+            stop()
+            movie.end {}
+        }
+
+        private func arrive(_ frame: LiveFrame?) {
+            switch frame {
+            case .picture(let image):
+                post(.image(image))
+            case .movie(let sample):
+                movie.take(sample) { [weak self] pixels, _ in self?.post(.pixels(pixels)) }
+            case nil:
+                movie.end { [weak self] in self?.post(nil) }
+            }
+        }
+
+        private func post(_ contents: Contents?) {
             let isDue = latest.withLock { latest in
-                defer { latest = (image, true) }
+                defer { latest = (contents, true) }
                 return !latest.isDue
             }
             guard isDue else { return }
@@ -50,13 +74,17 @@ struct SpotLiveMedia: NSViewRepresentable {
         }
 
         private func draw() {
-            let image = latest.withLock { latest in
+            shown = latest.withLock { latest in
                 defer { latest.isDue = false }
-                return latest.image
+                return latest.contents
             }
             CATransaction.begin()
             CATransaction.setDisableActions(true)
-            picture.contents = image
+            switch shown {
+            case .image(let image): picture.contents = image
+            case .pixels(let pixels): picture.contents = CVPixelBufferGetIOSurface(pixels)?.takeUnretainedValue()
+            case nil: picture.contents = nil
+            }
             CATransaction.commit()
         }
     }
@@ -65,5 +93,5 @@ struct SpotLiveMedia: NSViewRepresentable {
 
     func updateNSView(_ stage: Stage, context: Context) { stage.take(self) }
 
-    static func dismantleNSView(_ stage: Stage, coordinator: ()) { stage.stop() }
+    static func dismantleNSView(_ stage: Stage, coordinator: ()) { stage.end() }
 }
