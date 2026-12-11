@@ -108,7 +108,7 @@ public enum SpotSource: Equatable, Sendable {
         at commit: String?,
         base: [String: String],
         relay: RelayStore? = nil,
-        network: StoreNetwork = .offline,
+        network: StoreNetwork? = nil,
         naming: String? = nil,
         replacing: [String] = [],
         discard: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) },
@@ -148,7 +148,7 @@ public enum SpotSource: Equatable, Sendable {
     }
 
     private func stage(
-        in work: URL, from folder: URL, at commit: String?, base: [String: String], relay: RelayStore?, network: StoreNetwork, naming: String?, replacing: [String]
+        in work: URL, from folder: URL, at commit: String?, base: [String: String], relay: RelayStore?, network: StoreNetwork?, naming: String?, replacing: [String]
     ) async throws -> (commit: String?, paths: [String]) {
         switch self {
         case .git(let text):
@@ -166,7 +166,10 @@ public enum SpotSource: Equatable, Sendable {
                 throw SpotError.fault("Openspot cannot add \(text). \(error.reason)")
             }
         case .folder, .builtIn, .github, .relay:
-            if case .relay(let event) = self, let relay, let listing = relay.listing(event: event) { try await relay.get(listing.folder, network: network) }
+            if case .relay(let event) = self, let relay, let listing = relay.listing(event: event) {
+                guard let network else { throw StoreFault.noNetwork }
+                try await relay.get(listing.folder, network: network)
+            }
             guard let url = local(in: relay) else { return (nil, []) }
             let own = Self.spotName(url.lastPathComponent)
             try Self.checkFree([naming ?? own], in: folder, replacing: replacing)

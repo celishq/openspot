@@ -75,7 +75,8 @@ extension StoreCall {
     private func moderate(in context: CallContext, as call: String, _ act: @escaping @Sendable (StoreModeration) async throws -> String) -> CommandAPI.Work {
         guard let account = context.account else { return CommandAnswer.notRunning(call) }
         return CommandAnswer.work { [places = context.places] in
-            try await act(StoreModeration(store: places.relayStore(in: places.config.read()), network: places.network, account: account))
+            guard let network = places.network else { throw StoreFault.noNetwork }
+            return try await act(StoreModeration(store: places.relayStore(in: places.config.read()), network: network, account: account))
         }
     }
 

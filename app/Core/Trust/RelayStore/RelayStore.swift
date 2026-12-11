@@ -106,7 +106,7 @@ public struct RelayStore: Hashable, Sendable {
                 taken.insert(free)
                 let name = SpotID(free).folderName
                 try await Self.writeCard(of: release, to: kept.appendingPathComponent(name, isDirectory: true), from: server)
-                listings.append(StoreListing(spot: release.last.spot, account: release.proof.owner.id, folder: name, event: release.id))
+                listings.append(StoreListing(folder: name, event: release.id))
             }
             return listings
         }

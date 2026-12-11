@@ -23,7 +23,7 @@ final class RelayStoreTests: XCTestCase {
         root.appendingPathComponent("\(mac)/spots", isDirectory: true)
     }
 
-    private func places(_ mac: String, network: StoreNetwork? = nil) -> AppPlaces {
+    private func places(_ mac: String, isOnline: Bool = true) -> AppPlaces {
         let (relay, server) = (relay!, server!)
         let none = root.appendingPathComponent("none", isDirectory: true).path
         return AppPlaces(
@@ -32,7 +32,7 @@ final class RelayStoreTests: XCTestCase {
             ],
             home: root.appendingPathComponent(mac, isDirectory: true), defaults: UserDefaults(suiteName: "openspot-test-\(UUID().uuidString)") ?? .standard,
             trash: { try FileManager.default.removeItem(at: $0) }, defaultConfig: nil,
-            network: network ?? StoreNetwork(relay: { _ in relay }, blobs: { _ in server })
+            network: isOnline ? StoreNetwork(relay: { _ in relay }, blobs: { _ in server }) : nil
         )
     }
 
@@ -56,7 +56,7 @@ final class RelayStoreTests: XCTestCase {
 
     private func listed(on mac: String) async throws -> [String] {
         let places = places(mac)
-        try await places.relayStore(in: places.config.read()).refresh(network: places.network, now: Date(), force: true)
+        try await places.relayStore(in: places.config.read()).refresh(network: XCTUnwrap(places.network), now: Date(), force: true)
         return StoreSource.relay(places.relayStore(in: places.config.read())).spots().map(\.id)
     }
 
@@ -160,7 +160,7 @@ final class RelayStoreTests: XCTestCase {
         _ = try await listed(on: "reader")
         let script = try XCTUnwrap(release.last.files.first { $0.path == "cups.sh" })
 
-        let store = Store(places: places("reader", network: .offline))
+        let store = Store(places: places("reader", isOnline: false))
         await store.read()
 
         XCTAssertEqual(store.offered.map(\.id), ["cups"])
@@ -168,6 +168,12 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertFalse(server.fetched.contains(FileHash.blobName(of: script.hash)))
         let card = places("reader").relayStore(in: Config()).folder.appendingPathComponent("cups.spot")
         XCTAssertEqual(try Data(contentsOf: card.appendingPathComponent("cup.png")), Data("png".utf8))
+        do {
+            try await places("reader", isOnline: false).getStoreSpot("cups")
+            XCTFail("Get took the spot with no network.")
+        } catch {
+            XCTAssertEqual(error as? StoreFault, .noNetwork)
+        }
     }
     func testASpotsLockEntryOfTheStoreReadsTheStoreOfTheConfig() throws {
         let places = places("reader")

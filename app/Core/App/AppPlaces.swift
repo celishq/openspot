@@ -15,7 +15,7 @@ public struct AppPlaces: Sendable {
     public let builtInStore: StoreSource?
     public let lock: SpotLock
     public let fetch: Fetch
-    public let network: StoreNetwork
+    public let network: StoreNetwork?
     let configFolder: URL
 
     public init(
@@ -27,7 +27,7 @@ public struct AppPlaces: Sendable {
         defaultConfig: URL? = Bundle.main.url(forResource: "defaults", withExtension: "toml"),
         disk: any ConfigDisk = LocalDisk(),
         fetch: Fetch = Fetch(),
-        network: StoreNetwork = .offline
+        network: StoreNetwork? = nil
     ) {
         self.fetch = fetch
         self.network = network

@@ -19,7 +19,7 @@ final class FakeRelay: Relay {
             switch event.kind {
             case StoreRelease.kind:
                 guard (try? StoreRelease(event: event)) != nil else { throw StoreFault.rejected(host: "relay.test", message: "invalid: the proof does not hold") }
-            case 1985:
+            case StoreApproval.kind:
                 guard admins.contains(event.publicKey) else { throw StoreFault.rejected(host: "relay.test", message: "restricted: only an admin approves a release") }
                 guard events.contains(where: { $0.id == event.value(of: "e") && $0.kind == StoreRelease.kind }) else {
                     throw StoreFault.rejected(host: "relay.test", message: "invalid: the e tag names no stored release")
@@ -40,7 +40,7 @@ final class FakeRelay: Relay {
         }
         let isAdmin = key.map(admins.contains) ?? false
         let all = kept.withLock { $0 }
-        let approved = Set(all.filter { $0.kind == 1985 }.compactMap { $0.value(of: "e") })
+        let approved = Set(all.filter { $0.kind == StoreApproval.kind }.compactMap { $0.value(of: "e") })
         return all.filter { filter.matches($0) && (isAdmin || $0.kind != StoreRelease.kind || approved.contains($0.id)) }
     }
 }

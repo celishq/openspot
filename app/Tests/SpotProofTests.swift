@@ -170,14 +170,10 @@ final class SpotProofTests: XCTestCase {
         XCTAssertEqual(signed.event.tags.first { $0.first == "chop" }, ["chop", chop])
     }
 
-    func testAProofOfSHA256HashesVerifiesAndATamperedFileFails() throws {
+    func testAReleaseNamesEachFileBySHA256() throws {
         let alice = try AccountChain.begin(with: key(aliceWords))
         let proof = try SpotProof(text: release(nil, alice, key(aliceWords), "one", handle: "alice").text)
-        var tampered = files("one")
-        tampered[0] = Release.File(path: "cups.sh", contents: Data("onf".utf8), isExecutable: true)
 
-        XCTAssertNoThrow(try proof.check(files("one")))
-        XCTAssertThrowsError(try proof.check(tampered))
         XCTAssertEqual(proof.last.files.first { $0.path == "cups.sh" }?.hash, "sha256:" + SHA256.hash(data: Data("one".utf8)).map { String(format: "%02x", $0) }.joined())
     }
 

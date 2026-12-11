@@ -7,13 +7,13 @@ extension AppPlaces {
 
     public func foundStores(in config: Config) -> [StoreSource] {
         let relay = relayStore(in: config)
-        let relays = !network.isOffline || relay.holdsCopy() ? [StoreSource.relay(relay)] : []
+        let relays = network != nil || relay.holdsCopy() ? [StoreSource.relay(relay)] : []
         return ([builtInStore].compactMap { $0 }.filter { $0.exists() }) + relays + config.stores
     }
 
     @concurrent
     @discardableResult
-    public func refreshStores(now: Date, force: Bool = false) async -> StoreRefresh {
+    public func refreshStores(now: Date) async -> StoreRefresh {
         var changed = false
         var seen = Set<GitHubStore>()
         let found = foundStores(in: config.read())
@@ -24,7 +24,8 @@ extension AppPlaces {
         var failure: StoreFault?
         for store in found.compactMap(\.relay) {
             do {
-                if try await store.refresh(network: network, now: now, force: force) { changed = true }
+                guard let network else { throw StoreFault.noNetwork }
+                if try await store.refresh(network: network, now: now) { changed = true }
             } catch {
                 failure = StoreFault(error)
             }
@@ -37,6 +38,7 @@ extension AppPlaces {
         let config = config.read()
         let store = relayStore(in: config)
         guard let folder = StoreSource.relay(store).find(id) else { return }
+        guard let network else { throw StoreFault.noNetwork }
         let proofs = proofs
         try await store.get(folder.lastPathComponent, network: network) { proofs.readBlob($0) }
     }

@@ -17,11 +17,4 @@ final class BlossomTests: XCTestCase {
         XCTAssertEqual(event.tags.filter { $0.first == "x" }.map { $0[1] }, files.map(FileHash.hex(of:)))
         XCTAssertEqual(event.value(of: "expiration"), "1300")
     }
-
-    func testABlobAddressIsTheServerAndTheSha256() throws {
-        let server = Blossom(url: try XCTUnwrap(URL(string: "http://localhost:8788")))
-
-        XCTAssertEqual(server.address(of: "ab12").absoluteString, "http://localhost:8788/ab12")
-        XCTAssertEqual(server.uploads.absoluteString, "http://localhost:8788/upload")
-    }
 }

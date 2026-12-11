@@ -34,8 +34,9 @@ final class Publication: Equatable, Sendable {
         guard let key = try await account.signing(), key.publicKey == proof.last.event.publicKey else {
             throw SpotError.failed(1, "This Mac's account key didn't sign \(name) Version \(proof.version), so it can't publish it. Change the spot, then publish again.")
         }
+        guard let network = places.network else { throw StoreFault.noNetwork }
         let blobs = package.files.map(\.contents) + package.blobs.values + [Data(proof.text.utf8)]
-        let server = places.network.blobs(store.blossom)
+        let server = network.blobs(store.blossom)
         var seen = Set<String>()
         var missing: [Data] = []
         for data in blobs where seen.insert(FileHash.hex(of: data)).inserted {
@@ -43,7 +44,7 @@ final class Publication: Equatable, Sendable {
         }
         try await server.upload(missing, by: key)
         let release = try StoreRelease.sign(proof: proof, manifest: manifest, blossom: store.blossom, by: key)
-        try await places.network.relay(store.relay).publish(release.event)
+        try await network.relay(store.relay).publish(release.event)
         return "Published \(name) Version \(proof.version) to \(store.name). Its event is \(release.id).\n"
     }
 
