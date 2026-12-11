@@ -165,7 +165,7 @@ extension SpotsModel {
         guard !value.isWhole else { return hand(value, to: id, by: offer) }
         let board = runs.api?.mac.clipboard
         Task { [weak self] in
-            let whole = await Task.detached { Result { offer.isPiped ? (value, try value.stream(from: board)) : (try value.whole(from: board), nil) } }.value
+            let whole = await Task.detached { Result { offer.takesPipe ? (value, try value.stream(from: board)) : (try value.whole(from: board), nil) } }.value
             guard let self else { return }
             asOnePress {
                 guard holds() else { return }

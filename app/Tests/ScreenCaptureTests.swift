@@ -80,7 +80,7 @@ final class ScreenCaptureTests: XCTestCase {
     func testAShotTakesAFormatAndADashForStdout() {
         XCTAssertEqual(shot("area - --format jpg"), ScreenCapture(source: .area(nil), file: "-", format: .jpeg))
         XCTAssertEqual(shot("--format heic a.heic")?.format, .heic)
-        XCTAssertEqual(shot("-")?.isPiped, true)
+        XCTAssertEqual(shot("-")?.isToStdout, true)
         XCTAssertNil(shot("--format gif -"))
         XCTAssertNil(shot("--format"))
         XCTAssertNil(shot("--format png --format jpg -"))

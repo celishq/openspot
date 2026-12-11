@@ -17,7 +17,7 @@ public struct ScreenCapture: Equatable, Sendable {
         self.format = format
     }
 
-    public var isPiped: Bool {
+    public var isToStdout: Bool {
         file == "-"
     }
 
@@ -56,7 +56,7 @@ public struct ScreenCapture: Equatable, Sendable {
     }
 
     public func pictureFormat() throws -> PictureFormat {
-        guard let file, !isPiped else { return format ?? .png }
+        guard let file, !isToStdout else { return format ?? .png }
         let url = URL(fileURLWithPath: file)
         let named = PictureFormat(pathExtension: url.pathExtension)
         if let format, let named, format != named {

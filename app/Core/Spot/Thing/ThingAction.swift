@@ -31,7 +31,7 @@ struct ThingAction: Equatable, Sendable {
         pipesOut = action.pipeOutput != nil
     }
 
-    var isPiped: Bool {
+    var takesPipe: Bool {
         input.type.kind == .pipe
     }
 
@@ -49,7 +49,7 @@ struct ThingAction: Equatable, Sendable {
 
     func fits(_ value: Thing) -> Bool {
         guard types.contains(where: value.type.counts(as:)) else { return false }
-        guard isPiped else { return drop?.takes(value) ?? (input.fault(in: value.texts) == nil) }
+        guard takesPipe else { return drop?.takes(value) ?? (input.fault(in: value.texts) == nil) }
         guard value.texts.count == 1 else { return false }
         guard case .files(let files) = value.payload else { return true }
         return files.kind(of: files.paths[0]) != .folder && drop?.takes(value) != false
@@ -57,7 +57,7 @@ struct ThingAction: Equatable, Sendable {
 
     func message(for value: Thing) -> Message {
         let title = value.title.map { [TextBlock.Field(key: Self.title, value: $0)] } ?? []
-        guard !isPiped else { return Message(name, inputs: title) }
+        guard !takesPipe else { return Message(name, inputs: title) }
         let key = input.type.kind == .attachment ? "\(input.name).\(value.kind.rawValue)" : input.name
         return Message(name, inputs: value.texts.map { TextBlock.Field(key: key, value: $0) } + title)
     }

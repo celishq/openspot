@@ -80,7 +80,7 @@ extension SpotRun {
     @discardableResult
     public func drop(_ value: Thing, as name: String? = nil) -> Bool {
         guard let offer = spot.dropActions(value).first(where: { name == nil || $0.name == name }) else { return false }
-        waitingFiles.append((offer.message(for: value), offer.isPiped ? pipe(for: offer, stream: ThingStream(value)) : nil))
+        waitingFiles.append((offer.message(for: value), offer.takesPipe ? pipe(for: offer, stream: ThingStream(value)) : nil))
         startWaitingFiles()
         return true
     }
@@ -198,7 +198,7 @@ extension SpotRun {
     }
 
     func run(_ offer: ThingAction, with value: Thing, stream: ThingStream? = nil) {
-        guard offer.isPiped else { return press(offer.message(for: value)) }
+        guard offer.takesPipe else { return press(offer.message(for: value)) }
         press(offer.message(for: value), pipe: pipe(for: offer, stream: stream ?? ThingStream(value)))
     }
 
