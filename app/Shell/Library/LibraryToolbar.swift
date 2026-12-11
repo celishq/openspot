@@ -9,7 +9,7 @@ struct LibraryToolbar: ToolbarContent {
         if model.library.isFilled {
             switch column {
             case .list:
-                ToolbarItem(placement: .navigation) {
+                ToolbarItem {
                     LibraryListToggle(model: model)
                 }
                 ToolbarItem {
