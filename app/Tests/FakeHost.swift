@@ -210,7 +210,10 @@ final class FakeHost: SpotsHost {
 
     var heldDuringArranges: [Bool] = []
 
+    var docksAtClose: [LibraryDock] = []
+
     func showLibrary(_ isShown: Bool) {
+        if !isShown { docksAtClose.append(model?.libraryDock ?? .away) }
         arranged.append(isShown)
         rooms.append(isShown ? "open library" : "close library")
         if isShown { heldDuringArranges.append(model?.holdsFocus ?? false) }

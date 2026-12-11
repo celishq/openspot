@@ -28,7 +28,7 @@ final class LibraryTabTests: PanelCase {
         try await wait("Discover lists the store", until: { library.store.count == 2 })
     }
 
-    func testEachTabKeepsItsPickScrollAndFoldsAcrossASwitchAndAReopen() async throws {
+    func testEachTabKeepsItsPickScrollAndFoldsAcrossASwitchAndAReopenWhichOpensTheLibraryTabUnlessToldOtherwise() async throws {
         try await arrange()
         model.pick("beta")
         library.keep(listOffset: 80)
@@ -48,6 +48,11 @@ final class LibraryTabTests: PanelCase {
         XCTAssertEqual(library.listStart, .offset(40))
         model.endArranging(moving: false)
         model.arrange()
+        XCTAssertEqual(library.tab, .library)
+        XCTAssertEqual(library.picked, "beta")
+        XCTAssertEqual(library.listStart, .offset(80))
+        model.endArranging(moving: false)
+        model.arrange(at: .store)
         XCTAssertEqual(library.tab, .store)
         XCTAssertEqual(library.picked, "paste")
         XCTAssertEqual(library.listStart, .offset(40))

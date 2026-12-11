@@ -120,7 +120,11 @@ public final class LibraryBook {
         listOffset = offset
     }
 
-    func reopen(in next: LibrarySession) {
+    func reopen(in next: LibrarySession, at home: LibraryTab) {
+        if home != tab {
+            let state = take(tab: home)
+            if picked != state.picked { picked = state.picked }
+        }
         session.end()
         session = next
         isPickStale = true
@@ -149,13 +153,18 @@ public final class LibraryBook {
         return true
     }
 
-    private func turn(to next: LibraryTab) {
-        followsSearch = false
+    private func take(tab next: LibraryTab) -> LibraryTabState {
         kept[tab] = LibraryTabState(picked: picked, listOffset: listOffset, folded: folded)
         let state = kept[next] ?? LibraryTabState()
         tab = next
         folded = state.folded
         listOffset = state.listOffset
+        return state
+    }
+
+    private func turn(to next: LibraryTab) {
+        followsSearch = false
+        let state = take(tab: next)
         reshelve()
         regroup()
         let chosen = state.picked.flatMap { id in items.contains { $0.id == id } ? id : nil } ?? firstListed

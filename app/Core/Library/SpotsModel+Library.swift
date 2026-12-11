@@ -133,7 +133,7 @@ extension SpotsModel {
 
     public func showStore(_ id: String?, search text: String?) async -> Bool {
         asOnePress {
-            arrange()
+            arrange(at: .store)
             if id == nil, text == nil { openStore() }
         }
         guard id != nil || text != nil else { return libraryStore != nil }
@@ -270,10 +270,10 @@ extension SpotsModel {
 
     private static let placeKey = "libraryPlace"
 
-    func openLibrary() {
+    func openLibrary(at tab: LibraryTab) {
         if !settingsBook.isOpen { settingsBook.open(at: nil) }
         takeLibraryItems()
-        library.reopen(in: LibrarySession(clock: runs.clock))
+        library.reopen(in: LibrarySession(clock: runs.clock), at: tab)
         library.forgetTrail()
     }
 

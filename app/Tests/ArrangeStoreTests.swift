@@ -356,6 +356,17 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertEqual(model.library.tab, .store)
     }
 
+    func testArrangingAfterTheStoreClosedOpensTheLibraryTab() async throws {
+        try await arrange()
+        _ = await model.showStore(nil, search: nil)
+        model.endArranging(moving: false)
+
+        model.arrange()
+
+        XCTAssertTrue(model.isLibraryOpen)
+        XCTAssertEqual(model.library.tab, .library)
+    }
+
     func testShowStoreFromThePanelLandsOnTheStoreInItsPressAndReadsNothingAgain() async throws {
         model.panelWillShow()
         try await wait("the store reads ahead", until: { model.storeAhead?.reads == 1 })

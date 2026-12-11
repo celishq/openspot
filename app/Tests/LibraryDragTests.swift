@@ -236,6 +236,7 @@ final class LibraryDragTests: PanelCase {
 
         model.endArranging()
         model.arrange()
+        model.show(tab: .store)
         try await wait("the store lists clock again", until: { model.library.items.contains { $0.id == "clock" } })
         model.get("clock")
 
