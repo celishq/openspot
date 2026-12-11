@@ -167,6 +167,11 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(parsed(["translate", "text"]) as? TranslateCall, .text(from: nil, to: nil))
         XCTAssertEqual(parsed(["translate", "text", "--from", "ru", "--to", "en"]) as? TranslateCall, .text(from: "ru", to: "en"))
         XCTAssertEqual(parsed(["translate", "text", "--from", "auto", "--to", "en"]) as? TranslateCall, .text(from: nil, to: "en"))
+        XCTAssertEqual(parsed(["image", "text"]) as? ImageCall, .text(file: nil))
+        XCTAssertEqual(parsed(["image", "text", "-"]) as? ImageCall, .text(file: nil))
+        XCTAssertEqual(parsed(["image", "text", "a.png"]) as? ImageCall, .text(file: "a.png"))
+        XCTAssertEqual(parsed(["image", "codes", "a.png"]) as? ImageCall, .codes(file: "a.png"))
+        XCTAssertNil(parsed(["image", "codes", "a.png", "b.png"]) as? ImageCall)
         XCTAssertEqual(parsed(["--help"]) as? HelpCall, .list)
     }
 

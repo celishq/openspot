@@ -1,6 +1,6 @@
 # The Mac
 
-These commands reach the Mac's permissions, calendars, reminders, screen, windows and power:
+These commands reach the Mac's permissions, calendars, reminders, screen, windows and power, and read pictures:
 
 ```sh
 openspot calendar events --days 2
@@ -225,3 +225,21 @@ Translates the text on stdin.
 `openspot translate languages`
 
 Prints the languages that `translate text` knows.
+
+## image text
+
+`openspot image text [file | -]`
+
+Prints the text in a picture, one line for each line it finds. It reads a PNG, JPEG, HEIC or TIFF from the file, or
+from stdin with `-` or no file, so `openspot screen shot - | openspot image text` reads the text on the screen.
+
+- It prints nothing when stdin is empty, and fails when what it reads is no picture.
+- The first read after you install or update Openspot can take up to a minute, while macOS prepares its text model.
+  Show that your spot is working, such as with a `Reading…` detail.
+
+## image codes
+
+`openspot image codes [file | -]`
+
+Prints a block for each QR code and barcode in a picture, with its `code=` and its `kind=`, such as `qr`.
+It reads the picture as `image text` does.

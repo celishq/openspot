@@ -70,6 +70,20 @@ final class MacCallsTests: XCTestCase {
         func languages() async throws -> [String] { ["uk", "en"] }
     }
 
+    private struct FakeImages: MacImages {
+        let acts: Acts
+
+        func text(in image: Data) async throws -> [String] {
+            acts.keep("text of \(String(decoding: image, as: UTF8.self))")
+            return ["Hello", "World"]
+        }
+
+        func codes(in image: Data) async throws -> [ImageCode] {
+            acts.keep("codes of \(String(decoding: image, as: UTF8.self))")
+            return [ImageCode(code: "https://openspot.sh", kind: "qr"), ImageCode(code: "4006381333931", kind: "ean13")]
+        }
+    }
+
     private var client: TestClient!
     private var socket: CommandSocket?
     private let acts = Acts()
@@ -77,7 +91,7 @@ final class MacCallsTests: XCTestCase {
 
     private var host: Mac {
         Mac(
-            clipboard: board, windows: Windows(acts: acts), screen: Screen(acts: acts), translation: FakeTranslation(acts: acts),
+            clipboard: board, windows: Windows(acts: acts), screen: Screen(acts: acts), translation: FakeTranslation(acts: acts), images: FakeImages(acts: acts),
             pickColor: { HexColor(red: 1, green: 0x88 / 255.0, blue: 0) }, pickFolder: { URL(fileURLWithPath: "/Users/a/Repos") }
         )
     }
@@ -326,6 +340,21 @@ final class MacCallsTests: XCTestCase {
         XCTAssertEqual(acts.all, ["translate hola from - to en"])
     }
 
+    func testTheAppReadsTheTextAndTheCodesOfAPictureOnStdinOrInAFile() throws {
+        try Data("picture".utf8).write(to: folder.appendingPathComponent("shot.png"))
+
+        let text = try run(["image", "text"], input: "png")
+        let file = try run(["image", "text", "shot.png"], in: folder)
+        let codes = try run(["image", "codes", "-"], input: "qr")
+        let empty = try run(["image", "codes"])
+
+        XCTAssertEqual([text.code, file.code, codes.code, empty.code], [0, 0, 0, 0], text.errors + file.errors + codes.errors)
+        XCTAssertEqual(text.output, "Hello\nWorld\n")
+        XCTAssertEqual(codes.output, "code=https://openspot.sh\nkind=qr\n\ncode=4006381333931\nkind=ean13\n")
+        XCTAssertEqual(empty.output, "")
+        XCTAssertEqual(acts.all, ["text of png", "text of picture", "codes of qr"])
+    }
+
     func testCoreWritesTheBlocksOfARecordingATranslationAndTheLanguages() {
         XCTAssertEqual(ScreenRecording.status(of: ScreenRecording(file: "/a.mp4", events: "/e.json", seconds: 7)), "state=recording\nfile=/a.mp4\nevents=/e.json\nseconds=7\n")
         XCTAssertEqual(ScreenRecording(block: ScreenRecording(file: "/a.mp4", camera: "/a.camera.mov", seconds: 7).block), ScreenRecording(file: "/a.mp4", camera: "/a.camera.mov", seconds: 7))
@@ -349,12 +378,14 @@ final class MacCallsTests: XCTestCase {
         let copied = try await answer(["clipboard", "copy", "a.txt"])
         let sources = try await answer(["screen", "sources"])
         let translated = try await answer(["translate", "text"])
+        let read = try await answer(["image", "text", "a.png"])
         let events = try await answer(["calendar", "events"])
         let colour = try await answer(["color", "pick"])
 
         XCTAssertEqual(frame.output, "10 20 300 400 0 33 1728 1084\n")
         XCTAssertEqual([copied.errors, sources.errors, translated.errors, events.errors], ["This Mac has no clipboard.\n", "This Mac has no screen.\n", "This Mac cannot translate.\n", "This Mac has no calendar.\n"])
         XCTAssertEqual([colour.output, colour.errors], ["", ""])
+        XCTAssertEqual(read.errors, "This Mac cannot read pictures.\n")
     }
 
 
