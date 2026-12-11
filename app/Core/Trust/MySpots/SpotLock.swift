@@ -298,7 +298,7 @@ public struct SpotLock: Equatable, Sendable {
     }
 
     func relayStore(for source: SpotSource) -> RelayStore? {
-        guard case .store = source, let config else { return nil }
+        guard case .relay = source, let config else { return nil }
         return RelayStore.standard(environment: environment, config: config.read(), keptIn: config.keptStores)
     }
 

@@ -138,7 +138,7 @@ final class GitHubStoreTests: XCTestCase {
         _ = try await run(["store", "add", "\(owner)/spots"])
 
         XCTAssertEqual(listed(), ["clock", "clock-2"])
-        let copy = try XCTUnwrap(places.foundStores(in: places.config.read()).first { $0.link != nil }?.fetch("clock-2"))
+        let copy = try XCTUnwrap(places.foundStores(in: places.config.read()).first { $0.link != nil }?.find("clock-2"))
         XCTAssertTrue(FileManager.default.fileExists(atPath: copy.appendingPathComponent("clock.sh").path))
     }
 

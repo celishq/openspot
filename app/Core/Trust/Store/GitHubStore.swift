@@ -92,31 +92,25 @@ public struct GitHubStore: Hashable, Sendable {
     }
 
     private func take(_ commit: String, fetch: Fetch, in session: URLSession) async throws {
-        let parent = folder.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
-        let work = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: parent, create: true)
-        defer { try? FileManager.default.removeItem(at: work) }
-        let archive = work.appendingPathComponent("archive.tar.gz")
-        try await download(link.archiveAddress(at: commit), to: archive, wait: fetch.wait, in: session)
-        let unpacked = work.appendingPathComponent("unpacked", isDirectory: true)
-        try FileManager.default.createDirectory(at: unpacked, withIntermediateDirectories: true)
-        do {
-            _ = try await ScriptProcess.output(url: Self.tar, arguments: ["-xzf", archive.path, "-C", unpacked.path])
-        } catch {
-            throw SpotError.fault("Openspot cannot unpack \(link.text) from GitHub.")
+        try await KeptFolder(url: folder).replace { kept, work in
+            let archive = work.appendingPathComponent("archive.tar.gz")
+            try await download(link.archiveAddress(at: commit), to: archive, wait: fetch.wait, in: session)
+            let unpacked = work.appendingPathComponent("unpacked", isDirectory: true)
+            try FileManager.default.createDirectory(at: unpacked, withIntermediateDirectories: true)
+            do {
+                _ = try await ScriptProcess.output(url: Self.tar, arguments: ["-xzf", archive.path, "-C", unpacked.path])
+            } catch {
+                throw SpotError.fault("Openspot cannot unpack \(link.text) from GitHub.")
+            }
+            let tops = try FileManager.default.contentsOfDirectory(at: unpacked, includingPropertiesForKeys: nil).filter { !$0.lastPathComponent.hasPrefix(".") }
+            guard tops.count == 1, let top = tops.first else { throw SpotError.fault("GitHub gave an archive of \(link.text) that Openspot cannot read.") }
+            let root = link.path.isEmpty ? top : top.appendingPathComponent(link.path, isDirectory: true)
+            guard FileManager.default.fileExists(atPath: root.path) else { throw SpotError.fault("\(link.owner)/\(link.repo) has no folder \(link.path).") }
+            let count = try Self.place(Self.spotFolders(in: root), in: kept)
+            guard count > 0 else {
+                throw SpotError.fault("\(link.text) has no spot folder, so it cannot be a store. Give a link to a folder that holds a folder such as weather.spot.")
+            }
         }
-        let tops = try FileManager.default.contentsOfDirectory(at: unpacked, includingPropertiesForKeys: nil).filter { !$0.lastPathComponent.hasPrefix(".") }
-        guard tops.count == 1, let top = tops.first else { throw SpotError.fault("GitHub gave an archive of \(link.text) that Openspot cannot read.") }
-        let root = link.path.isEmpty ? top : top.appendingPathComponent(link.path, isDirectory: true)
-        guard FileManager.default.fileExists(atPath: root.path) else { throw SpotError.fault("\(link.owner)/\(link.repo) has no folder \(link.path).") }
-        let kept = work.appendingPathComponent("kept", isDirectory: true)
-        let count = try Self.place(Self.spotFolders(in: root), in: kept)
-        guard count > 0 else {
-            throw SpotError.fault("\(link.text) has no spot folder, so it cannot be a store. Give a link to a folder that holds a folder such as weather.spot.")
-        }
-        try Task.checkCancellation()
-        if isKept() { try FileManager.default.moveItem(at: folder, to: work.appendingPathComponent("old", isDirectory: true)) }
-        try FileManager.default.moveItem(at: kept, to: folder)
     }
 
     private func download(_ address: URL, to file: URL, wait: TimeInterval, in session: URLSession) async throws {
@@ -155,7 +149,6 @@ public struct GitHubStore: Hashable, Sendable {
     }
 
     private static func place(_ spots: [URL], in kept: URL) throws -> Int {
-        try FileManager.default.createDirectory(at: kept, withIntermediateDirectories: true)
         var taken = Set<String>()
         for spot in spots {
             let stem = SpotID(path: spot.lastPathComponent).name

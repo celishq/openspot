@@ -65,7 +65,7 @@ extension StorePlace {
         let origin = places.lock.origin(of: entry)
         if origin.isBuiltIn, let builtIn = places.builtInStore { return builtIn.name }
         if case .github(let store, _) = origin { return StoreSource.github(store).name }
-        if case .store = origin { return places.relayStore(in: config).name }
+        if case .relay = origin { return places.relayStore(in: config).name }
         let folder = URL(fileURLWithPath: entry.source).standardizedFileURL.deletingLastPathComponent()
         return places.foundStores(in: config).first { $0.url.path == folder.path }?.name ?? folder.lastPathComponent
     }

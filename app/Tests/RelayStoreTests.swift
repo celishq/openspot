@@ -177,7 +177,7 @@ final class RelayStoreTests: XCTestCase {
 
         let store = try XCTUnwrap(places.lock.relayStore(for: source))
 
-        XCTAssertEqual(source, .store(event: "abc"))
+        XCTAssertEqual(source, .relay(event: "abc"))
         XCTAssertEqual(source.text, "store:abc")
         XCTAssertEqual([store.relay, store.blossom].map(\.absoluteString), ["ws://localhost:8787", "http://localhost:8788"])
     }
@@ -208,9 +208,9 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: blobs.path))
         XCTAssertEqual(shown?.isCard, true)
         XCTAssertEqual(shown?.releases.count, 1)
-        try await places.fetchStoreSpot("cups")
+        try await places.getStoreSpot("cups")
         let fetched = server.fetched.count
-        try await places.fetchStoreSpot("cups")
+        try await places.getStoreSpot("cups")
 
         XCTAssertEqual(server.fetched.count, fetched)
         XCTAssertTrue(FileManager.default.fileExists(atPath: blobs.path))

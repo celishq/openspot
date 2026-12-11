@@ -1,7 +1,7 @@
 import Foundation
 
 struct NoNetwork: Relay, BlobServer {
-    static let fault = RelayFault.unreachable("Openspot has no network here.")
+    static let fault = StoreFault.unreachable("Openspot has no network here.")
 
     func publish(_ event: NostrEvent) async throws {
         throw Self.fault

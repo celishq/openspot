@@ -133,7 +133,7 @@ public enum StoreSource: Hashable, Sendable {
         ])
     }
 
-    public func readState(failure: RelayFault? = nil, hasSpots: Bool = true) -> StoreState {
+    public func readState(failure: StoreFault? = nil, hasSpots: Bool = true) -> StoreState {
         if let relay {
             if let failure { return .failed(failure) }
             guard relay.holdsCopy() else { return .loading }
@@ -183,7 +183,7 @@ public enum StoreSource: Hashable, Sendable {
             guard let listing = store.listing(named: spot.lastPathComponent) else {
                 throw SpotError.failed(1, "The store lists no release of \(name), so Openspot installed nothing. Open the Store again, then try again.")
             }
-            return .store(event: listing.event)
+            return .relay(event: listing.event)
         }
     }
 
@@ -193,7 +193,7 @@ public enum StoreSource: Hashable, Sendable {
         return try SpotPackage(paths: roots, in: folder)
     }
 
-    public func fetch(_ id: String) -> URL? {
+    public func find(_ id: String) -> URL? {
         spots().first { $0.id == id }?.spots.first?.url.deletingLastPathComponent()
     }
 

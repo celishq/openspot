@@ -23,7 +23,7 @@ extension StoreCall {
         case .get(let id, let isConfirmed, let clash):
             CommandAnswer.work {
                 await places.refreshStores(now: RunClock().now())
-                try await places.fetchStoreSpot(id)
+                try await places.getStoreSpot(id)
                 let catalog = Self.catalog(in: places)
                 guard let install = try catalog.install(id, in: places) else {
                     return "\(catalog.readItem(id)?.spot.name ?? id) is one of your spots already.\n"
@@ -99,7 +99,7 @@ extension StoreCall {
             if let id {
                 let config = places.config.read()
                 let sources = places.foundStores(in: config)
-                let known = Self.catalog(in: places).readItem(id) != nil || sources.contains { $0.fetch(id) != nil }
+                let known = Self.catalog(in: places).readItem(id) != nil || sources.contains { $0.find(id) != nil }
                 guard known else { throw SpotError.failed(1, "`\(id)` is not a spot of the Store. Run `openspot store list` to see each one.") }
             }
             guard await app.openStore(id, search: search) else { throw SpotError.failed(1, "Openspot did not open the Store.") }

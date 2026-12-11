@@ -21,24 +21,24 @@ extension AppPlaces {
         for store in stores where (try? await store.refresh(fetch: fetch, now: now)) == true {
             changed = true
         }
-        var failure: RelayFault?
+        var failure: StoreFault?
         for store in found.compactMap(\.relay) {
             do {
                 if try await store.refresh(network: network, now: now, force: force) { changed = true }
             } catch {
-                failure = RelayFault(error)
+                failure = StoreFault(error)
             }
         }
         return StoreRefresh(changed: changed, failure: failure)
     }
 
     @concurrent
-    public func fetchStoreSpot(_ id: String) async throws {
+    public func getStoreSpot(_ id: String) async throws {
         let config = config.read()
         let store = relayStore(in: config)
-        guard let folder = StoreSource.relay(store).fetch(id) else { return }
+        guard let folder = StoreSource.relay(store).find(id) else { return }
         let proofs = proofs
-        try await store.fetch(folder.lastPathComponent, network: network) { proofs.readBlob($0) }
+        try await store.get(folder.lastPathComponent, network: network) { proofs.readBlob($0) }
     }
 
     func installedStores() -> [GitHubStore] {
@@ -51,7 +51,7 @@ extension AppPlaces {
         let shipped = Set(spots.coreChoices().map(SpotsFolder.coreID(of:)))
         let core = StartingSet.ids.filter(shipped.contains)
         guard let store = builtInStore, store.exists() else { return StartingSet(core: core, store: []) }
-        return StartingSet(core: core, store: StartingSet.ids.filter { !spots.isCore(id: $0) && store.fetch($0) != nil })
+        return StartingSet(core: core, store: StartingSet.ids.filter { !spots.isCore(id: $0) && store.find($0) != nil })
     }
 
     @concurrent

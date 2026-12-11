@@ -32,7 +32,7 @@ public final class Store {
     @ObservationIgnored private var readingAhead: Task<Void, Never>?
     @ObservationIgnored private var opened: StoreSource?
     @ObservationIgnored private var checking: Task<Void, Never>?
-    @ObservationIgnored private var failure: RelayFault?
+    @ObservationIgnored private var failure: StoreFault?
     @ObservationIgnored private(set) var reads = 0
     @ObservationIgnored private let places: AppPlaces
     @ObservationIgnored private let clock: RunClock
@@ -252,7 +252,7 @@ public final class Store {
         let id = page.id
         if page.isCard {
             let places = places
-            if case .failure(let error) = await Self.run({ try await places.fetchStoreSpot(id) }) {
+            if case .failure(let error) = await Self.run({ try await places.getStoreSpot(id) }) {
                 toast(.failure("Openspot did not get \(page.spot.name). \(SpotsModel.reason(error))"))
                 return
             }
@@ -420,7 +420,7 @@ public final class Store {
     }
 
     @concurrent
-    private nonisolated static func read(_ places: AppPlaces, opened: StoreSource?, orders: [StorePlace: [String]], failure: RelayFault?, now: Date) async -> StoreRead {
+    private nonisolated static func read(_ places: AppPlaces, opened: StoreSource?, orders: [StorePlace: [String]], failure: StoreFault?, now: Date) async -> StoreRead {
         let tookUpdates = await SpotUpdate(places: places).takeEachWithNoNewPower()
         let config = places.config.read()
         let sources = sources(in: places, config: config, opened: opened)
@@ -461,7 +461,7 @@ public final class Store {
             let sources = sources(in: places, config: config, opened: opened)
             let chosen = place.source.flatMap { place in sources.first { $0 == place } }
             guard let install = try SpotCatalog(places: places, config: config, stores: sources).install(id, in: places, from: chosen) else { return nil }
-            let source = chosen ?? sources.first { $0.fetch(id) != nil }
+            let source = chosen ?? sources.first { $0.find(id) != nil }
             return StoreReview(
                 name: install.name, from: "From \(source?.name ?? install.source.deletingLastPathComponent().lastPathComponent)",
                 updated: (try? SpotRevision(of: install.source))?.updatedLine(now: now), lines: try install.review(lacksTools: lacksTools).lines, install: install,

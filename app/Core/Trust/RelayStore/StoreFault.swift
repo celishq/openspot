@@ -1,13 +1,13 @@
 import Foundation
 
-public enum RelayFault: LocalizedError, Equatable, Sendable {
+public enum StoreFault: LocalizedError, Equatable, Sendable {
     case unreachable(String)
     case refused(String)
     case rejected(host: String, message: String)
     case other(String)
 
     public init(_ error: Error) {
-        self = error as? RelayFault ?? .other((error as? SpotError)?.reason ?? error.localizedDescription)
+        self = error as? StoreFault ?? .other((error as? SpotError)?.reason ?? error.localizedDescription)
     }
 
     public var errorDescription: String? {

@@ -18,14 +18,14 @@ final class FakeRelay: Relay {
         try kept.withLock { events in
             switch event.kind {
             case StoreRelease.kind:
-                guard (try? StoreRelease(event: event)) != nil else { throw RelayFault.rejected(host: "relay.test", message: "invalid: the proof does not hold") }
+                guard (try? StoreRelease(event: event)) != nil else { throw StoreFault.rejected(host: "relay.test", message: "invalid: the proof does not hold") }
             case 1985:
-                guard admins.contains(event.publicKey) else { throw RelayFault.rejected(host: "relay.test", message: "restricted: only an admin approves a release") }
+                guard admins.contains(event.publicKey) else { throw StoreFault.rejected(host: "relay.test", message: "restricted: only an admin approves a release") }
                 guard events.contains(where: { $0.id == event.value(of: "e") && $0.kind == StoreRelease.kind }) else {
-                    throw RelayFault.rejected(host: "relay.test", message: "invalid: the e tag names no stored release")
+                    throw StoreFault.rejected(host: "relay.test", message: "invalid: the e tag names no stored release")
                 }
             default:
-                throw RelayFault.rejected(host: "relay.test", message: "restricted: this relay takes kinds 1063 and 1985 only")
+                throw StoreFault.rejected(host: "relay.test", message: "restricted: this relay takes kinds 1063 and 1985 only")
             }
             if !events.contains(where: { $0.id == event.id }) { events.append(event) }
         }
@@ -35,7 +35,7 @@ final class FakeRelay: Relay {
         var key: String?
         if let signedIn {
             let event = try signedIn.event(answering: "challenge", of: URL(fileURLWithPath: "/"))
-            guard event.isAuthentic, event.value(of: "challenge") == "challenge" else { throw RelayFault.refused("relay.test refused your sign-in: invalid") }
+            guard event.isAuthentic, event.value(of: "challenge") == "challenge" else { throw StoreFault.refused("relay.test refused your sign-in: invalid") }
             key = event.publicKey
         }
         let isAdmin = key.map(admins.contains) ?? false

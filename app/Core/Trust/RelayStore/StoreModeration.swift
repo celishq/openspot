@@ -42,7 +42,7 @@ struct StoreModeration: Sendable {
         }
         do {
             try await relay.publish(StoreApproval.sign(release, by: key))
-        } catch let fault as RelayFault {
+        } catch let fault as StoreFault {
             throw SpotError.failed(1, fault.errorDescription ?? "\(store.name) refused the approval.")
         }
         return "Approved \(release.title) Version \(release.last.version) in \(store.name).\n"

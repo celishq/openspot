@@ -4,7 +4,7 @@ public enum StoreState: Equatable, Sendable {
     case unfetched
     case loading
     case empty
-    case failed(RelayFault)
+    case failed(StoreFault)
 
     public var mark: String? {
         switch self {
