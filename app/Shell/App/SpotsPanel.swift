@@ -39,6 +39,11 @@ final class SpotsPanel: NSPanel {
 
     override var canBecomeKey: Bool { true }
 
+    override func orderOut(_ sender: Any?) {
+        super.orderOut(sender)
+        flight?.land()
+    }
+
     func warm(then done: @escaping () -> Void) {
         hold()
         Task { @MainActor [weak self] in

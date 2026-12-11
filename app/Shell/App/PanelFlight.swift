@@ -1,15 +1,25 @@
 import AppKit
+import OpenspotCore
 
 @MainActor final class PanelFlight: NSObject, CAAnimationDelegate {
-    let isOpen: Bool
+    let from: Double
+    let to: Double
+    let duration: Double
     let start: CFTimeInterval
     private var take = 0
     private var landed: ((PanelFlight) -> Void)?
 
-    init(isOpen: Bool, start: CFTimeInterval, landed: @escaping (PanelFlight) -> Void) {
-        self.isOpen = isOpen
+    init(from: Double, to: Double, start: CFTimeInterval, landed: @escaping (PanelFlight) -> Void) {
+        self.from = from
+        self.to = to
+        self.duration = MotionTokens.dock * abs(to - from)
         self.start = start
         self.landed = landed
+    }
+
+    func progress(at time: CFTimeInterval) -> Double {
+        guard duration > 0 else { return to }
+        return from + (to - from) * DockTiming.progress(at: (time - start) / duration)
     }
 
     func take(_ animation: CAAnimation) {

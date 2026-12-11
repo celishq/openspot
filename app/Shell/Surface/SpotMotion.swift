@@ -30,11 +30,11 @@ enum SpotMotion {
         .timingCurve(MotionTokens.dockCurve.x1, MotionTokens.dockCurve.y1, MotionTokens.dockCurve.x2, MotionTokens.dockCurve.y2, duration: MotionTokens.dock)
     }
 
-    static func dock(through poses: [CATransform3D]) -> CAKeyframeAnimation {
+    static func dock(through poses: [CATransform3D], duration: Double) -> CAKeyframeAnimation {
         let curve = MotionTokens.dockCurve
         let animation = CAKeyframeAnimation(keyPath: "transform")
         animation.values = poses
-        animation.duration = MotionTokens.dock
+        animation.duration = duration
         animation.timingFunction = CAMediaTimingFunction(controlPoints: Float(curve.x1), Float(curve.y1), Float(curve.x2), Float(curve.y2))
         return animation
     }

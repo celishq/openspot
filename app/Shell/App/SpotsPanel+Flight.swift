@@ -5,7 +5,9 @@ extension SpotsPanel {
     func fly(isOpen: Bool, landed: @escaping @MainActor () -> Void) {
         contentView?.layoutSubtreeIfNeeded()
         displayIfNeeded()
-        flight = PanelFlight(isOpen: isOpen, start: CACurrentMediaTime()) { [weak self] flight in
+        let now = CACurrentMediaTime()
+        let from = flight?.progress(at: now) ?? (isOpen ? 0 : 1)
+        flight = PanelFlight(from: from, to: isOpen ? 1 : 0, start: now) { [weak self] flight in
             if self?.flight === flight { self?.flight = nil }
             landed()
         }
@@ -15,9 +17,9 @@ extension SpotsPanel {
 
     func addFlight() {
         guard let flight else { return }
-        guard let view = contentView, let layer = view.layer else { return flight.land() }
-        let poses = DockArc(from: place.home).flight(from: flight.isOpen ? 0 : 1, to: flight.isOpen ? 1 : 0, scale: place.scale, origin: CGPoint(x: place.left, y: place.top))
-        let animation = SpotMotion.dock(through: poses.map { CATransform3DMakeAffineTransform(Self.move($0, of: view, around: layer.position)) })
+        guard flight.duration > 0, let view = contentView, let layer = view.layer else { return flight.land() }
+        let poses = DockArc(from: place.home).flight(from: flight.from, to: flight.to, scale: place.scale, origin: CGPoint(x: place.left, y: place.top))
+        let animation = SpotMotion.dock(through: poses.map { CATransform3DMakeAffineTransform(Self.move($0, of: view, around: layer.position)) }, duration: flight.duration)
         animation.beginTime = layer.convertTime(flight.start, from: nil)
         flight.take(animation)
         layer.add(animation, forKey: Self.flightKey)
