@@ -368,6 +368,22 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertEqual(store.reads, 1)
     }
 
+    func testShowStoreFromThePanelLandsOnTheStoreInItsPressBeforeItsFirstReadAndListsItOnceTheReadEnds() async throws {
+        XCTAssertNil(model.storeAhead)
+
+        let opened = await model.showStore(nil, search: nil)
+
+        XCTAssertTrue(opened)
+        XCTAssertEqual(model.library.tab, .store)
+        XCTAssertEqual(model.library.listStart, .top)
+        let store = try XCTUnwrap(model.libraryStore)
+        XCTAssertEqual(store.reads, 0)
+        let goes = model.library.listGoes
+        try await wait("the store tab lists its spots", until: { Set(model.library.items.map(\.id)) == ["clock", "paste"] })
+        XCTAssertEqual(model.library.tab, .store)
+        XCTAssertEqual(model.library.listGoes, goes)
+    }
+
     func testShowStoreWithNoIdOrWordsShowsTheStoreAsAGrid() async throws {
         try await arrange()
 
