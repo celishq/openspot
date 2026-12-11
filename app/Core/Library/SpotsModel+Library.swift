@@ -147,7 +147,7 @@ extension SpotsModel {
     private func openStore() {
         asOnePress {
             guard isLibraryOpen else { return }
-            library.open(picking: library.store.first { !$0.isInstalled }?.id, in: .store)
+            library.open(picking: library.store.first { !$0.isInstalled }?.id, in: .store, fromTop: true)
             library.show(LibraryLayout.icon)
         }
     }

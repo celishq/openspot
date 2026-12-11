@@ -364,6 +364,15 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertEqual(model.library.shownLayout, .icon)
     }
 
+    func testShowStoreWithNoIdOrWordsStartsTheGridAtTheTopAndPicksTheFirstSpotYouLack() async throws {
+        try await arrange()
+
+        _ = await model.showStore(nil, search: nil)
+
+        XCTAssertEqual(model.library.listStart, .top)
+        XCTAssertEqual(model.library.picked, model.library.store.first { !$0.isInstalled }?.id)
+    }
+
     func testShowStoreOpensTheSpotInDiscover() async throws {
         try await arrange()
 

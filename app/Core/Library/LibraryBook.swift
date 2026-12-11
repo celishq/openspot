@@ -166,9 +166,9 @@ public final class LibraryBook {
         settle()
     }
 
-    func open(picking id: String? = nil, in home: LibraryTab = .library) {
+    func open(picking id: String? = nil, in home: LibraryTab = .library, fromTop: Bool = false) {
         let last = leave()
-        land(on: home, picking: id, start: id.map(LibraryListStart.row))
+        land(on: home, picking: id, start: fromTop ? .top : id.map(LibraryListStart.row))
         record(from: last)
     }
 
