@@ -12,6 +12,14 @@ struct Clipboard {
 
     let board: any MacClipboard
 
+    func copy(bytes: Data) throws {
+        if let format = PictureFormat(bytes: bytes) {
+            try board.copy(picture: bytes, format: format)
+        } else if !bytes.isEmpty {
+            try board.copy(text: String(decoding: bytes, as: UTF8.self))
+        }
+    }
+
     func copy(secret text: String, clock: RunClock) throws -> ClipboardLoan {
         let loan = try board.lend(.text(text), marked: ClipboardContents.secretTypes)
         clock.after(Self.secretHold) { [board] in _ = board.end(loan) }

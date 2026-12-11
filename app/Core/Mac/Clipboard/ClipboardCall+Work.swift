@@ -6,13 +6,7 @@ extension ClipboardCall {
         switch self {
         case .copy(.input):
             return CommandAnswer.work { [stdin = context.stdin] in
-                let clipboard = try Mac.part(mac, "clipboard")
-                let bytes = await stdin.bytes()
-                if let format = PictureFormat(bytes: bytes) {
-                    try clipboard.copy(picture: bytes, format: format)
-                } else if !bytes.isEmpty {
-                    try clipboard.copy(text: String(decoding: bytes, as: UTF8.self))
-                }
+                try Clipboard(board: try Mac.part(mac, "clipboard")).copy(bytes: await stdin.bytes())
                 return ""
             }
         case .copy(let given):
