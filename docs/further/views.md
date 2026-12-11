@@ -95,11 +95,12 @@ To have your editor check each member, run `openspot types cups`. It writes `Ope
 
 ## Show live media
 
-A view can show pictures as your program makes them, with no file. Pipe PNG or JPEG pictures, one after another, to
-[`openspot media live`](../reference/commands-show.md#media-live), and draw them with `spot.media("live")`:
+A view can show video as your program makes it, with no file. Pipe fragmented MP4 of H.264 or HEVC, or PNG or JPEG
+pictures one after another, to [`openspot media live`](../reference/commands-show.md#media-live), and draw it with
+`spot.media("live")`. Here, a view shows the screen as it records:
 
 ```sh norun
-ffmpeg -f avfoundation -framerate 30 -i 0 -vf fps=10 -f image2pipe -c:v mjpeg - | openspot media live &
+openspot screen record start display - | openspot media live &
 ```
 
 ```swift
@@ -115,8 +116,14 @@ struct SpotView: View {
 }
 ```
 
+ffmpeg writes such a stream too:
+
+```sh norun
+ffmpeg -re -i talk.mov -c:v libx264 -an -f mp4 -movflags frag_keyframe+empty_moov+default_base_moof - | openspot media live &
+```
+
 The view fits the newest picture in its room. It moves only while it shows, and while it doesn't, Openspot stops
-reading, so ffmpeg waits.
+reading, so the program that writes the stream waits.
 
 ## Take a click in a sheet
 

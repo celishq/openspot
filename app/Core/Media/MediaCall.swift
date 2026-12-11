@@ -6,7 +6,7 @@ enum MediaCall: NounCall {
     static let noun = CommandNoun("media", group: .build, verbs: [
         CommandVerb(
             "live", "[<name>]",
-            "Shows the PNG or JPEG pictures that stdin holds, one after another, as the live media <name>, `live` by default, which `spot.media(\"<name>\")` draws in a view of the spot. It reads stdin only while such a view shows, and ends with stdin or with the run.",
+            "Shows the video that stdin holds, fragmented MP4 of H.264 or HEVC, or PNG or JPEG pictures one after another, as the live media <name>, `live` by default, which `spot.media(\"<name>\")` draws in a view of the spot. It reads stdin only while such a view shows, and ends with stdin or with the run.",
             rule: CallRule(flags: .readsInput)
         ) { words in
             words.rest.count > 1 ? nil : Self.live(words.rest.first ?? "live")
@@ -31,12 +31,16 @@ enum MediaCall: NounCall {
             defer { media.close(stream) }
             while await stream.wanted() {
                 guard let chunk = await stdin.next() else { break }
-                do {
+                do throws(LiveStream.Fault) {
                     try stream.take(chunk)
-                } catch PictureStream.Fault.tooLarge {
-                    return CommandAnswer(errors: "A picture of the stream is over \(LiveMediaShelf.frameLimit >> 20) MB, so Openspot cut the stream.\n", code: 1)
+                } catch .tooLarge {
+                    return CommandAnswer(errors: "A part of the stream is over \(LiveMediaShelf.frameLimit >> 20) MB, so Openspot cut the stream.\n", code: 1)
+                } catch .codec(let codec?) {
+                    return CommandAnswer(errors: "The stream's video is `\(codec)`. Openspot shows H.264 or HEVC.\n", code: 1)
+                } catch .codec(nil) {
+                    return CommandAnswer(errors: "The stream holds no video. Openspot shows H.264 or HEVC.\n", code: 1)
                 } catch {
-                    return CommandAnswer(errors: "The stream is not PNG or JPEG pictures, one after another.\n", code: 1)
+                    return CommandAnswer(errors: "The stream is not fragmented MP4, nor PNG or JPEG pictures one after another.\n", code: 1)
                 }
             }
             return CommandAnswer()

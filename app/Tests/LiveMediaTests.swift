@@ -12,8 +12,9 @@ final class LiveMediaTests: XCTestCase {
 
         var widths: [Int?] { lock.withLock { kept } }
 
-        func keep(_ image: CGImage?) {
-            lock.withLock { kept.append(image?.width) }
+        func keep(_ frame: LiveFrame?) {
+            guard case .picture(let image) = frame else { return lock.withLock { kept.append(nil) } }
+            lock.withLock { kept.append(image.width) }
         }
     }
 
@@ -96,7 +97,7 @@ final class LiveMediaTests: XCTestCase {
         feed.finish()
 
         XCTAssertEqual(answer.code, 1)
-        XCTAssertEqual(answer.errors, "A picture of the stream is over 16 MB, so Openspot cut the stream.\n")
+        XCTAssertEqual(answer.errors, "A part of the stream is over 16 MB, so Openspot cut the stream.\n")
         XCTAssertEqual(seen.widths, [1, nil])
         let taken = await input.taken
         XCTAssertLessThan(taken, (LiveMediaShelf.frameLimit >> 20) + 6)
@@ -112,7 +113,7 @@ final class LiveMediaTests: XCTestCase {
         feed.finish()
 
         XCTAssertEqual(answer.code, 1)
-        XCTAssertEqual(answer.errors, "The stream is not PNG or JPEG pictures, one after another.\n")
+        XCTAssertEqual(answer.errors, "The stream is not fragmented MP4, nor PNG or JPEG pictures one after another.\n")
     }
 
     func testTheMediaEndsWhenItsRunEnds() async throws {
