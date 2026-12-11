@@ -246,7 +246,8 @@ extension SpotsModel {
 
     public func showList(_ isShown: Bool) {
         asOnePress {
-            library.showList(isShown)
+            guard isShown != library.isListShown else { return }
+            change(.move) { library.showList(isShown) }
         }
     }
 

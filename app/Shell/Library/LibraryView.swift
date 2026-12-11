@@ -25,10 +25,7 @@ struct LibraryView: View {
                 .toolbar { LibraryToolbar(model: model, column: .details) }
         }
         .inspector(isPresented: Binding(get: { library.isPaneShown }, set: { [model] in model.showPane($0) })) {
-            VStack(spacing: 0) {
-                LibraryFilled(model: model, content: LibraryPaneTools(model: model))
-                LibraryCanvasView(model: model, drawsGlass: drawsGlass)
-            }
+            LibraryCanvasView(model: model, drawsGlass: drawsGlass)
             .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
             .toolbar { LibraryToolbar(model: model, column: .pane) }
             .inspectorColumnWidth(min: LibraryColumns.paneWidths.lowerBound, ideal: split.pane, max: LibraryColumns.paneWidths.upperBound)
