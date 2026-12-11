@@ -26,10 +26,6 @@ enum SpotMotion {
 
     static var zoom: Animation { grow(isOpen: true, duration: MotionTokens.zoom) }
 
-    static var dock: Animation {
-        .timingCurve(MotionTokens.dockCurve.x1, MotionTokens.dockCurve.y1, MotionTokens.dockCurve.x2, MotionTokens.dockCurve.y2, duration: MotionTokens.dock)
-    }
-
     static func dock(through poses: [CATransform3D], duration: Double) -> CAKeyframeAnimation {
         let curve = MotionTokens.dockCurve
         let animation = CAKeyframeAnimation(keyPath: "transform")
@@ -76,7 +72,6 @@ enum SpotMotion {
     static func animation(_ motion: PanelMotion) -> Animation {
         switch motion {
         case .grow(let isOpen): grow(isOpen: isOpen)
-        case .dock: dock
         case .move: move
         case .fade: fade(isShown: true)
         }

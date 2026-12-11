@@ -114,7 +114,7 @@ extension SpotsModel {
                 host.showLibrary(false)
             }
             if isStowed { host.stow(false) }
-            leave(to: next, motion: moving ? (next == .movingOut ? .dock(isOpen: false) : wasDocked ? nil : .move) : nil, wasLibrary: wasLibrary)
+            leave(to: next, motion: moving && !wasDocked ? .move : nil, flies: moving && next == .movingOut, wasLibrary: wasLibrary)
         }
     }
 
@@ -126,10 +126,11 @@ extension SpotsModel {
         }
     }
 
-    private func leave(to leaving: LibraryDock, motion: PanelMotion?, wasLibrary: Bool) {
+    private func leave(to leaving: LibraryDock, motion: PanelMotion?, flies: Bool, wasLibrary: Bool) {
         dockFlights += 1
         let flight = dockFlights
-        change(motion, {
+        let landed: @MainActor () -> Void = { [self] in if flight == dockFlights { endUndock() } }
+        let body = { [self] in
             if libraryDock != leaving { libraryDock = leaving }
             arranging = nil
             tip = nil
@@ -142,7 +143,13 @@ extension SpotsModel {
             libraryStore = nil
             if settingsBook.isOpen { settingsBook.closed() }
             updateVisible()
-        }, completion: { [self] in if flight == dockFlights { endUndock() } })
+        }
+        if flies {
+            snap(body)
+            host.fly(isOpen: false, landed: landed)
+        } else {
+            change(motion, body, completion: landed)
+        }
         takePanePreview()
         if wasLibrary { readLibraryAhead() }
     }

@@ -74,7 +74,8 @@ final class ArrangeTests: PanelCase {
 
         model.endArranging()
 
-        XCTAssertEqual(host.motions, [.dock(isOpen: false)])
+        XCTAssertEqual(host.motions, [nil])
+        XCTAssertEqual(host.flights.last, false)
         XCTAssertEqual(model.libraryDock, .movingOut)
         XCTAssertEqual(host.stows.last, false)
         XCTAssertEqual(host.docksAtStow.last, .inLibrary)
@@ -411,7 +412,8 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(model.libraryDock, .away)
         XCTAssertEqual(host.motions, [nil])
         try await wait("the dock starts and the window fills in one cut on the frame after it opens", until: { model.libraryDock == .movingIn && model.library.isFilled })
-        XCTAssertEqual(host.motions, [nil, .dock(isOpen: true), nil])
+        XCTAssertEqual(host.motions, [nil, nil, nil])
+        XCTAssertEqual(host.flights, [true])
     }
 
     func testWhenTheWindowsPlaceIsKnownThePressStartsTheMoveIntoItBeforeTheWindowOpens() async throws {
@@ -547,7 +549,8 @@ final class ArrangeTests: PanelCase {
         model.endArranging()
 
         XCTAssertEqual(host.rooms, ["dock", "close library", "show"])
-        XCTAssertEqual(host.motions, [.dock(isOpen: false)])
+        XCTAssertEqual(host.motions, [nil])
+        XCTAssertEqual(host.flights.last, false)
         XCTAssertEqual(host.docks.last, screenFrame(of: copy, in: content))
         XCTAssertEqual(host.docksAtClose, [.inLibrary])
         XCTAssertEqual(host.docksAtStow.last, .inLibrary)
@@ -560,11 +563,11 @@ final class ArrangeTests: PanelCase {
         openWindow()
         host.motions = []
         try await dockIn()
-        XCTAssertEqual(host.motions.last, .dock(isOpen: true))
+        XCTAssertEqual(host.flights.last, true)
 
         model.endArranging()
 
-        XCTAssertEqual(host.motions.last, .dock(isOpen: false))
+        XCTAssertEqual(host.flights.last, false)
         XCTAssertEqual(MotionTokens.dock, 0.3 * MotionTokens.slow)
     }
 

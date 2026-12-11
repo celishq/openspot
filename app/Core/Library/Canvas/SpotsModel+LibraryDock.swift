@@ -23,10 +23,11 @@ extension SpotsModel {
             host.dock(at: library.dockFrame)
             dockFlights += 1
             let flight = dockFlights
-            change(.dock(isOpen: true), { libraryDock = .movingIn }, completion: { [self] in
+            snap { libraryDock = .movingIn }
+            host.fly(isOpen: true) { [self] in
                 guard flight == dockFlights, isLibraryOpen, libraryDock == .movingIn else { return }
                 settleDock()
-            })
+            }
         }
     }
 

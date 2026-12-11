@@ -55,6 +55,11 @@ extension OpenspotApp: PanelRoom {
         panel?.stow(isStowed)
     }
 
+    func fly(isOpen: Bool, landed: @escaping @MainActor () -> Void) {
+        guard let panel else { return landed() }
+        panel.fly(isOpen: isOpen, landed: landed)
+    }
+
     func undock() {
         panel?.undock()
         if panel?.isVisible == true { panel?.makeKey() }

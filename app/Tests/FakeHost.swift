@@ -240,6 +240,13 @@ final class FakeHost: SpotsHost {
         rooms.append("undock")
     }
 
+    var flights: [Bool] = []
+
+    func fly(isOpen: Bool, landed: @escaping @MainActor () -> Void) {
+        flights.append(isOpen)
+        if heldEnds != nil { heldEnds?.append(landed) } else { landed() }
+    }
+
     var libraryFocuses = 0
 
     func focusLibrary() {

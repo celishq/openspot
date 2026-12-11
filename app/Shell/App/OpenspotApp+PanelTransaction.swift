@@ -27,14 +27,6 @@ extension OpenspotApp: PanelTransaction {
     }
 
     private func apply(_ motion: PanelMotion?, _ body: () -> Void, completion: @escaping @MainActor () -> Void, removal: (@MainActor () -> Void)?) {
-        if case .dock(let isOpen) = motion, let panel {
-            snap(body)
-            panel.fly(isOpen: isOpen) {
-                completion()
-                removal?()
-            }
-            return
-        }
         var transaction = Transaction(animation: motion.map(SpotMotion.animation))
         transaction.disablesAnimations = motion == nil
         transaction.addAnimationCompletion(criteria: .logicallyComplete) { MainActor.assumeIsolated { completion() } }
