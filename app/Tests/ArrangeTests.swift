@@ -439,6 +439,25 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(model.arranging, .library)
     }
 
+    func testTheLibrarysPlaceLastsToTheNextLaunchSoItsFirstOpenStartsTheMoveAtThePress() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+        try await dockIn()
+        model.endArranging(moving: false)
+        relaunch()
+        await model.reload()
+        model.isShown = true
+        host.heldEnds = []
+        host.rooms = []
+
+        model.arrange()
+
+        XCTAssertEqual(model.libraryDock, .movingIn)
+        XCTAssertEqual(Array(host.rooms.prefix(2)), ["dock", "open library"])
+        XCTAssertEqual(host.docks.last, screenFrame(of: copy, in: content))
+    }
+
     func testTheSettingsFactsAreReadAheadSoNoneReachTheLibraryAfterThePress() async throws {
         try await spots(["a"])
         listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))

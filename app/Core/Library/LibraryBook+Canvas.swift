@@ -9,6 +9,13 @@ extension LibraryBook {
         !place.content.isEmpty
     }
 
+    func take(_ kept: LibraryPlace) {
+        guard !isPlaced else { return }
+        place = kept
+        keep(canvas: kept.view)
+        keep(panelCorner: kept.corner)
+    }
+
     public var dockFrame: DockFrame {
         place.dock(on: canvas)
     }

@@ -14,6 +14,7 @@ extension SpotsModel {
             if openSheetID != nil { closeSheet(moving: false) }
             showWindow()
             readColumns()
+            readPlace()
             begin(.library)
         }
     }
@@ -108,6 +109,7 @@ extension SpotsModel {
             if wasLibrary {
                 library.settlePane()
                 saveColumns()
+                savePlace()
                 leaving = undock()
                 library.close()
             }

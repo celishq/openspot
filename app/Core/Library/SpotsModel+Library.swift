@@ -258,6 +258,18 @@ extension SpotsModel {
 
     private static let columnsKey = "libraryColumns"
 
+    func readPlace() {
+        guard let data = files.defaults.data(forKey: Self.placeKey), let kept = try? JSONDecoder().decode(LibraryPlace.self, from: data) else { return }
+        library.take(kept)
+    }
+
+    func savePlace() {
+        guard library.isPlaced, let data = try? JSONEncoder().encode(library.place) else { return }
+        files.defaults.set(data, forKey: Self.placeKey)
+    }
+
+    private static let placeKey = "libraryPlace"
+
     func openLibrary() {
         if !settingsBook.isOpen { settingsBook.open(at: nil) }
         takeLibraryItems()
