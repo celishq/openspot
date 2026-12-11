@@ -8,10 +8,10 @@ public struct DockFlight: Equatable, Sendable {
     private let arc: DockArc
     private let scale: CGFloat
 
-    public init(isOpen: Bool, at time: Double, toward pane: DockFrame, home: CGSize) {
+    public init(isOpen: Bool, at time: Double, from rest: CGRect, toward pane: DockFrame) {
         self.isOpen = isOpen
         start = time
-        arc = DockArc(from: home)
+        arc = DockArc(from: CGSize(width: rest.minX - pane.frame.minX, height: pane.frame.maxY - rest.maxY))
         scale = pane.scale
     }
 

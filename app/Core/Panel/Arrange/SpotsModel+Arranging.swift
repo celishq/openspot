@@ -118,14 +118,6 @@ extension SpotsModel {
         }
     }
 
-    private func fillLibrary() {
-        asOnePress {
-            guard isLibraryOpen, !library.isFilled else { return }
-            snap { library.isFilled = true }
-            if libraryDock == .inLibrary, library.isPaneShown { host.stow(true) }
-        }
-    }
-
     private func leave(to leaving: LibraryDock, motion: PanelMotion?, flies: Bool, wasLibrary: Bool) {
         dockFlights += 1
         let flight = dockFlights

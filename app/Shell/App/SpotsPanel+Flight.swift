@@ -3,10 +3,10 @@ import OpenspotCore
 
 extension SpotsPanel {
     func fly(isOpen: Bool, landed: @escaping @MainActor () -> Void) {
-        guard let pane = dockPane else { return landed() }
+        guard let pane = dockPane, let rest = panelFrame.docked else { return landed() }
         contentView?.layoutSubtreeIfNeeded()
         displayIfNeeded()
-        let path = DockFlight(isOpen: isOpen, at: CACurrentMediaTime(), toward: pane, home: dockHome)
+        let path = DockFlight(isOpen: isOpen, at: CACurrentMediaTime(), from: rest, toward: pane)
         flight = PanelFlight(path: path) { [weak self] flight in
             if self?.flight === flight { self?.flight = nil }
             landed()

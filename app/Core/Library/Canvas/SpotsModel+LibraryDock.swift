@@ -31,6 +31,14 @@ extension SpotsModel {
         }
     }
 
+    func fillLibrary() {
+        asOnePress {
+            guard isLibraryOpen, !library.isFilled else { return }
+            snap { library.isFilled = true }
+            if libraryDock == .inLibrary, library.isPaneShown { host.stow(true) }
+        }
+    }
+
     func settleDock() {
         guard libraryDock != .inLibrary else { return }
         libraryDock = .inLibrary

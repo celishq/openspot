@@ -41,10 +41,10 @@ final class PanelFrameTests: XCTestCase {
 
         let flight = panel.dock(frame: frame, at: pane)
 
-        XCTAssertEqual(flight, PanelFrame.Change(frame: CGRect(x: 100, y: 200, width: 1440, height: 500), home: CGSize(width: -800, height: 100)))
-        XCTAssertTrue(panel.isDocked)
-        XCTAssertEqual(panel.undock(), PanelFrame.Change(frame: frame, offset: .zero))
-        XCTAssertFalse(panel.isDocked)
+        XCTAssertEqual(flight, CGRect(x: 100, y: 200, width: 1440, height: 500))
+        XCTAssertEqual(panel.docked, frame)
+        XCTAssertEqual(panel.undock(), frame)
+        XCTAssertNil(panel.docked)
         XCTAssertNil(panel.undock())
     }
 
@@ -53,10 +53,10 @@ final class PanelFrameTests: XCTestCase {
         let pane = CGRect(x: 900, y: 300, width: 640, height: 400)
         let flight = panel.dock(frame: frame, at: pane)
 
-        let moved = panel.dock(frame: flight.frame ?? .zero, at: pane.offsetBy(dx: 60, dy: -40))
+        let moved = panel.dock(frame: flight, at: pane.offsetBy(dx: 60, dy: -40))
 
-        XCTAssertEqual(moved, PanelFrame.Change(frame: CGRect(x: 100, y: 200, width: 1500, height: 460), home: CGSize(width: -860, height: 60)))
-        XCTAssertEqual(panel.undock(), PanelFrame.Change(frame: frame, offset: .zero))
+        XCTAssertEqual(moved, CGRect(x: 100, y: 200, width: 1500, height: 460))
+        XCTAssertEqual(panel.undock(), frame)
     }
 
     func testAMovedWindowKeepsItsTop() {

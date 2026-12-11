@@ -19,7 +19,6 @@ final class SpotsPanel: NSPanel {
     var guides: SpotScreenGuides?
     var flight: PanelFlight?
     var dockPane: DockFrame?
-    var dockHome = CGSize.zero
     private(set) var hosting: NSView?
     private lazy var pointer = ToastPointer(area: { [weak self] in self?.clickFrame ?? .infinite }) { [weak self] inside in
         self?.ignoresMouseEvents = !inside
@@ -163,15 +162,13 @@ final class SpotsPanel: NSPanel {
     }
 
     func dock(at pane: DockFrame) {
-        let change = panelFrame.dock(frame: frame, at: pane.frame)
         dockPane = pane
-        dockHome = change.home ?? .zero
-        if let span = change.frame { hold(in: span) }
+        hold(in: panelFrame.dock(frame: frame, at: pane.frame))
     }
 
     func undock() {
         endFlight()
-        guard let change = panelFrame.undock(), let rest = change.frame else { return }
+        guard let rest = panelFrame.undock() else { return }
         hold(in: rest)
         hosting?.frame = contentView?.bounds ?? .zero
         hosting?.autoresizingMask = [.width, .height]
@@ -259,7 +256,7 @@ final class SpotsPanel: NSPanel {
     override func resignKey() {
         super.resignKey()
         pressWatch?.cancel()
-        guard model?.isShown == true, model?.holdsFocus != true, !panelFrame.isDocked else { return }
+        guard model?.isShown == true, model?.holdsFocus != true, panelFrame.docked == nil else { return }
         let loss = FocusLoss(dragCount: NSPasteboard(name: .drag).changeCount)
         guard !take(step(of: loss)) else { return }
         pressWatch = Task { @MainActor [weak self] in
