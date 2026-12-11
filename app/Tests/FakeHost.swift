@@ -230,11 +230,8 @@ final class FakeHost: SpotsHost {
     }
 
     var docksAtStow: [LibraryDock] = []
-    var stowFades: [Bool] = []
-
-    func stow(_ isStowed: Bool, fading: Bool) {
+    func stow(_ isStowed: Bool) {
         stows.append(isStowed)
-        stowFades.append(fading)
         docksAtStow.append(model?.libraryDock ?? .away)
         rooms.append(isStowed ? "stow" : "show")
     }

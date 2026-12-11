@@ -6,7 +6,7 @@ public protocol PanelRoom: AnyObject {
     func widen()
     func showLibrary(_ isShown: Bool)
     func dock(at pane: DockFrame)
-    func stow(_ isStowed: Bool, fading: Bool)
+    func stow(_ isStowed: Bool)
     func undock()
     func focusLibrary()
     func resetPlace()
@@ -19,7 +19,7 @@ extension PanelRoom {
 
     public func dock(at pane: DockFrame) {}
 
-    public func stow(_ isStowed: Bool, fading: Bool) {}
+    public func stow(_ isStowed: Bool) {}
 
     public func undock() {}
 

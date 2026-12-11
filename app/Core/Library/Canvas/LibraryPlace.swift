@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-public struct LibraryPlace: Equatable, Codable, Sendable {
+public struct LibraryPlace: Equatable, Sendable {
     public var content: CGRect
     public var corner: CGPoint
     public var view = CGRect.zero

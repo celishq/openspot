@@ -35,16 +35,6 @@ final class DockFlightTests: XCTestCase {
         XCTAssertEqual(flight.progress(at: 10 + MotionTokens.dock), 1)
     }
 
-    func testAFlightThatTurnsBackStartsWhereThePanelIsAndTakesOnlyTheWayBack() {
-        let open = DockFlight(isOpen: true, at: 10, toward: pane, home: home)
-        let turn = 10 + MotionTokens.dock / 4
-        let back = DockFlight(isOpen: false, at: turn, toward: pane, home: home, after: open)
-
-        XCTAssertEqual(back.from, open.progress(at: turn), accuracy: 0.0001)
-        XCTAssertEqual(back.duration, MotionTokens.dock * open.progress(at: turn), accuracy: 0.0001)
-        XCTAssertEqual(back.place(at: back.from), open.place(at: open.progress(at: turn)))
-    }
-
     func testAPaneThatMovesMidFlightBendsTheFlightFromWhereThePanelIs() {
         var flight = DockFlight(isOpen: true, at: 10, toward: pane, home: home)
         let moved = DockFrame(frame: pane.frame.offsetBy(dx: 60, dy: -40), scale: 0.6)
@@ -57,18 +47,5 @@ final class DockFlightTests: XCTestCase {
         XCTAssertEqual(flight.place(at: flight.progress(at: now)).offset.height, before.offset.height, accuracy: 0.001)
         XCTAssertEqual(flight.place(at: flight.progress(at: now)).scale, before.scale, accuracy: 0.001)
         XCTAssertEqual(flight.place(at: 1), DockPose(offset: CGSize(width: 960, height: -460), scale: 0.6))
-    }
-
-    func testAFlightThatTurnsBackAfterItsPaneMovedStartsFromTheBentPlace() {
-        var open = DockFlight(isOpen: true, at: 10, toward: pane, home: home)
-        let moved = DockFrame(frame: pane.frame.offsetBy(dx: 60, dy: -40), scale: 0.6)
-        open.retarget(toward: moved, home: CGSize(width: -460, height: -40), at: 10.05)
-        let turn = 10.12
-
-        let back = DockFlight(isOpen: false, at: turn, toward: moved, home: CGSize(width: -460, height: -40), after: open)
-
-        XCTAssertEqual(back.place(at: back.from).offset.width, open.place(at: open.progress(at: turn)).offset.width, accuracy: 0.001)
-        XCTAssertEqual(back.place(at: back.from).offset.height, open.place(at: open.progress(at: turn)).offset.height, accuracy: 0.001)
-        XCTAssertEqual(back.place(at: 0), DockPose(offset: CGSize(width: 500, height: -500), scale: 1))
     }
 }

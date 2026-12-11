@@ -6,7 +6,7 @@ extension SpotsPanel {
         guard let pane = dockPane else { return landed() }
         contentView?.layoutSubtreeIfNeeded()
         displayIfNeeded()
-        let path = DockFlight(isOpen: isOpen, at: CACurrentMediaTime(), toward: pane, home: place.home, after: flight?.path)
+        let path = DockFlight(isOpen: isOpen, at: CACurrentMediaTime(), toward: pane, home: place.home)
         flight = PanelFlight(path: path) { [weak self] flight in
             if self?.flight === flight { self?.flight = nil }
             landed()
@@ -19,6 +19,11 @@ extension SpotsPanel {
         guard let flight else { return }
         flight.path.retarget(toward: pane, home: place.home, at: CACurrentMediaTime())
         addFlight()
+    }
+
+    func endFlight() {
+        flight = nil
+        contentView?.layer?.removeAnimation(forKey: Self.flightKey)
     }
 
     private func addFlight() {

@@ -12,10 +12,7 @@ extension SpotsModel {
             guard !isLibraryOpen else { return }
             if openSheetID != nil { closeSheet(moving: false) }
             showWindow()
-            if !library.isPlaced {
-                readColumns()
-                readPlace()
-            }
+            if !library.isPlaced { readColumns() }
             begin(.library, at: tab)
         }
     }
@@ -107,17 +104,17 @@ extension SpotsModel {
             stopDragWait()
             let wasLibrary = isLibraryOpen
             let isStowed = libraryDock == .inLibrary
+            let wasDocked = libraryDock != .away
             var next = LibraryDock.away
             if wasLibrary {
                 library.settlePane()
                 saveColumns()
-                savePlace()
                 next = undock()
                 library.close()
                 host.showLibrary(false)
             }
-            if isStowed { host.stow(false, fading: moving && next == .away) }
-            leave(to: next, motion: moving ? (next == .movingOut ? .dock(isOpen: false) : isStowed ? nil : .move) : nil, wasLibrary: wasLibrary)
+            if isStowed { host.stow(false) }
+            leave(to: next, motion: moving ? (next == .movingOut ? .dock(isOpen: false) : wasDocked ? nil : .move) : nil, wasLibrary: wasLibrary)
         }
     }
 
@@ -125,7 +122,7 @@ extension SpotsModel {
         asOnePress {
             guard isLibraryOpen, !library.isFilled else { return }
             snap { library.isFilled = true }
-            if libraryDock == .inLibrary, library.isPaneShown { host.stow(true, fading: false) }
+            if libraryDock == .inLibrary, library.isPaneShown { host.stow(true) }
         }
     }
 

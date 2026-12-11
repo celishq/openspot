@@ -25,7 +25,7 @@ extension SpotsModel {
             guard isLibraryOpen, libraryDock == .away else { return }
             guard library.isPaneShown else {
                 libraryDock = .inLibrary
-                return host.stow(true, fading: true)
+                return host.stow(true)
             }
             host.dock(at: library.dockFrame)
             dockFlights += 1
@@ -40,7 +40,7 @@ extension SpotsModel {
     func settleDock() {
         guard libraryDock != .inLibrary else { return }
         libraryDock = .inLibrary
-        if library.isFilled || !library.isPaneShown { host.stow(true, fading: false) }
+        if library.isFilled || !library.isPaneShown { host.stow(true) }
     }
 
     func undock() -> LibraryDock {

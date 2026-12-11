@@ -142,27 +142,21 @@ final class SpotsPanel: NSPanel {
         takeBackdrop()
     }
 
-    func stow(_ isStowed: Bool, fading: Bool) {
+    func stow(_ isStowed: Bool) {
         pointer.check()
         guard !isStowed else {
+            orderOut(nil)
             screenBackdrop?.orderOut(nil)
-            guard fading else { return orderOut(nil) }
-            return SpotMotion.fade(self, isShown: false) { [weak self] in
-                guard let self, self.alphaValue == 0 else { return }
-                self.orderOut(nil)
-                self.alphaValue = 1
-            }
+            return
         }
         NSApp.activate()
         guard model?.isShown == true, model?.isWarming != true else { return show() }
-        if fading { alphaValue = 0 }
         orderFrontRegardless()
         contentView?.layoutSubtreeIfNeeded()
         displayIfNeeded()
         CATransaction.flush()
         screenBackdrop?.show(on: screen, below: self)
         makeKey()
-        if fading { SpotMotion.fade(self, isShown: true) {} }
     }
 
     func dock(at pane: DockFrame) {
@@ -174,6 +168,7 @@ final class SpotsPanel: NSPanel {
     }
 
     func undock() {
+        endFlight()
         apply(panelFrame.undock())
     }
 

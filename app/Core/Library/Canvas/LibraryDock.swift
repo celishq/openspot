@@ -20,7 +20,6 @@ public enum LibraryDock: Equatable, Sendable {
 
     func leaving(isPaneShown: Bool) -> LibraryDock {
         switch self {
-        case .movingIn: .movingOut
         case .inLibrary: isPaneShown ? .movingOut : .away
         default: .away
         }

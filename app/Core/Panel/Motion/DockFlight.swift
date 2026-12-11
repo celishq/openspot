@@ -12,16 +12,15 @@ public struct DockFlight: Equatable, Sendable {
     private var lean = DockPose(offset: .zero, scale: 0)
     private var leanStart: Double
 
-    public init(isOpen: Bool, at time: Double, toward pane: DockFrame, home: CGSize, after last: DockFlight? = nil) {
+    public init(isOpen: Bool, at time: Double, toward pane: DockFrame, home: CGSize) {
         to = isOpen ? 1 : 0
-        from = last?.progress(at: time) ?? 1 - to
+        from = 1 - to
         start = time
         duration = MotionTokens.dock * abs(to - from)
         arc = DockArc(from: home)
         scale = pane.scale
         corner = Self.topLeft(of: pane)
         leanStart = from
-        if let last { lean = Self.gap(from: last.place(at: from), to: place(at: from)) }
     }
 
     public func progress(at time: Double) -> Double {
