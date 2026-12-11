@@ -1,4 +1,5 @@
 import OpenspotCore
+import QuartzCore
 import SwiftUI
 
 extension EnvironmentValues {
@@ -27,6 +28,15 @@ enum SpotMotion {
 
     static var dock: Animation {
         .timingCurve(MotionTokens.dockCurve.x1, MotionTokens.dockCurve.y1, MotionTokens.dockCurve.x2, MotionTokens.dockCurve.y2, duration: MotionTokens.dock)
+    }
+
+    static func dock(through poses: [CATransform3D]) -> CAKeyframeAnimation {
+        let curve = MotionTokens.dockCurve
+        let animation = CAKeyframeAnimation(keyPath: "transform")
+        animation.values = poses
+        animation.duration = MotionTokens.dock
+        animation.timingFunction = CAMediaTimingFunction(controlPoints: Float(curve.x1), Float(curve.y1), Float(curve.x2), Float(curve.y2))
+        return animation
     }
 
     static var move: Animation { spring(duration: MotionTokens.move, bounce: MotionTokens.moveBounce) }

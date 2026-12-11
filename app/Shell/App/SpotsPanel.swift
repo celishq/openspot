@@ -17,6 +17,7 @@ final class SpotsPanel: NSPanel {
     var drag: WindowDrag?
     var dragPress: NSPoint?
     var guides: SpotScreenGuides?
+    var flight: PanelFlight?
     private lazy var pointer = ToastPointer(area: { [weak self] in self?.clickFrame ?? .infinite }) { [weak self] inside in
         self?.ignoresMouseEvents = !inside
     }
@@ -156,6 +157,7 @@ final class SpotsPanel: NSPanel {
         let change = panelFrame.dock(frame: frame, at: pane.frame)
         place.scale = pane.scale
         apply(change)
+        addFlight()
     }
 
     func undock() {
@@ -324,6 +326,7 @@ final class SpotsPanel: NSPanel {
         panel.isMovableByWindowBackground = false
         let hosting = NSHostingView(rootView: SpotsWindowView(model: model, place: panel.place))
         hosting.sizingOptions = []
+        hosting.wantsLayer = true
         panel.contentView = hosting
         panel.watchFrontApp(model: model)
         panel.watchInputSource(model: model)
