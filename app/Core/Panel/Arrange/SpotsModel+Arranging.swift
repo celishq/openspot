@@ -12,8 +12,10 @@ extension SpotsModel {
             guard !isLibraryOpen else { return }
             if openSheetID != nil { closeSheet(moving: false) }
             showWindow()
-            readColumns()
-            readPlace()
+            if !library.isPlaced {
+                readColumns()
+                readPlace()
+            }
             begin(.library, at: tab)
         }
     }
@@ -39,12 +41,13 @@ extension SpotsModel {
             if mode == .library {
                 openLibrary(at: tab)
                 endUndock()
-                let isPlaced = library.isPlaced
                 if library.isFilled { library.isFilled = false }
-                if isPlaced { dock() }
+                if library.isPlaced { dock() }
                 host.showLibrary(true)
-                if !isPlaced { host.nextFrame { [self] in dock() } }
-                host.nextFrame { [self] in fillLibrary() }
+                host.nextFrame { [self] in
+                    dock()
+                    fillLibrary()
+                }
             }
             hideAttachments()
         }

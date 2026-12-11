@@ -6,7 +6,6 @@ public struct DockFlight: Equatable, Sendable {
     public let to: Double
     public let start: Double
     public let duration: Double
-    public private(set) var take = 0
     private var arc: DockArc
     private var scale: CGFloat
     private var corner: CGSize
@@ -39,7 +38,6 @@ public struct DockFlight: Equatable, Sendable {
         lean = DockPose(offset: .zero, scale: 0)
         leanStart = progress
         lean = Self.gap(from: before, to: place(at: progress))
-        take += 1
     }
 
     public func poses(origin: CGPoint) -> [CGAffineTransform] {

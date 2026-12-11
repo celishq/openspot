@@ -59,15 +59,6 @@ final class DockFlightTests: XCTestCase {
         XCTAssertEqual(flight.place(at: 1), DockPose(offset: CGSize(width: 960, height: -460), scale: 0.6))
     }
 
-    func testOnlyTheLatestShapeOfAFlightLandsIt() {
-        var flight = DockFlight(isOpen: true, at: 10, toward: pane, home: home)
-        let first = flight.take
-
-        flight.retarget(toward: pane, home: home, at: 10.1)
-
-        XCTAssertNotEqual(flight.take, first)
-    }
-
     func testAFlightThatTurnsBackAfterItsPaneMovedStartsFromTheBentPlace() {
         var open = DockFlight(isOpen: true, at: 10, toward: pane, home: home)
         let moved = DockFrame(frame: pane.frame.offsetBy(dx: 60, dy: -40), scale: 0.6)
