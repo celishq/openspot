@@ -149,6 +149,7 @@ final class SpotsPanel: NSPanel {
         guard !isStowed else {
             orderOut(nil)
             screenBackdrop?.orderOut(nil)
+            contentView?.alphaValue = 1
             return
         }
         NSApp.activate()
