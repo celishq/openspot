@@ -5,12 +5,14 @@ extension LibraryBook {
         canvas.scale
     }
 
-    public var windowWidth: CGFloat {
-        place.content.isEmpty ? SpotTokens.libraryWindowSize.width : place.content.width
+    public var isPaneShown: Bool {
+        shownColumns.isPaneShown
     }
 
-    public var idealColumns: LibraryColumns {
-        LibraryColumns(list: columns.list, pane: paneWidth, isPaneShown: isPaneShown, zoom: columns.zoom).fitted(in: windowWidth)
+    public var split: LibrarySplit {
+        var columns = shownColumns
+        columns.list = keptColumns.list
+        return columns.split(in: place.width)
     }
 
     var isPlaced: Bool {
@@ -28,26 +30,26 @@ extension LibraryBook {
 
     func keep(list width: CGFloat) {
         guard paneMotion == nil, width > 0 else { return }
-        columns.list = width
+        keptColumns.list = width
     }
 
     func keep(pane width: CGFloat) {
         guard paneMotion == nil, isPaneShown, width > 0 else { return }
-        columns.pane = width
+        keptColumns.pane = width
     }
 
     func keep(canvas pane: CGRect) {
         guard paneMotion == nil, isPaneShown, pane.width > 0, pane.height > 0 else { return }
         place.view = pane
-        lay(LibraryCanvas(pane: pane.size, zoom: columns.zoom))
+        lay(LibraryCanvas(pane: pane.size, zoom: keptColumns.zoom))
     }
 
     func fitCanvas() {
-        lay(LibraryCanvas(pane: canvas.pane, zoom: columns.zoom))
+        lay(LibraryCanvas(pane: canvas.pane, zoom: keptColumns.zoom))
     }
 
     func zoom(_ zoom: LibraryZoom) {
-        columns.zoom = zoom
+        keptColumns.zoom = zoom
         fitCanvas()
     }
 
@@ -69,7 +71,7 @@ extension LibraryBook {
     func showPane(_ isShown: Bool) -> Int {
         paneMotions += 1
         paneMotion = paneMotions
-        var next = columns
+        var next = keptColumns
         next.isPaneShown = isShown
         lay(next)
         return paneMotions
@@ -82,10 +84,9 @@ extension LibraryBook {
     }
 
     private func lay(_ next: LibraryColumns) {
-        columns = next
+        keptColumns = next
         if next.zoom != canvas.zoom { fitCanvas() }
-        if next.isPaneShown != isPaneShown { isPaneShown = next.isPaneShown }
-        if next.pane != paneWidth { paneWidth = next.pane }
+        if next != shownColumns { shownColumns = next }
     }
 
     func keep(window content: CGRect) {
@@ -104,8 +105,7 @@ extension LibraryBook {
     }
 
     public func dropArea(in content: CGSize) -> CGRect {
-        let pane = isPaneShown ? paneWidth : 0
-        let columns = CGRect(x: 0, y: 0, width: max(content.width - pane, 0), height: content.height)
+        let columns = CGRect(x: 0, y: 0, width: max(content.width - shownColumns.shownPane, 0), height: content.height)
         return columns.insetBy(dx: SpotTokens.libraryRowPadding, dy: SpotTokens.libraryRowPadding)
     }
 

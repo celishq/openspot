@@ -251,7 +251,7 @@ extension SpotsModel {
     }
 
     func saveColumns() {
-        guard let data = try? JSONEncoder().encode(library.columns) else { return }
+        guard let data = try? JSONEncoder().encode(library.keptColumns) else { return }
         files.defaults.set(data, forKey: Self.columnsKey)
     }
 

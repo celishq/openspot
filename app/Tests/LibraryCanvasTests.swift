@@ -88,7 +88,7 @@ final class LibraryCanvasTests: PanelCase {
         press("-")
         XCTAssertEqual(model.library.scale, 0.5)
         press("0")
-        XCTAssertEqual(model.library.columns.zoom, .fit)
+        XCTAssertEqual(model.library.keptColumns.zoom, .fit)
         XCTAssertEqual(model.library.scale, 0.6)
     }
 
@@ -100,7 +100,7 @@ final class LibraryCanvasTests: PanelCase {
         withObservationTracking { _ = model.library.scale } onChange: { isScaleTold = true }
         withObservationTracking {
             _ = model.library.items
-            _ = model.library.paneWidth
+            _ = model.library.shownColumns.pane
         } onChange: { isListTold = true }
 
         model.zoomCanvas(.full)
@@ -123,6 +123,6 @@ final class LibraryCanvasTests: PanelCase {
         await model.reload()
         model.arrange()
 
-        XCTAssertEqual(model.library.columns.zoom, .threeQuarters)
+        XCTAssertEqual(model.library.keptColumns.zoom, .threeQuarters)
     }
 }

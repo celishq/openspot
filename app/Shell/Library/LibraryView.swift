@@ -9,9 +9,7 @@ struct LibraryView: View {
 
     var body: some View {
         let library = model.library
-        let columns = library.idealColumns
-        let width = library.windowWidth
-        let panes = LibraryColumns.paneWidths
+        let split = library.split
         NavigationSplitView(columnVisibility: Binding(get: { library.isListShown ? .all : .detailOnly }, set: { [model] in model.showList($0 != .detailOnly) })) {
             LibraryFilled(model: model, content: LibraryListColumn(model: model, drawsGlass: drawsGlass))
                 .searchable(text: Binding(get: { library.query }, set: { model.searchLibrary($0) }), placement: .sidebar)
@@ -19,16 +17,16 @@ struct LibraryView: View {
                 .onChange(of: library.searchFocus) { isSearching = true }
                 .toolbar { LibraryToolbar(model: model, column: .list) }
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(list: $0) }
-                .navigationSplitViewColumnWidth(min: SpotTokens.libraryContentMin, ideal: columns.list(in: width), max: SpotTokens.libraryContentMax)
+                .navigationSplitViewColumnWidth(min: LibraryColumns.listWidths.lowerBound, ideal: split.list, max: LibraryColumns.listWidths.upperBound)
         } detail: {
             LibraryFilled(model: model, content: LibraryDetails(model: model, drawsGlass: drawsGlass))
-                .navigationSplitViewColumnWidth(min: SpotTokens.libraryDetails, ideal: columns.details(in: width), max: SpotTokens.libraryDetailsMax)
+                .navigationSplitViewColumnWidth(min: LibraryColumns.detailsWidths.lowerBound, ideal: split.details, max: LibraryColumns.detailsWidths.upperBound)
                 .toolbar { LibraryToolbar(model: model, column: .details) }
                 .inspector(isPresented: Binding(get: { library.isPaneShown }, set: { [model] in model.showPane($0) })) {
                     LibraryCanvasView(model: model, drawsGlass: drawsGlass)
                         .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
                         .toolbar { LibraryToolbar(model: model, column: .pane) }
-                        .inspectorColumnWidth(min: panes.lowerBound, ideal: columns.pane, max: panes.upperBound)
+                        .inspectorColumnWidth(min: LibraryColumns.paneWidths.lowerBound, ideal: split.pane, max: LibraryColumns.paneWidths.upperBound)
                 }
         }
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] rect in

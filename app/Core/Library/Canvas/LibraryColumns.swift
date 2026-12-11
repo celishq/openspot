@@ -13,24 +13,26 @@ public struct LibraryColumns: Equatable, Codable, Sendable {
         self.zoom = zoom
     }
 
-    public func list(in width: CGFloat) -> CGFloat {
-        list ?? min(SpotTokens.libraryContentMax, max(SpotTokens.libraryContentMin, width - width * SpotTokens.libraryDetailsShare - (isPaneShown ? pane : 0)))
+    public var shownPane: CGFloat {
+        isPaneShown ? pane : 0
     }
 
-    public func details(in width: CGFloat) -> CGFloat {
-        width - list(in: width) - (isPaneShown ? pane : 0)
+    public func split(in width: CGFloat) -> LibrarySplit {
+        let inset = SpotTokens.librarySidebarInset
+        let least = Self.detailsWidths.lowerBound
+        let half = (width - (isPaneShown ? Self.paneWidths.upperBound : 0)) / 2 - inset
+        let listRoom = min(half, width - inset - least - shownPane)
+        let list = max(Self.listWidths.lowerBound, min(self.list ?? Self.listWidths.upperBound, listRoom))
+        let pane = isPaneShown ? max(Self.paneWidths.lowerBound, min(self.pane, width - inset - least - list)) : self.pane
+        return LibrarySplit(list: list, details: width - inset - list - (isPaneShown ? pane : 0), pane: pane)
     }
 
-    public func fitted(in width: CGFloat) -> LibraryColumns {
-        var next = self
-        let shownPane = isPaneShown ? pane : 0
-        let half = (width - (isPaneShown ? Self.paneWidths.upperBound : 0)) / 2 - SpotTokens.librarySidebarInset
-        let listRoom = max(SpotTokens.libraryContentMin, min(half, width - SpotTokens.librarySidebarInset - SpotTokens.libraryDetails - shownPane))
-        if list(in: width) > listRoom { next.list = listRoom }
-        guard isPaneShown else { return next }
-        let paneRoom = max(Self.paneWidths.lowerBound, width - SpotTokens.librarySidebarInset - SpotTokens.libraryDetails - next.list(in: width))
-        if pane > paneRoom { next.pane = paneRoom }
-        return next
+    public static var listWidths: ClosedRange<CGFloat> {
+        SpotTokens.libraryListMin...SpotTokens.libraryListMax
+    }
+
+    public static var detailsWidths: ClosedRange<CGFloat> {
+        SpotTokens.libraryDetailsMin...SpotTokens.libraryDetailsMax
     }
 
     public static var paneWidths: ClosedRange<CGFloat> {
@@ -39,6 +41,7 @@ public struct LibraryColumns: Equatable, Codable, Sendable {
     }
 
     public static var windowWidths: ClosedRange<CGFloat> {
-        paneWidths.lowerBound + SpotTokens.librarySidebarInset + SpotTokens.libraryContentMin + SpotTokens.libraryDetails...paneWidths.upperBound + SpotTokens.libraryContentMax + SpotTokens.libraryDetailsMax
+        let inset = SpotTokens.librarySidebarInset
+        return listWidths.lowerBound + inset + detailsWidths.lowerBound + paneWidths.lowerBound...listWidths.upperBound + inset + detailsWidths.upperBound + paneWidths.upperBound
     }
 }

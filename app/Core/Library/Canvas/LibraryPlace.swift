@@ -11,6 +11,10 @@ public struct LibraryPlace: Equatable, Sendable {
         self.corner = corner
     }
 
+    public var width: CGFloat {
+        content.isEmpty ? SpotTokens.libraryWindowSize.width : content.width
+    }
+
     public func origin(at scale: CGFloat) -> CGPoint {
         CGPoint(x: corner.x - SpotTokens.halo * scale, y: corner.y - SpotTokens.halo * scale)
     }
