@@ -20,8 +20,10 @@ public struct DockArc: Equatable, Sendable {
 
     public static let steps = 32
 
-    func pose(at progress: Double, scale: CGFloat) -> DockPose {
-        DockPose(offset: offset(at: progress), scale: 1 + (scale - 1) * CGFloat(progress))
+    func pose(at progress: Double, scale: CGFloat) -> CGAffineTransform {
+        let size = 1 + (scale - 1) * CGFloat(progress)
+        let place = offset(at: progress)
+        return CGAffineTransform(scaleX: size, y: size).concatenating(CGAffineTransform(translationX: place.width, y: place.height))
     }
 
     private var control: CGSize {

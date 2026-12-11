@@ -17,17 +17,13 @@ public struct DockFlight: Equatable, Sendable {
 
     public func poses(origin: CGPoint) -> [CGAffineTransform] {
         let home = arc.pose(at: 0, scale: scale)
-        let laidOut = Self.transform(of: home).inverted()
-        let toPanel = CGAffineTransform(translationX: home.offset.width - origin.x, y: home.offset.height - origin.y)
+        let laidOut = home.inverted()
+        let toPanel = CGAffineTransform(translationX: home.tx - origin.x, y: home.ty - origin.y)
         let toWindow = toPanel.inverted()
         return (0...DockArc.steps).map { step in
             let share = Double(step) / Double(DockArc.steps)
             let progress = isOpen ? share : 1 - share
-            return toPanel.concatenating(laidOut).concatenating(Self.transform(of: arc.pose(at: progress, scale: scale))).concatenating(toWindow)
+            return toPanel.concatenating(laidOut).concatenating(arc.pose(at: progress, scale: scale)).concatenating(toWindow)
         }
-    }
-
-    private static func transform(of pose: DockPose) -> CGAffineTransform {
-        CGAffineTransform(scaleX: pose.scale, y: pose.scale).concatenating(CGAffineTransform(translationX: pose.offset.width, y: pose.offset.height))
     }
 }
