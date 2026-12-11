@@ -318,7 +318,7 @@ final class InlineScript: @unchecked Sendable {
         Self.timeLimit?(JSContextGetGroup(context.jsGlobalContextRef), limit, Self.overTime, Unmanaged.passUnretained(self).toOpaque())
         let ask: @convention(block) (JSValue, JSValue, JSValue) -> JSValue? = { [weak self] argv, input, options in
             let arguments = (argv.toArray() ?? []).map { "\($0)" }
-            let output = options.objectForKeyedSubscript("bytes")?.toBool() == true ? CommandOutput() : nil
+            let output = options.isObject && options.objectForKeyedSubscript("bytes")?.toBool() == true ? CommandOutput() : nil
             let answer = self?.ask(arguments, input: Self.stdin(of: input), output: output) ?? CommandAnswer(code: 1)
             guard let context = JSContext.current() else { return nil }
             let result = JSValue(newObjectIn: context)
