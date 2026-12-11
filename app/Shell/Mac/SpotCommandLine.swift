@@ -54,6 +54,8 @@ enum SpotCommandLine {
             PlaygroundPicture.run(path: path, at: at, isLight: isLight)
         case HelperCall.capability(SpotTranslation.capability.name) as HelperCall:
             SpotTranslation.serve()
+        case HelperCall.capability(SpotImages.capability.name) as HelperCall:
+            SpotImages.serve()
         case HelperCall.capability(SpotRecording.capability.name) as HelperCall:
             SpotRecording.serve()
         case HelperCall.glyphs(let side, let fontSize, let path) as HelperCall:
