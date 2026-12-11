@@ -86,6 +86,7 @@ final class FakeClipboard: MacClipboard, MacEvents, @unchecked Sendable {
     func types() -> Set<String> { lock.withLock { typesValue } }
     func files() -> [URL] { lock.withLock { filesValue } }
     func count() -> Int { lock.withLock { countValue } }
+    func picture() -> Data { lock.withLock { imageValue } }
     func image() -> Data? {
         lock.withLock {
             guard typesValue.contains(ClipboardContents.pngType) || typesValue.contains(ClipboardContents.tiffType) else { return nil }
