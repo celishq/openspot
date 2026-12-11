@@ -132,7 +132,15 @@ extension SpotsModel {
     }
 
     public func showStore(_ id: String?, search text: String?) async -> Bool {
-        arrange()
+        let isHome = id == nil && text == nil
+        var isRead = false
+        asOnePress {
+            arrange()
+            guard isHome, let store = libraryStore, store.reads > 0 else { return }
+            isRead = true
+            openStore()
+        }
+        if isRead { return true }
         guard let store = libraryStore else { return false }
         guard await store.show(id, search: text) else { return false }
         guard let id else {
