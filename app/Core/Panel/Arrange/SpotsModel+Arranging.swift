@@ -39,8 +39,10 @@ extension SpotsModel {
             if mode == .library {
                 openLibrary()
                 endUndock()
+                let isPlaced = library.isPlaced
+                if isPlaced { dock() }
                 host.showLibrary(true)
-                host.nextFrame { [self] in dock() }
+                if !isPlaced { host.nextFrame { [self] in dock() } }
             }
             hideAttachments()
         }

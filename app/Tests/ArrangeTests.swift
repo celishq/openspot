@@ -197,7 +197,7 @@ final class ArrangeTests: PanelCase {
         host.heldEnds?.forEach { $0() }
         host.heldEnds = nil
 
-        XCTAssertEqual(host.rooms.filter { $0 != "close library" }, ["undock", "open library", "dock"])
+        XCTAssertEqual(host.rooms.filter { $0 != "close library" }, ["undock", "dock", "open library"])
         XCTAssertEqual(host.docks.last, model.library.dockFrame)
         XCTAssertEqual(model.libraryDock, .inLibrary)
     }
@@ -398,6 +398,20 @@ final class ArrangeTests: PanelCase {
         try await wait("the dock starts on the frame after the window opens", until: { model.libraryDock == .movingIn })
         XCTAssertEqual(host.motions, [.move, .dock(isOpen: true)])
     }
+
+    func testWhenTheWindowsPlaceIsKnownThePressStartsTheMoveIntoItBeforeTheWindowOpens() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        openWindow()
+        host.heldEnds = []
+        host.rooms = []
+
+        model.arrange()
+
+        XCTAssertEqual(model.libraryDock, .movingIn)
+        XCTAssertEqual(Array(host.rooms.prefix(2)), ["dock", "open library"])
+    }
+
     func testTheSettingsFactsAreReadAheadSoNoneReachTheLibraryAfterThePress() async throws {
         try await spots(["a"])
         listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
