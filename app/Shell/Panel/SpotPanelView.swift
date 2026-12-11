@@ -38,7 +38,7 @@ struct SpotPanelView: View {
             if model.isArranging {
                 ZStack(alignment: .topLeading) {
                     PanelSlots(cells: model.freeCells)
-                    if model.libraryDock == .inLibrary {
+                    if model.isLibraryOpen {
                         LibrarySlots(model: model)
                     }
                     LibrarySlotLight(light: model.library.session.light)

@@ -9,7 +9,7 @@ extension SpotsModel {
 
     public func arrange() {
         asOnePress {
-            if isLeavingLibrary { flyHome(moving: false) }
+            if libraryDock == .leavingPane { flyHome(moving: false) }
             guard !isLibraryOpen else { return }
             if openSheetID != nil { closeSheet(moving: false) }
             showWindow()
@@ -100,7 +100,7 @@ extension SpotsModel {
 
     public func endArranging(moving: Bool = true) {
         asOnePress {
-            guard isArranging, !isLeavingLibrary else { return }
+            guard isArranging, libraryDock != .leavingPane else { return }
             stopDragWait()
             let wasLibrary = isLibraryOpen
             var leaving = libraryDock
@@ -112,7 +112,7 @@ extension SpotsModel {
                 library.close()
             }
             guard !(moving && leaving == .movingOut) else {
-                isLeavingLibrary = true
+                snap { libraryDock = .leavingPane }
                 host.stow(false)
                 host.nextFrame { [self] in flyHome() }
                 return
@@ -134,8 +134,7 @@ extension SpotsModel {
 
     private func flyHome(moving: Bool = true) {
         asOnePress {
-            guard isLeavingLibrary else { return }
-            isLeavingLibrary = false
+            guard libraryDock == .leavingPane else { return }
             leave(to: .movingOut, motion: moving ? .dock(isOpen: false) : nil, wasLibrary: true)
             host.showLibrary(false)
         }

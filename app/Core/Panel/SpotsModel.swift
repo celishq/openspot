@@ -317,7 +317,6 @@ public final class SpotsModel {
     public var isArranging: Bool { arranging != nil }
     public var isLibraryOpen: Bool { arranging == .library }
     public internal(set) var libraryDock = LibraryDock.away
-    @ObservationIgnored var isLeavingLibrary = false
     public var showsBackdrop: Bool { !isLibraryOpen }
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []

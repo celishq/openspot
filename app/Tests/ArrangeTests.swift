@@ -74,13 +74,13 @@ final class ArrangeTests: PanelCase {
 
         model.endArranging()
 
-        XCTAssertEqual(host.motions, [])
+        XCTAssertEqual(host.motions, [nil])
         XCTAssertEqual(model.arranging, .library)
-        XCTAssertEqual(model.libraryDock, .inLibrary)
+        XCTAssertEqual(model.libraryDock, .leavingPane)
         XCTAssertEqual(host.stows.last, false)
         XCTAssertEqual(host.arranged, [true])
         try await wait("the move home starts on the frame after", until: { model.libraryDock == .movingOut })
-        XCTAssertEqual(host.motions, [.dock(isOpen: false)])
+        XCTAssertEqual(host.motions, [nil, .dock(isOpen: false)])
         XCTAssertNil(model.arranging)
         XCTAssertEqual(host.arranged, [true, false])
     }
@@ -156,9 +156,9 @@ final class ArrangeTests: PanelCase {
     }
 
     func testThePanelAndTheCopyNeverBothHideAndOverlapOnlyInThePane() {
-        for dock in [LibraryDock.away, .movingIn, .inLibrary, .movingOut] {
+        for dock in [LibraryDock.away, .movingIn, .inLibrary, .leavingPane, .movingOut] {
             XCTAssertTrue(dock.showsPanel || dock.showsCopy, "\(dock)")
-            XCTAssertEqual(dock.showsPanel && dock.showsCopy, dock == .inLibrary, "\(dock)")
+            XCTAssertEqual(dock.showsPanel && dock.showsCopy, dock == .inLibrary || dock == .leavingPane, "\(dock)")
         }
     }
 
@@ -494,11 +494,11 @@ final class ArrangeTests: PanelCase {
         model.endArranging()
 
         XCTAssertEqual(host.rooms, ["dock", "show"])
-        XCTAssertEqual(host.docksAtStow.last, .inLibrary)
-        XCTAssertEqual(host.motions, [])
+        XCTAssertEqual(host.docksAtStow.last, .leavingPane)
+        XCTAssertEqual(host.motions, [nil])
         XCTAssertEqual(host.docks.last, screenFrame(of: copy, in: content))
         try await wait("the move home starts on the frame after", until: { host.rooms == ["dock", "show", "close library"] })
-        XCTAssertEqual(host.motions, [.dock(isOpen: false)])
+        XCTAssertEqual(host.motions, [nil, .dock(isOpen: false)])
         host.heldEnds?.forEach { $0() }
         XCTAssertEqual(host.rooms, ["dock", "show", "close library", "undock"])
     }
