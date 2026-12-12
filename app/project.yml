@@ -160,12 +160,8 @@ targets:
           mkdir -p "$(dirname "$core")"
           cp -RL "$SRCROOT/../core" "$core"
           rm -rf "$core"/*.spot/tests
-          store="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/store"
-          rm -rf "$store"
-          cp -RL "$SRCROOT/../store" "$store"
-          rm -rf "$store"/*.spot/tests
           cp "$SRCROOT/defaults.toml" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/defaults.toml"
-      - name: Build the views and sign the programs of the core spots and the store
+      - name: Build the views and sign the programs of the core spots
         basedOnDependencyAnalysis: false
         script: |
           set -e
@@ -173,11 +169,11 @@ targets:
           list="$DERIVED_FILE_DIR/views.txt"
           mkdir -p "$DERIVED_FILE_DIR"
           resources="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
-          { "$BUILT_PRODUCTS_DIR/openspot-views" "$resources/core"; "$BUILT_PRODUCTS_DIR/openspot-views" "$resources/store"; } > "$list"
+          "$BUILT_PRODUCTS_DIR/openspot-views" "$resources/core" > "$list"
           while IFS= read -r library; do
             codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" -o runtime $OTHER_CODE_SIGN_FLAGS "$library"
           done < "$list"
-          for toml in "$resources"/core/*.spot/spot.toml "$resources"/store/*.spot/spot.toml; do
+          for toml in "$resources"/core/*.spot/spot.toml; do
             [ -n "$(sed -n '/^\[/q;s/^build = "\(.*\)"$/\1/p' "$toml")" ] || continue
             main=$(sed -n '/^\[/q;s/^main = "\(.*\)"$/\1/p' "$toml")
             codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" -o runtime $OTHER_CODE_SIGN_FLAGS "$(dirname "$toml")/$main"

@@ -235,8 +235,8 @@ public struct SpotPackage: Equatable, Sendable {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: place.path)) ?? []
         var blobs: [String: Data] = [:]
         for name in names {
-            guard let data = try? Data(contentsOf: place.appendingPathComponent(name)), BLAKE3.name(of: data) == name else { continue }
-            blobs[name] = data
+            guard let data = try? Data(contentsOf: place.appendingPathComponent(name)), FileHash.hex(of: data) == name else { continue }
+            blobs[FileHash.prefix + name] = data
         }
         return blobs
     }
@@ -246,7 +246,7 @@ public struct SpotPackage: Equatable, Sendable {
         let place = folder.appendingPathComponent(root).appendingPathComponent(SpotProof.folder, isDirectory: true)
         try FileManager.default.createDirectory(at: place.appendingPathComponent(SpotProof.blobsName), withIntermediateDirectories: true)
         try Data(proof.text.utf8).write(to: place.appendingPathComponent(SpotProof.fileName), options: .atomic)
-        for (name, data) in blobs { try data.write(to: place.appendingPathComponent(SpotProof.blobsName).appendingPathComponent(name), options: .atomic) }
+        for (name, data) in blobs { try data.write(to: place.appendingPathComponent(SpotProof.blobsName).appendingPathComponent(FileHash.blobName(of: name)), options: .atomic) }
     }
 
     private static func proof(in folder: URL) throws -> SpotProof? {

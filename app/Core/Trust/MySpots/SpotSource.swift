@@ -4,11 +4,11 @@ public enum SpotSource: Equatable, Sendable {
     case git(String)
     case folder(URL)
     case file(URL)
-    case builtIn(URL)
-    case github(GitHubStore, spot: String)
+    case github(GitHubImport, spot: String)
+    case relay(event: String)
 
-    private static let builtInPrefix = "openspot:"
     private static let githubPrefix = "github:"
+    private static let relayPrefix = "store:"
     private static let git = URL(fileURLWithPath: "/usr/bin/git")
 
     public init(text: String, place: URL) {
@@ -29,23 +29,23 @@ public enum SpotSource: Equatable, Sendable {
         }
     }
 
-    init(recorded text: String, builtIn: StoreSource?, keptStores: URL) {
+    init(recorded text: String, fetched: URL) {
+        if text.hasPrefix(Self.relayPrefix) {
+            self = .relay(event: String(text.dropFirst(Self.relayPrefix.count)))
+            return
+        }
         if text.hasPrefix(Self.githubPrefix), let cut = text.lastIndex(of: "#"),
            let link = GitHubLink(recorded: String(text[text.index(text.startIndex, offsetBy: Self.githubPrefix.count)..<cut])) {
-            self = .github(GitHubStore(link: link, folder: keptStores.appendingPathComponent(link.folderName, isDirectory: true)), spot: String(text[text.index(after: cut)...]))
+            self = .github(GitHubImport(link: link, fetchedIn: fetched), spot: String(text[text.index(after: cut)...]))
             return
         }
-        guard text.hasPrefix(Self.builtInPrefix), let builtIn else {
-            self.init(text: text, place: URL(fileURLWithPath: "/", isDirectory: true))
-            return
-        }
-        self = .builtIn(builtIn.url.appendingPathComponent(String(text.dropFirst(Self.builtInPrefix.count)), isDirectory: true))
+        self.init(text: text, place: URL(fileURLWithPath: "/", isDirectory: true))
     }
 
     var isPublished: Bool {
         switch self {
-        case .git, .github: true
-        case .folder, .file, .builtIn: false
+        case .git, .github, .relay: true
+        case .folder, .file: false
         }
     }
 
@@ -53,8 +53,8 @@ public enum SpotSource: Equatable, Sendable {
         switch self {
         case .git(let text): text
         case .folder(let url), .file(let url): url.path
-        case .builtIn(let url): Self.builtInPrefix + url.lastPathComponent
         case .github(let store, let spot): Self.githubPrefix + store.link.recorded + "#" + spot
+        case .relay(let event): Self.relayPrefix + event
         }
     }
 
@@ -62,10 +62,11 @@ public enum SpotSource: Equatable, Sendable {
         text.hasPrefix(githubPrefix) ? String(text[text.index(after: text.lastIndex(of: "#") ?? text.startIndex)...]) : URL(fileURLWithPath: text).lastPathComponent
     }
 
-    private var local: URL? {
+    private func local(in relay: RelayStore?) -> URL? {
         switch self {
-        case .folder(let url), .file(let url), .builtIn(let url): url
+        case .folder(let url), .file(let url): url
         case .github(let store, let spot): store.folder.appendingPathComponent(spot, isDirectory: true)
+        case .relay(let event): relay.flatMap { store in store.listing(event: event).map { store.folder.appendingPathComponent($0.folder, isDirectory: true) } }
         case .git: nil
         }
     }
@@ -73,31 +74,29 @@ public enum SpotSource: Equatable, Sendable {
     func readFolderName() -> String? {
         switch self {
         case .git(let text): try? Self.name(of: text)
-        case .folder(let url), .builtIn(let url): Self.spotName(url.lastPathComponent)
+        case .folder(let url): Self.spotName(url.lastPathComponent)
         case .github(_, let spot): Self.spotName(spot)
+        case .relay: nil
         case .file(let url): (try? SpotPackage(contentsOf: url).roots).flatMap { $0.count == 1 ? $0.first : nil }
         }
     }
 
-    func find() -> URL? {
+    func find(in relay: RelayStore?) -> URL? {
         var isFolder: ObjCBool = false
-        guard let url = local else { return nil }
+        guard case .relay = self, let url = local(in: relay) else { return nil }
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) && isFolder.boolValue ? url : nil
     }
 
-    var isBuiltIn: Bool {
-        if case .builtIn = self { return true }
-        return false
-    }
-
-    func revision() throws -> SpotRevision? {
-        try find().map { try SpotRevision(of: $0) }
+    func revision(in relay: RelayStore?) throws -> SpotRevision? {
+        try find(in: relay).map { try SpotRevision(of: $0) }
     }
 
     func add(
         to folder: URL,
         at commit: String?,
         base: [String: String],
+        relay: RelayStore? = nil,
+        network: StoreNetwork? = nil,
         naming: String? = nil,
         replacing: [String] = [],
         discard: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) },
@@ -106,7 +105,7 @@ public enum SpotSource: Equatable, Sendable {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let work = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: folder, create: true)
         defer { try? FileManager.default.removeItem(at: work) }
-        let (commit, staged) = try await stage(in: work, from: folder, at: commit, base: base, naming: naming, replacing: replacing)
+        let (commit, staged) = try await stage(in: work, from: folder, at: commit, base: base, relay: relay, network: network, naming: naming, replacing: replacing)
         try check(work, staged)
         let paths = try Self.renaming(staged, in: work, as: naming)
         try Task.checkCancellation()
@@ -136,7 +135,9 @@ public enum SpotSource: Equatable, Sendable {
         return (commit, paths)
     }
 
-    private func stage(in work: URL, from folder: URL, at commit: String?, base: [String: String], naming: String?, replacing: [String]) async throws -> (commit: String?, paths: [String]) {
+    private func stage(
+        in work: URL, from folder: URL, at commit: String?, base: [String: String], relay: RelayStore?, network: StoreNetwork?, naming: String?, replacing: [String]
+    ) async throws -> (commit: String?, paths: [String]) {
         switch self {
         case .git(let text):
             if text.hasPrefix("/"), !FileManager.default.fileExists(atPath: text) { throw SpotError.fault("Openspot cannot find \(text).") }
@@ -152,8 +153,15 @@ public enum SpotSource: Equatable, Sendable {
             } catch let error as SpotError {
                 throw SpotError.fault("Openspot cannot add \(text). \(error.reason)")
             }
-        case .folder, .builtIn, .github:
-            guard let url = local else { return (nil, []) }
+        case .folder, .github, .relay:
+            if case .relay(let event) = self, let relay, let listing = relay.listing(event: event) {
+                guard let network else { throw StoreFault.noNetwork }
+                try await relay.get(listing.folder, network: network)
+            }
+            guard let url = local(in: relay) else { return (nil, []) }
+            if case .github(let found, _) = self, !FileManager.default.fileExists(atPath: url.path) {
+                throw SpotError.fault("Openspot fetches nothing from GitHub on its own. To import it again, run `openspot store open --file \(found.link.address)`.")
+            }
             let own = Self.spotName(url.lastPathComponent)
             try Self.checkFree([naming ?? own], in: folder, replacing: replacing)
             try FileManager.default.copyItem(at: url, to: work.appendingPathComponent(own))

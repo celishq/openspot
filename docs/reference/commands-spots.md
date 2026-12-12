@@ -1,6 +1,6 @@
 # Other spots and the Store
 
-These commands call other spots, and add, share and review spots and their stores:
+These commands call other spots, and add, share and review spots, and use the Store:
 
 ```sh
 openspot run picker.pick --out until
@@ -76,7 +76,8 @@ Adds a spot to your spots folder and records it in `spots.lock`. Needs `spots`. 
 
 - A git spot comes at its newest commit. A source that `spots.lock` has already updates its spot.
 - A link to one spot is an https address of a `.spot` file, or a GitHub link to a `.spot` folder, such as
-  `https://github.com/owner/spots/tree/main/clock.spot`, which `store update` keeps up to date.
+  `https://github.com/owner/spots/tree/main/clock.spot`. Openspot fetches a link once and never checks it for an
+  update. To take a newer version, add the link again.
 - Openspot adds such a link only when someone signed it, and leaves it off the panel.
 - When your spots have its id, `--replace` moves yours to the Trash first, and `--keep-both` adds it under a new id.
 - With no source, it adds each spot of `spots.lock` that is missing, at its commit.
@@ -154,11 +155,14 @@ is signed and follows the one before.
 
 ### spot publish
 
-`openspot spot publish <id | folder> <store folder>`
+`openspot spot publish <id | folder> [<folder>] [--store]`
 
 Signs a spot, by its id or its folder, as Share does, with the account of the app, and writes its signed folder into a
-folder of a store, in place of an older copy. Only you can run it.
+folder, such as one that your friends import, in place of an older copy. Only you can run it.
 
+- With `--store` in place of a folder, it uploads each file and `proof.jsonl` that the Store's Blossom server lacks,
+  then posts the release to the Store's relay and prints its event id. The release is proposed until an admin approves
+  it; see [Publish to the Store](../further/share.md#publish-to-the-store).
 - Its own folder keeps only the id that Share writes.
 
 ### store list
@@ -179,6 +183,8 @@ Installs a spot of a store: copies its folder into your spots folder, where sear
 panel. Needs `spots`. Fails in a read.
 
 - A spot that the review would warn of prints the review and installs only with `--yes`.
+- A spot of the Store comes from its relay's approved release. Openspot fetches each of its files by its sha256, reuses
+  the ones this Mac has, checks each hash and the proof, and records `store:<event id>` in `spots.lock`.
 - When your spots have its id, `--replace` moves yours to the Trash first, and `--keep-both` installs it under a new
   id, such as `ports-2`, and its own `openspot spot run ports` runs the copy.
 
@@ -186,9 +192,16 @@ panel. Needs `spots`. Fails in a read.
 
 `openspot store update [<id>] [--yes]`
 
-Updates a spot that `store get` installed to the newest version of its store, or each such spot with no id. Needs
-`spots`. Fails in a read.
+To update a spot that `store get` installed, run `openspot store update <id>`. With no id, it updates each such spot.
+`store list` shows `copy=update` on each spot with an update. Needs `spots`. Fails in a read.
 
+- When a newer version of a spot of the Store is approved, it's an update. It must come from the same account, and
+  its proof must hold each release you have. A release by another account, a fork, or one not yet approved is no update.
+  Openspot checks the relay first, fetches the new version's files, checks each hash, and records its `store:<event id>`
+  in `spots.lock`.
+- When the relay, a file or the proof fails, the update stops, prints why, and keeps the version you have.
+- Only a spot of the Store takes an update. A spot you imported from a folder or GitHub takes none, and Openspot reads
+  the folder or asks GitHub nothing.
 - An update that asks for a new use, binding or power prints only what it adds and needs `--yes`.
 - A spot you edited takes no update.
 
@@ -205,31 +218,35 @@ Fails in a read.
 
 `openspot store add <folder or link>`
 
-Adds a folder that holds spot folders, at any depth, as a source of spots, as the Import spot does, so that `store get`
-installs them and `store update` keeps them up to date. Needs `spots`. Fails in a read.
-
-- A link to a public GitHub repository, such as `celishq/openspot/tree/main/examples`, adds each spot folder of the
-  repository at any depth, or only those under the folder that the link names.
-
-### store remove
-
-`openspot store remove <folder or link>`
-
-Removes a store that `store add` added, and deletes the copy that Openspot keeps of a GitHub store. The spots you got
-from it stay. Needs `spots`. Fails in a read.
-
-### store folders
-
-`openspot store folders [--json]`
-
-Prints the built-in store Openspot, then each store that `store add` added, with its name and whether its folder is
-found. Needs `spots`.
+Adds nothing, since the relay store is Openspot's only store. It fails and says to import the spots of the folder or
+the GitHub link with `openspot store open --file <folder or link>`.
 
 ### store open
 
-`openspot store open [<id>] [--search <query>] [--file <spot folder or link>]`
+`openspot store open [<id>] [--search <query>] [--file <folder or link>]`
 
 Opens the Store tab of the Library when given nothing. Fails in a read.
 
 - An id opens the page of a spot, and `--search` puts its words in the search.
-- `--file` opens the review of a spot folder or of a link to one spot, which it can install.
+- `--file` opens the review of a folder of spots, of a spot folder, of a link to one spot, or of a link to a public
+  GitHub repository or a folder in it, such as `https://github.com/celishq/openspot/tree/main/examples`. Openspot reads
+  a folder or fetches a GitHub link once, and lists each spot folder in it, at any depth. Get installs a spot after its
+  review. Openspot never reads the folder or checks the link for an update.
+
+### store proposed
+
+`openspot store proposed`
+
+Prints each proposed release of the Store, one that no admin approved yet, with its event id, spot, title, version and
+author. Your account signs in to the Store's relay after Touch ID, since only an admin sees a proposed release.
+
+- A key that isn't an admin's sees none, and the command says so.
+
+### store approve
+
+`openspot store approve <event>`
+
+Approves a release by the event id that `store proposed` prints, signed by your account after Touch ID, so the Store
+lists it. Only an admin of the Store can.
+
+- When your key isn't an admin's, it prints the relay's refusal.

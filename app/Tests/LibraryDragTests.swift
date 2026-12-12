@@ -3,17 +3,10 @@ import XCTest
 
 @MainActor
 final class LibraryDragTests: PanelCase {
-    private var shop: URL {
-        folder.appendingPathComponent("store", isDirectory: true)
-    }
-
-    override var environment: [String: String] {
-        super.environment.merging(["OPENSPOT_STORE": shop.path]) { _, new in new }
-    }
-
     override func setUpFolder() throws {
-        try "#!/bin/sh\necho one\n".writeScript(to: shop.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
-        try "#!/bin/sh\necho one\n".writeScript(to: shop.appendingPathComponent("ticker.spot/ticker.sh"), toml: "title = 'Ticker'\nsize = 'wide'")
+        try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
+        try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("ticker.spot/ticker.sh"), toml: "title = 'Ticker'\nsize = 'wide'")
+        try keepStore()
     }
 
     private func arrange() async throws {

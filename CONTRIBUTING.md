@@ -28,6 +28,30 @@ A Debug build is signed ad hoc, so macOS asks again for each permission after ev
 across builds, run `make dev-sign` once. It signs the build with your Apple Development certificate. To take all the
 permissions back, run `make dev-revoke`.
 
+The relay store is the app's only store. A Debug build reads a local one, the relay at `ws://localhost:8787` and Blossom
+at `http://localhost:8788`, and a release build reads `relay.openspot.sh`. `[store]` in the config, or `OPENSPOT_RELAY`
+and `OPENSPOT_BLOSSOM`, names another. To run the local store, check out `openspot-infrastructure` beside this repo,
+then run:
+
+```text
+make store
+```
+
+It starts the relay and Blossom, and Control-C stops both. In a worktree, name the checkout, such as
+`make store INFRA=~/Developer/openspot-infrastructure`.
+
+`store/` holds the source of the spots the project publishes. To publish each of them to the store of the Debug build,
+sign in a test account with `make account AS=alice`, then run:
+
+```text
+make publish-store
+```
+
+It builds the Debug app, then signs and publishes each spot with `openspot spot publish --store`. It prints one line for
+each spot, keeps each spot's output in `.temp/publish-store`, and fails if any spot fails. The Debug app asks for Touch
+ID to sign. To publish to another store, quit the Debug app and give `OPENSPOT_RELAY` and `OPENSPOT_BLOSSOM`, which the
+app reads when the command starts it.
+
 Write a failing test first, then the code that passes it. Before you open a pull request, make sure this passes:
 
 ```sh

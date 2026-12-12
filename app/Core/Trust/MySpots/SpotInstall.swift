@@ -35,7 +35,7 @@ public struct SpotInstall: Equatable, Sendable {
         let asking = "Openspot installed nothing. Run `\(command)\(clash.map { " --\($0.rawValue)" } ?? "") --yes` to install it."
         _ = try await lock.add(
             origin, to: spots, isConfirmed: isConfirmed, replaces: clash == .replace ? [folder] : [], expecting: expecting, reviewed: reviewed, naming: folder,
-            asking: asking, needsProof: !origin.isBuiltIn, discard: trash
+            asking: asking, needsProof: true, discard: trash
         )
         if clash == .keepBoth { try Manifest.name(id: SpotID(path: folder).name, in: spots.appendingPathComponent(folder, isDirectory: true)) }
         try leaveOffPanel(folder)

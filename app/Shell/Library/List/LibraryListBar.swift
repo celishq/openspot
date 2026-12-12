@@ -16,7 +16,7 @@ struct LibraryListBar: View {
             LibraryViewMenu(model: model)
         }
         .sheet(isPresented: $asksLink) {
-            if let store = model.libraryStore { StoreLinkForm(store: store, isShown: $asksLink) }
+            GitHubImportForm(model: model, isShown: $asksLink)
         }
     }
 
@@ -37,7 +37,7 @@ struct LibraryListBar: View {
             }
             .fixedSize()
             .accessibilityLabel("Import…")
-            .help("Add spots from a folder, a .spot file or a GitHub repository")
+            .help("Import spots from a folder, a .spot file or a GitHub repository")
         case .library:
             Button { model.openNewSpot() } label: { LibraryFootLabel(symbol: "plus") }
                 .help("Make a spot of your own")

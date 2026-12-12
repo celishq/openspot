@@ -61,8 +61,7 @@ class BuiltInCase: XCTestCase {
             "HOME": root.appendingPathComponent("home").path,
             "OPENSPOT_CONFIG": root.path,
             "OPENSPOT_SPOTS": root.appendingPathComponent("spots").path,
-            "OPENSPOT_CORE": root.appendingPathComponent("core").path,
-            "OPENSPOT_STORE": root.appendingPathComponent("store").path
+            "OPENSPOT_CORE": root.appendingPathComponent("core").path
         ]) { _, new in new }
         TestEnvironment.$values.withValue(environment) { TestEnvironment.$callers.withValue(SpotCallers()) { super.invokeTest() } }
     }

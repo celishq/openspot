@@ -157,7 +157,7 @@ final class ShareFlowTests: PanelCase {
         try await wait("the Ready to share page") { self.model.openSheetID == SharedSpot.id && self.words("heading") == "Ready to share" }
         defer { dropSharedFile() }
         let shared = try XCTUnwrap(model.sharedSpot)
-        for part in ["file", "stamp"] { XCTAssertNoThrow(try shared.answer([part])) }
+        for part in ["file", "stamp"] { _ = try await shared.answer([part]) }
     }
 
     func testAnUnchangedSpotSharedFromANewAccountNamesTheKeyThatSignedIt() async throws {
@@ -391,5 +391,30 @@ final class ShareFlowTests: PanelCase {
         XCTAssertEqual(part("stamp")?.title, "@kolom")
         XCTAssertNil(part("backup"))
         XCTAssertTrue(host.confirms.contains { $0.hasPrefix("Hello copied") })
+    }
+
+    func testShareAndSpotPublishSignTheSameReleaseOfTheSameFolderAndKey() async throws {
+        _ = try store.keyMadeOnce(handle: "kolom")
+        model.share(try await hello())
+        try await wait("the Ready to share page") { self.model.openSheetID == SharedSpot.id && self.words("heading") == "Ready to share" }
+        defer { dropSharedFile() }
+        let shared = try XCTUnwrap(SpotPackage(contentsOf: XCTUnwrap(model.sharedSpot?.file)).proof)
+        let kept = model.files.proofs.url.appendingPathComponent("accounts/\(shared.owner.id)/spots/\(shared.last.spot).jsonl")
+        try FileManager.default.removeItem(at: kept)
+
+        let store = folder.appendingPathComponent("published", isDirectory: true)
+        let app = FakeRunningApp()
+        let api = CommandAPI(mac: Mac(), places: model.files, app: app)
+        let answer = await (try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "publish", "hello", store.path], folder: folder.path))))()
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        let published = try XCTUnwrap(SpotPackage(contentsOf: store.appendingPathComponent("hello.spot")).checkedProof())
+
+        XCTAssertEqual(host.asked, ["sign your spot"])
+        let asked = await app.asked
+        XCTAssertEqual(asked, ["sign your spot"])
+        XCTAssertEqual(published.accounts, shared.accounts)
+        XCTAssertEqual(published.releases.map(\.event.tags), shared.releases.map(\.event.tags))
+        XCTAssertEqual(published.releases.map(\.readme), shared.releases.map(\.readme))
+        XCTAssertTrue(published.last.files.allSatisfy { FileHash.isName($0.hash) })
     }
 }

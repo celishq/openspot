@@ -84,7 +84,7 @@ public struct SpotCatalog: Sendable {
     public func install(_ id: String, in places: AppPlaces, from source: StoreSource? = nil, command: String? = nil) throws -> SpotInstall? {
         if readItem(id)?.isCore == true { return nil }
         let found = (source.map { [$0] } ?? stores).lazy.compactMap { source in
-            source.spots().first { $0.id == id }?.spots.first.flatMap { spot in source.fetch(id).map { (name: spot.name, folder: $0, source: source) } }
+            source.spots().first { $0.id == id }?.spots.first.flatMap { spot in source.find(id).map { (name: spot.name, folder: $0, source: source) } }
         }.first
         guard let found else {
             guard readItem(id) != nil else {
@@ -94,7 +94,7 @@ public struct SpotCatalog: Sendable {
         }
         let expecting = try found.source.readPackage()
         return SpotInstall(
-            id: id, name: found.name, source: found.folder, origin: found.source.origin(of: found.folder), expecting: expecting,
+            id: id, name: found.name, source: found.folder, origin: try found.source.origin(of: found.folder, named: found.name), expecting: expecting,
             reviewed: expecting == nil ? try SpotRevision.hash(of: found.folder) : nil, spots: folder.url, core: folder.core, lock: places.lock, config: places.config,
             command: command ?? "openspot store get \(id)", trash: places.trash
         )

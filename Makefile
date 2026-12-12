@@ -1,6 +1,7 @@
-.PHONY: verify test perf memory film shots eval-agent eval-compare docs-images settings-fit spots attachment-demo toast-demo signing-demo sign-store samples dev-state dev-sign dev-revoke first-launch account reset-account store examples release release-build
+.PHONY: verify test perf memory film shots eval-agent eval-compare docs-images settings-fit spots attachment-demo toast-demo signing-demo sign-store publish-store samples dev-state dev-sign dev-revoke first-launch account reset-account store examples release release-build
 
 TEST_LIMITS := -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 300
+INFRA ?= $(CURDIR)/../openspot-infrastructure
 
 verify:
 	sh scripts/check-core.sh
@@ -72,6 +73,12 @@ sign-store:
 	for spot in store/*.spot; do openspot spot publish "$(CURDIR)/$$spot" "$(CURDIR)/store" || exit 1; done
 	for spot in core/*.spot; do [ "$$spot" = core/openspot.spot ] || openspot spot publish "$(CURDIR)/$$spot" "$(CURDIR)/core" || exit 1; done
 
+publish-store:
+	mkdir -p .temp
+	cd app && xcodegen generate >/dev/null
+	cd app && DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project Openspot.xcodeproj -scheme Openspot -destination 'platform=macOS' -derivedDataPath ../.temp/dd build >../.temp/publish-store-build.log 2>&1 || { grep error: .temp/publish-store-build.log; exit 1; }
+	OPENSPOT_RELAY="$(OPENSPOT_RELAY)" OPENSPOT_BLOSSOM="$(OPENSPOT_BLOSSOM)" sh scripts/publish-store.sh
+
 samples:
 	sh scripts/samples.sh
 
@@ -98,10 +105,13 @@ account:
 reset-account:
 	rm -f .temp/openspot/account
 
-store examples:
-	sh scripts/spot-build.sh $@/*.spot
+store:
+	npm --prefix "$(INFRA)" run store
+
+examples:
+	sh scripts/spot-build.sh examples/*.spot
 	mkdir -p .temp/openspot/spots
-	cp -R $@/. .temp/openspot/spots/
+	cp -R examples/. .temp/openspot/spots/
 
 release:
 	sh scripts/release.sh publish "$(V)"

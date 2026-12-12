@@ -1,12 +1,6 @@
 import Foundation
 
-public struct GitHubStore: Hashable, Sendable {
-    struct Record: Codable, Equatable {
-        let commit: String
-        let checked: Date
-    }
-
-    static let checkEvery: TimeInterval = 3600
+public struct GitHubImport: Hashable, Sendable {
     static let archiveLimit = 200 << 20
     private static let tar = URL(fileURLWithPath: "/usr/bin/tar")
 
@@ -16,6 +10,10 @@ public struct GitHubStore: Hashable, Sendable {
     public init(link: GitHubLink, folder: URL) {
         self.link = link
         self.folder = folder
+    }
+
+    public init(link: GitHubLink, fetchedIn fetched: URL) {
+        self.init(link: link, folder: fetched.appendingPathComponent("github", isDirectory: true).appendingPathComponent(link.folderName, isDirectory: true))
     }
 
     public static func resolve(_ text: String, fetch: Fetch) async throws -> GitHubLink {
@@ -49,74 +47,35 @@ public struct GitHubStore: Hashable, Sendable {
         }
     }
 
-    func isKept() -> Bool {
-        var isFolder: ObjCBool = false
-        return FileManager.default.fileExists(atPath: folder.path, isDirectory: &isFolder) && isFolder.boolValue
-    }
-
-    private var recordURL: URL {
-        folder.deletingLastPathComponent().appendingPathComponent(".\(folder.lastPathComponent).json")
-    }
-
-    func discard() throws {
-        for url in [folder, recordURL] where FileManager.default.fileExists(atPath: url.path) {
-            try FileManager.default.removeItem(at: url)
-        }
-    }
-
-    func readRecord() -> Record? {
-        (try? Data(contentsOf: recordURL)).flatMap { try? JSONDecoder().decode(Record.self, from: $0) }
-    }
-
-    private func write(_ record: Record) throws {
-        try FileManager.default.createDirectory(at: recordURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(record).write(to: recordURL, options: .atomic)
-    }
-
-    @discardableResult
-    public func refresh(fetch: Fetch, now: Date, force: Bool = false) async throws -> Bool {
-        let record = readRecord()
-        if !force, isKept(), let record, now.timeIntervalSince(record.checked) < Self.checkEvery { return false }
+    public func fetch(_ fetch: Fetch) async throws {
         let session = fetch.session()
         defer { session.finishTasksAndInvalidate() }
         guard let commit = try await Self.commit(of: link, fetch: fetch, in: session) else {
             throw SpotError.fault("GitHub has no public repository or branch at \(link.text).")
         }
-        if isKept(), record?.commit == commit {
-            try write(Record(commit: commit, checked: now))
-            return false
-        }
         try await take(commit, fetch: fetch, in: session)
-        try write(Record(commit: commit, checked: now))
-        return true
     }
 
     private func take(_ commit: String, fetch: Fetch, in session: URLSession) async throws {
-        let parent = folder.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
-        let work = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: parent, create: true)
-        defer { try? FileManager.default.removeItem(at: work) }
-        let archive = work.appendingPathComponent("archive.tar.gz")
-        try await download(link.archiveAddress(at: commit), to: archive, wait: fetch.wait, in: session)
-        let unpacked = work.appendingPathComponent("unpacked", isDirectory: true)
-        try FileManager.default.createDirectory(at: unpacked, withIntermediateDirectories: true)
-        do {
-            _ = try await ScriptProcess.output(url: Self.tar, arguments: ["-xzf", archive.path, "-C", unpacked.path])
-        } catch {
-            throw SpotError.fault("Openspot cannot unpack \(link.text) from GitHub.")
+        try await KeptFolder(url: folder).replace { kept, work in
+            let archive = work.appendingPathComponent("archive.tar.gz")
+            try await download(link.archiveAddress(at: commit), to: archive, wait: fetch.wait, in: session)
+            let unpacked = work.appendingPathComponent("unpacked", isDirectory: true)
+            try FileManager.default.createDirectory(at: unpacked, withIntermediateDirectories: true)
+            do {
+                _ = try await ScriptProcess.output(url: Self.tar, arguments: ["-xzf", archive.path, "-C", unpacked.path])
+            } catch {
+                throw SpotError.fault("Openspot cannot unpack \(link.text) from GitHub.")
+            }
+            let tops = try FileManager.default.contentsOfDirectory(at: unpacked, includingPropertiesForKeys: nil).filter { !$0.lastPathComponent.hasPrefix(".") }
+            guard tops.count == 1, let top = tops.first else { throw SpotError.fault("GitHub gave an archive of \(link.text) that Openspot cannot read.") }
+            let root = link.path.isEmpty ? top : top.appendingPathComponent(link.path, isDirectory: true)
+            guard FileManager.default.fileExists(atPath: root.path) else { throw SpotError.fault("\(link.owner)/\(link.repo) has no folder \(link.path).") }
+            let count = try Self.place(Self.spotFolders(in: root), in: kept)
+            guard count > 0 else {
+                throw SpotError.fault("\(link.text) has no spot folder, so Openspot imported nothing. Give a link to a folder that holds a folder such as weather.spot.")
+            }
         }
-        let tops = try FileManager.default.contentsOfDirectory(at: unpacked, includingPropertiesForKeys: nil).filter { !$0.lastPathComponent.hasPrefix(".") }
-        guard tops.count == 1, let top = tops.first else { throw SpotError.fault("GitHub gave an archive of \(link.text) that Openspot cannot read.") }
-        let root = link.path.isEmpty ? top : top.appendingPathComponent(link.path, isDirectory: true)
-        guard FileManager.default.fileExists(atPath: root.path) else { throw SpotError.fault("\(link.owner)/\(link.repo) has no folder \(link.path).") }
-        let kept = work.appendingPathComponent("kept", isDirectory: true)
-        let count = try Self.place(Self.spotFolders(in: root), in: kept)
-        guard count > 0 else {
-            throw SpotError.fault("\(link.text) has no spot folder, so it cannot be a store. Give a link to a folder that holds a folder such as weather.spot.")
-        }
-        try Task.checkCancellation()
-        if isKept() { try FileManager.default.moveItem(at: folder, to: work.appendingPathComponent("old", isDirectory: true)) }
-        try FileManager.default.moveItem(at: kept, to: folder)
     }
 
     private func download(_ address: URL, to file: URL, wait: TimeInterval, in session: URLSession) async throws {
@@ -133,7 +92,7 @@ public struct GitHubStore: Hashable, Sendable {
         }
         let size = (try FileManager.default.attributesOfItem(atPath: saved.path)[.size] as? Int) ?? 0
         guard size <= Self.archiveLimit else {
-            throw SpotError.fault("\(link.owner)/\(link.repo) is over \(Self.archiveLimit >> 20) MB, the most a store takes. Give a link to its folder of spots.")
+            throw SpotError.fault("\(link.owner)/\(link.repo) is over \(Self.archiveLimit >> 20) MB, the most an import takes. Give a link to its folder of spots.")
         }
         try FileManager.default.moveItem(at: saved, to: file)
     }
@@ -155,7 +114,6 @@ public struct GitHubStore: Hashable, Sendable {
     }
 
     private static func place(_ spots: [URL], in kept: URL) throws -> Int {
-        try FileManager.default.createDirectory(at: kept, withIntermediateDirectories: true)
         var taken = Set<String>()
         for spot in spots {
             let stem = SpotID(path: spot.lastPathComponent).name
