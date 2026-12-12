@@ -16,6 +16,7 @@ struct LibraryDetails: View {
             }
         }
         .modifier(LibraryStoreHold(model: model))
+        .contentMargins(.top, SpotTokens.libraryTop, for: .scrollContent)
         .navigationTitle(model.library.pickedItem?.title ?? model.library.title)
     }
 }

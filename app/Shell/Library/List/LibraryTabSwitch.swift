@@ -9,7 +9,7 @@ struct LibraryTabSwitch: View {
         SpotSegments("Show", selection: Binding(get: { model.library.tab }, set: { model.show(tab: $0) }), options: tabs.map { ($0.title, $0) }, symbols: tabs.map(\.symbol), fills: true)
             .controlSize(.large)
             .padding(.horizontal, SpotTokens.settingsAccountInset)
-            .padding(.top, SpotTokens.pageMargin)
+            .padding(.top, SpotTokens.libraryTop)
             .padding(.bottom, SpotTokens.settingsAccountInset)
     }
 }

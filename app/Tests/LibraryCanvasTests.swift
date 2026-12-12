@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class LibraryCanvasTests: PanelCase {
     private var defaultPane: CGSize {
-        CGSize(width: LibraryColumns.paneWidths.lowerBound, height: SpotTokens.libraryPanelSize.height + 2 * SpotTokens.libraryMargin)
+        CGSize(width: LibraryColumns.paneWidths.lowerBound, height: SpotTokens.libraryPanelSize.height + SpotTokens.libraryTop + SpotTokens.libraryMargin)
     }
 
     private var sixtyPercentPane: CGRect {
@@ -55,7 +55,7 @@ final class LibraryCanvasTests: PanelCase {
         let margins = 2 * SpotTokens.libraryMargin
 
         XCTAssertFalse(fit.scrollsAcross || fit.scrollsDown)
-        XCTAssertEqual(full.content, CGSize(width: size.width + margins, height: size.height + margins))
+        XCTAssertEqual(full.content, CGSize(width: size.width + margins, height: size.height + SpotTokens.libraryTop + SpotTokens.libraryMargin))
         XCTAssertEqual(LibraryCanvas(pane: defaultPane, panel: size, zoom: .threeQuarters).content.width, size.width * 0.75 + margins, accuracy: 0.001)
         XCTAssertTrue(full.scrollsAcross)
         XCTAssertTrue(full.scrollsDown)

@@ -14,8 +14,9 @@ public struct LibraryCanvas: Equatable, Sendable {
 
     public var fit: CGFloat {
         let margins = 2 * SpotTokens.libraryMargin
+        let edges = SpotTokens.libraryTop + SpotTokens.libraryMargin
         guard pane.width > 0, pane.height > 0, panel.width > 0, panel.height > 0 else { return 1 }
-        let room = min((pane.width - margins) / panel.width, (pane.height - margins) / panel.height)
+        let room = min((pane.width - margins) / panel.width, (pane.height - edges) / panel.height)
         return min(1, room)
     }
 
@@ -24,7 +25,7 @@ public struct LibraryCanvas: Equatable, Sendable {
     }
 
     public var content: CGSize {
-        CGSize(width: panel.width * scale + 2 * SpotTokens.libraryMargin, height: panel.height * scale + 2 * SpotTokens.libraryMargin)
+        CGSize(width: panel.width * scale + 2 * SpotTokens.libraryMargin, height: panel.height * scale + SpotTokens.libraryTop + SpotTokens.libraryMargin)
     }
 
     public var scrollsAcross: Bool {

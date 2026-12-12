@@ -30,6 +30,7 @@ extension SpotTokens {
     public static let scrollFadeLength = 56.0
     public static let arrangeRegionRadius: CGFloat = 28
     public static var libraryMargin: CGFloat { pageMargin }
+    public static let libraryTop: CGFloat = 10
     public static let libraryToolbarRoom: CGFloat = 104
     public static let libraryMenuWidth: CGFloat = 56
     public static var libraryListMin: CGFloat { max(libraryToolbarRoom + 2 * librarySwitchWidth + libraryMenuWidth, 2 * (libraryTileLeast + pageMargin) + libraryTileGap) }
@@ -44,7 +45,7 @@ extension SpotTokens {
         CGSize(width: LibraryColumns.windowWidths.lowerBound, height: settingsWindowMinSize.height)
     }
     public static var libraryWindowSize: CGSize {
-        CGSize(width: libraryWindowMinSize.width + libraryListMin, height: libraryToolbar + libraryPanelSize.height + 2 * libraryMargin)
+        CGSize(width: libraryWindowMinSize.width + libraryListMin, height: libraryToolbar + libraryPanelSize.height + libraryTop + libraryMargin)
     }
     public static let libraryDetailsLeast: CGFloat = 320
     public static var libraryDetailsMin: CGFloat { max(libraryDetailsLeast, width(columns: SpotSize.large.columns) + 2 * (pageFormInset + pageTileBleed)) }

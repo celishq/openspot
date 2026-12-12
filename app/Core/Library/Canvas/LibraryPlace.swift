@@ -23,7 +23,7 @@ public struct LibraryPlace: Equatable, Sendable {
         let scale = canvas.scale
         let frame = CGRect(origin: origin(at: scale), size: CGSize(width: SpotTokens.windowWidth * scale, height: SpotTokens.windowHeight * scale))
         let margin = SpotTokens.libraryMargin
-        let canvasRect = CGRect(x: corner.x - margin, y: corner.y - margin, width: canvas.content.width, height: canvas.content.height)
+        let canvasRect = CGRect(x: corner.x - margin, y: corner.y - SpotTokens.libraryTop, width: canvas.content.width, height: canvas.content.height)
         let shown = view.isEmpty || canvas.content == .zero ? frame : canvasRect.intersection(view)
         return DockFrame(frame: onScreen(frame), scale: scale, shown: onScreen(shown))
     }

@@ -21,12 +21,12 @@ struct LibraryCanvasView: View {
                             .animation(nil) { $0.spotShown(model.libraryDock.showsCopy) }
                             .frame(width: panel.width, height: panel.height)
                             .animation(SpotMotion.zoom) { $0.scaleEffect(scale, anchor: .topLeading) }
-                            .offset(x: SpotTokens.libraryMargin, y: SpotTokens.libraryMargin)
+                            .offset(x: SpotTokens.libraryMargin, y: SpotTokens.libraryTop)
                     }
                 }
                 .clipped()
                 .onGeometryChange(for: CGPoint.self, of: { $0.frame(in: .global).origin }) { [model] corner in
-                    model.keepLibraryPanel(corner: CGPoint(x: corner.x + SpotTokens.libraryMargin, y: corner.y + SpotTokens.libraryMargin))
+                    model.keepLibraryPanel(corner: CGPoint(x: corner.x + SpotTokens.libraryMargin, y: corner.y + SpotTokens.libraryTop))
                 }
                 .frame(minWidth: canvas.pane.width, minHeight: canvas.pane.height, alignment: .top)
         }
