@@ -33,7 +33,6 @@ extension SpotTokens {
     public static let libraryButtonGap: CGFloat = 8
     public static let libraryToolbarFoot: CGFloat = 10
     public static var libraryTop: CGFloat { libraryButtonGap - libraryToolbarFoot }
-    public static let pageFormTop: CGFloat = 18
     public static let libraryToolbarRoom: CGFloat = 104
     public static let libraryMenuWidth: CGFloat = 56
     public static var libraryListMin: CGFloat { max(libraryToolbarRoom + 2 * librarySwitchWidth + libraryMenuWidth, 2 * (libraryTileLeast + pageMargin) + libraryTileGap) }
