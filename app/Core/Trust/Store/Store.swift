@@ -83,6 +83,10 @@ public final class Store {
         await read(checking: true)
     }
 
+    func readKept() async {
+        await read(checking: false)
+    }
+
     private func read(checking: Bool) async {
         let shelf = await Self.read(places, opened: opened, orders: orders, failure: failure, now: clock.now())
         reads += 1
@@ -114,7 +118,7 @@ public final class Store {
         if next != about { about = next }
     }
 
-    private func check() {
+    func check() {
         guard checking == nil, sources.contains(where: { $0.relay != nil }) else { return }
         let places = places
         let now = clock.now()
