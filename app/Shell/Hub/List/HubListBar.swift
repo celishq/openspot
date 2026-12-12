@@ -8,7 +8,7 @@ struct HubListBar: View {
     var body: some View {
         let hub = model.hub
         HubFootBar {
-            add(in: hub.tab)
+            add
             HubSearchField(model: model, text: hub.query, focus: hub.searchFocus)
                 .padding(.horizontal, SpotTokens.hubRowPadding)
                 .frame(height: SpotTokens.glyph)
@@ -20,28 +20,22 @@ struct HubListBar: View {
         }
     }
 
-    @ViewBuilder
-    private func add(in tab: HubTab) -> some View {
-        switch tab {
-        case .store:
-            Menu {
-                Button("Folder or Spot File…") {
-                    Task {
-                        guard let url = await SpotFolderPick.pick(takesSpots: true) else { return }
-                        model.importSpots(from: url)
-                    }
+    private var add: some View {
+        Menu {
+            Button("New Spot…") { model.openNewSpot() }
+            Divider()
+            Button("Folder or Spot File…") {
+                Task {
+                    guard let url = await SpotFolderPick.pick(takesSpots: true) else { return }
+                    model.importSpots(from: url)
                 }
-                Button("GitHub Repository…") { asksLink = true }
-            } label: {
-                HubFootLabel(symbol: "plus")
             }
-            .fixedSize()
-            .accessibilityLabel("Import…")
-            .help("Import spots from a folder, a .spot file or a GitHub repository")
-        case .spots:
-            Button { model.openNewSpot() } label: { HubFootLabel(symbol: "plus") }
-                .help("Make a spot of your own")
-                .accessibilityLabel("New Spot…")
+            Button("GitHub Repository…") { asksLink = true }
+        } label: {
+            HubFootLabel(symbol: "plus")
         }
+        .fixedSize()
+        .accessibilityLabel("Add Spot…")
+        .help("Make a spot, or import spots from a folder, a .spot file or a GitHub repository")
     }
 }
