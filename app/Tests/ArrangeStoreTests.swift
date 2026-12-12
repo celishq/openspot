@@ -311,7 +311,7 @@ final class ArrangeStoreTests: PanelCase {
 
         XCTAssertEqual(model.hub.pickedItem?.offer, .installing)
         try await wait("clock is on the panel", until: { model.hub.pickedItem?.panelAct == .remove })
-        XCTAssertEqual(model.hub.pickedItem?.offer, .openInLibrary)
+        XCTAssertEqual(model.hub.pickedItem?.offer, .openInSpots)
     }
 
     func testTheStorePageOfASpotYouHaveOpensItsOwnPageInTheHub() async throws {
@@ -320,12 +320,12 @@ final class ArrangeStoreTests: PanelCase {
         model.openStorePage("clock")
         try await wait("the page of clock", until: { model.hubStore?.page?.id == "clock" })
         model.takeOffer()
-        try await wait("clock is yours", until: { model.hub.pickedItem?.offer == .openInLibrary })
-        XCTAssertEqual(model.hub.pickedItem?.offer?.title, "Open in Library")
+        try await wait("clock is yours", until: { model.hub.pickedItem?.offer == .openInSpots })
+        XCTAssertEqual(model.hub.pickedItem?.offer?.title, "Open in Spots")
 
         model.takeOffer()
 
-        XCTAssertEqual(model.hub.tab, .library)
+        XCTAssertEqual(model.hub.tab, .spots)
         XCTAssertEqual(model.hub.picked, "clock")
         XCTAssertEqual(model.hub.pickedItem?.isYours, true)
     }
@@ -373,7 +373,7 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertEqual(model.hub.tab, .store)
     }
 
-    func testArrangingAfterTheStoreClosedOpensTheLibraryTab() async throws {
+    func testArrangingAfterTheStoreClosedOpensTheSpotsTab() async throws {
         try await arrange()
         _ = await model.showStore(nil, search: nil)
         model.endArranging(moving: false)
@@ -381,7 +381,7 @@ final class ArrangeStoreTests: PanelCase {
         model.arrange()
 
         XCTAssertTrue(model.isHubOpen)
-        XCTAssertEqual(model.hub.tab, .library)
+        XCTAssertEqual(model.hub.tab, .spots)
     }
 
     func testShowStoreFromThePanelLandsOnTheStoreInItsPressAndReadsNothingAgain() async throws {

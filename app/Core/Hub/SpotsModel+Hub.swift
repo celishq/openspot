@@ -88,7 +88,7 @@ extension SpotsModel {
         asOnePress {
             arrange()
             guard isHubOpen else { return }
-            hub.open(picking: id, in: hub.store.contains { $0.id == id } ? .store : .library)
+            hub.open(picking: id, in: hub.store.contains { $0.id == id } ? .store : .spots)
         }
     }
 
@@ -114,7 +114,7 @@ extension SpotsModel {
                 guard let store = hubStore else { return }
                 Task { await store.update(item.id) }
             case .allow: fix(item.id)
-            case .openInLibrary: openPage(ofSpot: item.id)
+            case .openInSpots: openPage(ofSpot: item.id)
             case nil: break
             }
         }

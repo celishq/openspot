@@ -91,7 +91,7 @@ final class HubHistoryTests: PanelCase {
         model.show(tab: .store)
         model.pick("paste")
         hub.keep(listOffset: 30)
-        model.show(tab: .library)
+        model.show(tab: .spots)
         XCTAssertTrue(hub.canGoBack)
 
         model.goBack()
@@ -100,7 +100,7 @@ final class HubHistoryTests: PanelCase {
         XCTAssertEqual(hub.listStart, .offset(30))
         model.goBack()
         model.goBack()
-        XCTAssertEqual(hub.tab, .library)
+        XCTAssertEqual(hub.tab, .spots)
         XCTAssertEqual(hub.picked, "beta")
         XCTAssertEqual(hub.listStart, .offset(120))
         model.goForward()

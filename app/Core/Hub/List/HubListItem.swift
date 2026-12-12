@@ -55,7 +55,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var offer: HubOffer? {
         switch kind {
         case .store where !isInstalled: isInstalling ? .installing : .get
-        case .spot, .store: fix.map(HubOffer.allow) ?? (hasUpdate ? .update : isYours ? nil : .openInLibrary)
+        case .spot, .store: fix.map(HubOffer.allow) ?? (hasUpdate ? .update : isYours ? nil : .openInSpots)
         case .page, .account, .row: nil
         }
     }

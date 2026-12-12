@@ -5,7 +5,7 @@ public struct HubElsewhere: Equatable, Sendable {
     public let count: Int
 
     public var title: String {
-        let place = tab == .store ? "the Store" : "Your Library"
+        let place = tab == .store ? "the Store" : "Your Spots"
         return "\(count) \(count == 1 ? "Result" : "Results") in \(place)"
     }
 }

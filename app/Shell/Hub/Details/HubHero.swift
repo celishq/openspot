@@ -100,7 +100,7 @@ struct HubHero: PageView {
     @ViewBuilder
     private var button: some View {
         if let action = item.offer {
-            if action == .openInLibrary {
+            if action == .openInSpots {
                 Button(action.title) { model.takeOffer() }
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.capsule)

@@ -7,7 +7,7 @@ When a page opens macOS System Settings, for a permission, the Hub stays open on
 To open Settings, press `⌘,` in the panel, or search for Settings and press Return. To open it at one spot, press `⌘,`
 on its card.
 
-The Library tab of the list at the left starts with Openspot, which holds Account and Openspot's own General, Keyboard,
+The Spots tab of the list at the left starts with Openspot, which holds Account and Openspot's own General, Keyboard,
 Appearance, Privacy and Context Menu, then lists your spots, with New Spot… in the bar at its bottom. Click Openspot to fold it. Choose a row, and the
 details in the middle show its settings. A search keeps each of these rows that it matches. A spot's details start with its live card, which you can drag onto
 the panel, then its name and its line, with Update or Allow… when one waits. A spot that can't go on
@@ -55,7 +55,7 @@ of the list, then click a result to open its page.
 ## Let a spot use what it needs
 
 Some spots need a permission from macOS before they can run, such as Screen Recording. A spot runs with every permission
-it asks for, or not at all. Needs You, near the top of the Library tab, lists each spot that can't run, with one line
+it asks for, or not at all. Needs You, near the top of the Spots tab, lists each spot that can't run, with one line
 about what it lacks.
 
 1. Choose the spot and click Allow… at the top of its details, or press its card in the panel. Openspot shows what the spot needs and why.

@@ -1,7 +1,7 @@
 # Get spots in the Store
 
 The Store shows the spots you can install. It's the second tab at the top of the list of the Hub window, beside
-Library, which holds your spots. A dot on its icon tells you that updates wait.
+Spots, which holds your spots. A dot on its icon tells you that updates wait.
 
 To open the Store, click its tab, press the Store card, choose Look in the Store for … at the end of a search, click See
 All beside From the Store when no spot is chosen, or run `openspot store open`. Each opens the Store tab at its first
@@ -19,7 +19,7 @@ each folder you added follow them.
    click the author.
 3. Click Get.
 
-Openspot copies the spot at once, because its page is the review, and Get turns into Open in Library, which opens its page in the Library tab.
+Openspot copies the spot at once, because its page is the review, and Get turns into Open in Spots, which opens its page in the Spots tab.
 [The review before an add](../../TRUST.md#the-review-before-an-add) says what the page shows.
 
 ### Install by a drag
@@ -43,7 +43,7 @@ You rarely know the name of a spot you haven't seen. A store shows each spot as 
 icon if it draws no card.
 
 - To search, type a spot's name or what you want to do, such as "keep my Mac awake", in the search at the top of the
-  list. It searches the open tab, and the Library tab searches each row of Settings too. When the other tab also has
+  list. It searches the open tab, and the Spots tab searches each row of Settings too. When the other tab also has
   matches, the list ends with a row such as "2 Results in the Store", which opens that tab with the same search.
 - To show the spots as a list or as a grid, use the View menu at the top of the list. Its Group By sorts your spots into
   sections by Location or by On the Panel. To fold a section, click its arrow, or its title in the grid.
@@ -55,7 +55,7 @@ icon if it draws no card.
 
 ## Manage a spot you have
 
-Once a spot is yours, the Library tab is where you look after it. Choose it in the list. Its details start with its card
+Once a spot is yours, the Spots tab is where you look after it. Choose it in the list. Its details start with its card
 and its name, then show its settings, and Open It, where the Panel switch puts it on the panel or takes it off. About,
 at the end, shows its author, version and size. In the toolbar, ⋯ opens its menu, with Show in Store and Reset to Defaults.
 

@@ -21,7 +21,7 @@ final class HubTabTests: PanelCase {
         try await wait("Discover lists the store", until: { hub.store.count == 2 })
     }
 
-    func testEachTabKeepsItsPickScrollAndFoldsAcrossASwitchAndAReopenWhichOpensTheLibraryTabUnlessToldOtherwise() async throws {
+    func testEachTabKeepsItsPickScrollAndFoldsAcrossASwitchAndAReopenWhichOpensTheSpotsTabUnlessToldOtherwise() async throws {
         try await arrange()
         model.pick("beta")
         hub.keep(listOffset: 80)
@@ -33,7 +33,7 @@ final class HubTabTests: PanelCase {
         XCTAssertTrue(hub.items.allSatisfy { if case .store = $0.kind { true } else { false } })
         model.pick("paste")
         hub.keep(listOffset: 40)
-        model.show(tab: .library)
+        model.show(tab: .spots)
         XCTAssertEqual(hub.picked, "beta")
         XCTAssertEqual(hub.listStart, .offset(80))
         model.show(tab: .store)
@@ -41,7 +41,7 @@ final class HubTabTests: PanelCase {
         XCTAssertEqual(hub.listStart, .offset(40))
         model.endArranging(moving: false)
         model.arrange()
-        XCTAssertEqual(hub.tab, .library)
+        XCTAssertEqual(hub.tab, .spots)
         XCTAssertEqual(hub.picked, "beta")
         XCTAssertEqual(hub.listStart, .offset(80))
         model.endArranging(moving: false)
@@ -58,13 +58,13 @@ final class HubTabTests: PanelCase {
         model.show(tab: .store)
         model.goBack()
 
-        XCTAssertEqual(hub.tab, .library)
+        XCTAssertEqual(hub.tab, .spots)
         XCTAssertEqual(hub.picked, "beta")
         model.openStorePage("clock")
         XCTAssertEqual(hub.tab, .store)
         XCTAssertEqual(hub.picked, "clock")
         model.openPage(ofSpot: "alpha")
-        XCTAssertEqual(hub.tab, .library)
+        XCTAssertEqual(hub.tab, .spots)
     }
 
     func testTheHubListsOpenspotsSettingsUnfoldedFirstThenYourSpotsAndASettingsPageUnfoldsThem() async throws {
@@ -102,8 +102,8 @@ final class HubTabTests: PanelCase {
         model.show(tab: .store)
         XCTAssertEqual(hub.query, "a")
         XCTAssertEqual(hub.items.map(\.id), ["paste"])
-        XCTAssertEqual(hub.elsewhere?.tab, .library)
-        XCTAssertEqual(hub.elsewhere?.title.hasSuffix("in Your Library"), true)
+        XCTAssertEqual(hub.elsewhere?.tab, .spots)
+        XCTAssertEqual(hub.elsewhere?.title.hasSuffix("in Your Spots"), true)
         model.searchHub("")
         XCTAssertNil(hub.elsewhere)
     }

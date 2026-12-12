@@ -38,7 +38,7 @@ struct HubListBar: View {
             .fixedSize()
             .accessibilityLabel("Import…")
             .help("Import spots from a folder, a .spot file or a GitHub repository")
-        case .library:
+        case .spots:
             Button { model.openNewSpot() } label: { HubFootLabel(symbol: "plus") }
                 .help("Make a spot of your own")
                 .accessibilityLabel("New Spot…")

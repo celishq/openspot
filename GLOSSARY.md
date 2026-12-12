@@ -33,7 +33,7 @@ Openspot
 | peek        | A quick look at the selected item, card or attachment, which `⌘P` opens.                    |
 | Arrange     | The action that opens the Hub, where you choose which spots sit on the panel, and where.    |
 | Hub         | The window of your spots, the Store and Settings, with the panel in a pane at its right.    |
-| Library     | The tab of the Hub that lists your spots and Settings.                                      |
+| Spots       | The tab of the Hub that lists your spots and Settings.                                      |
 | Store       | The tab of the Hub that lists the spots you can install.                                    |
 | Timeline    | What you copied and what your spots kept, newest first.                                     |
 | Settings    | Every setting of Openspot and of each spot, in the details of the Hub.                      |

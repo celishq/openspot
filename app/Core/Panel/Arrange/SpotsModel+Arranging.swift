@@ -7,7 +7,7 @@ extension SpotsModel {
         entry.item == nil ? SpotSize.all : [entry.size]
     }
 
-    public func arrange(at tab: HubTab = .library) {
+    public func arrange(at tab: HubTab = .spots) {
         asOnePress {
             guard !isHubOpen else { return }
             if openSheetID != nil { closeSheet(moving: false) }
@@ -23,7 +23,7 @@ extension SpotsModel {
         return true
     }
 
-    private func begin(_ mode: ArrangeMode, at tab: HubTab = .library) {
+    private func begin(_ mode: ArrangeMode, at tab: HubTab = .spots) {
         asOnePress {
             guard openSheetID == nil else { return }
             leaveMenu()

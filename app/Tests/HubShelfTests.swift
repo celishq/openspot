@@ -40,7 +40,7 @@ final class HubShelfTests: XCTestCase {
     func testTheUpdatesSectionOfEachTabOffersUpdateAllInPlaceOfACount() {
         let book = HubBook()
         book.take(installed: [item("a", hasUpdate: true), item("c")], store: [item("a", hasUpdate: true), item("b")])
-        book.open(in: .library)
+        book.open(in: .spots)
 
         let hub = book.groups.first { $0.title == "Updates" }
         XCTAssertNil(hub?.count)

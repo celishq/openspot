@@ -46,7 +46,7 @@ final class HubDetailsTests: PanelCase {
         model.pick("clock")
         XCTAssertEqual(hub.pickedItem?.offer, .get)
 
-        model.show(tab: .library)
+        model.show(tab: .spots)
         model.pick("beta")
         var item = try XCTUnwrap(hub.pickedItem)
         XCTAssertNil(item.offer)
@@ -83,7 +83,7 @@ final class HubDetailsTests: PanelCase {
         model.pick("clock")
         XCTAssertEqual(hub.pickedItem?.mark, .get)
 
-        model.show(tab: .library)
+        model.show(tab: .spots)
         model.pick("beta")
         var item = try XCTUnwrap(hub.pickedItem)
         XCTAssertNil(item.mark)

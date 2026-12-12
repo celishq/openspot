@@ -3,7 +3,7 @@ import Foundation
 public enum HubOffer: Equatable, Sendable {
     case get
     case installing
-    case openInLibrary
+    case openInSpots
     case update
     case allow(String)
 
@@ -11,7 +11,7 @@ public enum HubOffer: Equatable, Sendable {
         switch self {
         case .get: "Get"
         case .installing: "Getting"
-        case .openInLibrary: "Open in Library"
+        case .openInSpots: "Open in Spots"
         case .update: "Update"
         case .allow(let title): title
         }
