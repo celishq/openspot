@@ -24,7 +24,12 @@ public struct AccountHandle: Equatable, Sendable {
     }
 
     public static func isDomain(_ text: String) -> Bool {
-        text.contains(".") && !text.hasPrefix(".") && !text.hasSuffix(".") && text.allSatisfy(domainLetters.contains)
+        isLocal(text) || text.contains(".") && !text.hasPrefix(".") && !text.hasSuffix(".") && text.allSatisfy(domainLetters.contains)
+    }
+
+    static func isLocal(_ text: String) -> Bool {
+        let parts = text.split(separator: ":", omittingEmptySubsequences: false)
+        return parts.count == 2 && parts[0] == "localhost" && !parts[1].isEmpty && parts[1].allSatisfy { $0.isASCII && $0.isNumber }
     }
 
     public static func suggestion(from name: String) -> String {

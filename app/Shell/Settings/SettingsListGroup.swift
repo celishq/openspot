@@ -13,24 +13,14 @@ struct SettingsListGroup: View {
         Section {
             if let standard {
                 HStack(spacing: SpotTokens.settingsValueGap) {
-                    Text(standard).lineLimit(1).truncationMode(.middle)
+                    words(of: standard)
                     Spacer(minLength: SpotTokens.settingsValueGap)
                     Text("Default").foregroundStyle(.secondary)
                 }
             }
             ForEach(book.items(of: row), id: \.self) { item in
                 HStack(spacing: SpotTokens.settingsValueGap) {
-                    let words = item.split(separator: " ").map(String.init)
-                    VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
-                        Text(words.first ?? item).lineLimit(1).truncationMode(.middle)
-                        if words.count > 1 {
-                            Text(words.dropFirst().joined(separator: " "))
-                                .font(SpotType.settingsLine)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                        }
-                    }
+                    words(of: item)
                     Spacer(minLength: SpotTokens.settingsValueGap)
                     Button(role: .destructive) {
                         Task { await book.remove(item, from: row) }
@@ -41,7 +31,7 @@ struct SettingsListGroup: View {
                     .buttonStyle(.bordered)
                     .tint(SpotTheme.settingsRemove)
                     .help("Remove from \(row.title)")
-                    .accessibilityLabel("Remove \(words.first ?? item) from \(row.title)")
+                    .accessibilityLabel("Remove \(item.split(separator: " ").first.map(String.init) ?? item) from \(row.title)")
                 }
             }
             HStack(spacing: SpotTokens.settingsValueGap) {
@@ -67,6 +57,20 @@ struct SettingsListGroup: View {
             }
         }
         .settingsTarget(row.item, of: book)
+    }
+
+    private func words(of item: String) -> some View {
+        let words = item.split(separator: " ").map(String.init)
+        return VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
+            Text(words.first ?? item).lineLimit(1).truncationMode(.middle)
+            if words.count > 1 {
+                Text(words.dropFirst().joined(separator: " "))
+                    .font(SpotType.settingsLine)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+        }
     }
 
     private var words: [String] {

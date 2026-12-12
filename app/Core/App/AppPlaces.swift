@@ -61,7 +61,7 @@ public struct AppPlaces: Sendable {
         _ own: [String: String],
         devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
     ) -> [String: String] {
-        let index = (devState ?? "").isEmpty ? ["OPENSPOT_REGISTRIES": HandleRegistry.standard] : [:]
+        let index = ["OPENSPOT_REGISTRIES": (devState ?? "").isEmpty ? HandleRegistry.standard : HandleRegistry.local]
         return index.merging(own) { _, own in own }
     }
 

@@ -7,8 +7,8 @@ final class HandleRegistryPlaceTests: XCTestCase {
         XCTAssertEqual(AppPlaces.standardEnvironment([:], devState: "")["OPENSPOT_REGISTRIES"], HandleRegistry.standard)
     }
 
-    func testADebugBuildAsksNoRegistry() {
-        XCTAssertNil(AppPlaces.standardEnvironment([:], devState: "/tmp/state")["OPENSPOT_REGISTRIES"])
+    func testADebugBuildAsksTheLocalRegistry() {
+        XCTAssertEqual(AppPlaces.standardEnvironment([:], devState: "/tmp/state")["OPENSPOT_REGISTRIES"], "localhost:8789")
     }
 
     func testTheRegistriesOfTheConfigComeBeforeTheStandardOnes() throws {

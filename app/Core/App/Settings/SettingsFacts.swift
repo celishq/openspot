@@ -18,7 +18,7 @@ public struct SettingsFacts: Sendable {
         let calls = api.settingCalls
         let rows = ((try? calls.rows(of: [], in: config, flags: flags)) ?? []) + ((try? calls.rows(of: scripts, in: config, flags: nil)) ?? [])
         let store = api.places.relayStore(in: config)
-        self.init(accesses: AccessList(statuses: system.statuses, standings: loaded).entries, loaded: loaded, rows: rows, looks: system.looks, account: system.account, standardStore: store.relay.absoluteString)
+        self.init(accesses: AccessList(statuses: system.statuses, standings: loaded).entries, loaded: loaded, rows: rows, looks: system.looks, account: system.account, standardStore: "\(store.relay.absoluteString) \(store.blossom.absoluteString)")
     }
 
     private init(accesses: [AccessList.Entry], loaded: [SpotStanding], rows: [SettingRow], looks: [ListedTheme], account: AccountStatus?, standardStore: String) {
