@@ -7,10 +7,6 @@ public struct RelayStore: Hashable, Sendable {
         let checked: Date
     }
 
-    public static let standardRelay = "wss://relay.openspot.sh"
-    public static let standardBlossom = "https://blossom.openspot.sh"
-    public static let localRelay = "ws://localhost:8787"
-    public static let localBlossom = "http://localhost:8788"
     static let checkEvery: TimeInterval = 600
     static let lockPause: Duration = .milliseconds(20)
     static let keptName = "relay"
@@ -19,41 +15,41 @@ public struct RelayStore: Hashable, Sendable {
     public let blossom: URL
     public let folder: URL
 
-    public init(relay: URL, blossom: URL, keptIn stores: URL, isStandard: Bool = true) {
+    public init(relay: URL, blossom: URL, keptIn stores: URL, isDefault: Bool = true) {
         self.relay = relay
         self.blossom = blossom
-        let name = isStandard ? Self.keptName : Self.keptName + "-" + (relay.host() ?? "") + (relay.port.map { "-\($0)" } ?? "")
+        let name = isDefault ? Self.keptName : Self.keptName + "-" + (relay.host() ?? "") + (relay.port.map { "-\($0)" } ?? "")
         folder = stores.appendingPathComponent(name, isDirectory: true)
     }
 
-    public static func each(
+    public static func all(
         environment: [String: String],
         config: Config,
         keptIn stores: URL,
         devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
     ) -> [RelayStore] {
-        let standard = standard(environment: environment, config: config, keptIn: stores, devState: devState)
+        let first = defaultStore(environment: environment, config: config, keptIn: stores, devState: devState)
         let added = config.stores.compactMap { address in
-            URL(string: address.relay).flatMap { relay in URL(string: address.blossom).map { RelayStore(relay: relay, blossom: $0, keptIn: stores, isStandard: false) } }
+            URL(string: address.relay).flatMap { relay in URL(string: address.blossom).map { RelayStore(relay: relay, blossom: $0, keptIn: stores, isDefault: false) } }
         }
         var seen: Set<URL> = []
-        return ([standard] + added).filter { seen.insert($0.relay).inserted }
+        return ([first] + added).filter { seen.insert($0.relay).inserted }
     }
 
-    public static func standard(
+    public static func defaultStore(
         environment: [String: String],
         config: Config,
         keptIn stores: URL,
         devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
     ) -> RelayStore {
-        let given = { (name: String, kept: String?, standard: String) -> URL in
-            let text = environment[name].flatMap { $0.isEmpty ? nil : $0 } ?? kept ?? standard
-            return URL(string: text) ?? URL(string: standard)!
+        let given = { (name: String, kept: String?, fallback: String) -> URL in
+            let text = environment[name].flatMap { $0.isEmpty ? nil : $0 } ?? kept ?? fallback
+            return URL(string: text) ?? URL(string: fallback)!
         }
-        let isLocal = !(devState ?? "").isEmpty
+        let servers = OpenspotServers.of(devState: devState).store
         return RelayStore(
-            relay: given("OPENSPOT_RELAY", config.storeRelay, isLocal ? localRelay : standardRelay),
-            blossom: given("OPENSPOT_BLOSSOM", config.storeBlossom, isLocal ? localBlossom : standardBlossom),
+            relay: given("OPENSPOT_RELAY", config.storeRelay, servers.relay),
+            blossom: given("OPENSPOT_BLOSSOM", config.storeBlossom, servers.blossom),
             keptIn: stores
         )
     }

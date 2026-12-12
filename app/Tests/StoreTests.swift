@@ -30,7 +30,7 @@ final class StoreTests: XCTestCase {
 
     private var spots: URL { root.appendingPathComponent("spots", isDirectory: true) }
     private var core: URL { root.appendingPathComponent("core", isDirectory: true) }
-    private var relayStore: RelayStore { places.relayStore(in: Config()) }
+    private var relayStore: RelayStore { places.defaultStore(in: Config()) }
     private var relay: StoreSource { .relay(relayStore) }
     private var examples: URL { relayStore.folder }
     private var trash: URL { root.appendingPathComponent("trash", isDirectory: true) }

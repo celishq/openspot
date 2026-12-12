@@ -11,8 +11,6 @@ public struct HandleRegistry: Sendable {
         public let domain: String
     }
 
-    public static let standard = "openspot.sh"
-    public static let local = "localhost:8789"
     public static let wait: TimeInterval = 10
     static let kind = 0
 
@@ -25,7 +23,7 @@ public struct HandleRegistry: Sendable {
     }
 
     var origin: String {
-        (AccountHandle.isLocal(domain) ? "http://" : "https://") + domain
+        (OpenspotServers.isLocal(domain) ? "http://" : "https://") + domain
     }
 
     public func entry(named name: String) async -> Answer {

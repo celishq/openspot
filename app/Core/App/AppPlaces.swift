@@ -61,17 +61,17 @@ public struct AppPlaces: Sendable {
         _ own: [String: String],
         devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
     ) -> [String: String] {
-        let index = ["OPENSPOT_REGISTRIES": (devState ?? "").isEmpty ? HandleRegistry.standard : HandleRegistry.local]
+        let index = ["OPENSPOT_REGISTRIES": OpenspotServers.of(devState: devState).registry]
         return index.merging(own) { _, own in own }
     }
 
-    public var standardRegistries: [String] {
+    public var defaultRegistries: [String] {
         (environment["OPENSPOT_REGISTRIES"] ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter(AccountHandle.isDomain)
     }
 
     public func readRegistries() -> [HandleRegistry] {
         var seen: Set<String> = []
-        return (standardRegistries + (config.read().registries ?? [])).filter { AccountHandle.isDomain($0) && seen.insert($0).inserted }.map {
+        return (defaultRegistries + (config.read().registries ?? [])).filter { AccountHandle.isDomain($0) && seen.insert($0).inserted }.map {
             HandleRegistry(domain: $0, fetch: Fetch(configuration: fetch.configuration, wait: HandleRegistry.wait))
         }
     }

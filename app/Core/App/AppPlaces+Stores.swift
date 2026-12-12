@@ -1,12 +1,12 @@
 import Foundation
 
 extension AppPlaces {
-    public func relayStore(in config: Config) -> RelayStore {
-        RelayStore.standard(environment: environment, config: config, keptIn: self.config.keptStores)
+    public func defaultStore(in config: Config) -> RelayStore {
+        RelayStore.defaultStore(environment: environment, config: config, keptIn: self.config.keptStores)
     }
 
     public func relayStores(in config: Config) -> [RelayStore] {
-        RelayStore.each(environment: environment, config: config, keptIn: self.config.keptStores)
+        RelayStore.all(environment: environment, config: config, keptIn: self.config.keptStores)
     }
 
     public func foundStores(in config: Config) -> [StoreSource] {

@@ -64,7 +64,7 @@ extension StorePlace {
     private static func name(ofSource entry: SpotLock.Entry, in places: AppPlaces, config: Config) -> String {
         let origin = places.lock.origin(of: entry)
         if case .github(let store, _) = origin { return StoreSource.github(store).name }
-        if case .relay = origin { return places.lock.relayStore(for: origin)?.name ?? places.relayStore(in: config).name }
+        if case .relay = origin { return places.lock.relayStore(for: origin)?.name ?? places.defaultStore(in: config).name }
         let folder = URL(fileURLWithPath: entry.source).standardizedFileURL.deletingLastPathComponent()
         return places.foundStores(in: config).first { $0.url.path == folder.path }?.name ?? folder.lastPathComponent
     }

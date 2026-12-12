@@ -60,12 +60,12 @@ class PanelCase: XCTestCase, FolderCase {
     func setUpFolder() throws {}
 
     var storeCopy: URL {
-        places().relayStore(in: Config()).folder
+        places().defaultStore(in: Config()).folder
     }
 
     func keepStore() throws {
         storeNetwork = .test()
-        try places().relayStore(in: Config()).keepEachSpot()
+        try places().defaultStore(in: Config()).keepEachSpot()
     }
 
     func places() -> AppPlaces {

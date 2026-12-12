@@ -109,8 +109,8 @@ final class RelayStoreTests: XCTestCase {
 
     private func listed(on mac: String) async throws -> [String] {
         let places = places(mac)
-        try await places.relayStore(in: places.config.read()).refresh(network: XCTUnwrap(places.network), now: Date(), force: true)
-        return StoreSource.relay(places.relayStore(in: places.config.read())).spots().map(\.id)
+        try await places.defaultStore(in: places.config.read()).refresh(network: XCTUnwrap(places.network), now: Date(), force: true)
+        return StoreSource.relay(places.defaultStore(in: places.config.read())).spots().map(\.id)
     }
 
     private func tree(_ folder: URL) throws -> [String: String] {
@@ -127,9 +127,9 @@ final class RelayStoreTests: XCTestCase {
     func testTheStoreIsProductionUnlessTheConfigOrTheEnvironmentNamesAnother() throws {
         let local = Config(text: "[store]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\n")
 
-        let standard = RelayStore.standard(environment: [:], config: Config(), keptIn: root, devState: "")
-        let configured = RelayStore.standard(environment: [:], config: local, keptIn: root, devState: "")
-        let given = RelayStore.standard(environment: ["OPENSPOT_RELAY": "ws://relay.test", "OPENSPOT_BLOSSOM": "http://blobs.test"], config: local, keptIn: root, devState: "")
+        let standard = RelayStore.defaultStore(environment: [:], config: Config(), keptIn: root, devState: "")
+        let configured = RelayStore.defaultStore(environment: [:], config: local, keptIn: root, devState: "")
+        let given = RelayStore.defaultStore(environment: ["OPENSPOT_RELAY": "ws://relay.test", "OPENSPOT_BLOSSOM": "http://blobs.test"], config: local, keptIn: root, devState: "")
 
         XCTAssertEqual(local.faults, [])
         XCTAssertEqual([standard.relay, standard.blossom].map(\.absoluteString), ["wss://relay.openspot.sh", "https://blossom.openspot.sh"])
@@ -141,9 +141,9 @@ final class RelayStoreTests: XCTestCase {
         let production = Config(text: "[store]\nrelay = \"wss://relay.openspot.sh\"\nblossom = \"https://blossom.openspot.sh\"\n")
         let debug = root.appendingPathComponent("dev-state").path
 
-        let standard = RelayStore.standard(environment: [:], config: Config(), keptIn: root, devState: debug)
-        let configured = RelayStore.standard(environment: [:], config: production, keptIn: root, devState: debug)
-        let given = RelayStore.standard(environment: ["OPENSPOT_RELAY": "ws://relay.test", "OPENSPOT_BLOSSOM": "http://blobs.test"], config: production, keptIn: root, devState: debug)
+        let standard = RelayStore.defaultStore(environment: [:], config: Config(), keptIn: root, devState: debug)
+        let configured = RelayStore.defaultStore(environment: [:], config: production, keptIn: root, devState: debug)
+        let given = RelayStore.defaultStore(environment: ["OPENSPOT_RELAY": "ws://relay.test", "OPENSPOT_BLOSSOM": "http://blobs.test"], config: production, keptIn: root, devState: debug)
 
         XCTAssertEqual(production.faults, [])
         XCTAssertEqual([standard.relay, standard.blossom].map(\.absoluteString), ["ws://localhost:8787", "http://localhost:8788"])
@@ -233,7 +233,7 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(store.offered.map(\.id), ["cups"])
         XCTAssertEqual(store.offered.first?.version, "1")
         XCTAssertFalse(server.fetched.contains(FileHash.blobName(of: script.hash)))
-        let card = places("reader").relayStore(in: Config()).folder.appendingPathComponent("cups.spot")
+        let card = places("reader").defaultStore(in: Config()).folder.appendingPathComponent("cups.spot")
         XCTAssertEqual(try Data(contentsOf: card.appendingPathComponent("cup.png")), Data("png".utf8))
         do {
             try await places("reader", isOnline: false).getStoreSpot("cups")
@@ -251,7 +251,7 @@ final class RelayStoreTests: XCTestCase {
         let plain = await store.show(nil, search: nil)
 
         XCTAssertTrue(plain)
-        XCTAssertEqual(store.place, .source(.relay(places.relayStore(in: places.config.read()))))
+        XCTAssertEqual(store.place, .source(.relay(places.defaultStore(in: places.config.read()))))
     }
 
     func testASpotsLockEntryOfTheStoreReadsTheStoreOfTheConfig() throws {
@@ -296,7 +296,7 @@ final class RelayStoreTests: XCTestCase {
 
     func testAnInstallFromTheStoreWithNoListingIsRefused() throws {
         let places = places("reader")
-        let store = places.relayStore(in: places.config.read())
+        let store = places.defaultStore(in: places.config.read())
         let folder = store.folder.appendingPathComponent("cups.spot", isDirectory: true)
         try "#!/bin/sh\necho 'title=Cups'\n".writeScript(to: folder.appendingPathComponent("cups.sh"), toml: "title = 'Cups'")
         try Data(#"{"blossom":"http://blobs.test","listings":[],"checked":0}"#.utf8).write(to: store.folder.deletingLastPathComponent().appendingPathComponent(".relay.json"))
@@ -310,7 +310,7 @@ final class RelayStoreTests: XCTestCase {
         let release = try await approved()
         _ = try await listed(on: "reader")
         let places = places("reader")
-        let store = places.relayStore(in: Config())
+        let store = places.defaultStore(in: Config())
         let card = store.folder.appendingPathComponent("cups.spot")
         let blobs = card.appendingPathComponent(SpotProof.folder).appendingPathComponent(SpotProof.blobsName)
         let read = { await StorePlace.source(.relay(store)).readPage("cups", in: places, opened: nil, tools: SwiftBuild(tools: self.root), now: Date()) }
@@ -480,7 +480,7 @@ final class RelayStoreTests: XCTestCase {
         _ = try await listed(on: "reader")
         var toasts: [String] = []
         let store = Store(places: places("reader"), toast: { toasts.append($0.words) })
-        let card = places("reader").relayStore(in: Config()).folder.appendingPathComponent("cups.spot")
+        let card = places("reader").defaultStore(in: Config()).folder.appendingPathComponent("cups.spot")
         let hidden = try await hide([next])
         await store.read()
         for blob in hidden { server.keep(blob.data, as: blob.hash) }

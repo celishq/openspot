@@ -3,8 +3,8 @@ import XCTest
 
 final class HandleRegistryPlaceTests: XCTestCase {
     func testAReleaseBuildAsksOpenspotSh() {
-        XCTAssertEqual(AppPlaces.standardEnvironment([:], devState: nil)["OPENSPOT_REGISTRIES"], HandleRegistry.standard)
-        XCTAssertEqual(AppPlaces.standardEnvironment([:], devState: "")["OPENSPOT_REGISTRIES"], HandleRegistry.standard)
+        XCTAssertEqual(AppPlaces.standardEnvironment([:], devState: nil)["OPENSPOT_REGISTRIES"], OpenspotServers.production.registry)
+        XCTAssertEqual(AppPlaces.standardEnvironment([:], devState: "")["OPENSPOT_REGISTRIES"], OpenspotServers.production.registry)
     }
 
     func testADebugBuildAsksTheLocalRegistry() {

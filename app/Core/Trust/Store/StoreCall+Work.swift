@@ -58,7 +58,7 @@ extension StoreCall {
         guard let account = context.account else { return CommandAnswer.notRunning(call) }
         return CommandAnswer.work { [places = context.places] in
             guard let network = places.network else { throw StoreFault.noNetwork }
-            return try await act(StoreModeration(store: places.relayStore(in: places.config.read()), network: network, account: account))
+            return try await act(StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account))
         }
     }
 
