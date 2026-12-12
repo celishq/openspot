@@ -9,7 +9,6 @@ struct PageForm<Content: View>: View {
     @ViewBuilder let content: () -> Content
     @State private var position = ScrollPosition()
     @Environment(\.spotPageMargin) private var margin
-    @Environment(\.spotPageEdge) private var edge
 
     var body: some View {
         GeometryReader { space in
@@ -29,7 +28,7 @@ struct PageForm<Content: View>: View {
             scroll.reset()
             position.scrollTo(y: scroll.offset(of: shown))
         }
-        .scrollEdgeEffectStyle(edge, for: .top)
+        .scrollEdgeEffectStyle(.soft, for: .top)
         .onScrollGeometryChange(for: Bool.self, of: { $0.contentOffset.y + $0.contentInsets.top > 0 }, action: { [scroll] _, isPast in scroll.show(bar: isPast) })
         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }, action: { [scroll, shown] _, offset in scroll.keep(offset, of: shown) })
         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentInsets.top }, action: { [scroll] _, height in scroll.take(barHeight: height) })

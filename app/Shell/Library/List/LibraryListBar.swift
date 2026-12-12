@@ -37,13 +37,13 @@ struct LibraryListBar: View {
                 }
                 Button("GitHub Repository…") { asksLink = true }
             } label: {
-                LibraryGlassCircle(symbol: "plus")
+                LibraryFootButton(symbol: "plus")
             }
             .fixedSize()
             .accessibilityLabel("Import…")
             .help("Add spots from a folder, a .spot file or a GitHub repository")
         case .library:
-            Button { model.openNewSpot() } label: { LibraryGlassCircle(symbol: "plus") }
+            Button { model.openNewSpot() } label: { LibraryFootButton(symbol: "plus") }
                 .help("Make a spot of your own")
                 .accessibilityLabel("New Spot…")
         }

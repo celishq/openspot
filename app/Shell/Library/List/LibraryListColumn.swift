@@ -15,6 +15,7 @@ struct LibraryListColumn: View {
             }
         }
         .modifier(LibraryStoreHold(model: model))
+        .scrollEdgeEffectStyle(.soft, for: .top)
         .safeAreaBar(edge: .top) { LibraryTabSwitch(model: model) }
         .safeAreaBar(edge: .bottom) { LibraryListBar(model: model) }
         .environment(\.spotDrawsGlass, drawsGlass)

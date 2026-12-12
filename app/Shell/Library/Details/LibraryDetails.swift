@@ -18,7 +18,6 @@ struct LibraryDetails: View {
         .modifier(LibraryStoreHold(model: model))
         .contentMargins(.top, SpotTokens.libraryTop - SpotTokens.pageFormTop, for: .scrollContent)
         .environment(\.spotPageMargin, SpotTokens.libraryMargin)
-        .environment(\.spotPageEdge, .automatic)
         .navigationTitle(model.library.pickedItem?.title ?? model.library.title)
     }
 }
