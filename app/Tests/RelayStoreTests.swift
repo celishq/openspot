@@ -339,6 +339,19 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(fork.code, 0, fork.errors)
     }
 
+    func testACopyOfASpotThatShipsWithOpenspotIsNotYoursToPublish() async throws {
+        try "#!/bin/sh\necho 'title=Cups'\n".writeScript(to: root.appendingPathComponent("none/cups.spot/cups.sh"), toml: "title = 'Cups'")
+        let author = Store(places: places("author"))
+        await author.read()
+
+        let refused = try await call(["spot", "publish", "cups", "--store"], on: "author")
+
+        XCTAssertEqual(refused.code, 1)
+        XCTAssertEqual(refused.errors, "Cups comes with Openspot, so it isn't yours to publish.\n")
+        XCTAssertTrue(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).isEmpty)
+        XCTAssertEqual(author.mine["cups"]?.canPublish, false)
+    }
+
     func testOnlyASpotThatShipsWithOpenspotOrThatAnotherAccountReleasedFirstIsRefused() {
         XCTAssertTrue(Publication.allows(proof: nil, isCore: false, isEdited: false, account: nil))
         XCTAssertFalse(Publication.allows(proof: nil, isCore: true, isEdited: true, account: "me"))

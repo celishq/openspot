@@ -83,6 +83,10 @@ public struct SpotsFolder: Sendable {
         core != nil && KeptScan.shared.load(self).coreIDs.contains(id)
     }
 
+    func ships(id: String) -> Bool {
+        core != nil && KeptScan.shared.load(self).shippedIDs.contains(id)
+    }
+
     static func unremovable(_ id: String) -> String {
         "`\(id)` comes with Openspot, so it cannot be removed. Take it off the panel with its − in Arrange."
     }
