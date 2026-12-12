@@ -304,7 +304,7 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(said.compactMap { $0?.prefix(46) }, ["Published Cups Version 1 to relay.openspot.sh."])
         XCTAssertEqual(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).count, 1)
         XCTAssertEqual(store.published["cups"], .waiting(1))
-        XCTAssertTrue(store.publishing.isEmpty)
+        XCTAssertTrue(store.running.isEmpty)
     }
 
     func testAProposalOffersApproveAndShowsItsPressWhileItRuns() {
@@ -312,11 +312,10 @@ final class RelayStoreTests: XCTestCase {
         item.isInstalled = true
         item.proposal = "event"
 
-        let offer = item.offer
-        item.isJudging = true
+        item.isOfferRunning = true
 
-        XCTAssertEqual(offer, .approve)
-        XCTAssertEqual(item.offer, .approving)
+        XCTAssertEqual(item.offer, .approve)
+        XCTAssertEqual(item.offer?.runningTitle, "Approving")
     }
 
     private func proposalFile(_ release: StoreRelease) async throws -> URL {

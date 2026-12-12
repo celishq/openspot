@@ -27,9 +27,8 @@ public final class Store {
     public private(set) var shown: SampleChoice?
     public private(set) var fetching: Set<String> = []
     public private(set) var proposal: StoreProposalPage?
-    public private(set) var isJudging = false
     public private(set) var published: [String: PublishState] = [:]
-    public private(set) var publishing: Set<String> = []
+    public private(set) var running: Set<String> = []
     @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var orders: [StorePlace: [String]] = [:]
     @ObservationIgnored private var opening: String?
@@ -189,13 +188,13 @@ public final class Store {
     }
 
     func publish(_ id: String, by account: Account) async -> String? {
-        guard publishing.insert(id).inserted else { return nil }
+        guard running.insert(id).inserted else { return nil }
         listed()
         let places = places
         let result = await Self.run { try await Publication(places: places, account: account).publish(id, to: places.defaultStore(in: places.config.read())) }
         await read()
         await readPublished(by: account)
-        publishing.remove(id)
+        running.remove(id)
         listed()
         switch result {
         case .success(let said):
@@ -207,12 +206,12 @@ public final class Store {
     }
 
     func judge(_ verdict: StoreVerdict, reason: String, by account: Account) async -> String? {
-        guard let shown = proposal, !isJudging, let network = places.network else { return nil }
+        guard let shown = proposal, !running.contains(shown.item), let network = places.network else { return nil }
         let moderation = StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account)
-        isJudging = true
+        running.insert(shown.item)
         listed()
         let result = await Self.run { try await moderation.judge(shown.event, verdict, reason: reason) }
-        isJudging = false
+        running.remove(shown.item)
         switch result {
         case .success(let said):
             if proposal == shown { proposal = nil }

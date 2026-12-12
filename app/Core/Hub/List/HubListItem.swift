@@ -19,11 +19,9 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var needsYou = false
     public var standing = HubStanding()
     public var isInstalled = false
-    public var isInstalling = false
     public var proposal: String?
     public var publishState: PublishState?
-    public var isPublishing = false
-    public var isJudging = false
+    public var isOfferRunning = false
     public var canRemove = false
     public var author: String?
     public var version: String?
@@ -58,15 +56,11 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
 
     public var offer: HubOffer? {
         switch kind {
-        case .store where proposal != nil: isJudging ? .approving : .approve
-        case .store where !isInstalled: isInstalling ? .installing : .get
-        case .spot, .store: fix.map(HubOffer.allow) ?? (hasUpdate ? .update : isYours ? publishOffer : .openInSpots)
+        case .store where proposal != nil: .approve
+        case .store where !isInstalled: .get
+        case .spot, .store: fix.map(HubOffer.allow) ?? (hasUpdate ? .update : isYours ? publishState?.offer : .openInSpots)
         case .page, .account, .row: nil
         }
-    }
-
-    private var publishOffer: HubOffer? {
-        isPublishing ? .publishing : publishState?.offer
     }
 
     private var isChanged: Bool {

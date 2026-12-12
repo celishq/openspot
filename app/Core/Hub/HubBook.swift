@@ -406,8 +406,7 @@ public final class HubBook {
             moved = true
         }
         var item = list.first { $0.id == picked }
-        let isInstalling = item.map { installing.contains($0.id) } ?? false
-        item?.isInstalling = isInstalling
+        if let id = item?.id, installing.contains(id) { item?.isOfferRunning = true }
         if item != pickedItem {
             pickedItem = item
             isPickStale = true

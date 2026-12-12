@@ -109,22 +109,22 @@ struct HubHero: PageView {
             } else {
                 HStack(spacing: SpotTokens.hubHeroGap) {
                     if item.proposal != nil {
-                        HubRejectButton(model: model, isDisabled: action == .approving)
+                        HubRejectButton(model: model, isDisabled: item.isOfferRunning)
                     }
                     Button { model.takeOffer() } label: {
                         ZStack {
                             Text(action.title)
-                                .spotShown(!action.isBusy)
+                                .spotShown(!item.isOfferRunning)
                             ProgressView()
                                 .controlSize(.small)
-                                .spotShown(action.isBusy)
+                                .spotShown(item.isOfferRunning)
                         }
                     }
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.capsule)
                     .controlSize(.large)
-                    .disabled(action.isBusy)
-                    .accessibilityLabel(action.title)
+                    .disabled(item.isOfferRunning)
+                    .accessibilityLabel(item.isOfferRunning ? action.runningTitle : action.title)
                     .fixedSize()
                 }
             }

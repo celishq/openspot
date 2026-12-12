@@ -109,15 +109,14 @@ extension SpotsModel {
         asOnePress {
             guard let item = hub.pickedItem else { return }
             switch item.offer {
-            case .get, .installing: getPicked()
+            case .get: getPicked()
             case .update:
                 guard let store = hubStore else { return }
                 Task { await store.update(item.id) }
             case .allow: fix(item.id)
             case .approve: approveProposal()
-            case .approving, .publishing: break
             case .publish:
-                guard let store = hubStore else { return }
+                guard let store = hubStore, !item.isOfferRunning else { return }
                 let account = account
                 Task { await store.publish(item.id, by: account) }
             case .openInSpots: openPage(ofSpot: item.id)
@@ -128,7 +127,7 @@ extension SpotsModel {
 
     func getPicked(at cell: PanelCell? = nil) {
         asOnePress {
-            guard let item = hub.pickedItem, case .store = item.kind, !item.isInstalled, !item.isInstalling, let store = hubStore, store.page?.id == item.id else { return }
+            guard let item = hub.pickedItem, case .store = item.kind, !item.isInstalled, !item.isOfferRunning, let store = hubStore, store.page?.id == item.id else { return }
             hub.install(item.id, true)
             Task {
                 await store.installPage(at: cell)
@@ -186,7 +185,7 @@ extension SpotsModel {
 
     private func judgeProposal(_ verdict: StoreVerdict, reason: String) {
         asOnePress {
-            guard let store = hubStore, store.proposal != nil, !store.isJudging else { return }
+            guard let store = hubStore, let proposal = store.proposal, !store.running.contains(proposal.item) else { return }
             let account = account
             Task { await store.judge(verdict, reason: reason, by: account) }
         }
@@ -338,7 +337,7 @@ extension SpotsModel {
                 if item.location == .yours {
                     item.publishState = (hubStore?.published[entry.id] ?? .notPublished).local(version: card?.version.flatMap(Int.init), isEdited: item.isEdited)
                 }
-                item.isPublishing = hubStore?.publishing.contains(entry.id) == true
+                item.isOfferRunning = hubStore?.running.contains(entry.id) == true
                 item.needsYou = waiting[entry.id] != nil || item.publishState?.reason != nil
                 item.standing = HubStanding(panel: placed.contains(entry.id) ? .on : arranges(entry) ? .off : .none, hasUpdate: updates.contains(entry.id), fix: waiting[entry.id] ?? nil)
                 item.canRemove = canRemove(entry.id)
@@ -357,7 +356,7 @@ extension SpotsModel {
             item.updated = card.updated
             item.published = card.published
             item.proposal = hubStore?.proposal?.item == card.id ? hubStore?.proposal?.event : nil
-            item.isJudging = item.proposal != nil && hubStore?.isJudging == true
+            item.isOfferRunning = item.proposal != nil && hubStore?.running.contains(card.id) == true
             return item
         }
         let settings = Self.sections.map { HubListItem(id: Self.item(of: $0), kind: .page($0), title: $0.title, line: $0.summary) }

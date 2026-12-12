@@ -148,7 +148,7 @@ final class HubDragTests: PanelCase {
 
         model.dragItem("clock", to: point(at: small))
         model.dropItem(at: point(at: small))
-        try await wait("clock installs", until: { model.hub.pickedItem?.id == "clock" && model.hub.pickedItem?.isInstalling == true })
+        try await wait("clock installs", until: { model.hub.pickedItem?.id == "clock" && model.hub.pickedItem?.isOfferRunning == true })
         model.dragItem("ticker", to: point(at: wide))
         model.dropItem(at: point(at: wide))
 

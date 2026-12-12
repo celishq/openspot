@@ -51,10 +51,10 @@ final class PublishStateTests: XCTestCase {
 
     func testAPublishShowsItsPressWhileItRuns() {
         var item = yours(published: nil, version: nil, isEdited: false)
-        item.isPublishing = true
+        item.isOfferRunning = true
 
-        XCTAssertEqual(item.offer, .publishing)
-        XCTAssertTrue(HubOffer.publishing.isBusy)
+        XCTAssertEqual(item.offer, .publish(nil))
+        XCTAssertEqual(item.offer?.runningTitle, "Publishing")
     }
 
     func testASpotOfOpenspotHasNoPublishState() {

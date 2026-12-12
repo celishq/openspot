@@ -77,8 +77,6 @@ final class SpotPageTests: XCTestCase {
 
         var offered = HubListItem(id: "cafe", kind: .store(spot), title: "Cafe", line: "")
         XCTAssertEqual(offered.offer, .get)
-        offered.isInstalling = true
-        XCTAssertEqual(offered.offer, .installing)
         offered.isInstalled = true
         offered.panel = .on
         XCTAssertEqual(offered.offer, .openInSpots)
