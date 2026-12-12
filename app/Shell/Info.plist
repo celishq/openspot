@@ -62,6 +62,8 @@
 	<string>$(PRODUCT_NAME) shows, adds and ticks your reminders when a spot that you use asks for them.</string>
 	<key>OpenspotDevState</key>
 	<string>$(OPENSPOT_DEV_STATE)</string>
+	<key>OpenspotServers</key>
+	<string>$(OPENSPOT_SERVERS)</string>
 	<key>SUAutomaticallyUpdate</key>
 	<true/>
 	<key>SUEnableAutomaticChecks</key>

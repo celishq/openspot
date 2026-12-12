@@ -95,6 +95,7 @@
 		0C5A950E5216C6EED3762988 /* SpotMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DC0207B11DC84FB401C64BE /* SpotMotion.swift */; };
 		0C67694EA372E3B8A0D47A84 /* SpotSecondaryText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8441ACA09A9CCAD4120C9B00 /* SpotSecondaryText.swift */; };
 		0CC19E6A91D7D13EECFEC77A /* HexColorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43383EF80D00B3D49DDC9916 /* HexColorTests.swift */; };
+		0D14DC49ABF2C48813529DA3 /* OpenspotServersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3386EE25B8E2E60B4FED8CB5 /* OpenspotServersTests.swift */; };
 		0D68FC44C56D659FC867727C /* SpotFloatPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51DBC9B32C783376E0F2C10A /* SpotFloatPanel.swift */; };
 		0D6A752D4B9F23227DB096C7 /* UsageSpotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8340796A15CBE04063AE41D1 /* UsageSpotTests.swift */; };
 		0D6C2612731A12E9B27B773E /* ScreenExamplesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DB0F5E72B288FD98E2CAB01 /* ScreenExamplesTests.swift */; };
@@ -2346,6 +2347,7 @@
 		336D692DED7E0634A7AE14C8 /* SpotEditControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotEditControls.swift; sourceTree = "<group>"; };
 		3371002044DF9FFC3F1D838D /* Event.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Event.swift; sourceTree = "<group>"; };
 		33830503B40414C74BAF335B /* LibrarySplit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrarySplit.swift; sourceTree = "<group>"; };
+		3386EE25B8E2E60B4FED8CB5 /* OpenspotServersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenspotServersTests.swift; sourceTree = "<group>"; };
 		338844E3A19A15D592375FA6 /* SpotPackage+Share.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotPackage+Share.swift"; sourceTree = "<group>"; };
 		33CC933B5DBF73563F3DDB53 /* ListedTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListedTheme.swift; sourceTree = "<group>"; };
 		343B74F47009E908B1316B6B /* SpotBackdropBlur.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotBackdropBlur.swift; sourceTree = "<group>"; };
@@ -5208,6 +5210,7 @@
 				0B791277C0B8333691D96A5E /* OneSpotLinkTests.swift */,
 				30AFDF88278F203BA8D711B4 /* OnTableTests.swift */,
 				057F04DF801E298252908460 /* OpenedLinks.swift */,
+				3386EE25B8E2E60B4FED8CB5 /* OpenspotServersTests.swift */,
 				B11C730F79151C24F057E015 /* OptimizeAttachmentTests.swift */,
 				1CFAE49277B0004A39AFBC4A /* OptimizeRunTests.swift */,
 				72B6ABA820CE800E6EF4A3C1 /* OptimizeSpot.swift */,
@@ -7242,7 +7245,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -e\n[ \"$CONFIGURATION\" = Release ] || exit 0\nlist=\"$DERIVED_FILE_DIR/views.txt\"\nmkdir -p \"$DERIVED_FILE_DIR\"\nresources=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n\"$BUILT_PRODUCTS_DIR/openspot-views\" \"$resources/core\" > \"$list\"\nwhile IFS= read -r library; do\n  codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" -o runtime $OTHER_CODE_SIGN_FLAGS \"$library\"\ndone < \"$list\"\nfor toml in \"$resources\"/core/*.spot/spot.toml; do\n  [ -n \"$(sed -n '/^\\[/q;s/^build = \"\\(.*\\)\"$/\\1/p' \"$toml\")\" ] || continue\n  main=$(sed -n '/^\\[/q;s/^main = \"\\(.*\\)\"$/\\1/p' \"$toml\")\n  codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" -o runtime $OTHER_CODE_SIGN_FLAGS \"$(dirname \"$toml\")/$main\"\ndone\n";
+			shellScript = "set -e\n[ \"$CONFIGURATION\" != Debug ] || exit 0\nlist=\"$DERIVED_FILE_DIR/views.txt\"\nmkdir -p \"$DERIVED_FILE_DIR\"\nresources=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n\"$BUILT_PRODUCTS_DIR/openspot-views\" \"$resources/core\" > \"$list\"\nwhile IFS= read -r library; do\n  codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" -o runtime $OTHER_CODE_SIGN_FLAGS \"$library\"\ndone < \"$list\"\nfor toml in \"$resources\"/core/*.spot/spot.toml; do\n  [ -n \"$(sed -n '/^\\[/q;s/^build = \"\\(.*\\)\"$/\\1/p' \"$toml\")\" ] || continue\n  main=$(sed -n '/^\\[/q;s/^main = \"\\(.*\\)\"$/\\1/p' \"$toml\")\n  codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" -o runtime $OTHER_CODE_SIGN_FLAGS \"$(dirname \"$toml\")/$main\"\ndone\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -8870,6 +8873,7 @@
 				E80B85A698F3ED45801AFB87 /* OnTableTests.swift in Sources */,
 				C728444C8EDE0B759369C9DE /* OneSpotLinkTests.swift in Sources */,
 				A8B08FD4497D167FF342861D /* OpenedLinks.swift in Sources */,
+				0D14DC49ABF2C48813529DA3 /* OpenspotServersTests.swift in Sources */,
 				75B6628548B3C2527A05B25B /* OptimizeAttachmentTests.swift in Sources */,
 				7693BE054F9C496084D1315D /* OptimizeRunTests.swift in Sources */,
 				5AE183793F1188E1C5EB0279 /* OptimizeSpot.swift in Sources */,
@@ -9227,6 +9231,74 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		0A876A823C64BDDAD6238FB4 /* Preview */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AAF3A11B717BEBD57C109826 /* Debug.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = NNK86LQK58;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				OPENSPOT_DEV_STATE = "";
+				OPENSPOT_SERVERS = "";
+				OPENSPOT_URL_SCHEME = openspot;
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xcc -fmodule-map-file=$(GENERATED_MODULEMAP_DIR)/libsecp256k1.modulemap";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+				UPDATE_PUBLIC_KEY = "";
+			};
+			name = Preview;
+		};
 		1C962B177F8A4E0D73C12DD8 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -9283,6 +9355,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				OPENSPOT_DEV_STATE = "";
+				OPENSPOT_SERVERS = "";
 				OPENSPOT_URL_SCHEME = openspot;
 				OTHER_SWIFT_FLAGS = "$(inherited) -Xcc -fmodule-map-file=$(GENERATED_MODULEMAP_DIR)/libsecp256k1.modulemap";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -9312,6 +9385,26 @@
 				SKIP_INSTALL = YES;
 			};
 			name = Release;
+		};
+		1FBC00A4D784CE626BA01951 /* Preview */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.openspot.tests;
+				SDKROOT = macosx;
+			};
+			name = Preview;
 		};
 		36B091F33B32CDF4AB9635F1 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -9391,6 +9484,21 @@
 			};
 			name = Debug;
 		};
+		5F953267A7591EE79EF9BDC1 /* Preview */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				DEFINES_MODULE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.openspot.core;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Preview;
+		};
 		650C83CCC44D74EDAEE671E3 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -9410,6 +9518,33 @@
 				SDKROOT = macosx;
 			};
 			name = Release;
+		};
+		78673CF07582A2FDDF3BC4CE /* Preview */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconNightly;
+				CODE_SIGN_ENTITLEMENTS = Shell/Openspot.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = "";
+				EXECUTABLE_NAME = OpenspotNightly;
+				INFOPLIST_FILE = Shell/Info.plist;
+				INFOPLIST_OUTPUT_FORMAT = XML;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				OPENSPOT_DEV_STATE = "$(SRCROOT)/../.temp/openspot";
+				OPENSPOT_URL_SCHEME = "openspot-nightly";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = openspot.celis.ai.dev;
+				PRODUCT_NAME = "Openspot Nightly";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) OPENSPOT_TOOLS";
+			};
+			name = Preview;
 		};
 		7A414FE878FCBDC985B5119F /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -9448,6 +9583,23 @@
 			};
 			name = Debug;
 		};
+		89C0CC9B2240BB24B5B0B38C /* Preview */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = openspot.celis.ai.dev.power;
+				PRODUCT_NAME = "openspot-power";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Preview;
+		};
 		8DBC2A639379C297A1909329 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -9464,6 +9616,41 @@
 				SDKROOT = macosx;
 			};
 			name = Release;
+		};
+		9AED39F12A2C5D743217B2F2 /* Preview */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.openspot.views;
+				PRODUCT_NAME = "openspot-views";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Preview;
+		};
+		9CF8B6D20B98242B25214A95 /* Preview */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_OBJC_RUNTIME_ARGS = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.openspot.client;
+				PRODUCT_NAME = openspot;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Preview;
 		};
 		A8A871041519BFB09E9C0A86 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -9527,6 +9714,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				OPENSPOT_DEV_STATE = "";
+				OPENSPOT_SERVERS = "";
 				OPENSPOT_URL_SCHEME = openspot;
 				OTHER_SWIFT_FLAGS = "$(inherited) -Xcc -fmodule-map-file=$(GENERATED_MODULEMAP_DIR)/libsecp256k1.modulemap";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -9537,6 +9725,23 @@
 				UPDATE_PUBLIC_KEY = "";
 			};
 			name = Debug;
+		};
+		A97C6CE4265B7836496597A4 /* Preview */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.openspot.standin;
+				SDKROOT = macosx;
+			};
+			name = Preview;
 		};
 		B7A61528D40073BE71754725 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -9632,6 +9837,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				571469FB90D9A0D0812B846D /* Debug */,
+				78673CF07582A2FDDF3BC4CE /* Preview */,
 				7A414FE878FCBDC985B5119F /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
@@ -9641,6 +9847,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				BB85001CAFB0B598442BE62A /* Debug */,
+				1FBC00A4D784CE626BA01951 /* Preview */,
 				650C83CCC44D74EDAEE671E3 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
@@ -9650,6 +9857,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A8A871041519BFB09E9C0A86 /* Debug */,
+				0A876A823C64BDDAD6238FB4 /* Preview */,
 				1C962B177F8A4E0D73C12DD8 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
@@ -9659,6 +9867,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				4A123302A7F1861D28A57617 /* Debug */,
+				9CF8B6D20B98242B25214A95 /* Preview */,
 				F6AB8B666B8E0115DDF31881 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
@@ -9668,6 +9877,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				C1427D9F04DC5B4CA4467561 /* Debug */,
+				89C0CC9B2240BB24B5B0B38C /* Preview */,
 				B7A61528D40073BE71754725 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
@@ -9677,6 +9887,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				7C89337480B2B78AF57BF003 /* Debug */,
+				5F953267A7591EE79EF9BDC1 /* Preview */,
 				405D58E3B097903D70D0EB36 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
@@ -9686,6 +9897,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				36B091F33B32CDF4AB9635F1 /* Debug */,
+				9AED39F12A2C5D743217B2F2 /* Preview */,
 				1EF34C11F5F8C0451CCF2489 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
@@ -9695,6 +9907,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				BEEAAAA69ACC56CFE85A3C5E /* Debug */,
+				A97C6CE4265B7836496597A4 /* Preview */,
 				8DBC2A639379C297A1909329 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;

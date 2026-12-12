@@ -22,7 +22,13 @@ A Debug build keeps its spots and config in `.temp/openspot`, so it doesn't chan
 `make dev-state`.
 
 Each `make` target builds into `.temp/dd` of its checkout, so the Debug app is
-`.temp/dd/Build/Products/Debug/Openspot Nightly.app`, and a removed worktree takes its build with it.
+`.temp/dd/Build/Products/Debug/Openspot Nightly.app`, and a removed worktree takes its build with it. `make help` lists
+the targets. To build the Debug app and open it, run `make run`, and to quit it, run `make quit`.
+
+To try the app as fast as a release, without a release, run `make preview`. It builds the Debug app as optimized as a
+release, into `.temp/preview`, and opens it. It keeps the name, the permissions and the state of the Debug app, so it
+doesn't change your installed Openspot, and only one of the two runs at a time. It talks to the production store and
+registry; `make preview TO=local` talks to the local ones. `make build` and `make run` take `TO` too.
 
 A Debug build is signed ad hoc, so macOS asks again for each permission after every build. To keep your permissions
 across builds, run `make dev-sign` once. It signs the build with your Apple Development certificate. To take all the
@@ -34,23 +40,22 @@ and `OPENSPOT_BLOSSOM`, names another, and Settings › Developer › Stores add
 then run:
 
 ```text
-make store
+make store-serve
 ```
 
 It starts the relay and Blossom, and Control-C stops both. In a worktree, name the checkout, such as
-`make store INFRA=~/Developer/openspot-infrastructure`.
+`make store-serve INFRA=~/Developer/openspot-infrastructure`.
 
-`store/` holds the source of the spots the project publishes. To publish each of them to the store of the Debug build,
-sign in a test account with `make account AS=alice`, then run:
+`store/` holds the source of the spots the project publishes. To publish each of them to the local store, which also
+fills it for a test, sign in a test account with `make account AS=alice`, then run:
 
 ```text
-make publish-store
+make store-publish TO=local
 ```
 
-It builds the Debug app, then signs and publishes each spot with `openspot spot publish --store`. It prints one line for
-each spot, keeps each spot's output in `.temp/publish-store`, and fails if any spot fails. The Debug app asks for Touch
-ID to sign. To publish to another store, quit the Debug app and give `OPENSPOT_RELAY` and `OPENSPOT_BLOSSOM`, which the
-app reads when the command starts it.
+It quits the Debug app, builds it for that store, then signs and publishes each spot with `openspot spot publish --store`.
+It prints one line for each spot, keeps each spot's output in `.temp/publish-store`, and fails if any spot fails. The
+Debug app asks for Touch ID to sign. `TO=production` publishes to the production store.
 
 Write a failing test first, then the code that passes it. Before you open a pull request, make sure this passes:
 
