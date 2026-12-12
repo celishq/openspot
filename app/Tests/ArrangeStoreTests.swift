@@ -133,6 +133,17 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertTrue(model.library.store.contains { $0.id == model.library.picked })
     }
 
+    func testTheStoreTabOfAStoreWithNoSpotsShowsOnceItIsRead() async throws {
+        try FileManager.default.removeItem(at: storeCopy)
+        try FileManager.default.createDirectory(at: storeCopy, withIntermediateDirectories: true)
+        try keepStore()
+        model.arrange()
+        model.show(tab: .store)
+
+        try await wait("the store shows with nothing to pick", until: { !model.isStoreHeld })
+        XCTAssertEqual(model.libraryStore?.stores.map(\.state), [.empty])
+    }
+
     func testASampleThatChangesTellsNoReaderOfTheLibraryList() async throws {
         let sample = storeCopy.appendingPathComponent("clock.spot/samples/1-late.frame")
         try FileManager.default.createDirectory(at: sample.deletingLastPathComponent(), withIntermediateDirectories: true)

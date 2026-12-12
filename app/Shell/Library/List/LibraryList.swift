@@ -45,7 +45,7 @@ struct LibraryList: View {
     private func rows(of group: LibraryGroup) -> some View {
         Group {
             if let state = group.state {
-                LibraryStoreState(state: state)
+                LibraryStoreState(model: model, state: state)
                     .selectionDisabled()
             }
             ForEach(group.items) { item in

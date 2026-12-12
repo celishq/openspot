@@ -19,7 +19,7 @@ struct LibraryGrid: View {
                         if !group.title.isEmpty {
                             VStack(alignment: .leading, spacing: 0) {
                                 LibrarySectionHead(model: model, group: group)
-                                if let state = group.state { LibraryStoreState(state: state) }
+                                if let state = group.state { LibraryStoreState(model: model, state: state) }
                             }
                         }
                     }

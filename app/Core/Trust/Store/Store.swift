@@ -7,6 +7,7 @@ public final class Store {
     public private(set) var sources: [StoreSource] = []
     private(set) var states: [StoreSource: StoreState] = [:]
     public private(set) var stores: [StoreShelf] = []
+    public private(set) var isRead = false
     public private(set) var place = StorePlace.mine
     public private(set) var query = ""
     public private(set) var cards: [StoreCard] = []
@@ -85,6 +86,7 @@ public final class Store {
         }
         match()
         list()
+        if !isRead { isRead = true }
         if checking { check() }
         pages = pages.filter { id, kept in home(of: id)?.card == kept.card }
         readAhead()
