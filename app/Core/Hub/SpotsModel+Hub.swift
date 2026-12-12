@@ -336,7 +336,7 @@ extension SpotsModel {
                 item.isEdited = card?.mark == .edited
                 item.isRunning = entry.isActive
                 if item.location == .yours {
-                    item.publishState = PublishState(published: hubStore?.standings[entry.id], version: card?.version.flatMap(Int.init), isEdited: item.isEdited)
+                    item.publishState = (hubStore?.published[entry.id] ?? .notPublished).local(version: card?.version.flatMap(Int.init), isEdited: item.isEdited)
                 }
                 item.isPublishing = hubStore?.publishing.contains(entry.id) == true
                 item.needsYou = waiting[entry.id] != nil || item.publishState?.reason != nil

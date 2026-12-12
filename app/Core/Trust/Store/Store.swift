@@ -28,7 +28,7 @@ public final class Store {
     public private(set) var fetching: Set<String> = []
     public private(set) var proposal: StoreProposalPage?
     public private(set) var isJudging = false
-    public private(set) var standings: [String: PublishedRelease] = [:]
+    public private(set) var published: [String: PublishState] = [:]
     public private(set) var publishing: Set<String> = []
     @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var orders: [StorePlace: [String]] = [:]
@@ -180,11 +180,11 @@ public final class Store {
         }
     }
 
-    func readStandings(by account: Account) async {
+    func readPublished(by account: Account) async {
         guard let network = places.network else { return }
         let moderation = StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account)
-        guard case .success(let next) = await Self.run({ try await moderation.standings() }), next != standings else { return }
-        standings = next
+        guard case .success(let next) = await Self.run({ try await moderation.published() }), next != published else { return }
+        published = next
         listed()
     }
 
@@ -194,7 +194,7 @@ public final class Store {
         let places = places
         let result = await Self.run { try await Publication(places: places, account: account).publish(id, to: places.defaultStore(in: places.config.read())) }
         await read()
-        await readStandings(by: account)
+        await readPublished(by: account)
         publishing.remove(id)
         listed()
         switch result {

@@ -34,7 +34,7 @@ struct StoreModeration: Sendable {
         return try form.text(of: proposed.map(Proposal.init))
     }
 
-    func standings() async throws -> [String: PublishedRelease] {
+    func published() async throws -> [String: PublishState] {
         guard let signIn = try account.relaySignIn() else { return [:] }
         let relay = network.relay(store.relay)
         let own = try await relay.events(RelayFilter(kinds: [StoreRelease.kind]), signedIn: signIn)
@@ -45,8 +45,9 @@ struct StoreModeration: Sendable {
             newest[release.last.spot] = release
         }
         return newest.mapValues { release in
-            guard let label = StoreVerdict.newest(of: release.id, in: labels) else { return PublishedRelease(version: release.last.version, standing: .waiting) }
-            return PublishedRelease(version: release.last.version, standing: StoreVerdict(label: label) == .approved ? .approved : .rejected(label.content))
+            let version = release.last.version
+            guard let label = StoreVerdict.newest(of: release.id, in: labels) else { return .waiting(version) }
+            return StoreVerdict(label: label) == .approved ? .approved(version) : .rejected(version, reason: label.content)
         }
     }
 

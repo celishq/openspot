@@ -13,8 +13,8 @@ final class PublishStateTests: XCTestCase {
     }
 
     func testAPublishedSpotWithNoChangeShowsItsStandingAndOffersNothing() {
-        let waiting = yours(published: PublishedRelease(version: 3, standing: .waiting), version: 3, isEdited: false)
-        let approved = yours(published: PublishedRelease(version: 3, standing: .approved), version: 3, isEdited: false)
+        let waiting = yours(published: .waiting(3), version: 3, isEdited: false)
+        let approved = yours(published: .approved(3), version: 3, isEdited: false)
 
         XCTAssertEqual(waiting.publishState?.title, "Version 3 waiting for review")
         XCTAssertEqual(approved.publishState?.title, "Version 3 approved")
@@ -24,7 +24,7 @@ final class PublishStateTests: XCTestCase {
     }
 
     func testAnEditAfterAPublishOffersTheNextVersionAndMarksTheRow() {
-        let item = yours(published: PublishedRelease(version: 3, standing: .approved), version: 3, isEdited: true)
+        let item = yours(published: .approved(3), version: 3, isEdited: true)
 
         XCTAssertEqual(item.publishState, .changed(since: 3, next: 4))
         XCTAssertEqual(item.publishState?.title, "Changed since Version 3")
@@ -34,14 +34,14 @@ final class PublishStateTests: XCTestCase {
     }
 
     func testAVersionSignedButNotPublishedOffersThatVersion() {
-        let item = yours(published: PublishedRelease(version: 3, standing: .approved), version: 4, isEdited: false)
+        let item = yours(published: .approved(3), version: 4, isEdited: false)
 
         XCTAssertEqual(item.publishState, .changed(since: 3, next: 4))
     }
 
     func testARejectedReleaseNeedsAChangeBeforeItPublishesAgain() {
-        let rejected = yours(published: PublishedRelease(version: 3, standing: .rejected("It reads the clipboard.")), version: 3, isEdited: false)
-        let fixed = yours(published: PublishedRelease(version: 3, standing: .rejected("It reads the clipboard.")), version: 3, isEdited: true)
+        let rejected = yours(published: .rejected(3, reason: "It reads the clipboard."), version: 3, isEdited: false)
+        let fixed = yours(published: .rejected(3, reason: "It reads the clipboard."), version: 3, isEdited: true)
 
         XCTAssertEqual(rejected.publishState?.title, "Version 3 rejected")
         XCTAssertEqual(rejected.publishState?.reason, "It reads the clipboard.")
@@ -70,10 +70,10 @@ final class PublishStateTests: XCTestCase {
         core.location = .openspot
         core.publishState = nil
         let items = [
-            named("approved", yours(published: PublishedRelease(version: 1, standing: .approved), version: 1, isEdited: false)),
+            named("approved", yours(published: .approved(1), version: 1, isEdited: false)),
             named("new", yours(published: nil, version: nil, isEdited: false)),
-            named("waiting", yours(published: PublishedRelease(version: 2, standing: .waiting), version: 2, isEdited: false)),
-            named("changed", yours(published: PublishedRelease(version: 1, standing: .approved), version: 1, isEdited: true)),
+            named("waiting", yours(published: .waiting(2), version: 2, isEdited: false)),
+            named("changed", yours(published: .approved(1), version: 1, isEdited: true)),
             named("core", core),
         ]
 
@@ -91,10 +91,10 @@ final class PublishStateTests: XCTestCase {
         return named
     }
 
-    private func yours(published: PublishedRelease?, version: Int?, isEdited: Bool) -> HubListItem {
+    private func yours(published: PublishState?, version: Int?, isEdited: Bool) -> HubListItem {
         var item = HubListItem(id: "cups", kind: .spot(Spot(id: "cups", name: "Cups", url: URL(fileURLWithPath: "/cups.spot"))), title: "Cups", line: "")
         item.location = .yours
-        item.publishState = PublishState(published: published, version: version, isEdited: isEdited)
+        item.publishState = (published ?? .notPublished).local(version: version, isEdited: isEdited)
         return item
     }
 }

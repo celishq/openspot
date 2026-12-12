@@ -28,13 +28,8 @@ public enum HubGrouping: String, CaseIterable, Sendable {
                 HubGroup(title: HubGroup.inSearch, items: items.filter(\.isInSearch)),
             ].filter { !$0.items.isEmpty }
         case .store:
-            [
-                HubGroup(title: "Changed", items: items.filter { if case .changed = $0.publishState { true } else { false } }),
-                HubGroup(title: "Not Published", items: items.filter { $0.publishState == .notPublished }),
-                HubGroup(title: "Waiting for Review", items: items.filter { $0.publishState?.standing == .waiting }),
-                HubGroup(title: "Published", items: items.filter { $0.publishState?.standing == .approved }),
-                HubGroup(title: HubLocation.openspot.title, items: items.filter { $0.publishState == nil }),
-            ].filter { !$0.items.isEmpty }
+            (PublishState.groups.map { group in HubGroup(title: group, items: items.filter { $0.publishState?.group == group }) }
+                + [HubGroup(title: HubLocation.openspot.title, items: items.filter { $0.publishState == nil })]).filter { !$0.items.isEmpty }
         }
     }
 }
