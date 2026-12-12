@@ -3,7 +3,6 @@ import SwiftUI
 
 struct LibraryCanvasView: View {
     let model: SpotsModel
-    let drawsGlass: Bool
 
     var body: some View {
         let library = model.library
@@ -17,19 +16,19 @@ struct LibraryCanvasView: View {
                 .overlay(alignment: .topLeading) {
                     if model.library.isFilled {
                         SpotsView(model: model, drawsMenu: false)
-                            .environment(\.spotDrawsGlass, drawsGlass)
                             .animation(nil) { $0.spotShown(model.libraryDock.showsCopy) }
                             .frame(width: panel.width, height: panel.height)
                             .animation(SpotMotion.zoom) { $0.scaleEffect(scale, anchor: .topLeading) }
-                            .offset(x: SpotTokens.libraryMargin, y: SpotTokens.libraryMargin)
+                            .offset(x: SpotTokens.libraryMargin, y: SpotTokens.libraryTop)
                     }
                 }
-                .clipped()
+                .clipShape(Rectangle().inset(by: -SpotTokens.halo))
                 .onGeometryChange(for: CGPoint.self, of: { $0.frame(in: .global).origin }) { [model] corner in
-                    model.keepLibraryPanel(corner: CGPoint(x: corner.x + SpotTokens.libraryMargin, y: corner.y + SpotTokens.libraryMargin))
+                    model.keepLibraryPanel(corner: CGPoint(x: corner.x + SpotTokens.libraryMargin, y: corner.y + SpotTokens.libraryTop))
                 }
                 .frame(minWidth: canvas.pane.width, minHeight: canvas.pane.height, alignment: .top)
         }
+        .scrollEdgeEffectStyle(.soft, for: .top)
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] in model.keepCanvas(pane: $0) }
         .gesture(MagnifyGesture().onEnded { [model] in
             guard abs($0.magnification - 1) > SpotTokens.libraryPinchStep else { return }

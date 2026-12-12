@@ -342,4 +342,13 @@ final class LibraryActsTests: PanelCase {
 
         XCTAssertNil(model.takeSearchKey(ActionKey(name: "a"), editing: .none))
     }
+
+    func testFindAsksTheSearchForFocus() async throws {
+        try await arrange()
+        let focus = model.library.searchFocus
+
+        model.findInLibrary()
+
+        XCTAssertEqual(model.library.searchFocus, focus + 1)
+    }
 }

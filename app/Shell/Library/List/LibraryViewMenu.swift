@@ -19,8 +19,10 @@ struct LibraryViewMenu: View {
             }
             .pickerStyle(.menu)
         } label: {
-            Label("View", systemImage: library.shownLayout.symbol)
+            LibraryFootLabel(symbol: library.shownLayout.symbol, isMenu: true)
         }
+        .fixedSize()
+        .accessibilityLabel("View")
         .disabled(library.isSearching)
         .help("View")
     }

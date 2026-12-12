@@ -6,13 +6,15 @@ struct SpotSegments<Value: Hashable>: NSViewRepresentable {
     let titles: [String]
     let values: [Value]
     let symbols: [String]
+    let fills: Bool
     @Binding var selection: Value
 
-    init(_ label: String, selection: Binding<Value>, options: [(title: String, value: Value)], symbols: [String] = []) {
+    init(_ label: String, selection: Binding<Value>, options: [(title: String, value: Value)], symbols: [String] = [], fills: Bool = false) {
         self.label = label
         titles = options.map(\.title)
         values = options.map(\.value)
         self.symbols = symbols
+        self.fills = fills
         _selection = selection
     }
 
@@ -30,6 +32,11 @@ struct SpotSegments<Value: Hashable>: NSViewRepresentable {
             control.setContentHuggingPriority(.required, for: axis)
             control.setContentCompressionResistancePriority(.required, for: axis)
         }
+        if fills {
+            control.segmentDistribution = .fillEqually
+            control.setContentHuggingPriority(.defaultLow, for: .horizontal)
+            control.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        }
         return control
     }
 
@@ -41,18 +48,32 @@ struct SpotSegments<Value: Hashable>: NSViewRepresentable {
         for (index, title) in titles.enumerated() {
             if symbols.indices.contains(index) {
                 guard control.toolTip(forSegment: index) != title else { continue }
-                control.setLabel("", forSegment: index)
+                control.setLabel(fills ? title : "", forSegment: index)
                 control.setImage(NSImage(systemSymbolName: symbols[index], accessibilityDescription: title), forSegment: index)
                 control.setToolTip(title, forSegment: index)
             } else if control.label(forSegment: index) != title {
                 control.setLabel(title, forSegment: index)
             }
         }
+        let size = Self.size(of: context.environment.controlSize)
+        if control.controlSize != size {
+            control.controlSize = size
+        }
         let index = values.firstIndex(of: selection) ?? -1
         if control.selectedSegment != index {
             control.selectedSegment = index
         }
         control.setAccessibilityLabel(label)
+    }
+
+    private static func size(of size: ControlSize) -> NSControl.ControlSize {
+        switch size {
+        case .mini: .mini
+        case .small: .small
+        case .large: .large
+        case .extraLarge: .extraLarge
+        default: .regular
+        }
     }
 
     func makeCoordinator() -> Pick {

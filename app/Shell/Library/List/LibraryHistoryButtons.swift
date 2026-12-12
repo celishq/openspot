@@ -1,12 +1,12 @@
 import OpenspotCore
 import SwiftUI
 
-struct LibraryTrailButtons: View {
+struct LibraryHistoryButtons: View {
     let model: SpotsModel
 
     var body: some View {
         let library = model.library
-        HStack {
+        Group {
             Button { model.goBack() } label: { Label("Back", systemImage: "chevron.left") }
                 .disabled(!library.canGoBack)
                 .keyboardShortcut("[", modifiers: .command)

@@ -289,7 +289,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(fit.frame.size.width, copy.size.width, accuracy: 0.001)
         XCTAssertEqual(fit.frame.size.height, copy.size.height, accuracy: 0.001)
         let canvas = model.library.canvas.content
-        let shown = CGRect(x: 980, y: 52, width: 320, height: 700).intersection(CGRect(x: 976, y: 36, width: canvas.width, height: canvas.height))
+        let shown = CGRect(x: 980, y: 52, width: 320, height: 700).intersection(CGRect(x: corner.x - SpotTokens.libraryMargin, y: corner.y - SpotTokens.libraryTop, width: canvas.width, height: canvas.height))
         XCTAssertEqual(fit.shown, CGRect(x: 200 + shown.minX, y: 100 + 800 - shown.maxY, width: shown.width, height: shown.height))
         model.zoomCanvas(.full)
         model.endArranging()
@@ -297,8 +297,9 @@ final class ArrangeTests: PanelCase {
         let full = try XCTUnwrap(host.docks.last)
         XCTAssertEqual(full.scale, 1)
         XCTAssertEqual(full.frame, copyFrame(corner: corner, scale: 1, in: content).frame)
-        XCTAssertEqual(full.shown.minX, 200 + 980)
-        XCTAssertEqual(full.shown.width, 320)
+        let left = max(980, corner.x - SpotTokens.libraryMargin)
+        XCTAssertEqual(full.shown.minX, 200 + left)
+        XCTAssertEqual(full.shown.width, 980 + 320 - left)
     }
 
     func testACardDraggedFromThePaneTakesTheCanvasScaleInsideThePaneAndItsRealSizeOutside() async throws {

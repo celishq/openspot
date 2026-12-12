@@ -10,8 +10,10 @@ struct LibraryTile: View {
     var body: some View {
         let shape = SpotRoundShape(radius: SpotTokens.pageTileRadius)
         VStack(alignment: .leading, spacing: 0) {
-            LibraryItemStage(model: model, item: item)
-                .frame(height: SpotTokens.libraryStage)
+            Color.clear
+                .aspectRatio(SpotTokens.libraryStageAspect, contentMode: .fit)
+                .padding(SpotTokens.storeTilePadding)
+                .overlay { LibraryItemStage(model: model, item: item) }
             VStack(alignment: .leading, spacing: SpotTokens.libraryRowGap) {
                 HStack(alignment: .firstTextBaseline, spacing: SpotTokens.settingsGroupGap) {
                     Text(item.title)
@@ -25,7 +27,7 @@ struct LibraryTile: View {
                 Text(item.line)
                     .font(SpotType.settingsLine)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2, reservesSpace: true)
+                    .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
             }
             .padding(SpotTokens.storeTilePadding)

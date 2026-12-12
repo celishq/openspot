@@ -32,6 +32,10 @@ public final class LibraryBook {
     public internal(set) var query = ""
     public internal(set) var isSearching = false
     public internal(set) var title = "Library"
+
+    public var shownTitle: String {
+        pickedItem?.title ?? title
+    }
     public internal(set) var searchFocus = 0
     @ObservationIgnored var found = LibraryFound.none
     @ObservationIgnored private var sections: [LibraryGroup] = []

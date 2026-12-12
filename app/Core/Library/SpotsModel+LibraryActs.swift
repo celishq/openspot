@@ -29,6 +29,12 @@ extension SpotsModel {
         return takeZoomKey(key) || handleKey(key)
     }
 
+    public func findInLibrary() {
+        asOnePress {
+            library.focusSearch()
+        }
+    }
+
     public func takeSearchKey(_ key: ActionKey, editing: LibraryEditing) -> LibrarySearchTurn? {
         guard isLibraryOpen, menu == nil, !hasLibraryPage, gesture == nil, carry == nil, let turn = library.searchTurn(of: key, editing: editing) else { return nil }
         asOnePress {

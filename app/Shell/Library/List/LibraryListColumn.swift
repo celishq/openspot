@@ -3,22 +3,20 @@ import SwiftUI
 
 struct LibraryListColumn: View {
     let model: SpotsModel
-    let drawsGlass: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-            Group {
-                switch model.library.shownLayout {
-                case .icon:
-                    LibraryGrid(model: model)
-                case .list:
-                    LibraryList(model: model)
-                }
+        Group {
+            switch model.library.shownLayout {
+            case .icon:
+                LibraryGrid(model: model)
+            case .list:
+                LibraryList(model: model)
             }
-            .modifier(LibraryStoreHold(model: model))
-            LibraryListBar(model: model)
         }
-        .environment(\.spotDrawsGlass, drawsGlass)
+        .modifier(LibraryStoreHold(model: model))
+        .scrollEdgeEffectStyle(.soft, for: .top)
+        .safeAreaBar(edge: .top) { LibraryTabSwitch(model: model) }
+        .safeAreaBar(edge: .bottom) { LibraryListBar(model: model) }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

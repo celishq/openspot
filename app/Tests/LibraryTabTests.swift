@@ -108,14 +108,17 @@ final class LibraryTabTests: PanelCase {
         XCTAssertNil(library.elsewhere)
     }
 
-    func testTheTabSwitchAndTheViewMenuLeaveTheToolbarWithTheListColumn() async throws {
+    func testTheListHidesAndShowsOnTheMoveMotion() async throws {
         try await arrange()
         XCTAssertTrue(library.isListShown)
+
+        host.motions = []
 
         model.showList(false)
 
         XCTAssertFalse(library.isListShown)
         model.showList(true)
         XCTAssertTrue(library.isListShown)
+        XCTAssertEqual(host.motions, [.move, .move])
     }
 }

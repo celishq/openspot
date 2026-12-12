@@ -69,7 +69,7 @@ final class LibraryDragTests: PanelCase {
         let item = try XCTUnwrap(model.library.items.first { $0.id == "wide" })
         let tile = CGRect(x: 30, y: 200, width: 130, height: 220)
         model.library.keep(row: "wide", at: tile)
-        let fit = try XCTUnwrap(model.stageFit(of: item, in: CGSize(width: tile.width, height: SpotTokens.libraryStage)))
+        let fit = try XCTUnwrap(model.stageFit(of: item, in: CGSize(width: tile.width, height: SpotTokens.libraryStage(width: tile.width))))
         let source = fit.rect.offsetBy(dx: tile.minX, dy: tile.minY)
         let start = CGPoint(x: source.minX + source.width / 4, y: source.midY)
         let full = CGSize(width: SpotTokens.width(columns: 2), height: SpotTokens.height(rows: 1))
@@ -94,7 +94,7 @@ final class LibraryDragTests: PanelCase {
         let spot = Spot(id: "plain", name: "Plain", url: try temporaryFolder().appendingPathComponent("plain.sh"))
         let item = LibraryListItem(id: "plain", kind: .store(spot), title: "Plain", line: "")
 
-        let fit = try XCTUnwrap(model.stageFit(of: item, in: CGSize(width: 130, height: SpotTokens.libraryStage)))
+        let fit = try XCTUnwrap(model.stageFit(of: item, in: CGSize(width: 130, height: SpotTokens.libraryStage(width: 130))))
 
         XCTAssertGreaterThan(fit.rect.width, SpotTokens.libraryStageIcon)
     }

@@ -8,6 +8,8 @@ struct PageForm<Content: View>: View {
     let target: String?
     @ViewBuilder let content: () -> Content
     @State private var position = ScrollPosition()
+    @Environment(\.spotPageMargin) private var margin
+    @Environment(\.spotPageBar) private var showsBar
 
     var body: some View {
         GeometryReader { space in
@@ -16,9 +18,9 @@ struct PageForm<Content: View>: View {
                     content()
                 }
                 .formStyle(.grouped)
-                .contentMargins(.horizontal, max(SpotTokens.pageMargin - SpotTokens.pageFormInset, (space.size.width - SpotTokens.settingsFormWidth) / 2), for: .scrollContent)
+                .contentMargins(.horizontal, max(margin - SpotTokens.pageFormInset, (space.size.width - SpotTokens.settingsFormWidth) / 2), for: .scrollContent)
                 .scrollPosition($position)
-                .id(shown)
+                .id(showsBar ? shown : "")
                 .onAppear { show(target, in: proxy, at: .center) }
                 .onChange(of: target) { show(target, in: proxy, at: nil) }
             }
@@ -28,10 +30,14 @@ struct PageForm<Content: View>: View {
             position.scrollTo(y: scroll.offset(of: shown))
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
-        .onScrollGeometryChange(for: Bool.self, of: { $0.contentOffset.y + $0.contentInsets.top > 0 }, action: { [scroll] _, isPast in scroll.show(bar: isPast) })
+        .onScrollGeometryChange(for: Bool.self, of: { $0.contentOffset.y + $0.contentInsets.top > 0 }, action: { [scroll, showsBar] _, isPast in if showsBar { scroll.show(bar: isPast) } })
         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }, action: { [scroll, shown] _, offset in scroll.keep(offset, of: shown) })
-        .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentInsets.top }, action: { [scroll] _, height in scroll.take(barHeight: height) })
-        .overlay(alignment: .top) { PageScrollBar(scroll: scroll) }
+        .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentInsets.top }, action: { [scroll, showsBar] _, height in if showsBar { scroll.take(barHeight: height) } })
+        .overlay(alignment: .top) {
+            if showsBar {
+                PageScrollBar(scroll: scroll)
+            }
+        }
     }
 
     private var shown: String {

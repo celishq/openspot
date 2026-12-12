@@ -38,7 +38,7 @@ extension OpenspotApp: PanelRoom {
         library = window
         window.show()
         window.moved()
-        panel?.orderFrontRegardless()
+        if panel?.isVisible == true { panel?.orderFrontRegardless() }
     }
 
     func dock(at pane: DockFrame) {

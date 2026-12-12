@@ -6,7 +6,23 @@ struct LibraryListBar: View {
     @State private var asksLink = false
 
     var body: some View {
-        switch model.library.tab {
+        let library = model.library
+        LibraryFootBar {
+            add(in: library.tab)
+            LibrarySearchField(model: model, text: library.query, focus: library.searchFocus)
+                .padding(.horizontal, SpotTokens.libraryRowPadding)
+                .frame(height: SpotTokens.glyph)
+                .spotGlass(in: Capsule())
+            LibraryViewMenu(model: model)
+        }
+        .sheet(isPresented: $asksLink) {
+            GitHubImportForm(model: model, isShown: $asksLink)
+        }
+    }
+
+    @ViewBuilder
+    private func add(in tab: LibraryTab) -> some View {
+        switch tab {
         case .store:
             Menu {
                 Button("Folder or Spot File…") {
@@ -17,32 +33,15 @@ struct LibraryListBar: View {
                 }
                 Button("GitHub Repository…") { asksLink = true }
             } label: {
-                Label("Import…", systemImage: "square.and.arrow.down")
-                    .foregroundStyle(.secondary)
+                LibraryFootLabel(symbol: "plus")
             }
-            .menuStyle(.button)
-            .buttonStyle(.borderless)
-            .menuIndicator(.hidden)
             .fixedSize()
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel("Import…")
             .help("Import spots from a folder, a .spot file or a GitHub repository")
-            .padding(SpotTokens.settingsAccountInset)
-            .sheet(isPresented: $asksLink) {
-                GitHubImportForm(model: model, isShown: $asksLink)
-            }
         case .library:
-            button("New Spot…", symbol: "plus", help: "Make a spot of your own") { model.openNewSpot() }
+            Button { model.openNewSpot() } label: { LibraryFootLabel(symbol: "plus") }
+                .help("Make a spot of your own")
+                .accessibilityLabel("New Spot…")
         }
-    }
-
-    private func button(_ title: String, symbol: String, help: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: symbol)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.borderless)
-        .help(help)
-        .padding(SpotTokens.settingsAccountInset)
     }
 }

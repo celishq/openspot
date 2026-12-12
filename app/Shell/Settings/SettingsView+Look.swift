@@ -10,6 +10,7 @@ extension SettingsView {
                     ForEach(book.looks) { tile($0) }
                     makeTile
                 }
+                .padding(.horizontal, -SpotTokens.pageTileBleed)
             }
         }
     }
