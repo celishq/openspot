@@ -44,6 +44,8 @@ final class PublishStateTests: XCTestCase {
         let fixed = yours(published: .rejected(3, reason: "It reads the clipboard."), version: 3, isEdited: true)
 
         XCTAssertEqual(rejected.publishState?.title, "Version 3 rejected")
+        XCTAssertTrue(rejected.needsYou)
+        XCTAssertFalse(fixed.needsYou)
         XCTAssertEqual(rejected.publishState?.reason, "It reads the clipboard.")
         XCTAssertNil(rejected.offer)
         XCTAssertEqual(fixed.offer, .publish(4))
@@ -60,7 +62,7 @@ final class PublishStateTests: XCTestCase {
     func testASpotOfOpenspotHasNoPublishState() {
         var item = yours(published: nil, version: nil, isEdited: false)
         item.location = .openspot
-        item.publishState = nil
+        item.inStore = nil
 
         XCTAssertNil(item.offer)
     }
@@ -68,7 +70,7 @@ final class PublishStateTests: XCTestCase {
     func testTheStoreGroupingPutsWhatYouCanPublishFirst() {
         var core = yours(published: nil, version: nil, isEdited: false)
         core.location = .openspot
-        core.publishState = nil
+        core.inStore = nil
         let items = [
             named("approved", yours(published: .approved(1), version: 1, isEdited: false)),
             named("new", yours(published: nil, version: nil, isEdited: false)),
@@ -87,14 +89,18 @@ final class PublishStateTests: XCTestCase {
     private func named(_ id: String, _ item: HubListItem) -> HubListItem {
         var named = HubListItem(id: id, kind: item.kind, title: id, line: "")
         named.location = item.location
-        named.publishState = item.publishState
+        named.inStore = item.inStore
+        named.version = item.version
+        named.isEdited = item.isEdited
         return named
     }
 
     private func yours(published: PublishState?, version: Int?, isEdited: Bool) -> HubListItem {
         var item = HubListItem(id: "cups", kind: .spot(Spot(id: "cups", name: "Cups", url: URL(fileURLWithPath: "/cups.spot"))), title: "Cups", line: "")
         item.location = .yours
-        item.publishState = (published ?? .notPublished).local(version: version, isEdited: isEdited)
+        item.inStore = published ?? .notPublished
+        item.version = version
+        item.isEdited = isEdited
         return item
     }
 }

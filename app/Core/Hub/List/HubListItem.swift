@@ -16,11 +16,11 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var location = HubLocation.openspot
     public var size: SpotSize?
     public var isRunning = false
-    public var needsYou = false
+    public var isWaiting = false
     public var standing = HubStanding()
     public var isInstalled = false
     public var proposal: String?
-    public var publishState: PublishState?
+    public var inStore: PublishState?
     public var isOfferRunning = false
     public var canRemove = false
     public var author: String?
@@ -61,6 +61,14 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         case .spot, .store: fix.map(HubOffer.allow) ?? (hasUpdate ? .update : isYours ? publishState?.offer : .openInSpots)
         case .page, .account, .row: nil
         }
+    }
+
+    public var needsYou: Bool {
+        isWaiting || publishState?.reason != nil
+    }
+
+    public var publishState: PublishState? {
+        inStore?.local(version: version, isEdited: isEdited)
     }
 
     private var isChanged: Bool {
