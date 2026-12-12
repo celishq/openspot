@@ -38,8 +38,8 @@ final class RelayStoreTests: XCTestCase {
         )
     }
 
-    private func call(_ words: [String], on mac: String) async throws -> CommandAnswer {
-        let api = CommandAPI(mac: Mac(), places: places(mac), app: FakeRunningApp())
+    private func call(_ words: [String], on mac: String, app: FakeRunningApp = FakeRunningApp()) async throws -> CommandAnswer {
+        let api = CommandAPI(mac: Mac(), places: places(mac), app: app)
         return await (try XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: root.path))))()
     }
 
@@ -173,12 +173,12 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(server.uploaded.count, wanted.count - 1)
     }
 
-    func testAStrangersListHidesAProposedReleaseAndAnApprovalListsIt() async throws {
+    func testAStrangersListHidesAProposedReleaseItsAuthorSeesItAndAnApprovalListsIt() async throws {
         let release = try await published()
 
         let before = try await listed(on: "reader")
         let proposed = try await call(["store", "proposed"], on: "admin")
-        let stranger = try await call(["store", "proposed"], on: "author")
+        let own = try await call(["store", "proposed"], on: "author")
         let hidden = try await call(["store", "approve", release.id], on: "author")
         _ = try await call(["store", "approve", release.id], on: "admin")
         let after = try await listed(on: "reader")
@@ -187,11 +187,49 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(before, [])
         XCTAssertTrue(proposed.output.contains(release.id), proposed.output + proposed.errors)
         XCTAssertTrue(proposed.output.contains("@alice"), proposed.output)
-        XCTAssertTrue(stranger.output.hasPrefix("relay.openspot.sh shows no proposed release to your key"), stranger.output + stranger.errors)
+        XCTAssertTrue(own.output.contains(release.id), own.output + own.errors)
         XCTAssertEqual(hidden.code, 1)
         XCTAssertEqual(after, ["cups"])
         XCTAssertEqual(refused.code, 1)
-        XCTAssertEqual(refused.errors, "relay.test refused it: restricted: only an admin approves a release.\n")
+        XCTAssertEqual(refused.errors, "relay.test refused it: restricted: only an admin approves or rejects a release.\n")
+    }
+
+    func testProposedSignsInWithNoTouchIDAndPrintsEachWaitingReleaseAsJSON() async throws {
+        let release = try await published()
+        let app = FakeRunningApp()
+
+        let answer = try await call(["store", "proposed", "--json"], on: "admin", app: app)
+        let rows = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(answer.output.utf8)) as? [[String: Any]], answer.output + answer.errors)
+        let asked = await app.asked
+
+        XCTAssertEqual(asked, [])
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertEqual(rows.first?["event"] as? String, release.id)
+        XCTAssertEqual(rows.first?["title"] as? String, "Cups")
+        XCTAssertEqual(rows.first?["author"] as? String, "@alice")
+        XCTAssertEqual(rows.first?["created"] as? Int, release.event.createdAt)
+    }
+
+    func testARejectionHoldsAReleaseBackWithItsReasonAndAnApprovalAfterItListsIt() async throws {
+        let release = try await published()
+        let app = FakeRunningApp()
+
+        let empty = try await call(["store", "reject", release.id, " "], on: "admin")
+        let rejected = try await call(["store", "reject", release.id, "It reads the clipboard without saying so."], on: "admin", app: app)
+        let asked = await app.asked
+        let waiting = try await call(["store", "proposed", "--json"], on: "admin")
+        let held = try await listed(on: "reader")
+        let byAuthor = try await call(["store", "reject", release.id, "No."], on: "author")
+        _ = try await approve(release)
+        let listedAgain = try await listed(on: "reader")
+
+        XCTAssertEqual(empty.code, 2, empty.errors)
+        XCTAssertEqual(rejected.output, "Rejected Cups Version 1 in relay.openspot.sh.\n", rejected.errors)
+        XCTAssertEqual(asked, ["reject a release of the Store"])
+        XCTAssertEqual(waiting.output, "[]\n")
+        XCTAssertEqual(held, [])
+        XCTAssertEqual(byAuthor.errors, "relay.test refused it: restricted: only an admin approves or rejects a release.\n")
+        XCTAssertEqual(listedAgain, ["cups"])
     }
 
     func testGetInstallsAByteIdenticalFolderAndRecordsItsRelease() async throws {

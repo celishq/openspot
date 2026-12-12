@@ -68,12 +68,13 @@ openspot spot publish ports --store
 Or choose Publish to Store on the Ready to share page. Openspot signs as Share does, uploads the files the Store lacks,
 and posts the release. It prints the release's event id.
 
-The release is proposed until an admin of the Store approves it. Only an admin sees it before then. An admin lists the
-proposed releases and approves one by its event id:
+The release is proposed until an admin of the Store approves or rejects it. Only an admin and you see it before then. An
+admin lists the proposed releases, and approves one or rejects it with a reason by its event id:
 
 ```sh norun
 openspot store proposed
 openspot store approve <event>
+openspot store reject <event> "It reads your clipboard without saying so."
 ```
 
 Then the Store tab lists Ports, and Get installs it. The Store keeps a copy of its list, so it shows while your Mac is

@@ -47,10 +47,12 @@ extension StoreCall {
             CommandAnswer.work { throw StoreSource.refuse(path) }
         case .open(let id, let search, let file):
             open(id, search: search, file: file, in: context)
-        case .proposed:
-            moderate(in: context, as: "store proposed") { try await $0.proposed() }
+        case .proposed(let form):
+            moderate(in: context, as: "store proposed") { try await $0.proposed(form) }
         case .approve(let event):
-            moderate(in: context, as: "store approve \(event)") { try await $0.approve(event) }
+            moderate(in: context, as: "store approve \(event)") { try await $0.judge(event, .approved) }
+        case .reject(let event, let reason):
+            moderate(in: context, as: "store reject \(event)") { try await $0.judge(event, .rejected, reason: reason) }
         }
     }
 
