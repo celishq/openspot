@@ -509,7 +509,7 @@ public final class Store {
     }
 
     private nonisolated static func card(id: String, spot: Spot, mark: StoreMark?, proof: SpotProof?, updated: String?, published: Date? = nil, in places: AppPlaces) -> StoreCard {
-        StoreCard(id: id, spot: spot, mark: mark, author: proof.map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }, version: proof.map { String($0.version) }, updated: updated, published: published)
+        StoreCard(id: id, spot: spot, mark: mark, author: proof.map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }, version: proof?.version, updated: updated, published: published)
     }
 
     private nonisolated static func ordered(_ cards: [StoreCard], kept: [String]?) -> [StoreCard] {

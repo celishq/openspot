@@ -361,7 +361,7 @@ final class RelayStoreTests: XCTestCase {
         await store.read()
 
         XCTAssertEqual(store.offered.map(\.id), ["cups"])
-        XCTAssertEqual(store.offered.first?.version, "1")
+        XCTAssertEqual(store.offered.first?.version, 1)
         XCTAssertFalse(server.fetched.contains(FileHash.blobName(of: script.hash)))
         let card = places("reader").defaultStore(in: Config()).folder.appendingPathComponent("cups.spot")
         XCTAssertEqual(try Data(contentsOf: card.appendingPathComponent("cup.png")), Data("png".utf8))

@@ -24,7 +24,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var isOfferRunning = false
     public var canRemove = false
     public var author: String?
-    public var version: String?
+    public var version: Int?
     public var updated: String?
     public var published: Date?
     public var isEdited = false
