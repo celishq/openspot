@@ -7,7 +7,19 @@ public enum PublishState: Equatable, Sendable {
     case approved(Int)
     case rejected(Int, reason: String)
 
-    static let groups = ["Changed", "Not Published", "Waiting for Review", "Published", "Rejected"]
+    enum Group: CaseIterable {
+        case changed, notPublished, waiting, approved, rejected
+
+        var title: String {
+            switch self {
+            case .changed: "Changed"
+            case .notPublished: "Not Published"
+            case .waiting: "Waiting for Review"
+            case .approved: "Published"
+            case .rejected: "Rejected"
+            }
+        }
+    }
 
     public func local(version: Int?, isEdited: Bool) -> PublishState {
         guard let published else { return self }
@@ -30,13 +42,13 @@ public enum PublishState: Equatable, Sendable {
         if case .rejected(_, let reason) = self { reason } else { nil }
     }
 
-    var group: String {
+    var group: Group {
         switch self {
-        case .changed: Self.groups[0]
-        case .notPublished: Self.groups[1]
-        case .waiting: Self.groups[2]
-        case .approved: Self.groups[3]
-        case .rejected: Self.groups[4]
+        case .changed: .changed
+        case .notPublished: .notPublished
+        case .waiting: .waiting
+        case .approved: .approved
+        case .rejected: .rejected
         }
     }
 

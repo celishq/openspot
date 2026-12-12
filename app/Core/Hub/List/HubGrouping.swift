@@ -28,7 +28,7 @@ public enum HubGrouping: String, CaseIterable, Sendable {
                 HubGroup(title: HubGroup.inSearch, items: items.filter(\.isInSearch)),
             ].filter { !$0.items.isEmpty }
         case .store:
-            (PublishState.groups.map { group in HubGroup(title: group, items: items.filter { $0.publishState?.group == group }) }
+            (PublishState.Group.allCases.map { group in HubGroup(title: group.title, items: items.filter { $0.publishState?.group == group }) }
                 + [HubGroup(title: HubLocation.openspot.title, items: items.filter { $0.publishState == nil })]).filter { !$0.items.isEmpty }
         }
     }
