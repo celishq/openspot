@@ -21,7 +21,7 @@ struct LibraryFootButton: View {
                     .font(.caption.weight(.semibold))
             }
         }
-        .padding(.horizontal, isMenu || title != nil ? SpotTokens.settingsAccountInset : 0)
+        .padding(.horizontal, isMenu || title != nil ? SpotTokens.libraryMargin : 0)
         .frame(minWidth: SpotTokens.glyph, minHeight: SpotTokens.glyph)
         .spotGlass(.regular.interactive(), in: Capsule())
         .contentShape(Capsule())

@@ -16,6 +16,6 @@ struct LibraryPaneBar: View {
         .menuStyle(.button)
         .menuIndicator(.hidden)
         .buttonStyle(.plain)
-        .padding(SpotTokens.settingsAccountInset)
+        .padding(SpotTokens.libraryMargin)
     }
 }

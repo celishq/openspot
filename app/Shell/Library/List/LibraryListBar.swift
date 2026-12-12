@@ -18,7 +18,7 @@ struct LibraryListBar: View {
         .menuStyle(.button)
         .menuIndicator(.hidden)
         .buttonStyle(.plain)
-        .padding(SpotTokens.settingsAccountInset)
+        .padding(SpotTokens.libraryMargin)
         .sheet(isPresented: $asksLink) {
             if let store = model.libraryStore { StoreLinkForm(store: store, isShown: $asksLink) }
         }

@@ -10,6 +10,6 @@ struct LibraryTabSwitch: View {
             .controlSize(.large)
             .padding(.horizontal, SpotTokens.libraryMargin)
             .padding(.top, SpotTokens.libraryTop)
-            .padding(.bottom, SpotTokens.settingsAccountInset)
+            .padding(.bottom, SpotTokens.libraryMargin)
     }
 }

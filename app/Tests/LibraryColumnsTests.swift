@@ -29,11 +29,11 @@ final class LibraryColumnsTests: PanelCase {
         XCTAssertEqual(widths[4]?.0, widths[8]?.0)
         XCTAssertEqual(widths[4]?.1, widths[8]?.1)
         XCTAssertEqual(widths[8]?.0.lowerBound ?? 0, 309, accuracy: 0.5)
-        XCTAssertEqual(widths[8]?.1.lowerBound ?? 0, 966, accuracy: 0.5)
+        XCTAssertEqual(widths[8]?.1.lowerBound ?? 0, 946, accuracy: 0.5)
     }
 
     func testTheListAndTheDetailsKeepTheirOwnLeastWidthsWhateverTheColumns() {
-        XCTAssertEqual(LibraryColumns.listWidths.lowerBound, 300, accuracy: 0.5)
+        XCTAssertEqual(LibraryColumns.listWidths.lowerBound, 280, accuracy: 0.5)
         XCTAssertEqual(LibraryColumns.detailsWidths.lowerBound, SpotTokens.width(columns: 4) + 2 * (SpotTokens.pageFormInset + SpotTokens.pageTileBleed), accuracy: 0.5)
         XCTAssertGreaterThan(LibraryColumns.detailsWidths.upperBound, LibraryColumns.listWidths.upperBound)
     }

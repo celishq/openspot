@@ -33,22 +33,22 @@ extension SpotTokens {
     public static let libraryButtonGap: CGFloat = 8
     public static let libraryToolbarFoot: CGFloat = 10
     public static var libraryTop: CGFloat { libraryButtonGap - libraryToolbarFoot }
-    public static let libraryToolbarRoom: CGFloat = 104
-    public static let libraryMenuWidth: CGFloat = 56
-    public static var libraryListMin: CGFloat { max(libraryToolbarRoom + 2 * librarySwitchWidth + libraryMenuWidth, 2 * (libraryTileLeast + pageMargin) + libraryTileGap) }
+    public static var libraryCanvasEdges: CGFloat { libraryTop + libraryMargin }
+    public static let libraryStageInset: CGFloat = 24
+    public static var libraryListMin: CGFloat { 2 * (libraryTileLeast + libraryMargin) + libraryTileGap }
     public static let libraryPaneRoom: CGFloat = 120
     public static let librarySidebarInset: CGFloat = 8
     public static let libraryToolbarInset: CGFloat = 4
     public static var libraryTitleLead: CGFloat { libraryMargin + pageTileBleed - libraryToolbarInset }
     public static let libraryPinchStep: CGFloat = 0.1
-    public static var libraryListMax: CGFloat { 3 * libraryTile + 2 * libraryTileGap + 2 * pageMargin }
+    public static var libraryListMax: CGFloat { 3 * libraryTile + 2 * libraryTileGap + 2 * libraryMargin }
     public static var libraryDetailsMax: CGFloat { 2 * libraryListMax }
     public static var libraryPanelSize: CGSize { CGSize(width: panelWidth, height: windowHeight - 2 * halo) }
     public static var libraryWindowMinSize: CGSize {
         CGSize(width: LibraryColumns.windowWidths.lowerBound, height: settingsWindowMinSize.height)
     }
     public static var libraryWindowSize: CGSize {
-        CGSize(width: libraryWindowMinSize.width + libraryListMin, height: libraryToolbar + libraryPanelSize.height + libraryTop + libraryMargin)
+        CGSize(width: libraryWindowMinSize.width + libraryListMin, height: libraryToolbar + libraryPanelSize.height + libraryCanvasEdges)
     }
     public static let libraryDetailsLeast: CGFloat = 320
     public static var libraryDetailsMin: CGFloat { max(libraryDetailsLeast, width(columns: SpotSize.large.columns) + 2 * (pageFormInset + pageTileBleed)) }
@@ -66,7 +66,6 @@ extension SpotTokens {
     public static let libraryNewPicks = 4
     public static let librarySearchPicks = 5
     public static let libraryRowRadius: CGFloat = 8
-    public static let librarySwitchWidth: CGFloat = 36
     public static let scrollFadeDistance = 24.0
     public static let textLeading: CGFloat = 3
     public static let textLineGap: CGFloat = 1
