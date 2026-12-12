@@ -11,6 +11,10 @@ struct LibrarySearchField: NSViewRepresentable {
         let field = NSSearchField()
         field.placeholderString = "Search"
         field.controlSize = .large
+        field.isBezeled = false
+        field.isBordered = false
+        field.drawsBackground = false
+        field.focusRingType = .none
         field.sendsSearchStringImmediately = true
         field.delegate = context.coordinator
         field.stringValue = text

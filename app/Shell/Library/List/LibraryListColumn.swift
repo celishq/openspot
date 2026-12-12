@@ -6,19 +6,17 @@ struct LibraryListColumn: View {
     let drawsGlass: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-            LibraryTabSegments(model: model)
-            Group {
-                switch model.library.shownLayout {
-                case .icon:
-                    LibraryGrid(model: model)
-                case .list:
-                    LibraryList(model: model)
-                }
+        Group {
+            switch model.library.shownLayout {
+            case .icon:
+                LibraryGrid(model: model)
+            case .list:
+                LibraryList(model: model)
             }
-            .modifier(LibraryStoreHold(model: model))
-            LibraryListBar(model: model)
         }
+        .modifier(LibraryStoreHold(model: model))
+        .safeAreaBar(edge: .top) { LibraryTabSwitch(model: model) }
+        .safeAreaBar(edge: .bottom) { LibraryListBar(model: model) }
         .environment(\.spotDrawsGlass, drawsGlass)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
