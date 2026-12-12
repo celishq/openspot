@@ -13,6 +13,7 @@ struct LibraryToolbar: ToolbarContent {
                     LibraryListToggle(model: model)
                 }
                 ToolbarSpacer(.flexible)
+                ToolbarSpacer(.fixed)
                 ToolbarItemGroup {
                     LibraryTrailButtons(model: model)
                 }
