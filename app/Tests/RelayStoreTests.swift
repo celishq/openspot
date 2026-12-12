@@ -307,6 +307,43 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertTrue(store.running.isEmpty)
     }
 
+    func testASpotAnotherAccountReleasedFirstIsNotYoursToPublish() async throws {
+        _ = try await approved()
+        _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
+        try places("reader").account.keep(AccountRecord(key: DemoAccount.carol.key(), isBackedUp: true, handle: "carol"))
+        let reader = Store(places: places("reader"))
+        let author = Store(places: places("author"))
+        await reader.read()
+        await author.read()
+
+        let refused = try await call(["spot", "publish", "cups", "--store"], on: "reader")
+
+        XCTAssertEqual(refused.code, 1)
+        XCTAssertEqual(refused.errors, "Cups isn't yours to publish. Change it first, and it publishes as your own.\n")
+        XCTAssertEqual(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).count, 1)
+        XCTAssertEqual(reader.mine["cups"]?.canPublish, false)
+        XCTAssertEqual(author.mine["cups"]?.canPublish, true)
+    }
+
+    func testAnEditedSpotOfAnotherAccountPublishesAsAFork() async throws {
+        _ = try await approved()
+        _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
+        try places("reader").account.keep(AccountRecord(key: DemoAccount.carol.key(), isBackedUp: true, handle: "carol"))
+        try change("cups", to: "Carol's cups", on: "reader")
+        let reader = Store(places: places("reader"))
+        await reader.read()
+
+        let fork = try await call(["spot", "publish", "cups", "--store"], on: "reader")
+
+        XCTAssertEqual(reader.mine["cups"]?.canPublish, true)
+        XCTAssertEqual(fork.code, 0, fork.errors)
+    }
+
+    func testOnlyASpotThatShipsWithOpenspotOrThatAnotherAccountReleasedFirstIsRefused() {
+        XCTAssertTrue(Publication.allows(proof: nil, isCore: false, isEdited: false, account: nil))
+        XCTAssertFalse(Publication.allows(proof: nil, isCore: true, isEdited: true, account: "me"))
+    }
+
     func testAProposalOffersApproveAndShowsItsPressWhileItRuns() {
         var item = HubListItem(id: "cups", kind: .store(Spot(id: "cups", name: "Cups", url: URL(fileURLWithPath: "/cups.spot"))), title: "Cups", line: "")
         item.isInstalled = true

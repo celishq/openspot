@@ -22,8 +22,18 @@ final class Publication: Equatable, Sendable {
         return "Published \(spot.name) Version \(proof.version), signed by \(proof.author.name), to \(store.appendingPathComponent(root).path).\n"
     }
 
+    static func allows(proof: SpotProof?, isCore: Bool, isEdited: Bool, account: String?) -> Bool {
+        !isCore && (isEdited || proof?.releases.first.map { $0.account == account } ?? true)
+    }
+
     func publish(_ id: String, at place: URL? = nil, to store: RelayStore) async throws -> String {
-        try await publish(sign(id, at: place).package, to: store)
+        let (spot, _) = try find(id, at: place)
+        let proof = places.readProof(of: spot)
+        let isEdited = proof.map { SpotDigest(Array($0.last.files)).written != SpotPackage.written(at: spot.url.deletingLastPathComponent()) } ?? false
+        guard Self.allows(proof: proof, isCore: places.spots.isCore(spot), isEdited: isEdited, account: try places.account.record()?.account) else {
+            throw SpotError.failed(1, "\(spot.name) isn't yours to publish. Change it first, and it publishes as your own.")
+        }
+        return try await publish(sign(id, at: place).package, to: store)
     }
 
     func publish(_ package: SpotPackage, to store: RelayStore) async throws -> String {
@@ -48,7 +58,7 @@ final class Publication: Equatable, Sendable {
         return "Published \(name) Version \(proof.version) to \(store.name). Its event is \(release.id).\n"
     }
 
-    private func sign(_ id: String, at place: URL?) async throws -> (spot: Spot, package: SpotPackage, proof: SpotProof) {
+    private func find(_ id: String, at place: URL?) throws -> (spot: Spot, folder: SpotsFolder) {
         let folder = place.map { SpotsFolder(url: $0.deletingLastPathComponent()) } ?? places.spots
         let scan = try folder.scan()
         let found = place.map { place in scan.spots.first { $0.url.deletingLastPathComponent().standardizedFileURL == place.standardizedFileURL } }
@@ -56,6 +66,11 @@ final class Publication: Equatable, Sendable {
         guard let spot = found else {
             throw SpotError.failed(1, "Openspot has no spot \(id). Run `openspot spot list` to see each one.")
         }
+        return (spot, folder)
+    }
+
+    private func sign(_ id: String, at place: URL?) async throws -> (spot: Spot, package: SpotPackage, proof: SpotProof) {
+        let (spot, folder) = try find(id, at: place)
         guard let owner = try places.account.record() else {
             throw SpotError.failed(1, "This Mac has no account to sign \(spot.name). Share a spot once in the panel to make one.")
         }

@@ -487,8 +487,12 @@ public final class Store {
         let tookUpdates = await update.takeEachWithNoNewPower()
         let config = places.config.read()
         let sources = sources(in: places, config: config, opened: opened)
-        let mine = SpotCatalog(places: places, config: config, stores: []).read().filter(\.isAdded).map {
-            card(id: $0.id, spot: $0.spot, mark: StoreMark(of: $0), proof: places.readProof(of: $0.spot), updated: $0.revision?.day(now: now), in: places)
+        let account = (try? places.account.record())?.account
+        let mine = SpotCatalog(places: places, config: config, stores: []).read().filter(\.isAdded).map { item in
+            let proof = places.readProof(of: item.spot)
+            var card = card(id: item.id, spot: item.spot, mark: StoreMark(of: item), proof: proof, updated: item.revision?.day(now: now), in: places)
+            card.canPublish = Publication.allows(proof: proof, isCore: item.origin == .core, isEdited: card.mark == .edited, account: account)
+            return card
         }
         let had = Set(mine.map(\.id))
         var cards: [StorePlace: [StoreCard]] = [.mine: mine]
