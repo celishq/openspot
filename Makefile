@@ -22,7 +22,7 @@ help:
 	@echo "make account [AS=alice|bob|carol|none]  signs the Debug build in as a test account, or out"
 	@echo "make examples | samples             adds the example spots, writes the samples of the store spots"
 	@echo "make demo D=attachment|toast|signing  sets up a demo"
-	@echo "make store-sign                     signs each store and core spot as the account of the openspot command"
+	@echo "make store-sign TO=production|local signs each store and core spot, in place as the installed app's account, or into .temp/store-sign as the Debug build's"
 	@echo "make store-publish TO=production|local  publishes each store spot"
 	@echo "make release V=1.2.3 | release-build V=1.2.3  publishes a release, or only builds its DMG"
 
@@ -124,8 +124,9 @@ examples:
 	cp -R examples/. .temp/openspot/spots/
 
 store-sign:
-	for spot in store/*.spot; do openspot spot publish "$(CURDIR)/$$spot" "$(CURDIR)/store" || exit 1; done
-	for spot in core/*.spot; do [ "$$spot" = core/openspot.spot ] || openspot spot publish "$(CURDIR)/$$spot" "$(CURDIR)/core" || exit 1; done
+	$(if $(SERVERS),,$(error Give the account: make store-sign TO=production or TO=local))
+	$(if $(filter local,$(SERVERS)),$(MAKE) quit build TO=local)
+	sh scripts/sign-store.sh $(if $(filter local,$(SERVERS)),"$(CURDIR)/$(NIGHTLY)/Contents/Helpers/openspot" "$(CURDIR)/.temp/store-sign",/Applications/Openspot.app/Contents/Helpers/openspot)
 
 store-publish:
 	$(if $(SERVERS),,$(error Give the store: make store-publish TO=production or TO=local))
