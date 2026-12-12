@@ -30,7 +30,7 @@ final class SigningDemoTests: XCTestCase {
 
     func testWriteTheDemoFilesForMakeSigningDemo() throws {
         guard let path = ProcessInfo.processInfo.environment[Self.wanted], !path.isEmpty else {
-            throw XCTSkip("Only make signing-demo writes the demo files.")
+            throw XCTSkip("Only make demo D=signing writes the demo files.")
         }
         var demo = SigningDemo(work: try temporaryFolder())
         try demo.write(to: URL(fileURLWithPath: path, isDirectory: true))

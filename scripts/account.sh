@@ -13,6 +13,11 @@ case "$1" in
     fi
     exit 0
     ;;
+  none)
+    rm -f "$file"
+    echo "No one is signed in to the Debug build."
+    exit 0
+    ;;
   alice)
     words="abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
     id=5e297f06b331235ea62f9854d099835e0725e09a0e12fae0c9135b7ea62ccd51
@@ -32,7 +37,7 @@ case "$1" in
     finish=none
     ;;
   *)
-    echo "make account takes AS=alice, AS=bob or AS=carol." >&2
+    echo "make account takes AS=alice, AS=bob, AS=carol or AS=none." >&2
     exit 1
     ;;
 esac

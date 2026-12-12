@@ -4,7 +4,7 @@ store=$(cd "${1:-$(dirname "$0")/../store}" && pwd)
 root=$(dirname "$store")
 cli=${OPENSPOT_CLI:-$root/.temp/dd/Build/Products/Debug/Openspot Nightly.app/Contents/Helpers/openspot}
 logs=$root/.temp/publish-store
-[ -x "$cli" ] || { echo "FAIL no openspot command at $cli. Run make publish-store, which builds it."; exit 1; }
+[ -x "$cli" ] || { echo "FAIL no openspot command at $cli. Run make store-publish, which builds it."; exit 1; }
 rm -rf "$logs"
 mkdir -p "$logs"
 failed=0
