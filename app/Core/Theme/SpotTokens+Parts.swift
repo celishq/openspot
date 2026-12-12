@@ -41,8 +41,6 @@ extension SpotTokens {
     public static let librarySidebarInset: CGFloat = 8
     public static let libraryToolbarInset: CGFloat = 4
     public static var libraryTitleLead: CGFloat { libraryMargin + pageTileBleed - libraryToolbarInset }
-    public static let libraryToolbarItemGap: CGFloat = 15
-    public static var libraryActionsTrail: CGFloat { libraryMargin + pageTileBleed - libraryToolbarItemGap }
     public static let libraryPinchStep: CGFloat = 0.1
     public static var libraryListMax: CGFloat { 3 * libraryTile + 2 * libraryTileGap + 2 * pageMargin }
     public static var libraryDetailsMax: CGFloat { 2 * libraryListMax }

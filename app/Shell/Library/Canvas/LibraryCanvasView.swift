@@ -24,7 +24,7 @@ struct LibraryCanvasView: View {
                             .offset(x: SpotTokens.libraryMargin, y: SpotTokens.libraryTop)
                     }
                 }
-                .clipped()
+                .clipShape(Rectangle().inset(by: -SpotTokens.halo))
                 .onGeometryChange(for: CGPoint.self, of: { $0.frame(in: .global).origin }) { [model] corner in
                     model.keepLibraryPanel(corner: CGPoint(x: corner.x + SpotTokens.libraryMargin, y: corner.y + SpotTokens.libraryTop))
                 }

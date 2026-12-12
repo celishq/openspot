@@ -27,7 +27,7 @@ struct LibraryTile: View {
                 Text(item.line)
                     .font(SpotType.settingsLine)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2, reservesSpace: true)
+                    .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
             }
             .padding(SpotTokens.storeTilePadding)
