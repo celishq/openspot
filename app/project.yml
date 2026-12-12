@@ -3,8 +3,13 @@ options:
   bundleIdPrefix: dev.openspot
   deploymentTarget:
     macOS: "26.0"
+configs:
+  Debug: debug
+  Release: release
+  Preview: release
 configFiles:
   Debug: Debug.xcconfig
+  Preview: Debug.xcconfig
 packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
@@ -23,10 +28,13 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     UPDATE_PUBLIC_KEY: ""
     OPENSPOT_DEV_STATE: ""
+    OPENSPOT_SERVERS: ""
     OPENSPOT_URL_SCHEME: openspot
   configs:
     Release:
       CODE_SIGN_IDENTITY: "-"
+      DEAD_CODE_STRIPPING: YES
+    Preview:
       DEAD_CODE_STRIPPING: YES
 targets:
   OpenspotCore:
@@ -82,6 +90,7 @@ targets:
         SUAutomaticallyUpdate: true
         SUVerifyUpdateBeforeExtraction: true
         OpenspotDevState: $(OPENSPOT_DEV_STATE)
+        OpenspotServers: $(OPENSPOT_SERVERS)
         NSAppleEventsUsageDescription: $(PRODUCT_NAME) runs your spots, and a spot can ask another app to act, such as to paste.
         NSMicrophoneUsageDescription: $(PRODUCT_NAME) records the microphone when a spot records the screen with your voice, or when you dictate.
         NSCameraUsageDescription: $(PRODUCT_NAME) records the camera when a spot records the screen with your camera.
@@ -165,7 +174,7 @@ targets:
         basedOnDependencyAnalysis: false
         script: |
           set -e
-          [ "$CONFIGURATION" = Release ] || exit 0
+          [ "$CONFIGURATION" != Debug ] || exit 0
           list="$DERIVED_FILE_DIR/views.txt"
           mkdir -p "$DERIVED_FILE_DIR"
           resources="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
@@ -216,6 +225,14 @@ targets:
           ENABLE_HARDENED_RUNTIME: NO
           OPENSPOT_DEV_STATE: $(SRCROOT)/../.temp/openspot
           OPENSPOT_URL_SCHEME: openspot-nightly
+        Preview:
+          PRODUCT_NAME: Openspot Nightly
+          EXECUTABLE_NAME: OpenspotNightly
+          PRODUCT_BUNDLE_IDENTIFIER: openspot.celis.ai.dev
+          ASSETCATALOG_COMPILER_APPICON_NAME: AppIconNightly
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) OPENSPOT_TOOLS
+          OPENSPOT_DEV_STATE: $(SRCROOT)/../.temp/openspot
+          OPENSPOT_URL_SCHEME: openspot-nightly
   OpenspotClient:
     type: tool
     platform: macOS
@@ -244,6 +261,8 @@ targets:
         SKIP_INSTALL: YES
       configs:
         Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: openspot.celis.ai.dev.power
+        Preview:
           PRODUCT_BUNDLE_IDENTIFIER: openspot.celis.ai.dev.power
   OpenspotViews:
     type: tool
