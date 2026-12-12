@@ -33,18 +33,6 @@ struct LibraryToolbar: ToolbarContent {
                     LibraryPickedActions(model: model)
                 }
             case .pane:
-                ToolbarSpacer(.flexible)
-                ToolbarItem {
-                    LibraryZoomMenu(model: model)
-                }
-                ToolbarSpacer(.fixed)
-                ToolbarItemGroup {
-                    LibraryColumnsMenu(model: model)
-                    Button { model.packPanel() } label: { Label("Pack", systemImage: "rectangle.compress.vertical") }
-                        .help("Pack")
-                        .accessibilityLabel("Pack")
-                }
-                ToolbarSpacer(.fixed)
                 ToolbarItem {
                     LibraryPaneToggle(model: model)
                 }
