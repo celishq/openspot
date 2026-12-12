@@ -50,7 +50,8 @@ final class SampleSpotsTests: RepoSpotsCase {
             let places = [
                 "spots": SpotsFolder(url: folder.appendingPathComponent("none"), core: root.appendingPathComponent("core")),
                 "store": SpotsFolder(url: root.appendingPathComponent("store")),
-                "examples": SpotsFolder(url: root.appendingPathComponent("examples"))
+                "examples": SpotsFolder(url: root.appendingPathComponent("examples")),
+                "admin": SpotsFolder(url: root.appendingPathComponent("admin"))
             ]
             let found = await withTaskGroup(of: (String, [String]).self) { group in
                 for (name, place) in places {
