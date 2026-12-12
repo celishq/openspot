@@ -53,7 +53,7 @@ struct SpotLiveMedia: NSViewRepresentable {
             movie.end {}
         }
 
-        private func arrive(_ frame: LiveFrame?) {
+        nonisolated private func arrive(_ frame: LiveFrame?) {
             switch frame {
             case .picture(let image):
                 post(.image(image))
@@ -64,7 +64,7 @@ struct SpotLiveMedia: NSViewRepresentable {
             }
         }
 
-        private func post(_ contents: Contents?) {
+        nonisolated private func post(_ contents: Contents?) {
             let isDue = latest.withLock { latest in
                 defer { latest = (contents, true) }
                 return !latest.isDue

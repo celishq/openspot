@@ -7,7 +7,7 @@ final class ScriptProcessTests: XCTestCase {
 
     private var folder: URL!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         folder = try temporaryFolder()
     }
 

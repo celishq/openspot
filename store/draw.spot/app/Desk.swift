@@ -228,7 +228,7 @@ final class Desk: NSObject, NSWindowDelegate {
     /// Renames a board, or a folder, and shows the open boards inside a renamed folder from where they now are.
     func rename(_ url: URL, to name: String) {
         if !Shelf.isFolder(url) {
-            if let open = tabs.studio(for: url) { open.rename(name) } else { try? Shelf(folder: folder).rename(url, to: name) }
+            if let open = tabs.studio(for: url) { open.rename(name) } else { _ = try? Shelf(folder: folder).rename(url, to: name) }
             return
         }
         relocate(url) { try Shelf(folder: folder).rename(url, to: name) }

@@ -6,6 +6,7 @@ extension SpotsModel {
         case move
     }
 
+    @discardableResult
     func asOnePress<T>(_ work: () -> T) -> T {
         pressDepth += 1
         defer {

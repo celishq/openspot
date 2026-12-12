@@ -2,7 +2,7 @@ import OpenspotCore
 import SwiftUI
 
 extension SettingsView {
-    static let placesSpace = "places"
+    nonisolated static let placesSpace = "places"
 
     @ViewBuilder
     func openItGroup(_ rows: [SpotOpenRow], _ item: LibraryListItem) -> some View {

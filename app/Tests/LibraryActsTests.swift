@@ -108,7 +108,7 @@ final class LibraryActsTests: PanelCase {
     func testASpotThatComesWithOpenspotStaysWhenTheChoiceMovesTheRestToTheTrash() async throws {
         try "#!/bin/sh\necho\n".writeScript(to: core.spotFile("cups"), toml: "title = 'Cups'")
         try await arrange()
-        try XCTUnwrap(library.installed.first { $0.id == "cups" })
+        _ = try XCTUnwrap(library.installed.first { $0.id == "cups" })
 
         model.pick("cups")
         XCTAssertFalse(library.choice.trashes)
