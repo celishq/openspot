@@ -14,10 +14,21 @@ struct PageForm<Content: View>: View {
     var body: some View {
         GeometryReader { space in
             ScrollViewReader { proxy in
-                Form {
-                    content()
+                Group {
+                    if showsBar {
+                        Form {
+                            content()
+                        }
+                        .formStyle(.grouped)
+                    } else {
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: SpotTokens.libraryRowPadding) {
+                                content()
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
                 }
-                .formStyle(.grouped)
                 .contentMargins(.horizontal, max(margin - SpotTokens.pageFormInset, (space.size.width - SpotTokens.settingsFormWidth) / 2), for: .scrollContent)
                 .scrollPosition($position)
                 .id(shown)
