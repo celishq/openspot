@@ -4,14 +4,14 @@ import SwiftUI
 struct SettingsListGroup: View {
     let row: SettingRow
     let book: SettingsBook
-    let standard: String?
+    let standard: [String]
     let prompts: [String]
     let add: String
     @State private var drafts: [String] = []
 
     var body: some View {
         Section {
-            if let standard {
+            ForEach(standard, id: \.self) { standard in
                 HStack(spacing: SpotTokens.settingsValueGap) {
                     words(of: standard)
                     Spacer(minLength: SpotTokens.settingsValueGap)

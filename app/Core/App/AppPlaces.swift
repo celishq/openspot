@@ -70,7 +70,8 @@ public struct AppPlaces: Sendable {
     }
 
     public func readRegistries() -> [HandleRegistry] {
-        (config.read().registries ?? standardRegistries).filter(AccountHandle.isDomain).map {
+        var seen: Set<String> = []
+        return (standardRegistries + (config.read().registries ?? [])).filter { AccountHandle.isDomain($0) && seen.insert($0).inserted }.map {
             HandleRegistry(domain: $0, fetch: Fetch(configuration: fetch.configuration, wait: HandleRegistry.wait))
         }
     }

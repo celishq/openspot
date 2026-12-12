@@ -7,6 +7,7 @@ public struct SettingsFacts: Sendable {
     let looks: [ListedTheme]
     let account: AccountStatus?
     let standardStore: String
+    let standardRegistries: [String]
 
     init(_ basis: SettingsBasis, system: SystemFacts, in api: CommandAPI) {
         let (config, lastUses) = (basis.config, basis.lastUses)
@@ -18,15 +19,16 @@ public struct SettingsFacts: Sendable {
         let calls = api.settingCalls
         let rows = ((try? calls.rows(of: [], in: config, flags: flags)) ?? []) + ((try? calls.rows(of: scripts, in: config, flags: nil)) ?? [])
         let store = api.places.relayStore(in: config)
-        self.init(accesses: AccessList(statuses: system.statuses, standings: loaded).entries, loaded: loaded, rows: rows, looks: system.looks, account: system.account, standardStore: "\(store.relay.absoluteString) \(store.blossom.absoluteString)")
+        self.init(accesses: AccessList(statuses: system.statuses, standings: loaded).entries, loaded: loaded, rows: rows, looks: system.looks, account: system.account, standardStore: "\(store.relay.absoluteString) \(store.blossom.absoluteString)", standardRegistries: api.places.standardRegistries)
     }
 
-    private init(accesses: [AccessList.Entry], loaded: [SpotStanding], rows: [SettingRow], looks: [ListedTheme], account: AccountStatus?, standardStore: String) {
+    private init(accesses: [AccessList.Entry], loaded: [SpotStanding], rows: [SettingRow], looks: [ListedTheme], account: AccountStatus?, standardStore: String, standardRegistries: [String]) {
         access = AccessFacts(accesses)
         spots = SpotStandings(loaded: loaded)
         self.rows = SettingRows(rows)
         self.looks = looks
         self.account = account
         self.standardStore = standardStore
+        self.standardRegistries = standardRegistries
     }
 }

@@ -10,6 +10,7 @@ public final class SettingsBook {
     public private(set) var looks: [ListedTheme] = []
     public private(set) var account: AccountStatus?
     public private(set) var standardStore = ""
+    public private(set) var standardRegistries: [String] = []
     public private(set) var author: Author?
     private var settledAuthor: String?
 
@@ -173,6 +174,7 @@ public final class SettingsBook {
         if next.looks != looks { looks = next.looks }
         if next.account != account { account = next.account }
         if next.standardStore != standardStore { standardStore = next.standardStore }
+        if next.standardRegistries != standardRegistries { standardRegistries = next.standardRegistries }
         if !isIndexed { index = nextIndex }
         take(rows: rows.all)
     }

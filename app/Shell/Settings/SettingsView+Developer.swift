@@ -11,10 +11,10 @@ extension SettingsView {
                 group(nil) { lines(plain) { settingLine($0) } }
             }
             if let row = rows.first(where: { $0.key == "registries" }) {
-                SettingsListGroup(row: row, book: book, standard: nil, prompts: ["example.com"], add: "Add Registry")
+                SettingsListGroup(row: row, book: book, standard: book.standardRegistries, prompts: ["example.com"], add: "Add Registry")
             }
             if let row = rows.first(where: { $0.key == "stores" }) {
-                SettingsListGroup(row: row, book: book, standard: book.standardStore, prompts: ["wss://relay.example.com", "https://blossom.example.com"], add: "Add Store")
+                SettingsListGroup(row: row, book: book, standard: [book.standardStore], prompts: ["wss://relay.example.com", "https://blossom.example.com"], add: "Add Store")
             }
         }
     }
