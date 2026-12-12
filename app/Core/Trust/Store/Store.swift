@@ -28,7 +28,8 @@ public final class Store {
     public private(set) var fetching: Set<String> = []
     public private(set) var proposal: StoreProposalPage?
     public private(set) var isJudging = false
-    public private(set) var standings: [String: ReleaseStanding] = [:]
+    public private(set) var standings: [String: PublishedRelease] = [:]
+    public private(set) var publishing: Set<String> = []
     @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var orders: [StorePlace: [String]] = [:]
     @ObservationIgnored private var opening: String?
@@ -185,6 +186,24 @@ public final class Store {
         guard case .success(let next) = await Self.run({ try await moderation.standings() }), next != standings else { return }
         standings = next
         listed()
+    }
+
+    func publish(_ id: String, by account: Account) async -> String? {
+        guard publishing.insert(id).inserted else { return nil }
+        listed()
+        let places = places
+        let result = await Self.run { try await Publication(places: places, account: account).publish(id, to: places.defaultStore(in: places.config.read())) }
+        await read()
+        await readStandings(by: account)
+        publishing.remove(id)
+        listed()
+        switch result {
+        case .success(let said):
+            return said.trimmingCharacters(in: .newlines)
+        case .failure(let error):
+            toast(.failure("Openspot didn't publish it. \(SpotsModel.reason(error))"))
+            return nil
+        }
     }
 
     func judge(_ verdict: StoreVerdict, reason: String, by account: Account) async -> String? {

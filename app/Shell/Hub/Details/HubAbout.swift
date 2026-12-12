@@ -34,12 +34,12 @@ struct HubAbout: PageView {
                 }
             }
         }
-        if let standing = item.standingInStore {
+        if let state = item.publishState {
             Section {
                 LabeledContent("In the Store") {
                     VStack(alignment: .trailing) {
-                        Text(standing.title)
-                        if let reason = standing.reason {
+                        Text(state.title)
+                        if let reason = state.reason {
                             Text(reason)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)

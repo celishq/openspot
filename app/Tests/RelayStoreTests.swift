@@ -281,16 +281,30 @@ final class RelayStoreTests: XCTestCase {
         let author = Account(store: places("author").account, allows: { _ in false })
 
         await store.readStandings(by: author)
-        let waiting = store.standings["cups"]
+        let waiting = store.standings["cups"]?.standing
         _ = try await call(["store", "reject", release.id, "It reads the clipboard without saying so."], on: "admin")
         await store.readStandings(by: author)
-        let rejected = store.standings["cups"]
+        let rejected = store.standings["cups"]?.standing
         _ = try await approve(release)
         await store.readStandings(by: author)
 
         XCTAssertEqual(waiting, .waiting)
         XCTAssertEqual(rejected, .rejected("It reads the clipboard without saying so."))
-        XCTAssertEqual(store.standings["cups"], .approved)
+        XCTAssertEqual(store.standings["cups"], PublishedRelease(version: 1, standing: .approved))
+    }
+
+    func testTheStorePublishesASpotOnceAndReadsItsStandingAfter() async throws {
+        let store = Store(places: places("author"))
+        let author = Account(store: places("author").account, allows: { _ in true })
+
+        async let first = store.publish("cups", by: author)
+        async let second = store.publish("cups", by: author)
+        let said = await [first, second]
+
+        XCTAssertEqual(said.compactMap { $0?.prefix(46) }, ["Published Cups Version 1 to relay.openspot.sh."])
+        XCTAssertEqual(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).count, 1)
+        XCTAssertEqual(store.standings["cups"], PublishedRelease(version: 1, standing: .waiting))
+        XCTAssertTrue(store.publishing.isEmpty)
     }
 
     func testAProposalOffersApproveAndShowsItsPressWhileItRuns() {

@@ -21,7 +21,8 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var isInstalled = false
     public var isInstalling = false
     public var proposal: String?
-    public var standingInStore: ReleaseStanding?
+    public var publishState: PublishState?
+    public var isPublishing = false
     public var isJudging = false
     public var canRemove = false
     public var author: String?
@@ -59,9 +60,17 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         switch kind {
         case .store where proposal != nil: isJudging ? .approving : .approve
         case .store where !isInstalled: isInstalling ? .installing : .get
-        case .spot, .store: fix.map(HubOffer.allow) ?? (hasUpdate ? .update : isYours ? nil : .openInSpots)
+        case .spot, .store: fix.map(HubOffer.allow) ?? (hasUpdate ? .update : isYours ? publishOffer : .openInSpots)
         case .page, .account, .row: nil
         }
+    }
+
+    private var publishOffer: HubOffer? {
+        isPublishing ? .publishing : publishState?.offer
+    }
+
+    private var isChanged: Bool {
+        if case .changed = publishState { true } else { false }
     }
 
     public var stage: HubStage {
@@ -88,7 +97,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var mark: HubMark? {
         switch kind {
         case .store: hasUpdate ? .update : isInstalled ? .installed : .get
-        case .spot: needsYou ? .needsYou : hasUpdate ? .update : isRunning ? .running : nil
+        case .spot: needsYou ? .needsYou : hasUpdate ? .update : isChanged ? .changed : isRunning ? .running : nil
         case .page, .account, .row: nil
         }
     }

@@ -5,5 +5,6 @@ public enum HubMark: Equatable, Sendable {
     case installed
     case needsYou
     case update
+    case changed
     case running
 }

@@ -115,7 +115,11 @@ extension SpotsModel {
                 Task { await store.update(item.id) }
             case .allow: fix(item.id)
             case .approve: approveProposal()
-            case .approving: break
+            case .approving, .publishing: break
+            case .publish:
+                guard let store = hubStore else { return }
+                let account = account
+                Task { await store.publish(item.id, by: account) }
             case .openInSpots: openPage(ofSpot: item.id)
             case nil: break
             }
@@ -331,8 +335,11 @@ extension SpotsModel {
                 item.updated = card?.updated
                 item.isEdited = card?.mark == .edited
                 item.isRunning = entry.isActive
-                item.standingInStore = hubStore?.standings[entry.id]
-                item.needsYou = waiting[entry.id] != nil || item.standingInStore?.reason != nil
+                if item.location == .yours {
+                    item.publishState = PublishState(published: hubStore?.standings[entry.id], version: card?.version.flatMap(Int.init), isEdited: item.isEdited)
+                }
+                item.isPublishing = hubStore?.publishing.contains(entry.id) == true
+                item.needsYou = waiting[entry.id] != nil || item.publishState?.reason != nil
                 item.standing = HubStanding(panel: placed.contains(entry.id) ? .on : arranges(entry) ? .off : .none, hasUpdate: updates.contains(entry.id), fix: waiting[entry.id] ?? nil)
                 item.canRemove = canRemove(entry.id)
                 item.search = Self.foundItem(entry).searchText

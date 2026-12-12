@@ -8,9 +8,11 @@ public enum HubOffer: Equatable, Sendable {
     case allow(String)
     case approve
     case approving
+    case publish(Int?)
+    case publishing
 
     public var isBusy: Bool {
-        self == .installing || self == .approving
+        self == .installing || self == .approving || self == .publishing
     }
 
     public var title: String {
@@ -22,6 +24,8 @@ public enum HubOffer: Equatable, Sendable {
         case .allow(let title): title
         case .approve: "Approve"
         case .approving: "Approving"
+        case .publish(let version): version.map { "Publish Version \($0)" } ?? "Publish"
+        case .publishing: "Publishing"
         }
     }
 }
