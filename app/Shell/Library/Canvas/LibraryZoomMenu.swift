@@ -12,7 +12,7 @@ struct LibraryZoomMenu: View {
             }
             .pickerStyle(.inline)
         } label: {
-            LibraryFootButton(title: zoom.name, isMenu: true)
+            LibraryFootLabel(title: zoom.name, isMenu: true)
         }
         .help("Zoom")
         .accessibilityLabel("Zoom")

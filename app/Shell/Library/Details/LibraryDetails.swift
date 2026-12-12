@@ -3,14 +3,13 @@ import SwiftUI
 
 struct LibraryDetails: View {
     let model: SpotsModel
-    let drawsGlass: Bool
 
     var body: some View {
         Group {
             if model.library.choice.count > 1 {
                 LibraryChoicePage(model: model)
             } else if model.library.pickedItem != nil {
-                LibraryItemPage(model: model, drawsGlass: drawsGlass)
+                LibraryItemPage(model: model)
             } else {
                 LibraryOverviewPage(model: model)
             }
@@ -18,6 +17,5 @@ struct LibraryDetails: View {
         .modifier(LibraryStoreHold(model: model))
         .environment(\.spotPageMargin, SpotTokens.libraryMargin)
         .environment(\.spotPageBar, false)
-        .navigationTitle(model.library.pickedItem?.title ?? model.library.title)
     }
 }

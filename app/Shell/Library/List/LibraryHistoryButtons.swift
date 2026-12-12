@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct LibraryTrailButtons: View {
+struct LibraryHistoryButtons: View {
     let model: SpotsModel
 
     var body: some View {

@@ -7,7 +7,7 @@ struct LibraryListBar: View {
 
     var body: some View {
         let library = model.library
-        HStack {
+        LibraryFootBar {
             add(in: library.tab)
             LibrarySearchField(model: model, text: library.query, focus: library.searchFocus)
                 .padding(.horizontal, SpotTokens.libraryRowPadding)
@@ -15,10 +15,6 @@ struct LibraryListBar: View {
                 .spotGlass(in: Capsule())
             LibraryViewMenu(model: model)
         }
-        .menuStyle(.button)
-        .menuIndicator(.hidden)
-        .buttonStyle(.plain)
-        .padding(SpotTokens.libraryMargin)
         .sheet(isPresented: $asksLink) {
             if let store = model.libraryStore { StoreLinkForm(store: store, isShown: $asksLink) }
         }
@@ -37,13 +33,13 @@ struct LibraryListBar: View {
                 }
                 Button("GitHub Repository…") { asksLink = true }
             } label: {
-                LibraryFootButton(symbol: "plus")
+                LibraryFootLabel(symbol: "plus")
             }
             .fixedSize()
             .accessibilityLabel("Import…")
             .help("Add spots from a folder, a .spot file or a GitHub repository")
         case .library:
-            Button { model.openNewSpot() } label: { LibraryFootButton(symbol: "plus") }
+            Button { model.openNewSpot() } label: { LibraryFootLabel(symbol: "plus") }
                 .help("Make a spot of your own")
                 .accessibilityLabel("New Spot…")
         }

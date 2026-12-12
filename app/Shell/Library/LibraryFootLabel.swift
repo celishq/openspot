@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct LibraryFootButton: View {
+struct LibraryFootLabel: View {
     var symbol: String?
     var title: String?
     var isMenu = false

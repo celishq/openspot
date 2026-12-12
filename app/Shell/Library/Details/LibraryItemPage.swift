@@ -3,7 +3,6 @@ import SwiftUI
 
 struct LibraryItemPage: View {
     let model: SpotsModel
-    let drawsGlass: Bool
 
     var body: some View {
         if let item = model.library.pickedItem {
@@ -15,7 +14,6 @@ struct LibraryItemPage: View {
                     LibraryStorePage(model: model, item: item)
                 }
             }
-            .environment(\.spotDrawsGlass, drawsGlass)
         }
     }
 }

@@ -3,7 +3,6 @@ import SwiftUI
 
 struct LibraryListColumn: View {
     let model: SpotsModel
-    let drawsGlass: Bool
 
     var body: some View {
         Group {
@@ -18,7 +17,6 @@ struct LibraryListColumn: View {
         .scrollEdgeEffectStyle(.soft, for: .top)
         .safeAreaBar(edge: .top) { LibraryTabSwitch(model: model) }
         .safeAreaBar(edge: .bottom) { LibraryListBar(model: model) }
-        .environment(\.spotDrawsGlass, drawsGlass)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

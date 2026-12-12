@@ -3,7 +3,6 @@ import SwiftUI
 
 struct LibraryCanvasView: View {
     let model: SpotsModel
-    let drawsGlass: Bool
 
     var body: some View {
         let library = model.library
@@ -17,7 +16,6 @@ struct LibraryCanvasView: View {
                 .overlay(alignment: .topLeading) {
                     if model.library.isFilled {
                         SpotsView(model: model, drawsMenu: false)
-                            .environment(\.spotDrawsGlass, drawsGlass)
                             .animation(nil) { $0.spotShown(model.libraryDock.showsCopy) }
                             .frame(width: panel.width, height: panel.height)
                             .animation(SpotMotion.zoom) { $0.scaleEffect(scale, anchor: .topLeading) }

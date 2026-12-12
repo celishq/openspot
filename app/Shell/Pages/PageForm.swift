@@ -30,9 +30,9 @@ struct PageForm<Content: View>: View {
             position.scrollTo(y: scroll.offset(of: shown))
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
-        .onScrollGeometryChange(for: Bool.self, of: { $0.contentOffset.y + $0.contentInsets.top > 0 }, action: { [scroll] _, isPast in scroll.show(bar: isPast) })
+        .onScrollGeometryChange(for: Bool.self, of: { $0.contentOffset.y + $0.contentInsets.top > 0 }, action: { [scroll, showsBar] _, isPast in if showsBar { scroll.show(bar: isPast) } })
         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }, action: { [scroll, shown] _, offset in scroll.keep(offset, of: shown) })
-        .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentInsets.top }, action: { [scroll] _, height in scroll.take(barHeight: height) })
+        .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentInsets.top }, action: { [scroll, showsBar] _, height in if showsBar { scroll.take(barHeight: height) } })
         .overlay(alignment: .top) {
             if showsBar {
                 PageScrollBar(scroll: scroll)

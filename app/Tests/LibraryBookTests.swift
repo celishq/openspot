@@ -181,6 +181,15 @@ final class LibraryBookTests: PanelCase {
         XCTAssertTrue(library.items.contains { $0.id == "openspot:context-menu" })
     }
 
+    func testTheShownTitleIsThePickedItems() async throws {
+        try await arrange()
+
+        model.pick("beta")
+        XCTAssertEqual(library.shownTitle, "Beta")
+        model.pick("alpha")
+        XCTAssertEqual(library.shownTitle, "Alpha")
+    }
+
     func testAClickPicksARowAndItsPageAndAPointerNeverDoes() async throws {
         try await arrange()
 
