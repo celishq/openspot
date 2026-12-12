@@ -135,7 +135,7 @@ public enum StoreSource: Hashable, Sendable {
             guard let listing = store.listing(named: spot.lastPathComponent) else {
                 throw SpotError.failed(1, "The store lists no release of \(name), so Openspot installed nothing. Open the Store again, then try again.")
             }
-            return .relay(event: listing.event)
+            return .relay(event: listing.event, store: store.relay.absoluteString)
         }
     }
 

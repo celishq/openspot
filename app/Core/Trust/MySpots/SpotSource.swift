@@ -5,7 +5,7 @@ public enum SpotSource: Equatable, Sendable {
     case folder(URL)
     case file(URL)
     case github(GitHubImport, spot: String)
-    case relay(event: String)
+    case relay(event: String, store: String?)
 
     private static let githubPrefix = "github:"
     private static let relayPrefix = "store:"
@@ -31,7 +31,9 @@ public enum SpotSource: Equatable, Sendable {
 
     init(recorded text: String, fetched: URL) {
         if text.hasPrefix(Self.relayPrefix) {
-            self = .relay(event: String(text.dropFirst(Self.relayPrefix.count)))
+            let rest = String(text.dropFirst(Self.relayPrefix.count))
+            let cut = rest.lastIndex(of: "#")
+            self = .relay(event: cut.map { String(rest[rest.index(after: $0)...]) } ?? rest, store: cut.map { String(rest[..<$0]) })
             return
         }
         if text.hasPrefix(Self.githubPrefix), let cut = text.lastIndex(of: "#"),
@@ -54,7 +56,7 @@ public enum SpotSource: Equatable, Sendable {
         case .git(let text): text
         case .folder(let url), .file(let url): url.path
         case .github(let store, let spot): Self.githubPrefix + store.link.recorded + "#" + spot
-        case .relay(let event): Self.relayPrefix + event
+        case .relay(let event, let store): Self.relayPrefix + (store.map { "\($0)#" } ?? "") + event
         }
     }
 
@@ -66,7 +68,7 @@ public enum SpotSource: Equatable, Sendable {
         switch self {
         case .folder(let url), .file(let url): url
         case .github(let store, let spot): store.folder.appendingPathComponent(spot, isDirectory: true)
-        case .relay(let event): relay.flatMap { store in store.listing(event: event).map { store.folder.appendingPathComponent($0.folder, isDirectory: true) } }
+        case .relay(let event, _): relay.flatMap { store in store.listing(event: event).map { store.folder.appendingPathComponent($0.folder, isDirectory: true) } }
         case .git: nil
         }
     }
@@ -154,7 +156,7 @@ public enum SpotSource: Equatable, Sendable {
                 throw SpotError.fault("Openspot cannot add \(text). \(error.reason)")
             }
         case .folder, .github, .relay:
-            if case .relay(let event) = self, let relay, let listing = relay.listing(event: event) {
+            if case .relay(let event, _) = self, let relay, let listing = relay.listing(event: event) {
                 guard let network else { throw StoreFault.noNetwork }
                 try await relay.get(listing.folder, network: network)
             }

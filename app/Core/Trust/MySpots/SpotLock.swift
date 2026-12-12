@@ -299,15 +299,16 @@ public struct SpotLock: Equatable, Sendable {
     }
 
     func relayStore(for source: SpotSource) -> RelayStore? {
-        guard case .relay(let event) = source, let config else { return nil }
+        guard case .relay(let event, let named) = source, let config else { return nil }
         let stores = RelayStore.all(environment: environment, config: config.read(), keptIn: config.keptStores)
+        if let named, let store = stores.first(where: { $0.relay.absoluteString == named }) { return store }
         return stores.first { $0.listing(event: event) != nil } ?? stores.first
     }
 
     func update(of entry: Entry) -> SpotSource? {
         let origin = origin(of: entry)
-        guard case .relay = origin, let release = entry.release, let account = entry.account, let listing = relayStore(for: origin)?.update(of: release, by: account) else { return nil }
-        return .relay(event: listing.event)
+        guard case .relay = origin, let store = relayStore(for: origin), let release = entry.release, let account = entry.account, let listing = store.update(of: release, by: account) else { return nil }
+        return .relay(event: listing.event, store: store.relay.absoluteString)
     }
 
     func find(_ entry: Entry) -> URL? {

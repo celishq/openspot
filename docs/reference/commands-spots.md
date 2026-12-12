@@ -184,7 +184,7 @@ panel. Needs `spots`. Fails in a read.
 
 - A spot that the review would warn of prints the review and installs only with `--yes`.
 - A spot of the Store comes from its relay's approved release. Openspot fetches each of its files by its sha256, reuses
-  the ones this Mac has, checks each hash and the proof, and records `store:<event id>` in `spots.lock`.
+  the ones this Mac has, checks each hash and the proof, and records `store:<relay>#<event id>` in `spots.lock`.
 - When your spots have its id, `--replace` moves yours to the Trash first, and `--keep-both` installs it under a new
   id, such as `ports-2`, and its own `openspot spot run ports` runs the copy.
 
@@ -197,7 +197,7 @@ To update a spot that `store get` installed, run `openspot store update <id>`. W
 
 - When a newer version of a spot of the Store is approved, it's an update. It must come from the same account, and
   its proof must hold each release you have. A release by another account, a fork, or one not yet approved is no update.
-  Openspot checks the relay first, fetches the new version's files, checks each hash, and records its `store:<event id>`
+  Openspot checks the relay first, fetches the new version's files, checks each hash, and records its `store:<relay>#<event id>`
   in `spots.lock`.
 - When the relay, a file or the proof fails, the update stops, prints why, and keeps the version you have.
 - Only a spot of the Store takes an update. A spot you imported from a folder or GitHub takes none, and Openspot reads
