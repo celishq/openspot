@@ -23,11 +23,12 @@ case "$1" in
     [ -n "$list" ] || list='[]'
     printf '%s' "$list" > "$proposed"
     count=$(printf '%s' "$list" | jq length)
-    printf 'frame=\nclass=gap-inner\n\nnumber=count\nvalue=%s\ntitle=Waiting\n\nbox=items\nrole=list\n\n' "$count"
+    if [ "$count" -eq 0 ]; then said="Nothing waiting"; else said="$count waiting"; fi
+    printf 'frame=\ndetail=%s\nclass=gap-inner\n\nnumber=count\nvalue=%s\ntitle=Waiting\nclass=menubar:flex\n\nbox=items\nrole=list\n\n' "$said" "$count"
     printf 'button=approve\nparent=items\ntitle=Approve\nshortcut=cmd+return\n\nbutton=reject\nparent=items\ntitle=Reject\nshortcut=cmd+backspace\n\nbutton=reveal\nparent=items\ntitle=Show in Finder\nshortcut=cmd+shift+r\n\n'
     { printf '%s' "$list" | jq -c '.[]'; [ -f "$judged" ] && cat "$judged"; } | jq -s -r "$defs"'
       unique_by(.event) | sort_by(-.created) | .[]
-      | "item=\(.event)\nparent=items\ntitle=\("\(.title) \(.version)" | esc)\ndetail=\("\(.author) · \(.created | ago)" | esc)"
+      | "item=\(.event)\nparent=items\ntitle=\("\(.title) \(.version)" | esc)\ndetail=\("\(.created | ago) · \(.author)" | esc)"
         + "\nicon=\({approved: "checkmark.circle", rejected: "xmark.circle"}[.verdict // ""] // "shippingbox")"
         + ({approved: "\ncolor=good", rejected: "\ncolor=bad"}[.verdict // ""] // "") + "\n"'
     ;;

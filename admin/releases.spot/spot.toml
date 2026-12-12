@@ -9,6 +9,7 @@ network = "Reads the proposed releases of the Store."
 spots = "Opens a release in the Store, and signs your approval or rejection."
 
 [on]
+"openspot.panel.open" = true
 every = 300
 
 [actions.approve]

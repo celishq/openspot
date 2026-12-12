@@ -35,9 +35,9 @@ final class ReleasesSpotTests: RepoSpotsCase {
     func testItCountsTheWaitingReleasesNewestFirst() throws {
         let shown = try run(["show"], "input.openspot.event=openspot.panel.open\n")
 
-        XCTAssertTrue(shown.contains("number=count\nvalue=2\n"), shown)
+        XCTAssertTrue(shown.hasPrefix("frame=\ndetail=2 waiting\n") && shown.contains("number=count\nvalue=2\n"), shown)
         XCTAssertLessThan(try XCTUnwrap(shown.range(of: "item=e2")).lowerBound, try XCTUnwrap(shown.range(of: "item=e1")).lowerBound)
-        XCTAssertTrue(shown.contains("title=Cups 3\ndetail=@alice · "), shown)
+        XCTAssertTrue(shown.contains("title=Cups 3\ndetail=") && shown.contains(" ago · @alice\n"), shown)
     }
 
     func testAnApprovedReleaseKeepsItsPlaceWithAMarkUntilTheNextOpen() throws {
@@ -48,7 +48,7 @@ final class ReleasesSpotTests: RepoSpotsCase {
         let reopened = try run(["show"], "input.openspot.event=openspot.panel.open\n")
 
         XCTAssertTrue(after.contains("number=count\nvalue=1\n"), after)
-        XCTAssertTrue(after.contains("item=e1\nparent=items\ntitle=Cups 3\ndetail=@alice · ") && after.contains("icon=checkmark.circle\ncolor=good"), after)
+        XCTAssertTrue(after.contains("item=e1\nparent=items\ntitle=Cups 3\ndetail=") && after.contains("icon=checkmark.circle\ncolor=good"), after)
         XCTAssertFalse(reopened.contains("item=e1"), reopened)
     }
 
