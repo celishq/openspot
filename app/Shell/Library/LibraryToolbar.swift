@@ -12,13 +12,6 @@ struct LibraryToolbar: ToolbarContent {
                 ToolbarItem {
                     LibraryListToggle(model: model)
                 }
-                ToolbarItem {
-                    LibraryTabSegments(model: model)
-                }
-                ToolbarSpacer(.flexible)
-                ToolbarItem {
-                    LibraryViewMenu(model: model)
-                }
             case .details:
                 ToolbarItemGroup(placement: .navigation) {
                     LibraryTrailButtons(model: model)

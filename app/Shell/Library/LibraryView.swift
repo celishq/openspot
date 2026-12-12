@@ -5,16 +5,12 @@ import SwiftUI
 struct LibraryView: View {
     let model: SpotsModel
     @Environment(\.spotDrawsGlass) private var drawsGlass
-    @FocusState private var isSearching: Bool
 
     var body: some View {
         let library = model.library
         let split = library.split
         NavigationSplitView(columnVisibility: Binding(get: { library.isListShown ? .all : .detailOnly }, set: { [model] in model.showList($0 != .detailOnly) })) {
             LibraryFilled(model: model, content: LibraryListColumn(model: model, drawsGlass: drawsGlass))
-                .searchable(text: Binding(get: { library.query }, set: { model.searchLibrary($0) }), placement: .sidebar)
-                .searchFocused($isSearching)
-                .onChange(of: library.searchFocus) { isSearching = true }
                 .toolbar { LibraryToolbar(model: model, column: .list) }
                 .toolbar(removing: .sidebarToggle)
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(list: $0) }
@@ -34,7 +30,7 @@ struct LibraryView: View {
             model.library.keep(bounds: rect)
         }
         .background {
-            Button("Find") { isSearching = true }
+            Button("Find") { model.findInLibrary() }
                 .keyboardShortcut("f", modifiers: .command)
                 .hidden()
         }

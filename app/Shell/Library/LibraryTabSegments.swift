@@ -14,8 +14,11 @@ struct LibraryTabSegments: View {
             }
         }
         .pickerStyle(.segmented)
-        .labelStyle(.iconOnly)
-        .fixedSize()
+        .labelStyle(.titleAndIcon)
+        .labelsHidden()
+        .controlSize(.large)
+        .frame(maxWidth: .infinity)
         .badge(library.updateCount)
+        .padding(SpotTokens.settingsAccountInset)
     }
 }
