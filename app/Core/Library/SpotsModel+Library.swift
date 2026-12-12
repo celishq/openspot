@@ -369,6 +369,15 @@ extension SpotsModel {
         return LibraryListItem(id: Self.accountItem, kind: .account, title: "Account", line: account == nil ? "Sign in to publish spots" : handle.map { "@\($0)" } ?? "Signed in")
     }
 
+    public func libraryRow(atWindow point: CGPoint) -> String? {
+        library.items.first { library.rows[$0.id]?.contains(point) == true }?.id
+    }
+
+    public func fetchStoreSpot(_ id: String) {
+        guard let item = library.items.first(where: { $0.id == id }), case .store = item.kind, !item.isInstalled, let store = libraryStore else { return }
+        store.fetch(id)
+    }
+
     private func readAbout(_ id: String) {
         guard let store = libraryStore, store.about?.id != id else { return }
         Task { await store.showAbout(id) }

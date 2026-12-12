@@ -345,6 +345,49 @@ final class RelayStoreTests: XCTestCase {
         let whole = await read()
         XCTAssertEqual(whole?.isCard, false)
     }
+    func testOpeningTheStorePageOfACardFetchesItsFilesBehindALoader() async throws {
+        _ = try await approved()
+        _ = try await listed(on: "reader")
+        let store = Store(places: places("reader"))
+        await store.read()
+
+        let shown = await store.show("cups", search: nil)
+
+        XCTAssertTrue(shown)
+        XCTAssertTrue(store.isFetchingPage)
+        try await wait("the page shows the fetched spot") { store.page?.isCard == false && !store.isFetchingPage }
+        XCTAssertFalse(store.page?.files.isEmpty ?? true)
+        XCTAssertTrue(try places("reader").lock.entries().isEmpty)
+    }
+
+    func testTheStorePageOfAFetchedSpotShowsNoLoaderWhileAHoverChecksIt() async throws {
+        _ = try await approved()
+        _ = try await listed(on: "reader")
+        try await places("reader").getStoreSpot("cups")
+        let store = Store(places: places("reader"))
+        await store.read()
+        _ = await store.show("cups", search: nil)
+
+        store.fetch("cups")
+
+        XCTAssertEqual(store.page?.isCard, false)
+        XCTAssertFalse(store.isFetchingPage)
+    }
+
+    func testAHoveredStoreRowFetchesItsSpotWithNoPageOpen() async throws {
+        _ = try await approved()
+        _ = try await listed(on: "reader")
+        let store = Store(places: places("reader"))
+        await store.read()
+        let card = places("reader").defaultStore(in: Config()).folder.appendingPathComponent("cups.spot")
+
+        store.fetch("cups")
+
+        try await wait("the hovered spot is fetched") { !RelayStore.isCard(card) }
+        XCTAssertNil(store.page)
+        XCTAssertTrue(try places("reader").lock.entries().isEmpty)
+    }
+
     func testSharePublishesThePackageItShared() async throws {
         let places = places("author")
         let record = try XCTUnwrap(places.account.record())

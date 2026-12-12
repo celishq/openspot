@@ -10,7 +10,7 @@ struct LibraryStorePage: PageView {
         let store = model.libraryStore
         let page = store?.page.flatMap { $0.id == item.id ? $0 : nil }
         PageForm(scroll: scroll, page: item.id, visit: 0, target: nil) {
-            if let store, let page {
+            if let store, let page, !store.isFetchingPage {
                 ForEach(item.parts, id: \.self) { part in
                     switch part {
                     case .stage, .title:
@@ -32,6 +32,11 @@ struct LibraryStorePage: PageView {
                         EmptyView()
                     }
                 }
+            }
+        }
+        .overlay {
+            if store?.isFetchingPage == true, page != nil {
+                ProgressView()
             }
         }
     }

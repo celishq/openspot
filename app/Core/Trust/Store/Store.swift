@@ -25,6 +25,7 @@ public final class Store {
     public private(set) var about: StorePage?
     @ObservationIgnored private var aboutOpening: String?
     public private(set) var shown: SampleChoice?
+    public private(set) var fetching: Set<String> = []
     @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var orders: [StorePlace: [String]] = [:]
     @ObservationIgnored private var opening: String?
@@ -57,6 +58,10 @@ public final class Store {
         self.installed = installed
         self.toast = toast
         self.listed = listed
+    }
+
+    public var isFetchingPage: Bool {
+        page.map { $0.isCard && fetching.contains($0.id) } ?? false
     }
 
     public var isSettled: Bool {
@@ -196,7 +201,7 @@ public final class Store {
     @discardableResult
     public func showKept(_ id: String) -> Bool {
         wanted = id
-        guard let kept = pages[id], let home = home(of: id), home.card == kept.card else { return false }
+        guard let kept = pages[id], !kept.page.isCard, let home = home(of: id), home.card == kept.card else { return false }
         move(to: home.place)
         page = kept.page
         show(kept.page.samples.first)
@@ -236,9 +241,23 @@ public final class Store {
         if let next, let home = home(of: id), home.place == place { pages[id] = (home.card, next) }
         guard wanted == nil || wanted == id else { return }
         let choice = page?.id == next?.id ? next?.samples.kept(shown) : next?.samples.first
+        if next?.isCard == true { fetch(id) }
         if next != page { page = next }
         show(choice)
         for author in next?.authors ?? [] { Task.detached(priority: .utility) { [places] in await places.refreshHandle(of: author.account, handle: author.handle) } }
+    }
+
+    public func fetch(_ id: String) {
+        guard !fetching.contains(id), let relay = home(of: id)?.place.source?.relay else { return }
+        fetching.insert(id)
+        let places = places
+        Task { [weak self] in
+            _ = await Self.run({ try await places.getStoreSpot(id, in: relay) })
+            guard let self else { return }
+            self.pages[id] = nil
+            if self.page?.id == id { await self.load(id) }
+            self.fetching.remove(id)
+        }
     }
 
     public func show(size: SampleSize) {
@@ -256,7 +275,7 @@ public final class Store {
     }
 
     public func installPage(at cell: PanelCell? = nil) async {
-        guard let page else { return }
+        guard let page, !fetching.contains(page.id) else { return }
         let id = page.id
         if page.isCard {
             let places = places
