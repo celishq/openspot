@@ -59,7 +59,7 @@ final class SpotPublishTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: store.path))
     }
 
-    func testAnInstallFromAFolderStoreNeedsAProofAndASpotAddOfAFolderDoesNot() async throws {
+    func testAnInstallFromAnImportedFolderNeedsAProofAndASpotAddOfAFolderDoesNot() async throws {
         let friends = root.appendingPathComponent("friends", isDirectory: true)
         try "#!/bin/sh\n".writeScript(to: friends.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
         let catalog = SpotCatalog(folder: places.spots, arrangement: places.config.read().arrangement, stores: [StoreSource(url: friends)])

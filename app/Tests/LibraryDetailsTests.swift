@@ -7,13 +7,9 @@ final class LibraryDetailsTests: PanelCase {
         model.library
     }
 
-    private var shop: URL {
-        folder.appendingPathComponent("store", isDirectory: true)
-    }
-
     override func setUpFolder() throws {
-        try "#!/bin/sh\necho one\n".writeScript(to: shop.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\ndetail = 'Tells the time'")
-        try addStore(shop)
+        try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\ndetail = 'Tells the time'")
+        try keepStore()
     }
 
     private func arrange() async throws {

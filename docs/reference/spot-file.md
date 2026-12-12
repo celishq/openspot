@@ -149,4 +149,4 @@ Settings › General › Handle registries, `openspot.sh` by default.
 - A share of changed files adds the next version.
 - A share with no change copies the file with its signer's stamp, and asks for no account and no Touch ID.
 - The file holds every earlier version, so it proves who made each one.
-- An install from a store needs the proof. A spot copied into the store by hand doesn't install.
+- An install from the Store or an import needs the proof. A spot copied into a folder by hand doesn't install from it.

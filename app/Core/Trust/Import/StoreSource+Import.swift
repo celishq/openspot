@@ -26,6 +26,18 @@ extension StoreSource {
         return try StoreSource(file: try await download(address, into: fetched, fetch: fetch))
     }
 
+    public init(opening url: URL) throws {
+        var isFolder: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder), isFolder.boolValue, url.pathExtension != SpotPackage.fileExtension else {
+            self = try StoreSource(file: url)
+            return
+        }
+        self = StoreSource(url: url)
+        guard !spots().isEmpty else {
+            throw SpotError.failed(1, "\(url.lastPathComponent) has no spot folder, so Openspot imported nothing. Pick a folder that holds a folder such as weather.spot.")
+        }
+    }
+
     private static func address(of text: String, takesFolder: Bool) -> URL? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let full = trimmed.lowercased().hasPrefix("github.com/") ? "https://" + trimmed : trimmed

@@ -1,15 +1,6 @@
 import Foundation
 
 extension StoreCall {
-    private struct PrintedFolder: PrintedRecord {
-        let store, name: String
-        let found: Bool
-
-        var blocks: [[(String, String?)]] {
-            [[("item", store), ("title", name), ("found", String(found))]]
-        }
-    }
-
     func work(in context: CallContext) -> CommandAPI.Work? {
         let (places, app) = (context.places, context.app)
         return switch self {
@@ -53,22 +44,7 @@ extension StoreCall {
                 return said
             }
         case .add(let path):
-            CommandAnswer.work {
-                let said = try StoreSource.read(path).add(to: places.config)
-                await app?.spotsChanged()
-                return said
-            }
-        case .remove(let path):
-            CommandAnswer.work {
-                let said = try StoreSource.remove(path, from: places.config)
-                await app?.spotsChanged()
-                return said
-            }
-        case .folders(let form):
-            CommandAnswer.work {
-                let stores = places.foundStores(in: places.config.read())
-                return try form.text(of: stores.map { PrintedFolder(store: $0.address, name: $0.name, found: $0.exists()) })
-            }
+            CommandAnswer.work { throw StoreSource.refuse(path) }
         case .open(let id, let search, let file):
             open(id, search: search, file: file, in: context)
         case .proposed:
@@ -97,8 +73,8 @@ extension StoreCall {
             if let file {
                 var isFolder: ObjCBool = false
                 let isLink = StoreSource.namesImport(file)
-                guard isLink || file.hasSuffix(".spot") && FileManager.default.fileExists(atPath: file, isDirectory: &isFolder) && isFolder.boolValue else {
-                    throw SpotError.failed(1, "`\(file)` is not a spot folder or a link. Give the path of a folder whose name ends in .spot, an https link to one spot, or a GitHub link.")
+                guard isLink || FileManager.default.fileExists(atPath: file, isDirectory: &isFolder) && isFolder.boolValue else {
+                    throw SpotError.failed(1, "`\(file)` is not a folder or a link. Give the path of a folder of spots or of one spot folder, an https link to one spot, or a GitHub link.")
                 }
                 guard await app.openStore(source: file) else { throw SpotError.failed(1, "Openspot did not open the Store.") }
                 return ""

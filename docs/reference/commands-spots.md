@@ -1,6 +1,6 @@
 # Other spots and the Store
 
-These commands call other spots, and add, share and review spots and their stores:
+These commands call other spots, and add, share and review spots, and use the Store:
 
 ```sh
 openspot run picker.pick --out until
@@ -155,10 +155,10 @@ is signed and follows the one before.
 
 ### spot publish
 
-`openspot spot publish <id | folder> [<store folder>] [--store]`
+`openspot spot publish <id | folder> [<folder>] [--store]`
 
 Signs a spot, by its id or its folder, as Share does, with the account of the app, and writes its signed folder into a
-folder of a store, in place of an older copy. Only you can run it.
+folder, such as one that your friends import, in place of an older copy. Only you can run it.
 
 - With `--store` in place of a folder, it uploads each file and `proof.jsonl` that the Store's Blossom server lacks,
   then posts the release to the Store's relay and prints its event id. The release is proposed until an admin approves
@@ -200,7 +200,8 @@ To update a spot that `store get` installed, run `openspot store update <id>`. W
   Openspot checks the relay first, fetches the new version's files, checks each hash, and records its `store:<event id>`
   in `spots.lock`.
 - When the relay, a file or the proof fails, the update stops, prints why, and keeps the version you have.
-- A spot you imported from GitHub takes no update, and Openspot asks GitHub nothing.
+- Only a spot of the Store takes an update. A spot you imported from a folder or GitHub takes none, and Openspot reads
+  the folder or asks GitHub nothing.
 - An update that asks for a new use, binding or power prints only what it adds and needs `--yes`.
 - A spot you edited takes no update.
 
@@ -215,37 +216,22 @@ Fails in a read.
 
 ### store add
 
-`openspot store add <folder>`
+`openspot store add <folder or link>`
 
-Adds a folder that holds spot folders, at any depth, as a source of spots, as the Import spot does, so that `store get`
-installs them and `store update` keeps them up to date. Needs `spots`. Fails in a read.
-
-- A GitHub link isn't a store, so `store add` refuses it. To import its spots, run `openspot store open --file <link>`.
-
-### store remove
-
-`openspot store remove <folder>`
-
-Removes a store that `store add` added. The spots you got from it stay. Needs `spots`. Fails in a read.
-
-### store folders
-
-`openspot store folders [--json]`
-
-Prints the relay store, then each store that `store add` added, with its name and whether its folder is
-found. Needs `spots`.
+Adds nothing, since the relay store is Openspot's only store. It fails and says to import the spots of the folder or
+the GitHub link with `openspot store open --file <folder or link>`.
 
 ### store open
 
-`openspot store open [<id>] [--search <query>] [--file <spot folder or link>]`
+`openspot store open [<id>] [--search <query>] [--file <folder or link>]`
 
 Opens the Store tab of the Library when given nothing. Fails in a read.
 
 - An id opens the page of a spot, and `--search` puts its words in the search.
-- `--file` opens the review of a spot folder, of a link to one spot, or of a link to a public GitHub repository or a
-  folder in it, such as `https://github.com/celishq/openspot/tree/main/examples`. Openspot fetches a GitHub link once
-  and lists each spot folder in it, at any depth. Get installs a spot after its review. Openspot never checks the link
-  for an update.
+- `--file` opens the review of a folder of spots, of a spot folder, of a link to one spot, or of a link to a public
+  GitHub repository or a folder in it, such as `https://github.com/celishq/openspot/tree/main/examples`. Openspot reads
+  a folder or fetches a GitHub link once, and lists each spot folder in it, at any depth. Get installs a spot after its
+  review. Openspot never reads the folder or checks the link for an update.
 
 ### store proposed
 

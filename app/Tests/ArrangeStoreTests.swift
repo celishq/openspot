@@ -3,14 +3,10 @@ import XCTest
 
 @MainActor
 final class ArrangeStoreTests: PanelCase {
-    private var shop: URL {
-        folder.appendingPathComponent("store", isDirectory: true)
-    }
-
     override func setUpFolder() throws {
-        try "#!/bin/sh\necho one\n".writeScript(to: shop.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\ndetail = 'Tells the time'")
-        try "#!/bin/sh\necho one\n".writeScript(to: shop.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'")
-        try addStore(shop)
+        try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\ndetail = 'Tells the time'")
+        try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'")
+        try keepStore()
     }
 
     private var listed: [String] {
@@ -138,7 +134,7 @@ final class ArrangeStoreTests: PanelCase {
     }
 
     func testASampleThatChangesTellsNoReaderOfTheLibraryList() async throws {
-        let sample = shop.appendingPathComponent("clock.spot/samples/1-late.frame")
+        let sample = storeCopy.appendingPathComponent("clock.spot/samples/1-late.frame")
         try FileManager.default.createDirectory(at: sample.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "frame=\n\ntext=late\nclass=hidden card:flex\nvalue=Late\n".write(to: sample, atomically: true, encoding: .utf8)
         try await arrange()
@@ -201,7 +197,7 @@ final class ArrangeStoreTests: PanelCase {
         let store = try XCTUnwrap(model.libraryStore)
         try await wait("the store reads its pages ahead", until: { store.kept("paste") != nil })
 
-        try "#!/bin/sh\necho one\n".writeScript(to: shop.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\ndetail = 'Pastes again'")
+        try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\ndetail = 'Pastes again'")
         await store.read()
 
         try await wait("the store reads the changed page", until: { store.kept("paste") != nil && store.kept("paste")?.summary == "Pastes again" })
@@ -216,6 +212,18 @@ final class ArrangeStoreTests: PanelCase {
         try SpotPackage(paths: ["tide.spot"], in: given).zip(to: file)
 
         model.importSpots(from: file)
+
+        try await wait("the page of tide", until: { model.library.picked == "tide" && model.libraryStore?.page?.id == "tide" })
+        XCTAssertFalse(model.hasSpot("tide"))
+    }
+
+    func testImportOfAFolderOpensThePageOfItsSpotAndInstallsNothing() async throws {
+        try await arrange()
+        try await wait("the store lists its spots", until: { listed.count == 2 })
+        let given = folder.appendingPathComponent("given", isDirectory: true)
+        try "#!/bin/sh\necho one\n".writeScript(to: given.appendingPathComponent("tide.spot/tide.sh"), toml: "title = 'Tide'")
+
+        model.importSpots(from: given)
 
         try await wait("the page of tide", until: { model.library.picked == "tide" && model.libraryStore?.page?.id == "tide" })
         XCTAssertFalse(model.hasSpot("tide"))

@@ -124,9 +124,7 @@ public struct SpotUpdate: Sendable {
     }
 
     private func offer(of entry: SpotLock.Entry) -> String? {
-        guard let offered = lock.update(of: entry) else { return nil }
-        if case .relay = offered { return offered.text }
-        return offered.find(in: nil).flatMap { try? SpotRevisions.kept.hash(of: $0) }
+        lock.update(of: entry)?.text
     }
 
     private func offered(_ entry: SpotLock.Entry) -> URL? {

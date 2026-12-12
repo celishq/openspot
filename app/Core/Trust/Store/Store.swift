@@ -143,7 +143,7 @@ public final class Store {
         let stores = places.config.keptStores
         let fetch = places.fetch
         let isLink = StoreSource.namesImport(text)
-        switch await Self.run({ isLink ? try await StoreSource.read(import: text, keptIn: stores, fetch: fetch) : try StoreSource(file: URL(fileURLWithPath: text)) }) {
+        switch await Self.run({ isLink ? try await StoreSource.read(import: text, keptIn: stores, fetch: fetch) : try StoreSource(opening: URL(fileURLWithPath: text)) }) {
         case .failure(let error):
             toast(.failure("Openspot cannot open \(isLink ? text : URL(fileURLWithPath: text).lastPathComponent). \(SpotsModel.reason(error))"))
             return false
@@ -333,31 +333,6 @@ public final class Store {
 
     public func dismissAsk() {
         if ask != nil { ask = nil }
-    }
-
-    @discardableResult
-    public func addSource(_ text: String) async -> String? {
-        let config = places.config
-        let added = await Self.run {
-            let source = try StoreSource.read(text)
-            return (source: source, said: try source.add(to: config))
-        }
-        switch added {
-        case .failure(let error):
-            return SpotsModel.reason(error)
-        case .success(let added):
-            await changed()
-            await read()
-            if let source = sources.first(where: { $0 == added.source }) { choose(.source(source)) }
-            toast(ToastNote(words: added.said.trimmingCharacters(in: .newlines)))
-            return nil
-        }
-    }
-
-    public func removeSource(_ source: StoreSource) async {
-        let config = places.config
-        let address = source.address
-        await act { try StoreSource.remove(address, from: config) }
     }
 
     @discardableResult

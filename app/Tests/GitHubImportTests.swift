@@ -109,7 +109,6 @@ final class GitHubImportTests: XCTestCase {
 
         XCTAssertEqual(added.code, 1)
         XCTAssertTrue(added.errors.contains("`openspot store open --file \(repository)`"), added.errors)
-        XCTAssertEqual(places.config.read().stores, [])
         XCTAssertEqual(askedOfOwner(), 0)
     }
 
@@ -129,7 +128,6 @@ final class GitHubImportTests: XCTestCase {
         await store.open("clock")
         XCTAssertFalse(installed("clock"))
         XCTAssertEqual(try places.lock.entries(), [])
-        XCTAssertEqual(places.config.read().stores, [])
         await store.installPage()
         XCTAssertTrue(installed("clock"), toasts.joined())
         XCTAssertEqual(try places.lock.entries().map(\.source), ["github:\(owner)/spots#clock.spot"])

@@ -805,9 +805,10 @@ final class SpotVerbTests: PanelCase {
     }
 
     private func friends(_ toml: String = "title = 'Clock'") throws {
-        let friends = folder.appendingPathComponent("friends")
-        try "#!/bin/sh\n".writeScript(to: friends.appendingPathComponent("clock.spot/clock.sh"), toml: toml)
-        _ = try model.files.config.change { $0.add(store: StoreSource(url: friends)) }
+        try "#!/bin/sh\n".writeScript(to: storeCopy.appendingPathComponent("clock.spot/clock.sh"), toml: toml)
+        try keepStore()
+        relaunch()
+        takeCalls()
     }
 
     func testTheReviewOfASpotOfAStoreLeavesThePanelToTheStore() async throws {
@@ -822,11 +823,11 @@ final class SpotVerbTests: PanelCase {
     }
 
     func testRemoveMovesAnInstalledSpotToTheTrashAndAReinstallGetsItsDataBack() async throws {
-        let friends = folder.appendingPathComponent("friends")
         let body = "#!/bin/sh\nif [ -f \"$OPENSPOT_DATA/kept\" ]; then t=kept; else : > \"$OPENSPOT_DATA/kept\"; t=new; fi\nprintf 'item=a\\ntitle=%s\\n' \"$t\"\n"
-        try body.writeScript(to: friends.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
-        try friends.appendingPathComponent("clock.spot").signSpot()
-        _ = try model.files.config.change { $0.add(store: StoreSource(url: friends)) }
+        try body.writeScript(to: storeCopy.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
+        try keepStore()
+        relaunch()
+        takeCalls()
         let installed = try await call(["store", "get", "clock"])
         XCTAssertEqual(installed.code, 0, installed.errors)
         let first = try await call(["spot", "run", "clock"])

@@ -7,8 +7,7 @@ extension AppPlaces {
 
     public func foundStores(in config: Config) -> [StoreSource] {
         let relay = relayStore(in: config)
-        let relays = network != nil || relay.holdsCopy() ? [StoreSource.relay(relay)] : []
-        return relays + config.stores
+        return network != nil || relay.holdsCopy() ? [.relay(relay)] : []
     }
 
     @concurrent

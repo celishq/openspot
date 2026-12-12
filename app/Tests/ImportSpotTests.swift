@@ -34,19 +34,11 @@ final class ImportSpotTests: BuiltInCase {
         XCTAssertEqual(page.items.map(\.run), [])
     }
 
-    func testAFolderListsEachSpotInItAtAnyDepth() async throws {
-        let page = try await importer.answer("look", input: "input.from=\(given.path)\n", timeout: 60)
+    func testAFolderOpensTheReviewOfItsSpotsInTheStoreAndInstallsNothing() async throws {
+        _ = try? await importer.answer("look", input: "input.from=\(given.path)\n", timeout: 60)
 
-        XCTAssertEqual(Set(page.items.map(\.title)), ["Clock", "Notes"])
-    }
-
-    func testInstallAllCopiesEachSpotIntoYourSpots() async throws {
-        _ = try await importer.answer("look", input: "input.from=\(given.path)\n", timeout: 60)
-
-        let page = try await importer.answer("all", input: "", timeout: 60)
-
-        XCTAssertEqual(page.items.map(\.subtitle), ["Installed", "Installed"])
-        let names = try FileManager.default.contentsOfDirectory(atPath: spots.path).filter { $0.hasSuffix(".spot") }
-        XCTAssertEqual(Set(names), ["clock.spot", "notes.spot"])
+        let opened = await app.opened
+        XCTAssertEqual(opened, ["store source \(given.path)"])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: spots.appendingPathComponent("clock.spot").path))
     }
 }

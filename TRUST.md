@@ -53,11 +53,11 @@ spot's page and `openspot store get`.
 
 ### Updates
 
-A spot that `store get` installed updates from its own store. While its files are as they came, a newer version applies
-when the Store or `openspot store list` reads the stores, or when you run `openspot store update`.
+A spot that `store get` installed updates from the relay store. While its files are as they came, a newer version
+applies when the Store or `openspot store list` reads the store, or when you run `openspot store update`.
 
-A spot you imported from GitHub takes no update, since Openspot never checks GitHub. To take a newer version, import
-it again.
+A spot you imported from a folder or GitHub takes no update, since Openspot never reads the folder or checks GitHub
+again. To take a newer version, import it again.
 
 - The review of an update names only what the update adds.
 - An update that asks for nothing new applies quietly.
@@ -154,7 +154,7 @@ Each shared spot carries a signed record of its releases. Openspot checks it, so
 that its files are the ones they signed. [The .spot file](docs/reference/spot-file.md) explains what the record holds.
 
 Openspot refuses a `.spot` file that no one signed, or whose files don't match its last release. A spot can't read
-anything from the record. The same rules apply to a spot from a store, a folder or a GitHub repository, and to
+anything from the record. The same rules apply to a spot from the Store, and to one you import from a folder or a GitHub repository, and to
 `openspot spot add` with a git URL. Only a folder you add with `openspot spot add <folder>` needs no signature.
 
 - A version counts on across signers, so a fork of Version 3 is Version 4.

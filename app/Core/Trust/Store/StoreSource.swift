@@ -68,13 +68,6 @@ public enum StoreSource: Hashable, Sendable {
         }
     }
 
-    public var canRemove: Bool {
-        switch self {
-        case .folder: true
-        case .file, .github, .relay: false
-        }
-    }
-
     public var name: String {
         switch self {
         case .folder(let url), .file(let url, _): url.lastPathComponent
@@ -103,23 +96,11 @@ public enum StoreSource: Hashable, Sendable {
         if case .file = self { true } else { false }
     }
 
-    var table: ConfigDocument.Table {
-        ConfigDocument.Table("stores", [("path", .string(url.path))])
-    }
-
     public func readState(failure: StoreFault? = nil, hasSpots: Bool = true) -> StoreState {
-        if let relay {
-            if let failure { return .failed(failure) }
-            guard relay.holdsCopy() else { return .loading }
-            return hasSpots ? .ready : .empty
-        }
-        guard canRemove, !exists() else { return .ready }
-        return .gone
-    }
-
-    public func exists() -> Bool {
-        var isFolder: ObjCBool = false
-        return FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) && isFolder.boolValue
+        guard let relay else { return .ready }
+        if let failure { return .failed(failure) }
+        guard relay.holdsCopy() else { return .loading }
+        return hasSpots ? .ready : .empty
     }
 
     public func spots() -> [SpotFile] {
@@ -168,37 +149,7 @@ public enum StoreSource: Hashable, Sendable {
         spots().first { $0.id == id }?.spots.first?.url.deletingLastPathComponent()
     }
 
-    public static func read(_ text: String) throws -> StoreSource {
-        let expanded = (text as NSString).expandingTildeInPath
-        guard expanded.hasPrefix("/") else {
-            guard namesImport(text) else { throw SpotError.failed(1, "\(text) is not a folder. Give the full path of a folder that holds a folder such as weather.spot.") }
-            throw SpotError.failed(1, "A GitHub link is no longer a store, so Openspot added nothing. To import its spots, run `openspot store open --file \(text)`.")
-        }
-        let source = StoreSource(url: URL(fileURLWithPath: expanded))
-        guard source.exists() else { throw SpotError.failed(1, "Openspot cannot find \(source.url.path).") }
-        return source
-    }
-
-    public static func named(_ text: String, in stores: [StoreSource]) -> StoreSource? {
-        let expanded = (text as NSString).expandingTildeInPath
-        guard expanded.hasPrefix("/") else { return nil }
-        return stores.first { $0 == StoreSource(url: URL(fileURLWithPath: expanded)) }
-    }
-
-    public func add(to config: ConfigFile) throws -> String {
-        let count = spots().count
-        guard count > 0 else {
-            throw SpotError.failed(1, "\(name) has no spot folder, so it cannot be a store. Pick a folder that holds a folder such as weather.spot.")
-        }
-        _ = try config.change { $0.add(store: self) }
-        return "Added the store \(name) with \(count) \(count == 1 ? "spot" : "spots").\n"
-    }
-
-    public static func remove(_ text: String, from config: ConfigFile) throws -> String {
-        guard let source = named(text, in: config.read().stores) else {
-            throw SpotError.failed(1, "\(text) is not a store. Run `openspot store folders` to see each one.")
-        }
-        _ = try config.change { $0.remove(store: source) }
-        return "Removed the store \(source.name).\n"
+    public static func refuse(_ text: String) -> SpotError {
+        SpotError.failed(1, "The relay store is Openspot's only store, so Openspot added nothing. To import the spots of \(text), run `openspot store open --file \(text)`.")
     }
 }

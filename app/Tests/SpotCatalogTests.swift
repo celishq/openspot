@@ -37,18 +37,6 @@ final class SpotCatalogTests: XCTestCase {
         XCTAssertTrue(try shelf.text(.frame).contains("store=\(friends.path)\n"))
     }
 
-    func testTheConfigKeepsEachStoreFolderOnce() throws {
-        let friends = StoreSource(url: folder.appendingPathComponent("friends"))
-
-        _ = try config.change { $0.add(store: friends); $0.add(store: StoreSource(url: folder.appendingPathComponent("friends/"))) }
-        XCTAssertEqual(config.read().stores, [friends])
-        XCTAssertEqual(friends.name, "friends")
-
-        _ = try config.change { $0.remove(store: friends) }
-        XCTAssertEqual(config.read().stores, [])
-        XCTAssertEqual(config.read().faults, [])
-    }
-
     func testItListsTheCoreSpotsYourOwnAndThePackagesOfTheStoreWithWhetherYouHaveThem() {
         let items = list().read()
 

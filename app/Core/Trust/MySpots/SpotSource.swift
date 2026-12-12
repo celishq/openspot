@@ -83,8 +83,7 @@ public enum SpotSource: Equatable, Sendable {
 
     func find(in relay: RelayStore?) -> URL? {
         var isFolder: ObjCBool = false
-        if case .github = self { return nil }
-        guard let url = local(in: relay) else { return nil }
+        guard case .relay = self, let url = local(in: relay) else { return nil }
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) && isFolder.boolValue ? url : nil
     }
 

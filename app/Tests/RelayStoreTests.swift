@@ -538,4 +538,39 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(store.updates.map(\.id), ["cups"])
         XCTAssertEqual(store.page?.button, .update)
     }
+
+    func testAStoreReadHashesAnInstalledSpotAgainOnlyWhenItsFolderChanges() async throws {
+        _ = try await approve(published())
+        _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
+        let spots = spots(of: "reader")
+        let store = Store(places: places("reader"))
+        await store.read()
+        let walks = SpotDigest.walks.withLock { $0[spots.path] }
+        XCTAssertNotNil(walks)
+
+        await store.read()
+        XCTAssertEqual(SpotDigest.walks.withLock { $0[spots.path] }, walks)
+
+        try "#!/bin/sh\necho edited\n".write(to: spots.appendingPathComponent("cups.spot/cups.sh"), atomically: true, encoding: .utf8)
+        await store.read()
+        XCTAssertEqual(store.mine["cups"]?.mark, .edited)
+    }
+
+    func testAnEditedCopyIsAForkThatTakesNoUpdate() async throws {
+        _ = try await approve(published())
+        _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
+        let script = spots(of: "reader").appendingPathComponent("cups.spot/cups.sh")
+        try "#!/bin/sh\necho mine\n".write(to: script, atomically: true, encoding: .utf8)
+        try change("cups", to: "Cups 2")
+        _ = try await approve(publish())
+        _ = try await listed(on: "reader")
+
+        let list = try await call(["store", "list"], on: "reader")
+        let refused = try await call(["store", "update", "cups"], on: "reader")
+
+        XCTAssertTrue(list.output.contains("copy=edited"), list.output)
+        XCTAssertEqual(refused.code, 1)
+        XCTAssertEqual(refused.errors, "Cups is edited, so it takes no update. Run `openspot store revert cups` to replace it with the version of its store.\n")
+        XCTAssertEqual(try String(contentsOf: script, encoding: .utf8), "#!/bin/sh\necho mine\n")
+    }
 }

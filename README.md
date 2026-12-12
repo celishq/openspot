@@ -35,7 +35,7 @@ agent, and the tool appears on your panel. To change it, ask again. To share it,
 - **One set of permissions.** You grant them once, to Openspot, not to each tool.
 - **Live edits.** Save the file, and the panel shows the change.
 - **Easy sharing.** Share a spot as one signed file, with no developer account or notarization. Install spots from the
-  Store, a folder or a public GitHub repository.
+  Store, or import them from a folder or a public GitHub repository.
 
 ## Download
 
@@ -79,7 +79,7 @@ Openspot is in beta, and we use it every day.
 |  3  | Signed spots, with an account that outlives its key     |   ✅   |
 |  4  | Per-spot permissions, enforced by Openspot              |   ✅   |
 |  5  | Any spot in any place: panel, menu bar, window, float   |   ✅   |
-|  6  | A store of folders, and imports from GitHub             |   ✅   |
+|  6  | Imports from a folder or GitHub                         |   ✅   |
 |  7  | A stable protocol                                       |   ✅   |
 |  8  | A store on Nostr                                        |   🚧   |
 |  9  | macOS before 26                                         |   ❌   |

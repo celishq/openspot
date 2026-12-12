@@ -172,19 +172,8 @@ extension SpotsModel {
     public func importSpots(from url: URL) {
         asOnePress {
             Task {
-                if url.hasDirectoryPath, url.pathExtension != SpotPackage.fileExtension { await addStore(url.path) } else { _ = await showStore(source: url.path) }
+                _ = await showStore(source: url.path)
             }
-        }
-    }
-
-    private func addStore(_ given: String) async {
-        do {
-            let said = try StoreSource.read(given).add(to: files.config)
-            toast(ToastNote(words: said.trimmingCharacters(in: .newlines)))
-            await spotsChanged()
-            await libraryStore?.read()
-        } catch {
-            toast(.failure(Self.reason(error)))
         }
     }
 

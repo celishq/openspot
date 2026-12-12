@@ -16,7 +16,6 @@ public struct Config: Equatable, Sendable {
     public var arrangement = SpotChoices()
     public var keys: [GlobalKey] = []
     public private(set) var settings: [KeptSetting] = []
-    public private(set) var stores: [StoreSource] = []
     public private(set) var theme: String?
     public private(set) var panel = PanelLayout()
     public private(set) var restoreWithin = Self.restoreTimes[1].name
@@ -61,7 +60,7 @@ public struct Config: Equatable, Sendable {
         arrangement = SpotChoices(choices: document.tables(named: "spots").compactMap { choice(of: $0) })
         keys = document.tables(named: "keys").compactMap { key(of: $0) }
         settings = document.tables(named: "settings").compactMap { setting(of: $0) }
-        stores = document.tables(named: "stores").compactMap { store(of: $0) }
+        document.tables(named: "stores").forEach { skip(store: $0) }
         search = SearchChoices(document: document, faults: &faults, unread: &kept.tables)
         actionOrder = ActionOrder(document: document, faults: &faults)
         kept.tables += document.tables.filter { !known.contains($0.name) }
@@ -120,7 +119,7 @@ public struct Config: Equatable, Sendable {
 
     public var text: String {
         var document = kept
-        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + stores.map(\.table) + search.tables + kept.tables
+        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + search.tables + kept.tables
         return document.text
     }
 
@@ -218,14 +217,6 @@ public struct Config: Equatable, Sendable {
         }
     }
 
-    public mutating func add(store: StoreSource) {
-        if !stores.contains(store) { stores.append(store) }
-    }
-
-    public mutating func remove(store: StoreSource) {
-        stores.removeAll { $0 == store }
-    }
-
     public mutating func assign(_ trigger: Trigger?, to spot: String, act: GlobalKey.Act) {
         if trigger == .shake { keys.removeAll { $0.trigger == .shake && ($0.spot != spot || $0.act != act) } }
         let place = keys.firstIndex { $0.spot == spot && $0.act == act }
@@ -255,15 +246,12 @@ public struct Config: Equatable, Sendable {
         return KeptSetting(spot: spot, key: key, value: value)
     }
 
-    private mutating func store(of table: ConfigDocument.Table) -> StoreSource? {
+    private mutating func skip(store table: ConfigDocument.Table) {
         if case .string(let name)? = table["github"] {
             faults.append("config.toml: Openspot skipped the GitHub store \(name), since a GitHub repository is no longer a store. To get its spots, import them in the Store.")
-            return nil
+        } else if case .string(let path)? = table["path"] {
+            faults.append("config.toml: Openspot skipped the folder store \(path), since a folder is no longer a store. To get its spots, import them in the Store.")
         }
-        guard case .string(let path)? = table["path"], path.hasPrefix("/") else {
-            return unread(table, "config.toml: a store needs the full path of its folder.")
-        }
-        return StoreSource(url: URL(fileURLWithPath: path))
     }
 
     private mutating func fault(_ setting: AppSetting, _ rule: String) {

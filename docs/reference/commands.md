@@ -19,7 +19,7 @@ The commands come in these groups:
 | [What your spot shows](commands-show.md)       | The sheet, notifications and live media.                                          |
 | [What your spot keeps](commands-keep.md)       | Settings, files, caches, timers and the timeline.                                 |
 | [What people work on](commands-work.md)        | The front app, the browser, attachments and the clipboard.                        |
-| [Other spots and the Store](commands-spots.md) | `run`, `emit`, and adding, signing and reviewing spots and stores.                |
+| [Other spots and the Store](commands-spots.md) | `run`, `emit`, and adding, signing and reviewing spots, and the Store.            |
 | [The Mac](commands-mac.md)                     | Permissions, calendars, reminders, the screen and windows.                        |
 | [The panel and the app](commands-panel.md)     | The panel, its search and sessions, and the app, its updates, themes and account. |
 | [Build and check](commands-build.md)           | The guide, checks, pictures and prompts.                                          |

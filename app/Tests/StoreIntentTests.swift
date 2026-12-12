@@ -35,9 +35,8 @@ final class StoreIntentTests: XCTestCase {
         let root = try temporaryFolder()
         let repo = StoreSource(url: Repo.root.appendingPathComponent("store"))
         let places = AppPlaces.test(["OPENSPOT_SPOTS": root.appendingPathComponent("spots").path, "OPENSPOT_CORE": root.appendingPathComponent("core").path])
-        _ = try places.config.change { $0.add(store: repo) }
         let store = Store(places: places)
-        await store.read()
+        _ = await store.show(source: repo.url.path)
         store.choose(.source(repo))
 
         let missed = asks.filter { ask, id in

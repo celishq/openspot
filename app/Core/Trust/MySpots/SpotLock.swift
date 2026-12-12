@@ -305,12 +305,7 @@ public struct SpotLock: Equatable, Sendable {
 
     func update(of entry: Entry) -> SpotSource? {
         let origin = origin(of: entry)
-        guard case .relay = origin else {
-            guard let revision = entry.revision.flatMap(SpotRevision.init(text:)), let newer = find(entry).flatMap({ try? SpotRevisions.kept.revision(of: $0) }),
-                  newer.isNewer(than: revision) else { return nil }
-            return origin
-        }
-        guard let release = entry.release, let account = entry.account, let listing = relayStore(for: origin)?.update(of: release, by: account) else { return nil }
+        guard case .relay = origin, let release = entry.release, let account = entry.account, let listing = relayStore(for: origin)?.update(of: release, by: account) else { return nil }
         return .relay(event: listing.event)
     }
 
