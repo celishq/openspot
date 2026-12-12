@@ -13,7 +13,7 @@ public enum HubLayout: String, CaseIterable, Sendable {
 
     public var symbol: String {
         switch self {
-        case .icon: "square.grid.2x2"
+        case .icon: "square.grid.3x2"
         case .list: "list.bullet"
         }
     }

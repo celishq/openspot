@@ -13,7 +13,7 @@ public enum HubTab: String, CaseIterable, Sendable {
 
     public var symbol: String {
         switch self {
-        case .spots: "books.vertical"
+        case .spots: "square.grid.2x2"
         case .store: "bag"
         }
     }
