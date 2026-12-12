@@ -5,7 +5,7 @@ public enum SpotSource: Equatable, Sendable {
     case folder(URL)
     case file(URL)
     case github(GitHubImport, spot: String)
-    case relay(event: String, store: String?)
+    case relay(event: String, store: String)
 
     private static let githubPrefix = "github:"
     private static let relayPrefix = "store:"
@@ -30,10 +30,8 @@ public enum SpotSource: Equatable, Sendable {
     }
 
     init(recorded text: String, fetched: URL) {
-        if text.hasPrefix(Self.relayPrefix) {
-            let rest = String(text.dropFirst(Self.relayPrefix.count))
-            let cut = rest.lastIndex(of: "#")
-            self = .relay(event: cut.map { String(rest[rest.index(after: $0)...]) } ?? rest, store: cut.map { String(rest[..<$0]) })
+        if text.hasPrefix(Self.relayPrefix), let cut = text.lastIndex(of: "#") {
+            self = .relay(event: String(text[text.index(after: cut)...]), store: String(text[text.index(text.startIndex, offsetBy: Self.relayPrefix.count)..<cut]))
             return
         }
         if text.hasPrefix(Self.githubPrefix), let cut = text.lastIndex(of: "#"),
@@ -56,7 +54,7 @@ public enum SpotSource: Equatable, Sendable {
         case .git(let text): text
         case .folder(let url), .file(let url): url.path
         case .github(let store, let spot): Self.githubPrefix + store.link.recorded + "#" + spot
-        case .relay(let event, let store): Self.relayPrefix + (store.map { "\($0)#" } ?? "") + event
+        case .relay(let event, let store): Self.relayPrefix + store + "#" + event
         }
     }
 

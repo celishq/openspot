@@ -84,23 +84,8 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(config.browsers.last?.bundleID, "company.thebrowser.dia")
     }
 
-    func testAGitHubStoreAndAFolderStoreLoadWithAWarningThatNamesThemAndTheNextWriteDropsThem() throws {
-        let disk = FakeDisk(text: "theme = \"Dusk\"\n\n[[stores]]\ngithub = \"celishq/openspot\"\npath = \"examples\"\n\n[[stores]]\npath = \"/Users/me/Spots\"\n")
-        let file = ConfigFile(url: file.url, disk: disk)
-
-        let read = file.read()
-        try file.change { $0.set(theme: "Dawn") }
-
-        XCTAssertEqual(read.faults, [
-            "config.toml: Openspot skipped the GitHub store celishq/openspot, since a GitHub repository is no longer a store. To get its spots, import them in the Store.",
-            "config.toml: Openspot skipped the folder store /Users/me/Spots, since a folder is no longer a store. To get its spots, import them in the Store.",
-        ])
-        XCTAssertFalse(try XCTUnwrap(disk.text).contains("stores"))
-        XCTAssertEqual(Config(text: disk.text ?? "").theme, "Dawn")
-    }
-
-    func testAnOldStoreTableBecomesTheDefaultStoreOfTheListAtTheNextWrite() throws {
-        let disk = FakeDisk(text: "[store]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\n")
+    func testTheDefaultStoreIsTheStoreTableMarkedDefaultAndAChangeKeepsIt() throws {
+        let disk = FakeDisk(text: "[[stores]]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\ndefault = true\n")
         let file = ConfigFile(url: file.url, disk: disk)
         let local = StoreAddress(relay: "ws://localhost:8787", blossom: "http://localhost:8788")
 
@@ -109,10 +94,9 @@ final class ConfigFileTests: XCTestCase {
         let written = Config(text: disk.text ?? "")
 
         XCTAssertEqual(read.defaultStore, local)
-        XCTAssertEqual(read.faults, [])
-        XCTAssertFalse(try XCTUnwrap(disk.text).contains("[store]"))
+        XCTAssertEqual(read.stores, [])
         XCTAssertEqual(written.defaultStore, local)
-        XCTAssertEqual(written.stores, [])
+        XCTAssertEqual(Config(text: "[store]\nrelay = \"ws://localhost:8787\"\n").faults, ["config.toml: store is not a setting."])
     }
 
     func testAStoreOfARelayAndABlossomLoadsAndAChangeKeepsTheList() throws {

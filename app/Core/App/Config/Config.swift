@@ -53,7 +53,7 @@ public struct Config: Equatable, Sendable {
         Self.gone.forEach { kept.remove($0) }
         let known = ["spots", "keys", "settings", "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
-        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section, "store"]
+        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section]
         for key in names.sorted() where !(values + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
@@ -74,14 +74,6 @@ public struct Config: Equatable, Sendable {
         case nil: break
         default: fault(.theme, "is the name of a theme, such as \"Openspot\".")
         }
-        for table in document.sections where table.name == "store" {
-            guard case .string(let relay)? = table["relay"], case .string(let blossom)? = table["blossom"], let store = StoreAddress(text: "\(relay) \(blossom)") else {
-                faults.append("config.toml: [store] takes relay and blossom, each a URL.")
-                continue
-            }
-            defaultStore = store
-        }
-        kept.sections.removeAll { $0.name == "store" }
         for table in document.sections where table.name == "browsers" {
             for key in table.keys {
                 let id = Manifest.path(key).joined(separator: ".")
@@ -253,11 +245,7 @@ public struct Config: Equatable, Sendable {
     }
 
     private mutating func store(of table: ConfigDocument.Table) -> StoreAddress? {
-        if case .string(let name)? = table["github"] {
-            faults.append("config.toml: Openspot skipped the GitHub store \(name), since a GitHub repository is no longer a store. To get its spots, import them in the Store.")
-        } else if case .string(let path)? = table["path"] {
-            faults.append("config.toml: Openspot skipped the folder store \(path), since a folder is no longer a store. To get its spots, import them in the Store.")
-        } else if case .string(let relay)? = table["relay"], case .string(let blossom)? = table["blossom"], let store = StoreAddress(text: "\(relay) \(blossom)") {
+        if case .string(let relay)? = table["relay"], case .string(let blossom)? = table["blossom"], let store = StoreAddress(text: "\(relay) \(blossom)") {
             return store
         } else {
             faults.append("config.toml: a store needs a relay, such as \"wss://relay.example.com\", and a blossom, such as \"https://blossom.example.com\".")

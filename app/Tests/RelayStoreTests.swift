@@ -125,7 +125,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testTheStoreIsProductionUnlessTheConfigOrTheEnvironmentNamesAnother() throws {
-        let local = Config(text: "[store]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\n")
+        let local = Config(text: "[[stores]]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\ndefault = true\n")
 
         let standard = RelayStore.defaultStore(environment: [:], config: Config(), keptIn: root, devState: "")
         let configured = RelayStore.defaultStore(environment: [:], config: local, keptIn: root, devState: "")
@@ -138,7 +138,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testADebugBuildsStoreIsLocalUnlessTheConfigOrTheEnvironmentNamesAnother() throws {
-        let production = Config(text: "[store]\nrelay = \"wss://relay.openspot.sh\"\nblossom = \"https://blossom.openspot.sh\"\n")
+        let production = Config(text: "[[stores]]\nrelay = \"wss://relay.openspot.sh\"\nblossom = \"https://blossom.openspot.sh\"\ndefault = true\n")
         let debug = root.appendingPathComponent("dev-state").path
 
         let standard = RelayStore.defaultStore(environment: [:], config: Config(), keptIn: root, devState: debug)
@@ -257,14 +257,15 @@ final class RelayStoreTests: XCTestCase {
     func testASpotsLockEntryOfTheStoreReadsTheStoreOfTheConfig() throws {
         let places = places("reader")
         try FileManager.default.createDirectory(at: places.config.url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try Data("[store]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\n".utf8).write(to: places.config.url)
-        let source = SpotSource(recorded: "store:abc", fetched: places.config.keptStores)
+        try Data("[[stores]]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\ndefault = true\n".utf8).write(to: places.config.url)
+        let source = SpotSource(recorded: "store:ws://localhost:8787#abc", fetched: places.config.keptStores)
 
         let store = try XCTUnwrap(places.lock.relayStore(for: source))
 
-        XCTAssertEqual(source, .relay(event: "abc", store: nil))
-        XCTAssertEqual(source.text, "store:abc")
+        XCTAssertEqual(source, .relay(event: "abc", store: "ws://localhost:8787"))
+        XCTAssertEqual(source.text, "store:ws://localhost:8787#abc")
         XCTAssertEqual([store.relay, store.blossom].map(\.absoluteString), ["ws://localhost:8787", "http://localhost:8788"])
+        XCTAssertNil(places.lock.relayStore(for: SpotSource(recorded: "store:abc", fetched: places.config.keptStores)))
     }
 
     private func configure(_ mac: String, _ text: String) throws {
@@ -274,7 +275,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testAnAddedStoreListsItsSpotsApartAndGetInstallsFromIt() async throws {
-        let own = "[store]\nrelay = \"ws://other.test\"\nblossom = \"http://other.test\"\n"
+        let own = "[[stores]]\nrelay = \"ws://other.test\"\nblossom = \"http://other.test\"\ndefault = true\n"
         try configure("author", own)
         try configure("admin", own)
         try configure("reader", "[[stores]]\nrelay = \"ws://other.test\"\nblossom = \"http://other.test\"\n")
@@ -297,8 +298,8 @@ final class RelayStoreTests: XCTestCase {
     func testASpotInTwoStoresIsRefusedUnlessAStoreIsNamed() async throws {
         try configure("reader", "[[stores]]\nrelay = \"ws://other.test\"\nblossom = \"http://other.test\"\n")
         _ = try await approved()
-        try configure("author", "[store]\nrelay = \"ws://other.test\"\nblossom = \"http://other.test\"\n")
-        try configure("admin", "[store]\nrelay = \"ws://other.test\"\nblossom = \"http://other.test\"\n")
+        try configure("author", "[[stores]]\nrelay = \"ws://other.test\"\nblossom = \"http://other.test\"\ndefault = true\n")
+        try configure("admin", "[[stores]]\nrelay = \"ws://other.test\"\nblossom = \"http://other.test\"\ndefault = true\n")
         let published = try await call(["spot", "publish", "cups", "--store"], on: "author")
         XCTAssertEqual(published.code, 0, published.errors)
         _ = try await approve(StoreRelease(event: XCTUnwrap(other.stored(RelayFilter(kinds: [StoreRelease.kind])).last)))
