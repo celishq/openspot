@@ -22,21 +22,12 @@ final class Publication: Equatable, Sendable {
         return "Published \(spot.name) Version \(proof.version), signed by \(proof.author.name), to \(folder.appendingPathComponent(root).path).\n"
     }
 
-    static func allows(proof: SpotProof?, isCore: Bool, isEdited: Bool, account: String?) -> Bool {
-        !isCore && (isEdited || proof?.releases.first.map { $0.account == account } ?? true)
-    }
-
-    static func isCore(_ spot: Spot, in folder: SpotsFolder) -> Bool {
-        folder.isCore(spot) || folder.ships(id: SpotsFolder.coreID(of: spot))
-    }
-
     func publish(_ id: String, at place: URL? = nil, to store: RelayStore) async throws -> String {
         let (spot, _) = try find(id, at: place)
-        guard !Self.isCore(spot, in: places.spots) else { throw SpotError.failed(1, "\(spot.name) comes with Openspot, so it isn't yours to publish.") }
-        let proof = places.readProof(of: spot)
-        let isEdited = proof.map { SpotDigest(Array($0.last.files)).written != SpotPackage.written(at: spot.url.deletingLastPathComponent()) } ?? false
-        guard Self.allows(proof: proof, isCore: false, isEdited: isEdited, account: try places.account.record()?.account) else {
-            throw SpotError.failed(1, "\(spot.name) isn't yours to publish. Change it first, and it publishes as your own.")
+        switch SpotOwnership.read(spot, proof: places.readProof(of: spot), account: try places.account.record()?.account, in: places.spots) {
+        case .yours: break
+        case .shipped: throw SpotError.failed(1, "\(spot.name) comes with Openspot, so it isn't yours to publish.")
+        case .others: throw SpotError.failed(1, "\(spot.name) isn't yours to publish. Change it first, and it publishes as your own.")
         }
         return try await publish(signed(id, at: place).package, to: store)
     }

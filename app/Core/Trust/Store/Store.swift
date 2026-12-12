@@ -469,7 +469,7 @@ public final class Store {
         let mine = SpotCatalog(places: places, config: config, stores: []).read().filter(\.isAdded).map { item in
             let proof = places.readProof(of: item.spot)
             var card = card(id: item.id, spot: item.spot, mark: StoreMark(of: item), proof: proof, updated: item.revision?.day(now: now), in: places)
-            card.canPublish = Publication.allows(proof: proof, isCore: item.origin == .core || Publication.isCore(item.spot, in: places.spots), isEdited: card.mark == .edited, account: account)
+            card.ownership = SpotOwnership.read(item.spot, proof: proof, account: account, in: places.spots)
             return card
         }
         let had = Set(mine.map(\.id))

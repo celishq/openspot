@@ -321,8 +321,8 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(refused.code, 1)
         XCTAssertEqual(refused.errors, "Cups isn't yours to publish. Change it first, and it publishes as your own.\n")
         XCTAssertEqual(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).count, 1)
-        XCTAssertEqual(reader.mine["cups"]?.canPublish, false)
-        XCTAssertEqual(author.mine["cups"]?.canPublish, true)
+        XCTAssertEqual(reader.mine["cups"]?.ownership, .others)
+        XCTAssertEqual(author.mine["cups"]?.ownership, .yours)
     }
 
     func testAnEditedSpotOfAnotherAccountPublishesAsAFork() async throws {
@@ -335,7 +335,7 @@ final class RelayStoreTests: XCTestCase {
 
         let fork = try await call(["spot", "publish", "cups", "--store"], on: "reader")
 
-        XCTAssertEqual(reader.mine["cups"]?.canPublish, true)
+        XCTAssertEqual(reader.mine["cups"]?.ownership, .yours)
         XCTAssertEqual(fork.code, 0, fork.errors)
     }
 
@@ -349,12 +349,12 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(refused.code, 1)
         XCTAssertEqual(refused.errors, "Cups comes with Openspot, so it isn't yours to publish.\n")
         XCTAssertTrue(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).isEmpty)
-        XCTAssertEqual(author.mine["cups"]?.canPublish, false)
+        XCTAssertEqual(author.mine["cups"]?.ownership, .shipped)
     }
 
     func testOnlyASpotThatShipsWithOpenspotOrThatAnotherAccountReleasedFirstIsRefused() {
-        XCTAssertTrue(Publication.allows(proof: nil, isCore: false, isEdited: false, account: nil))
-        XCTAssertFalse(Publication.allows(proof: nil, isCore: true, isEdited: true, account: "me"))
+        XCTAssertEqual(SpotOwnership(proof: nil, isShipped: false, isEdited: false, account: nil), .yours)
+        XCTAssertEqual(SpotOwnership(proof: nil, isShipped: true, isEdited: true, account: "me"), .shipped)
     }
 
     func testAProposalOffersApproveAndShowsItsPressWhileItRuns() {
