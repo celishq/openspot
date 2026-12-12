@@ -8,23 +8,23 @@ struct PageForm<Content: View>: View {
     let target: String?
     @ViewBuilder let content: () -> Content
     @State private var position = ScrollPosition()
+    @State private var width: CGFloat = 0
     @Environment(\.spotPageMargin) private var margin
     @Environment(\.spotPageBar) private var showsBar
 
     var body: some View {
-        GeometryReader { space in
-            ScrollViewReader { proxy in
-                Form {
-                    content()
-                }
-                .formStyle(.grouped)
-                .contentMargins(.horizontal, max(margin - SpotTokens.pageFormInset, (space.size.width - SpotTokens.settingsFormWidth) / 2), for: .scrollContent)
-                .scrollPosition($position)
-                .id(shown)
-                .onAppear { show(target, in: proxy, at: .center) }
-                .onChange(of: target) { show(target, in: proxy, at: nil) }
+        ScrollViewReader { proxy in
+            Form {
+                content()
             }
+            .formStyle(.grouped)
+            .contentMargins(.horizontal, max(margin - SpotTokens.pageFormInset, (width - SpotTokens.settingsFormWidth) / 2), for: .scrollContent)
+            .scrollPosition($position)
+            .id(shown)
+            .onAppear { show(target, in: proxy, at: .center) }
+            .onChange(of: target) { show(target, in: proxy, at: nil) }
         }
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
         .onChange(of: shown) {
             scroll.reset()
             position.scrollTo(y: scroll.offset(of: shown))
