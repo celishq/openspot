@@ -55,11 +55,25 @@ struct SpotSegments<Value: Hashable>: NSViewRepresentable {
                 control.setLabel(title, forSegment: index)
             }
         }
+        let size = Self.size(of: context.environment.controlSize)
+        if control.controlSize != size {
+            control.controlSize = size
+        }
         let index = values.firstIndex(of: selection) ?? -1
         if control.selectedSegment != index {
             control.selectedSegment = index
         }
         control.setAccessibilityLabel(label)
+    }
+
+    private static func size(of size: ControlSize) -> NSControl.ControlSize {
+        switch size {
+        case .mini: .mini
+        case .small: .small
+        case .large: .large
+        case .extraLarge: .extraLarge
+        default: .regular
+        }
     }
 
     func makeCoordinator() -> Pick {
