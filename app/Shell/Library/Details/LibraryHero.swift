@@ -13,6 +13,7 @@ struct LibraryHero: PageView {
             case .stage:
                 stage
                     .padding(.horizontal, -SpotTokens.pageTileBleed)
+                    .padding(.bottom, SpotTokens.libraryHeroGap)
             default:
                 VStack(alignment: .leading, spacing: SpotTokens.libraryHeroGap) {
                     ViewThatFits(in: .horizontal) {
