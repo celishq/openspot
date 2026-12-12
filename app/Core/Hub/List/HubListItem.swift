@@ -21,6 +21,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var isInstalled = false
     public var isInstalling = false
     public var proposal: String?
+    public var standingInStore: ReleaseStanding?
     public var isJudging = false
     public var canRemove = false
     public var author: String?

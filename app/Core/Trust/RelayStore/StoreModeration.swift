@@ -34,6 +34,22 @@ struct StoreModeration: Sendable {
         return try form.text(of: proposed.map(Proposal.init))
     }
 
+    func standings() async throws -> [String: ReleaseStanding] {
+        guard let signIn = try account.relaySignIn() else { return [:] }
+        let relay = network.relay(store.relay)
+        let own = try await relay.events(RelayFilter(kinds: [StoreRelease.kind]), signedIn: signIn)
+            .filter { $0.publicKey == signIn.key.publicKey }.compactMap { try? StoreRelease(event: $0) }
+        let labels = try await relay.events(RelayFilter(kinds: [StoreVerdict.kind]), signedIn: signIn)
+        var newest: [String: StoreRelease] = [:]
+        for release in own where newest[release.last.spot].map({ ($0.last.version, $0.event.createdAt) < (release.last.version, release.event.createdAt) }) ?? true {
+            newest[release.last.spot] = release
+        }
+        return newest.mapValues { release in
+            guard let label = StoreVerdict.newest(of: release.id, in: labels) else { return .waiting }
+            return StoreVerdict(label: label) == .approved ? .approved : .rejected(label.content)
+        }
+    }
+
     func fetch(_ event: String, into folder: URL) async throws -> URL {
         guard let signIn = try account.relaySignIn() else { throw Self.noAccount }
         let found = try await network.relay(store.relay).events(RelayFilter(ids: [event], kinds: [StoreRelease.kind]), signedIn: signIn)

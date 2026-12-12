@@ -28,6 +28,7 @@ public final class Store {
     public private(set) var fetching: Set<String> = []
     public private(set) var proposal: StoreProposalPage?
     public private(set) var isJudging = false
+    public private(set) var standings: [String: ReleaseStanding] = [:]
     @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var orders: [StorePlace: [String]] = [:]
     @ObservationIgnored private var opening: String?
@@ -176,6 +177,14 @@ public final class Store {
             listed()
             return true
         }
+    }
+
+    func readStandings(by account: Account) async {
+        guard let network = places.network else { return }
+        let moderation = StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account)
+        guard case .success(let next) = await Self.run({ try await moderation.standings() }), next != standings else { return }
+        standings = next
+        listed()
     }
 
     func judge(_ verdict: StoreVerdict, reason: String, by account: Account) async -> String? {

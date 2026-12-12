@@ -331,7 +331,8 @@ extension SpotsModel {
                 item.updated = card?.updated
                 item.isEdited = card?.mark == .edited
                 item.isRunning = entry.isActive
-                item.needsYou = waiting[entry.id] != nil
+                item.standingInStore = hubStore?.standings[entry.id]
+                item.needsYou = waiting[entry.id] != nil || item.standingInStore?.reason != nil
                 item.standing = HubStanding(panel: placed.contains(entry.id) ? .on : arranges(entry) ? .off : .none, hasUpdate: updates.contains(entry.id), fix: waiting[entry.id] ?? nil)
                 item.canRemove = canRemove(entry.id)
                 item.search = Self.foundItem(entry).searchText

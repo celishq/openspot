@@ -275,6 +275,24 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(listedNow, ["cups"])
     }
 
+    func testTheAuthorReadsTheStandingOfItsNewestReleaseWithNoTouchID() async throws {
+        let release = try await published()
+        let store = Store(places: places("author"))
+        let author = Account(store: places("author").account, allows: { _ in false })
+
+        await store.readStandings(by: author)
+        let waiting = store.standings["cups"]
+        _ = try await call(["store", "reject", release.id, "It reads the clipboard without saying so."], on: "admin")
+        await store.readStandings(by: author)
+        let rejected = store.standings["cups"]
+        _ = try await approve(release)
+        await store.readStandings(by: author)
+
+        XCTAssertEqual(waiting, .waiting)
+        XCTAssertEqual(rejected, .rejected("It reads the clipboard without saying so."))
+        XCTAssertEqual(store.standings["cups"], .approved)
+    }
+
     func testAProposalOffersApproveAndShowsItsPressWhileItRuns() {
         var item = HubListItem(id: "cups", kind: .store(Spot(id: "cups", name: "Cups", url: URL(fileURLWithPath: "/cups.spot"))), title: "Cups", line: "")
         item.isInstalled = true

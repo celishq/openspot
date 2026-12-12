@@ -148,6 +148,7 @@
 		1213D67B8BFBC68BBA2898E3 /* ItemList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B322B23AD60BFEEAA855CA8 /* ItemList.swift */; };
 		12255C5156763EBF1BF34C2B /* HubSectionHead.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B682CD8855A09E0D0A41522 /* HubSectionHead.swift */; };
 		1227728FF11648227D30428D /* SpotsModel+Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE8B9C9C09233CC91C949160 /* SpotsModel+Session.swift */; };
+		12825E536EC540529809FCD3 /* ReleaseStanding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DDFE90803625464F08E8ECC /* ReleaseStanding.swift */; };
 		12AC9A9FAC463E279960AC43 /* FlowMove.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C840A13E604688A9F96CDB0 /* FlowMove.swift */; };
 		12C4B274FF520F311F09EE09 /* SpotEffect.swift in Sources */ = {isa = PBXBuildFile; fileRef = A239D0049F1772D1666F4AD3 /* SpotEffect.swift */; };
 		12DFE986F64E8FDC625E592D /* HubPaneBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AB9FA33987DA1C33D32AC79 /* HubPaneBar.swift */; };
@@ -2072,6 +2073,7 @@
 		0D37371539584570B835247D /* PictureFile+Size.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PictureFile+Size.swift"; sourceTree = "<group>"; };
 		0D3AB63DEEEAB889B6453455 /* SpotSolidSwitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotSolidSwitch.swift; sourceTree = "<group>"; };
 		0D7671E7736296A56F6F6B47 /* SpotSheetWindowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotSheetWindowTests.swift; sourceTree = "<group>"; };
+		0DDFE90803625464F08E8ECC /* ReleaseStanding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseStanding.swift; sourceTree = "<group>"; };
 		0DE5DE766A66400FBC029E0B /* MissedSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissedSearch.swift; sourceTree = "<group>"; };
 		0DEF7FFB2E6252C8DBCFB4EE /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		0E0083AA9E2943659975F4DB /* SpotChoiceMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotChoiceMenu.swift; sourceTree = "<group>"; };
@@ -4905,6 +4907,7 @@
 				99469E923A58805FFD1AB478 /* RelayStore.swift */,
 				6D53A2AD3A28DDC5312AFC57 /* RelayStore+Card.swift */,
 				F3608ECDC2B00EE9B6F9A8F4 /* RelayStore+Get.swift */,
+				0DDFE90803625464F08E8ECC /* ReleaseStanding.swift */,
 				504A019D94F64C3D37AFD291 /* StoreAddress.swift */,
 				B7A63CA98074E279BAE046C4 /* StoreFault.swift */,
 				ADF39A026A011C6368C62212 /* StoreListing.swift */,
@@ -7730,6 +7733,7 @@
 				372C1E0C8C87A1653142E4C1 /* RelayStore+Get.swift in Sources */,
 				4297E05937EE54B3066990C8 /* RelayStore.swift in Sources */,
 				47F6509947190410E65D4827 /* Release.swift in Sources */,
+				12825E536EC540529809FCD3 /* ReleaseStanding.swift in Sources */,
 				B441DC86E1ECF696220437BE /* Remark.swift in Sources */,
 				8E0C7E9C28626BA1CBBE7BB8 /* Reminder.swift in Sources */,
 				6970F64DD13EC10A7658BB44 /* ReminderFields.swift in Sources */,
