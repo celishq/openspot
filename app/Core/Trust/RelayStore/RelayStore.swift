@@ -19,10 +19,25 @@ public struct RelayStore: Hashable, Sendable {
     public let blossom: URL
     public let folder: URL
 
-    public init(relay: URL, blossom: URL, keptIn stores: URL) {
+    public init(relay: URL, blossom: URL, keptIn stores: URL, isStandard: Bool = true) {
         self.relay = relay
         self.blossom = blossom
-        folder = stores.appendingPathComponent(Self.keptName, isDirectory: true)
+        let name = isStandard ? Self.keptName : Self.keptName + "-" + (relay.host() ?? "") + (relay.port.map { "-\($0)" } ?? "")
+        folder = stores.appendingPathComponent(name, isDirectory: true)
+    }
+
+    public static func each(
+        environment: [String: String],
+        config: Config,
+        keptIn stores: URL,
+        devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
+    ) -> [RelayStore] {
+        let standard = standard(environment: environment, config: config, keptIn: stores, devState: devState)
+        let added = config.stores.compactMap { address in
+            URL(string: address.relay).flatMap { relay in URL(string: address.blossom).map { RelayStore(relay: relay, blossom: $0, keptIn: stores, isStandard: false) } }
+        }
+        var seen: Set<URL> = []
+        return ([standard] + added).filter { seen.insert($0.relay).inserted }
     }
 
     public static func standard(

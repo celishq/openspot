@@ -6,11 +6,13 @@ final class RelayStoreTests: XCTestCase {
     private var root: URL!
     private var relay: FakeRelay!
     private var server: FakeBlobServer!
+    private var other: FakeRelay!
 
     override func setUp() async throws {
         root = try temporaryFolder()
         relay = FakeRelay(admins: [try DemoAccount.bob.key().publicKey])
         server = FakeBlobServer()
+        other = FakeRelay(admins: [try DemoAccount.bob.key().publicKey])
         let folder = spots(of: "author").appendingPathComponent("cups.spot", isDirectory: true)
         try "#!/bin/sh\necho 'title=Cups'\n".writeScript(to: folder.appendingPathComponent("cups.sh"), toml: "title = 'Cups'")
         try Data("# Cups\n\n![Cup](cup.png)\n".utf8).write(to: folder.appendingPathComponent("readme.md"))
@@ -24,7 +26,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     private func places(_ mac: String, isOnline: Bool = true) -> AppPlaces {
-        let (relay, server) = (relay!, server!)
+        let (relay, server, other) = (relay!, server!, other!)
         let none = root.appendingPathComponent("none", isDirectory: true).path
         return AppPlaces(
             environment: [
@@ -32,7 +34,7 @@ final class RelayStoreTests: XCTestCase {
             ],
             home: root.appendingPathComponent(mac, isDirectory: true), defaults: UserDefaults(suiteName: "openspot-test-\(UUID().uuidString)") ?? .standard,
             trash: { try FileManager.default.removeItem(at: $0) }, defaultConfig: nil,
-            network: isOnline ? StoreNetwork(relay: { _ in relay }, blobs: { _ in server }) : nil
+            network: isOnline ? StoreNetwork(relay: { $0.host() == "other.test" ? other : relay }, blobs: { _ in server }) : nil
         )
     }
 
@@ -263,6 +265,33 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(source, .relay(event: "abc"))
         XCTAssertEqual(source.text, "store:abc")
         XCTAssertEqual([store.relay, store.blossom].map(\.absoluteString), ["ws://localhost:8787", "http://localhost:8788"])
+    }
+
+    private func configure(_ mac: String, _ text: String) throws {
+        let url = places(mac).config.url
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: url)
+    }
+
+    func testAnAddedStoreListsItsSpotsApartAndGetInstallsFromIt() async throws {
+        let own = "[store]\nrelay = \"ws://other.test\"\nblossom = \"http://other.test\"\n"
+        try configure("author", own)
+        try configure("admin", own)
+        try configure("reader", "[[stores]]\nrelay = \"ws://other.test\"\nblossom = \"http://other.test\"\n")
+        let published = try await call(["spot", "publish", "cups", "--store"], on: "author")
+        XCTAssertEqual(published.code, 0, published.errors)
+        let release = try await approve(StoreRelease(event: XCTUnwrap(other.stored(RelayFilter(kinds: [StoreRelease.kind])).last)))
+        let places = places("reader")
+
+        await places.refreshStores(now: Date(), force: true)
+        let found = places.foundStores(in: places.config.read())
+        let answer = try await call(["store", "get", "cups", "--yes"], on: "reader")
+
+        XCTAssertEqual(found.map(\.name), ["relay.openspot.sh", "other.test"])
+        XCTAssertEqual(found.map { $0.spots().map(\.id) }, [[], ["cups"]])
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        XCTAssertEqual(try source(of: "cups"), "store:\(release.id)")
+        XCTAssertEqual(places.lock.relayStore(for: .relay(event: release.id))?.name, "other.test")
     }
 
     func testAnInstallFromTheStoreWithNoListingIsRefused() throws {

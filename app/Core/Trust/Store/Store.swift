@@ -254,7 +254,8 @@ public final class Store {
         let id = page.id
         if page.isCard {
             let places = places
-            if case .failure(let error) = await Self.run({ try await places.getStoreSpot(id) }) {
+            let store = place.source?.relay
+            if case .failure(let error) = await Self.run({ try await places.getStoreSpot(id, in: store) }) {
                 toast(.failure("Openspot did not get \(page.spot.name). \(SpotsModel.reason(error))"))
                 return
             }

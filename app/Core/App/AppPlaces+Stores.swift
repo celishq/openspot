@@ -5,9 +5,12 @@ extension AppPlaces {
         RelayStore.standard(environment: environment, config: config, keptIn: self.config.keptStores)
     }
 
+    public func relayStores(in config: Config) -> [RelayStore] {
+        RelayStore.each(environment: environment, config: config, keptIn: self.config.keptStores)
+    }
+
     public func foundStores(in config: Config) -> [StoreSource] {
-        let relay = relayStore(in: config)
-        return network != nil || relay.holdsCopy() ? [.relay(relay)] : []
+        relayStores(in: config).filter { network != nil || $0.holdsCopy() }.map(StoreSource.relay)
     }
 
     @concurrent
@@ -28,10 +31,10 @@ extension AppPlaces {
     }
 
     @concurrent
-    public func getStoreSpot(_ id: String) async throws {
+    public func getStoreSpot(_ id: String, in chosen: RelayStore? = nil) async throws {
         let config = config.read()
-        let store = relayStore(in: config)
-        guard let folder = StoreSource.relay(store).find(id) else { return }
+        let stores = chosen.map { [$0] } ?? relayStores(in: config)
+        guard let store = stores.first(where: { StoreSource.relay($0).find(id) != nil }), let folder = StoreSource.relay(store).find(id) else { return }
         guard let network else { throw StoreFault.noNetwork }
         let proofs = proofs
         try await store.get(folder.lastPathComponent, network: network) { proofs.readBlob($0) }
