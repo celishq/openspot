@@ -61,7 +61,7 @@ public final class Store {
     }
 
     public var isFetchingPage: Bool {
-        page.map { fetching.contains($0.id) } ?? false
+        page.map { $0.isCard && fetching.contains($0.id) } ?? false
     }
 
     public var isSettled: Bool {
