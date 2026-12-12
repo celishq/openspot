@@ -6,6 +6,11 @@ final class FakeRelay: Relay {
     private let kept = Mutex<[NostrEvent]>([])
     private let admins: Set<String>
     private let isDown = Mutex(false)
+    private let asked = Mutex(0)
+
+    var asks: Int {
+        asked.withLock { $0 }
+    }
 
     init(admins: [String] = []) {
         self.admins = Set(admins)
@@ -41,6 +46,7 @@ final class FakeRelay: Relay {
     }
 
     func events(_ filter: RelayFilter, signedIn: RelaySignIn?) async throws -> [NostrEvent] {
+        asked.withLock { $0 += 1 }
         if isDown.withLock({ $0 }) { throw StoreFault.unreachable("Openspot can't reach relay.test.") }
         var key: String?
         if let signedIn {
