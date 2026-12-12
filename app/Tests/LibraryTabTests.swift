@@ -129,40 +129,48 @@ final class LibraryTabTests: PanelCase {
         XCTAssertEqual(host.motions, [.move, .move])
     }
 
-    func testTheListToolsLeaveTheToolbarOnlyOnceTheListHasClosedAndComeBackAsItOpens() async throws {
+    func testTheListToolsLeaveTheToolbarAsTheListStartsToCloseAndComeBackOnceItHasOpened() async throws {
         try await arrange()
         host.heldEnds = []
 
         model.showList(false)
 
         XCTAssertFalse(library.isListShown)
-        XCTAssertTrue(library.areListToolsShown)
+        XCTAssertFalse(library.areListToolsShown)
         host.heldEnds?.forEach { $0() }
         host.heldEnds = []
-        XCTAssertFalse(library.areListToolsShown)
 
         model.showList(true)
+        XCTAssertTrue(library.isListShown)
+        XCTAssertFalse(library.areListToolsShown)
+        host.heldEnds?.forEach { $0() }
+        host.heldEnds = []
         XCTAssertTrue(library.areListToolsShown)
+
         model.showList(false)
         model.showList(true)
         host.heldEnds?.forEach { $0() }
         XCTAssertTrue(library.areListToolsShown)
     }
 
-    func testThePaneToolsLeaveTheToolbarOnlyOnceThePaneHasClosedAndComeBackAsItOpens() async throws {
+    func testThePaneToolsLeaveTheToolbarAsThePaneStartsToCloseAndComeBackOnceItHasOpened() async throws {
         try await arrange()
         host.heldEnds = []
 
         model.showPane(false)
 
         XCTAssertFalse(library.isPaneShown)
-        XCTAssertTrue(library.arePaneToolsShown)
+        XCTAssertFalse(library.arePaneToolsShown)
         host.heldEnds?.forEach { $0() }
         host.heldEnds = []
-        XCTAssertFalse(library.arePaneToolsShown)
 
         model.showPane(true)
+        XCTAssertTrue(library.isPaneShown)
+        XCTAssertFalse(library.arePaneToolsShown)
+        host.heldEnds?.forEach { $0() }
+        host.heldEnds = []
         XCTAssertTrue(library.arePaneToolsShown)
+
         model.showPane(false)
         model.showPane(true)
         host.heldEnds?.forEach { $0() }
