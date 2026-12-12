@@ -9,6 +9,7 @@ struct PageForm<Content: View>: View {
     @ViewBuilder let content: () -> Content
     @State private var position = ScrollPosition()
     @Environment(\.spotPageMargin) private var margin
+    @Environment(\.spotPageBar) private var showsBar
 
     var body: some View {
         GeometryReader { space in
@@ -32,7 +33,11 @@ struct PageForm<Content: View>: View {
         .onScrollGeometryChange(for: Bool.self, of: { $0.contentOffset.y + $0.contentInsets.top > 0 }, action: { [scroll] _, isPast in scroll.show(bar: isPast) })
         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }, action: { [scroll, shown] _, offset in scroll.keep(offset, of: shown) })
         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentInsets.top }, action: { [scroll] _, height in scroll.take(barHeight: height) })
-        .overlay(alignment: .top) { PageScrollBar(scroll: scroll) }
+        .overlay(alignment: .top) {
+            if showsBar {
+                PageScrollBar(scroll: scroll)
+            }
+        }
     }
 
     private var shown: String {

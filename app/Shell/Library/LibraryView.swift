@@ -11,23 +11,23 @@ struct LibraryView: View {
         let split = library.split
         NavigationSplitView(columnVisibility: Binding(get: { library.isListShown ? .all : .detailOnly }, set: { [model] in model.showList($0 != .detailOnly) })) {
             LibraryFilled(model: model, content: LibraryListColumn(model: model, drawsGlass: drawsGlass))
-                .toolbar { LibraryToolbar(model: model, column: .list) }
+                .toolbar { LibraryToolbar(model: model, column: .list, drawsGlass: drawsGlass) }
                 .toolbar(removing: .sidebarToggle)
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(list: $0) }
                 .navigationSplitViewColumnWidth(min: LibraryColumns.listWidths.lowerBound, ideal: split.list, max: LibraryColumns.listWidths.upperBound)
         } detail: {
             LibraryFilled(model: model, content: LibraryDetails(model: model, drawsGlass: drawsGlass))
-                .modifier(LibraryToolbarFade())
                 .navigationSplitViewColumnWidth(min: LibraryColumns.detailsWidths.lowerBound, ideal: split.details, max: LibraryColumns.detailsWidths.upperBound)
-                .toolbar { LibraryToolbar(model: model, column: .details) }
+                .toolbar { LibraryToolbar(model: model, column: .details, drawsGlass: drawsGlass) }
         }
         .inspector(isPresented: Binding(get: { library.isPaneShown }, set: { [model] in model.showPane($0) })) {
             VStack(spacing: 0) {
                 LibraryCanvasView(model: model, drawsGlass: drawsGlass)
                 LibraryPaneBar(model: model)
+                    .environment(\.spotDrawsGlass, drawsGlass)
             }
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
-                .toolbar { LibraryToolbar(model: model, column: .pane) }
+                .toolbar { LibraryToolbar(model: model, column: .pane, drawsGlass: drawsGlass) }
                 .inspectorColumnWidth(min: LibraryColumns.paneWidths.lowerBound, ideal: split.pane, max: LibraryColumns.paneWidths.upperBound)
         }
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] rect in

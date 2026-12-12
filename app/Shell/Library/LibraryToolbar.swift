@@ -4,6 +4,7 @@ import SwiftUI
 struct LibraryToolbar: ToolbarContent {
     let model: SpotsModel
     let column: LibraryColumn
+    let drawsGlass: Bool
 
     var body: some ToolbarContent {
         if model.library.isFilled {
@@ -11,6 +12,7 @@ struct LibraryToolbar: ToolbarContent {
             case .list:
                 ToolbarItem {
                     LibraryListToggle(model: model)
+                        .environment(\.spotDrawsGlass, drawsGlass)
                 }
                 .sharedBackgroundVisibility(.hidden)
                 ToolbarSpacer(.flexible)

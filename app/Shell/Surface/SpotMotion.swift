@@ -12,6 +12,7 @@ extension EnvironmentValues {
     @Entry var spotDrawsGlass = true
     #endif
     @Entry var spotPageMargin = SpotTokens.pageMargin
+    @Entry var spotPageBar = true
     @Entry var spotIsHeld = false
     @Entry var spotMoves = true
 }
