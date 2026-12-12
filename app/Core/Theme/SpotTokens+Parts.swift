@@ -29,15 +29,20 @@ extension SpotTokens {
     public static let offScreen = CGPoint(x: -9000, y: -9000)
     public static let scrollFadeLength = 56.0
     public static let arrangeRegionRadius: CGFloat = 28
-    public static var libraryMargin: CGFloat { pageMargin }
-    public static let libraryTop: CGFloat = 4
+    public static var libraryMargin: CGFloat { settingsAccountInset }
+    public static let libraryButtonGap: CGFloat = 8
+    public static let libraryToolbarFoot: CGFloat = 10
+    public static var libraryTop: CGFloat { libraryButtonGap - libraryToolbarFoot }
+    public static let pageFormTop: CGFloat = 18
     public static let libraryToolbarRoom: CGFloat = 104
     public static let libraryMenuWidth: CGFloat = 56
     public static var libraryListMin: CGFloat { max(libraryToolbarRoom + 2 * librarySwitchWidth + libraryMenuWidth, 2 * (libraryTileLeast + pageMargin) + libraryTileGap) }
     public static let libraryPaneRoom: CGFloat = 120
     public static let librarySidebarInset: CGFloat = 8
     public static let libraryToolbarInset: CGFloat = 4
-    public static var libraryTitleLead: CGFloat { pageMargin + pageTileBleed - libraryToolbarInset }
+    public static var libraryTitleLead: CGFloat { libraryMargin + pageTileBleed - libraryToolbarInset }
+    public static let libraryToolbarItemGap: CGFloat = 15
+    public static var libraryActionsTrail: CGFloat { libraryMargin + pageTileBleed - libraryToolbarItemGap }
     public static let libraryPinchStep: CGFloat = 0.1
     public static var libraryListMax: CGFloat { 3 * libraryTile + 2 * libraryTileGap + 2 * pageMargin }
     public static var libraryDetailsMax: CGFloat { 2 * libraryListMax }

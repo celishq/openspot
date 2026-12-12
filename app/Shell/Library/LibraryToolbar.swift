@@ -28,7 +28,7 @@ struct LibraryToolbar: ToolbarContent {
                 }
                 ToolbarItem {
                     Color.clear
-                        .frame(width: SpotTokens.libraryTitleLead)
+                        .frame(width: SpotTokens.libraryActionsTrail)
                         .accessibilityHidden(true)
                 }
                 .sharedBackgroundVisibility(.hidden)

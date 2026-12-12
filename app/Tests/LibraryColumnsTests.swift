@@ -28,8 +28,8 @@ final class LibraryColumnsTests: PanelCase {
 
         XCTAssertEqual(widths[4]?.0, widths[8]?.0)
         XCTAssertEqual(widths[4]?.1, widths[8]?.1)
-        XCTAssertEqual(widths[8]?.0.lowerBound ?? 0, 329, accuracy: 0.5)
-        XCTAssertEqual(widths[8]?.1.lowerBound ?? 0, 986, accuracy: 0.5)
+        XCTAssertEqual(widths[8]?.0.lowerBound ?? 0, 309, accuracy: 0.5)
+        XCTAssertEqual(widths[8]?.1.lowerBound ?? 0, 966, accuracy: 0.5)
     }
 
     func testTheListAndTheDetailsKeepTheirOwnLeastWidthsWhateverTheColumns() {

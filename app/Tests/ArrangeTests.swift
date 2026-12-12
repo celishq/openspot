@@ -297,8 +297,9 @@ final class ArrangeTests: PanelCase {
         let full = try XCTUnwrap(host.docks.last)
         XCTAssertEqual(full.scale, 1)
         XCTAssertEqual(full.frame, copyFrame(corner: corner, scale: 1, in: content).frame)
-        XCTAssertEqual(full.shown.minX, 200 + 980)
-        XCTAssertEqual(full.shown.width, 320)
+        let left = max(980, corner.x - SpotTokens.libraryMargin)
+        XCTAssertEqual(full.shown.minX, 200 + left)
+        XCTAssertEqual(full.shown.width, 980 + 320 - left)
     }
 
     func testACardDraggedFromThePaneTakesTheCanvasScaleInsideThePaneAndItsRealSizeOutside() async throws {
