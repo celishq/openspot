@@ -12,6 +12,7 @@ struct LibraryToolbar: ToolbarContent {
                 ToolbarItem {
                     LibraryListToggle(model: model)
                 }
+                .sharedBackgroundVisibility(.hidden)
                 ToolbarSpacer(.flexible)
                 ToolbarSpacer(.fixed)
                 ToolbarItemGroup {
@@ -28,17 +29,6 @@ struct LibraryToolbar: ToolbarContent {
                 }
             case .pane:
                 ToolbarSpacer(.flexible)
-                ToolbarItem {
-                    LibraryZoomMenu(model: model)
-                }
-                ToolbarSpacer(.fixed)
-                ToolbarItemGroup {
-                    LibraryColumnsMenu(model: model)
-                    Button { model.packPanel() } label: { Label("Pack", systemImage: "rectangle.compress.vertical") }
-                        .help("Pack")
-                        .accessibilityLabel("Pack")
-                }
-                ToolbarSpacer(.fixed)
                 ToolbarItem {
                     LibraryPaneToggle(model: model)
                 }

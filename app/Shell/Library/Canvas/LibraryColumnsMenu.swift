@@ -12,7 +12,7 @@ struct LibraryColumnsMenu: View {
             }
             .pickerStyle(.inline)
         } label: {
-            Label("Panel", systemImage: "square.grid.3x1.below.line.grid.1x2")
+            LibraryFootButton(symbol: "square.grid.3x1.below.line.grid.1x2", isMenu: true)
         }
         .help("Panel")
         .accessibilityLabel("Panel")

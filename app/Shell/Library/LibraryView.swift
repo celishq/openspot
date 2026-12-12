@@ -17,11 +17,15 @@ struct LibraryView: View {
                 .navigationSplitViewColumnWidth(min: LibraryColumns.listWidths.lowerBound, ideal: split.list, max: LibraryColumns.listWidths.upperBound)
         } detail: {
             LibraryFilled(model: model, content: LibraryDetails(model: model, drawsGlass: drawsGlass))
+                .modifier(LibraryToolbarFade())
                 .navigationSplitViewColumnWidth(min: LibraryColumns.detailsWidths.lowerBound, ideal: split.details, max: LibraryColumns.detailsWidths.upperBound)
                 .toolbar { LibraryToolbar(model: model, column: .details) }
         }
         .inspector(isPresented: Binding(get: { library.isPaneShown }, set: { [model] in model.showPane($0) })) {
-            LibraryCanvasView(model: model, drawsGlass: drawsGlass)
+            VStack(spacing: 0) {
+                LibraryCanvasView(model: model, drawsGlass: drawsGlass)
+                LibraryPaneBar(model: model)
+            }
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
                 .toolbar { LibraryToolbar(model: model, column: .pane) }
                 .inspectorColumnWidth(min: LibraryColumns.paneWidths.lowerBound, ideal: split.pane, max: LibraryColumns.paneWidths.upperBound)
