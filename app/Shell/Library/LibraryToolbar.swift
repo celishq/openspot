@@ -26,6 +26,12 @@ struct LibraryToolbar: ToolbarContent {
                 ToolbarItem {
                     LibraryPickedActions(model: model)
                 }
+                ToolbarItem {
+                    Color.clear
+                        .frame(width: SpotTokens.libraryTitleLead)
+                        .accessibilityHidden(true)
+                }
+                .sharedBackgroundVisibility(.hidden)
             case .pane:
                 ToolbarSpacer(.flexible)
                 ToolbarItem {
