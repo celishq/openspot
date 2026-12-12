@@ -16,5 +16,6 @@ struct LibraryDetails: View {
             }
         }
         .modifier(LibraryStoreHold(model: model))
+        .navigationTitle(model.library.pickedItem?.title ?? model.library.title)
     }
 }
