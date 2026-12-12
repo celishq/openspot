@@ -12,11 +12,11 @@ struct LibraryToolbar: ToolbarContent {
                 ToolbarItem {
                     LibraryListToggle(model: model)
                 }
-            case .details:
-                ToolbarItemGroup(placement: .navigation) {
+                ToolbarSpacer(.flexible)
+                ToolbarItemGroup {
                     LibraryTrailButtons(model: model)
                 }
-                ToolbarSpacer(.fixed, placement: .navigation)
+            case .details:
                 ToolbarItem(placement: .navigation) {
                     LibraryPickedName(model: model)
                 }

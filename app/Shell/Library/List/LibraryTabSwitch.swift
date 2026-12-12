@@ -10,7 +10,8 @@ struct LibraryTabSwitch: View {
             ForEach(LibraryTab.allCases, id: \.self) { tab in
                 Label(tab.title, systemImage: tab.symbol)
                     .labelStyle(.titleAndIcon)
-                    .frame(maxWidth: .infinity, minHeight: SpotTokens.glyph)
+                    .padding(.vertical, SpotTokens.libraryRowPadding / 2)
+                    .frame(maxWidth: .infinity)
                     .spotFill(isSolid: false, otherwise: tab == shown ? SpotTheme.ink.opacity(SpotTheme.control) : .clear, in: Capsule())
                     .contentShape(Capsule())
                     .onTapGesture { model.show(tab: tab) }
