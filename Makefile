@@ -1,7 +1,6 @@
-.PHONY: help build run quit preview verify test perf memory film shots eval-agent eval-compare docs-images settings-fit demo samples dev-state dev-sign dev-revoke account examples store-serve store-sign store-publish release release-build
+.PHONY: help build run quit preview verify test perf memory film shots eval-agent eval-compare docs-images settings-fit demo samples dev-state dev-sign dev-revoke account examples store-sign store-publish release release-build
 
 TEST_LIMITS := -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 300
-INFRA ?= $(CURDIR)/../openspot-infrastructure
 GENERATE := cd app && xcodegen generate >/dev/null
 XCODE := cd app && DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project Openspot.xcodeproj -scheme Openspot -destination 'platform=macOS'
 NIGHTLY := .temp/dd/Build/Products/Debug/Openspot Nightly.app
@@ -23,7 +22,6 @@ help:
 	@echo "make account [AS=alice|bob|carol|none]  signs the Debug build in as a test account, or out"
 	@echo "make examples | samples             adds the example spots, writes the samples of the store spots"
 	@echo "make demo D=attachment|toast|signing  sets up a demo"
-	@echo "make store-serve                    runs a local relay, Blossom and registry"
 	@echo "make store-sign                     signs each store and core spot as the account of the openspot command"
 	@echo "make store-publish TO=production|local  publishes each store spot"
 	@echo "make release V=1.2.3 | release-build V=1.2.3  publishes a release, or only builds its DMG"
@@ -124,9 +122,6 @@ examples:
 	sh scripts/spot-build.sh examples/*.spot
 	mkdir -p .temp/openspot/spots
 	cp -R examples/. .temp/openspot/spots/
-
-store-serve:
-	npm --prefix "$(INFRA)" run store
 
 store-sign:
 	for spot in store/*.spot; do openspot spot publish "$(CURDIR)/$$spot" "$(CURDIR)/store" || exit 1; done

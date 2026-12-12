@@ -31,8 +31,7 @@
   API. No code outside that folder names one of them. They run only from the app, so a change to one needs a build. [core/AGENTS.md](core/AGENTS.md) holds the rules of a spot and of an
   example.
 - `store/` holds the source of the spots that the project publishes to the relay store, and a test checks them. The app
-  doesn't ship them, since the relay is its only store. `make store-publish TO=local|production` publishes each of them, and `make store-serve`
-  runs a local relay store for a Debug build; [Change the app](CONTRIBUTING.md#change-the-app) says how. `make store-sign` signs each of them, and each core spot but `openspot.spot`, in place with `openspot spot publish`, as the account of the app that the
+  doesn't ship them, since the relay is its only store. `make store-publish TO=local|production` publishes each of them; [Change the app](CONTRIBUTING.md#change-the-app) says how. `make store-sign` signs each of them, and each core spot but `openspot.spot`, in place with `openspot spot publish`, as the account of the app that the
   `openspot` command reaches, so run it with the project's account, and `StoreProofTests` checks that each verifies.
   `make samples` writes the samples of each store spot that has a recipe in `scripts/samples/`, from what the spot prints
   for each made-up state, and `SpotSamplesTests` fails when they differ.
