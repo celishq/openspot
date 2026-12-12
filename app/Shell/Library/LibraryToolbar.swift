@@ -18,6 +18,10 @@ struct LibraryToolbar: ToolbarContent {
                     LibraryTrailButtons(model: model)
                 }
             case .details:
+                ToolbarItem(placement: .navigation) {
+                    LibraryTitle(model: model)
+                }
+                .sharedBackgroundVisibility(.hidden)
                 ToolbarSpacer(.flexible)
                 ToolbarItem {
                     LibraryPickedActions(model: model)

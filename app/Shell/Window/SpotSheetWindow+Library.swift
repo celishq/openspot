@@ -13,7 +13,6 @@ extension SpotSheetWindow {
             bridges: true,
             content: content
         )
-        window.titleVisibility = .visible
         window.contentMaxSize = NSSize(width: LibraryColumns.windowWidths.upperBound, height: .greatestFiniteMagnitude)
         window.book = model.settingsBook
         window.moved = { [weak window, weak model] in

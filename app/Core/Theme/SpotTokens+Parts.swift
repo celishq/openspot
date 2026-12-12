@@ -29,7 +29,7 @@ extension SpotTokens {
     public static let offScreen = CGPoint(x: -9000, y: -9000)
     public static let scrollFadeLength = 56.0
     public static let arrangeRegionRadius: CGFloat = 28
-    public static let libraryMargin: CGFloat = 24
+    public static var libraryMargin: CGFloat { pageMargin }
     public static let libraryToolbarRoom: CGFloat = 104
     public static let libraryMenuWidth: CGFloat = 56
     public static var libraryListMin: CGFloat { max(libraryToolbarRoom + 2 * librarySwitchWidth + libraryMenuWidth, 2 * (libraryTileLeast + pageMargin) + libraryTileGap) }

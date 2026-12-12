@@ -289,7 +289,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(fit.frame.size.width, copy.size.width, accuracy: 0.001)
         XCTAssertEqual(fit.frame.size.height, copy.size.height, accuracy: 0.001)
         let canvas = model.library.canvas.content
-        let shown = CGRect(x: 980, y: 52, width: 320, height: 700).intersection(CGRect(x: 976, y: 36, width: canvas.width, height: canvas.height))
+        let shown = CGRect(x: 980, y: 52, width: 320, height: 700).intersection(CGRect(x: corner.x - SpotTokens.libraryMargin, y: corner.y - SpotTokens.libraryMargin, width: canvas.width, height: canvas.height))
         XCTAssertEqual(fit.shown, CGRect(x: 200 + shown.minX, y: 100 + 800 - shown.maxY, width: shown.width, height: shown.height))
         model.zoomCanvas(.full)
         model.endArranging()

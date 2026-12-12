@@ -28,8 +28,8 @@ final class LibraryColumnsTests: PanelCase {
 
         XCTAssertEqual(widths[4]?.0, widths[8]?.0)
         XCTAssertEqual(widths[4]?.1, widths[8]?.1)
-        XCTAssertEqual(widths[8]?.0.lowerBound ?? 0, 337, accuracy: 0.5)
-        XCTAssertEqual(widths[8]?.1.lowerBound ?? 0, 994, accuracy: 0.5)
+        XCTAssertEqual(widths[8]?.0.lowerBound ?? 0, 329, accuracy: 0.5)
+        XCTAssertEqual(widths[8]?.1.lowerBound ?? 0, 986, accuracy: 0.5)
     }
 
     func testTheListAndTheDetailsKeepTheirOwnLeastWidthsWhateverTheColumns() {
@@ -54,12 +54,13 @@ final class LibraryColumnsTests: PanelCase {
     }
 
     func testTheSidebarIsNeverWiderThanTheDetailsSinceMacOS26KeepsTheDetailsAtLeastAsWide() {
-        let wide = LibraryColumns(list: 500, pane: 457).split(in: 1294)
-        let hidden = LibraryColumns(list: 700, pane: 457, isPaneShown: false).split(in: 1000)
+        let widest = LibraryColumns.paneWidths.upperBound
+        let wide = LibraryColumns(list: 500, pane: widest).split(in: 1294)
+        let hidden = LibraryColumns(list: 700, pane: widest, isPaneShown: false).split(in: 1000)
 
-        XCTAssertEqual(wide.pane, 457)
+        XCTAssertEqual(wide.pane, widest)
         XCTAssertEqual(wide.list + SpotTokens.librarySidebarInset, wide.details, accuracy: 0.5)
-        XCTAssertEqual(hidden.pane, 457)
+        XCTAssertEqual(hidden.pane, widest)
         XCTAssertEqual(hidden.list + SpotTokens.librarySidebarInset, hidden.details, accuracy: 0.5)
     }
 
