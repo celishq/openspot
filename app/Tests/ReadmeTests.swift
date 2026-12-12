@@ -20,7 +20,7 @@ final class ReadmeTests: XCTestCase {
 
     func testEachLinkOfAShippedReadmeReachesAWebPageOrAFileBesideIt() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../..").standardizedFileURL
-        let readmes = try ["core", "store", "examples"].flatMap { place in
+        let readmes = try Repo.spotFolders.flatMap { place in
             try FileManager.default.contentsOfDirectory(at: repo.appendingPathComponent(place), includingPropertiesForKeys: nil)
                 .map { $0.appendingPathComponent(Readme.name) }
                 .filter { FileManager.default.fileExists(atPath: $0.path) }

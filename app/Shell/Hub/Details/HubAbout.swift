@@ -34,5 +34,19 @@ struct HubAbout: PageView {
                 }
             }
         }
+        if let standing = item.standingInStore {
+            Section {
+                LabeledContent("In the Store") {
+                    VStack(alignment: .trailing) {
+                        Text(standing.title)
+                        if let reason = standing.reason {
+                            Text(reason)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+            }
+        }
     }
 }

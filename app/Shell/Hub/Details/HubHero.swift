@@ -107,21 +107,26 @@ struct HubHero: PageView {
                     .controlSize(.large)
                     .fixedSize()
             } else {
-                Button { model.takeOffer() } label: {
-                    ZStack {
-                        Text(action.title)
-                            .spotShown(action != .installing)
-                        ProgressView()
-                            .controlSize(.small)
-                            .spotShown(action == .installing)
+                HStack(spacing: SpotTokens.hubHeroGap) {
+                    if item.proposal != nil {
+                        HubRejectButton(model: model, isDisabled: action == .approving)
                     }
+                    Button { model.takeOffer() } label: {
+                        ZStack {
+                            Text(action.title)
+                                .spotShown(!action.isBusy)
+                            ProgressView()
+                                .controlSize(.small)
+                                .spotShown(action.isBusy)
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.large)
+                    .disabled(action.isBusy)
+                    .accessibilityLabel(action.title)
+                    .fixedSize()
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                .disabled(action == .installing)
-                .accessibilityLabel(action.title)
-                .fixedSize()
             }
         }
     }

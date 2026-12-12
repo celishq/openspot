@@ -223,11 +223,14 @@ the GitHub link with `openspot store open --file <folder or link>`.
 
 ### store open
 
-`openspot store open [<id>] [--search <query>] [--file <folder or link>]`
+`openspot store open [<id> | <event>] [--search <query>] [--file <folder or link>]`
 
 Opens the Store tab of the Hub when given nothing. Fails in a read.
 
 - An id opens the page of a spot, and `--search` puts its words in the search.
+- An event id that `store proposed` prints opens the page of that release. Openspot signs in to the relay with no Touch
+  ID, fetches the release's files, checks its signatures, and prints the folder that holds them. The page offers Approve
+  and Reject in place of Get, and installs nothing.
 - `--file` opens the review of a folder of spots, of a spot folder, of a link to one spot, or of a link to a public
   GitHub repository or a folder in it, such as `https://github.com/celishq/openspot/tree/main/examples`. Openspot reads
   a folder or fetches a GitHub link once, and lists each spot folder in it, at any depth. Get installs a spot after its
@@ -235,12 +238,13 @@ Opens the Store tab of the Hub when given nothing. Fails in a read.
 
 ### store proposed
 
-`openspot store proposed`
+`openspot store proposed [--json]`
 
-Prints each proposed release of the Store, one that no admin approved yet, with its event id, spot, title, version and
-author. Your account signs in to the Store's relay after Touch ID, since only an admin sees a proposed release.
+Prints each proposed release of the Store, one that no admin approved or rejected yet, with its event id, spot, title,
+version and author. Your account signs in to the Store's relay, with no Touch ID, since only an admin sees a proposed
+release. `--json` prints them as JSON, each with `created`, the time it was proposed in seconds since 1970.
 
-- A key that isn't an admin's sees none, and the command says so.
+- A key that isn't an admin's sees only its own releases.
 
 ### store approve
 
@@ -249,4 +253,15 @@ author. Your account signs in to the Store's relay after Touch ID, since only an
 Approves a release by the event id that `store proposed` prints, signed by your account after Touch ID, so the Store
 lists it. Only an admin of the Store can.
 
+- An approval after a rejection lists the release again, since the newest label of a release decides.
+- When your key isn't an admin's, it prints the relay's refusal.
+
+### store reject
+
+`openspot store reject <event> <reason>`
+
+Rejects a release by its event id, signed by your account after Touch ID, so the Store doesn't list it. Its author
+reads the reason. Only an admin of the Store can.
+
+- A rejection after an approval takes the release off the Store.
 - When your key isn't an admin's, it prints the relay's refusal.

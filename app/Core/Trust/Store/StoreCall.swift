@@ -7,8 +7,9 @@ enum StoreCall: NounCall {
     case revert(String, isConfirmed: Bool)
     case add(String)
     case open(String?, search: String?, file: String? = nil)
-    case proposed
+    case proposed(PrintForm)
     case approve(String)
+    case reject(String, reason: String)
 
     static let noun = CommandNoun("store", group: .build, verbs: [
         CommandVerb("list", "[--json]", "Prints each spot of the store, and whether you have it. --json prints them as JSON.", rule: CallRule(use: .spots, used: "read the store")) { words in
@@ -28,14 +29,17 @@ enum StoreCall: NounCall {
             return Self.revert(fit.rest[0], isConfirmed: fit.has("--yes"))
         },
         CommandVerb("add", "<folder or link>", "Adds nothing, since the relay store is Openspot's only store. It says to import the spots of a folder or a GitHub link with store open --file.", rule: CallRule(use: .spots, used: "added a store")) { $0.one.map(Self.add) },
-        CommandVerb("open", "[<id>] [--search <text>] [--file <folder or link>]", "Opens the Store, at the page of a spot when given its id, with the words of --search in its search, or at the review of --file: a folder of spots, a spot folder, a link to one spot, or a link to a public GitHub repository or a folder in it, whose spots Openspot reads or fetches once and lists. Get installs a spot after its review, and Openspot never reads the folder or GitHub again for an update.", rule: CallRule(inShow: .changes("opens the Store"))) { words in
+        CommandVerb("open", "[<id> | <event>] [--search <text>] [--file <folder or link>]", "Opens the Store, at the page of a spot when given its id, at the page of a proposed release when given its event id, with Approve and Reject for an admin, and prints the folder of its files, with the words of --search in its search, or at the review of --file: a folder of spots, a spot folder, a link to one spot, or a link to a public GitHub repository or a folder in it, whose spots Openspot reads or fetches once and lists. Get installs a spot after its review, and Openspot never reads the folder or GitHub again for an update.", rule: CallRule(inShow: .changes("opens the Store"))) { words in
             guard let fit = words.fit, fit.rest.count <= 1, fit.rest.isEmpty || fit.value("--file") == nil else { return nil }
             return Self.open(fit.rest.first, search: fit.value("--search"), file: fit.value("--file"))
         },
-        CommandVerb("proposed", "", "Prints each proposed release of the Store, one that no admin approved yet, with its event id, spot, title, version and author. Your account signs in to the Store's relay after Touch ID, since only an admin sees a proposed release.", rule: CallRule(use: .spots, used: "read the proposed releases of the Store", flags: .needsApp)) { words in
-            guard let fit = words.fit, fit.rest.isEmpty else { return nil }
-            return Self.proposed
+        CommandVerb("proposed", "[--json]", "Prints each proposed release of the Store, one that no admin approved or rejected yet, with its event id, spot, title, version and author. Your account signs in to the Store's relay, since only an admin sees a proposed release. --json prints them as JSON, each with the time it was proposed.", rule: CallRule(use: .spots, used: "read the proposed releases of the Store", flags: .needsApp)) { words in
+            words.form.map(Self.proposed)
         },
-        CommandVerb("approve", "<event>", "Approves a release by the event id that store proposed prints, signed by your account after Touch ID, so the Store lists it. Only an admin of the Store can.", rule: CallRule(use: .spots, used: "approved a release", inShow: .changes("signs an approval"), flags: .needsApp)) { $0.one.map(Self.approve) },
+        CommandVerb("approve", "<event>", "Approves a release by the event id that store proposed prints, signed by your account after Touch ID, so the Store lists it, also after a rejection. Only an admin of the Store can.", rule: CallRule(use: .spots, used: "approved a release", inShow: .changes("signs an approval"), flags: .needsApp)) { $0.one.map(Self.approve) },
+        CommandVerb("reject", "<event> <reason>", "Rejects a release by its event id, signed by your account after Touch ID, so the Store doesn't list it and its author reads the reason. An approval after it lists the release again. Only an admin of the Store can.", rule: CallRule(use: .spots, used: "rejected a release", inShow: .changes("signs a rejection"), flags: .needsApp)) { words in
+            guard words.rest.count == 2, !words.rest[1].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+            return Self.reject(words.rest[0], reason: words.rest[1])
+        },
     ])
 }

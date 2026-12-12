@@ -5,6 +5,10 @@ extension AppPlaces {
         RelayStore.defaultStore(environment: environment, config: config, keptIn: self.config.keptStores)
     }
 
+    public var proposals: URL {
+        config.keptStores.deletingLastPathComponent().appendingPathComponent("proposed", isDirectory: true)
+    }
+
     public func stores(in config: Config) -> DefaultedList<StoreAddress> {
         RelayStore.addresses(environment: environment, config: config)
     }

@@ -142,6 +142,10 @@ struct SpotRunningApp: RunningApp {
         await model.showStore(source: text)
     }
 
+    func openStore(proposal: StoreProposal) async -> Bool {
+        await model.showStore(proposal: proposal)
+    }
+
     func reveal(_ id: String) async -> Bool {
         await model.reveal(id)
     }

@@ -47,10 +47,12 @@ extension StoreCall {
             CommandAnswer.work { throw StoreSource.refuse(path) }
         case .open(let id, let search, let file):
             open(id, search: search, file: file, in: context)
-        case .proposed:
-            moderate(in: context, as: "store proposed") { try await $0.proposed() }
+        case .proposed(let form):
+            moderate(in: context, as: "store proposed") { try await $0.proposed(form) }
         case .approve(let event):
-            moderate(in: context, as: "store approve \(event)") { try await $0.approve(event) }
+            moderate(in: context, as: "store approve \(event)") { try await $0.judge(event, .approved) }
+        case .reject(let event, let reason):
+            moderate(in: context, as: "store reject \(event)") { try await $0.judge(event, .rejected, reason: reason) }
         }
     }
 
@@ -69,6 +71,16 @@ extension StoreCall {
 
     private func open(_ id: String?, search: String?, file: String?, in context: CallContext) -> CommandAPI.Work {
         guard let app = context.app else { return CommandAnswer.notRunning(["store open", id].compactMap { $0 }.joined(separator: " ")) }
+        if let id, StoreProposal.isEvent(id), let account = context.account {
+            return CommandAnswer.work { [places = context.places] in
+                guard let network = places.network else { throw StoreFault.noNetwork }
+                let moderation = StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account)
+                let file = try await moderation.fetch(id, into: places.proposals)
+                let source = try StoreSource(file: file)
+                guard await app.openStore(proposal: StoreProposal(event: id, file: file)) else { throw SpotError.failed(1, "Openspot did not open the Store.") }
+                return source.folder.path + "\n"
+            }
+        }
         return CommandAnswer.work { [places = context.places] in
             if let file {
                 var isFolder: ObjCBool = false

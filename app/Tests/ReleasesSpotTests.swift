@@ -1,0 +1,64 @@
+import XCTest
+@testable import OpenspotCore
+
+final class ReleasesSpotTests: RepoSpotsCase {
+    private var folder: URL!
+    private var script: URL {
+        Repo.root.appendingPathComponent("admin").spotFile("releases")
+    }
+
+    override func setUp() async throws {
+        folder = try temporaryFolder()
+        let waiting = #"[{"event":"e2","spot":"mugs","title":"Mugs","version":"1","author":"@bob","created":2000},{"event":"e1","spot":"cups","title":"Cups","version":"3","author":"@alice","created":1000}]"#
+        try Data(waiting.utf8).write(to: folder.appendingPathComponent("waiting.json"))
+        try """
+        #!/bin/sh
+        echo "$*" >> '\(folder.path)/calls'
+        case "$1 $2" in
+          'store proposed') cat '\(folder.path)/waiting.json' ;;
+          'store approve') printf '[{"event":"e2","spot":"mugs","title":"Mugs","version":"1","author":"@bob","created":2000}]' > '\(folder.path)/waiting.json' ;;
+          'store open') echo '\(folder.path)/files' ;;
+        esac
+        """.writeScript(to: folder.appendingPathComponent("tools/openspot"))
+        try "#!/bin/sh\necho \"$1\" > '\(folder.path)/opened'\n".writeScript(to: folder.appendingPathComponent("tools/open"))
+    }
+
+    private func run(_ arguments: [String], _ input: String = "") throws -> String {
+        let ran = try runSpot(script, arguments, input: input, environment: [
+            "PATH": "\(folder.path)/tools:/usr/bin:/bin", "OPENSPOT_DATA": folder.path, "HOME": folder.path,
+            "OPENSPOT_SH": Repo.root.appendingPathComponent("app/Shell/openspot.sh").path,
+        ])
+        XCTAssertEqual(ran.code, 0, ran.errors)
+        return ran.output
+    }
+
+    func testItCountsTheWaitingReleasesNewestFirst() throws {
+        let shown = try run(["show"], "input.openspot.event=openspot.panel.open\n")
+
+        XCTAssertTrue(shown.hasPrefix("frame=\ndetail=2 waiting\n") && shown.contains("number=count\nvalue=2\n"), shown)
+        XCTAssertLessThan(try XCTUnwrap(shown.range(of: "item=e2")).lowerBound, try XCTUnwrap(shown.range(of: "item=e1")).lowerBound)
+        XCTAssertTrue(shown.contains("title=Cups 3\ndetail=") && shown.contains(" ago · @alice\n"), shown)
+    }
+
+    func testAnApprovedReleaseKeepsItsPlaceWithAMarkUntilTheNextOpen() throws {
+        _ = try run(["show"], "input.openspot.event=openspot.panel.open\n")
+
+        _ = try run(["approve"], "input.openspot.item=e1\n")
+        let after = try run(["show"])
+        let reopened = try run(["show"], "input.openspot.event=openspot.panel.open\n")
+
+        XCTAssertTrue(after.contains("number=count\nvalue=1\n"), after)
+        XCTAssertTrue(after.contains("item=e1\nparent=items\ntitle=Cups 3\ndetail=") && after.contains("icon=checkmark.circle\ncolor=good"), after)
+        XCTAssertFalse(reopened.contains("item=e1"), reopened)
+    }
+
+    func testRejectSendsTheReasonAndShowInFinderOpensTheFolderOfItsFiles() throws {
+        _ = try run(["show"], "input.openspot.event=openspot.panel.open\n")
+
+        _ = try run(["reject"], "input.openspot.item=e2\ninput.reason=It reads the clipboard.\n")
+        _ = try run(["reveal"], "input.openspot.item=e1\n")
+
+        XCTAssertTrue(try read("calls", in: folder).contains("store reject e2 It reads the clipboard.\n"))
+        XCTAssertEqual(try read("opened", in: folder), "\(folder.path)/files\n")
+    }
+}

@@ -24,8 +24,12 @@ final class FakeRelay: Relay {
             switch event.kind {
             case StoreRelease.kind:
                 guard (try? StoreRelease(event: event)) != nil else { throw StoreFault.rejected(host: "relay.test", message: "invalid: the proof does not hold") }
-            case StoreApproval.kind:
-                guard admins.contains(event.publicKey) else { throw StoreFault.rejected(host: "relay.test", message: "restricted: only an admin approves a release") }
+            case StoreVerdict.kind:
+                guard admins.contains(event.publicKey) else { throw StoreFault.rejected(host: "relay.test", message: "restricted: only an admin approves or rejects a release") }
+                guard let verdict = StoreVerdict(label: event) else { throw StoreFault.rejected(host: "relay.test", message: "invalid: a 1985 carries the label approved or rejected") }
+                guard verdict == .approved || !event.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                    throw StoreFault.rejected(host: "relay.test", message: "invalid: a rejection carries its reason in its content")
+                }
                 guard events.contains(where: { $0.id == event.value(of: "e") && $0.kind == StoreRelease.kind }) else {
                     throw StoreFault.rejected(host: "relay.test", message: "invalid: the e tag names no stored release")
                 }
@@ -46,7 +50,16 @@ final class FakeRelay: Relay {
         }
         let isAdmin = key.map(admins.contains) ?? false
         let all = kept.withLock { $0 }
-        let approved = Set(all.filter { $0.kind == StoreApproval.kind }.compactMap { $0.value(of: "e") })
-        return all.filter { filter.matches($0) && (isAdmin || $0.kind != StoreRelease.kind || approved.contains($0.id)) }
+        let labels = all.filter { $0.kind == StoreVerdict.kind }
+        let author = { (release: String) in all.first { $0.id == release }?.publicKey }
+        return all.filter { event in
+            guard filter.matches(event), !isAdmin else { return isAdmin && filter.matches(event) }
+            switch event.kind {
+            case StoreRelease.kind:
+                return event.publicKey == key || StoreVerdict.newest(of: event.id, in: labels).flatMap(StoreVerdict.init(label:)) == .approved
+            default:
+                return StoreVerdict(label: event) != .rejected || event.value(of: "e").flatMap(author) == key
+            }
+        }
     }
 }

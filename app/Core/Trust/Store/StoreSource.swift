@@ -51,7 +51,7 @@ public enum StoreSource: Hashable, Sendable {
         }
     }
 
-    private var folder: URL {
+    var folder: URL {
         switch self {
         case .folder(let url): url
         case .github(let store): store.folder

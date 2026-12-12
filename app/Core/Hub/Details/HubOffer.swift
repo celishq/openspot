@@ -6,6 +6,12 @@ public enum HubOffer: Equatable, Sendable {
     case openInSpots
     case update
     case allow(String)
+    case approve
+    case approving
+
+    public var isBusy: Bool {
+        self == .installing || self == .approving
+    }
 
     public var title: String {
         switch self {
@@ -14,6 +20,8 @@ public enum HubOffer: Equatable, Sendable {
         case .openInSpots: "Open in Spots"
         case .update: "Update"
         case .allow(let title): title
+        case .approve: "Approve"
+        case .approving: "Approving"
         }
     }
 }

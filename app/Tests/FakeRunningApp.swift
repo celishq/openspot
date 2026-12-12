@@ -154,6 +154,11 @@ actor FakeRunningApp: RunningApp {
         return true
     }
 
+    func openStore(proposal: StoreProposal) -> Bool {
+        opened.append("store proposal \(proposal.event) \(proposal.file.path)")
+        return true
+    }
+
 
     func top(_ id: String, selects: Bool) -> PanelPlace {
         opened.append(selects ? "top \(id) select" : "top \(id)")

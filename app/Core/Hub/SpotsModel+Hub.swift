@@ -114,6 +114,8 @@ extension SpotsModel {
                 guard let store = hubStore else { return }
                 Task { await store.update(item.id) }
             case .allow: fix(item.id)
+            case .approve: approveProposal()
+            case .approving: break
             case .openInSpots: openPage(ofSpot: item.id)
             case nil: break
             }
@@ -161,6 +163,29 @@ extension SpotsModel {
         guard let store = hubStore, await store.show(source: text), let id = store.page?.id else { return false }
         openStorePage(id)
         return hub.picked == id
+    }
+
+    public func showStore(proposal: StoreProposal) async -> Bool {
+        arrange()
+        guard let store = hubStore, await store.show(proposal: proposal), let id = store.page?.id else { return false }
+        openStorePage(id)
+        return hub.picked == id
+    }
+
+    public func approveProposal() {
+        judgeProposal(.approved, reason: "")
+    }
+
+    public func rejectProposal(reason: String) {
+        judgeProposal(.rejected, reason: reason)
+    }
+
+    private func judgeProposal(_ verdict: StoreVerdict, reason: String) {
+        asOnePress {
+            guard let store = hubStore, store.proposal != nil, !store.isJudging else { return }
+            let account = account
+            Task { await store.judge(verdict, reason: reason, by: account) }
+        }
     }
 
     public func openNewSpot() {
@@ -306,7 +331,8 @@ extension SpotsModel {
                 item.updated = card?.updated
                 item.isEdited = card?.mark == .edited
                 item.isRunning = entry.isActive
-                item.needsYou = waiting[entry.id] != nil
+                item.standingInStore = hubStore?.standings[entry.id]
+                item.needsYou = waiting[entry.id] != nil || item.standingInStore?.reason != nil
                 item.standing = HubStanding(panel: placed.contains(entry.id) ? .on : arranges(entry) ? .off : .none, hasUpdate: updates.contains(entry.id), fix: waiting[entry.id] ?? nil)
                 item.canRemove = canRemove(entry.id)
                 item.search = Self.foundItem(entry).searchText
@@ -323,6 +349,8 @@ extension SpotsModel {
             item.version = card.version
             item.updated = card.updated
             item.published = card.published
+            item.proposal = hubStore?.proposal?.item == card.id ? hubStore?.proposal?.event : nil
+            item.isJudging = item.proposal != nil && hubStore?.isJudging == true
             return item
         }
         let settings = Self.sections.map { HubListItem(id: Self.item(of: $0), kind: .page($0), title: $0.title, line: $0.summary) }

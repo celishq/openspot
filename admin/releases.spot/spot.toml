@@ -1,0 +1,26 @@
+main = "releases.sh"
+title = "Releases"
+icon = "checkmark.seal"
+detail = "Store releases to review"
+places = ["card", "menubar"]
+
+[uses]
+network = "Reads the proposed releases of the Store."
+spots = "Opens a release in the Store, and signs your approval or rejection."
+
+[on]
+"openspot.panel.open" = true
+every = 300
+
+[actions.approve]
+title = "Approve"
+icon = "checkmark"
+
+[actions.reject]
+title = "Reject"
+icon = "xmark"
+inputs.reason = { type = "text", required = true, description = "Why, for the author" }
+
+[actions.reveal]
+title = "Show in Finder"
+icon = "folder"
