@@ -39,10 +39,6 @@ public struct SpotRevision: Comparable, Hashable, Sendable {
         "\(Self.formatter().string(from: date))-\(hash)"
     }
 
-    public func isNewer(than other: SpotRevision) -> Bool {
-        hash != other.hash && date >= other.date
-    }
-
     public func day(now: Date) -> String {
         let calendar = Calendar.current
         let style = Date.FormatStyle(locale: Locale(identifier: "en_GB"), calendar: calendar, timeZone: calendar.timeZone).day().month(.abbreviated)

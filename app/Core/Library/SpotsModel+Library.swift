@@ -172,20 +172,8 @@ extension SpotsModel {
     public func importSpots(from url: URL) {
         asOnePress {
             Task {
-                if url.hasDirectoryPath, url.pathExtension != SpotPackage.fileExtension { await addStore(url.path) } else { _ = await showStore(source: url.path) }
+                _ = await showStore(source: url.path)
             }
-        }
-    }
-
-    private func addStore(_ given: String) async {
-        do {
-            let source = try await StoreSource.read(given, keptIn: files.config.keptStores, fetch: files.fetch)
-            let said = try await source.add(to: files.config, fetch: files.fetch, now: runs.clock.now())
-            toast(ToastNote(words: said.trimmingCharacters(in: .newlines)))
-            await spotsChanged()
-            await libraryStore?.read()
-        } catch {
-            toast(.failure(Self.reason(error)))
         }
     }
 
@@ -337,7 +325,7 @@ extension SpotsModel {
             return item
         }
         let settings = Self.sections.map { LibraryListItem(id: Self.item(of: $0), kind: .page($0), title: $0.title, line: $0.summary) }
-        library.take(installed: yours, store: offered, pinned: [accountItem] + settings)
+        library.take(installed: yours, store: offered, pinned: [accountItem] + settings, stores: libraryStore?.stores ?? [])
         if pressDepth == 0 { takePick() }
     }
 

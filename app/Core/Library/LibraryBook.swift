@@ -52,6 +52,7 @@ public final class LibraryBook {
     @ObservationIgnored private var heldUpdates: Set<String> = []
     public private(set) var installed: [LibraryListItem] = []
     public private(set) var store: [LibraryListItem] = []
+    @ObservationIgnored private var stores: [StoreShelf] = []
     @ObservationIgnored var back: [LibraryStop] = []
     @ObservationIgnored var here: LibraryStop?
     @ObservationIgnored var forward: [LibraryStop] = []
@@ -83,8 +84,9 @@ public final class LibraryBook {
     }
 
     @discardableResult
-    func take(installed nextInstalled: [LibraryListItem], store nextStore: [LibraryListItem], pinned nextPinned: [LibraryListItem] = []) -> Bool {
-        if nextInstalled != installed || nextStore != store || nextPinned != pinned {
+    func take(installed nextInstalled: [LibraryListItem], store nextStore: [LibraryListItem], pinned nextPinned: [LibraryListItem] = [], stores nextStores: [StoreShelf] = []) -> Bool {
+        if nextInstalled != installed || nextStore != store || nextPinned != pinned || nextStores != stores {
+            stores = nextStores
             if nextInstalled != installed {
                 yours = SearchList(nextInstalled, text: { Self.text(of: $0) })
                 LibraryMeter.meter?.listBuilds += 1
@@ -348,10 +350,10 @@ public final class LibraryBook {
                 LibraryGroup(updates: installed.filter { heldUpdates.contains($0.id) && !$0.needsYou }),
             ] + grouping.groups(of: installed.filter { !$0.needsYou && !heldUpdates.contains($0.id) })
         case .store:
-            listed = LibraryShelf.groups(of: store, updates: heldUpdates)
+            listed = LibraryShelf.groups(of: store, updates: heldUpdates, stores: stores)
         }
         let pins = tab != .library || pinned.isEmpty ? [] : [LibraryGroup(id: LibraryGroup.pinned, title: "Openspot", items: pinned)]
-        sections = pins + listed.filter { !$0.items.isEmpty }
+        sections = pins + listed.filter { !$0.items.isEmpty || $0.state != nil }
         let updates = installed.filter(\.hasUpdate).count
         if updates != updateCount { updateCount = updates }
         let nextOverview = LibraryOverview(installed: installed, store: store)
@@ -360,7 +362,7 @@ public final class LibraryBook {
 
     func regroup() {
         let settings = tab == .library && isSearching ? [LibraryGroup(title: LibraryGroup.settings, items: found.settings).narrowed(to: found.settings, of: found.settingsCount)] : []
-        let shown = ((isSearching ? sections.map(narrowed) : sections) + settings).filter { !$0.items.isEmpty }
+        let shown = ((isSearching ? sections.map(narrowed) : sections) + settings).filter { !$0.items.isEmpty || !isSearching && $0.state != nil }
         let next = shown.map { group in
             var group = group
             group.isFolded = !group.title.isEmpty && folded.contains(group.id)

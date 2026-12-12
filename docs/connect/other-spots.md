@@ -30,7 +30,7 @@ sends an event that Streak hears:
 ## Call an action
 
 Use an action of another spot when it already does what you need, such as asking people for a time. Reminders, a spot
-of the Openspot store, draws the time picker. Focus binds it as `picker` in its `spot.toml`:
+of the relay store, draws the time picker. Focus binds it as `picker` in its `spot.toml`:
 
 ```toml
 [bindings]
@@ -72,7 +72,7 @@ In JavaScript, `env.picker.pick()` runs the same action.
 ## Pipe through another spot
 
 An action can work on bytes, such as a picture, and pass them on, like a command in a shell pipeline. Optimize, a spot
-of the Openspot store, makes a picture smaller. Its `optimize` action takes the picture as a `pipe` input and gives it
+of the relay store, makes a picture smaller. Its `optimize` action takes the picture as a `pipe` input and gives it
 back as a `pipe` output:
 
 ```toml

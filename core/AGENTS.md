@@ -1,6 +1,6 @@
 # spots, store and examples — conventions
 
-These rules hold for the core spots in `core/`, the spots of the built-in store in `store/` and the spots in `examples/`. A spot follows the contract in
+These rules hold for the core spots in `core/`, the spots the project publishes to the relay store, in `store/` and the spots in `examples/`. A spot follows the contract in
 [SPOTS.md](../SPOTS.md), not the rules of the app's code in [AGENTS.md](../AGENTS.md).
 
 ## Rules

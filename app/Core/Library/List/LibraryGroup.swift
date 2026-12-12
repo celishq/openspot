@@ -13,12 +13,14 @@ public struct LibraryGroup: Identifiable, Equatable, Sendable {
     public private(set) var more = 0
     public var isFolded = false
     public private(set) var updatesAll = false
+    public private(set) var state: StoreState?
 
-    public init(id: String? = nil, title: String, items: [LibraryListItem], isCounted: Bool = false) {
+    public init(id: String? = nil, title: String, items: [LibraryListItem], isCounted: Bool = false, state: StoreState? = nil) {
         self.id = id ?? title
         self.title = title
         self.items = items
         count = isCounted ? items.count : nil
+        self.state = state
     }
 
     init(updates items: [LibraryListItem]) {

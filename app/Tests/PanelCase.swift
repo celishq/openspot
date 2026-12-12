@@ -9,6 +9,7 @@ class PanelCase: XCTestCase, FolderCase {
     var host: FakeHost!
     var model: SpotsModel!
     var callSockets: [CommandSocket] = []
+    var storeNetwork: StoreNetwork?
 
     var stopPause: TimeInterval {
         0.2
@@ -58,8 +59,17 @@ class PanelCase: XCTestCase, FolderCase {
 
     func setUpFolder() throws {}
 
+    var storeCopy: URL {
+        places().relayStore(in: Config()).folder
+    }
+
+    func keepStore() throws {
+        storeNetwork = .test()
+        try places().relayStore(in: Config()).keepEachSpot()
+    }
+
     func places() -> AppPlaces {
-        AppPlaces(environment: environment, home: folder, defaults: defaults, trash: trash, defaultConfig: defaultConfig, disk: configDisk)
+        AppPlaces(environment: environment, home: folder, defaults: defaults, trash: trash, defaultConfig: defaultConfig, disk: configDisk, network: storeNetwork)
     }
 
     func runs(files: AppPlaces) -> SpotRuns {

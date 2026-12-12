@@ -1,6 +1,6 @@
 # Share your spot
 
-Once your spot works, you can give it to others: as one signed file to a friend, or in a store that anyone can add.
+Once your spot works, you can give it to others: as one signed file to a friend, in a folder that others import, or in the Store, where anyone can get it.
 
 The examples on this page share Ports, the spot of [Your first spot](../first-spot.md).
 
@@ -35,20 +35,50 @@ Your files go as they are, so check them for secrets first. That includes the so
 A share of changed files adds the next version. [What a share writes](../reference/spot-file.md#what-a-share-writes)
 says what Openspot keeps.
 
-## Publish it to a store
+## Publish it to a folder
 
-Use this to offer your spot to everyone who adds your store, not to one friend. A store is a folder of spots or a public
-GitHub repository, such as `github.com/you/spots`. To publish Ports into it, run:
+Use this to offer your spots to a team as a folder or a GitHub repository, not to one friend. To publish Ports into a
+folder of spots, run:
 
 ```sh
 openspot spot publish ports ~/Developer/spots
 ```
 
 It signs as Share does, after Touch ID, and writes the signed folder, with `.openspot/`, over
-`~/Developer/spots/ports.spot/`. Then commit and push it. Your friend adds the store with the Import spot.
+`~/Developer/spots/ports.spot/`. Your friend imports its spots with the Import spot or
+`openspot store open --file <folder>`.
 
-A spot copied into the store by hand doesn't install; see
+If you push the folder to a public GitHub repository, such as `github.com/you/spots`, your friend can import its spots
+with the Import spot or `openspot store open --file <link>`.
+
+A folder or a GitHub repository isn't a store: Openspot reads it once and never checks it for an update, so your friend
+imports it again to take a newer version. To offer updates, [publish to the Store](#publish-to-the-store).
+
+A spot copied into the folder by hand doesn't install; see
 [What a share writes](../reference/spot-file.md#what-a-share-writes).
+
+## Publish to the Store
+
+Use this to offer your spot to everyone who opens the Store tab. To publish Ports to the Store, run:
+
+```sh norun
+openspot spot publish ports --store
+```
+
+Or choose Publish to Store on the Ready to share page. Openspot signs as Share does, uploads the files the Store lacks,
+and posts the release. It prints the release's event id.
+
+The release is proposed until an admin of the Store approves it. Only an admin sees it before then. An admin lists the
+proposed releases and approves one by its event id:
+
+```sh norun
+openspot store proposed
+openspot store approve <event>
+```
+
+Then the Store tab lists Ports, and Get installs it. The Store keeps a copy of its list, so it shows while your Mac is
+offline. To use a store of your own, set `relay` and `blossom` under `[store]` in `config.toml`, or run Openspot with
+`OPENSPOT_RELAY` and `OPENSPOT_BLOSSOM`.
 
 ## Add a shared spot
 

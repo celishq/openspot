@@ -45,8 +45,6 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(parsed(["store", "update", "clock", "--yes"]) as? StoreCall, .update("clock", isConfirmed: true))
         XCTAssertEqual(parsed(["store", "revert", "clock"]) as? StoreCall, .revert("clock", isConfirmed: false))
         XCTAssertEqual(parsed(["store", "add", "/a"]) as? StoreCall, .add("/a"))
-        XCTAssertEqual(parsed(["store", "remove", "/a"]) as? StoreCall, .remove("/a"))
-        XCTAssertEqual(parsed(["store", "folders", "--json"]) as? StoreCall, .folders(.json))
     }
 
     func testAccountPrintsItsFactsAndReachesTheKey() {

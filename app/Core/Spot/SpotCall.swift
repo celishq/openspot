@@ -19,7 +19,7 @@ public enum SpotCall: NounCall {
     case act(CardAct, String)
     case review(String)
     case verify(String)
-    case publish(String, store: String)
+    case publish(String, store: String?)
 
     private static let folder = "changes your spots folder"
     private static let panel = "opens the panel"
@@ -52,7 +52,7 @@ public enum SpotCall: NounCall {
         },
         CommandVerb(
             "add", "[git url | folder | file.spot | link to one spot] [--yes] [--replace | --keep-both]",
-            "Puts a spot in the spots folder, a git one at its newest commit, and records it in spots.lock. A link to one spot is an https address of a .spot file, or a GitHub link to a .spot folder, which store update keeps up to date; Openspot adds it only when someone signed it, off the panel, and when your spots have its id, --replace moves yours to the Trash first and --keep-both adds it under a new id. A source that spots.lock has already updates its spot. With no source, it adds each spot of spots.lock that is missing, at its commit. An update that adds a use needs --yes.",
+            "Puts a spot in the spots folder, a git one at its newest commit, and records it in spots.lock. A link to one spot is an https address of a .spot file, or a GitHub link to a .spot folder, which Openspot fetches once and never checks for an update; Openspot adds it only when someone signed it, off the panel, and when your spots have its id, --replace moves yours to the Trash first and --keep-both adds it under a new id. A source that spots.lock has already updates its spot. With no source, it adds each spot of spots.lock that is missing, at its commit. An update that adds a use needs --yes.",
             rule: CallRule(use: .spots, used: "added a spot", inShow: .changes(folder))
         ) { words in
             guard let fit = words.fit, fit.rest.count <= 1, !(fit.has("--replace") && fit.has("--keep-both")) else { return nil }
@@ -86,12 +86,13 @@ public enum SpotCall: NounCall {
         act(.delete, "Moves the folder of a spot to the Trash and keeps its data, as Remove in a card's menu does.", rule: CallRule(use: .spots, used: "deleted a spot", inShow: .changes(folder))),
         CommandVerb("verify", "<file.spot | folder>", "Checks the proof of a spot: that each file is the one its last release signed, and that each release and account event is signed and follows the one before. Prints who signed it, its version and what it was forked from, or the first fault.") { $0.one.map(Self.verify) },
         CommandVerb(
-            "publish", "<id | folder> <store folder>",
-            "Signs a spot, by its id or its folder, as Share does, with the account of the app, and writes its signed folder into a folder of a store, in place of an older copy. Its own folder keeps only the id that Share writes.",
+            "publish", "<id | folder> [<folder>] [--store]",
+            "Signs a spot, by its id or its folder, as Share does, with the account of the app, and writes its signed folder into a folder, such as one that your friends import, in place of an older copy. With --store, it uploads each file and proof.jsonl that the Store's Blossom server lacks, then posts its release to the Store's relay, and prints the event id, which an admin approves. Its own folder keeps only the id that Share writes.",
             rule: CallRule(use: .spots, used: "published a spot", inShow: .changes("signs a spot"), flags: .needsApp, onlyPerson: "cannot publish a spot. Only you can, with `openspot spot publish` in Terminal.")
         ) { words in
-            guard let fit = words.fit, fit.rest.count == 2 else { return nil }
-            return Self.publish(fit.rest[0], store: fit.rest[1])
+            guard let fit = words.fit, (1...2).contains(fit.rest.count) else { return nil }
+            guard fit.rest.count == (fit.has("--store") ? 1 : 2) else { return CallFault.refused("Give a folder, or --store to publish to the Store, but not both.") }
+            return Self.publish(fit.rest[0], store: fit.rest.dropFirst().first)
         },
         CommandVerb("review", "<id>", "Shows the whole text of a spot that comes with the app, and what of it runs by itself. For a spot of a store, opens its page in the Store, which shows the same review above its Install.", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { $0.one.map(Self.review) }
     ])

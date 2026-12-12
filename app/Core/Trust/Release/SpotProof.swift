@@ -129,6 +129,10 @@ public struct SpotProof: Equatable, Sendable {
         return last.account == account ? .next : .fork
     }
 
+    public func isUpdate(of release: String, by account: String) -> Bool {
+        relation(to: release, of: account) == .next && last.id != release
+    }
+
     public func checked(by chains: KnownChains) throws -> SpotProof {
         try SpotProof(accounts: accounts.map(chains.newest), releases: releases)
     }

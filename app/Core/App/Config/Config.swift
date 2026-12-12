@@ -16,12 +16,13 @@ public struct Config: Equatable, Sendable {
     public var arrangement = SpotChoices()
     public var keys: [GlobalKey] = []
     public private(set) var settings: [KeptSetting] = []
-    public private(set) var stores: [StoreSource] = []
     public private(set) var theme: String?
     public private(set) var panel = PanelLayout()
     public private(set) var restoreWithin = Self.restoreTimes[1].name
     public private(set) var undoWithin = Self.undoTimes[0].name
     public private(set) var registries: [String]?
+    public private(set) var storeRelay: String?
+    public private(set) var storeBlossom: String?
     public private(set) var search = SearchChoices()
     public private(set) var actionOrder = ActionOrder()
     private(set) var browsers = Browser.builtIn
@@ -30,9 +31,9 @@ public struct Config: Equatable, Sendable {
 
     public init() {}
 
-    public init(text: String, keptStores: URL? = nil) {
+    public init(text: String) {
         do {
-            self.init(document: try ConfigDocument(text: text), keptStores: keptStores)
+            self.init(document: try ConfigDocument(text: text))
         } catch {
             self.init(unreadable: (error as? SpotError)?.reason ?? String(describing: error))
         }
@@ -46,20 +47,20 @@ public struct Config: Equatable, Sendable {
 
     private static let gone = ["left_panel", "right_panel"]
 
-    public init(document: ConfigDocument, keptStores: URL? = nil) {
+    public init(document: ConfigDocument) {
         kept = document
         kept.tables = []
         Self.gone.forEach { kept.remove($0) }
         let known = ["spots", "keys", "settings", "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
-        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section]
+        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section, "store"]
         for key in names.sorted() where !(values + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
         arrangement = SpotChoices(choices: document.tables(named: "spots").compactMap { choice(of: $0) })
         keys = document.tables(named: "keys").compactMap { key(of: $0) }
         settings = document.tables(named: "settings").compactMap { setting(of: $0) }
-        stores = document.tables(named: "stores").compactMap { store(of: $0, keptIn: keptStores) }
+        document.tables(named: "stores").forEach { skip(store: $0) }
         search = SearchChoices(document: document, faults: &faults, unread: &kept.tables)
         actionOrder = ActionOrder(document: document, faults: &faults)
         kept.tables += document.tables.filter { !known.contains($0.name) }
@@ -69,6 +70,15 @@ public struct Config: Equatable, Sendable {
         case .string(let name)?: theme = name
         case nil: break
         default: fault(.theme, "is the name of a theme, such as \"Openspot\".")
+        }
+        for table in document.sections where table.name == "store" {
+            for key in table.keys {
+                switch (key, table[key]) {
+                case ("relay", .string(let url)?): storeRelay = url
+                case ("blossom", .string(let url)?): storeBlossom = url
+                default: faults.append("config.toml: [store] takes relay and blossom, each a URL.")
+                }
+            }
         }
         for table in document.sections where table.name == "browsers" {
             for key in table.keys {
@@ -109,7 +119,7 @@ public struct Config: Equatable, Sendable {
 
     public var text: String {
         var document = kept
-        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + stores.map(\.table) + search.tables + kept.tables
+        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + search.tables + kept.tables
         return document.text
     }
 
@@ -207,14 +217,6 @@ public struct Config: Equatable, Sendable {
         }
     }
 
-    public mutating func add(store: StoreSource) {
-        if !stores.contains(store) { stores.append(store) }
-    }
-
-    public mutating func remove(store: StoreSource) {
-        stores.removeAll { $0 == store }
-    }
-
     public mutating func assign(_ trigger: Trigger?, to spot: String, act: GlobalKey.Act) {
         if trigger == .shake { keys.removeAll { $0.trigger == .shake && ($0.spot != spot || $0.act != act) } }
         let place = keys.firstIndex { $0.spot == spot && $0.act == act }
@@ -244,23 +246,12 @@ public struct Config: Equatable, Sendable {
         return KeptSetting(spot: spot, key: key, value: value)
     }
 
-    private mutating func store(of table: ConfigDocument.Table, keptIn keptStores: URL?) -> StoreSource? {
+    private mutating func skip(store table: ConfigDocument.Table) {
         if case .string(let name)? = table["github"] {
-            let parts = name.split(separator: "/").map(String.init)
-            let ref: String? = if case .string(let ref)? = table["ref"] { ref } else { nil }
-            let path: String = if case .string(let path)? = table["path"] { path } else { "" }
-            guard parts.count == 2 else { return unread(table, "config.toml: a GitHub store names its repository as owner/repo.") }
-            guard let keptStores else {
-                kept.tables.append(table)
-                return nil
-            }
-            let link = GitHubLink(owner: parts[0], repo: parts[1], ref: ref, path: path)
-            return .github(GitHubStore(link: link, folder: keptStores.appendingPathComponent(link.folderName, isDirectory: true)))
+            faults.append("config.toml: Openspot skipped the GitHub store \(name), since a GitHub repository is no longer a store. To get its spots, import them in the Store.")
+        } else if case .string(let path)? = table["path"] {
+            faults.append("config.toml: Openspot skipped the folder store \(path), since a folder is no longer a store. To get its spots, import them in the Store.")
         }
-        guard case .string(let path)? = table["path"], path.hasPrefix("/") else {
-            return unread(table, "config.toml: a store needs the full path of its folder.")
-        }
-        return StoreSource(url: URL(fileURLWithPath: path))
     }
 
     private mutating func fault(_ setting: AppSetting, _ rule: String) {

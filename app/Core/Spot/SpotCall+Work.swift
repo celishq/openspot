@@ -59,7 +59,7 @@ extension SpotCall {
                     await app?.spotsChanged()
                     return answer
                 }
-                let store = try await StoreSource.read(oneSpot: source, keptIn: places.config.keptStores, fetch: places.fetch)
+                let store = try await StoreSource.read(import: source, keptIn: places.config.keptStores, fetch: places.fetch)
                 guard let id = store.spots().first?.id else { throw SpotError.failed(1, "\(source) holds no spot.") }
                 let config = places.config.read()
                 let catalog = SpotCatalog(places: places, config: config, stores: places.foundStores(in: config))
@@ -162,7 +162,9 @@ extension SpotCall {
                     return expanded.hasPrefix("/") ? URL(fileURLWithPath: expanded, isDirectory: true) : folder.appendingPathComponent(expanded, isDirectory: true)
                 }
                 let spot = id.contains("/") ? place(id) : nil
-                return try await Publication(places: places, account: account).publish(id, at: spot, to: place(store))
+                let publication = Publication(places: places, account: account)
+                guard let store else { return try await publication.publish(id, at: spot, to: places.relayStore(in: places.config.read())) }
+                return try await publication.publish(id, at: spot, to: place(store))
             }
         }
     }

@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class FirstPanelTests: PanelCase {
     override var environment: [String: String] {
-        super.environment.merging(["OPENSPOT_CORE": Repo.root.appendingPathComponent("core").path, "OPENSPOT_STORE": Repo.root.appendingPathComponent("store").path]) { _, new in new }
+        super.environment.merging(["OPENSPOT_CORE": Repo.root.appendingPathComponent("core").path]) { _, new in new }
     }
 
     override var defaultConfig: URL? {
@@ -26,7 +26,7 @@ final class FirstPanelTests: PanelCase {
             XCTAssertEqual(kept.size(of: card.id), card.size, card.id)
         }
         XCTAssertNil(kept.isOnPanel(of: "openspot/updates"))
-        for id in ["system", "emoji", "snippets", "calculator", "apps", "files", "links", "openspot/timeline"] {
+        for id in ["emoji", "snippets", "apps", "files", "links", "openspot/timeline"] {
             XCTAssertTrue(model.entries.contains { $0.spot.id == id }, id)
             XCTAssertEqual(kept.isOnPanel(of: id), false, id)
         }

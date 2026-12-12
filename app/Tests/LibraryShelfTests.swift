@@ -68,4 +68,16 @@ final class LibraryShelfTests: XCTestCase {
         book.reopen(in: LibrarySession(), at: book.tab)
         XCTAssertFalse(book.groups.contains { $0.title == "Updates" })
     }
+    func testOnlyTheRelayStoreHoldsItsSpotsInAGroupOfItsOwn() {
+        let book = LibraryBook()
+        let stores = [
+            StoreShelf(id: "/tmp/folder", name: "folder", isRelay: false, state: .ready, spots: ["a", "b"]),
+            StoreShelf(id: "wss://relay.test", name: "relay.test", isRelay: true, state: .ready, spots: ["c"]),
+        ]
+        book.take(installed: [], store: [item("a"), item("b"), item("c")], stores: stores)
+        book.open(in: .store)
+
+        XCTAssertEqual(book.groups.map(\.title), ["Featured", "relay.test"])
+        XCTAssertEqual(book.groups.map { $0.items.map(\.id) }, [["a", "b"], ["c"]])
+    }
 }

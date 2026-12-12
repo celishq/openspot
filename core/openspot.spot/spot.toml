@@ -86,7 +86,6 @@ title = "Import"
 icon = "square.and.arrow.down.on.square"
 detail = "Add a folder or repo of spots"
 keywords = ["import", "folder", "github", "add spots"]
-uses = { spots = "Adds the spots you pick." }
 
 [scripts.import.on]
 "openspot.sheet.open" = true
@@ -94,8 +93,6 @@ uses = { spots = "Adds the spots you pick." }
 [scripts.import.actions.look]
 
 [scripts.import.actions.from]
-
-[scripts.import.actions.all]
 
 [scripts.forget]
 main = "forget.sh"

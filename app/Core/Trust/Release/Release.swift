@@ -15,7 +15,7 @@ public struct Release: Equatable, Sendable {
         }
 
         public init(path: String, contents: Data, isExecutable: Bool) {
-            self.init(path: path, hash: BLAKE3.name(of: contents), size: contents.count, isExecutable: isExecutable)
+            self.init(path: path, hash: FileHash.name(of: contents), size: contents.count, isExecutable: isExecutable)
         }
     }
 
@@ -55,10 +55,10 @@ public struct Release: Equatable, Sendable {
             throw SpotError.fault("A release does not name its spot, its version and its account.")
         }
         let chop = event.value(of: Self.chopTag)
-        guard chop.map({ $0.hasPrefix(BLAKE3.prefix) }) != false else { throw SpotError.fault("A release names a chop that Openspot cannot read.") }
+        guard chop.map(FileHash.isName) != false else { throw SpotError.fault("A release names a chop that Openspot cannot read.") }
         var files = Set<File>()
         for tag in event.tags where tag.first == Self.fileTag {
-            guard tag.count >= 5, let size = Int(tag[3]), ["755", "644"].contains(tag[4]), tag[2].hasPrefix(BLAKE3.prefix),
+            guard tag.count >= 5, let size = Int(tag[3]), ["755", "644"].contains(tag[4]), FileHash.isName(tag[2]),
                   SpotPackage.isSafe(entry: tag[1]), files.insert(File(path: tag[1], hash: tag[2], size: size, isExecutable: tag[4] == "755")).inserted else {
                 throw SpotError.fault("A release names a file that Openspot cannot read.")
             }
