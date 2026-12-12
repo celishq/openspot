@@ -1,11 +1,6 @@
 import Foundation
 
 public struct SettingRows: Equatable, Sendable {
-    public struct Group: Identifiable, Equatable, Sendable {
-        public let id: String
-        public let rows: [SettingRow]
-    }
-
     public private(set) var all: [SettingRow] = []
     public private(set) var clashing: Set<String> = []
     public private(set) var keyMap = KeyMap()
@@ -43,16 +38,9 @@ public struct SettingRows: Equatable, Sendable {
         all.filter { $0.spot == ReservedSetting.appSpot && $0.section == section }
     }
 
-    public func groups(in section: SettingsPage.Section) -> [Group] {
-        let rows = rows(in: section)
-        let named = { (row: SettingRow) in AppSetting(rawValue: row.key)?.group }
-        return [Group(id: "", rows: rows.filter { named($0) == nil }), Group(id: AppSetting.developerGroup, rows: rows.filter { named($0) == AppSetting.developerGroup })]
-            .filter { !$0.rows.isEmpty }
-    }
 
     public static let ownGroup = "Settings"
     public static let appName = AppSetting.name
-    public static let developerGroup = AppSetting.developerGroup
 
     public func ownRows(of spot: String) -> [SettingRow] {
         let own: Set<SettingRow.Kind> = [.field, .text, .secret, .choice, .toggle, .files, .list, .form]

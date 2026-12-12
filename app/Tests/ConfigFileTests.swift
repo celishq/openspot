@@ -84,19 +84,32 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(config.browsers.last?.bundleID, "company.thebrowser.dia")
     }
 
-    func testAGitHubStoreAndAFolderStoreLoadWithAWarningThatNamesThemAndTheNextWriteDropsThem() throws {
-        let disk = FakeDisk(text: "theme = \"Dusk\"\n\n[[stores]]\ngithub = \"celishq/openspot\"\npath = \"examples\"\n\n[[stores]]\npath = \"/Users/me/Spots\"\n")
+    func testTheDefaultStoreIsTheStoreTableMarkedDefaultAndAChangeKeepsIt() throws {
+        let disk = FakeDisk(text: "[[stores]]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\ndefault = true\n")
         let file = ConfigFile(url: file.url, disk: disk)
+        let local = StoreAddress(relay: "ws://localhost:8787", blossom: "http://localhost:8788")
 
         let read = file.read()
         try file.change { $0.set(theme: "Dawn") }
+        let written = Config(text: disk.text ?? "")
 
-        XCTAssertEqual(read.faults, [
-            "config.toml: Openspot skipped the GitHub store celishq/openspot, since a GitHub repository is no longer a store. To get its spots, import them in the Store.",
-            "config.toml: Openspot skipped the folder store /Users/me/Spots, since a folder is no longer a store. To get its spots, import them in the Store.",
-        ])
-        XCTAssertFalse(try XCTUnwrap(disk.text).contains("stores"))
-        XCTAssertEqual(Config(text: disk.text ?? "").theme, "Dawn")
+        XCTAssertEqual(read.defaultStore, local)
+        XCTAssertEqual(read.stores, [])
+        XCTAssertEqual(written.defaultStore, local)
+        XCTAssertEqual(Config(text: "[store]\nrelay = \"ws://localhost:8787\"\n").faults, ["config.toml: store is not a setting."])
+    }
+
+    func testAStoreOfARelayAndABlossomLoadsAndAChangeKeepsTheList() throws {
+        let disk = FakeDisk(text: "[[stores]]\nrelay = \"wss://relay.test\"\nblossom = \"https://blobs.test\"\n\n[[stores]]\nrelay = \"blossom.test\"\n")
+        let file = ConfigFile(url: file.url, disk: disk)
+        let second = StoreAddress(relay: "ws://localhost:8787", blossom: "http://localhost:8788")
+
+        let read = file.read()
+        try file.change { $0.set(stores: $0.stores + [second]) }
+
+        XCTAssertEqual(read.stores, [StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test")])
+        XCTAssertEqual(read.faults, ["config.toml: a store needs a relay, such as \"wss://relay.example.com\", and a blossom, such as \"https://blossom.example.com\"."])
+        XCTAssertEqual(Config(text: disk.text ?? "").stores, [StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test"), second])
     }
 
     func testAnUnknownKeyIsAFaultAndTheOthersStillLoad() {

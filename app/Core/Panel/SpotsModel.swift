@@ -567,6 +567,7 @@ public final class SpotsModel {
 
     public func configChanged(_ change: ConfigChange, to sent: KeptConfig) {
         let next = files.config.readKept(unlessCurrent: sent)
+        if next.config.stores != config.stores, let store = libraryStore { Task { await store.read() } }
         if case .spots(let ids) = change {
             let id = selectedEntry?.id
             reload(patching: Set(ids), to: next)

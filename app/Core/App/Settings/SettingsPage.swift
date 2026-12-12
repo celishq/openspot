@@ -2,7 +2,7 @@ import Foundation
 
 public enum SettingsPage: Hashable, Sendable {
     public enum Section: String, CaseIterable, Encodable, Identifiable, Sendable {
-        case attention, general, keyboard, look, access, contextMenu = "context-menu"
+        case attention, general, keyboard, look, access, contextMenu = "context-menu", developer
 
         public var id: Self {
             self
@@ -16,6 +16,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .general: "General"
             case .keyboard: "Keyboard"
             case .contextMenu: "Context Menu"
+            case .developer: "Developer"
             }
         }
 
@@ -27,6 +28,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .general: "gearshape"
             case .keyboard: "keyboard"
             case .contextMenu: "contextualmenu.and.cursorarrow"
+            case .developer: "hammer"
             }
         }
 
@@ -38,6 +40,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .general: "Login, updates and more"
             case .keyboard: "Keys for Openspot and spots"
             case .contextMenu: "Actions for ⌘K on a thing"
+            case .developer: "Stores, handle registries and slow motion"
             }
         }
 
@@ -46,7 +49,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .access: "Spots use features of your Mac, such as your calendars or the screen, only after you allow it. Each spot gets only what it needs."
             case .attention: ""
             case .look: ""
-            case .general: ""
+            case .general, .developer: ""
             case .keyboard: "Shortcuts for Openspot and your spots. A key that two of them use shows in red."
             case .contextMenu: "Press ⌘K on a link, a text or a file to see what you can do with it. Return runs the first action."
             }

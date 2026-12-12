@@ -56,7 +56,7 @@ public struct SpotUpdate: Sendable {
     }
 
     public func fetch(_ id: String) async throws {
-        guard case .relay(let event)? = lock.update(of: try entry(id)), let store = lock.relayStore(for: .relay(event: event)), let listing = store.listing(event: event) else { return }
+        guard let update = lock.update(of: try entry(id)), case .relay(let event, _) = update, let store = lock.relayStore(for: update), let listing = store.listing(event: event) else { return }
         guard let network = lock.network else { throw StoreFault.noNetwork }
         try await store.get(listing.folder, network: network)
     }

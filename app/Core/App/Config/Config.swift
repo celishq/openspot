@@ -21,8 +21,8 @@ public struct Config: Equatable, Sendable {
     public private(set) var restoreWithin = Self.restoreTimes[1].name
     public private(set) var undoWithin = Self.undoTimes[0].name
     public private(set) var registries: [String]?
-    public private(set) var storeRelay: String?
-    public private(set) var storeBlossom: String?
+    public private(set) var defaultStore: StoreAddress?
+    public private(set) var stores: [StoreAddress] = []
     public private(set) var search = SearchChoices()
     public private(set) var actionOrder = ActionOrder()
     private(set) var browsers = Browser.builtIn
@@ -53,14 +53,17 @@ public struct Config: Equatable, Sendable {
         Self.gone.forEach { kept.remove($0) }
         let known = ["spots", "keys", "settings", "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
-        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section, "store"]
+        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section]
         for key in names.sorted() where !(values + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
         arrangement = SpotChoices(choices: document.tables(named: "spots").compactMap { choice(of: $0) })
         keys = document.tables(named: "keys").compactMap { key(of: $0) }
         settings = document.tables(named: "settings").compactMap { setting(of: $0) }
-        document.tables(named: "stores").forEach { skip(store: $0) }
+        for table in document.tables(named: "stores") {
+            guard let store = store(of: table) else { continue }
+            if case .boolean(true)? = table["default"] { defaultStore = store } else { stores.append(store) }
+        }
         search = SearchChoices(document: document, faults: &faults, unread: &kept.tables)
         actionOrder = ActionOrder(document: document, faults: &faults)
         kept.tables += document.tables.filter { !known.contains($0.name) }
@@ -70,15 +73,6 @@ public struct Config: Equatable, Sendable {
         case .string(let name)?: theme = name
         case nil: break
         default: fault(.theme, "is the name of a theme, such as \"Openspot\".")
-        }
-        for table in document.sections where table.name == "store" {
-            for key in table.keys {
-                switch (key, table[key]) {
-                case ("relay", .string(let url)?): storeRelay = url
-                case ("blossom", .string(let url)?): storeBlossom = url
-                default: faults.append("config.toml: [store] takes relay and blossom, each a URL.")
-                }
-            }
         }
         for table in document.sections where table.name == "browsers" {
             for key in table.keys {
@@ -119,7 +113,7 @@ public struct Config: Equatable, Sendable {
 
     public var text: String {
         var document = kept
-        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + search.tables + kept.tables
+        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + ([defaultStore].compactMap { $0?.table(isDefault: true) } + stores.map { $0.table(isDefault: false) }) + search.tables + kept.tables
         return document.text
     }
 
@@ -192,6 +186,10 @@ public struct Config: Equatable, Sendable {
         kept.set(AppSetting.registries.rawValue, to: .strings(domains))
     }
 
+    public mutating func set(stores: [StoreAddress]) {
+        self.stores = stores
+    }
+
     public mutating func set(restoreWithin name: String) {
         restoreWithin = name
         kept.set(AppSetting.restore.rawValue, to: .string(name))
@@ -246,12 +244,13 @@ public struct Config: Equatable, Sendable {
         return KeptSetting(spot: spot, key: key, value: value)
     }
 
-    private mutating func skip(store table: ConfigDocument.Table) {
-        if case .string(let name)? = table["github"] {
-            faults.append("config.toml: Openspot skipped the GitHub store \(name), since a GitHub repository is no longer a store. To get its spots, import them in the Store.")
-        } else if case .string(let path)? = table["path"] {
-            faults.append("config.toml: Openspot skipped the folder store \(path), since a folder is no longer a store. To get its spots, import them in the Store.")
+    private mutating func store(of table: ConfigDocument.Table) -> StoreAddress? {
+        if case .string(let relay)? = table["relay"], case .string(let blossom)? = table["blossom"], let store = StoreAddress(text: "\(relay) \(blossom)") {
+            return store
+        } else {
+            faults.append("config.toml: a store needs a relay, such as \"wss://relay.example.com\", and a blossom, such as \"https://blossom.example.com\".")
         }
+        return nil
     }
 
     private mutating func fault(_ setting: AppSetting, _ rule: String) {

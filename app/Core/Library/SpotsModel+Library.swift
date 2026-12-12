@@ -178,7 +178,7 @@ extension SpotsModel {
     }
 
     public var isStoreHeld: Bool {
-        isLibraryOpen && library.tab == .store && libraryStore?.page == nil
+        isLibraryOpen && library.tab == .store && libraryStore?.isSettled != true
     }
 
     var hasLibraryPage: Bool {
@@ -357,7 +357,7 @@ extension SpotsModel {
 
     static let accountItem = "account"
     static let newSpot = "openspot/new"
-    static let sections: [SettingsPage.Section] = [.general, .keyboard, .look, .access, .contextMenu]
+    static let sections: [SettingsPage.Section] = [.general, .keyboard, .look, .access, .contextMenu, .developer]
 
     static func item(of section: SettingsPage.Section) -> String {
         "openspot:\(section.rawValue)"

@@ -7,6 +7,7 @@ public final class Store {
     public private(set) var sources: [StoreSource] = []
     private(set) var states: [StoreSource: StoreState] = [:]
     public private(set) var stores: [StoreShelf] = []
+    public private(set) var isRead = false
     public private(set) var place = StorePlace.mine
     public private(set) var query = ""
     public private(set) var cards: [StoreCard] = []
@@ -58,6 +59,10 @@ public final class Store {
         self.listed = listed
     }
 
+    public var isSettled: Bool {
+        isRead && (page != nil || offered.isEmpty)
+    }
+
     public func state(of source: StoreSource) -> StoreState {
         states[source] ?? .ready
     }
@@ -85,6 +90,7 @@ public final class Store {
         }
         match()
         list()
+        if !isRead { isRead = true }
         if checking { check() }
         pages = pages.filter { id, kept in home(of: id)?.card == kept.card }
         readAhead()
@@ -254,7 +260,8 @@ public final class Store {
         let id = page.id
         if page.isCard {
             let places = places
-            if case .failure(let error) = await Self.run({ try await places.getStoreSpot(id) }) {
+            let store = place.source?.relay
+            if case .failure(let error) = await Self.run({ try await places.getStoreSpot(id, in: store) }) {
                 toast(.failure("Openspot did not get \(page.spot.name). \(SpotsModel.reason(error))"))
                 return
             }

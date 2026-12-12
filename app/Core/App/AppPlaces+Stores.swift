@@ -1,13 +1,20 @@
 import Foundation
 
 extension AppPlaces {
-    public func relayStore(in config: Config) -> RelayStore {
-        RelayStore.standard(environment: environment, config: config, keptIn: self.config.keptStores)
+    public func defaultStore(in config: Config) -> RelayStore {
+        RelayStore.defaultStore(environment: environment, config: config, keptIn: self.config.keptStores)
+    }
+
+    public func stores(in config: Config) -> DefaultedList<StoreAddress> {
+        RelayStore.addresses(environment: environment, config: config)
+    }
+
+    public func relayStores(in config: Config) -> [RelayStore] {
+        RelayStore.all(environment: environment, config: config, keptIn: self.config.keptStores)
     }
 
     public func foundStores(in config: Config) -> [StoreSource] {
-        let relay = relayStore(in: config)
-        return network != nil || relay.holdsCopy() ? [.relay(relay)] : []
+        relayStores(in: config).filter { network != nil || $0.holdsCopy() }.map(StoreSource.relay)
     }
 
     @concurrent
@@ -28,10 +35,15 @@ extension AppPlaces {
     }
 
     @concurrent
-    public func getStoreSpot(_ id: String) async throws {
+    public func getStoreSpot(_ id: String, in chosen: RelayStore? = nil) async throws {
         let config = config.read()
-        let store = relayStore(in: config)
-        guard let folder = StoreSource.relay(store).find(id) else { return }
+        let stores = chosen.map { [$0] } ?? relayStores(in: config)
+        let holding = stores.filter { StoreSource.relay($0).find(id) != nil }
+        if holding.count > 1 {
+            let name = StoreSource.relay(holding[0]).spots().first { $0.id == id }?.spots.first?.name ?? id
+            throw SpotError.failed(1, "\(name) is in \(holding.count) stores, \(holding.map(\.name).joined(separator: " and ")), so Openspot installed nothing. To get it, open it in the Store.")
+        }
+        guard let store = holding.first, let folder = StoreSource.relay(store).find(id) else { return }
         guard let network else { throw StoreFault.noNetwork }
         let proofs = proofs
         try await store.get(folder.lastPathComponent, network: network) { proofs.readBlob($0) }

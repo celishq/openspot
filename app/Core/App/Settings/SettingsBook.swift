@@ -9,6 +9,7 @@ public final class SettingsBook {
     public private(set) var rows = SettingRows()
     public private(set) var looks: [ListedTheme] = []
     public private(set) var account: AccountStatus?
+    private(set) var listDefaults: [String: [String]] = [:]
     public private(set) var author: Author?
     private var settledAuthor: String?
 
@@ -171,6 +172,7 @@ public final class SettingsBook {
         if next.rows != rows { rows = next.rows }
         if next.looks != looks { looks = next.looks }
         if next.account != account { account = next.account }
+        if next.listDefaults != listDefaults { listDefaults = next.listDefaults }
         if !isIndexed { index = nextIndex }
         take(rows: rows.all)
     }
@@ -250,6 +252,11 @@ public final class SettingsBook {
 
     public func items(of row: SettingRow) -> [String] {
         value(of: row).items
+    }
+
+    public func entries(of row: SettingRow) -> [SettingsListEntry] {
+        let defaults = row.isOfApp ? listDefaults[row.key] ?? [] : []
+        return defaults.map { SettingsListEntry(text: $0, isDefault: true) } + items(of: row).map { SettingsListEntry(text: $0, isDefault: false) }
     }
 
     public func add(_ item: String, to row: SettingRow) async {

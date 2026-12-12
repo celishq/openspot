@@ -32,7 +32,7 @@ public struct SharedSpot: Equatable, Sendable {
         guard let first = arguments.first, ["show", "done", "file", "stamp", "publish"].contains(first) else { throw SpotError.failed(1, "This sheet cannot do that.") }
         guard first == "publish", let package, let publication else { return HostAnswer(frame: frame) }
         do {
-            let said = try await publication.publish(package, to: publication.places.relayStore(in: publication.places.config.read()))
+            let said = try await publication.publish(package, to: publication.places.defaultStore(in: publication.places.config.read()))
             return HostAnswer(frame: frame, effects: [.toast(ToastNote(words: said.trimmingCharacters(in: .newlines)))])
         } catch {
             return HostAnswer(frame: frame, effects: [.toast(.failure("Openspot didn't publish it. \(SpotsModel.reason(error))"))])

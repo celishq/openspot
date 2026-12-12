@@ -6,6 +6,7 @@ public struct SettingsFacts: Sendable {
     let rows: SettingRows
     let looks: [ListedTheme]
     let account: AccountStatus?
+    let listDefaults: [String: [String]]
 
     init(_ basis: SettingsBasis, system: SystemFacts, in api: CommandAPI) {
         let (config, lastUses) = (basis.config, basis.lastUses)
@@ -16,14 +17,16 @@ public struct SettingsFacts: Sendable {
         let flags = system.flags.merging(system.unreadFlags(of: api).map { ($0, SettingRow.unreadValue) }) { flag, _ in flag }
         let calls = api.settingCalls
         let rows = ((try? calls.rows(of: [], in: config, flags: flags)) ?? []) + ((try? calls.rows(of: scripts, in: config, flags: nil)) ?? [])
-        self.init(accesses: AccessList(statuses: system.statuses, standings: loaded).entries, loaded: loaded, rows: rows, looks: system.looks, account: system.account)
+        let listDefaults = [AppSetting.registries.rawValue: api.places.registries(in: config).defaults, AppSetting.stores.rawValue: api.places.stores(in: config).defaults.map(\.text)]
+        self.init(accesses: AccessList(statuses: system.statuses, standings: loaded).entries, loaded: loaded, rows: rows, looks: system.looks, account: system.account, listDefaults: listDefaults)
     }
 
-    private init(accesses: [AccessList.Entry], loaded: [SpotStanding], rows: [SettingRow], looks: [ListedTheme], account: AccountStatus?) {
+    private init(accesses: [AccessList.Entry], loaded: [SpotStanding], rows: [SettingRow], looks: [ListedTheme], account: AccountStatus?, listDefaults: [String: [String]]) {
         access = AccessFacts(accesses)
         spots = SpotStandings(loaded: loaded)
         self.rows = SettingRows(rows)
         self.looks = looks
         self.account = account
+        self.listDefaults = listDefaults
     }
 }

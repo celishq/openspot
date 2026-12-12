@@ -6,11 +6,13 @@ final class RelayStoreTests: XCTestCase {
     private var root: URL!
     private var relay: FakeRelay!
     private var server: FakeBlobServer!
+    private var other: FakeRelay!
 
     override func setUp() async throws {
         root = try temporaryFolder()
         relay = FakeRelay(admins: [try DemoAccount.bob.key().publicKey])
         server = FakeBlobServer()
+        other = FakeRelay(admins: [try DemoAccount.bob.key().publicKey])
         let folder = spots(of: "author").appendingPathComponent("cups.spot", isDirectory: true)
         try "#!/bin/sh\necho 'title=Cups'\n".writeScript(to: folder.appendingPathComponent("cups.sh"), toml: "title = 'Cups'")
         try Data("# Cups\n\n![Cup](cup.png)\n".utf8).write(to: folder.appendingPathComponent("readme.md"))
@@ -24,7 +26,7 @@ final class RelayStoreTests: XCTestCase {
     }
 
     private func places(_ mac: String, isOnline: Bool = true) -> AppPlaces {
-        let (relay, server) = (relay!, server!)
+        let (relay, server, other) = (relay!, server!, other!)
         let none = root.appendingPathComponent("none", isDirectory: true).path
         return AppPlaces(
             environment: [
@@ -32,7 +34,7 @@ final class RelayStoreTests: XCTestCase {
             ],
             home: root.appendingPathComponent(mac, isDirectory: true), defaults: UserDefaults(suiteName: "openspot-test-\(UUID().uuidString)") ?? .standard,
             trash: { try FileManager.default.removeItem(at: $0) }, defaultConfig: nil,
-            network: isOnline ? StoreNetwork(relay: { _ in relay }, blobs: { _ in server }) : nil
+            network: isOnline ? StoreNetwork(relay: { $0.host() == "other.test" ? other : relay }, blobs: { _ in server }) : nil
         )
     }
 
@@ -107,8 +109,8 @@ final class RelayStoreTests: XCTestCase {
 
     private func listed(on mac: String) async throws -> [String] {
         let places = places(mac)
-        try await places.relayStore(in: places.config.read()).refresh(network: XCTUnwrap(places.network), now: Date(), force: true)
-        return StoreSource.relay(places.relayStore(in: places.config.read())).spots().map(\.id)
+        try await places.defaultStore(in: places.config.read()).refresh(network: XCTUnwrap(places.network), now: Date(), force: true)
+        return StoreSource.relay(places.defaultStore(in: places.config.read())).spots().map(\.id)
     }
 
     private func tree(_ folder: URL) throws -> [String: String] {
@@ -123,11 +125,11 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testTheStoreIsProductionUnlessTheConfigOrTheEnvironmentNamesAnother() throws {
-        let local = Config(text: "[store]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\n")
+        let local = Config(text: "[[stores]]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\ndefault = true\n")
 
-        let standard = RelayStore.standard(environment: [:], config: Config(), keptIn: root, devState: "")
-        let configured = RelayStore.standard(environment: [:], config: local, keptIn: root, devState: "")
-        let given = RelayStore.standard(environment: ["OPENSPOT_RELAY": "ws://relay.test", "OPENSPOT_BLOSSOM": "http://blobs.test"], config: local, keptIn: root, devState: "")
+        let standard = RelayStore.defaultStore(environment: [:], config: Config(), keptIn: root, devState: "")
+        let configured = RelayStore.defaultStore(environment: [:], config: local, keptIn: root, devState: "")
+        let given = RelayStore.defaultStore(environment: ["OPENSPOT_RELAY": "ws://relay.test", "OPENSPOT_BLOSSOM": "http://blobs.test"], config: local, keptIn: root, devState: "")
 
         XCTAssertEqual(local.faults, [])
         XCTAssertEqual([standard.relay, standard.blossom].map(\.absoluteString), ["wss://relay.openspot.sh", "https://blossom.openspot.sh"])
@@ -136,12 +138,12 @@ final class RelayStoreTests: XCTestCase {
     }
 
     func testADebugBuildsStoreIsLocalUnlessTheConfigOrTheEnvironmentNamesAnother() throws {
-        let production = Config(text: "[store]\nrelay = \"wss://relay.openspot.sh\"\nblossom = \"https://blossom.openspot.sh\"\n")
+        let production = Config(text: "[[stores]]\nrelay = \"wss://relay.openspot.sh\"\nblossom = \"https://blossom.openspot.sh\"\ndefault = true\n")
         let debug = root.appendingPathComponent("dev-state").path
 
-        let standard = RelayStore.standard(environment: [:], config: Config(), keptIn: root, devState: debug)
-        let configured = RelayStore.standard(environment: [:], config: production, keptIn: root, devState: debug)
-        let given = RelayStore.standard(environment: ["OPENSPOT_RELAY": "ws://relay.test", "OPENSPOT_BLOSSOM": "http://blobs.test"], config: production, keptIn: root, devState: debug)
+        let standard = RelayStore.defaultStore(environment: [:], config: Config(), keptIn: root, devState: debug)
+        let configured = RelayStore.defaultStore(environment: [:], config: production, keptIn: root, devState: debug)
+        let given = RelayStore.defaultStore(environment: ["OPENSPOT_RELAY": "ws://relay.test", "OPENSPOT_BLOSSOM": "http://blobs.test"], config: production, keptIn: root, devState: debug)
 
         XCTAssertEqual(production.faults, [])
         XCTAssertEqual([standard.relay, standard.blossom].map(\.absoluteString), ["ws://localhost:8787", "http://localhost:8788"])
@@ -205,7 +207,7 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(installed, try tree(written.appendingPathComponent("cups.spot")))
         XCTAssertNotNil(installed["/\(SpotProof.folder)/\(SpotProof.fileName)"])
         let entry = try XCTUnwrap(places("reader").lock.entries().first { $0.holds("cups") })
-        XCTAssertEqual(entry.source, "store:\(release.id)")
+        XCTAssertEqual(entry.source, "store:wss://relay.openspot.sh#\(release.id)")
     }
 
     func testABlobWithAWrongHashIsRefused() async throws {
@@ -231,7 +233,7 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(store.offered.map(\.id), ["cups"])
         XCTAssertEqual(store.offered.first?.version, "1")
         XCTAssertFalse(server.fetched.contains(FileHash.blobName(of: script.hash)))
-        let card = places("reader").relayStore(in: Config()).folder.appendingPathComponent("cups.spot")
+        let card = places("reader").defaultStore(in: Config()).folder.appendingPathComponent("cups.spot")
         XCTAssertEqual(try Data(contentsOf: card.appendingPathComponent("cup.png")), Data("png".utf8))
         do {
             try await places("reader", isOnline: false).getStoreSpot("cups")
@@ -249,25 +251,68 @@ final class RelayStoreTests: XCTestCase {
         let plain = await store.show(nil, search: nil)
 
         XCTAssertTrue(plain)
-        XCTAssertEqual(store.place, .source(.relay(places.relayStore(in: places.config.read()))))
+        XCTAssertEqual(store.place, .source(.relay(places.defaultStore(in: places.config.read()))))
     }
 
     func testASpotsLockEntryOfTheStoreReadsTheStoreOfTheConfig() throws {
         let places = places("reader")
         try FileManager.default.createDirectory(at: places.config.url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try Data("[store]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\n".utf8).write(to: places.config.url)
-        let source = SpotSource(recorded: "store:abc", fetched: places.config.keptStores)
+        try Data("[[stores]]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\ndefault = true\n".utf8).write(to: places.config.url)
+        let source = SpotSource(recorded: "store:ws://localhost:8787#abc", fetched: places.config.keptStores)
 
         let store = try XCTUnwrap(places.lock.relayStore(for: source))
 
-        XCTAssertEqual(source, .relay(event: "abc"))
-        XCTAssertEqual(source.text, "store:abc")
+        XCTAssertEqual(source, .relay(event: "abc", store: "ws://localhost:8787"))
+        XCTAssertEqual(source.text, "store:ws://localhost:8787#abc")
         XCTAssertEqual([store.relay, store.blossom].map(\.absoluteString), ["ws://localhost:8787", "http://localhost:8788"])
+        XCTAssertNil(places.lock.relayStore(for: SpotSource(recorded: "store:abc", fetched: places.config.keptStores)))
+    }
+
+    private func configure(_ mac: String, _ text: String) throws {
+        let url = places(mac).config.url
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: url)
+    }
+
+    func testAnAddedStoreListsItsSpotsApartAndGetInstallsFromIt() async throws {
+        let own = "[[stores]]\nrelay = \"ws://other.test\"\nblossom = \"http://other.test\"\ndefault = true\n"
+        try configure("author", own)
+        try configure("admin", own)
+        try configure("reader", "[[stores]]\nrelay = \"ws://other.test\"\nblossom = \"http://other.test\"\n")
+        let published = try await call(["spot", "publish", "cups", "--store"], on: "author")
+        XCTAssertEqual(published.code, 0, published.errors)
+        let release = try await approve(StoreRelease(event: XCTUnwrap(other.stored(RelayFilter(kinds: [StoreRelease.kind])).last)))
+        let places = places("reader")
+
+        await places.refreshStores(now: Date(), force: true)
+        let found = places.foundStores(in: places.config.read())
+        let answer = try await call(["store", "get", "cups", "--yes"], on: "reader")
+
+        XCTAssertEqual(found.map(\.name), ["relay.openspot.sh", "other.test"])
+        XCTAssertEqual(found.map { $0.spots().map(\.id) }, [[], ["cups"]])
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        XCTAssertEqual(try source(of: "cups"), "store:ws://other.test#\(release.id)")
+        XCTAssertEqual(places.lock.relayStore(for: .relay(event: release.id, store: "ws://other.test"))?.name, "other.test")
+    }
+
+    func testASpotInTwoStoresIsRefusedUnlessAStoreIsNamed() async throws {
+        try configure("reader", "[[stores]]\nrelay = \"ws://other.test\"\nblossom = \"http://other.test\"\n")
+        _ = try await approved()
+        try configure("author", "[[stores]]\nrelay = \"ws://other.test\"\nblossom = \"http://other.test\"\ndefault = true\n")
+        try configure("admin", "[[stores]]\nrelay = \"ws://other.test\"\nblossom = \"http://other.test\"\ndefault = true\n")
+        let published = try await call(["spot", "publish", "cups", "--store"], on: "author")
+        XCTAssertEqual(published.code, 0, published.errors)
+        _ = try await approve(StoreRelease(event: XCTUnwrap(other.stored(RelayFilter(kinds: [StoreRelease.kind])).last)))
+
+        let answer = try await call(["store", "get", "cups", "--yes"], on: "reader")
+
+        XCTAssertEqual(answer.code, 1)
+        XCTAssertEqual(answer.errors, "Cups is in 2 stores, relay.openspot.sh and other.test, so Openspot installed nothing. To get it, open it in the Store.\n")
     }
 
     func testAnInstallFromTheStoreWithNoListingIsRefused() throws {
         let places = places("reader")
-        let store = places.relayStore(in: places.config.read())
+        let store = places.defaultStore(in: places.config.read())
         let folder = store.folder.appendingPathComponent("cups.spot", isDirectory: true)
         try "#!/bin/sh\necho 'title=Cups'\n".writeScript(to: folder.appendingPathComponent("cups.sh"), toml: "title = 'Cups'")
         try Data(#"{"blossom":"http://blobs.test","listings":[],"checked":0}"#.utf8).write(to: store.folder.deletingLastPathComponent().appendingPathComponent(".relay.json"))
@@ -281,7 +326,7 @@ final class RelayStoreTests: XCTestCase {
         let release = try await approved()
         _ = try await listed(on: "reader")
         let places = places("reader")
-        let store = places.relayStore(in: Config())
+        let store = places.defaultStore(in: Config())
         let card = store.folder.appendingPathComponent("cups.spot")
         let blobs = card.appendingPathComponent(SpotProof.folder).appendingPathComponent(SpotProof.blobsName)
         let read = { await StorePlace.source(.relay(store)).readPage("cups", in: places, opened: nil, tools: SwiftBuild(tools: self.root), now: Date()) }
@@ -338,7 +383,7 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(updated.code, 0, updated.errors)
         XCTAssertTrue(updated.output.hasPrefix("Updated Cups to its version of "), updated.output)
         XCTAssertEqual(try tree(spots(of: "reader").appendingPathComponent("cups.spot")), try tree(written.appendingPathComponent("cups.spot")))
-        XCTAssertEqual(try source(of: "cups"), "store:\(next.id)")
+        XCTAssertEqual(try source(of: "cups"), "store:wss://relay.openspot.sh#\(next.id)")
     }
 
     func testANewerReleaseOfAnotherAccountIsNoUpdate() async throws {
@@ -358,7 +403,7 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertNotEqual(fork.proof.owner.id, first.proof.owner.id)
         XCTAssertFalse(list.output.contains("copy="), list.output)
         XCTAssertEqual(updated.output, "Each spot is up to date.\n", updated.errors)
-        XCTAssertEqual(try source(of: "cups"), "store:\(first.id)")
+        XCTAssertEqual(try source(of: "cups"), "store:wss://relay.openspot.sh#\(first.id)")
     }
 
     func testANewerReleaseNotApprovedIsNoUpdate() async throws {
@@ -371,7 +416,7 @@ final class RelayStoreTests: XCTestCase {
         let updated = try await call(["store", "update"], on: "reader")
 
         XCTAssertEqual(updated.output, "Each spot is up to date.\n", updated.errors)
-        XCTAssertEqual(try source(of: "cups"), "store:\(first.id)")
+        XCTAssertEqual(try source(of: "cups"), "store:wss://relay.openspot.sh#\(first.id)")
     }
 
     func testUpdateAllInstallsEachUpdateShownAndNothingThatChangedSince() async throws {
@@ -399,9 +444,9 @@ final class RelayStoreTests: XCTestCase {
         await store.updateAll()
 
         XCTAssertEqual(shown, ["cups", "mugs"])
-        XCTAssertNotEqual(waited, "store:\(cups.id)")
-        XCTAssertEqual(try source(of: "cups"), "store:\(cups.id)")
-        XCTAssertEqual(try source(of: "mugs"), "store:\(mugs.id)")
+        XCTAssertNotEqual(waited, "store:wss://relay.openspot.sh#\(cups.id)")
+        XCTAssertEqual(try source(of: "cups"), "store:wss://relay.openspot.sh#\(cups.id)")
+        XCTAssertEqual(try source(of: "mugs"), "store:wss://relay.openspot.sh#\(mugs.id)")
         XCTAssertEqual(toasts.count, 1)
         XCTAssertTrue(toasts.first?.contains("Updated Cups") == true, toasts.joined())
         XCTAssertTrue(toasts.first?.contains("Mugs changed after you looked at it") == true, toasts.joined())
@@ -419,7 +464,7 @@ final class RelayStoreTests: XCTestCase {
 
         XCTAssertEqual(store.updates, [])
         XCTAssertEqual(toasts, [])
-        XCTAssertEqual(try source(of: "cups"), "store:\(first.id)")
+        XCTAssertEqual(try source(of: "cups"), "store:wss://relay.openspot.sh#\(first.id)")
     }
 
     func testUpdateOfChosenRowsInstallsOnlyTheReleasesShown() async throws {
@@ -436,7 +481,7 @@ final class RelayStoreTests: XCTestCase {
 
         await store.update(["cups", "mugs"])
 
-        XCTAssertEqual(try source(of: "cups"), "store:\(cups.id)")
+        XCTAssertEqual(try source(of: "cups"), "store:wss://relay.openspot.sh#\(cups.id)")
         XCTAssertEqual(try source(of: "mugs"), mugs)
         XCTAssertEqual(toasts.count, 1)
         XCTAssertTrue(toasts.first?.contains("Updated Cups") == true, toasts.joined())
@@ -451,7 +496,7 @@ final class RelayStoreTests: XCTestCase {
         _ = try await listed(on: "reader")
         var toasts: [String] = []
         let store = Store(places: places("reader"), toast: { toasts.append($0.words) })
-        let card = places("reader").relayStore(in: Config()).folder.appendingPathComponent("cups.spot")
+        let card = places("reader").defaultStore(in: Config()).folder.appendingPathComponent("cups.spot")
         let hidden = try await hide([next])
         await store.read()
         for blob in hidden { server.keep(blob.data, as: blob.hash) }
@@ -467,7 +512,7 @@ final class RelayStoreTests: XCTestCase {
 
         XCTAssertTrue(wasCard)
         XCTAssertFalse(isCard)
-        XCTAssertEqual(try source(of: "cups"), "store:\(first.id)")
+        XCTAssertEqual(try source(of: "cups"), "store:wss://relay.openspot.sh#\(first.id)")
         XCTAssertEqual(toasts, ["The file changed after you looked at it, so Openspot added nothing. Open it again to see it."])
         XCTAssertEqual(store.updates.map(\.id), ["cups"])
     }
@@ -480,8 +525,8 @@ final class RelayStoreTests: XCTestCase {
 
         XCTAssertEqual(updated.code, 1)
         XCTAssertTrue(updated.errors.hasSuffix("Openspot can't reach relay.test.\n"), updated.errors)
-        XCTAssertEqual(try source(of: "cups"), "store:\(cups.id)")
-        XCTAssertEqual(try source(of: "mugs"), "store:\(mugs.id)")
+        XCTAssertEqual(try source(of: "cups"), "store:wss://relay.openspot.sh#\(cups.id)")
+        XCTAssertEqual(try source(of: "mugs"), "store:wss://relay.openspot.sh#\(mugs.id)")
     }
 
     func testStoreUpdateWithAMissingBlobPrintsItsLineAndUpdatesTheOthers() async throws {
@@ -492,8 +537,8 @@ final class RelayStoreTests: XCTestCase {
 
         XCTAssertEqual(updated.code, 1)
         XCTAssertTrue(updated.errors.contains("Openspot did not update Cups. The store's Blossom server has no file cups.sh of Cups, so Openspot took nothing.\n"), updated.errors)
-        XCTAssertEqual(try source(of: "cups"), "store:\(first.id)")
-        XCTAssertEqual(try source(of: "mugs"), "store:\(mugs.id)")
+        XCTAssertEqual(try source(of: "cups"), "store:wss://relay.openspot.sh#\(first.id)")
+        XCTAssertEqual(try source(of: "mugs"), "store:wss://relay.openspot.sh#\(mugs.id)")
     }
 
     func testStoreUpdateWithAFileThatBreaksItsProofPrintsItsLineAndUpdatesTheOthers() async throws {
@@ -505,8 +550,8 @@ final class RelayStoreTests: XCTestCase {
 
         XCTAssertEqual(updated.code, 1)
         XCTAssertTrue(updated.errors.contains("Openspot did not update Cups. The store's Blossom server gave a file whose sha256 is not \(hash), so Openspot took nothing.\n"), updated.errors)
-        XCTAssertEqual(try source(of: "cups"), "store:\(first.id)")
-        XCTAssertEqual(try source(of: "mugs"), "store:\(mugs.id)")
+        XCTAssertEqual(try source(of: "cups"), "store:wss://relay.openspot.sh#\(first.id)")
+        XCTAssertEqual(try source(of: "mugs"), "store:wss://relay.openspot.sh#\(mugs.id)")
     }
 
     func testARelayUpdateWithNoNewPowerInstallsOnRefresh() async throws {
@@ -519,7 +564,7 @@ final class RelayStoreTests: XCTestCase {
 
         await store.read()
 
-        XCTAssertEqual(try source(of: "cups"), "store:\(next.id)")
+        XCTAssertEqual(try source(of: "cups"), "store:wss://relay.openspot.sh#\(next.id)")
         XCTAssertEqual(store.updates, [])
     }
 
@@ -534,7 +579,7 @@ final class RelayStoreTests: XCTestCase {
         await store.read()
         await store.open("cups")
 
-        XCTAssertEqual(try source(of: "cups"), "store:\(first.id)")
+        XCTAssertEqual(try source(of: "cups"), "store:wss://relay.openspot.sh#\(first.id)")
         XCTAssertEqual(store.updates.map(\.id), ["cups"])
         XCTAssertEqual(store.page?.button, .update)
     }
