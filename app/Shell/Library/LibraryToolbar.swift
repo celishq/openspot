@@ -15,12 +15,10 @@ struct LibraryToolbar: ToolbarContent {
                 ToolbarItem {
                     LibraryTabSegments(model: model)
                 }
-                .hidden(!model.library.areListToolsShown)
                 ToolbarSpacer(.flexible)
                 ToolbarItem {
                     LibraryViewMenu(model: model)
                 }
-                .hidden(!model.library.areListToolsShown)
             case .details:
                 ToolbarItemGroup(placement: .navigation) {
                     LibraryTrailButtons(model: model)
@@ -36,22 +34,17 @@ struct LibraryToolbar: ToolbarContent {
                 }
             case .pane:
                 ToolbarSpacer(.flexible)
-                    .hidden(!model.library.arePaneToolsShown)
                 ToolbarItem {
                     LibraryZoomMenu(model: model)
                 }
-                .hidden(!model.library.arePaneToolsShown)
                 ToolbarSpacer(.fixed)
-                    .hidden(!model.library.arePaneToolsShown)
                 ToolbarItemGroup {
                     LibraryColumnsMenu(model: model)
                     Button { model.packPanel() } label: { Label("Pack", systemImage: "rectangle.compress.vertical") }
                         .help("Pack")
                         .accessibilityLabel("Pack")
                 }
-                .hidden(!model.library.arePaneToolsShown)
                 ToolbarSpacer(.fixed)
-                    .hidden(!model.library.arePaneToolsShown)
                 ToolbarItem {
                     LibraryPaneToggle(model: model)
                 }
