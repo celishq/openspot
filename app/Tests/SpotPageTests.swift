@@ -37,8 +37,8 @@ final class SpotPageTests: XCTestCase {
         let url = URL(fileURLWithPath: "/tmp")
         let spot = Spot(id: "cafe", name: "Cafe", url: url)
 
-        XCTAssertEqual(LibraryListItem(id: "cafe", kind: .spot(spot), title: "Cafe", line: "").parts, [.stage, .title, .banner, .settings, .openIt, .hidden, .permissions, .about])
-        XCTAssertEqual(LibraryListItem(id: "cafe", kind: .store(spot), title: "Cafe", line: "").parts, [.stage, .title, .facts, .about])
+        XCTAssertEqual(HubListItem(id: "cafe", kind: .spot(spot), title: "Cafe", line: "").parts, [.stage, .title, .banner, .settings, .openIt, .hidden, .permissions, .about])
+        XCTAssertEqual(HubListItem(id: "cafe", kind: .store(spot), title: "Cafe", line: "").parts, [.stage, .title, .facts, .about])
     }
 
     func testTheFactsNameEachSignerTheVersionWithItsDateTheSizeWithItsFilesAndWhenItRuns() {
@@ -69,19 +69,19 @@ final class SpotPageTests: XCTestCase {
     func testTheActionPlaceShowsTheStateAndLeavesThePanelToItsSwitch() {
         let url = URL(fileURLWithPath: "/tmp")
         let spot = Spot(id: "cafe", name: "Cafe", url: url)
-        var yours = LibraryListItem(id: "cafe", kind: .spot(spot), title: "Cafe", line: "")
+        var yours = HubListItem(id: "cafe", kind: .spot(spot), title: "Cafe", line: "")
         yours.panel = .on
         XCTAssertNil(yours.offer)
         yours.standing.hasUpdate = true
         XCTAssertEqual(yours.offer, .update)
 
-        var offered = LibraryListItem(id: "cafe", kind: .store(spot), title: "Cafe", line: "")
+        var offered = HubListItem(id: "cafe", kind: .store(spot), title: "Cafe", line: "")
         XCTAssertEqual(offered.offer, .get)
         offered.isInstalling = true
         XCTAssertEqual(offered.offer, .installing)
         offered.isInstalled = true
         offered.panel = .on
-        XCTAssertEqual(offered.offer, .openInLibrary)
+        XCTAssertEqual(offered.offer, .openInSpots)
         offered.standing.hasUpdate = true
         XCTAssertEqual(offered.offer, .update)
     }

@@ -7,44 +7,44 @@ extension SpotsModel {
         entry.item == nil ? SpotSize.all : [entry.size]
     }
 
-    public func arrange(at tab: LibraryTab = .library) {
+    public func arrange(at tab: HubTab = .spots) {
         asOnePress {
-            guard !isLibraryOpen else { return }
+            guard !isHubOpen else { return }
             if openSheetID != nil { closeSheet(moving: false) }
             showWindow()
-            if !library.isPlaced { readColumns() }
-            begin(.library, at: tab)
+            if !hub.isPlaced { readColumns() }
+            begin(.hub, at: tab)
         }
     }
 
-    public func focusLibrary() -> Bool {
-        guard isLibraryOpen else { return false }
-        host.focusLibrary()
+    public func focusHub() -> Bool {
+        guard isHubOpen else { return false }
+        host.focusHub()
         return true
     }
 
-    private func begin(_ mode: ArrangeMode, at tab: LibraryTab = .library) {
+    private func begin(_ mode: ArrangeMode, at tab: HubTab = .spots) {
         asOnePress {
             guard openSheetID == nil else { return }
             leaveMenu()
             missedSearch.drop()
-            if mode == .library { openLibraryStore() }
-            change(mode == .library ? nil : .move) {
+            if mode == .hub { openHubStore() }
+            change(mode == .hub ? nil : .move) {
                 arranging = mode
                 query = ""
                 forgetArrangements()
                 updateVisible()
             }
-            if mode == .library {
-                openLibrary(at: tab)
+            if mode == .hub {
+                openHub(at: tab)
                 endUndock()
-                if library.isFilled { library.isFilled = false }
+                if hub.isFilled { hub.isFilled = false }
                 isCopyDrawn = false
-                if library.isPlaced { dock() }
-                host.showLibrary(true)
+                if hub.isPlaced { dock() }
+                host.showHub(true)
                 host.nextFrame { [self] in
                     dock()
-                    fillLibrary()
+                    fillHub()
                 }
             }
             hideAttachments()
@@ -103,28 +103,28 @@ extension SpotsModel {
         asOnePress {
             guard isArranging else { return }
             stopDragWait()
-            let wasLibrary = isLibraryOpen
-            let isStowed = libraryDock == .inLibrary
-            let wasDocked = libraryDock != .away
-            var next = LibraryDock.away
-            if wasLibrary {
-                library.settlePane()
+            let wasHub = isHubOpen
+            let isStowed = hubDock == .inHub
+            let wasDocked = hubDock != .away
+            var next = HubDock.away
+            if wasHub {
+                hub.settlePane()
                 saveColumns()
                 next = undock()
-                library.close()
-                host.showLibrary(false)
+                hub.close()
+                host.showHub(false)
             }
             if isStowed { host.stow(false) }
-            leave(to: next, motion: moving && !wasDocked ? .move : nil, flies: moving && next == .movingOut, wasLibrary: wasLibrary)
+            leave(to: next, motion: moving && !wasDocked ? .move : nil, flies: moving && next == .movingOut, wasHub: wasHub)
         }
     }
 
-    private func leave(to leaving: LibraryDock, motion: PanelMotion?, flies: Bool, wasLibrary: Bool) {
+    private func leave(to leaving: HubDock, motion: PanelMotion?, flies: Bool, wasHub: Bool) {
         dockFlights += 1
         let flight = dockFlights
         let landed: @MainActor () -> Void = { [self] in if flight == dockFlights { endUndock() } }
         let body = { [self] in
-            if libraryDock != leaving { libraryDock = leaving }
+            if hubDock != leaving { hubDock = leaving }
             arranging = nil
             tip = nil
             gesture = nil
@@ -133,7 +133,7 @@ extension SpotsModel {
             pointerMove = nil
             selected = 0
             forgetArrangements()
-            libraryStore = nil
+            hubStore = nil
             if settingsBook.isOpen { settingsBook.closed() }
             updateVisible()
         }
@@ -144,7 +144,7 @@ extension SpotsModel {
             change(motion, body, completion: landed)
         }
         takePanePreview()
-        if wasLibrary { readLibraryAhead() }
+        if wasHub { readHubAhead() }
     }
 
     func moveSelectedSpot(dx: Int, dy: Int) {

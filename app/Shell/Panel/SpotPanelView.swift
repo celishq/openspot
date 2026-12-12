@@ -38,10 +38,10 @@ struct SpotPanelView: View {
             if model.isArranging {
                 ZStack(alignment: .topLeading) {
                     PanelSlots(cells: model.freeCells)
-                    if model.isLibraryOpen {
-                        LibrarySlots(model: model)
+                    if model.isHubOpen {
+                        HubSlots(model: model)
                     }
-                    LibrarySlotLight(light: model.library.session.light)
+                    HubSlotLight(light: model.hub.session.light)
                     landing(of: drag, in: placements)
                         .frame(width: frame.width, height: height)
                 }
@@ -77,7 +77,7 @@ struct SpotPanelView: View {
                 .transition(.morphSwap)
             }
             if model.isArranging {
-                LibraryCardFlash(flash: model.library.session.flash)
+                HubCardFlash(flash: model.hub.session.flash)
                     .modifier(SpotPlaceDemoHide(model: model))
             }
         }

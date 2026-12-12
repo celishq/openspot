@@ -437,12 +437,12 @@ final class SpotVerbTests: PanelCase {
         XCTAssertEqual(host.submenuHomes, [.panel, .panel])
     }
 
-    func testASubmenuOfTheLibrarysMenuOpensInTheLibraryNeverOverTheHiddenPanel() async throws {
+    func testASubmenuOfTheHubsMenuOpensInTheHubNeverOverTheHiddenPanel() async throws {
         try script("weather", toml: "title = 'Weather'")
         _ = try await select("weather")
         model.arrange()
-        try await wait("the copy shows in the pane", until: { model.libraryDock == .inLibrary })
-        model.library.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
+        try await wait("the copy shows in the pane", until: { model.hubDock == .inHub })
+        model.hub.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
         model.pick("weather")
         model.showPickedMenu(at: CGPoint(x: 40, y: 20))
         let menu = try XCTUnwrap(model.menu)
@@ -452,7 +452,7 @@ final class SpotVerbTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "right")))
 
-        XCTAssertEqual(host.submenuHomes, [.library])
+        XCTAssertEqual(host.submenuHomes, [.hub])
     }
 
     func testTheIconSettingOfASpotWinsOverItsHeaderIconUntilItIsRemoved() async throws {
@@ -475,7 +475,7 @@ final class SpotVerbTests: PanelCase {
         try await model.reloadOnPanel()
 
         XCTAssertTrue(model.openSettings(at: .spotOf("weather")))
-        XCTAssertEqual(model.arranging, .library)
+        XCTAssertEqual(model.arranging, .hub)
         XCTAssertTrue(model.act(.edit, on: "weather"))
         try await wait("the Edit sheet") { model.openSheetID == OwnedSheet.edit.id(of: "weather") }
         XCTAssertTrue(model.act(.delete, on: "weather"))
@@ -489,7 +489,7 @@ final class SpotVerbTests: PanelCase {
         try script("weather", toml: "title = 'Weather'")
         try await model.reloadOnPanel()
         let store = Store(places: model.files)
-        model.libraryStore = store
+        model.hubStore = store
         await store.read()
         XCTAssertTrue(store.cards.contains { $0.id == "weather" })
 
@@ -504,7 +504,7 @@ final class SpotVerbTests: PanelCase {
         try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("confetti.spot/confetti.sh"), toml: "title = 'Confetti'")
         try await model.reloadOnPanel()
         let store = Store(places: model.files)
-        model.libraryStore = store
+        model.hubStore = store
         await store.read()
         let before = try XCTUnwrap(store.cards.first { $0.id == "confetti" }).mark
 

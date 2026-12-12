@@ -6,9 +6,9 @@ You choose which spots sit on the panel, where the panel opens, and where else a
 
 ## Arrange your spots
 
-The Library window shows every spot you have beside the panel, so you can choose what sits on it.
+The Hub window shows every spot you have beside the panel, so you can choose what sits on it.
 
-1. To open it, press `⌘K` on a card and choose Arrange, press the Spots card, or run `openspot panel edit`. The Library
+1. To open it, press `⌘K` on a card and choose Arrange, press the Spots card, or run `openspot panel edit`. The Hub
    window opens at the list of your spots and Openspot's own, and the panel moves into the pane at its right.
 2. To find a spot, type in the search field at the top of the window.
 3. To put a spot on the panel, choose it and press Space, or choose Add to Panel in its ⋯ menu. To take it off, press
@@ -21,14 +21,14 @@ The Library window shows every spot you have beside the panel, so you can choose
 - Press `⌘K` on a row, or click ⋯ in the toolbar, for Settings, Show in Finder and Move to Trash.
 - Pack, in the toolbar over the panel, moves each card up into the gaps. `⌘Z` takes back your last change.
 - The 4 / 6 / 8 switch, in the same toolbar, sets the number of columns. The panel has 7 rows.
-- While the Library is open, the panel key brings the window to the front.
+- While the Hub is open, the panel key brings the window to the front.
 - The list ends with the Store's spots you don't have yet.
 - In the list, `↑` and `↓` move, `⌘F` finds, `⌘1` shows the list and `⌘2` the grid, Space adds it to the
   panel or takes it off, and `⌘⌫` moves it to the Trash.
 
 ## Make a quick change
 
-For one card, the Library is more than you need. To change the panel without it, hold `⌘` and move the pointer over the
+For one card, the Hub is more than you need. To change the panel without it, hold `⌘` and move the pointer over the
 panel. When you release `⌘`, you're done.
 
 - To move a card, drag it. To take it off, click its −.
@@ -44,7 +44,7 @@ Your spots start off the panel, so new ones don't crowd it. Search still finds e
 - To list all your spots, type `/spots`. The spots that are off the panel come first.
 - To put a spot at the top of the panel, find it in search or in `/spots`, then choose Add to Panel in its `⌘K` menu.
   From a search, it also clears the search and selects the card.
-- To take a spot off the panel, choose Remove from Panel in the `⌘K` menu of its card or of its row in the Library.
+- To take a spot off the panel, choose Remove from Panel in the `⌘K` menu of its card or of its row in the Hub.
 - But a spot you make with New spot, or install from the Store, goes to the top of the panel at its own size.
 - The card of a spot you add shows New in its top-right corner until you use it, or until you close the panel with its
   card in view.

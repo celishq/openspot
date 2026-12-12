@@ -1,0 +1,178 @@
+import XCTest
+@testable import OpenspotCore
+
+@MainActor
+final class HubHistoryTests: PanelCase {
+    private var hub: HubBook {
+        model.hub
+    }
+
+    override func setUpFolder() throws {
+        try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
+        try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'")
+        try keepStore()
+    }
+
+    private func arrange() async throws -> String? {
+        for name in ["alpha", "beta", "gamma", "delta"] {
+            try script(name, toml: "title = '\(name.capitalized)'", "")
+        }
+        await model.reload()
+        model.arrange()
+        try await wait("the store tab lists the store", until: { hub.store.count == 2 })
+        return hub.picked
+    }
+
+    private func walkBack() -> [String?] {
+        var picks: [String?] = []
+        while hub.canGoBack {
+            model.goBack()
+            picks.append(hub.picked)
+        }
+        return picks
+    }
+
+    func testAClickAReturnALinkAndATabSwitchEachAddAStop() async throws {
+        let first = try await arrange()
+
+        model.pick("beta")
+        model.pick("gamma")
+        model.show(tab: .store)
+        model.openPage(ofSpot: "delta")
+
+        model.goBack()
+        XCTAssertEqual(hub.tab, .store)
+        XCTAssertEqual(walkBack(), ["gamma", "beta", first])
+    }
+
+    func testAnArrowASearchFollowAndAPointerAddNoStop() async throws {
+        let first = try await arrange()
+        model.pick("beta")
+
+        _ = model.movePick(by: 1)
+        model.searchHub("gam")
+        XCTAssertEqual(model.takeSearchKey(ActionKey(name: "down"), editing: .none), .follow)
+        XCTAssertEqual(hub.picked, "gamma")
+        model.choose(["delta"], isKey: true)
+        model.pick("alpha")
+
+        XCTAssertEqual(walkBack(), ["beta", first])
+        XCTAssertEqual(hub.query, "")
+    }
+
+    func testTheSamePageTwiceInARowIsOneStop() async throws {
+        let first = try await arrange()
+
+        model.pick("beta")
+        model.pick("beta")
+        model.choose(["beta"])
+        model.pick("gamma")
+
+        XCTAssertEqual(walkBack(), ["beta", first])
+    }
+
+    func testANewOpenClearsForward() async throws {
+        _ = try await arrange()
+        model.pick("beta")
+        model.pick("gamma")
+        model.goBack()
+        XCTAssertTrue(hub.canGoForward)
+
+        model.pick("delta")
+
+        XCTAssertFalse(hub.canGoForward)
+        XCTAssertEqual(walkBack().first, "beta")
+    }
+
+    func testBackAndForwardRestoreTheTabThePickAndTheScrollOfThatVisit() async throws {
+        _ = try await arrange()
+        model.pick("beta")
+        hub.keep(listOffset: 120)
+        model.show(tab: .store)
+        model.pick("paste")
+        hub.keep(listOffset: 30)
+        model.show(tab: .spots)
+        XCTAssertTrue(hub.canGoBack)
+
+        model.goBack()
+        XCTAssertEqual(hub.tab, .store)
+        XCTAssertEqual(hub.picked, "paste")
+        XCTAssertEqual(hub.listStart, .offset(30))
+        model.goBack()
+        model.goBack()
+        XCTAssertEqual(hub.tab, .spots)
+        XCTAssertEqual(hub.picked, "beta")
+        XCTAssertEqual(hub.listStart, .offset(120))
+        model.goForward()
+        model.goForward()
+        XCTAssertEqual(hub.tab, .store)
+        XCTAssertEqual(hub.picked, "paste")
+        XCTAssertEqual(hub.listStart, .offset(30))
+    }
+
+    func testBackGoesThroughTheOpenPathSoItUnfoldsTheRowAndShowsItsPage() async throws {
+        _ = try await arrange()
+        model.pick("beta")
+        model.pick("account")
+        let group = try XCTUnwrap(hub.groups.first { $0.items.contains { $0.id == "beta" } })
+        model.fold(group.id)
+
+        model.goBack()
+
+        XCTAssertEqual(hub.picked, "beta")
+        XCTAssertEqual(hub.groups.first { $0.id == group.id }?.isFolded, false)
+        XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
+    }
+
+    func testASettingsLinkInsideAHubPageShowsTheLinkedPageAndBackReturns() async throws {
+        _ = try await arrange()
+        let access = SpotsModel.item(of: .access)
+        model.pick(access)
+
+        model.openSettingsPage(.accessOf(.screen))
+        XCTAssertEqual(hub.picked, access)
+        XCTAssertEqual(model.settingsBook.page, .accessOf(.screen))
+        model.openSettingsPage(.spotOf("beta"))
+        XCTAssertEqual(hub.picked, "beta")
+        XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
+
+        model.goBack()
+        XCTAssertEqual(hub.picked, access)
+        XCTAssertEqual(model.settingsBook.page, .accessOf(.screen))
+        model.goBack()
+        XCTAssertEqual(hub.picked, access)
+        XCTAssertEqual(model.settingsBook.page, .top(.access))
+        model.goForward()
+        XCTAssertEqual(model.settingsBook.page, .accessOf(.screen))
+    }
+
+    func testAPressThatOpensTheHubAtASpotLoadsItsPageOnce() async throws {
+        let meter = HubMeter()
+        try await HubMeter.$meter.withValue(meter) {
+            _ = try await arrange()
+            model.endArranging()
+            let loads = meter.pageLoads
+
+            model.openPage(ofSpot: "gamma")
+
+            XCTAssertEqual(meter.pageLoads, loads + 1)
+            XCTAssertEqual(hub.picked, "gamma")
+            XCTAssertEqual(model.settingsBook.page, .spotOf("gamma"))
+        }
+    }
+
+    func testASecondOpenInHubForTheSameSpotScrollsAgain() async throws {
+        _ = try await arrange()
+        model.openPage(ofSpot: "gamma")
+        hub.keep(listOffset: 500)
+        nonisolated(unsafe) var isTold = false
+        withObservationTracking {
+            _ = hub.listGoes
+        } onChange: { isTold = true }
+
+        model.openPage(ofSpot: "gamma")
+
+        XCTAssertTrue(isTold)
+        XCTAssertEqual(hub.listStart, .row("gamma"))
+    }
+}

@@ -255,7 +255,7 @@ final class SettingsBookTests: PanelCase {
         try land("account")
         XCTAssertEqual(book.page, .account)
         try land("search/screen")
-        XCTAssertEqual(model.library.query, "screen")
+        XCTAssertEqual(model.hub.query, "screen")
     }
 
     func testTheKeysOfOpenspotAreOnTheKeyboardPageAndItsDeveloperRowsOnTheirOwnPage() async throws {
@@ -296,7 +296,7 @@ final class SettingsBookTests: PanelCase {
         model.arrange()
         await model.storeOpening?.value
         await read()
-        let store = try XCTUnwrap(model.libraryStore)
+        let store = try XCTUnwrap(model.hubStore)
         try await wait("the store's first read") { store.reads > 0 }
         let before = store.reads
 

@@ -225,7 +225,7 @@ the GitHub link with `openspot store open --file <folder or link>`.
 
 `openspot store open [<id>] [--search <query>] [--file <folder or link>]`
 
-Opens the Store tab of the Library when given nothing. Fails in a read.
+Opens the Store tab of the Hub when given nothing. Fails in a read.
 
 - An id opens the page of a spot, and `--search` puts its words in the search.
 - `--file` opens the review of a folder of spots, of a spot folder, of a link to one spot, or of a link to a public

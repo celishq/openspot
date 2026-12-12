@@ -5,7 +5,7 @@ extension SettingsView {
     nonisolated static let placesSpace = "places"
 
     @ViewBuilder
-    func openItGroup(_ rows: [SpotOpenRow], _ item: LibraryListItem) -> some View {
+    func openItGroup(_ rows: [SpotOpenRow], _ item: HubListItem) -> some View {
         if !rows.isEmpty {
             group("Open It") {
                 VStack(spacing: 0) {
@@ -34,7 +34,7 @@ extension SettingsView {
         }
     }
 
-    private func openLine(_ row: SpotOpenRow, _ item: LibraryListItem) -> some View {
+    private func openLine(_ row: SpotOpenRow, _ item: HubListItem) -> some View {
         HStack(spacing: SpotTokens.settingsValueGap) {
             Text(row.title)
                 .lineLimit(1)

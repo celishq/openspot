@@ -46,7 +46,7 @@ public final class SpotsModel {
             showVisible()
             prepareCardGlyphs()
             takeNewCards()
-            takeLibraryItems()
+            takeHubItems()
         }
     }
     public var query = "" {
@@ -258,12 +258,12 @@ public final class SpotsModel {
     public internal(set) var floatOutline: String?
     @ObservationIgnored var panePreview: PanePreview?
     public private(set) var panelShade = PanelShade()
-    public internal(set) var libraryDrop: SpotDrop?
+    public internal(set) var hubDrop: SpotDrop?
 
     private func takeShade() {
         var next = PanelShade()
         if let menuSession, openSheetID == nil {
-            let isRowMenu = isLibraryOpen && library.session.menuRow != nil
+            let isRowMenu = isHubOpen && hub.session.menuRow != nil
             let leaving = isChipMenu ? -1 : isRowMenu ? visible.firstIndex { $0.id == menuSession.target.entry.id } ?? -1 : selected
             next = PanelShade(over: placements, leaving: leaving, isOn: menuSession.isGrown)
         } else if let menuDemo {
@@ -315,11 +315,11 @@ public final class SpotsModel {
         }
     }
     public var isArranging: Bool { arranging != nil }
-    public var isLibraryOpen: Bool { arranging == .library }
+    public var isHubOpen: Bool { arranging == .hub }
     @ObservationIgnored var dockFlights = 0
     @ObservationIgnored var isCopyDrawn = false
-    public internal(set) var libraryDock = LibraryDock.away
-    public var showsBackdrop: Bool { !isLibraryOpen }
+    public internal(set) var hubDock = HubDock.away
+    public var showsBackdrop: Bool { !isHubOpen }
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
     public internal(set) var freeCells: [PanelCell] = []
@@ -359,10 +359,10 @@ public final class SpotsModel {
     @ObservationIgnored public var flashPause: Duration = .milliseconds(1500)
     @ObservationIgnored let flashWatch = Delay()
     @ObservationIgnored private var scanned: [Spot] = []
-    public internal(set) var libraryStore: Store?
+    public internal(set) var hubStore: Store?
     @ObservationIgnored var storeOpening: Task<Void, Never>?
     @ObservationIgnored var storeAhead: Store?
-    @ObservationIgnored public let library = LibraryBook()
+    @ObservationIgnored public let hub = HubBook()
     @ObservationIgnored private var load = SpotLoad.empty
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var lastScan = ScanResult(files: [], refused: [])
@@ -528,7 +528,7 @@ public final class SpotsModel {
         fileStamps = stamps
         holdAssignedKeys(config)
         if panel != config.panel { panel = config.panel }
-        if let store = libraryStore, isInstalledSetChanged { Task { await store.read() } }
+        if let store = hubStore, isInstalledSetChanged { Task { await store.read() } }
         scanned = scan.spots
         if panelSeen == nil { seePanel() }
         if let ids, isOnlyNamed { patchEntries(ids) } else { rebuildEntries() }
@@ -567,7 +567,7 @@ public final class SpotsModel {
 
     public func configChanged(_ change: ConfigChange, to sent: KeptConfig) {
         let next = files.config.readKept(unlessCurrent: sent)
-        if next.config.stores != config.stores, let store = libraryStore { Task { await store.read() } }
+        if next.config.stores != config.stores, let store = hubStore { Task { await store.read() } }
         if case .spots(let ids) = change {
             let id = selectedEntry?.id
             reload(patching: Set(ids), to: next)
@@ -649,7 +649,7 @@ public final class SpotsModel {
             readLocks()
             readGrant()
             settingsBook.readRows()
-            readLibraryAhead()
+            readHubAhead()
             finishPick()
             resumePark()
             selected = firstCard
@@ -748,7 +748,7 @@ public final class SpotsModel {
         case .refused(let item):
             shakes[Self.shakeKey(of: item, in: id), default: 0] += 1
         case .done:
-            if isLibraryOpen { finishPick() } else if isShown { host.dismiss() } else { runsByID[id]?.showHeld() }
+            if isHubOpen { finishPick() } else if isShown { host.dismiss() } else { runsByID[id]?.showHeld() }
         case .form(let form):
             showPageForm(form, of: id)
         case .dryRun:

@@ -10,7 +10,7 @@ extension SpotsModel {
             KeyRow(arrow.rawValue, command: nil, shift: false, does: { key in self.moveSelection(dx: arrow.dx, dy: arrow.dy, toEdge: key.isCommand) })
         }
         let rows: [KeyRow] = [
-            libraryPageRow,
+            hubPageRow,
             .any { [self] key in
                 guard gesture != nil || carry != nil else { return nil }
                 if key.name == "escape" {
@@ -20,16 +20,16 @@ extension SpotsModel {
                 }
                 return true
             },
-        ] + libraryRows + [
+        ] + hubRows + [
             .any { [self] key in openSheet(on: key) ? true : nil },
         ] + moves + [
             KeyRow("z", command: true, shift: false, act: { [self] _ in
-                guard !isLibraryOpen else { return nil }
+                guard !isHubOpen else { return nil }
                 undoArrange()
                 return true
             }),
         ] + steps
-        guard !isLibraryOpen else { return rows }
+        guard !isHubOpen else { return rows }
         return rows + [KeyRow("escape", command: nil, shift: nil, words: "Done", does: { [self] _ in endArranging() }), .any { _ in true }]
     }
 }

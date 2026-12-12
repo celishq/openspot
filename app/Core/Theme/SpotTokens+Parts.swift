@@ -29,42 +29,42 @@ extension SpotTokens {
     public static let offScreen = CGPoint(x: -9000, y: -9000)
     public static let scrollFadeLength = 56.0
     public static let arrangeRegionRadius: CGFloat = 28
-    public static var libraryMargin: CGFloat { settingsAccountInset }
-    public static let libraryButtonGap: CGFloat = 8
-    public static let libraryToolbarFoot: CGFloat = 10
-    public static var libraryTop: CGFloat { libraryButtonGap - libraryToolbarFoot }
-    public static var libraryCanvasEdges: CGFloat { libraryTop + libraryMargin }
-    public static let libraryStageInset: CGFloat = 24
+    public static var hubMargin: CGFloat { settingsAccountInset }
+    public static let hubButtonGap: CGFloat = 8
+    public static let hubToolbarFoot: CGFloat = 10
+    public static var hubTop: CGFloat { hubButtonGap - hubToolbarFoot }
+    public static var hubCanvasEdges: CGFloat { hubTop + hubMargin }
+    public static let hubStageInset: CGFloat = 24
     public static let pageFormTop: CGFloat = 18
-    public static var libraryListMin: CGFloat { 2 * (libraryTileLeast + libraryMargin) + libraryTileGap }
-    public static let libraryPaneRoom: CGFloat = 120
-    public static let librarySidebarInset: CGFloat = 8
-    public static let libraryPinchStep: CGFloat = 0.1
-    public static var libraryListMax: CGFloat { 3 * libraryTile + 2 * libraryTileGap + 2 * libraryMargin }
-    public static var libraryDetailsMax: CGFloat { 2 * libraryListMax }
-    public static var libraryPanelSize: CGSize { CGSize(width: panelWidth, height: windowHeight - 2 * halo) }
-    public static var libraryWindowMinSize: CGSize {
-        CGSize(width: LibraryColumns.windowWidths.lowerBound, height: settingsWindowMinSize.height)
+    public static var hubListMin: CGFloat { 2 * (hubTileLeast + hubMargin) + hubTileGap }
+    public static let hubPaneRoom: CGFloat = 120
+    public static let hubSidebarInset: CGFloat = 8
+    public static let hubPinchStep: CGFloat = 0.1
+    public static var hubListMax: CGFloat { 3 * hubTile + 2 * hubTileGap + 2 * hubMargin }
+    public static var hubDetailsMax: CGFloat { 2 * hubListMax }
+    public static var hubPanelSize: CGSize { CGSize(width: panelWidth, height: windowHeight - 2 * halo) }
+    public static var hubWindowMinSize: CGSize {
+        CGSize(width: HubColumns.windowWidths.lowerBound, height: settingsWindowMinSize.height)
     }
-    public static var libraryWindowSize: CGSize {
-        CGSize(width: libraryWindowMinSize.width + libraryListMin, height: libraryToolbar + libraryPanelSize.height + libraryCanvasEdges)
+    public static var hubWindowSize: CGSize {
+        CGSize(width: hubWindowMinSize.width + hubListMin, height: hubToolbar + hubPanelSize.height + hubCanvasEdges)
     }
-    public static let libraryDetailsLeast: CGFloat = 320
-    public static var libraryDetailsMin: CGFloat { max(libraryDetailsLeast, width(columns: SpotSize.large.columns) + 2 * (pageFormInset + pageTileBleed)) }
-    public static let libraryToolbar: CGFloat = 52
-    public static let libraryRowPadding: CGFloat = 8
-    public static let libraryRowGap: CGFloat = 2
-    public static let libraryListIcon: CGFloat = 22
-    public static let libraryListRow: CGFloat = libraryListIcon
-    public static let libraryDot: CGFloat = 7
-    public static let libraryHeadTop: CGFloat = 14
-    public static let libraryHeadCountInset: CGFloat = 13
-    public static let libraryHeroGap: CGFloat = 20
-    public static let libraryStageDash: CGFloat = 4
-    public static let libraryOverviewPicks = 3
-    public static let libraryNewPicks = 4
-    public static let librarySearchPicks = 5
-    public static let libraryRowRadius: CGFloat = 8
+    public static let hubDetailsLeast: CGFloat = 320
+    public static var hubDetailsMin: CGFloat { max(hubDetailsLeast, width(columns: SpotSize.large.columns) + 2 * (pageFormInset + pageTileBleed)) }
+    public static let hubToolbar: CGFloat = 52
+    public static let hubRowPadding: CGFloat = 8
+    public static let hubRowGap: CGFloat = 2
+    public static let hubListIcon: CGFloat = 22
+    public static let hubListRow: CGFloat = hubListIcon
+    public static let hubDot: CGFloat = 7
+    public static let hubHeadTop: CGFloat = 14
+    public static let hubHeadCountInset: CGFloat = 13
+    public static let hubHeroGap: CGFloat = 20
+    public static let hubStageDash: CGFloat = 4
+    public static let hubOverviewPicks = 3
+    public static let hubNewPicks = 4
+    public static let hubSearchPicks = 5
+    public static let hubRowRadius: CGFloat = 8
     public static let scrollFadeDistance = 24.0
     public static let textLeading: CGFloat = 3
     public static let textLineGap: CGFloat = 1
@@ -421,18 +421,18 @@ extension SpotTokens {
     public static let settingsFactSymbol: CGFloat = 28
     public static let storePreviewWidth: CGFloat = 240
     public static let storePreviewHeight: CGFloat = 84
-    public static var libraryStageAspect: CGFloat { width(columns: SpotSize.wide.columns) / height(rows: SpotSize.wide.rows) }
-    public static func libraryStage(width: CGFloat) -> CGFloat { (width - 2 * storeTilePadding) / libraryStageAspect + 2 * storeTilePadding }
-    public static let libraryStageIcon: CGFloat = 64
-    public static let libraryTile: CGFloat = 190
-    public static let libraryTileLeast: CGFloat = 124
-    public static let libraryTileGap: CGFloat = 12
-    public static let libraryTileRing: CGFloat = 2
-    public static let librarySlotRing: CGFloat = 1
-    public static let librarySlotDash: CGFloat = 2
-    public static let librarySlotInset: CGFloat = 4
-    public static let librarySlotOfferWidth: CGFloat = 240
-    public static let librarySlotOfferHeight: CGFloat = 260
+    public static var hubStageAspect: CGFloat { width(columns: SpotSize.wide.columns) / height(rows: SpotSize.wide.rows) }
+    public static func hubStage(width: CGFloat) -> CGFloat { (width - 2 * storeTilePadding) / hubStageAspect + 2 * storeTilePadding }
+    public static let hubStageIcon: CGFloat = 64
+    public static let hubTile: CGFloat = 190
+    public static let hubTileLeast: CGFloat = 124
+    public static let hubTileGap: CGFloat = 12
+    public static let hubTileRing: CGFloat = 2
+    public static let hubSlotRing: CGFloat = 1
+    public static let hubSlotDash: CGFloat = 2
+    public static let hubSlotInset: CGFloat = 4
+    public static let hubSlotOfferWidth: CGFloat = 240
+    public static let hubSlotOfferHeight: CGFloat = 260
     public static let pageTileBleed: CGFloat = 10
     public static let storeMarkGap: CGFloat = 2
     public static let storeMarkPadding: CGFloat = 6

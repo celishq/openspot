@@ -42,9 +42,9 @@ struct StorePreview: View {
             let size = if case .card(let size)? = shown?.size { size } else { samples.size }
             let card = shown.map { samples.card(of: $0.sample, for: page.spot) }
             StoreCardPreview(spot: page.spot, face: card?.face ?? samples.face, size: size, scale: 1, state: card)
-                .modifier(LibraryCardLift(model: model, id: page.id, size: size))
+                .modifier(HubCardLift(model: model, id: page.id, size: size))
         }
-        .modifier(LibraryStageWell())
+        .modifier(HubStageWell())
     }
 
     private func title(_ size: SampleSize) -> String {

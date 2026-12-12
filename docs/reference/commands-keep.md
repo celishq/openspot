@@ -57,7 +57,7 @@ Prints a record for each row of Settings, of the app and of each spot, or of one
 Runs the action of the setting in the panel, which can ask with a form. Fails in a read.
 
 - A `text` setting with the name of one of the spot's `[actions]` shows Choose… on its row, in place of a text field.
-  Choose… runs this change, and its form opens as a sheet of the Library window.
+  Choose… runs this change, and its form opens as a sheet of the Hub window.
 - A form whose one field is a choice sends each tick at once, and Done closes it.
 
 ## setting remove

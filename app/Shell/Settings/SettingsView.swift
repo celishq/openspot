@@ -4,7 +4,7 @@ import SwiftUI
 
 struct SettingsView: PageView {
     let model: SpotsModel
-    let inspected: LibraryListItem
+    let inspected: HubListItem
     @Environment(\.colorScheme) var colorScheme
     @State var isFolded = true
     @State var isAboutShown = false

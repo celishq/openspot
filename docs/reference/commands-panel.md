@@ -68,7 +68,7 @@ Waits until `panel state` shows each fact, for 10 s or the age of `--within`, an
 
 `openspot panel edit`
 
-Opens the Library, where you pin your spots to the panel and take them off. Fails in a read.
+Opens the Hub, where you pin your spots to the panel and take them off. Fails in a read.
 
 ### panel list
 
@@ -89,7 +89,7 @@ Puts a spot of yours at the top of the panel. Fails in a read.
 
 `openspot panel off <id>`
 
-Takes a spot of yours off the panel. It stays in the Library and in search. Fails in a read.
+Takes a spot of yours off the panel. It stays in the Hub and in search. Fails in a read.
 
 ### search list
 
@@ -167,7 +167,7 @@ Prints the state of the app as one block: `version`, `panel-key`, `fix-key`, `sl
 
 `openspot app settings [--at <where>]`
 
-Opens the Library at General under Installed, or at a place when one is given. Fails in a read.
+Opens the Hub at General under Installed, or at a place when one is given. Fails in a read.
 
 - A place is `access`, `access/<id>`, `spot/<id>`, `row/<spot>/<key>`, `attention`, `general`, `keys`, `look`,
   `account`, `context-menu`, `developer` or `search/<words>`.

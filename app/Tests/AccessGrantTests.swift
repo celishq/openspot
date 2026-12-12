@@ -73,7 +73,7 @@ final class AccessGrantTests: PanelCase {
         XCTAssertEqual(model.grant?.steps, [.calendars, .screen])
         XCTAssertEqual(model.grant?.step, .calendars)
         try await wait("the ask") { self.model.openSheetID == self.ask }
-        XCTAssertNotEqual(model.arranging, .library)
+        XCTAssertNotEqual(model.arranging, .hub)
         XCTAssertEqual(accesses.asks, [])
     }
 
@@ -91,7 +91,7 @@ final class AccessGrantTests: PanelCase {
 
         XCTAssertEqual(answer.output, "Plain has each macOS permission it needs.\n")
         XCTAssertNil(model.grant)
-        XCTAssertNotEqual(model.arranging, .library)
+        XCTAssertNotEqual(model.arranging, .hub)
     }
 
     func testAStepMovesOnWhenItsAccessTurnsOnAndWaitsForThePressToTakeTheNext() async throws {
@@ -229,7 +229,7 @@ final class AccessGrantTests: PanelCase {
         XCTAssertEqual(model.grant?.spot, "standup")
         XCTAssertEqual(accesses.reads.count, reads)
         try await wait("the ask") { self.model.openSheetID == self.ask && self.model.grant?.spot == "standup" }
-        XCTAssertNotEqual(model.arranging, .library)
+        XCTAssertNotEqual(model.arranging, .hub)
         XCTAssertFalse(ran)
     }
 
@@ -241,7 +241,7 @@ final class AccessGrantTests: PanelCase {
         XCTAssertTrue(model.openSettings(at: .spotOf("standup")))
 
         XCTAssertTrue(isAtStandup)
-        XCTAssertEqual(model.arranging, .library)
+        XCTAssertEqual(model.arranging, .hub)
     }
 
     func testWhenTheLastAccessOfAPressedCardWithNoViewTurnsOnOnlyAToastSaysSo() async throws {
@@ -268,7 +268,7 @@ final class AccessGrantTests: PanelCase {
         try await turn(.calendars)
 
         try await wait("the end of the grant") { self.model.grant == nil }
-        try await wait("Settings over Arrange") { self.model.isLibraryOpen }
+        try await wait("Settings over Arrange") { self.model.isHubOpen }
         try await wait("the access sheet closed") { self.model.openSheetID == nil }
     }
 
@@ -279,8 +279,8 @@ final class AccessGrantTests: PanelCase {
 
         model.press("shift")
 
-        XCTAssertEqual(model.arranging, .library)
-        XCTAssertEqual(model.arranging, .library)
+        XCTAssertEqual(model.arranging, .hub)
+        XCTAssertEqual(model.arranging, .hub)
         XCTAssertNil(model.openSheetID)
     }
 
@@ -508,7 +508,7 @@ final class AccessGrantTests: PanelCase {
         model.showInstalled("standup")
         try await wait("the ask of the second") { self.model.grant?.spot == "standup" }
 
-        XCTAssertNotEqual(model.arranging, .library)
+        XCTAssertNotEqual(model.arranging, .hub)
     }
 
     func testAWalkSurvivesThePanelStartingCleanAndTheAskShowsAgain() async throws {
@@ -567,7 +567,7 @@ final class AccessGrantTests: PanelCase {
         model.press("standup")
 
         try await wait("the run") { FileManager.default.fileExists(atPath: self.folder.appendingPathComponent("runs").path) }
-        XCTAssertNotEqual(model.arranging, .library)
+        XCTAssertNotEqual(model.arranging, .hub)
     }
 
     func testTheMarksOfThePanelAreTheSpotsThatSettingsSaysNeedYou() async throws {
@@ -583,6 +583,6 @@ final class AccessGrantTests: PanelCase {
 
         await model.settingsBook.read()
 
-        try await wait("the fix") { self.model.library.installed.first { $0.id == "standup" }?.fix == "Allow…" }
+        try await wait("the fix") { self.model.hub.installed.first { $0.id == "standup" }?.fix == "Allow…" }
     }
 }

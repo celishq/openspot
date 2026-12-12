@@ -141,11 +141,11 @@ Draws the panel with each installed spot on it, dark or light.
 
 - `--search` alone draws what a search finds.
 - `--hold` draws the panel while `⌘` is held.
-- `--arrange` draws the Library window, with the words of `--search` in its search. These flags then change what it
+- `--arrange` draws the Hub window, with the words of `--search` in its search. These flags then change what it
   shows:
   - `--at` chooses an item, such as `clock`, none of them with `none`, or several with a list such as `clock,notes`.
   - `--view` shows the list as `icon` or `list`, and `--group` groups it by `none`, `location` or `panel`.
-  - `--tab` opens the tab of the list, `library` or `store`.
+  - `--tab` opens the tab of the list, `spots` or `store`.
   - `--hide-pane` draws it without its panel pane, `--hide-list` without its list, `--signers` with the sheet of who
     signed the spot that `--at` names, and `--smallest` at its smallest width.
   - `--menu-at` opens the menu of a right click at a point of the window, and `--actions-at` the ⋯ menu of the details
@@ -162,7 +162,7 @@ Draws the panel with each installed spot on it, dark or light.
 
 `openspot render settings [--at <where>] [--light] [--smallest] <file.png>`
 
-Draws a page of Settings as the Library window shows it, opened at a place as `app settings --at` opens it, dark or
+Draws a page of Settings as the Hub window shows it, opened at a place as `app settings --at` opens it, dark or
 light.
 
 - `--smallest` draws it at its smallest width.
@@ -177,7 +177,7 @@ Draws the Playground window, opened at a page as `playground open` opens it, dar
 
 `openspot render store [--place <name>] [--sample <id>] [--light] <id> <file.png>`
 
-Draws the page of a spot of the Store as the Library window shows it, dark or light, at My spots or at the place that
+Draws the page of a spot of the Store as the Hub window shows it, dark or light, at My spots or at the place that
 `--place` names, such as `Openspot`.
 
 - `--sample` picks its sample.

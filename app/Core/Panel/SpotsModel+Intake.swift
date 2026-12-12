@@ -60,17 +60,17 @@ extension SpotsModel {
         }
     }
 
-    public func dragOverLibrary(_ isOver: Bool) {
+    public func dragOverHub(_ isOver: Bool) {
         asOnePress {
-            if isOver != incomingDrop.isOverLibrary { incomingDrop.isOverLibrary = isOver }
-            takeLibraryDrop()
+            if isOver != incomingDrop.isOverHub { incomingDrop.isOverHub = isOver }
+            takeHubDrop()
         }
     }
 
-    private func takeLibraryDrop() {
-        let next = incomingDrop.isOverLibrary ? incomingDrop.spot : nil
-        guard next != libraryDrop else { return }
-        change(.fade) { libraryDrop = next }
+    private func takeHubDrop() {
+        let next = incomingDrop.isOverHub ? incomingDrop.spot : nil
+        guard next != hubDrop else { return }
+        change(.fade) { hubDrop = next }
     }
 
     public var spotDrop: SpotDrop? {
@@ -81,14 +81,14 @@ extension SpotsModel {
         let old = spotDrop
         write()
         followSpotDrop(from: old)
-        takeLibraryDrop()
+        takeHubDrop()
     }
 
     private func endIncomingDrop() {
-        if incomingDrop.isOverLibrary { incomingDrop.isOverLibrary = false }
+        if incomingDrop.isOverHub { incomingDrop.isOverHub = false }
         incomingDrop.paths = []
         read([])
-        takeLibraryDrop()
+        takeHubDrop()
     }
 
     public func drop(_ paths: [String], on id: String, in place: SheetPlace = .panel) -> Bool {
@@ -173,7 +173,7 @@ extension SpotsModel {
     }
 
     public var holdsFocus: Bool {
-        isReviewing || isFirstLaunch || incomingDrop.isSettling || isAsking || isLibraryOpen
+        isReviewing || isFirstLaunch || incomingDrop.isSettling || isAsking || isHubOpen
     }
 
     public func holdFocusForDrop(_ holds: Bool) {
