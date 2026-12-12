@@ -3,7 +3,6 @@ import Foundation
 public enum StoreSource: Hashable, Sendable {
     static let chopsName = ".chops"
 
-    case builtIn(URL)
     case folder(URL)
     case file(URL, hash: String)
     case github(GitHubImport)
@@ -46,7 +45,7 @@ public enum StoreSource: Hashable, Sendable {
 
     public var url: URL {
         switch self {
-        case .builtIn(let url), .folder(let url), .file(let url, _): url
+        case .folder(let url), .file(let url, _): url
         case .github(let store): store.folder
         case .relay(let store): store.folder
         }
@@ -54,7 +53,7 @@ public enum StoreSource: Hashable, Sendable {
 
     private var folder: URL {
         switch self {
-        case .builtIn(let url), .folder(let url): url
+        case .folder(let url): url
         case .github(let store): store.folder
         case .relay(let store): store.folder
         case .file(_, let hash): Self.staged(hash)
@@ -63,7 +62,6 @@ public enum StoreSource: Hashable, Sendable {
 
     public var symbol: String {
         switch self {
-        case .builtIn: "sparkles"
         case .folder: "folder"
         case .file: "doc"
         case .github, .relay: "globe"
@@ -73,13 +71,12 @@ public enum StoreSource: Hashable, Sendable {
     public var canRemove: Bool {
         switch self {
         case .folder: true
-        case .builtIn, .file, .github, .relay: false
+        case .file, .github, .relay: false
         }
     }
 
     public var name: String {
         switch self {
-        case .builtIn: "Openspot"
         case .folder(let url), .file(let url, _): url.lastPathComponent
         case .github(let store): store.link.name
         case .relay(let store): store.name
@@ -104,17 +101,6 @@ public enum StoreSource: Hashable, Sendable {
 
     public var isFile: Bool {
         if case .file = self { true } else { false }
-    }
-
-    public var isBuiltIn: Bool {
-        if case .builtIn = self { return true }
-        return false
-    }
-
-    public static func builtIn(environment: [String: String]) -> StoreSource? {
-        let url = environment["OPENSPOT_STORE"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
-            ?? Bundle.main.resourceURL?.appendingPathComponent("store", isDirectory: true)
-        return url.map { .builtIn(standard($0)) }
     }
 
     var table: ConfigDocument.Table {
@@ -150,8 +136,6 @@ public enum StoreSource: Hashable, Sendable {
 
     public func link(of spot: URL) -> URL? {
         switch self {
-        case .builtIn:
-            return URL(string: "https://\(OpenspotSite.host)/spot/\(SpotID(path: spot.lastPathComponent).name)")
         case .github(let store) where store.link.isOneSpot:
             var parts = URLComponents(string: "https://\(OpenspotSite.host)/install")
             parts?.percentEncodedQueryItems = [URLQueryItem(name: "from", value: store.link.address.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-._~"))))]
@@ -163,7 +147,6 @@ public enum StoreSource: Hashable, Sendable {
 
     func origin(of spot: URL, named name: String) throws -> SpotSource {
         switch self {
-        case .builtIn: return .builtIn(spot)
         case .folder: return .folder(spot)
         case .github(let store): return .github(store, spot: spot.lastPathComponent)
         case .file(let url, _): return .file(url)

@@ -7,13 +7,10 @@ final class LibraryDragTests: PanelCase {
         folder.appendingPathComponent("store", isDirectory: true)
     }
 
-    override var environment: [String: String] {
-        super.environment.merging(["OPENSPOT_STORE": shop.path]) { _, new in new }
-    }
-
     override func setUpFolder() throws {
         try "#!/bin/sh\necho one\n".writeScript(to: shop.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
         try "#!/bin/sh\necho one\n".writeScript(to: shop.appendingPathComponent("ticker.spot/ticker.sh"), toml: "title = 'Ticker'\nsize = 'wide'")
+        try addStore(shop)
     }
 
     private func arrange() async throws {

@@ -1441,6 +1441,7 @@
 		CA3EA59F761DDE4E19327248 /* MacService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73E8765F3E90A9B5611D3665 /* MacService.swift */; };
 		CA5F3504EE57E8877DF71434 /* TimelineGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F31F704ABB0E5917BA83F81D /* TimelineGroup.swift */; };
 		CA5FAB18A1B337372074D3C5 /* SpotSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74097C7B5679F248AE8598A1 /* SpotSample.swift */; };
+		CA76A172DCE4A054BB01FFDF /* PublishStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC1D57B53BDBC88CA5B1D845 /* PublishStoreTests.swift */; };
 		CA7F7E2B1AACA4E77F2369E7 /* SettingsNoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CABE93B2F770AC4B96E651E /* SettingsNoteView.swift */; };
 		CAA2F6DFFD029A5E9F219782 /* GuideCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0960588E5C8E206704C7E9A5 /* GuideCall.swift */; };
 		CAB7CA12B4DFF6729BAB961C /* CommandAPI+Reads.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F13E969944B53FD9C350C9 /* CommandAPI+Reads.swift */; };
@@ -3306,6 +3307,7 @@
 		BB4D8E1EAF5CFF83266EA9F5 /* DateReadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateReadTests.swift; sourceTree = "<group>"; };
 		BB51951219DB8C2DFF49A697 /* AttachmentChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachmentChip.swift; sourceTree = "<group>"; };
 		BB811168EAB071680E02124F /* PlaygroundView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaygroundView.swift; sourceTree = "<group>"; };
+		BC1D57B53BDBC88CA5B1D845 /* PublishStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublishStoreTests.swift; sourceTree = "<group>"; };
 		BC410CE29F7A50C87DB64664 /* MenuBarMarkItemView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarMarkItemView.swift; sourceTree = "<group>"; };
 		BC6D6F5C607DEEA68914EEDA /* Remark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Remark.swift; sourceTree = "<group>"; };
 		BC77228015B0E5DD1C3334A2 /* WindowSpan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowSpan.swift; sourceTree = "<group>"; };
@@ -5201,6 +5203,7 @@
 				5486A364CFD0B7D7CB647AE1 /* PowerSampleTests.swift */,
 				D85292A8C878D26D74AD761D /* PressTests.swift */,
 				21BFE08731F6CD652D67FACF /* PreviousAppTests.swift */,
+				BC1D57B53BDBC88CA5B1D845 /* PublishStoreTests.swift */,
 				EA09C84349C2BE5E07A3084B /* QuitSpotTests.swift */,
 				218B3E9464CD8BA4A8942E04 /* ReadmeBlockTests.swift */,
 				C020CEE82A44123132D37C91 /* ReadmeTests.swift */,
@@ -6782,7 +6785,7 @@
 				6144067ABA4293EBA92F2C53 /* Join the docs, and copy the guides of the nouns */,
 				4953E0163E5753112E01B4D7 /* Build the programs of the spots */,
 				483CB758F22DD0EEA8575ACE /* Copy the core spots and their defaults */,
-				EC9FA4E60623E551BCB9954B /* Build the views and sign the programs of the core spots and the store */,
+				F70A721AD95517C1BA75EA18 /* Build the views and sign the programs of the core spots */,
 				A5068AFF8D453D11CC2A8674 /* Copy the emoji keywords */,
 				0D4FDAB32F3B0E2B15E19EB2 /* Fill the dev state */,
 				E7D762305E01C1962B81C6F8 /* Strip Sparkle's localizations */,
@@ -7063,7 +7066,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "core=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/core\"\nrm -rf \"$core\"\nmkdir -p \"$(dirname \"$core\")\"\ncp -RL \"$SRCROOT/../core\" \"$core\"\nrm -rf \"$core\"/*.spot/tests\nstore=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/store\"\nrm -rf \"$store\"\ncp -RL \"$SRCROOT/../store\" \"$store\"\nrm -rf \"$store\"/*.spot/tests\ncp \"$SRCROOT/defaults.toml\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/defaults.toml\"\n";
+			shellScript = "core=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/core\"\nrm -rf \"$core\"\nmkdir -p \"$(dirname \"$core\")\"\ncp -RL \"$SRCROOT/../core\" \"$core\"\nrm -rf \"$core\"/*.spot/tests\ncp \"$SRCROOT/defaults.toml\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/defaults.toml\"\n";
 		};
 		4953E0163E5753112E01B4D7 /* Build the programs of the spots */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -7160,7 +7163,7 @@
 			shellPath = /bin/sh;
 			shellScript = "sparkle=\"$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH/Sparkle.framework/Versions/B\"\nif [ -d \"$sparkle/Resources\" ]; then\n  find \"$sparkle/Resources\" -maxdepth 1 -name \"*.lproj\" ! -name Base.lproj -exec rm -rf {} +\n  codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" -o runtime --preserve-metadata=identifier,entitlements $OTHER_CODE_SIGN_FLAGS \"$sparkle\"\nfi\n";
 		};
-		EC9FA4E60623E551BCB9954B /* Build the views and sign the programs of the core spots and the store */ = {
+		F70A721AD95517C1BA75EA18 /* Build the views and sign the programs of the core spots */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -7170,14 +7173,14 @@
 			);
 			inputPaths = (
 			);
-			name = "Build the views and sign the programs of the core spots and the store";
+			name = "Build the views and sign the programs of the core spots";
 			outputFileListPaths = (
 			);
 			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -e\n[ \"$CONFIGURATION\" = Release ] || exit 0\nlist=\"$DERIVED_FILE_DIR/views.txt\"\nmkdir -p \"$DERIVED_FILE_DIR\"\nresources=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n{ \"$BUILT_PRODUCTS_DIR/openspot-views\" \"$resources/core\"; \"$BUILT_PRODUCTS_DIR/openspot-views\" \"$resources/store\"; } > \"$list\"\nwhile IFS= read -r library; do\n  codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" -o runtime $OTHER_CODE_SIGN_FLAGS \"$library\"\ndone < \"$list\"\nfor toml in \"$resources\"/core/*.spot/spot.toml \"$resources\"/store/*.spot/spot.toml; do\n  [ -n \"$(sed -n '/^\\[/q;s/^build = \"\\(.*\\)\"$/\\1/p' \"$toml\")\" ] || continue\n  main=$(sed -n '/^\\[/q;s/^main = \"\\(.*\\)\"$/\\1/p' \"$toml\")\n  codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" -o runtime $OTHER_CODE_SIGN_FLAGS \"$(dirname \"$toml\")/$main\"\ndone\n";
+			shellScript = "set -e\n[ \"$CONFIGURATION\" = Release ] || exit 0\nlist=\"$DERIVED_FILE_DIR/views.txt\"\nmkdir -p \"$DERIVED_FILE_DIR\"\nresources=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n\"$BUILT_PRODUCTS_DIR/openspot-views\" \"$resources/core\" > \"$list\"\nwhile IFS= read -r library; do\n  codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" -o runtime $OTHER_CODE_SIGN_FLAGS \"$library\"\ndone < \"$list\"\nfor toml in \"$resources\"/core/*.spot/spot.toml; do\n  [ -n \"$(sed -n '/^\\[/q;s/^build = \"\\(.*\\)\"$/\\1/p' \"$toml\")\" ] || continue\n  main=$(sed -n '/^\\[/q;s/^main = \"\\(.*\\)\"$/\\1/p' \"$toml\")\n  codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" -o runtime $OTHER_CODE_SIGN_FLAGS \"$(dirname \"$toml\")/$main\"\ndone\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -8822,6 +8825,7 @@
 				5BD56F7EE549E7ECB4512DB2 /* PowerSampleTests.swift in Sources */,
 				DBE8740BEE28823EB5790B54 /* PressTests.swift in Sources */,
 				96E4F3DA79F94D30E4253FBB /* PreviousAppTests.swift in Sources */,
+				CA76A172DCE4A054BB01FFDF /* PublishStoreTests.swift in Sources */,
 				8E52FD6E40B42AAFC8C74F1F /* QuitSpotTests.swift in Sources */,
 				7F190E1A1F629F57AD1AEB53 /* ReadUseCallTests.swift in Sources */,
 				10E77F2C38395E624EE10F8C /* ReadmeBlockTests.swift in Sources */,

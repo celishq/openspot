@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 final class StartingSetTests: XCTestCase {
-    func testANewMacStartsWithEachStartingSpotOfTheCoreAndOfTheStore() throws {
+    func testANewMacStartsWithEachStartingSpotOfTheCoreOnly() throws {
         let root = try temporaryFolder()
         for (folder, id) in [("core", "apps"), ("core", "mine"), ("store", "system"), ("store", "rss")] {
             try "#!/bin/sh\n".writeScript(to: root.appendingPathComponent(folder).spotFile(id))
@@ -11,7 +11,7 @@ final class StartingSetTests: XCTestCase {
 
         let starting = places.readStartingSet()
 
-        XCTAssertEqual(starting, StartingSet(core: ["apps"], store: ["system"]))
-        XCTAssertEqual(starting.all, ["system", "apps"])
+        XCTAssertEqual(starting, StartingSet(core: ["apps"]))
+        XCTAssertEqual(starting.all, ["apps"])
     }
 }

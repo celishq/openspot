@@ -7,17 +7,14 @@ final class ArrangeStoreTests: PanelCase {
         folder.appendingPathComponent("store", isDirectory: true)
     }
 
-    override var environment: [String: String] {
-        super.environment.merging(["OPENSPOT_STORE": shop.path]) { _, new in new }
-    }
-
     override func setUpFolder() throws {
         try "#!/bin/sh\necho one\n".writeScript(to: shop.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\ndetail = 'Tells the time'")
         try "#!/bin/sh\necho one\n".writeScript(to: shop.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'")
+        try addStore(shop)
     }
 
     private var listed: [String] {
-        model.libraryStore?.cards.map(\.id) ?? []
+        model.libraryStore?.offered.map(\.id) ?? []
     }
 
     private func arrange() async throws {
@@ -168,11 +165,11 @@ final class ArrangeStoreTests: PanelCase {
         let store = try XCTUnwrap(model.libraryStore)
         try await wait("the store lists its spots", until: { listed.count == 2 })
 
-        await store.open("clock")
+        _ = await store.show("clock", search: nil)
 
         let page = try XCTUnwrap(store.page)
         XCTAssertEqual(page.summary, "Tells the time")
-        XCTAssertEqual(page.storeFacts.author, "Unsigned")
+        XCTAssertEqual(page.storeFacts.author, "@tester·mawz6b")
         XCTAssertNotNil(page.storeFacts.date)
     }
 
@@ -238,7 +235,7 @@ final class ArrangeStoreTests: PanelCase {
         let store = try XCTUnwrap(model.libraryStore)
         try await wait("the store lists its spots", until: { listed.count == 2 })
 
-        await store.open("clock")
+        _ = await store.show("clock", search: nil)
         await store.installPage()
 
         try await wait("clock lands first on the panel", until: {
@@ -319,7 +316,7 @@ final class ArrangeStoreTests: PanelCase {
         let store = try XCTUnwrap(model.libraryStore)
         try await wait("the store lists its spots", until: { listed.count == 2 })
 
-        await store.open("clock")
+        _ = await store.show("clock", search: nil)
 
         let symbols = try XCTUnwrap(store.page).trust.map(\.symbol)
         XCTAssertFalse(symbols.isEmpty)

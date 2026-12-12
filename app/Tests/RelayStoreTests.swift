@@ -28,7 +28,7 @@ final class RelayStoreTests: XCTestCase {
         let none = root.appendingPathComponent("none", isDirectory: true).path
         return AppPlaces(
             environment: [
-                "OPENSPOT_CONFIG": root.appendingPathComponent("\(mac)/config").path, "OPENSPOT_SPOTS": spots(of: mac).path, "OPENSPOT_STORE": none, "OPENSPOT_CORE": none,
+                "OPENSPOT_CONFIG": root.appendingPathComponent("\(mac)/config").path, "OPENSPOT_SPOTS": spots(of: mac).path, "OPENSPOT_CORE": none,
             ],
             home: root.appendingPathComponent(mac, isDirectory: true), defaults: UserDefaults(suiteName: "openspot-test-\(UUID().uuidString)") ?? .standard,
             trash: { try FileManager.default.removeItem(at: $0) }, defaultConfig: nil,
@@ -125,13 +125,27 @@ final class RelayStoreTests: XCTestCase {
     func testTheStoreIsProductionUnlessTheConfigOrTheEnvironmentNamesAnother() throws {
         let local = Config(text: "[store]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\n")
 
-        let standard = RelayStore.standard(environment: [:], config: Config(), keptIn: root)
-        let configured = RelayStore.standard(environment: [:], config: local, keptIn: root)
-        let given = RelayStore.standard(environment: ["OPENSPOT_RELAY": "ws://relay.test", "OPENSPOT_BLOSSOM": "http://blobs.test"], config: local, keptIn: root)
+        let standard = RelayStore.standard(environment: [:], config: Config(), keptIn: root, devState: "")
+        let configured = RelayStore.standard(environment: [:], config: local, keptIn: root, devState: "")
+        let given = RelayStore.standard(environment: ["OPENSPOT_RELAY": "ws://relay.test", "OPENSPOT_BLOSSOM": "http://blobs.test"], config: local, keptIn: root, devState: "")
 
         XCTAssertEqual(local.faults, [])
         XCTAssertEqual([standard.relay, standard.blossom].map(\.absoluteString), ["wss://relay.openspot.sh", "https://blossom.openspot.sh"])
         XCTAssertEqual([configured.relay, configured.blossom].map(\.absoluteString), ["ws://localhost:8787", "http://localhost:8788"])
+        XCTAssertEqual([given.relay, given.blossom].map(\.absoluteString), ["ws://relay.test", "http://blobs.test"])
+    }
+
+    func testADebugBuildsStoreIsLocalUnlessTheConfigOrTheEnvironmentNamesAnother() throws {
+        let production = Config(text: "[store]\nrelay = \"wss://relay.openspot.sh\"\nblossom = \"https://blossom.openspot.sh\"\n")
+        let debug = root.appendingPathComponent("dev-state").path
+
+        let standard = RelayStore.standard(environment: [:], config: Config(), keptIn: root, devState: debug)
+        let configured = RelayStore.standard(environment: [:], config: production, keptIn: root, devState: debug)
+        let given = RelayStore.standard(environment: ["OPENSPOT_RELAY": "ws://relay.test", "OPENSPOT_BLOSSOM": "http://blobs.test"], config: production, keptIn: root, devState: debug)
+
+        XCTAssertEqual(production.faults, [])
+        XCTAssertEqual([standard.relay, standard.blossom].map(\.absoluteString), ["ws://localhost:8787", "http://localhost:8788"])
+        XCTAssertEqual([configured.relay, configured.blossom].map(\.absoluteString), ["wss://relay.openspot.sh", "https://blossom.openspot.sh"])
         XCTAssertEqual([given.relay, given.blossom].map(\.absoluteString), ["ws://relay.test", "http://blobs.test"])
     }
 
@@ -226,11 +240,23 @@ final class RelayStoreTests: XCTestCase {
             XCTAssertEqual(error as? StoreFault, .noNetwork)
         }
     }
+    func testAPlainOpenOfTheStoreShowsTheRelayStore() async throws {
+        _ = try await approved()
+        _ = try await listed(on: "reader")
+        let places = places("reader", isOnline: false)
+        let store = Store(places: places)
+
+        let plain = await store.show(nil, search: nil)
+
+        XCTAssertTrue(plain)
+        XCTAssertEqual(store.place, .source(.relay(places.relayStore(in: places.config.read()))))
+    }
+
     func testASpotsLockEntryOfTheStoreReadsTheStoreOfTheConfig() throws {
         let places = places("reader")
         try FileManager.default.createDirectory(at: places.config.url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data("[store]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\n".utf8).write(to: places.config.url)
-        let source = SpotSource(recorded: "store:abc", builtIn: nil, fetched: places.config.keptStores)
+        let source = SpotSource(recorded: "store:abc", fetched: places.config.keptStores)
 
         let store = try XCTUnwrap(places.lock.relayStore(for: source))
 

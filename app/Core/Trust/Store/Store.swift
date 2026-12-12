@@ -135,7 +135,7 @@ public final class Store {
     }
 
     func openHome() {
-        guard wanted == nil, place == .mine, page == nil, let home = sources.first(where: \.isBuiltIn) else { return }
+        guard wanted == nil, place == .mine, page == nil, let home = sources.first(where: { $0.relay != nil }) else { return }
         move(to: .source(home))
     }
 
@@ -456,7 +456,7 @@ public final class Store {
 
     @concurrent
     private nonisolated static func review(_ id: String, at place: StorePlace, _ places: AppPlaces, opened: StoreSource?, tools: SwiftBuild, now: Date) async -> Result<StoreReview?, Error> {
-        let lacksTools = place.source?.isBuiltIn == true ? false : !(await tools.hasTools())
+        let lacksTools = !(await tools.hasTools())
         return Result {
             let config = places.config.read()
             let sources = sources(in: places, config: config, opened: opened)

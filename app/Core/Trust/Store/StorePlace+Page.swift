@@ -24,7 +24,7 @@ extension StorePlace {
             guard let source = Store.sources(in: places, config: config, opened: opened).first(where: { $0 == chosen }),
                   let spot = source.spots().first(where: { $0.id == id })?.spots.first else { return nil }
             let spotFolder = spot.url.deletingLastPathComponent()
-            let lacksTools = source.isBuiltIn ? false : !(await tools.hasTools())
+            let lacksTools = !(await tools.hasTools())
             let isCard = source.relay != nil && RelayStore.isCard(spotFolder)
             let review = isCard ? nil : try? ReviewSpot(
                 spot: SpotPackage(paths: [spotFolder.lastPathComponent], in: spotFolder.deletingLastPathComponent()), folder: folder.url, core: folder.core,
@@ -63,7 +63,6 @@ extension StorePlace {
 
     private static func name(ofSource entry: SpotLock.Entry, in places: AppPlaces, config: Config) -> String {
         let origin = places.lock.origin(of: entry)
-        if origin.isBuiltIn, let builtIn = places.builtInStore { return builtIn.name }
         if case .github(let store, _) = origin { return StoreSource.github(store).name }
         if case .relay = origin { return places.relayStore(in: config).name }
         let folder = URL(fileURLWithPath: entry.source).standardizedFileURL.deletingLastPathComponent()

@@ -232,7 +232,7 @@ Removes a store that `store add` added. The spots you got from it stay. Needs `s
 
 `openspot store folders [--json]`
 
-Prints the built-in store Openspot, then each store that `store add` added, with its name and whether its folder is
+Prints the relay store, then each store that `store add` added, with its name and whether its folder is
 found. Needs `spots`.
 
 ### store open

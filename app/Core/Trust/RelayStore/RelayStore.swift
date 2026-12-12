@@ -9,6 +9,8 @@ public struct RelayStore: Hashable, Sendable {
 
     public static let standardRelay = "wss://relay.openspot.sh"
     public static let standardBlossom = "https://blossom.openspot.sh"
+    public static let localRelay = "ws://localhost:8787"
+    public static let localBlossom = "http://localhost:8788"
     static let checkEvery: TimeInterval = 600
     static let lockPause: Duration = .milliseconds(20)
     static let keptName = "relay"
@@ -23,13 +25,20 @@ public struct RelayStore: Hashable, Sendable {
         folder = stores.appendingPathComponent(Self.keptName, isDirectory: true)
     }
 
-    public static func standard(environment: [String: String], config: Config, keptIn stores: URL) -> RelayStore {
+    public static func standard(
+        environment: [String: String],
+        config: Config,
+        keptIn stores: URL,
+        devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
+    ) -> RelayStore {
         let given = { (name: String, kept: String?, standard: String) -> URL in
             let text = environment[name].flatMap { $0.isEmpty ? nil : $0 } ?? kept ?? standard
             return URL(string: text) ?? URL(string: standard)!
         }
+        let isLocal = !(devState ?? "").isEmpty
         return RelayStore(
-            relay: given("OPENSPOT_RELAY", config.storeRelay, standardRelay), blossom: given("OPENSPOT_BLOSSOM", config.storeBlossom, standardBlossom),
+            relay: given("OPENSPOT_RELAY", config.storeRelay, isLocal ? localRelay : standardRelay),
+            blossom: given("OPENSPOT_BLOSSOM", config.storeBlossom, isLocal ? localBlossom : standardBlossom),
             keptIn: stores
         )
     }

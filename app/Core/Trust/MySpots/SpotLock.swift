@@ -320,7 +320,7 @@ public struct SpotLock: Equatable, Sendable {
     }
 
     func origin(of entry: Entry) -> SpotSource {
-        SpotSource(recorded: entry.source, builtIn: StoreSource.builtIn(environment: environment), fetched: url.deletingLastPathComponent().appendingPathComponent(StoreSource.fetchedName, isDirectory: true))
+        SpotSource(recorded: entry.source, fetched: url.deletingLastPathComponent().appendingPathComponent(StoreSource.fetchedName, isDirectory: true))
     }
 
     public func meant(_ id: String, by caller: String) -> String {

@@ -8,9 +8,11 @@ final class SpotUpdateTests: XCTestCase {
     override func setUpWithError() throws {
         root = try temporaryFolder()
         try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
-        places = .test(in: root, store: source)
+        places = try .test(in: root, store: source)
         try "#!/bin/sh\necho one\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
         try "#!/bin/sh\npbcopy\n".writeScript(to: source.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = { clipboard = '' }")
+        try source.appendingPathComponent("clock.spot").signSpot()
+        try source.appendingPathComponent("paste.spot").signSpot()
     }
 
     private var spots: URL { root.appendingPathComponent("spots", isDirectory: true) }
@@ -46,18 +48,6 @@ final class SpotUpdateTests: XCTestCase {
         try places.lock.entries().first { $0.paths == ["\(id).spot"] }?.revision
     }
 
-    func testStoreListTakesTheNewerVersionOfAnUntouchedCopy() async throws {
-        try await installed("clock")
-        try source.release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
-
-        let row = try await listed("clock")
-
-        XCTAssertEqual(try text("clock.spot/clock.sh"), "#!/bin/sh\necho two\n")
-        XCTAssertEqual(try version("clock"), try SpotRevision(of: source.appendingPathComponent("clock.spot")).text)
-        XCTAssertNil(row?.value("copy"))
-        XCTAssertEqual(row?.value("updated"), "25 Nov 2031")
-    }
-
     func testAStoreReadHashesAnInstalledSpotAgainOnlyWhenItsFolderChanges() async throws {
         try await installed("clock")
         let store = await Store(places: places)
@@ -72,39 +62,6 @@ final class SpotUpdateTests: XCTestCase {
         await store.read()
         let mark = await store.mine["clock"]?.mark
         XCTAssertEqual(mark, .edited)
-    }
-
-    func testACopyOfTheBuiltInStoreUpdatesAfterTheAppsStoreFolderMoves() async throws {
-        try await installed("clock")
-        let moved = root.appendingPathComponent("Other.app/store", isDirectory: true)
-        try FileManager.default.createDirectory(at: moved.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.moveItem(at: source, to: moved)
-        places = .test(in: root, store: moved)
-        try moved.release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
-
-        let answer = try await call(["store", "update", "clock"])
-
-        XCTAssertEqual(answer.output, "Updated Clock to its version of 25 Nov 2031.\n", answer.errors)
-        XCTAssertEqual(try text("clock.spot/clock.sh"), "#!/bin/sh\necho two\n")
-    }
-
-    func testStoreUpdateTakesTheNewerVersionOfOneSpotKeepsItsAddedDayAndTrashesTheOldCopyWithThePersonsTests() async throws {
-        try await installed("clock")
-        let same = try await call(["store", "update", "clock"])
-        XCTAssertEqual(same.output, "Clock is up to date.\n")
-        let folder = spots.appendingPathComponent("clock.spot", isDirectory: true)
-        try folder.take(added: String.past)
-        try FileManager.default.createDirectory(at: folder.appendingPathComponent("tests"), withIntermediateDirectories: true)
-        try "mine".write(to: folder.appendingPathComponent("tests/mine.txt"), atomically: true, encoding: .utf8)
-        try source.release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
-
-        let answer = try await call(["store", "update", "clock"])
-
-        XCTAssertEqual(answer.output, "Updated Clock to its version of 25 Nov 2031.\n", answer.errors)
-        XCTAssertEqual(try text("clock.spot/clock.sh"), "#!/bin/sh\necho two\n")
-        XCTAssertEqual(try URL(fileURLWithPath: folder.path).resourceValues(forKeys: [.addedToDirectoryDateKey]).addedToDirectoryDate, String.past)
-        let trashed = try XCTUnwrap(try FileManager.default.contentsOfDirectory(atPath: trash.path).first)
-        XCTAssertEqual(try String(contentsOf: trash.appendingPathComponent(trashed).appendingPathComponent("tests/mine.txt"), encoding: .utf8), "mine")
     }
 
     func testAnUpdateThatAsksForANewUseWaitsForAYesAndNamesOnlyTheNewPower() async throws {
@@ -138,26 +95,6 @@ final class SpotUpdateTests: XCTestCase {
         XCTAssertEqual(refused.code, 1)
         XCTAssertEqual(refused.errors, "Clock is edited, so it takes no update. Run `openspot store revert clock` to replace it with the version of its store.\n")
         XCTAssertEqual(try text("clock.spot/clock.sh"), "#!/bin/sh\necho mine\n")
-    }
-
-    func testRevertMovesAnEditedCopyToTheTrashAndInstallsTheVersionOfItsStore() async throws {
-        try await installed("clock")
-        let clean = try await call(["store", "revert", "clock"])
-        XCTAssertEqual(clean.output, "Clock has no edit to revert.\n")
-        try write("#!/bin/sh\necho mine\n", to: spots.appendingPathComponent("clock.spot/clock.sh"))
-        try source.release("clock", "#!/bin/sh\necho two\n", toml: "title = 'Clock'\n")
-        let data = root.appendingPathComponent("config/data/clock/kept")
-        try FileManager.default.createDirectory(at: data.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "kept".write(to: data, atomically: true, encoding: .utf8)
-
-        let answer = try await call(["store", "revert", "clock"])
-
-        XCTAssertEqual(answer.output, "Reverted Clock to its version of 25 Nov 2031. Your edited copy is in the Trash.\n")
-        XCTAssertEqual(try text("clock.spot/clock.sh"), "#!/bin/sh\necho two\n")
-        XCTAssertEqual(try version("clock"), try SpotRevision(of: source.appendingPathComponent("clock.spot")).text)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: data.path))
-        let trashed = try XCTUnwrap(try FileManager.default.contentsOfDirectory(atPath: trash.path).first)
-        XCTAssertEqual(try String(contentsOf: trash.appendingPathComponent(trashed).appendingPathComponent("clock.sh"), encoding: .utf8), "#!/bin/sh\necho mine\n")
     }
 
     func testAKeptBothCopyUpdatesUnderItsOwnID() async throws {

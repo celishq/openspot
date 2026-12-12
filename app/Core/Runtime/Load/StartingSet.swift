@@ -1,18 +1,16 @@
 import Foundation
 
 public struct StartingSet: Equatable, Sendable {
-    static let ids = ["start", "system", "apps", "files", "links", "emoji", "snippets", "settings", "calculator"]
+    static let ids = ["start", "apps", "files", "links", "emoji", "snippets", "settings"]
 
     public let core: [String]
-    public let store: [String]
 
-    public init(core: [String], store: [String]) {
+    public init(core: [String]) {
         self.core = core
-        self.store = store
     }
 
     public var all: [String] {
-        let chosen = Set(core + store)
+        let chosen = Set(core)
         return Self.ids.filter(chosen.contains)
     }
 }

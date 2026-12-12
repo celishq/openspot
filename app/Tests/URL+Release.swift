@@ -8,6 +8,8 @@ extension URL {
         try body.write(to: script, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
         try toml.naming(main: "\(id).sh").write(to: folder.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
-        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_953_374_400)], ofItemAtPath: folder.appendingPathComponent("spot.toml").path)
+        let date = Date(timeIntervalSince1970: 1_953_374_400)
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: folder.appendingPathComponent("spot.toml").path)
+        if SpotProof(installedIn: folder) != nil { try folder.signSpot(at: date) }
     }
 }

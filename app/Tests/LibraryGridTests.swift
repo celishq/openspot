@@ -11,13 +11,10 @@ final class LibraryGridTests: PanelCase {
         folder.appendingPathComponent("store", isDirectory: true)
     }
 
-    override var environment: [String: String] {
-        super.environment.merging(["OPENSPOT_STORE": shop.path]) { _, new in new }
-    }
-
     override func setUpFolder() throws {
         try "#!/bin/sh\necho one\n".writeScript(to: shop.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\ndetail = 'Tells the time'")
         try "#!/bin/sh\necho one\n".writeScript(to: shop.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'")
+        try addStore(shop)
     }
 
     private func arrange() async throws {

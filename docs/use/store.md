@@ -9,7 +9,8 @@ spot.
 
 ## Install a spot
 
-The Store holds the spots of Openspot, which come with the app. Those of each folder you added follow them.
+The Store holds the spots that people publish to the relay store, relay.openspot.sh, once an admin approves them. Those of
+each folder you added follow them.
 
 1. Look through its sections: Featured, New, Updates when one waits, then More. A spot you have shows Installed, or
    Update.
@@ -86,12 +87,11 @@ About. It asks before it moves your copy to the Trash. The spot's data stays.
 ### Share a link to a spot
 
 Copy Link, in the ⋯ menu, copies the link to an `openspot.sh` page for the spot. The page opens the spot in Openspot,
-or offers the download on a Mac without it. Only a spot from the Openspot store, or from a GitHub link to one `.spot`
-folder, has Copy Link.
+or offers the download on a Mac without it. Only a spot from a GitHub link to one `.spot` folder has Copy Link.
 
 ## Import spots from a folder or a link
 
-The Openspot store isn't the only one. A friend or a team can keep their spots in a folder, or share them on GitHub.
+The relay store isn't the only one. A friend or a team can keep their spots in a folder, or share them on GitHub.
 
 To get spots from a folder, a `.spot` file or a GitHub repository, click Import… in the bar at the bottom of the Store tab's
 list:

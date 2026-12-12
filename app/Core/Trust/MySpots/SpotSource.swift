@@ -4,11 +4,9 @@ public enum SpotSource: Equatable, Sendable {
     case git(String)
     case folder(URL)
     case file(URL)
-    case builtIn(URL)
     case github(GitHubImport, spot: String)
     case relay(event: String)
 
-    private static let builtInPrefix = "openspot:"
     private static let githubPrefix = "github:"
     private static let relayPrefix = "store:"
     private static let git = URL(fileURLWithPath: "/usr/bin/git")
@@ -31,7 +29,7 @@ public enum SpotSource: Equatable, Sendable {
         }
     }
 
-    init(recorded text: String, builtIn: StoreSource?, fetched: URL) {
+    init(recorded text: String, fetched: URL) {
         if text.hasPrefix(Self.relayPrefix) {
             self = .relay(event: String(text.dropFirst(Self.relayPrefix.count)))
             return
@@ -41,17 +39,13 @@ public enum SpotSource: Equatable, Sendable {
             self = .github(GitHubImport(link: link, fetchedIn: fetched), spot: String(text[text.index(after: cut)...]))
             return
         }
-        guard text.hasPrefix(Self.builtInPrefix), let builtIn else {
-            self.init(text: text, place: URL(fileURLWithPath: "/", isDirectory: true))
-            return
-        }
-        self = .builtIn(builtIn.url.appendingPathComponent(String(text.dropFirst(Self.builtInPrefix.count)), isDirectory: true))
+        self.init(text: text, place: URL(fileURLWithPath: "/", isDirectory: true))
     }
 
     var isPublished: Bool {
         switch self {
         case .git, .github, .relay: true
-        case .folder, .file, .builtIn: false
+        case .folder, .file: false
         }
     }
 
@@ -59,7 +53,6 @@ public enum SpotSource: Equatable, Sendable {
         switch self {
         case .git(let text): text
         case .folder(let url), .file(let url): url.path
-        case .builtIn(let url): Self.builtInPrefix + url.lastPathComponent
         case .github(let store, let spot): Self.githubPrefix + store.link.recorded + "#" + spot
         case .relay(let event): Self.relayPrefix + event
         }
@@ -71,7 +64,7 @@ public enum SpotSource: Equatable, Sendable {
 
     private func local(in relay: RelayStore?) -> URL? {
         switch self {
-        case .folder(let url), .file(let url), .builtIn(let url): url
+        case .folder(let url), .file(let url): url
         case .github(let store, let spot): store.folder.appendingPathComponent(spot, isDirectory: true)
         case .relay(let event): relay.flatMap { store in store.listing(event: event).map { store.folder.appendingPathComponent($0.folder, isDirectory: true) } }
         case .git: nil
@@ -81,7 +74,7 @@ public enum SpotSource: Equatable, Sendable {
     func readFolderName() -> String? {
         switch self {
         case .git(let text): try? Self.name(of: text)
-        case .folder(let url), .builtIn(let url): Self.spotName(url.lastPathComponent)
+        case .folder(let url): Self.spotName(url.lastPathComponent)
         case .github(_, let spot): Self.spotName(spot)
         case .relay: nil
         case .file(let url): (try? SpotPackage(contentsOf: url).roots).flatMap { $0.count == 1 ? $0.first : nil }
@@ -93,11 +86,6 @@ public enum SpotSource: Equatable, Sendable {
         if case .github = self { return nil }
         guard let url = local(in: relay) else { return nil }
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) && isFolder.boolValue ? url : nil
-    }
-
-    var isBuiltIn: Bool {
-        if case .builtIn = self { return true }
-        return false
     }
 
     func revision(in relay: RelayStore?) throws -> SpotRevision? {
@@ -166,7 +154,7 @@ public enum SpotSource: Equatable, Sendable {
             } catch let error as SpotError {
                 throw SpotError.fault("Openspot cannot add \(text). \(error.reason)")
             }
-        case .folder, .builtIn, .github, .relay:
+        case .folder, .github, .relay:
             if case .relay(let event) = self, let relay, let listing = relay.listing(event: event) {
                 guard let network else { throw StoreFault.noNetwork }
                 try await relay.get(listing.folder, network: network)

@@ -3,10 +3,10 @@ import Foundation
 extension StoreCall {
     private struct PrintedFolder: PrintedRecord {
         let store, name: String
-        let found, builtin: Bool
+        let found: Bool
 
         var blocks: [[(String, String?)]] {
-            [[("item", store), ("title", name), ("found", String(found)), ("builtin", builtin ? "true" : nil)]]
+            [[("item", store), ("title", name), ("found", String(found))]]
         }
     }
 
@@ -67,7 +67,7 @@ extension StoreCall {
         case .folders(let form):
             CommandAnswer.work {
                 let stores = places.foundStores(in: places.config.read())
-                return try form.text(of: stores.map { PrintedFolder(store: $0.address, name: $0.name, found: $0.exists(), builtin: $0.isBuiltIn) })
+                return try form.text(of: stores.map { PrintedFolder(store: $0.address, name: $0.name, found: $0.exists()) })
             }
         case .open(let id, let search, let file):
             open(id, search: search, file: file, in: context)

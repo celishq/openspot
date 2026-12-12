@@ -131,12 +131,11 @@ final class OneSpotLinkTests: XCTestCase {
         XCTAssertEqual(try places.lock.entries().map(\.source), ["github:\(owner)/spots@main:examples/clock.spot#clock.spot"])
     }
 
-    func testALinkToShareNamesASpotOfTheBuiltInStoreOrOfAOneSpotLink() {
+    func testALinkToShareNamesOnlyASpotOfAOneSpotLink() {
         let kept = root.appendingPathComponent("kept", isDirectory: true)
         let one = GitHubImport(link: GitHubLink(owner: "o", repo: "r", ref: "main", path: "examples/clock.spot"), folder: kept)
         let many = GitHubImport(link: GitHubLink(owner: "o", repo: "r", ref: "main", path: "examples"), folder: kept)
 
-        XCTAssertEqual(StoreSource.builtIn(kept).link(of: kept.appendingPathComponent("ports.spot"))?.absoluteString, "https://openspot.sh/spot/ports")
         XCTAssertEqual(
             StoreSource.github(one).link(of: kept.appendingPathComponent("clock.spot"))?.absoluteString,
             "https://openspot.sh/install?from=https%3A%2F%2Fgithub.com%2Fo%2Fr%2Ftree%2Fmain%2Fexamples%2Fclock.spot"

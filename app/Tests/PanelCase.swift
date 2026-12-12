@@ -58,6 +58,13 @@ class PanelCase: XCTestCase, FolderCase {
 
     func setUpFolder() throws {}
 
+    func addStore(_ store: URL) throws {
+        for name in try FileManager.default.contentsOfDirectory(atPath: store.path) where name.hasSuffix(".spot") {
+            try store.appendingPathComponent(name, isDirectory: true).signSpot()
+        }
+        _ = try places().config.change { $0.add(store: StoreSource(url: store)) }
+    }
+
     func places() -> AppPlaces {
         AppPlaces(environment: environment, home: folder, defaults: defaults, trash: trash, defaultConfig: defaultConfig, disk: configDisk)
     }

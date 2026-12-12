@@ -9,7 +9,7 @@
   - `Client/` — the `openspot` command, which talks to the running app.
   - `Shared/` — the files that both `Client/` and `Core/` compile: how the command finds the app's socket, hands it its stdin, stdout and stderr, and finds its run's link.
   - `StandIn/` — a small program for tests: a capability that needs no Mac feature. It does not ship.
-  - `Views/` — `openspot-views`, which a Release build runs to compile each view of the core spots and the store into a
+  - `Views/` — `openspot-views`, which a Release build runs to compile each view of the core spots into a
     `.view`, beside its source, so that it draws on a Mac with no developer tools. It does not ship. Debug compiles each at
     its first use. The build runs the `build` of each spot of `core/`, `store/` and `examples/` that is due
     (`scripts/spot-build.sh`), and a Release build signs each program.
@@ -29,8 +29,9 @@
   from there. `core/openspot.spot/` holds the spots of the app itself, such as Settings, which are always on and use only the `openspot`
   API. No code outside that folder names one of them. They run only from the app, so a change to one needs a build. [core/AGENTS.md](core/AGENTS.md) holds the rules of a spot and of an
   example.
-- `store/` holds the spots that the app ships as its built-in store, Openspot, and a test checks them. `make store` copies
-  them into the spots of a Debug build. `make sign-store` signs each of them, and each core spot but `openspot.spot`, in place with `openspot spot publish`, as the account of the app that the
+- `store/` holds the source of the spots that the project publishes to the relay store, and a test checks them. The app
+  doesn't ship them, since the relay is its only store. `make publish-store` publishes each of them, and `make store`
+  runs a local relay store for a Debug build; [Change the app](CONTRIBUTING.md#change-the-app) says how. `make sign-store` signs each of them, and each core spot but `openspot.spot`, in place with `openspot spot publish`, as the account of the app that the
   `openspot` command reaches, so run it with the project's account, and `StoreProofTests` checks that each verifies.
   `make samples` writes the samples of each store spot that has a recipe in `scripts/samples/`, from what the spot prints
   for each made-up state, and `SpotSamplesTests` fails when they differ.

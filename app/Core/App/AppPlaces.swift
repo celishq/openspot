@@ -12,7 +12,6 @@ public struct AppPlaces: Sendable {
     public let config: ConfigFile
     public let systemKeys: SystemKeys
     public let spots: SpotsFolder
-    public let builtInStore: StoreSource?
     public let lock: SpotLock
     public let fetch: Fetch
     public let network: StoreNetwork?
@@ -44,7 +43,6 @@ public struct AppPlaces: Sendable {
         systemKeys = .standard(home: home)
         config = .standard(in: configFolder, disk: disk)
         spots = .standard(environment: environment, home: home)
-        builtInStore = StoreSource.builtIn(environment: environment)
         lock = .standard(environment: environment, home: home, network: network, config: config)
     }
 

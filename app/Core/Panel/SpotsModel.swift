@@ -450,7 +450,6 @@ public final class SpotsModel {
         do {
             let starting = files.readStartingSet()
             try files.config.begin(naming: starting.all)
-            try await files.install(starting)
             seePanel()
         } catch {
             toast(.failure("Openspot could not save the spots. \(Self.reason(error))"))

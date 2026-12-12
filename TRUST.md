@@ -155,8 +155,7 @@ that its files are the ones they signed. [The .spot file](docs/reference/spot-fi
 
 Openspot refuses a `.spot` file that no one signed, or whose files don't match its last release. A spot can't read
 anything from the record. The same rules apply to a spot from a store, a folder or a GitHub repository, and to
-`openspot spot add` with a git URL. Only the Openspot store that comes with the app, and a folder you add with
-`openspot spot add <folder>`, need no signature.
+`openspot spot add` with a git URL. Only a folder you add with `openspot spot add <folder>` needs no signature.
 
 - A version counts on across signers, so a fork of Version 3 is Version 4.
 - The review and the Store list every account that signed a release of the spot, the owner first. Each shows its chop,

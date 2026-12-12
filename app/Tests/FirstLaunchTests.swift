@@ -9,10 +9,6 @@ final class FirstLaunchTests: PanelCase {
 
     private lazy var file = ConfigFile(url: folder.appendingPathComponent("config.toml"))
 
-    override var environment: [String: String] {
-        super.environment.merging(["OPENSPOT_STORE": folder.appendingPathComponent("store").path]) { _, new in new }
-    }
-
     private var isFirst: Bool {
         SpotsFolder(url: fresh).isFirstLaunch(config: file)
     }
@@ -79,38 +75,19 @@ final class FirstLaunchTests: PanelCase {
         XCTAssertNil(model.openSheetID)
     }
 
-    func testAFirstLaunchInstallsEachStartingSpotOfTheStoreOnThePanel() async throws {
-        let store = folder.appendingPathComponent("store")
-        try TestSpot(toml: "title = 'System'", body: "\(TestSpot.frame)").write(to: store.spotFile("system"))
-        try TestSpot(toml: "title = 'Pen'", body: "\(TestSpot.frame)").write(to: store.spotFile("pen"))
-        let (model, host) = try await firstLaunch(toml: nil)
-
-        await model.beginFirstLaunch()
-
-        XCTAssertEqual(host.presents, 1)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.spotFile("system").path))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: spots.spotFile("pen").path))
-        let arrangement = model.files.config.read().arrangement
-        XCTAssertEqual(arrangement.choices.map(\.id), ["system"])
-        XCTAssertNotEqual(arrangement.isOnPanel(of: "system"), false)
-    }
-
     func testTheFirstLaunchShowsTheWelcomeBeforeItSetsUpThePanelBehindIt() async throws {
-        let store = folder.appendingPathComponent("store")
-        try TestSpot(toml: "title = 'System'", body: "\(TestSpot.frame)").write(to: store.spotFile("system"))
+        try TestSpot(toml: "title = 'Apps'", body: "\(TestSpot.frame)").write(to: core.spotFile("apps"))
         let (model, host) = try await firstLaunch(toml: "title = 'Hello'\nstarts = 'first-launch'")
-        var seen: (sheet: String?, installed: Bool, named: Bool)?
-        host.atPresent = { [spots] in
-            seen = (model.flow.current?.spot, FileManager.default.fileExists(atPath: spots.spotFile("system").path), model.files.config.read().arrangement.names("system"))
+        var seen: (sheet: String?, named: Bool)?
+        host.atPresent = {
+            seen = (model.flow.current?.spot, model.files.config.read().arrangement.names("apps"))
         }
 
         await model.beginFirstLaunch()
 
         XCTAssertEqual(seen?.sheet, "openspot/hello")
-        XCTAssertEqual(seen?.installed, false)
         XCTAssertEqual(seen?.named, false)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.spotFile("system").path))
-        XCTAssertEqual(model.cards.first { $0.id == "system" }?.isOnPanel, true)
+        XCTAssertTrue(model.files.config.read().arrangement.names("apps"))
         try await wait("the first sheet") { model.openSheetID == "openspot/hello" }
     }
 
