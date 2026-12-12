@@ -29,6 +29,6 @@ enum LibraryShelf {
     }
 
     private static func shows(_ state: StoreState) -> Bool {
-        state == .loading || state.line != nil
+        state != .ready
     }
 }

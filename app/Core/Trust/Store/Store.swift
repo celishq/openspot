@@ -59,6 +59,10 @@ public final class Store {
         self.listed = listed
     }
 
+    public var isSettled: Bool {
+        isRead && (page != nil || offered.isEmpty)
+    }
+
     public func state(of source: StoreSource) -> StoreState {
         states[source] ?? .ready
     }

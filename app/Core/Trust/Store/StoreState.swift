@@ -6,8 +6,7 @@ public enum StoreState: Equatable, Sendable {
 
     public var line: String? {
         switch self {
-        case .ready, .loading: nil
-        case .empty: "No spots yet"
+        case .ready, .loading, .empty: nil
         case .failed(.unreachable): "Can't reach this store right now"
         case .failed(.refused): "The store's relay refused to list its spots"
         case .failed(let fault): fault.errorDescription.map { $0.hasSuffix(".") ? String($0.dropLast()) : $0 }

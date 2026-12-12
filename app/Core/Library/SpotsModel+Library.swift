@@ -178,7 +178,7 @@ extension SpotsModel {
     }
 
     public var isStoreHeld: Bool {
-        isLibraryOpen && library.tab == .store && libraryStore?.page == nil && !(libraryStore?.isRead == true && library.store.isEmpty)
+        isLibraryOpen && library.tab == .store && libraryStore?.isSettled != true
     }
 
     var hasLibraryPage: Bool {
