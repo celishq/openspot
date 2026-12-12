@@ -5,6 +5,10 @@ extension AppPlaces {
         RelayStore.defaultStore(environment: environment, config: config, keptIn: self.config.keptStores)
     }
 
+    public func stores(in config: Config) -> DefaultedList<StoreAddress> {
+        RelayStore.addresses(environment: environment, config: config)
+    }
+
     public func relayStores(in config: Config) -> [RelayStore] {
         RelayStore.all(environment: environment, config: config, keptIn: self.config.keptStores)
     }

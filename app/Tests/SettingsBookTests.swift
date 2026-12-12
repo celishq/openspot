@@ -278,6 +278,19 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(model.files.config.read().stores, [])
     }
 
+    func testTheStoresListTheDefaultFirstWithItsRelayOverItsBlossomAndThenTheAddedOnes() async throws {
+        await read()
+        let row = try XCTUnwrap(book.rows.row("openspot/stores"))
+
+        await book.add("wss://relay.test https://blobs.test", to: row)
+        await read()
+        let entries = book.entries(of: try XCTUnwrap(book.rows.row("openspot/stores")))
+
+        XCTAssertEqual(entries.map(\.isDefault), [true, false])
+        XCTAssertEqual(entries.last.map { [$0.title, $0.line] }, ["wss://relay.test", "https://blobs.test"])
+        XCTAssertEqual(entries.first?.title, model.files.defaultStore(in: model.files.config.read()).relay.absoluteString)
+    }
+
     func testAnOpenStoreReadsAgainWhenAStoreIsAdded() async throws {
         await model.reload()
         model.arrange()

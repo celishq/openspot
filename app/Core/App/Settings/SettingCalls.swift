@@ -28,8 +28,8 @@ struct SettingCalls {
         let flags: [AppSetting: Bool?] = [.slow: await app?.slowMotion(nil) ?? nil, .login: mac.login()?.isOn(), .link: mac.link()?.isOn]
         let theme = ThemeFolder(config: places.config, builtIn: mac.theme).readInUse()
         let config = places.config.read()
-        let registries = (config.registries ?? []).filter { !places.defaultRegistries.contains($0) }.joined(separator: "\n")
-        let stores = config.stores.map(\.text).joined(separator: "\n")
+        let registries = places.registries(in: config).added.joined(separator: "\n")
+        let stores = places.stores(in: config).added.map(\.text).joined(separator: "\n")
         return flags.compactMapValues { $0.map(String.init) }.merging([.theme: theme, .registries: registries, .stores: stores]) { flag, _ in flag }
     }
 

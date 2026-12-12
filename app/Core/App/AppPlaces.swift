@@ -69,9 +69,12 @@ public struct AppPlaces: Sendable {
         (environment["OPENSPOT_REGISTRIES"] ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter(AccountHandle.isDomain)
     }
 
+    public func registries(in config: Config) -> DefaultedList<String> {
+        DefaultedList(defaults: defaultRegistries, added: (config.registries ?? []).filter(AccountHandle.isDomain)) { $0 }
+    }
+
     public func readRegistries() -> [HandleRegistry] {
-        var seen: Set<String> = []
-        return (defaultRegistries + (config.read().registries ?? [])).filter { AccountHandle.isDomain($0) && seen.insert($0).inserted }.map {
+        registries(in: config.read()).all.map {
             HandleRegistry(domain: $0, fetch: Fetch(configuration: fetch.configuration, wait: HandleRegistry.wait))
         }
     }

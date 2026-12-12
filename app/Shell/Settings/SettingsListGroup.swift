@@ -4,34 +4,39 @@ import SwiftUI
 struct SettingsListGroup: View {
     let row: SettingRow
     let book: SettingsBook
-    let standard: [String]
     let prompts: [String]
     let add: String
     @State private var drafts: [String] = []
 
     var body: some View {
         Section {
-            ForEach(standard, id: \.self) { standard in
+            ForEach(book.entries(of: row)) { entry in
                 HStack(spacing: SpotTokens.settingsValueGap) {
-                    words(of: standard)
-                    Spacer(minLength: SpotTokens.settingsValueGap)
-                    Text("Default").foregroundStyle(.secondary)
-                }
-            }
-            ForEach(book.items(of: row), id: \.self) { item in
-                HStack(spacing: SpotTokens.settingsValueGap) {
-                    words(of: item)
-                    Spacer(minLength: SpotTokens.settingsValueGap)
-                    Button(role: .destructive) {
-                        Task { await book.remove(item, from: row) }
-                    } label: {
-                        Image(systemName: "trash")
-                            .foregroundStyle(SpotTheme.settingsRemove)
+                    VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
+                        Text(entry.title).lineLimit(1).truncationMode(.middle)
+                        if let line = entry.line {
+                            Text(line)
+                                .font(SpotType.settingsLine)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
                     }
-                    .buttonStyle(.bordered)
-                    .tint(SpotTheme.settingsRemove)
-                    .help("Remove from \(row.title)")
-                    .accessibilityLabel("Remove \(item.split(separator: " ").first.map(String.init) ?? item) from \(row.title)")
+                    Spacer(minLength: SpotTokens.settingsValueGap)
+                    if entry.isDefault {
+                        Text("Default").foregroundStyle(.secondary)
+                    } else {
+                        Button(role: .destructive) {
+                            Task { await book.remove(entry.text, from: row) }
+                        } label: {
+                            Image(systemName: "trash")
+                                .foregroundStyle(SpotTheme.settingsRemove)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(SpotTheme.settingsRemove)
+                        .help("Remove from \(row.title)")
+                        .accessibilityLabel("Remove \(entry.title) from \(row.title)")
+                    }
                 }
             }
             HStack(spacing: SpotTokens.settingsValueGap) {
@@ -57,20 +62,6 @@ struct SettingsListGroup: View {
             }
         }
         .settingsTarget(row.item, of: book)
-    }
-
-    private func words(of item: String) -> some View {
-        let words = item.split(separator: " ").map(String.init)
-        return VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
-            Text(words.first ?? item).lineLimit(1).truncationMode(.middle)
-            if words.count > 1 {
-                Text(words.dropFirst().joined(separator: " "))
-                    .font(SpotType.settingsLine)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-        }
     }
 
     private var words: [String] {
