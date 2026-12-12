@@ -99,6 +99,22 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(Config(text: disk.text ?? "").theme, "Dawn")
     }
 
+    func testAnOldStoreTableBecomesTheDefaultStoreOfTheListAtTheNextWrite() throws {
+        let disk = FakeDisk(text: "[store]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\n")
+        let file = ConfigFile(url: file.url, disk: disk)
+        let local = StoreAddress(relay: "ws://localhost:8787", blossom: "http://localhost:8788")
+
+        let read = file.read()
+        try file.change { $0.set(theme: "Dawn") }
+        let written = Config(text: disk.text ?? "")
+
+        XCTAssertEqual(read.defaultStore, local)
+        XCTAssertEqual(read.faults, [])
+        XCTAssertFalse(try XCTUnwrap(disk.text).contains("[store]"))
+        XCTAssertEqual(written.defaultStore, local)
+        XCTAssertEqual(written.stores, [])
+    }
+
     func testAStoreOfARelayAndABlossomLoadsAndAChangeKeepsTheList() throws {
         let disk = FakeDisk(text: "[[stores]]\nrelay = \"wss://relay.test\"\nblossom = \"https://blobs.test\"\n\n[[stores]]\nrelay = \"blossom.test\"\n")
         let file = ConfigFile(url: file.url, disk: disk)

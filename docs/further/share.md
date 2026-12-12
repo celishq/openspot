@@ -78,7 +78,7 @@ openspot store approve <event>
 
 Then the Store tab lists Ports, and Get installs it. The Store keeps a copy of its list, so it shows while your Mac is
 offline. To add a store of your own, type its relay and its Blossom server in Settings › Developer › Stores, and the
-Store shows it in its own section. To replace the default store, set `relay` and `blossom` under `[store]` in
+Store shows it in its own section. To replace the default store, add `default = true` to its `[[stores]]` table in
 `config.toml`, or run Openspot with `OPENSPOT_RELAY` and `OPENSPOT_BLOSSOM`.
 
 ## Add a shared spot

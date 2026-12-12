@@ -19,8 +19,8 @@ public struct StoreAddress: Hashable, Sendable {
         "\(relay) \(blossom)"
     }
 
-    var table: ConfigDocument.Table {
-        ConfigDocument.Table("stores", [("relay", .string(relay)), ("blossom", .string(blossom))])
+    func table(isDefault: Bool) -> ConfigDocument.Table {
+        ConfigDocument.Table("stores", [("relay", .string(relay)), ("blossom", .string(blossom)), ("default", isDefault ? .boolean(true) : nil)])
     }
 
     private static func isURL(_ text: String, schemes: Set<String>) -> Bool {

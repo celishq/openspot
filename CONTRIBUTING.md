@@ -29,7 +29,7 @@ across builds, run `make dev-sign` once. It signs the build with your Apple Deve
 permissions back, run `make dev-revoke`.
 
 The default store is a relay store. A Debug build reads a local one, the relay at `ws://localhost:8787` and Blossom
-at `http://localhost:8788`, and asks the handle registry at `http://localhost:8789`, and a release build reads `relay.openspot.sh`. `[store]` in the config, or `OPENSPOT_RELAY`
+at `http://localhost:8788`, and asks the handle registry at `http://localhost:8789`, and a release build reads `relay.openspot.sh`. A `[[stores]]` table with `default = true` in the config, or `OPENSPOT_RELAY`
 and `OPENSPOT_BLOSSOM`, names another, and Settings › Developer › Stores adds more beside it. To run the local store, check out `openspot-infrastructure` beside this repo,
 then run:
 

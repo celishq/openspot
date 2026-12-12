@@ -22,6 +22,11 @@ public struct RelayStore: Hashable, Sendable {
         folder = stores.appendingPathComponent(name, isDirectory: true)
     }
 
+    public init?(address: StoreAddress, keptIn stores: URL, isDefault: Bool) {
+        guard let relay = URL(string: address.relay), let blossom = URL(string: address.blossom) else { return nil }
+        self.init(relay: relay, blossom: blossom, keptIn: stores, isDefault: isDefault)
+    }
+
     public static func all(
         environment: [String: String],
         config: Config,
@@ -29,11 +34,8 @@ public struct RelayStore: Hashable, Sendable {
         devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
     ) -> [RelayStore] {
         let first = defaultStore(environment: environment, config: config, keptIn: stores, devState: devState)
-        let added = config.stores.compactMap { address in
-            URL(string: address.relay).flatMap { relay in URL(string: address.blossom).map { RelayStore(relay: relay, blossom: $0, keptIn: stores, isDefault: false) } }
-        }
-        var seen: Set<URL> = []
-        return ([first] + added).filter { seen.insert($0.relay).inserted }
+        var seen: Set<URL> = [first.relay]
+        return [first] + config.stores.compactMap { RelayStore(address: $0, keptIn: stores, isDefault: false) }.filter { seen.insert($0.relay).inserted }
     }
 
     public static func defaultStore(
@@ -42,16 +44,11 @@ public struct RelayStore: Hashable, Sendable {
         keptIn stores: URL,
         devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
     ) -> RelayStore {
-        let given = { (name: String, kept: String?, fallback: String) -> URL in
-            let text = environment[name].flatMap { $0.isEmpty ? nil : $0 } ?? kept ?? fallback
-            return URL(string: text) ?? URL(string: fallback)!
-        }
         let servers = OpenspotServers.of(devState: devState).store
-        return RelayStore(
-            relay: given("OPENSPOT_RELAY", config.storeRelay, servers.relay),
-            blossom: given("OPENSPOT_BLOSSOM", config.storeBlossom, servers.blossom),
-            keptIn: stores
-        )
+        let base = config.defaultStore ?? servers
+        let given = { (name: String) in environment[name].flatMap { $0.isEmpty ? nil : $0 } }
+        let address = StoreAddress(relay: given("OPENSPOT_RELAY") ?? base.relay, blossom: given("OPENSPOT_BLOSSOM") ?? base.blossom)
+        return RelayStore(address: address, keptIn: stores, isDefault: true) ?? RelayStore(address: servers, keptIn: stores, isDefault: true)!
     }
 
     public var name: String {

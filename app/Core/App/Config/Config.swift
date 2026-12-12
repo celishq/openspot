@@ -21,8 +21,7 @@ public struct Config: Equatable, Sendable {
     public private(set) var restoreWithin = Self.restoreTimes[1].name
     public private(set) var undoWithin = Self.undoTimes[0].name
     public private(set) var registries: [String]?
-    public private(set) var storeRelay: String?
-    public private(set) var storeBlossom: String?
+    public private(set) var defaultStore: StoreAddress?
     public private(set) var stores: [StoreAddress] = []
     public private(set) var search = SearchChoices()
     public private(set) var actionOrder = ActionOrder()
@@ -61,7 +60,10 @@ public struct Config: Equatable, Sendable {
         arrangement = SpotChoices(choices: document.tables(named: "spots").compactMap { choice(of: $0) })
         keys = document.tables(named: "keys").compactMap { key(of: $0) }
         settings = document.tables(named: "settings").compactMap { setting(of: $0) }
-        stores = document.tables(named: "stores").compactMap { store(of: $0) }
+        for table in document.tables(named: "stores") {
+            guard let store = store(of: table) else { continue }
+            if case .boolean(true)? = table["default"] { defaultStore = store } else { stores.append(store) }
+        }
         search = SearchChoices(document: document, faults: &faults, unread: &kept.tables)
         actionOrder = ActionOrder(document: document, faults: &faults)
         kept.tables += document.tables.filter { !known.contains($0.name) }
@@ -73,14 +75,13 @@ public struct Config: Equatable, Sendable {
         default: fault(.theme, "is the name of a theme, such as \"Openspot\".")
         }
         for table in document.sections where table.name == "store" {
-            for key in table.keys {
-                switch (key, table[key]) {
-                case ("relay", .string(let url)?): storeRelay = url
-                case ("blossom", .string(let url)?): storeBlossom = url
-                default: faults.append("config.toml: [store] takes relay and blossom, each a URL.")
-                }
+            guard case .string(let relay)? = table["relay"], case .string(let blossom)? = table["blossom"], let store = StoreAddress(text: "\(relay) \(blossom)") else {
+                faults.append("config.toml: [store] takes relay and blossom, each a URL.")
+                continue
             }
+            defaultStore = store
         }
+        kept.sections.removeAll { $0.name == "store" }
         for table in document.sections where table.name == "browsers" {
             for key in table.keys {
                 let id = Manifest.path(key).joined(separator: ".")
@@ -120,7 +121,7 @@ public struct Config: Equatable, Sendable {
 
     public var text: String {
         var document = kept
-        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + stores.map(\.table) + search.tables + kept.tables
+        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + ([defaultStore].compactMap { $0?.table(isDefault: true) } + stores.map { $0.table(isDefault: false) }) + search.tables + kept.tables
         return document.text
     }
 
