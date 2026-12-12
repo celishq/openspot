@@ -49,14 +49,14 @@ final class HubDetailsTests: PanelCase {
         model.show(tab: .spots)
         model.pick("beta")
         var item = try XCTUnwrap(hub.pickedItem)
-        XCTAssertNil(item.offer)
+        XCTAssertEqual(item.offer, .publish(nil))
         XCTAssertEqual(item.panelAct?.title, "Remove from Panel")
         item.standing.hasUpdate = true
         XCTAssertEqual(item.offer, .update)
         item.standing.fix = "Allow…"
         XCTAssertEqual(item.offer, .allow("Allow…"))
         model.setOnPanel(false, of: ["beta"])
-        XCTAssertNil(hub.pickedItem?.offer)
+        XCTAssertEqual(hub.pickedItem?.offer, .publish(nil))
         XCTAssertEqual(hub.pickedItem?.panelAct, .add)
         model.pick("openspot:general")
         XCTAssertNil(hub.pickedItem?.offer)

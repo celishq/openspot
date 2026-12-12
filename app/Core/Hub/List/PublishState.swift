@@ -32,6 +32,10 @@ public enum PublishState: Equatable, Sendable {
         if case .published(let release) = self { release.standing.reason } else { nil }
     }
 
+    var standing: ReleaseStanding? {
+        if case .published(let release) = self { release.standing } else { nil }
+    }
+
     var offer: HubOffer? {
         switch self {
         case .notPublished: .publish(nil)

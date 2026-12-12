@@ -65,6 +65,32 @@ final class PublishStateTests: XCTestCase {
         XCTAssertNil(item.offer)
     }
 
+    func testTheStoreGroupingPutsWhatYouCanPublishFirst() {
+        var core = yours(published: nil, version: nil, isEdited: false)
+        core.location = .openspot
+        core.publishState = nil
+        let items = [
+            named("approved", yours(published: PublishedRelease(version: 1, standing: .approved), version: 1, isEdited: false)),
+            named("new", yours(published: nil, version: nil, isEdited: false)),
+            named("waiting", yours(published: PublishedRelease(version: 2, standing: .waiting), version: 2, isEdited: false)),
+            named("changed", yours(published: PublishedRelease(version: 1, standing: .approved), version: 1, isEdited: true)),
+            named("core", core),
+        ]
+
+        let groups = HubGrouping.store.groups(of: items)
+
+        XCTAssertEqual(HubGrouping.store.title, "In the Store")
+        XCTAssertEqual(groups.map(\.title), ["Changed", "Not Published", "Waiting for Review", "Published", "Openspot"])
+        XCTAssertEqual(groups.map { $0.items.map(\.id) }, [["changed"], ["new"], ["waiting"], ["approved"], ["core"]])
+    }
+
+    private func named(_ id: String, _ item: HubListItem) -> HubListItem {
+        var named = HubListItem(id: id, kind: item.kind, title: id, line: "")
+        named.location = item.location
+        named.publishState = item.publishState
+        return named
+    }
+
     private func yours(published: PublishedRelease?, version: Int?, isEdited: Bool) -> HubListItem {
         var item = HubListItem(id: "cups", kind: .spot(Spot(id: "cups", name: "Cups", url: URL(fileURLWithPath: "/cups.spot"))), title: "Cups", line: "")
         item.location = .yours
