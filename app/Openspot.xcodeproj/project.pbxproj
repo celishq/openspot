@@ -1157,6 +1157,7 @@
 		A91A751A0EFE7EEC53D36439 /* SpotArrangeHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = DACC1CA66265C6C6D8996695 /* SpotArrangeHeader.swift */; };
 		A92367FD40B6E5A8249E5F2B /* LibraryShelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = 704CB4F3715A0F6538F4CD3B /* LibraryShelf.swift */; };
 		A92A5873F54BB972B0E662CD /* SpotCarriedCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BD7EF5048A2B802EE8A36EE /* SpotCarriedCard.swift */; };
+		A942BE6405987B523AE763C6 /* LibrarySearchCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 791410CA258D4F656026A4A4 /* LibrarySearchCell.swift */; };
 		A95D68E2BC2A39CFB36CBD1F /* EmitCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71CB6112A044B1DAEE04EBAC /* EmitCall.swift */; };
 		A9758E6A6C764AFD7DA85499 /* AppCall+Work.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3547370077A9ED830074BA93 /* AppCall+Work.swift */; };
 		A9A35251C3B2E108C188A026 /* SpotViewPlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = F940F3EDC2CEC44EC6450A11 /* SpotViewPlace.swift */; };
@@ -2777,6 +2778,7 @@
 		788A1895A5F5D23BBF6CF47C /* SettingsView+Hidden.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView+Hidden.swift"; sourceTree = "<group>"; };
 		78ECFD45E68481D4403906F6 /* ChopPictures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChopPictures.swift; sourceTree = "<group>"; };
 		790FB5EE27E2BDAD2E5DD92C /* SpotCardArrow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotCardArrow.swift; sourceTree = "<group>"; };
+		791410CA258D4F656026A4A4 /* LibrarySearchCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrarySearchCell.swift; sourceTree = "<group>"; };
 		7922B267152888829FD628B8 /* SettingsBookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsBookTests.swift; sourceTree = "<group>"; };
 		7943A8A3C6C78915FCD9A532 /* KeptConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeptConfig.swift; sourceTree = "<group>"; };
 		794BB9A99E4CC17FD9DE85B7 /* CommandVerb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandVerb.swift; sourceTree = "<group>"; };
@@ -6331,6 +6333,7 @@
 				3F85E4BA95A9C9BA184965AD /* LibraryRow.swift */,
 				2B8E8C3126221239A7E2F874 /* LibraryRowMark.swift */,
 				67465284970EBE560EC7BA6A /* LibraryScroll.swift */,
+				791410CA258D4F656026A4A4 /* LibrarySearchCell.swift */,
 				7D710560EEF9C3299F9985EC /* LibrarySearchField.swift */,
 				0B2327D247A38D89DABA6EE5 /* LibrarySectionHead.swift */,
 				AFCE4BA7D92BC7E7FF6CD662 /* LibrarySectionTitle.swift */,
@@ -8057,6 +8060,7 @@
 				890E6C9110AD8693469090D9 /* LibraryRow.swift in Sources */,
 				776B190F9C0974898299851E /* LibraryRowMark.swift in Sources */,
 				BB9D98F66E5E899991920A8D /* LibraryScroll.swift in Sources */,
+				A942BE6405987B523AE763C6 /* LibrarySearchCell.swift in Sources */,
 				23C4774F163810582367ED91 /* LibrarySearchField.swift in Sources */,
 				1ECD452B48AAF72114C368ED /* LibrarySectionHead.swift in Sources */,
 				B3EDFB7C56A5D606DD502E5D /* LibrarySectionTitle.swift in Sources */,

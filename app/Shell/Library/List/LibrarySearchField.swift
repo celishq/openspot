@@ -9,6 +9,7 @@ struct LibrarySearchField: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSSearchField {
         let field = NSSearchField()
+        field.cell = LibrarySearchCell(textCell: "")
         field.placeholderString = "Search"
         field.controlSize = .large
         field.isBezeled = false
