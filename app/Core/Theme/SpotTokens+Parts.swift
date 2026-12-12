@@ -420,7 +420,8 @@ extension SpotTokens {
     public static let settingsFactSymbol: CGFloat = 28
     public static let storePreviewWidth: CGFloat = 240
     public static let storePreviewHeight: CGFloat = 84
-    public static let libraryStage: CGFloat = 112
+    public static var libraryStageAspect: CGFloat { width(columns: SpotSize.wide.columns) / height(rows: SpotSize.wide.rows) }
+    public static func libraryStage(width: CGFloat) -> CGFloat { (width - 2 * storeTilePadding) / libraryStageAspect + 2 * storeTilePadding }
     public static let libraryStageIcon: CGFloat = 64
     public static let libraryTile: CGFloat = 190
     public static let libraryTileLeast: CGFloat = 124

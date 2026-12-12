@@ -6,7 +6,7 @@ struct LibraryGlassCircle: View {
 
     var body: some View {
         Image(systemName: symbol)
-            .font(SpotType.roundSymbol(side: SpotTokens.glyph))
+            .font(.title3)
             .frame(width: SpotTokens.glyph, height: SpotTokens.glyph)
             .spotGlass(in: Circle())
             .contentShape(Circle())

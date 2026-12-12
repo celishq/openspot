@@ -113,7 +113,7 @@ extension SpotsModel {
 
     private func source(of id: String) -> (CardFit, CGRect)? {
         guard library.shownLayout == .icon, let item = library.items.first(where: { $0.id == id }), let tile = library.rect(ofRow: id) else { return nil }
-        guard let fit = stageFit(of: item, in: CGSize(width: tile.width, height: SpotTokens.libraryStage)) else { return nil }
+        guard let fit = stageFit(of: item, in: CGSize(width: tile.width, height: SpotTokens.libraryStage(width: tile.width))) else { return nil }
         let source = fit.rect.offsetBy(dx: tile.minX, dy: tile.minY)
         let scale = library.scale
         return (fit, CGRect(x: source.minX / scale, y: source.minY / scale, width: source.width / scale, height: source.height / scale))
