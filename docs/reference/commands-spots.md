@@ -223,11 +223,14 @@ the GitHub link with `openspot store open --file <folder or link>`.
 
 ### store open
 
-`openspot store open [<id>] [--search <query>] [--file <folder or link>]`
+`openspot store open [<id> | <event>] [--search <query>] [--file <folder or link>]`
 
 Opens the Store tab of the Hub when given nothing. Fails in a read.
 
 - An id opens the page of a spot, and `--search` puts its words in the search.
+- An event id that `store proposed` prints opens the page of that release. Openspot signs in to the relay with no Touch
+  ID, fetches the release's files, checks its signatures, and prints the folder that holds them. The page offers Approve
+  and Reject in place of Get, and installs nothing.
 - `--file` opens the review of a folder of spots, of a spot folder, of a link to one spot, or of a link to a public
   GitHub repository or a folder in it, such as `https://github.com/celishq/openspot/tree/main/examples`. Openspot reads
   a folder or fetches a GitHub link once, and lists each spot folder in it, at any depth. Get installs a spot after its

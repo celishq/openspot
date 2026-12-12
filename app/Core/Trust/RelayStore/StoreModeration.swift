@@ -34,15 +34,25 @@ struct StoreModeration: Sendable {
         return try form.text(of: proposed.map(Proposal.init))
     }
 
+    func fetch(_ event: String, into folder: URL) async throws -> URL {
+        guard let signIn = try account.relaySignIn() else { throw Self.noAccount }
+        let found = try await network.relay(store.relay).events(RelayFilter(ids: [event], kinds: [StoreRelease.kind]), signedIn: signIn)
+        guard let release = found.lazy.compactMap({ try? StoreRelease(event: $0) }).first(where: { $0.id == event }) else { throw notShown(event) }
+        let package = try await RelayStore.package(of: release.proof, named: SpotID(release.last.spot).folderName, title: release.title, from: network.blobs(store.blossom))
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appendingPathComponent("\(event).spot")
+        try? FileManager.default.removeItem(at: file)
+        try package.zip(to: file)
+        return file
+    }
+
     func judge(_ event: String, _ verdict: StoreVerdict, reason: String = "") async throws -> String {
         let act = verdict == .approved ? "approve a release of the Store" : "reject a release of the Store"
         guard let key = try await account.signing(to: act) else { throw Self.noAccount }
         let relay = network.relay(store.relay)
         let signIn = RelaySignIn(key: key)
         let found = try await relay.events(RelayFilter(ids: [event], kinds: [StoreRelease.kind]), signedIn: signIn)
-        guard let release = found.lazy.compactMap({ try? StoreRelease(event: $0) }).first(where: { $0.id == event }) else {
-            throw SpotError.failed(1, "`\(event)` is not a release that \(store.name) shows you. Run `openspot store proposed` to see each one.")
-        }
+        guard let release = found.lazy.compactMap({ try? StoreRelease(event: $0) }).first(where: { $0.id == event }) else { throw notShown(event) }
         let labels = try await relay.events(RelayFilter(kinds: [StoreVerdict.kind]), signedIn: signIn)
         let after = StoreVerdict.newest(of: release.id, in: labels).map { Date(timeIntervalSince1970: TimeInterval($0.createdAt + 1)) } ?? .distantPast
         do {
@@ -51,6 +61,10 @@ struct StoreModeration: Sendable {
             throw SpotError.failed(1, fault.errorDescription ?? "\(store.name) refused it.")
         }
         return "\(verdict == .approved ? "Approved" : "Rejected") \(release.title) Version \(release.last.version) in \(store.name).\n"
+    }
+
+    private func notShown(_ event: String) -> SpotError {
+        SpotError.failed(1, "`\(event)` is not a release that \(store.name) shows you. Run `openspot store proposed` to see each one.")
     }
 
     private static let noAccount = SpotError.failed(1, "This Mac has no account. Share a spot once in the panel to make one.")

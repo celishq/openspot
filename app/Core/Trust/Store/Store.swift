@@ -26,6 +26,8 @@ public final class Store {
     @ObservationIgnored private var aboutOpening: String?
     public private(set) var shown: SampleChoice?
     public private(set) var fetching: Set<String> = []
+    public private(set) var proposal: StoreProposalPage?
+    public private(set) var isJudging = false
     @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var orders: [StorePlace: [String]] = [:]
     @ObservationIgnored private var opening: String?
@@ -163,7 +165,42 @@ public final class Store {
         }
     }
 
+    public func show(proposal next: StoreProposal) async -> Bool {
+        switch await Self.run({ try StoreSource(file: next.file) }) {
+        case .failure(let error):
+            toast(.failure("Openspot cannot open the release. \(SpotsModel.reason(error))"))
+            return false
+        case .success(let source):
+            guard await show(opened: source), let id = page?.id else { return false }
+            proposal = StoreProposalPage(event: next.event, item: id, source: source)
+            listed()
+            return true
+        }
+    }
+
+    func judge(_ verdict: StoreVerdict, reason: String, by account: Account) async -> String? {
+        guard let shown = proposal, !isJudging, let network = places.network else { return nil }
+        let moderation = StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account)
+        isJudging = true
+        listed()
+        let result = await Self.run { try await moderation.judge(shown.event, verdict, reason: reason) }
+        isJudging = false
+        switch result {
+        case .success(let said):
+            if proposal == shown { proposal = nil }
+            listed()
+            let line = said.trimmingCharacters(in: .newlines)
+            toast("\(line)")
+            return line
+        case .failure(let error):
+            listed()
+            toast(.failure(SpotsModel.reason(error)))
+            return nil
+        }
+    }
+
     private func show(opened source: StoreSource) async -> Bool {
+        if proposal?.source != source { proposal = nil }
         opened = source
         await read()
         guard let id = shelves[.source(source)]?.all.first?.id else { return false }

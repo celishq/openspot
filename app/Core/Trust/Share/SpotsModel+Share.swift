@@ -134,7 +134,7 @@ extension SpotsModel {
         Result { try package.zip(to: file) }
     }
 
-    private var account: Account {
+    var account: Account {
         Account(store: files.account, allows: { [weak self] reason in await self?.allows(reason) ?? false }, chains: files.knownChains, registries: { [files] in files.readRegistries() })
     }
 

@@ -13,7 +13,15 @@ extension RelayStore {
         let place = folder.appendingPathComponent(name, isDirectory: true)
         guard let record = readRecord(), record.listings.contains(where: { $0.folder == name }), Self.isCard(place), let proof = SpotProof(installedIn: place) else { return }
         let title = Manifest(folder: place).title ?? proof.last.spot
-        let server = network.blobs(URL(string: record.blossom) ?? blossom)
+        let package = try await Self.package(of: proof, named: name, title: title, from: network.blobs(URL(string: record.blossom) ?? blossom), reuse: reuse)
+        let work = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: folder, create: true)
+        defer { try? FileManager.default.removeItem(at: work) }
+        try package.write(to: work.appendingPathComponent("spot", isDirectory: true))
+        if FileManager.default.fileExists(atPath: place.path) { try FileManager.default.moveItem(at: place, to: work.appendingPathComponent("card", isDirectory: true)) }
+        try FileManager.default.moveItem(at: work.appendingPathComponent("spot", isDirectory: true).appendingPathComponent(name), to: place)
+    }
+
+    static func package(of proof: SpotProof, named name: String, title: String, from server: BlobServer, reuse: @escaping (String) -> Data? = { _ in nil }) async throws -> SpotPackage {
         let take = { (hash: String) async throws -> Data? in
             if let data = reuse(hash), FileHash.name(of: data) == hash { return data }
             return try await Self.blob(hash, from: server)
@@ -38,11 +46,7 @@ extension RelayStore {
         }
         let package = try SpotPackage(files: files).proving(proof) { found[$0] }
         _ = try package.checkedProof()
-        let work = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: folder, create: true)
-        defer { try? FileManager.default.removeItem(at: work) }
-        try package.write(to: work.appendingPathComponent("spot", isDirectory: true))
-        if FileManager.default.fileExists(atPath: place.path) { try FileManager.default.moveItem(at: place, to: work.appendingPathComponent("card", isDirectory: true)) }
-        try FileManager.default.moveItem(at: work.appendingPathComponent("spot", isDirectory: true).appendingPathComponent(name), to: place)
+        return package
     }
 
     static func isCard(_ spot: URL) -> Bool {

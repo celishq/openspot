@@ -232,6 +232,67 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(listedAgain, ["cups"])
     }
 
+    func testStoreOpenOfAnEventChecksTheReleaseOpensItsPageAndPrintsTheFolderOfItsFiles() async throws {
+        let release = try await published()
+        let app = FakeRunningApp()
+
+        let answer = try await call(["store", "open", release.id], on: "admin", app: app)
+        let opened = await app.opened
+        let asked = await app.asked
+        let folder = URL(fileURLWithPath: answer.output.trimmingCharacters(in: .newlines))
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        XCTAssertEqual(asked, [])
+        XCTAssertEqual(opened.count, 1)
+        XCTAssertTrue(opened.first?.hasPrefix("store proposal \(release.id) ") == true, opened.description)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("cups.spot/cups.sh").path), folder.path)
+        XCTAssertTrue(try places("admin").lock.entries().isEmpty)
+    }
+
+    func testStoreOpenOfAnEventItsKeyDoesNotSeeSaysSo() async throws {
+        let release = try await published()
+
+        let answer = try await call(["store", "open", release.id], on: "reader")
+
+        XCTAssertEqual(answer.code, 1)
+    }
+
+    func testAProposalPageApprovesItsReleaseAndThenOffersNoApproval() async throws {
+        let release = try await published()
+        let file = try await proposalFile(release)
+        let store = Store(places: places("admin"))
+        await store.read()
+
+        let shown = await store.show(proposal: StoreProposal(event: release.id, file: file))
+        let item = store.proposal?.item
+        let said = await store.judge(.approved, reason: "", by: Account(store: places("admin").account, allows: { _ in true }))
+        let listedNow = try await listed(on: "reader")
+
+        XCTAssertTrue(shown)
+        XCTAssertEqual(item, "cups")
+        XCTAssertEqual(said, "Approved Cups Version 1 in relay.openspot.sh.")
+        XCTAssertNil(store.proposal)
+        XCTAssertEqual(listedNow, ["cups"])
+    }
+
+    func testAProposalOffersApproveAndShowsItsPressWhileItRuns() {
+        var item = HubListItem(id: "cups", kind: .store(Spot(id: "cups", name: "Cups", url: URL(fileURLWithPath: "/cups.spot"))), title: "Cups", line: "")
+        item.isInstalled = true
+        item.proposal = "event"
+
+        let offer = item.offer
+        item.isJudging = true
+
+        XCTAssertEqual(offer, .approve)
+        XCTAssertEqual(item.offer, .approving)
+    }
+
+    private func proposalFile(_ release: StoreRelease) async throws -> URL {
+        let answer = try await call(["store", "open", release.id], on: "admin")
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        return try XCTUnwrap(places("admin").proposals.appendingPathComponent("\(release.id).spot"))
+    }
+
     func testGetInstallsAByteIdenticalFolderAndRecordsItsRelease() async throws {
         let release = try await approved()
         let written = root.appendingPathComponent("written", isDirectory: true)
