@@ -164,7 +164,7 @@ extension SpotCall {
                 let spot = id.contains("/") ? place(id) : nil
                 let publication = Publication(places: places, account: account)
                 guard let store else { return try await publication.publish(id, at: spot, to: places.defaultStore(in: places.config.read())) }
-                return try await publication.publish(id, at: spot, to: place(store))
+                return try await publication.sign(id, at: spot, into: place(store))
             }
         }
     }

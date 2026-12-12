@@ -15,11 +15,11 @@ final class Publication: Equatable, Sendable {
         one === other
     }
 
-    func publish(_ id: String, at place: URL? = nil, to store: URL) async throws -> String {
-        let (spot, package, proof) = try await sign(id, at: place)
-        try package.write(to: store)
+    func sign(_ id: String, at place: URL? = nil, into folder: URL) async throws -> String {
+        let (spot, package, proof) = try await signed(id, at: place)
+        try package.write(to: folder)
         let root = package.roots.first ?? ""
-        return "Published \(spot.name) Version \(proof.version), signed by \(proof.author.name), to \(store.appendingPathComponent(root).path).\n"
+        return "Published \(spot.name) Version \(proof.version), signed by \(proof.author.name), to \(folder.appendingPathComponent(root).path).\n"
     }
 
     static func allows(proof: SpotProof?, isCore: Bool, isEdited: Bool, account: String?) -> Bool {
@@ -38,7 +38,7 @@ final class Publication: Equatable, Sendable {
         guard Self.allows(proof: proof, isCore: false, isEdited: isEdited, account: try places.account.record()?.account) else {
             throw SpotError.failed(1, "\(spot.name) isn't yours to publish. Change it first, and it publishes as your own.")
         }
-        return try await publish(sign(id, at: place).package, to: store)
+        return try await publish(signed(id, at: place).package, to: store)
     }
 
     func publish(_ package: SpotPackage, to store: RelayStore) async throws -> String {
@@ -74,7 +74,7 @@ final class Publication: Equatable, Sendable {
         return (spot, folder)
     }
 
-    private func sign(_ id: String, at place: URL?) async throws -> (spot: Spot, package: SpotPackage, proof: SpotProof) {
+    private func signed(_ id: String, at place: URL?) async throws -> (spot: Spot, package: SpotPackage, proof: SpotProof) {
         let (spot, folder) = try find(id, at: place)
         guard let owner = try places.account.record() else {
             throw SpotError.failed(1, "This Mac has no account to sign \(spot.name). Share a spot once in the panel to make one.")
