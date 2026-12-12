@@ -1,7 +1,7 @@
 import Foundation
 
 enum AppSetting: String, CaseIterable {
-    case panelKey = "panel-key", fixKey = "fix-key", restore = "restore-within", undo = "undo-within", slow, login, link, theme, registries
+    case panelKey = "panel-key", fixKey = "fix-key", restore = "restore-within", undo = "undo-within", slow, login, link, theme, registries, stores
 
     static let name = "Openspot"
 
@@ -28,6 +28,7 @@ enum AppSetting: String, CaseIterable {
         case .link: "Use openspot in Terminal"
         case .theme: "Theme"
         case .registries: "Handle registries"
+        case .stores: "Stores"
         }
     }
 
@@ -38,6 +39,7 @@ enum AppSetting: String, CaseIterable {
         case .undo: "How long you have to undo a deletion"
         case .link: "The command line tool"
         case .registries: "Domains that confirm a handle, in order, such as openspot.sh"
+        case .stores: "A relay lists the spots of a store, and a Blossom server holds their files. The Store shows each store in its own section"
         default: nil
         }
     }
@@ -53,6 +55,7 @@ enum AppSetting: String, CaseIterable {
         case .link: "terminal"
         case .theme: "paintpalette"
         case .registries: "checkmark.seal"
+        case .stores: "storefront"
         }
     }
 
@@ -61,21 +64,16 @@ enum AppSetting: String, CaseIterable {
         case .panelKey, .fixKey: .key
         case .slow, .login, .link: .toggle
         case .restore, .undo, .theme: .choice
-        case .registries: .text
+        case .registries, .stores: .list
         }
-    }
-
-    static let developerGroup = "Developer"
-
-    var group: String? {
-        self == .slow || self == .registries ? Self.developerGroup : nil
     }
 
     var section: SettingsPage.Section {
         switch self {
         case .panelKey, .fixKey: .keyboard
         case .theme: .look
-        case .restore, .undo, .login, .link, .slow, .registries: .general
+        case .restore, .undo, .login, .link: .general
+        case .slow, .registries, .stores: .developer
         }
     }
 

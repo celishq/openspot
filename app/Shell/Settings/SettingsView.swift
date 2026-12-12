@@ -13,7 +13,6 @@ struct SettingsView: PageView {
     @State var isThemeCopied = false
     @State var drafts: [String: String] = [:]
     @State var step: SettingsAccountSheet.Step?
-    @State var isDeveloperOpen = false
     @State var isUnsetFolded = true
     @State var wallpaper: CGImage?
     @State var placeRows = PlaceRows()
@@ -55,6 +54,7 @@ struct SettingsView: PageView {
         case .top(.keyboard): keyboardPage
         case .top(.look): lookPage
         case .top(.contextMenu): contextMenuPage
+        case .top(.developer): developerPage
         case .account: accountPage
         case .top(let section): sectionPage(section)
         case .accessOf(let id): book.access.access(id).map { accessPage(of: $0) }

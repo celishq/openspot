@@ -51,7 +51,7 @@ struct Account: Sendable {
         }
         guard let registry = registry(of: handle) else {
             if quietly { return }
-            throw SpotError.failed(1, "\(handle.domain ?? handle.name) is not in your registries. Add it in Settings › General › Developer.")
+            throw SpotError.failed(1, "\(handle.domain ?? handle.name) is not in your registries. Add it in Settings › Developer.")
         }
         record.isClaimed = try await reserved(record)
         guard record.isClaimed else {

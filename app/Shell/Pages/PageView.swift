@@ -100,31 +100,6 @@ extension PageView {
         }
     }
 
-    func disclosed<Rows: View>(_ title: String, isOpen: Binding<Bool>, @ViewBuilder _ rows: () -> Rows) -> some View {
-        Section {
-            if isOpen.wrappedValue {
-                rows()
-            }
-        } header: {
-            Button {
-                isOpen.wrappedValue.toggle()
-            } label: {
-                HStack(spacing: SpotTokens.settingsValueGap) {
-                    Image(systemName: isOpen.wrappedValue ? "chevron.down" : "chevron.right")
-                        .font(SpotType.settingsLine)
-                        .foregroundStyle(.secondary)
-                        .frame(width: SpotTokens.settingsDisclosure)
-                    Text(title)
-                        .font(SpotType.settingsGroup)
-                        .foregroundStyle(.primary)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .textCase(nil)
-        }
-    }
-
     func folding<Item: Identifiable, Line: View>(_ title: String, _ items: [Item], isFolded: Binding<Bool>, @ViewBuilder _ line: @escaping (Item) -> Line) -> some View {
         Section {
             ForEach(isFolded.wrappedValue ? Array(items.prefix(SpotTokens.foldedRows)) : items) { line($0) }

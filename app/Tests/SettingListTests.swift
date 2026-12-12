@@ -90,10 +90,11 @@ final class SettingListTests: XCTestCase {
             Row(item: "openspot/fix-key", key: "fix-key", title: "Open a fix", value: "cmd+option+o", kind: "key", section: "keyboard"),
             Row(item: "openspot/restore-within", key: "restore-within", title: "Keep your place", value: "90 seconds", kind: "choice", section: "general"),
             Row(item: "openspot/undo-within", key: "undo-within", title: "Time to undo", value: "5 seconds", kind: "choice", section: "general"),
-            Row(item: "openspot/slow", key: "slow", title: "Slow motion", value: "false", kind: "toggle", section: "general"),
+            Row(item: "openspot/slow", key: "slow", title: "Slow motion", value: "false", kind: "toggle", section: "developer"),
             Row(item: "openspot/login", key: "login", title: "Open at login", value: "true", kind: "toggle", section: "general"),
             Row(item: "openspot/theme", key: "theme", title: "Theme", value: ThemeFolder.builtInName, kind: "choice", section: "look"),
-            Row(item: "openspot/registries", key: "registries", title: "Handle registries", value: nil, kind: "text", section: "general")
+            Row(item: "openspot/registries", key: "registries", title: "Handle registries", value: nil, kind: "list", section: "developer"),
+            Row(item: "openspot/stores", key: "stores", title: "Stores", value: nil, kind: "list", section: "developer")
         ])
     }
 

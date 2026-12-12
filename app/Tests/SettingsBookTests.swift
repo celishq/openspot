@@ -249,7 +249,7 @@ final class SettingsBookTests: PanelCase {
         try land("keys")
         XCTAssertEqual(book.page, .top(.keyboard))
         try land("developer")
-        XCTAssertEqual(book.page, .general)
+        XCTAssertEqual(book.page, .top(.developer))
         try land("spot")
         XCTAssertEqual(book.page, .general)
         try land("account")
@@ -258,12 +258,38 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(model.library.query, "screen")
     }
 
-    func testTheKeysOfOpenspotAreOnTheKeyboardPageAndItsDeveloperRowsOnGeneral() async throws {
+    func testTheKeysOfOpenspotAreOnTheKeyboardPageAndItsDeveloperRowsOnTheirOwnPage() async throws {
         await read()
 
         XCTAssertEqual(book.rows.rows(in: .keyboard).map(\.key), ["panel-key", "fix-key"])
-        XCTAssertEqual(book.rows.groups(in: .general).last?.id, "Developer")
-        XCTAssertEqual(book.rows.groups(in: .general).last?.rows.map(\.key), ["slow", "registries"])
+        XCTAssertEqual(book.rows.rows(in: .developer).map(\.key), ["slow", "registries", "stores"])
+        XCTAssertFalse(book.rows.rows(in: .general).contains { ["slow", "registries", "stores"].contains($0.key) })
+    }
+
+    func testAStoreAddedInSettingsIsKeptInTheConfigAndRemovedAgain() async throws {
+        await read()
+        let row = try XCTUnwrap(book.rows.row("openspot/stores"))
+
+        await book.add("wss://relay.test https://blobs.test", to: row)
+        let added = model.files.config.read().stores
+        await book.remove("wss://relay.test https://blobs.test", from: row)
+
+        XCTAssertEqual(added, [StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test")])
+        XCTAssertEqual(model.files.config.read().stores, [])
+    }
+
+    func testAnOpenStoreReadsAgainWhenAStoreIsAdded() async throws {
+        await model.reload()
+        model.arrange()
+        await model.storeOpening?.value
+        await read()
+        let store = try XCTUnwrap(model.libraryStore)
+        try await wait("the store's first read") { store.reads > 0 }
+        let before = store.reads
+
+        await book.add("wss://relay.test https://blobs.test", to: try XCTUnwrap(book.rows.row("openspot/stores")))
+
+        try await wait("the store reads again") { store.reads > before }
     }
 
     func testTheSpotsListEachSpotOnceByName() async throws {

@@ -28,9 +28,9 @@ A Debug build is signed ad hoc, so macOS asks again for each permission after ev
 across builds, run `make dev-sign` once. It signs the build with your Apple Development certificate. To take all the
 permissions back, run `make dev-revoke`.
 
-The relay store is the app's only store. A Debug build reads a local one, the relay at `ws://localhost:8787` and Blossom
+The default store is a relay store. A Debug build reads a local one, the relay at `ws://localhost:8787` and Blossom
 at `http://localhost:8788`, and a release build reads `relay.openspot.sh`. `[store]` in the config, or `OPENSPOT_RELAY`
-and `OPENSPOT_BLOSSOM`, names another. To run the local store, check out `openspot-infrastructure` beside this repo,
+and `OPENSPOT_BLOSSOM`, names another, and Settings › Developer › Stores adds more beside it. To run the local store, check out `openspot-infrastructure` beside this repo,
 then run:
 
 ```text
