@@ -97,14 +97,18 @@ final class OneSpotLinkTests: XCTestCase {
         XCTAssertTrue(installed())
     }
 
-    func testAddRefusesASpotFileThatNoOneSigned() async throws {
+    func testAddAsksBeforeASpotFileThatNoOneSignedAndAddsItOnYes() async throws {
         try serve(try clock("title = 'Clock'", signed: false), at: "https://example.com/plain/clock.spot")
 
-        let added = try await run(["spot", "add", "https://example.com/plain/clock.spot"])
+        let asked = try await run(["spot", "add", "https://example.com/plain/clock.spot"])
+        let wasInstalled = installed()
+        let added = try await run(["spot", "add", "https://example.com/plain/clock.spot", "--yes"])
 
-        XCTAssertNotEqual(added.code, 0)
-        XCTAssertTrue(added.errors.contains("No one signed"), added.errors)
-        XCTAssertFalse(installed())
+        XCTAssertNotEqual(asked.code, 0)
+        XCTAssertTrue(asked.errors.contains("No one signed"), asked.errors)
+        XCTAssertFalse(wasInstalled)
+        XCTAssertEqual(added.code, 0, added.errors)
+        XCTAssertTrue(installed())
     }
 
     func testAddRefusesAnAddressThatIsNotHttps() async throws {

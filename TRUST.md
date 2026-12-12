@@ -153,9 +153,11 @@ Each spot runs in a sandbox, which limits whether it reaches the network and whe
 Each shared spot carries a signed record of its releases. Openspot checks it, so you know who made each version and
 that its files are the ones they signed. [The .spot file](docs/reference/spot-file.md) explains what the record holds.
 
-Openspot refuses a `.spot` file that no one signed, or whose files don't match its last release. A spot can't read
-anything from the record. The same rules apply to a spot from the Store, and to one you import from a folder or a GitHub repository, and to
-`openspot spot add` with a git URL. Only a folder you add with `openspot spot add <folder>` needs no signature.
+Openspot refuses a `.spot` file whose files don't match its last release. A spot that no one signed installs only
+after you confirm it, since nothing shows who made it. A spot can't read anything from the record. The same rules apply
+to a spot from the Store, and to one you import from a folder or a GitHub repository, and to `openspot spot add` with a
+git URL. A folder you add with `openspot spot add <folder>` installs without that question. An update of a signed spot
+still needs the signature of the account that made the version you have.
 
 - A version counts on across signers, so a fork of Version 3 is Version 4.
 - The review and the Store list every account that signed a release of the spot, the owner first. Each shows its chop,

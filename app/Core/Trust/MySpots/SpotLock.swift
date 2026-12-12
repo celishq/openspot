@@ -130,7 +130,7 @@ public struct SpotLock: Equatable, Sendable {
         asking: String? = nil,
         updating: String? = nil,
         succeeding: String? = nil,
-        needsProof: Bool = false,
+        asksUnsigned: Bool = false,
         discard: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
     ) async throws -> String {
         try await locked {
@@ -150,12 +150,7 @@ public struct SpotLock: Equatable, Sendable {
                         throw SpotError.fault("Openspot cannot review it: \((error as? SpotError)?.reason ?? error.localizedDescription)\n\(confirm)")
                     }
                     if !review.trust.isEmpty { throw SpotError.fault("\(review.summary)\(confirm)") }
-                }
-                if case .file(let url) = source, !url.hasDirectoryPath, (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) != true, new.proof == nil {
-                    throw SpotError.fault("No one signed this file, so Openspot added nothing. Ask the person who sent it to share it again.")
-                }
-                if needsProof || source.isPublished, new.proof == nil {
-                    throw SpotError.fault("No one signed this spot, so Openspot added nothing. Ask its author to publish it with `openspot spot publish`.")
+                    if new.proof == nil, asksUnsigned || source.isPublished || source.isFile { throw SpotError.fault("No one signed it, so add it only if you trust where it came from.\n\(confirm)") }
                 }
                 if let old, !isConfirmed, let account = old.account, let release = old.release {
                     let kept = "Openspot kept the one you have. Run `\(command)` to update it."
