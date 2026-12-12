@@ -1,6 +1,6 @@
 # Get spots in the Store
 
-The Store shows the spots you can install. It's the second tab at the top of the list of the Library window, beside
+The Store shows the spots you can install. It's the second tab at the top of the list of the Hub window, beside
 Library, which holds your spots. A dot on its icon tells you that updates wait.
 
 To open the Store, click its tab, press the Store card, choose Look in the Store for … at the end of a search, click See
@@ -77,7 +77,7 @@ it, Openspot installs nothing and shows the spot again.
 
 Updates, near the top of the list, lists each spot whose newer version waits for your yes. Update names only what the
 new version adds, and Update All, beside the title of Updates, updates each one. A spot that updated keeps its row
-until you open the Library again.
+until you open the Hub again.
 
 ### Go back to the store's version
 
@@ -105,7 +105,7 @@ Store tab's list:
 An import never installs a spot by itself. A folder and a GitHub repository aren't stores: Openspot never reads them
 again, so a spot you import gets no update. To take a newer version, import it again.
 
-To open one `.spot` file, you can also drag it onto the Library window, or onto the panel.
+To open one `.spot` file, you can also drag it onto the Hub window, or onto the panel.
 
 You can also use the Import spot:
 

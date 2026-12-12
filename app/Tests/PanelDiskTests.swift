@@ -212,7 +212,7 @@ final class PanelDiskTests: PanelCase {
         host.isMouseDown = false
     }
 
-    func testASpotFileDraggedOverTheLibraryShowsItsSpotOnlyWhileThePointerIsOverIt() async throws {
+    func testASpotFileDraggedOverTheHubShowsItsSpotOnlyWhileThePointerIsOverIt() async throws {
         await model.reload()
         let sent = try temporaryFolder()
         try "#!/bin/sh\n".writeScript(to: sent.appendingPathComponent("tide.spot/tide.sh"), toml: "title = 'Tide'\ndetail = 'Tells the tide'")
@@ -223,17 +223,17 @@ final class PanelDiskTests: PanelCase {
 
         model.followDrag()
         try await wait("the spot of the drag") { self.model.incomingDrop.spot != nil }
-        XCTAssertNil(model.libraryDrop)
+        XCTAssertNil(model.hubDrop)
 
-        model.dragOverLibrary(true)
-        XCTAssertEqual(model.libraryDrop?.title, "Tide")
+        model.dragOverHub(true)
+        XCTAssertEqual(model.hubDrop?.title, "Tide")
 
-        model.dragOverLibrary(false)
-        XCTAssertNil(model.libraryDrop)
+        model.dragOverHub(false)
+        XCTAssertNil(model.hubDrop)
 
-        model.dragOverLibrary(true)
+        model.dragOverHub(true)
         model.openInStore([file])
-        XCTAssertNil(model.libraryDrop)
+        XCTAssertNil(model.hubDrop)
         XCTAssertEqual(host.openedStores, [file])
         host.isMouseDown = false
     }

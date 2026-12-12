@@ -92,7 +92,7 @@ extension SpotsPanel {
 
     func takeRightClick(_ event: NSEvent) -> Bool {
         guard let model, model.isShown else { return false }
-        if model.isLibraryOpen {
+        if model.isHubOpen {
             model.openRowMenu(at: windowPoint(of: event))
             return model.menu != nil
         }

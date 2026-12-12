@@ -24,7 +24,7 @@ review warns you, but it never blocks the add.
   your home folder.
 - **Runs by itself** says what the spot runs without you, or Runs only when you use it.
 
-A spot's page in the Library says the same facts under What It Can Do, each as a plain sentence, such as Reads and fills
+A spot's page in the Hub says the same facts under What It Can Do, each as a plain sentence, such as Reads and fills
 your clipboard or Deletes only its own files, with the reason the spot gives for each use under it, and the mark of the macOS permission that a use needs. A spot with Full
 access can do everything you can, so its page doesn't list what its code does one by one.
 
@@ -101,7 +101,7 @@ When only one action of a spot needs a permission, such as Paste, the spot still
 Two pages of Settings show which spots can't run yet, and what macOS grants Openspot. You grant a permission when you
 press a spot, so these pages serve as a record.
 
-- **Needs You** sits at the top of the Library tab of the Library window, and shows only when something waits. It lists
+- **Needs You** sits at the top of the Library tab of the Hub window, and shows only when something waits. It lists
   each spot that can't run, with Allow… and one grey line that says what the spot lacks.
 - **Privacy** lists each permission that a spot needs, the spots that need it, and whether macOS allows it. The
   permissions that no spot needs fold into one row.

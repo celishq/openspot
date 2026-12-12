@@ -25,9 +25,9 @@ final class SpotSheetWindowTests: XCTestCase {
         addTeardownBlock { @MainActor in method_setImplementation(method, before) }
     }
 
-    func testALibraryWindowLaysOutItsContentAtItsFinalSizeBeforeItIsOrderedIn() throws {
+    func testAHubWindowLaysOutItsContentAtItsFinalSizeBeforeItIsOrderedIn() throws {
         let content = NavigationSplitView { Text("List").toolbar { ToolbarItem { Button("Act") {} } } } detail: { Text("Page") }
-        let window = SpotSheetWindow.make(remembers: false, title: "Library", name: "layout-test", bridges: true, content: content)
+        let window = SpotSheetWindow.make(remembers: false, title: "Hub", name: "layout-test", bridges: true, content: content)
         addTeardownBlock { @MainActor in window.close() }
         let view = try XCTUnwrap(window.contentView)
         try countLayouts(of: view)

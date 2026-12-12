@@ -39,7 +39,7 @@ enum PanelCall: NounCall {
         CommandVerb("wait", "<key>=<value>... [--within <age>]", "Waits until panel state shows each fact, for 10 s or the age of --within, and fails with the first fact it missed.", rule: read) { words in
             Self.wait(words.rest)
         },
-        CommandVerb("edit", "", "Opens the Library, where you pin your spots to the panel and take them off.", rule: CallRule(inShow: .changes("opens the panel"))) { $0.none ? Self.edit : nil },
+        CommandVerb("edit", "", "Opens the Hub, where you pin your spots to the panel and take them off.", rule: CallRule(inShow: .changes("opens the panel"))) { $0.none ? Self.edit : nil },
         CommandVerb("list", "[--json]", "Prints an item, an item=<id> block, for each of your spots, the ones off the panel first, each with panel=true or panel=false.") { words in
             words.fit.flatMap { $0.rest.isEmpty ? Self.list($0.form) : nil }
         },
@@ -47,7 +47,7 @@ enum PanelCall: NounCall {
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.top(fit.rest[0], selects: fit.has("--select"))
         },
-        CommandVerb("off", "<id>", "Takes a spot of yours off the panel. It stays in the Library and in search.", rule: CallRule(inShow: .changes("changes the panel"))) { words in
+        CommandVerb("off", "<id>", "Takes a spot of yours off the panel. It stays in the Hub and in search.", rule: CallRule(inShow: .changes("changes the panel"))) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.off(fit.rest[0])
         },

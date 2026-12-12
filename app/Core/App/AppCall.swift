@@ -11,7 +11,7 @@ enum AppCall: NounCall {
             words.form.map(Self.status)
         },
         CommandVerb("quit", "", "Ends the running app.", rule: CallRule(use: .app, used: "quit Openspot", inShow: .changes("ends Openspot"))) { $0.none ? Self.quit : nil },
-        CommandVerb("settings", "[--at <where>]", "Opens the Library at General under Installed, or at a place when one is given: access, access/<id>, spot/<id>, row/<spot>/<key>, keys, look, account, general, context-menu, developer or search/<words>.", rule: CallRule(inShow: .changes("opens a window"), flags: .needsApp)) { words in
+        CommandVerb("settings", "[--at <where>]", "Opens the Hub at General under Installed, or at a place when one is given: access, access/<id>, spot/<id>, row/<spot>/<key>, keys, look, account, general, context-menu, developer or search/<words>.", rule: CallRule(inShow: .changes("opens a window"), flags: .needsApp)) { words in
             guard let fit = words.fit, fit.rest.isEmpty else { return nil }
             return Self.settings(at: fit.value("--at"))
         },

@@ -4,19 +4,19 @@ import Foundation
 public protocol PanelRoom: AnyObject {
     func layOut(_ layout: Theme.Layout)
     func widen()
-    func showLibrary(_ isShown: Bool)
+    func showHub(_ isShown: Bool)
     func dock(at pane: DockFrame)
     func stow(_ isStowed: Bool)
     func undock()
     func fly(isOpen: Bool, landed: @escaping @MainActor () -> Void)
-    func focusLibrary()
+    func focusHub()
     func resetPlace()
     func hasRoomRight(of sheet: CGRect, for width: CGFloat) -> Bool
     func reach(_ rect: CGRect?)
 }
 
 extension PanelRoom {
-    public func showLibrary(_ isShown: Bool) {}
+    public func showHub(_ isShown: Bool) {}
 
     public func dock(at pane: DockFrame) {}
 
@@ -28,7 +28,7 @@ extension PanelRoom {
         landed()
     }
 
-    public func focusLibrary() {}
+    public func focusHub() {}
 
     public func resetPlace() {}
 }
