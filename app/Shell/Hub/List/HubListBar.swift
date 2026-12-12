@@ -23,14 +23,15 @@ struct HubListBar: View {
     private var add: some View {
         Menu {
             Button("New Spot…") { model.openNewSpot() }
-            Divider()
-            Button("Folder or Spot File…") {
-                Task {
-                    guard let url = await SpotFolderPick.pick(takesSpots: true) else { return }
-                    model.importSpots(from: url)
+            Section("Import") {
+                Button("Folder or Spot File…") {
+                    Task {
+                        guard let url = await SpotFolderPick.pick(takesSpots: true) else { return }
+                        model.importSpots(from: url)
+                    }
                 }
+                Button("GitHub Repository…") { asksLink = true }
             }
-            Button("GitHub Repository…") { asksLink = true }
         } label: {
             HubFootLabel(symbol: "plus")
         }
