@@ -6,10 +6,6 @@ struct LibraryDetailsToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         if model.library.isFilled {
-            ToolbarItem(placement: .navigation) {
-                LibraryTitle(model: model)
-            }
-            .sharedBackgroundVisibility(.hidden)
             ToolbarSpacer(.flexible)
             ToolbarItem {
                 LibraryPickedActions(model: model)
