@@ -74,12 +74,14 @@ extension LibraryBook {
         var next = keptColumns
         next.isPaneShown = isShown
         lay(next)
+        if isShown, !arePaneToolsShown { arePaneToolsShown = true }
         return paneMotions
     }
 
     func settlePane(_ motion: Int? = nil) {
         guard motion == nil || motion == paneMotion else { return }
         paneMotion = nil
+        if !isPaneShown, arePaneToolsShown { arePaneToolsShown = false }
         keep(panelCorner: place.corner)
     }
 
@@ -100,8 +102,16 @@ extension LibraryBook {
         if origin != panelOrigin { panelOrigin = origin }
     }
 
-    func showList(_ isShown: Bool) {
+    func showList(_ isShown: Bool) -> Int {
+        listMotions += 1
         if isShown != isListShown { isListShown = isShown }
+        if isShown, !areListToolsShown { areListToolsShown = true }
+        return listMotions
+    }
+
+    func settleList(_ motion: Int) {
+        guard motion == listMotions, !isListShown, areListToolsShown else { return }
+        areListToolsShown = false
     }
 
     public func dropArea(in content: CGSize) -> CGRect {

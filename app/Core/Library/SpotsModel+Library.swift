@@ -247,7 +247,10 @@ extension SpotsModel {
     public func showList(_ isShown: Bool) {
         asOnePress {
             guard isShown != library.isListShown else { return }
-            change(.move) { library.showList(isShown) }
+            var motion = 0
+            change(.move, {
+                motion = library.showList(isShown)
+            }, completion: { [library] in library.settleList(motion) })
         }
     }
 

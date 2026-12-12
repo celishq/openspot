@@ -24,6 +24,9 @@ public final class LibraryBook {
     public internal(set) var shownColumns = LibraryColumns()
     public internal(set) var isFilled = false
     public internal(set) var isListShown = true
+    public internal(set) var areListToolsShown = true
+    public internal(set) var arePaneToolsShown = true
+    @ObservationIgnored var listMotions = 0
     public internal(set) var canvas = LibraryCanvas()
     @ObservationIgnored public private(set) var listStart = LibraryListStart.top
     public private(set) var listGoes = 0
