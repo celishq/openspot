@@ -27,9 +27,13 @@ public struct Displays {
         return (lit + dark).sorted { ($0.name, $0.id) < ($1.name, $1.id) }
     }
 
+    nonisolated static func unknown(_ id: String) -> SpotError {
+        SpotError.fault("No display has the id \(id). Run `openspot display list` for the ids.")
+    }
+
     public func turnOff(_ id: UInt32) throws {
         let states = read()
-        guard let display = states.first(where: { $0.id == id }) else { throw SpotError.fault("No display has the id \(id). Run `openspot display list` for the ids.") }
+        let display = try Self.display(id, in: states)
         guard display.isOn else { return }
         guard states.filter(\.isOn).count > 1 else { throw SpotError.fault("\(display.name) is the only display that is on, so it stays on.") }
         guard mac.turn(id, on: false) else { throw SpotError.fault("Openspot could not turn off \(display.name). Try again.") }
@@ -39,8 +43,7 @@ public struct Displays {
     }
 
     public func turnOn(_ id: UInt32) throws {
-        let states = read()
-        guard let display = states.first(where: { $0.id == id }) else { throw SpotError.fault("No display has the id \(id). Run `openspot display list` for the ids.") }
+        let display = try Self.display(id, in: read())
         guard !display.isOn else { return }
         guard mac.turn(id, on: true) else {
             throw SpotError.fault("Openspot could not turn on \(display.name). Unplug its cable and plug it in again to bring it back.")
@@ -49,6 +52,11 @@ public struct Displays {
 
     public func restore() {
         for key in readOff().keys { _ = UInt32(key).map { mac.turn($0, on: true) } }
+    }
+
+    private static func display(_ id: UInt32, in states: [DisplayState]) throws -> DisplayState {
+        guard let display = states.first(where: { $0.id == id }) else { throw unknown(String(id)) }
+        return display
     }
 
     private func readOff() -> [String: Off] {

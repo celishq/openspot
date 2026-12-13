@@ -27,7 +27,7 @@ enum DisplayCall: NounCall {
             try form.text(of: try await Displays(mac: Mac.part(mac, "display to switch"), file: file).read())
         }
         case .turn(let word, let isOn): CommandAnswer.work {
-            guard let id = UInt32(word) else { throw SpotError.fault("No display has the id \(word). Run `openspot display list` for the ids.") }
+            guard let id = UInt32(word) else { throw Displays.unknown(word) }
             let displays = try await Displays(mac: Mac.part(mac, "display to switch"), file: file)
             if isOn { try await displays.turnOn(id) } else { try await displays.turnOff(id) }
             return ""
