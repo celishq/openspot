@@ -102,7 +102,7 @@ tag=work
 
 Openspot runs your program with a word, such as `ports.sh press`. Each word runs in one of two modes:
 
-- A **read** prints a frame and changes nothing. A [command that changes the Mac](../../app/Help/commands.md#the-commands-that-fail-in-a-read)
+- A **read** prints a frame and changes nothing. A [command that changes the Mac](commands.md#the-commands-that-fail-in-a-read)
   fails in it.
 - An **act** may change the Mac, and the Timeline keeps it.
 

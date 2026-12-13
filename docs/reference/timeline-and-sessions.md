@@ -1,7 +1,7 @@
-# openspot timeline
+# Timeline and sessions
 
-`draft` · `openspot help timeline` prints this guide. It holds what `openspot timeline` and `openspot session` do beyond
-[Keep a timeline](../../docs/remember/timeline.md).
+`draft` · `openspot help timeline` and `openspot help session` print this page. It holds what `openspot timeline` and
+`openspot session` do beyond [Keep a timeline](../remember/timeline.md).
 
 ```sh
 openspot timeline list --search "since:7d tag:work" --limit 5

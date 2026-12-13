@@ -1,7 +1,7 @@
-# openspot calendar and openspot reminders
+# Calendar and Reminders
 
-`draft` · `openspot help calendar` and `openspot help reminders` print this guide. It builds on `openspot guide`, whose
-rules it names by their IDs.
+`draft` · `openspot help calendar` and `openspot help reminders` print this page. It names the rules of the commands by
+their IDs.
 
 ```toml
 main = "today.sh"

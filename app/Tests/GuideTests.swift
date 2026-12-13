@@ -2,14 +2,13 @@ import XCTest
 @testable import OpenspotCore
 
 final class GuideTests: XCTestCase {
-    private let pages = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Help")
     private var api: CommandAPI!
 
     override func setUpWithError() throws {
         let folder = try temporaryFolder()
         let file = folder.appendingPathComponent("DOCS.md")
-        try "# Show a list\n\nPrint rows.\n".write(to: file, atomically: true, encoding: .utf8)
-        api = CommandAPI(mac: Mac(guide: file, pages: pages), places: .test(["OPENSPOT_CONFIG": folder.path]))
+        try Self.guideBuild.get().write(to: file, atomically: true, encoding: .utf8)
+        api = CommandAPI(mac: Mac(guide: file), places: .test(["OPENSPOT_CONFIG": folder.path]))
     }
 
     private func answer(_ arguments: [String]) async throws -> CommandAnswer {
@@ -17,7 +16,7 @@ final class GuideTests: XCTestCase {
     }
 
     func testEachCommandThatTheBuiltGuidePrintsOpensAPart() throws {
-        let guide = Guide(text: try Self.guideBuild.get(), pages: [:])
+        let guide = Guide(text: try Self.guideBuild.get())
         let regex = try NSRegularExpression(pattern: "\\(`openspot guide ([^`]+)`\\)")
         let addresses = guide.topics.flatMap { topic in
             regex.matches(in: topic.text, range: NSRange(topic.text.startIndex..., in: topic.text)).compactMap { Range($0.range(at: 1), in: topic.text).map { String(topic.text[$0]) } }
@@ -29,25 +28,25 @@ final class GuideTests: XCTestCase {
 
     func testEachPageOfANounIsATopicOfTheGuide() async throws {
         let map = try await answer(["guide"])
-        let screen = try await answer(["guide", "screen"])
+        let screen = try await answer(["guide", "screen-capture"])
 
-        XCTAssertTrue(map.output.contains("\n## Commands\n\ncalendar "), map.output)
-        XCTAssertTrue(map.output.contains("\nscreen "), map.output)
-        XCTAssertTrue(screen.output.hasPrefix("# openspot screen"), screen.output)
+        XCTAssertTrue(map.output.contains("\nscreen-capture "), map.output)
+        XCTAssertTrue(screen.output.hasPrefix("# Screen capture"), screen.output)
         XCTAssertTrue(screen.output.contains("(S11)"))
     }
 
-    func testTheHelpOfANounFindsItsPageWithNoGuideFile() async throws {
-        let bare = CommandAPI(mac: Mac(guide: nil, pages: pages), places: .test(["OPENSPOT_CONFIG": try temporaryFolder().path]))
+    func testTheHelpOfANounWithNoGuideFilePrintsItsVerbs() async throws {
+        let bare = CommandAPI(mac: Mac(guide: nil), places: .test(["OPENSPOT_CONFIG": try temporaryFolder().path]))
 
         let screen = try await XCTUnwrap(bare.work(for: .test(["help", "screen"])))()
 
-        XCTAssertTrue(screen.output.contains("\n# openspot screen"), screen.output)
+        XCTAssertTrue(screen.output.hasPrefix("openspot screen sources"), screen.output)
+        XCTAssertFalse(screen.output.contains("\n#"), screen.output)
     }
 
     func testTheHelpOfANounPrintsItsVerbsThenItsPage() async throws {
         let reminders = try await answer(["help", "reminders"])
-        let calendar = try await answer(["guide", "calendar"])
+        let calendar = try await answer(["guide", "calendar-and-reminders"])
         let clipboard = try await answer(["help", "clipboard"])
 
         XCTAssertTrue(reminders.output.hasPrefix("openspot reminders due"), reminders.output)
@@ -68,7 +67,7 @@ final class GuideTests: XCTestCase {
     func testEachTopicOfTheGuideIsAPageOfTheMapOnce() throws {
         let guideText = try Self.guideBuild.get()
         let docs = try [RepoDoc("SPOTS.md")] + RepoDoc.pages() + [RepoDoc("MANUAL.md")] + RepoDoc.pages(of: "MANUAL.md")
-        let topics = Guide(text: guideText, pages: [:]).topics
+        let topics = Guide(text: guideText).topics
 
         XCTAssertEqual(topics.map(\.title), try docs.map { try XCTUnwrap($0.headings.first) })
         XCTAssertEqual(Set(topics.map(\.slug)).count, topics.count)

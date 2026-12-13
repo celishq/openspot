@@ -6970,7 +6970,7 @@
 				9377494807D855EA77601A31 /* Frameworks */,
 				9086F9D8FC997F4EEA3460DC /* Copy the openspot command */,
 				0F08555BC4F4539D8F830FE4 /* Copy the power helper and its launch daemon */,
-				6144067ABA4293EBA92F2C53 /* Join the docs, and copy the guides of the nouns */,
+				813EB22882C100DD35B45532 /* Join the docs, and copy the frames and the themes */,
 				4953E0163E5753112E01B4D7 /* Build the programs of the spots */,
 				483CB758F22DD0EEA8575ACE /* Copy the core spots and their defaults */,
 				F70A721AD95517C1BA75EA18 /* Build the views and sign the programs of the core spots */,
@@ -7275,7 +7275,7 @@
 			shellPath = /bin/sh;
 			shellScript = "sh \"$SRCROOT/../scripts/spot-build.sh\" \"$SRCROOT\"/../core/*.spot \"$SRCROOT\"/../store/*.spot \"$SRCROOT\"/../examples/*.spot\n";
 		};
-		6144067ABA4293EBA92F2C53 /* Join the docs, and copy the guides of the nouns */ = {
+		813EB22882C100DD35B45532 /* Join the docs, and copy the frames and the themes */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -7285,14 +7285,14 @@
 			);
 			inputPaths = (
 			);
-			name = "Join the docs, and copy the guides of the nouns";
+			name = "Join the docs, and copy the frames and the themes";
 			outputFileListPaths = (
 			);
 			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "sh \"$SRCROOT/../scripts/guide.sh\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/DOCS.md\"\nrm -rf \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Help\"\ncp -R \"$SRCROOT/Help\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Help\"\nrm -rf \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Frames\"\ncp -R \"$SRCROOT/Frames\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Frames\"\nrm -rf \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Themes\"\ncp -R \"$SRCROOT/Themes\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Themes\"\n";
+			shellScript = "sh \"$SRCROOT/../scripts/guide.sh\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/DOCS.md\"\nrm -rf \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Help\"\nrm -rf \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Frames\"\ncp -R \"$SRCROOT/Frames\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Frames\"\nrm -rf \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Themes\"\ncp -R \"$SRCROOT/Themes\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Themes\"\n";
 		};
 		9086F9D8FC997F4EEA3460DC /* Copy the openspot command */ = {
 			isa = PBXShellScriptBuildPhase;

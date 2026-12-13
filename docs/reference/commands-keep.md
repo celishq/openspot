@@ -216,7 +216,7 @@ Prints an item for each entry of your spot's timeline, newest first. Needs `time
 
 - Each item holds its `kind` and its kept peek.
 - While a spot that read a timeline has its sheet open, another spot's add to that timeline runs its `show` again.
-- [The timeline guide](../../app/Help/timeline.md) has every flag and search word.
+- [The timeline guide](timeline-and-sessions.md) has every flag and search word.
 
 </details>
 

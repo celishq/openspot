@@ -83,7 +83,7 @@ expression in place of `true`. Your spot then runs only for the values that matc
 
 `openspot.calendar.change` and `openspot.reminders.change` bring no value. They say only that something changed, so
 read what you need with `openspot calendar events` or `openspot reminders due`, as
-[the guide of calendar](../../app/Help/calendar.md) shows.
+[the guide of calendar](../reference/calendar-and-reminders.md) shows.
 [When each word comes](../reference/protocol.md#when-each-word-comes) says when they come.
 
 ## What a reaction may do

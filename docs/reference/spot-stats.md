@@ -1,7 +1,7 @@
-# openspot spot stats
+# Spot stats
 
-`draft` · `openspot guide stats` prints this page. Openspot counts what each spot cost and used, so that you can see
-it, and `openspot spot stats` prints the counts.
+`draft` · `openspot guide spot-stats` prints this page. Openspot counts what each spot cost and used, so that you can
+see it, and `openspot spot stats` prints the counts.
 
 ```sh
 openspot spot stats --days 7

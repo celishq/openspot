@@ -68,6 +68,10 @@ and the program prints what to show.
   - [The Mac](docs/reference/commands-mac.md)
   - [The panel and the app](docs/reference/commands-panel.md)
   - [Build and check](docs/reference/commands-build.md)
+  - [Calendar and Reminders](docs/reference/calendar-and-reminders.md)
+  - [Screen capture](docs/reference/screen-capture.md)
+  - [Timeline and sessions](docs/reference/timeline-and-sessions.md)
+  - [Spot stats](docs/reference/spot-stats.md)
 - [The .spot file](docs/reference/spot-file.md)
 
 ## The model

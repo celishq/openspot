@@ -97,7 +97,7 @@ Opens the ask in the panel, which walks people through each macOS permission tha
 
 Prints each event that has not ended through the end of day n as a row. Needs `calendar`.
 
-- [The calendar guide](../../app/Help/calendar.md) has each flag and the fields of a row.
+- [The calendar guide](calendar-and-reminders.md) has each flag and the fields of a row.
 
 ## calendar calendars
 
@@ -176,7 +176,7 @@ Opens Reminders on the reminder of a row, or on its lists with no id. Needs `rem
 
 Prints each display, window, microphone and camera as a row, with its source as the id. Needs `screen`.
 
-- [The screen guide](../../app/Help/screen.md) has each source, input and flag of `screen`.
+- [The screen guide](screen-capture.md) has each source, input and flag of `screen`.
 
 ## screen shot
 

@@ -123,7 +123,7 @@ Prints the last calls of a spot, with their stdin, stdout, stderr and exit code.
 
 Prints what each spot cost and used.
 
-- [The stats guide](../../app/Help/stats.md) explains each row and flag.
+- [The stats guide](spot-stats.md) explains each row and flag.
 
 ## check spots
 
