@@ -5,11 +5,6 @@ public struct HubElsewhere: Equatable, Sendable {
     public let count: Int
 
     public var title: String {
-        let place = switch tab {
-        case .settings: "Settings"
-        case .spots: "Your Spots"
-        case .store: "the Store"
-        }
-        return "\(count) \(count == 1 ? "Result" : "Results") in \(place)"
+        "\(count) \(count == 1 ? "Result" : "Results") in \(tab.place)"
     }
 }

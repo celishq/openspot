@@ -64,8 +64,8 @@ public final class HubBook {
     @ObservationIgnored var isPickStale = false
     @ObservationIgnored var yours = SearchList<HubListItem>()
     @ObservationIgnored var offered = SearchList<HubListItem>()
-    @ObservationIgnored private var pinned: [HubListItem] = []
-    @ObservationIgnored var pins = SearchList<HubListItem>()
+    @ObservationIgnored private var pages: [HubListItem] = []
+    @ObservationIgnored var pageList = SearchList<HubListItem>()
     @ObservationIgnored var followsSearch = false
 
     public init() {}
@@ -88,8 +88,8 @@ public final class HubBook {
     }
 
     @discardableResult
-    func take(installed nextInstalled: [HubListItem], store nextStore: [HubListItem], pinned nextPinned: [HubListItem] = [], stores nextStores: [StoreShelf] = []) -> Bool {
-        if nextInstalled != installed || nextStore != store || nextPinned != pinned || nextStores != stores {
+    func take(installed nextInstalled: [HubListItem], store nextStore: [HubListItem], pages nextPages: [HubListItem] = [], stores nextStores: [StoreShelf] = []) -> Bool {
+        if nextInstalled != installed || nextStore != store || nextPages != pages || nextStores != stores {
             stores = nextStores
             if nextInstalled != installed {
                 yours = SearchList(nextInstalled, text: { Self.text(of: $0) })
@@ -101,16 +101,16 @@ public final class HubBook {
                 HubMeter.meter?.listBuilds += 1
                 store = nextStore
             }
-            if nextPinned != pinned {
-                pins = SearchList(nextPinned, text: { Self.text(of: $0) })
+            if nextPages != pages {
+                pageList = SearchList(nextPages, text: { Self.text(of: $0) })
                 HubMeter.meter?.listBuilds += 1
             }
-            pinned = nextPinned
+            pages = nextPages
             holdUpdates()
             reshelve()
             regroup()
         }
-        let listed = Set((installed + store + pinned).map(\.id))
+        let listed = Set((installed + store + pages).map(\.id))
         rows = rows.filter { listed.contains($0.key) }
         mark(marked.filter { id in items.contains { $0.id == id } })
         return settle()
@@ -348,7 +348,7 @@ public final class HubBook {
         let listed: [HubGroup]
         switch tab {
         case .settings:
-            listed = pinned.isEmpty ? [] : [HubGroup(id: HubGroup.pinned, title: "", items: pinned)]
+            listed = pages.isEmpty ? [] : [HubGroup(id: HubGroup.pages, title: "", items: pages)]
         case .spots:
             listed = [
                 HubGroup(title: "Needs You", items: installed.filter(\.needsYou), isCounted: true),

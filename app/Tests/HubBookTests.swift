@@ -149,13 +149,13 @@ final class HubBookTests: PanelCase {
     func testTheSettingsTabListsTheAccountAndEachOfOpenspotsSettingsUnderEveryGroup() async throws {
         try await arrange()
         model.show(tab: .settings)
-        let pinned = ["account", "openspot:general", "openspot:keyboard", "openspot:look", "openspot:access", "openspot:context-menu", "openspot:developer"]
+        let pages = ["account", "openspot:general", "openspot:keyboard", "openspot:look", "openspot:access", "openspot:context-menu", "openspot:developer"]
 
-        XCTAssertEqual(Array(hub.items.map(\.id).prefix(7)), pinned)
+        XCTAssertEqual(Array(hub.items.map(\.id).prefix(7)), pages)
         XCTAssertEqual(Array(hub.items.map(\.title).prefix(7)), ["Account", "General", "Keyboard", "Appearance", "Privacy", "Context Menu", "Developer"])
         XCTAssertFalse(hub.installed.contains { $0.id == "account" })
         model.show(grouping: .location)
-        XCTAssertEqual(hub.groups.first?.items.map(\.id), pinned)
+        XCTAssertEqual(hub.groups.first?.items.map(\.id), pages)
     }
 
     func testEachOfOpenspotsSettingsIsItsOwnRowWithItsOwnPage() async throws {
@@ -171,7 +171,7 @@ final class HubBookTests: PanelCase {
         XCTAssertEqual(model.settingsBook.page, .general)
     }
 
-    func testASearchKeepsOnlyThePinnedRowsThatMatchIt() async throws {
+    func testASearchKeepsOnlyThePagesThatMatchIt() async throws {
         try await arrange()
         model.show(tab: .settings)
 

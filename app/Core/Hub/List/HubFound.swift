@@ -3,14 +3,18 @@ import Foundation
 struct HubFound: Equatable {
     var yours: [String: Int] = [:]
     var store: [String: Int] = [:]
-    var pinned: [String: Int] = [:]
+    var pages: [String: Int] = [:]
     var settings: [HubListItem] = []
     var settingsCount = 0
 
     static let none = HubFound()
 
-    func ranks(of group: HubGroup, in tab: HubTab) -> [String: Int] {
-        group.id == HubGroup.pinned ? pinned : tab == .store ? store : yours
+    func ranks(in tab: HubTab) -> [String: Int] {
+        switch tab {
+        case .settings: pages
+        case .spots: yours
+        case .store: store
+        }
     }
 
     func elsewhere(than tab: HubTab) -> HubElsewhere? {
@@ -23,7 +27,7 @@ struct HubFound: Equatable {
 
     private func count(in tab: HubTab) -> Int {
         switch tab {
-        case .settings: pinned.count + settingsCount
+        case .settings: pages.count + settingsCount
         case .spots: yours.count
         case .store: store.count
         }

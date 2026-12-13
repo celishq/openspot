@@ -325,14 +325,10 @@ extension SpotsModel {
     }
 
     public func openSettingsPage(_ page: SettingsPage) {
+        guard case .accessOf = page else { return showSettings(at: .page(page)) }
         asOnePress {
             guard isHubOpen else { return }
-            switch page {
-            case .top(let section): hub.open(picking: Self.item(of: section), in: .settings)
-            case .account: hub.open(picking: Self.accountItem, in: .settings)
-            case .spotOf(let id): hub.open(picking: id)
-            case .accessOf: hub.go(to: page)
-            }
+            hub.go(to: page)
         }
     }
 
@@ -379,7 +375,7 @@ extension SpotsModel {
             return item
         }
         let settings = Self.sections.map { HubListItem(id: Self.item(of: $0), kind: .page($0), title: $0.title, line: $0.summary) }
-        hub.take(installed: yours, store: offered, pinned: [accountItem] + settings, stores: hubStore?.stores ?? [])
+        hub.take(installed: yours, store: offered, pages: [accountItem] + settings, stores: hubStore?.stores ?? [])
         if pressDepth == 0 { takePick() }
     }
 

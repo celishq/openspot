@@ -15,7 +15,7 @@ final class HubAlertTests: XCTestCase {
     private func book() -> HubBook {
         let book = HubBook()
         let pin = HubListItem(id: "account", kind: .account, title: "Account", line: "")
-        book.take(installed: [item("a"), item("b", needsYou: true), item("c", onPanel: false, hasUpdate: true), item("d", needsYou: true, hasUpdate: true)], store: [], pinned: [pin])
+        book.take(installed: [item("a"), item("b", needsYou: true), item("c", onPanel: false, hasUpdate: true), item("d", needsYou: true, hasUpdate: true)], store: [], pages: [pin])
         book.open()
         return book
     }
