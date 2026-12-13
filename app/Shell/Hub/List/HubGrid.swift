@@ -18,7 +18,7 @@ struct HubGrid: View {
                     } header: {
                         if !group.title.isEmpty {
                             VStack(alignment: .leading, spacing: 0) {
-                                HubSectionHead(model: model, group: group)
+                                HubSectionHead(model: model, group: group, isFirst: group.id == hub.groups.first?.id)
                                 if group.state == .empty {
                                     StoreEmpty(model: model)
                                 } else if let state = group.state {

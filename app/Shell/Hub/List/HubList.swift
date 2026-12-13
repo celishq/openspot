@@ -16,7 +16,8 @@ struct HubList: View {
                     Section(isExpanded: Binding(get: { !group.isFolded }, set: { if $0 == group.isFolded { model.fold(group.id) } })) {
                         rows(of: group)
                     } header: {
-                        HubSectionTitle(group: group, model: model, folds: false)
+                        HubSectionTitle(group: group, model: model)
+                            .padding(.leading, SpotTokens.hubHeadLead)
                             .padding(.trailing, SpotTokens.hubHeadCountInset)
                     }
                 }

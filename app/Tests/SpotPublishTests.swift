@@ -49,6 +49,19 @@ final class SpotPublishTests: XCTestCase {
         XCTAssertEqual(asked, ["sign your spot", "sign your spot"])
     }
 
+    func testPublishOfARefusedSpotSaysWhyTheScanRefusedIt() async throws {
+        try signIn()
+        try "#!/bin/sh\n".writeScript(to: spots.appendingPathComponent("later.spot/later.sh"), toml: "title = 'Later'\nprotocol = 99")
+        let refusal = "Later is written for protocol 99, and this Openspot runs protocol \(Manifest.protocolMajor). Update Openspot."
+
+        let byFolder = try await call(["spot", "publish", spots.appendingPathComponent("later.spot").path, store.path])
+        let byID = try await call(["spot", "publish", "later", store.path])
+
+        XCTAssertEqual(byFolder.errors, "Openspot can't publish later: \(refusal)\n")
+        XCTAssertEqual(byID.errors, "Openspot can't publish later: \(refusal)\n")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.path))
+    }
+
     func testPublishNeedsAnAccountAndTheApp() async throws {
         let none = try await call(["spot", "publish", "cups", store.path])
         let api = CommandAPI(mac: Mac(), places: places)
