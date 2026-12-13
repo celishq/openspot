@@ -51,6 +51,20 @@ final class HubTabTests: PanelCase {
         XCTAssertEqual(hub.listStart, .offset(40))
     }
 
+    func testAStoreOpenedFromAFolderLandsInTheStoreTabWithNoBackStepToSpots() async throws {
+        let extra = folder.appendingPathComponent("extra", isDirectory: true)
+        try "#!/bin/sh\necho one\n".writeScript(to: extra.appendingPathComponent("zone.spot/zone.sh"), toml: "title = 'Zone'")
+        try script("alpha", toml: "title = 'Alpha'", "")
+        await model.reload()
+
+        let isShown = await model.showStore(source: extra.appendingPathComponent("zone.spot").path)
+
+        XCTAssertTrue(isShown)
+        XCTAssertEqual(hub.tab, .store)
+        model.goBack()
+        XCTAssertEqual(hub.tab, .store)
+    }
+
     func testAnOpenThatNamesNoTabReopensTheTabYouLeft() async throws {
         try await arrange()
         model.show(tab: .store)

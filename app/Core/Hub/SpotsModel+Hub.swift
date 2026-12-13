@@ -165,16 +165,22 @@ extension SpotsModel {
     }
 
     public func showStore(source text: String) async -> Bool {
+        let wasOpen = isHubOpen
         arrange()
         guard let store = hubStore, await store.show(source: text), let id = store.page?.id else { return false }
-        openStorePage(id)
-        return hub.picked == id
+        return openFresh(id, wasOpen: wasOpen)
     }
 
     public func showStore(proposal: StoreProposal) async -> Bool {
+        let wasOpen = isHubOpen
         arrange()
         guard let store = hubStore, await store.show(proposal: proposal), let id = store.page?.id else { return false }
+        return openFresh(id, wasOpen: wasOpen)
+    }
+
+    private func openFresh(_ id: String, wasOpen: Bool) -> Bool {
         openStorePage(id)
+        if !wasOpen { hub.forgetTrail() }
         return hub.picked == id
     }
 
