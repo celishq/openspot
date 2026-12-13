@@ -245,6 +245,20 @@ final class StoreTests: XCTestCase {
         XCTAssertNil(store.page?.warning)
     }
 
+    func testAReadDuringTheOpenOfAnotherPageKeepsThatPage() async throws {
+        await store.read()
+        store.choose(.source(relay))
+        await store.open("paste")
+
+        for _ in 0..<20 {
+            let opening = Task { await store.open("clock") }
+            await store.read()
+            await opening.value
+            XCTAssertEqual(store.page?.id, "clock")
+            await store.open("paste")
+        }
+    }
+
     func testInstallOrKeepBothFromAPageInstallsTheSpot() async throws {
         try "#!/bin/sh\necho mine\n".writeScript(to: spots.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'My clock'")
         await store.read()

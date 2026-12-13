@@ -107,6 +107,8 @@ public final class Store {
         if shelf.tookUpdates { await changed() }
         guard started > newestRead else { return }
         newestRead = started
+        let pageCard = page.flatMap { home(of: $0.id)?.card }
+        let aboutCard = about.flatMap { about in shelves[.mine]?.all.first { $0.id == about.id } }
         reads += 1
         if sources != shelf.sources { sources = shelf.sources }
         if states != shelf.states { states = shelf.states }
@@ -123,8 +125,8 @@ public final class Store {
         if !isRead { isRead = true }
         pages = pages.filter { id, kept in home(of: id)?.card == kept.card }
         readAhead()
-        if let id = page?.id { await load(id) }
-        if let id = aboutOpening ?? about?.id { await showAbout(id) }
+        if let id = page?.id, opening == nil, home(of: id)?.card != pageCard { await load(id) }
+        if let id = aboutOpening { await showAbout(id) } else if let about, shelves[.mine]?.all.first(where: { $0.id == about.id }) != aboutCard { await showAbout(about.id) }
     }
 
     private func readIfChanged() async {
