@@ -27,7 +27,7 @@ extension SpotUse {
         case .calendar: .app("com.apple.iCal")
         case .reminders: .app("com.apple.reminders")
         case .browser: .browser
-        case .screen, .windows, .color, .clipboard, .paste, .power, .context, .network, .fullAccess: nil
+        case .screen, .windows, .color, .clipboard, .paste, .power, .bluetooth, .display, .context, .network, .fullAccess: nil
         }
     }
 
@@ -48,6 +48,8 @@ extension SpotUse {
         case .context: "doc.text.magnifyingglass"
         case .browser: "safari.fill"
         case .timeline: "clock.arrow.circlepath"
+        case .bluetooth: MacAccess.bluetooth.symbol
+        case .display: "display"
         case .network: "network"
         case .account: "key.fill"
         case .fullAccess: "exclamationmark.shield.fill"

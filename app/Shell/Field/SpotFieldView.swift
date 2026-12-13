@@ -169,12 +169,6 @@ struct SpotFieldView: View {
         isInSheet ? Self.sheetTextLeft : Self.panelTextLeft
     }
 
-    private static let enter = KeyEquivalent("\u{3}")
-
-    private static var isComposing: Bool {
-        (NSApp.keyWindow?.firstResponder as? NSTextView)?.hasMarkedText() == true
-    }
-
     private var searchText: some View {
             SpotSearchText(model: model, sheetWord: isOpen ? sheetWord : nil, lines: lines)
                 .textFieldStyle(.plain)
@@ -183,16 +177,6 @@ struct SpotFieldView: View {
                     if !isInSheet { model.takeFieldRoom(max(0, height - SpotType.inputLine)) }
                 }
                 .focused($isFocused)
-                .onKeyPress(keys: [.return, Self.enter]) { press in
-                    guard press.modifiers.isDisjoint(with: [.command, .option, .control]), !Self.isComposing else { return .ignored }
-                    _ = model.handleSearchKey(ActionKey(name: "return", isShift: press.modifiers.contains(.shift)))
-                    return .handled
-                }
-                .onKeyPress(keys: [.downArrow, .upArrow, .leftArrow, .rightArrow]) { press in
-                    if Self.isComposing { return .ignored }
-                    let name = press.key == .downArrow ? "down" : press.key == .upArrow ? "up" : press.key == .leftArrow ? "left" : "right"
-                    return model.handleSearchKey(ActionKey(name: name, isCommand: press.modifiers.contains(.command), isRepeat: press.phase == .repeat)) ? .handled : .ignored
-                }
     }
 
     private var promptLayer: some View {

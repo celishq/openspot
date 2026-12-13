@@ -85,7 +85,7 @@ final class SpotAddTests: XCTestCase {
         let none = try await answer(["access", "grant", "tea"])
 
         XCTAssertEqual(unknown.code, 1)
-        XCTAssertEqual(unknown.errors, "tea has an unknown use in its uses: camera. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline or full-access\n")
+        XCTAssertEqual(unknown.errors, "tea has an unknown use in its uses: camera. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline, bluetooth, display or full-access\n")
         XCTAssertEqual(none.code, 3)
         XCTAssertTrue(none.errors.hasPrefix("`openspot access grant tea` needs the Openspot app"), none.errors)
     }

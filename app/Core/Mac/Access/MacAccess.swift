@@ -1,7 +1,7 @@
 import Foundation
 
 public enum MacAccess: String, CaseIterable, Sendable {
-    case accessibility, automation, screen, calendars, reminders, camera, microphone, input, helper
+    case accessibility, automation, screen, calendars, reminders, camera, microphone, input, bluetooth, helper
 
     public init?(pane: URL) {
         guard let found = Self.allCases.first(where: { $0.pane == pane }) else { return nil }
@@ -18,6 +18,7 @@ public enum MacAccess: String, CaseIterable, Sendable {
         case .camera: "Camera"
         case .microphone: "Microphone"
         case .input: "Input Monitoring"
+        case .bluetooth: "Bluetooth"
         case .helper: "Keep-awake helper"
         }
     }
@@ -55,6 +56,7 @@ public enum MacAccess: String, CaseIterable, Sendable {
         case .camera: "camera.fill"
         case .microphone: "mic.fill"
         case .input: "keyboard.fill"
+        case .bluetooth: "dot.radiowaves.left.and.right"
         case .helper: "cup.and.saucer.fill"
         }
     }
@@ -69,6 +71,7 @@ public enum MacAccess: String, CaseIterable, Sendable {
         case .camera: 0x30A36B
         case .microphone: 0xFF2E54
         case .input: 0x636366
+        case .bluetooth: 0x007AFF
         case .helper: 0xF5B500
         }
     }
@@ -87,6 +90,7 @@ public enum MacAccess: String, CaseIterable, Sendable {
         case .camera: ("use", "camera")
         case .microphone: ("use", "microphone")
         case .input: ("monitor", "keyboard and mouse")
+        case .bluetooth: ("use", "Bluetooth devices")
         case .helper: ("keep", "Mac awake")
         }
     }
@@ -132,6 +136,7 @@ public enum MacAccess: String, CaseIterable, Sendable {
         case .camera: "Adds your camera to a screen recording."
         case .microphone: "Adds your voice to a screen recording."
         case .input: "Shows your keystrokes and clicks in a screen recording."
+        case .bluetooth: "Reads and changes the Bluetooth devices a spot names."
         case .helper: "Keeps your Mac awake with the lid closed."
         }
     }

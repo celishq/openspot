@@ -86,6 +86,45 @@ read what you need with `openspot calendar events` or `openspot reminders due`, 
 [the guide of calendar](../reference/calendar-and-reminders.md) shows.
 [When each word comes](../reference/protocol.md#when-each-word-comes) says when they come.
 
+## Act when the Mac sleeps or a display changes
+
+Four events run your spot whether it shows or not: `openspot.mac.sleep`, `openspot.mac.wake`, `openspot.display.sleep`
+and `openspot.display.wake`. Lamp turns a Bluetooth lamp off before the Mac sleeps, and with its display:
+
+```toml
+[uses]
+bluetooth = "Turns the lamp off and on."
+power = "Turns the lamp off before the Mac sleeps."
+
+[on]
+"openspot.mac.sleep" = true
+"openspot.display.sleep" = "^Studio Display$"
+"openspot.display.wake" = "^Studio Display$"
+```
+
+```text
+#!/bin/sh
+lamp=867F4A51-4291-28FF-1E13-7417F6DBC2E8
+power=932C32BD-0002-47A2-835A-A8D455B859DD
+case "$1" in
+  openspot.mac.sleep | openspot.display.sleep) openspot bluetooth write "$lamp" "$power=00" ;;
+  openspot.display.wake) openspot bluetooth write "$lamp" "$power=01" ;;
+esac
+```
+
+The Mac waits for the run of `openspot.mac.sleep`, 6 seconds at most for all spots together, so it needs `power` in
+`uses`. A display event brings the display's name as its value, so a regular expression picks the displays.
+
+- `openspot.mac.sleep` and `openspot.mac.wake` come only with a full wake, not when the Mac wakes by itself, such as
+  for Power Nap.
+- `openspot.display.wake` comes only when a person is there, not when a notification lights the display.
+- After `openspot.mac.sleep`, each display counts as dark, so a wake brings `openspot.display.wake` alone.
+- When you wake the Mac while it falls asleep and then touch nothing, macOS finishes the sleep with no word to any app.
+  Openspot then runs `openspot.mac.sleep` once more, 3 seconds before, and that sleep doesn't wait.
+
+Openspot holds the first run of these events, as it holds a [schedule](on-a-schedule.md), until you allow it from its
+notification.
+
 ## What a reaction may do
 
 A run for an event is a reaction, and it can come while you're busy with something else. So a reaction may open a

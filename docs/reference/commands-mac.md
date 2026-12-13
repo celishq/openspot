@@ -1,6 +1,6 @@
 # The Mac
 
-These commands reach the Mac's permissions, calendars, reminders, screen, windows and power, and read pictures and links:
+These commands reach the Mac's permissions, calendars, reminders, screen, windows, power, Bluetooth and displays, and read pictures and links:
 
 ```sh
 openspot calendar events --days 2
@@ -364,6 +364,86 @@ Needs no use. Works in a read. Any spot can run it.
 
 Prints one sample of the power of the chip as one block: `watts`, `cpu-watts`, `gpu-watts`, `ane-watts` and
 `thermal-pressure`.
+
+</details>
+
+<details>
+<summary><code>bluetooth devices</code> — Lists the Bluetooth LE devices in reach.</summary>
+
+## bluetooth devices
+
+`openspot bluetooth devices [--service <uuid>]... [--for <seconds>] [--json]`
+
+Needs `bluetooth`. Works in a read. Any spot can run it.
+
+Prints each device in reach: `item=` its id, `title=` its name and `signal=` in dBm. [Bluetooth](bluetooth.md) has
+the rest.
+
+</details>
+
+<details>
+<summary><code>bluetooth read</code> — Reads values of Bluetooth LE devices.</summary>
+
+## bluetooth read
+
+`openspot bluetooth read [--json] <devices> <characteristic>...`
+
+Needs `bluetooth`. Works in a read. Any spot can run it.
+
+Prints the value of each characteristic of each device as hex.
+
+</details>
+
+<details>
+<summary><code>bluetooth write</code> — Writes values to Bluetooth LE devices.</summary>
+
+## bluetooth write
+
+`openspot bluetooth write [--json] <devices> <characteristic>=<hex>...`
+
+Needs `bluetooth`. Fails in a read. Any spot can run it.
+
+Writes the bytes, and waits until the device confirms each write that it confirms.
+
+</details>
+
+<details>
+<summary><code>display list</code> — Lists the displays.</summary>
+
+## display list
+
+`openspot display list [--json]`
+
+Needs `display`. Works in a read. Any spot can run it.
+
+Prints each display: `item=` its id, `title=` its name and `state=on` or `state=off`. [Displays](display.md) has the
+rest.
+
+</details>
+
+<details>
+<summary><code>display off</code> — Turns a display off.</summary>
+
+## display off
+
+`openspot display off <id>`
+
+Needs `display`. Fails in a read. Any spot can run it.
+
+Turns a display off, as if its cable were out. The last display that is on stays on.
+
+</details>
+
+<details>
+<summary><code>display on</code> — Turns on a display that Openspot turned off.</summary>
+
+## display on
+
+`openspot display on <id>`
+
+Needs `display`. Fails in a read. Any spot can run it.
+
+Turns on a display that Openspot turned off.
 
 </details>
 

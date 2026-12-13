@@ -136,6 +136,10 @@ An event that runs `show` is a read, and an event with a handler of its own is a
 | `openspot.device.connect`   | act  | When a USB device connects. |
 | `openspot.calendar.change`  | act  | When a calendar entry from yesterday through your days changes. |
 | `openspot.reminders.change` | act  | When a reminder due through your days, or done since yesterday, changes. |
+| `openspot.mac.sleep`        | act  | Before the Mac sleeps. The sleep waits for the run, 6 seconds at most. |
+| `openspot.mac.wake`         | act  | When the Mac wakes in full. |
+| `openspot.display.sleep`    | act  | When a display goes dark: asleep, unplugged or turned off. |
+| `openspot.display.wake`     | act  | When a display lights and a person is there. |
 | `<binding>.<event>`         | act  | When a spot you bind sends the event. |
 
 #### Repeats, bursts and missed times
@@ -191,6 +195,8 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 | `openspot.power.change`   | `value`: `ac`, `battery` or `ups`.                               |
 | `openspot.disk.mount`     | `value`, its path.                                               |
 | `openspot.device.connect` | `value`, its name.                                               |
+| `openspot.display.sleep`  | `value`, the display's name.                                     |
+| `openspot.display.wake`   | `value`, the display's name.                                     |
 | `openspot.system.load`    | `cpu` and `memory`, each a percent.                              |
 | `<binding>.<event>`       | The event's values, as the sender declares them in [`[events]`](spot-toml.md#eventsname). |
 | Any other word or event   | None.                                                            |
@@ -220,6 +226,8 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 An event of the Mac reaches your spot only while it shows. These always come:
 
 - `openspot.app.launch`, `openspot.app.update`, `openspot.spot.install` and the three `openspot.store` events;
+- `openspot.mac.sleep`, `openspot.mac.wake`, `openspot.display.sleep` and `openspot.display.wake`, whose first run
+  waits until you allow it, as a `schedule` does;
 - an event of a spot you bind;
 - every event, for a spot with the use `timeline`.
 

@@ -406,7 +406,7 @@ public final class SpotsModel {
         attachmentEnd = Delay(clock: runs.clock)
         self.runs.secrets = files.secrets
         self.runs.onReport = { [weak self] id, report in self?.take(report, of: id) }
-        self.runs.onScheduleAsk = { [weak self] id in self?.askSchedule(of: id) }
+        self.runs.onHeldRun = { [weak self] id in self?.askHeldRun(of: id) }
         self.runs.partsArrival = { [weak self] id, movesLayout, bring in
             guard let self else { return bring() }
             if movesLayout, !(transition.id == id && transition.isOpen) { return change(isShown && openSheetID == id ? .move : nil, bring) }
@@ -518,7 +518,7 @@ public final class SpotsModel {
         var stamps: [String: FileStamp] = [:]
         for script in scan.scripts where script.host == nil { stamps[script.id] = load.stamp(of: script) }
         let unreviewed = scan.spots.filter { spot in
-            !spot.triggers.schedule.isEmpty && spot.host == nil && !spot.isBuiltIn && !folder.isCore(spot) && !allowed.contains { $0.holds(spot.id) }
+            spot.triggers.runsAlone && spot.host == nil && !spot.isBuiltIn && !folder.isCore(spot) && !allowed.contains { $0.holds(spot.id) }
         }
         runs.take(scan, menuBar: scan.offering(.menuBar, config.arrangement.menuBar), stamps: stamps, unreviewed: Set(unreviewed.map(\.id)))
         lastScan = scan

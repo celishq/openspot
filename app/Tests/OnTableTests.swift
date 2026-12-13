@@ -32,11 +32,21 @@ final class OnTableTests: XCTestCase {
 
     func testEachEventOfTheEventsTableIsAKeyOfItsOwn() throws {
         for event in SpotEvent.all.map(\.name) {
-            let loaded = try self.loaded(toml: "[on]\n\"\(event)\" = true")
+            let loaded = try self.loaded(toml: "uses = { power = 'Holds the sleep.' }\n[on]\n\"\(event)\" = true")
 
             let spot = try XCTUnwrap(loaded.spot, "\(event): \(loaded.refused.joined())")
-            XCTAssertEqual(spot.triggers.events, [event])
+            XCTAssertEqual(spot.triggers.events + spot.triggers.aloneEvents, [event])
         }
+    }
+
+    func testAnEventThatRunsAloneIsKeptApartFromTheEventsThatShow() throws {
+        let spot = try XCTUnwrap(try loaded(toml: "[on]\n\"openspot.panel.open\" = true\n\"openspot.display.wake\" = \"^Studio\"").spot)
+
+        XCTAssertEqual(spot.triggers.events, [EventName.panelOpen])
+        XCTAssertEqual(spot.triggers.aloneEvents, [EventName.displayWake])
+        XCTAssertTrue(spot.triggers.runs(EventName.displayWake, value: "Studio Display"))
+        XCTAssertFalse(spot.triggers.runs(EventName.displayWake, value: "Built-in Retina Display"))
+        XCTAssertFalse(spot.triggers.admits(EventName.displayWake, value: "Studio Display"))
     }
 
     func testACalendarOrAReminderChangeTakesNoValue() throws {

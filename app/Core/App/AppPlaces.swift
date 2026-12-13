@@ -151,6 +151,10 @@ public struct AppPlaces: Sendable {
         configFolder.appendingPathComponent("schedule.json")
     }
 
+    public var displays: URL {
+        configFolder.appendingPathComponent("displays.json")
+    }
+
     var clipboard: URL {
         configFolder.appendingPathComponent("Clipboard", isDirectory: true)
     }

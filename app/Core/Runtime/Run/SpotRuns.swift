@@ -65,7 +65,12 @@ public final class SpotRuns {
     @ObservationIgnored let scheduleWatch: DueWatch
     @ObservationIgnored var unreviewed: Set<String> = []
     @ObservationIgnored var scheduleAsks: Set<String> = []
-    @ObservationIgnored public var onScheduleAsk: (String) -> Void = { _ in }
+    @ObservationIgnored var heldAsks: Set<String> = []
+    @ObservationIgnored var sleepWatch: SleepWatch?
+    @ObservationIgnored let sleepLook: DueWatch
+    @ObservationIgnored let sleepLimit: DueWatch
+    @ObservationIgnored var sleepHold: SleepHold?
+    @ObservationIgnored public var onHeldRun: (String) -> Void = { _ in }
     @ObservationIgnored var pushed = PushedRuns()
     @ObservationIgnored var runWaits: [String: Int] = [:]
     @ObservationIgnored var wanted: Set<String> = []
@@ -150,6 +155,8 @@ public final class SpotRuns {
         timelineWatch = DueWatch(clock: clock)
         timerWatch = DueWatch(clock: clock, leeway: .seconds(1))
         scheduleWatch = DueWatch(clock: clock, leeway: .seconds(1))
+        sleepLook = DueWatch(clock: clock, leeway: .milliseconds(50))
+        sleepLimit = DueWatch(clock: clock, leeway: .milliseconds(50))
         self.stopPause = stopPause
         self.clipboardPause = clipboardPause
         self.loadPause = loadPause
@@ -285,6 +292,7 @@ public final class SpotRuns {
         clockWatch.stop()
         timerWatch.stop()
         scheduleWatch.stop()
+        stopSleepWatch()
         timelineWatch.stop()
         pushed.endAll()
         clipboardWatch?.cancel()

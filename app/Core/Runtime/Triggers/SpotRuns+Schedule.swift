@@ -11,7 +11,7 @@ extension SpotRuns {
         var kept = Set<String>()
         for run in byID.values {
             let id = run.spot.id
-            let isAllowed = !unreviewed.contains(id) || schedule.isAllowed(id)
+            let isAllowed = mayRunAlone(id)
             if schedule.isAllowed(id) { kept.insert(id) }
             for line in run.spot.triggers.schedule {
                 kept.insert(SpotSchedule.key(line, of: id))
@@ -23,7 +23,7 @@ extension SpotRuns {
                 }
                 guard let due = line.next(after: last) else { continue }
                 if due <= time, !isAllowed {
-                    if scheduleAsks.insert(id).inserted { onScheduleAsk(id) }
+                    if scheduleAsks.insert(id).inserted { onHeldRun(id) }
                 } else if due <= time {
                     schedule.ran(line, of: id, at: time)
                     isChanged = true
@@ -38,6 +38,10 @@ extension SpotRuns {
         if byID.values.contains(where: { !$0.spot.isBuiltIn && $0.spot.host == nil }), schedule.keep(only: kept) { isChanged = true }
         if isChanged { schedule.write() }
         scheduleWatch.wait(until: next) { [weak self] in self?.runSchedule() }
+    }
+
+    func mayRunAlone(_ id: String) -> Bool {
+        !unreviewed.contains(id) || schedule.isAllowed(id)
     }
 
     public func allowSchedule(of id: String) {

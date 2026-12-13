@@ -213,7 +213,9 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | `paste`       | Type the clipboard into the front app. | `clipboard paste` | Accessibility | |
 | `calendar`    | Read and add calendar entries. | `calendar events`, `calendar calendars`, `calendar add`, `calendar show` | Calendars; Automation for `calendar show` | |
 | `reminders`   | Read, add and tick reminders. | `reminders due`, `reminders lists`, `reminders in`, `reminders add`, `reminders move`, `reminders done`, `reminders remove`, `reminders show` | Reminders | |
-| `power`       | Keep the Mac awake with its lid closed. | `power lid-closed` | Keep-awake helper | |
+| `power`       | Keep the Mac awake with its lid closed, and run before the Mac sleeps. | `power lid-closed` | Keep-awake helper | Your spot may list `openspot.mac.sleep` in `[on]`, which holds the sleep for 6 seconds at most. |
+| `bluetooth`   | Find Bluetooth LE devices, and read and write their values, such as a lamp's. | `bluetooth devices`, `bluetooth read`, `bluetooth write` | Bluetooth | Only a spot with it reaches Bluetooth from its own process. |
+| `display`     | List the displays, and turn one off and on. | `display list`, `display off`, `display on` | Nothing | |
 | `timer`       | Add, list and remove its timers. | `timer add`, `timer list`, `timer remove` | Nothing | |
 | `timeline`    | Keep and read its [timeline](../remember/timeline.md). | `timeline add`, `timeline get`, `timeline list`, `timeline tag`, `timeline untag`, `timeline forget`, `timeline restore`, and `timeline keep`, `timeline pause` and `timeline resume`, which only people make | Nothing | Your spot hears the events of its `[on]` also while the panel is closed. |
 | `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). | `attachment add` | Nothing | Your spot runs when the panel opens, to put a value in the field. It stays off the panel unless it has a sheet. |
@@ -490,6 +492,10 @@ Openspot sends these events. [The words](protocol.md#the-words) says when each w
 | `openspot.device.connect`   |
 | `openspot.calendar.change`  |
 | `openspot.reminders.change` |
+| `openspot.mac.sleep`        |
+| `openspot.mac.wake`         |
+| `openspot.display.sleep`    |
+| `openspot.display.wake`     |
 
 ## Reserved words
 

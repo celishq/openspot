@@ -26,6 +26,8 @@ final class SpotMac: MacEvents {
             links: SpotLinks(),
             events: self,
             power: SpotPower(),
+            bluetooth: SpotBluetooth(),
+            displays: SpotDisplays(),
             accesses: SpotAccesses(),
             login: { AppLogin.item },
             link: { AppCommandLink.item },
@@ -47,6 +49,18 @@ final class SpotMac: MacEvents {
 
     var idleSeconds: TimeInterval {
         CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
+    }
+
+    var inputIdleSeconds: TimeInterval {
+        CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: CGEventType(rawValue: ~0)!)
+    }
+
+    func readDisplays() -> [MacDisplay] {
+        SpotDisplays().active()
+    }
+
+    func allowSleep() {
+        system.allowSleep()
     }
 
     func measureLoad() -> LoadSample {
