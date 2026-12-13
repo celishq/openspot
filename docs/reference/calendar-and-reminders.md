@@ -45,9 +45,6 @@ reminders. Each list prints items, and the id of each item goes to each other ve
 `--hide` takes the id of an item of `calendars` or `lists`, and leaves out its events or reminders. Repeat it for each one.
 An id of the other kind is left alone, so a script can pass one set of hidden ids to both.
 
-<details>
-<summary><b>Items</b> — The items that the list verbs print.</summary>
-
 ## Items
 
 ```text
@@ -89,11 +86,6 @@ An id is one word that starts with `event:` or `reminder:`. Pass it on as it is:
 repeating event has its own id. A reminder that the person ticks today stays in `due` with `done=true` until the day
 ends, so that a second press can open it again (E3).
 
-</details>
-
-<details>
-<summary><b>Add</b> — How <code>add</code> reads a date from words.</summary>
-
 ## Add
 
 `add` reads the date in the words with the date finder of macOS, in the languages that it knows, and the rest of the words
@@ -107,11 +99,6 @@ is the title (E4). `Call mom tomorrow 9am` is a reminder `Call mom` due tomorrow
 `--dry-run` prints the item that `add` would make, with the id `event:new` or `reminder:new`, and changes nothing (E5).
 Use it to show what the words will make before the person presses Return.
 
-</details>
-
-<details>
-<summary><b>Permissions</b> — The macOS permissions that the verbs need.</summary>
-
 ## Permissions
 
 The `calendar` verbs need the person's leave to use Calendars, and the `reminders` verbs need it for Reminders.
@@ -123,22 +110,12 @@ The `calendar` verbs need the person's leave to use Calendars, and the `reminder
 
 A verb never prints an empty list in place of a list that it cannot read.
 
-</details>
-
-<details>
-<summary><b>Rules</b> — The rules of every verb.</summary>
-
 ## Rules
 
 - `add`, `done` and `show` fail in a read, so that nothing changes or opens by surprise (protocol: The openspot command). The lists and `add --dry-run`
   work in a read (E9).
 - A list is in the order of time: an event by its start, and a reminder by its due time, so that a ticked one keeps its
   place.
-
-</details>
-
-<details>
-<summary><b>Decisions</b> — Each choice of the design, and what it rejected.</summary>
 
 ## Decisions
 
@@ -150,5 +127,3 @@ A verb never prints an empty list in place of a list that it cannot read.
 | A read never asks for leave, and prints `status=unasked`.                                      | A prompt at the first read, or at the start of the app.  |
 | `show` opens the app, so a script never builds an address of Calendar or Reminders.           | `open` with an `ical://` or `x-apple-reminderkit://` address. |
 | A reminder ticked today stays in `due`, so a second press opens it again.                      | A reminder that leaves the list at its tick, and a confirm. |
-
-</details>

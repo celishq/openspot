@@ -43,9 +43,6 @@ The classes come in five families:
   Tailwind's name for it.
 - Openspot skips a class that isn't listed, such as `w-[120px]`, and `openspot check spots` names it.
 
-<details>
-<summary><b>Layout</b> — The classes that lay out a box and its children.</summary>
-
 ## Layout
 
 | Class                                                     | Tailwind     | Is                                                     |
@@ -65,11 +62,6 @@ The classes come in five families:
 
 - `<n>` is a count from 1 to 12.
 
-</details>
-
-<details>
-<summary><b>Space and size</b> — Padding, gaps, widths and heights.</summary>
-
 ## Space and size
 
 | Class                                                     | Tailwind     | Is                                                     |
@@ -88,11 +80,6 @@ The classes come in five families:
   then `14`, `16`, `20` and on by 4 to `64`, then `72`, `80` and `96`.
 - `<z>` is a step, `full`, `px` for one line, or a share: `1/2`, `1/3`, `2/3`, `1/4` or `3/4`.
 - A block keeps its `min-h-<z>` when its box lacks room.
-
-</details>
-
-<details>
-<summary><b>Words</b> — The font, weight, colour and alignment of words.</summary>
 
 ## Words
 
@@ -115,11 +102,6 @@ The classes come in five families:
 | `sr-only`                                                 | yes          | Words that don't show, but VoiceOver reads.            |
 | `text-primary`, `text-secondary`                          | none         | The colour of words, and of a second line.             |
 | `text-accent`, `text-good`, `text-warn`, `text-bad`       | none         | Words in that colour.                                  |
-
-</details>
-
-<details>
-<summary><b>Fills, edges and corners</b> — Backgrounds, borders and rounding.</summary>
 
 ## Fills, edges and corners
 
@@ -151,11 +133,6 @@ The classes come in five families:
 - `rounded-full` on a button makes a chip, or a round button of its `icon` when it has no `title`.
 - A field's look, such as `slider`, is its [`variant`](blocks.md#fields), not a class.
 
-</details>
-
-<details>
-<summary><b>Prefixes</b> — Apply a class only in a place or a state.</summary>
-
 ## Prefixes
 
 A prefix applies a class only in a place or a state, such as `card:hidden` or `hover:bg-accent`.
@@ -177,4 +154,3 @@ A prefix applies a class only in a place or a state, such as `card:hidden` or `h
   `variant=series` as its last 8 bars, and an item as its title after a dot of its `color`.
 - A class with more prefixes wins over one with fewer.
 
-</details>

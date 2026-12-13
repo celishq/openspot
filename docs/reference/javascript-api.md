@@ -31,9 +31,6 @@ The API has these parts:
 | [openspot](#openspot)           | The calls that answer at once.                  |
 | [Limits](#limits)               | What it can't do, and how long it runs.         |
 
-<details>
-<summary><b>The file</b> — The file that <code>main</code> names, and the object it exports.</summary>
-
 ## The file
 
 `main` names the file, such as `"tip.js"`. Its `export default` gives an object, and each word is a function of it,
@@ -41,11 +38,6 @@ such as `search`, `press` or the id of an action. Openspot calls it with `(input
 
 - Don't make the file executable. An executable `.js` file runs as a program, as a script does.
 - It can't [stay](spot-toml.md#stay).
-
-</details>
-
-<details>
-<summary><b>Inputs</b> — How a function reads its inputs and settings.</summary>
 
 ## Inputs
 
@@ -59,11 +51,6 @@ by its [type](spot-toml.md#types):
 | A list, such as `[file]` | An array. A required list with no value is `[]`. |
 | Any other type         | A string.                                    |
 | An input it doesn't declare | A string, or an array of strings when it comes more than once. |
-
-</details>
-
-<details>
-<summary><b>Return values</b> — What a function returns decides what Openspot shows.</summary>
 
 ## Return values
 
@@ -79,11 +66,6 @@ What a function returns decides what Openspot shows:
 - A function can also return a promise of any of these.
 - An array as a value of a key repeats the key, once per value.
 - When a function throws, the call fails with its message, as a script that prints `error=` does.
-
-</details>
-
-<details>
-<summary><code>env</code> — The methods of the second argument of each function.</summary>
 
 ## env
 
@@ -143,11 +125,6 @@ Otherwise the promise rejects with an error whose `cause` says why:
 - `env.group(id, title, parent)` gives a group of a list.
 - `env.item(block, press)` gives an item with its `button=press`.
 
-</details>
-
-<details>
-<summary><code>openspot</code> — The global of the file.</summary>
-
 ## openspot
 
 `openspot` is a global of the file.
@@ -167,11 +144,6 @@ const picture = openspot.call(["screen", "shot", "area", "-"], null, { bytes: tr
 openspot.call(["clipboard", "copy"], picture)
 ```
 
-</details>
-
-<details>
-<summary><b>Limits</b> — What a JavaScript spot can't do, and how long a call runs.</summary>
-
 ## Limits
 
 - A JavaScript spot is one file. It can't `import`, read files or start a program, except through an `openspot`
@@ -180,5 +152,3 @@ openspot.call(["clipboard", "copy"], picture)
 - A call has the time of any run, its `await`s included; see [How a run ends](protocol.md#how-a-run-ends). Of that, the
   code itself runs for 10 seconds at most.
 - A call that waits on a promise that no command or fetch will settle fails after 30 seconds.
-
-</details>

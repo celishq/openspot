@@ -31,9 +31,6 @@ The file has these parts:
 | [Who owns the spot](#who-owns-the-spot) | The owner and a fork.                        |
 | [What a share writes](#what-a-share-writes) | The release and the next version.        |
 
-<details>
-<summary><b>The layout</b> — The files of a <code>.spot</code>.</summary>
-
 ## The layout
 
 A `.spot` is a folder, or that folder zipped with its files at the top.
@@ -45,11 +42,6 @@ A `.spot` is a folder, or that folder zipped with its files at the top.
   each view, so the spot runs on a Mac with no developer tools.
 - They also hold the source of the program and of each view.
 - When Openspot installs a `.spot`, it clears the quarantine of each program.
-
-</details>
-
-<details>
-<summary><b>Proof records</b> — The records of <code>proof.jsonl</code>.</summary>
 
 ## Proof records
 
@@ -96,11 +88,6 @@ calls an event.
 
 The content is the spot's `readme.md`.
 
-</details>
-
-<details>
-<summary><b>Handles and registries</b> — How a handle names an account and its registry.</summary>
-
 ## Handles and registries
 
 A handle names its registry, such as `alice@openspot.sh`. A handle typed without one takes the first registry in
@@ -124,11 +111,6 @@ Settings › Developer › Handle registries, `openspot.sh` by default.
 - Signing in and changing a handle send nothing, but signing in asks each registry in the list for the account's handle
   and newest key, by its id.
 
-</details>
-
-<details>
-<summary><b>The chop</b> — The map of a signer's files to their hashes.</summary>
-
 ## The chop
 
 `chop.json` maps each file of the signer's chop to its hash. It and each file it names are in `.openspot/blobs/`:
@@ -141,11 +123,6 @@ Settings › Developer › Handle registries, `openspot.sh` by default.
 - A chop over 512 KB travels as `chop.toml` alone.
 - Openspot shows a chop only when its blobs match the hashes its release names. Otherwise, it shows the mark made from
   the account id.
-
-</details>
-
-<details>
-<summary><b>The check</b> — The steps that verify a spot.</summary>
 
 ## The check
 
@@ -168,20 +145,10 @@ Settings › Developer › Handle registries, `openspot.sh` by default.
 - The app's tests check these rules against `app/Tests/Vectors/proof.jsonl`: an account that replaced its key, then a
   fork by a second account.
 
-</details>
-
-<details>
-<summary><b>Who owns the spot</b> — Which account owns a spot.</summary>
-
 ## Who owns the spot
 
 - The account of the last release owns the spot: a spot is its account and its spot id together.
 - When an earlier release is by another account, the spot is a fork of that release.
-
-</details>
-
-<details>
-<summary><b>What a share writes</b> — What each share adds to the file.</summary>
 
 ## What a share writes
 
@@ -191,5 +158,3 @@ Settings › Developer › Handle registries, `openspot.sh` by default.
 - A share with no change copies the file with its signer's stamp, and asks for no account and no Touch ID.
 - The file holds every earlier version, so it proves who made each one.
 - An install from the Store or an import needs the proof. A spot copied into a folder by hand doesn't install from it.
-
-</details>

@@ -40,9 +40,6 @@ The file has these parts:
 [`openspot schema`](commands-build.md#schema) prints its JSON Schema for your editor. Openspot skips a key it doesn't
 know; see [Versions](protocol.md#versions).
 
-<details>
-<summary><b>The folder</b> — Where a spot lives, and what its folder holds.</summary>
-
 ## The folder
 
 A spot is a folder in `~/.config/openspot/spots`, such as `ports.spot`. It holds `spot.toml` and the program that
@@ -86,11 +83,6 @@ The frames the Store draws for the spot, with made-up data, such as `samples/1-s
 - The number orders them, and the words after it are the caption.
 - The Store shows the first as the card.
 - Openspot draws a sample and runs none of the spot's code.
-
-</details>
-
-<details>
-<summary><b>Keys</b> — The keys at the top of <code>spot.toml</code>.</summary>
 
 ## Keys
 
@@ -146,11 +138,6 @@ its own. `openspot spot open` refuses it. Remove the key when the spot works.
 A name you give, such as of an action, a binding, an event, a setting or a view, holds no dot and no space. It can't
 be a [reserved word](#reserved-words). Otherwise `openspot check spots` fails.
 
-</details>
-
-<details>
-<summary><b>The program</b> — How Openspot runs the program that <code>main</code> names.</summary>
-
 ## The program
 
 `main` names the program, and Openspot runs it in one of two ways:
@@ -178,11 +165,6 @@ A share ships the built program, so a Mac with no developer tools runs it.
 - A share also holds the source of the program and of each view. `openspot check spots` fails without it.
 - A fork runs the same `build`.
 - Openspot builds each view itself.
-
-</details>
-
-<details>
-<summary><code>[uses]</code> — The commands that each use lets your spot call.</summary>
 
 ## [uses]
 
@@ -256,11 +238,6 @@ A secret setting is read only by its own spot, with `setting get`, and changed o
 - Openspot keeps the secret in the Keychain, under the spot's id and the setting's key, never in the config.
 - It removes the secret with the spot.
 
-</details>
-
-<details>
-<summary><b>Types</b> — The types of a setting, an input, an output or a value of an event.</summary>
-
 ## Types
 
 Each setting, input, output, value of an event and [field](blocks.md#fields) takes one of these types:
@@ -282,11 +259,6 @@ Each setting, input, output, value of an event and [field](blocks.md#fields) tak
 
 A type in brackets is a list, such as `[file]` or `[choice]`. Each value is one line, with the key repeated. `pipe`
 has no list.
-
-</details>
-
-<details>
-<summary><code>[settings]</code> — The choices people make in your spot's Settings.</summary>
 
 ## [settings]
 
@@ -310,11 +282,6 @@ A setting's table takes these keys:
 | `options`     | The values of a `choice`. A `choice` needs one at least.    |
 
 A setting with neither a value nor a `default` sends no line.
-
-</details>
-
-<details>
-<summary><code>[actions.&lt;id&gt;]</code> — Each action, its inputs and its outputs.</summary>
 
 ## [actions.\<id\>]
 
@@ -398,11 +365,6 @@ titled actions or `search` gets a sheet only when `[on]` names an event or `ever
 
 When a spot has a sheet and one action, Return runs that action only when it closes the panel.
 
-</details>
-
-<details>
-<summary><b>An input</b> — The keys of an input, an output or a value of an event.</summary>
-
 ## An input
 
 An input, an output, or a value of an event takes a type alone, such as `url = "url"`, or a table with these keys:
@@ -415,11 +377,6 @@ An input, an output, or a value of an event takes a type alone, such as `url = "
 | `description` | What it is. A form shows it as the placeholder.               |
 | `options`     | The values of a `choice`. A `choice` needs one at least.      |
 | `pattern`     | A regular expression that each value matches. Only for `url` and `text`. |
-
-</details>
-
-<details>
-<summary><code>[bindings]</code> — The spots that your spot calls or hears.</summary>
 
 ## [bindings]
 
@@ -437,11 +394,6 @@ runs `picker.<action>` and hears `picker.<event>`. It reaches no spot it doesn't
 A spot bound as `history` opens on `⌘Y` in place of the Timeline, such as
 `history = { spot = "clipboard-history" }`.
 
-</details>
-
-<details>
-<summary><code>[events.&lt;name&gt;]</code> — The events your spot sends.</summary>
-
 ## [events.\<name\>]
 
 Each table is one event your spot sends with `openspot emit`:
@@ -452,11 +404,6 @@ days = "number"
 ```
 
 Each key is one value of the event, with a type or an [input](#an-input) table.
-
-</details>
-
-<details>
-<summary><code>[on]</code> — When Openspot runs your spot on its own.</summary>
 
 ## [on]
 
@@ -493,11 +440,6 @@ Some events take a value in place of `true`:
 - `"openspot.calendar.change"` and `"openspot.reminders.change"` take `{ days = 30 }`, how many days ahead your spot
   reads, where day 1 is today. `true` means 14 days. Openspot watches the most days that any spot names.
 
-</details>
-
-<details>
-<summary><b>Words Openspot calls</b> — The events that Openspot sends your spot.</summary>
-
 ## Words Openspot calls
 
 Openspot sends these events. [The words](protocol.md#the-words) says when each word comes, its mode and its inputs.
@@ -528,11 +470,6 @@ Openspot sends these events. [The words](protocol.md#the-words) says when each w
 | `openspot.calendar.change`  |
 | `openspot.reminders.change` |
 
-</details>
-
-<details>
-<summary><b>Reserved words</b> — The names your spot can't take.</summary>
-
 ## Reserved words
 
 Your spot's actions, bindings, events and settings can't take these words, or `openspot check spots` fails:
@@ -545,15 +482,8 @@ Your spot's actions, bindings, events and settings can't take these words, or `o
 - **Names of settings:** `icon`, `menubar`, `attachment`, `menu`, `open`, `float`, `search`, `panel`, `tray`,
   `files`, any `key.<action>`, and each of Openspot's own settings, such as `slow`.
 
-</details>
-
-<details>
-<summary><b>The app's own keys</b> — The keys that work only in Openspot's own spots.</summary>
-
 ## The app's own keys
 
 A few keys work only in Openspot's own spots: `edits`, `starts` and `[scripts.<name>]`, and `offers`, `shortcut` and
 `when` in an action. `offers = ["attachments"]` is the one exception that any spot may use. See
 [The app's own words](../../core/AGENTS.md#the-apps-own-words).
-
-</details>

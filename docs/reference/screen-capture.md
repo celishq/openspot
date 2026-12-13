@@ -31,9 +31,6 @@ openspot screen shot area - | pngquant - | openspot clipboard copy
 | `openspot screen record stop` | Ends the recording, and prints the path of each file, the video first, and why a recording that ended by itself ended. A streamed video prints no path. |
 | `openspot screen record status`                                                        | Prints one block: `state=recording` with its files, or `stream=stdout` for a streamed video, and `seconds`, `state=ended` with the files of a recording that ended by itself until you stop it, or `state=idle`. |
 
-<details>
-<summary><b>Sources</b> — The word that says what to capture.</summary>
-
 ## Sources
 
 A source is one word that says what to capture (S2). The id of each item that `openspot screen sources` prints is its word,
@@ -52,11 +49,6 @@ whole main display, and `area:0,0,1/2,1` is its left half. An area that does not
 A source with no value lets the person pick one of its kind. With no source, the person picks any kind: a drag picks an
 area, a click picks the window under the pointer, and a click where no window is picks the display. Escape cancels: the
 command prints nothing and exits 0 (S3).
-
-</details>
-
-<details>
-<summary><b>Inputs</b> — The inputs of a recording.</summary>
 
 ## Inputs
 
@@ -85,11 +77,6 @@ The first line gives the size of the video in points and its pixels for each poi
 `x` and `y` are points from its top left. A key needs Input Monitoring: the first recording with `--events` asks macOS
 for it, and until the person allows it, the file has no keys (S6). The file stops at 64 MB, and `record stop` says so.
 
-</details>
-
-<details>
-<summary><b>Files</b> — How the extension of the file sets its format.</summary>
-
 ## Files
 
 The extension of the file sets its format: `.png`, `.jpg` or `.heic` for a picture, and `.mp4` or `.mov` for a video.
@@ -108,11 +95,6 @@ openspot screen shot area - | pngquant - > small.png || exit 1
 [ -s small.png ] || exit 0
 ```
 
-</details>
-
-<details>
-<summary><b>Streams</b> — How a recording streams to stdout.</summary>
-
 ## Streams
 
 `-` in place of the file streams the video to stdout as fragmented MP4, so the next command reads it while it records:
@@ -130,11 +112,6 @@ A view of your spot can show the stream as it records, with `openspot media play
 openspot screen record start display - | openspot media play screen &
 ```
 
-</details>
-
-<details>
-<summary><b>Rules</b> — The rules of every verb.</summary>
-
 ## Rules
 
 - `shot`, `record start` and `record stop` fail in a read (protocol: The openspot command), so that nothing captures the screen by surprise.
@@ -144,11 +121,6 @@ openspot screen record start display - | openspot media play screen &
   for a stream, until its reader quits. A stream cut at any point plays up to its last second (S10).
 - When macOS does not allow a capture, the command fails with `link=` to its pane in System Settings: Screen Recording,
   Microphone or Camera (S11). With `-`, the `link=` line goes to stderr, so the next command in the pipe gets no text.
-
-</details>
-
-<details>
-<summary><b>Decisions</b> — Each choice of the design, and what it rejected.</summary>
 
 ## Decisions
 
@@ -162,5 +134,3 @@ openspot screen record start display - | openspot media play screen &
 | The events are JSON lines.                                                              | A new text format.                                                    |
 | A stream is fragmented MP4, and its start still returns at once.                        | A plain MP4, which plays only once it ends, or a call that lasts as long as the stream. |
 | `-` writes a picture to stdout, so a pipe hands it on with no file.                     | A temp file that each script names, reads and removes.                |
-
-</details>
