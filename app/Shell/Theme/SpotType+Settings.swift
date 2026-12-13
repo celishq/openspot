@@ -7,6 +7,7 @@ extension SpotType {
     static let settingsBadge = Font.system(size: scaleCaption, weight: .semibold)
     static let settingsChevron = Font.system(size: scaleCaption, weight: .semibold)
     static let settingsCap = Font.system(size: scaleCaption, weight: .medium)
+    static let hubHead = Font.system(size: scaleCaption, weight: .bold)
     static let settingsLine = Font.system(size: scaleCaption)
     static let settingsTitle = Font.system(size: scaleTitle, weight: .bold)
     static let settingsGroup = Font.system(size: scaleBody, weight: .bold)
