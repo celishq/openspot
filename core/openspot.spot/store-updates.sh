@@ -4,7 +4,7 @@ export LC_ALL=en_US.UTF-8
 
 case "$1" in
   show | openspot.store.update)
-    list=$(openspot store list --json) || exit 1
+    list=$(openspot store list --json 2> /dev/null) || list=
     count=$(printf '%s' "${list:-[]}" | jq '[.[] | select(.copy == "update")] | length')
     if [ "$count" -eq 0 ]; then
       printf 'frame=\ntitle=Store Updates\ndetail=Your spots are up to date\nshown=false\n'

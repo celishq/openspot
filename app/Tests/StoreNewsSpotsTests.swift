@@ -12,6 +12,7 @@ final class StoreNewsSpotsTests: RepoSpotsCase {
             case "$1" in
               notify) shift; echo "notify $*" >> '\(f)/calls' ;;
               store)
+                [ -f '\(f)/fail' ] && { echo 'Openspot isn’t running.' >&2; exit 1; }
                 case "$2" in
                   mine) cat '\(f)/mine.json' ;;
                   list) cat '\(f)/list.json' ;;
@@ -60,6 +61,16 @@ final class StoreNewsSpotsTests: RepoSpotsCase {
 
         XCTAssertEqual(answer.calls, [])
         XCTAssertEqual(answer.output, "frame=\ntitle=Your Releases\ndetail=None waiting for review\nshown=false\n")
+    }
+
+    func testACardStaysHiddenWhenTheStoreCannotBeRead() throws {
+        FileManager.default.createFile(atPath: folder.appendingPathComponent("fail").path, contents: Data())
+
+        let releases = try run("releases", "show")
+        let updates = try run("store-updates", "show")
+
+        XCTAssertTrue(releases.output.hasSuffix("shown=false\n"), releases.output)
+        XCTAssertTrue(updates.output.hasSuffix("shown=false\n"), updates.output)
     }
 
     func testAStoreUpdateNotifiesYouOnceAndTheCardOffersUpdateAll() throws {
