@@ -27,6 +27,7 @@ public enum ManifestSchema {
         properties["stay"] = ["type": "boolean"]
         properties[Manifest.mainKey] = ["type": "string"]
         properties["build"] = ["type": "string"]
+        properties["test"] = ["type": "string"]
         properties[Manifest.protocolKey] = ["type": "number", "minimum": 1]
         properties[Manifest.filesKey] = ["type": "array", "items": ["type": "string"]]
         properties["state"] = ["enum": [SpotFile.draft]]

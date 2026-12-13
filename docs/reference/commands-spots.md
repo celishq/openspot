@@ -241,7 +241,7 @@ Opens the Store tab of the Hub when given nothing. Fails in a read.
 `openspot store proposed [--json]`
 
 Prints each proposed release of the Store, one that no admin approved or rejected yet, with its event id, spot, title,
-version and author. Your account signs in to the Store's relay, with no Touch ID, since only an admin sees a proposed
+version, author and `tests`, whether it has tests. Your account signs in to the Store's relay, with no Touch ID, since only an admin sees a proposed
 release. `--json` prints them as JSON, each with `created`, the time it was proposed in seconds since 1970.
 
 - A key that isn't an admin's sees only its own releases.

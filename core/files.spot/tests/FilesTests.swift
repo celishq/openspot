@@ -1,0 +1,260 @@
+import XCTest
+
+final class FilesTests: XCTestCase {
+    private let home = "/Users/you"
+    private let now = Date(timeIntervalSince1970: 2_000_000_000)
+    private let disk = FakeDisk()
+    private let index = FakeIndex()
+    private let programs = FakePrograms()
+    private var captures: [String: String] = [:]
+
+    func testAPanelOpenAddsEachFileThatCameWithinItsSpanAsAChipOfItsOwnForTheTimeItHasLeft() throws {
+        disk.add("/Users/you/Shots/Screenshot.png", added: 10, before: now)
+        disk.add("/Users/you/Downloads/report.pdf", added: 100, before: now)
+        disk.add("/Users/you/Downloads/old.zip", added: 600, before: now)
+        for hidden in [".hidden", "movie.mov.crdownload", "page.download"] {
+            disk.add("/Users/you/Downloads/\(hidden)", added: 5, before: now)
+        }
+
+        let printed = try answer("show", "input.openspot.event=openspot.panel.open\nsetting.folders=/Users/you/Downloads\nsetting.folders=/Users/you/Shots\nsetting.within=120")
+
+        XCTAssertEqual(printed, "")
+        XCTAssertEqual(programs.said, ["openspot attachment add --for 20 file=/Users/you/Downloads/report.pdf", "openspot attachment add --for 110 file=/Users/you/Shots/Screenshot.png"])
+    }
+
+    func testAPanelOpenAddsMoreNewFilesThanTheChipsShowAsOneChipForTheTimeTheNewestHasLeft() throws {
+        for second in 1...7 { disk.add("/Users/you/Downloads/\(second).png", added: TimeInterval(second * 10), before: now) }
+
+        _ = try answer("show", "input.openspot.event=openspot.panel.open\nsetting.folders=/Users/you/Downloads\nsetting.within=120")
+
+        XCTAssertEqual(programs.said, ["openspot attachment add --for 110 " + (1...7).map { "file=/Users/you/Downloads/\($0).png" }.joined(separator: " ")])
+    }
+
+    func testAPanelOpenAddsNothingWhenNoFileIsNew() throws {
+        disk.add("/Users/you/Downloads/old.zip", added: 600, before: now)
+
+        _ = try answer("show", "input.openspot.event=openspot.panel.open\nsetting.folders=/Users/you/Downloads\nsetting.within=120")
+
+        XCTAssertEqual(programs.said, [])
+    }
+
+    func testAPanelOpenBeforeTheFirstOpenOfFilesReadsNoFolder() throws {
+        disk.add("/Users/you/Downloads/new.zip", added: 1, before: now)
+
+        _ = try answer("show", "input.openspot.event=openspot.panel.open")
+
+        XCTAssertEqual(programs.said, [])
+        XCTAssertEqual(index.asked, [])
+    }
+
+    func testAPanelOpenBeforeTheFirstOpenOffersANewFileOfTheCaptureFoldersOutsideTheGuardedOnes() throws {
+        captures = ["location-screenshot": "~/Shots/", "location-screenrecording": "~/Desktop/Recordings"]
+        disk.add("/Users/you/Shots/Screenshot.png", added: 10, before: now)
+        disk.add("/Users/you/Desktop/Recordings/Recording.mov", added: 10, before: now)
+        disk.add("/Users/you/Downloads/new.zip", added: 1, before: now)
+
+        _ = try answer("show", "input.openspot.event=openspot.panel.open")
+
+        XCTAssertEqual(programs.said, ["openspot attachment add --for 110 file=/Users/you/Shots/Screenshot.png"])
+    }
+
+    func testAPanelOpenAfterTheFirstOpenWithNoFoldersOffersNothing() throws {
+        captures = ["location-screenshot": "~/Shots/"]
+        disk.add("/Users/you/Shots/Screenshot.png", added: 10, before: now)
+        let data = try folder()
+        FileManager.default.createFile(atPath: data.appendingPathComponent("opened").path, contents: Data())
+
+        _ = try answer("show", "input.openspot.event=openspot.panel.open", data: data)
+
+        XCTAssertEqual(programs.said, [])
+    }
+
+    func testTheFirstOpenKeepsDownloadsDesktopAndTheCaptureFoldersAndASecondKeepsNothing() throws {
+        captures = ["location-screenshot": "~/Shots/", "location-screenrecording": "/Users/you/Videos"]
+        let names = ["Downloads/a.zip", "Desktop/b.txt", "Shots/c.png", "Videos/d.mov", "Documents/e.md"]
+        for (order, name) in names.enumerated() {
+            disk.add("/Users/you/\(name)", added: Double(order * 600), before: now)
+        }
+        let data = try folder()
+
+        let first = try answer("show", "input.openspot.event=openspot.sheet.open", data: data)
+        let again = try answer("show", "input.openspot.event=openspot.sheet.open", data: data)
+
+        XCTAssertEqual(programs.said, ["openspot setting set folders /Users/you/Downloads\n/Users/you/Desktop\n/Users/you/Shots\n/Users/you/Videos"])
+        XCTAssertEqual(lines("title", in: first), ["a.zip", "b.txt", "c.png", "d.mov"])
+        XCTAssertEqual(lines("title", in: again), [])
+    }
+
+    func testTheListOrdersFilesByTheirLatestAddOpenOrChangeAndSaysWhichOne() throws {
+        disk.add("/Users/you/Downloads/opened.txt", added: 3600, before: now)
+        disk.add("/Users/you/Desktop/added.png", added: 300, before: now)
+        disk.add("/Users/you/Downloads/changed.md", added: 7200, modified: 130, before: now)
+        disk.add("/Users/you/Downloads/fresh.zip", added: 30, before: now)
+        disk.add("/Users/you/Desktop/old.pdf", added: 864_000, before: now)
+        disk.add("/Users/you/Downloads/.DS_Store", added: 1, before: now)
+        index.opens["/Users/you/Downloads/opened.txt"] = now.addingTimeInterval(-70)
+        let watched = "setting.folders=/Users/you/Downloads\nsetting.folders=/Users/you/Desktop"
+
+        let all = try answer("show", watched)
+
+        XCTAssertEqual(lines("title", in: all), ["fresh.zip", "opened.txt", "changed.md", "added.png", "old.pdf"])
+        XCTAssertEqual(lines("detail", in: all), ["Added just now · ~/Downloads", "Opened 1 min ago · ~/Downloads", "Modified 2 min ago · ~/Downloads", "Added 5 min ago · ~/Desktop", "Added 10 d ago · ~/Desktop"])
+        XCTAssertEqual(lines("shortcut", in: all), [])
+        XCTAssertEqual(lines("file", in: all).first, "/Users/you/Downloads/fresh.zip")
+    }
+
+    func testAnEmptyFieldAlsoListsTheFilesOpenedAnywhereInTheHomeFolder() throws {
+        disk.add("/Users/you/Documents/plan.key", added: 86_400 * 30, before: now)
+        disk.add("/Users/you/Downloads/a.zip", added: 3600, before: now)
+        index.recent = ["/Users/you/Documents/plan.key", "/Users/you/Downloads/a.zip"]
+        index.opens["/Users/you/Documents/plan.key"] = now.addingTimeInterval(-120)
+
+        let listed = try answer("show", "setting.folders=/Users/you/Downloads")
+
+        XCTAssertEqual(lines("title", in: listed), ["plan.key", "a.zip"])
+        XCTAssertEqual(lines("detail", in: listed), ["Opened 2 min ago · ~/Documents", "Added 1 h ago · ~/Downloads"])
+    }
+
+    func testASearchFindsWordStartsWithSpotlightAndRanksTheWholeNameFirst() throws {
+        for (name, age) in [("Q3 Report.pdf", 60.0), ("Report Q3.pdf", 600), ("report.txt", 6000), ("Passport.pdf", 1)] {
+            disk.add("/Users/you/Documents/\(name)", added: age, before: now)
+        }
+        let hidden = ["Library/Caches/report.txt", "Notes.app/Contents/report.txt", ".git/report", "node_modules/report.js"].map { "/Users/you/" + $0 }
+        hidden.forEach { disk.add($0, added: 1, before: now) }
+        index.found = ["Q3 Report.pdf", "Report Q3.pdf", "report.txt", "Passport.pdf"].map { "/Users/you/Documents/" + $0 } + hidden
+
+        let listed = try answer("openspot.sheet.text", "input.openspot.value=Report")
+        _ = try answer("openspot.sheet.text", "input.openspot.value=q3 \"rep*")
+
+        XCTAssertEqual(lines("title", in: listed), ["report.txt", "Report Q3.pdf", "Q3 Report.pdf"])
+        XCTAssertEqual(index.asked, [["report"], ["q3", "rep*"]])
+    }
+
+    func testAStarOrAQuestionMarkInsideAWordStandsForTheLettersBetween() throws {
+        let names = ["Invoice 2026.pdf", "invoice-march-2026.txt", "Invoice 2025.pdf", "My inv 2026.md", "draft-v1.key", "draft-v12.key"]
+        names.forEach { disk.add("/Users/you/Documents/\($0)", added: 60, before: now) }
+        index.found = names.map { "/Users/you/Documents/" + $0 }
+
+        let starred = try answer("openspot.sheet.text", "input.openspot.value=inv*2026")
+        let marked = try answer("openspot.sheet.text", "input.openspot.value=draft v?")
+
+        XCTAssertEqual(Set(lines("title", in: starred)), ["Invoice 2026.pdf", "invoice-march-2026.txt", "My inv 2026.md"])
+        XCTAssertEqual(lines("title", in: marked), ["draft-v1.key"])
+        XCTAssertEqual(index.asked, [["inv*2026"], ["draft", "v*"]])
+    }
+
+    func testAQuotedPhraseFindsItsWordsInTheirOrder() throws {
+        let names = ["Q3 Report.pdf", "q3-report final.txt", "Report Q3.pdf", "Q3 sales report.pdf"]
+        names.forEach { disk.add("/Users/you/Documents/\($0)", added: 60, before: now) }
+        index.found = names.map { "/Users/you/Documents/" + $0 }
+
+        let listed = try answer("openspot.sheet.text", "input.openspot.value=\"q3 report\"")
+
+        XCTAssertEqual(lines("title", in: listed), ["Q3 Report.pdf", "q3-report final.txt"])
+        XCTAssertEqual(index.asked, [["q3 report"]])
+    }
+
+    func testASearchFindsNamesInAnyAlphabetWithNoAccents() throws {
+        let names = ["Звіт за рік.pdf", "Café menu.pdf", "Notes.txt"]
+        names.forEach { disk.add("/Users/you/Documents/\($0)", added: 60, before: now) }
+        index.found = names.map { "/Users/you/Documents/" + $0 }
+
+        let cyrillic = try answer("openspot.sheet.text", "input.openspot.value=звіт")
+        let accented = try answer("openspot.sheet.text", "input.openspot.value=cafe")
+
+        XCTAssertEqual(lines("title", in: cyrillic), ["Звіт за рік.pdf"])
+        XCTAssertEqual(lines("title", in: accented), ["Café menu.pdf"])
+    }
+
+    func testFromKeepsTheFilesThatAnAppSaved() throws {
+        let saved = ["chat.pdf": "Telegram", "photo.heic": "sharingd", "page.pdf": "com.apple.Safari.SandboxBroker.xpc", "sheet.pdf": "Safari"]
+        for (name, app) in saved {
+            disk.add("/Users/you/Downloads/\(name)", added: 60, before: now)
+            disk.sources["/Users/you/Downloads/\(name)"] = app
+        }
+        disk.add("/Users/you/Downloads/made.txt", added: 60, before: now)
+        disk.add("/Users/you/Documents/elsewhere.pdf", added: 600, before: now)
+        disk.sources["/Users/you/Documents/elsewhere.pdf"] = "Safari"
+        index.downloads = ["/Users/you/Documents/elsewhere.pdf"]
+        index.found = ["/Users/you/Downloads/chat.pdf", "/Users/you/Downloads/page.pdf"]
+        let watched = "setting.folders=/Users/you/Downloads"
+
+        let telegram = try answer("openspot.sheet.text", "input.openspot.value=from:telegram\n" + watched)
+        let airdrop = try answer("openspot.sheet.text", "input.openspot.value=FROM:AirDrop\n" + watched)
+        let safari = try answer("openspot.sheet.text", "input.openspot.value=from:safari\n" + watched)
+        let named = try answer("openspot.sheet.text", "input.openspot.value=from:telegram pdf\n" + watched)
+
+        XCTAssertEqual(lines("title", in: telegram), ["chat.pdf"])
+        XCTAssertEqual(lines("title", in: airdrop), ["photo.heic"])
+        XCTAssertEqual(Set(lines("title", in: safari)), ["page.pdf", "sheet.pdf", "elsewhere.pdf"])
+        XCTAssertEqual(lines("title", in: named), ["chat.pdf"])
+        XCTAssertEqual(index.asked, [["pdf"]])
+    }
+
+    func testTheDiskReadsTheAppThatSavedAFile() throws {
+        let file = try folder().appendingPathComponent("chat.pdf")
+        FileManager.default.createFile(atPath: file.path, contents: Data())
+        let stamp = "0083;6650a1b2;Telegram;"
+        XCTAssertEqual(setxattr(file.path, "com.apple.quarantine", stamp, stamp.utf8.count, 0, 0), 0)
+
+        XCTAssertEqual(MacDisk().source(of: file.path), "Telegram")
+        XCTAssertNil(MacDisk().source(of: file.deletingLastPathComponent().path))
+    }
+
+    func testASearchWithIndexingOffSaysSoAndSearchesTheWatchedFolders() throws {
+        index.isIndexing = false
+        disk.add("/Users/you/Downloads/Q3 Report.pdf", added: 60, before: now)
+        disk.add("/Users/you/Downloads/Passport.pdf", added: 60, before: now)
+
+        let listed = try answer("openspot.sheet.text", "input.openspot.value=rep\nsetting.folders=/Users/you/Downloads")
+
+        XCTAssertEqual(lines("title", in: listed), ["Spotlight indexing is off", "Q3 Report.pdf"])
+    }
+
+    func testAFileMovedIntoAFolderIsAddedWhenItCameEvenWhenItWasMadeLongBefore() throws {
+        let place = try folder()
+        let inbox = place.appendingPathComponent("inbox")
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        let made = place.appendingPathComponent("old.pdf")
+        FileManager.default.createFile(atPath: made.path, contents: Data())
+        let long = Date(timeIntervalSinceNow: -86_400 * 30)
+        try FileManager.default.setAttributes([.creationDate: long, .modificationDate: long], ofItemAtPath: made.path)
+        let moved = inbox.appendingPathComponent("old.pdf")
+        try FileManager.default.moveItem(at: made, to: moved)
+
+        let stamp = try XCTUnwrap(MacDisk().stamp(of: moved.path))
+
+        XCTAssertEqual(MacDisk().children(of: inbox.path), [moved.path])
+        XCTAssertLessThan(abs(stamp.added.timeIntervalSinceNow), 60)
+        XCTAssertLessThan(stamp.modified, Date(timeIntervalSinceNow: -86_400))
+    }
+
+    func testACommandFindsItsProgramOnThePathGivesItsInputAndSaysWhetherItSucceeded() throws {
+        let written = try folder().appendingPathComponent("written")
+
+        let wrote = Command().run("sh", ["-c", "cat > '\(written.path)'"], input: "a\\b\nc")
+        let failed = Command().run("sh", ["-c", "exit 3"], input: nil)
+
+        XCTAssertTrue(wrote)
+        XCTAssertFalse(failed)
+        XCTAssertEqual(try String(contentsOf: written, encoding: .utf8), "a\\b\nc")
+        XCTAssertEqual(Command.output(of: "echo", ["said"]), "said\n")
+    }
+
+    private func answer(_ word: String, _ text: String, data: URL? = nil) throws -> String {
+        let data = try data ?? folder()
+        let files = Files(disk: disk, index: index, programs: programs, home: home, data: data.path, now: now, capture: { self.captures[$0] })
+        return files.answer(Call(word: word, text: text + "\n"))
+    }
+
+    private func folder() throws -> URL {
+        let root = try XCTUnwrap(ProcessInfo.processInfo.environment["FILES_TESTS"], "Run these tests with tests/run.sh.")
+        let folder = URL(fileURLWithPath: root, isDirectory: true).appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+
+    private func lines(_ key: String, in text: String) -> [String] {
+        text.split(separator: "\n").filter { $0.hasPrefix("\(key)=") }.map { String($0.dropFirst(key.count + 1)) }
+    }
+}

@@ -62,6 +62,46 @@ final class SpotPublishTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: store.path))
     }
 
+    func testPublishShipsTheTestsSignedAndKeepsThemInTheAuthorsFolder() async throws {
+        try signIn()
+        try "#!/bin/sh\necho 'title=Cups'\n".writeScript(to: spots.appendingPathComponent("cups.spot/cups.sh"), toml: "title = 'Cups'\ntest = 'sh tests/run.sh'")
+        try "#!/bin/sh\ntrue\n".writeScript(to: spots.appendingPathComponent("cups.spot/tests/run.sh"))
+
+        let answer = try await call(["spot", "publish", "cups", store.path])
+        let inPlace = try await call(["spot", "publish", "cups", spots.path])
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        XCTAssertEqual(inPlace.code, 0, inPlace.errors)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.appendingPathComponent("cups.spot/tests/run.sh").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("cups.spot/tests/run.sh").path))
+        let proof = try SpotPackage(contentsOf: store.appendingPathComponent("cups.spot")).checkedProof()
+        XCTAssertTrue(proof.last.files.contains { $0.path == "tests/run.sh" }, "\(proof.last.files.map(\.path))")
+    }
+
+    func testPublishRunsTheTestsFirstAndPublishesNothingWhenTheyFail() async throws {
+        try signIn()
+        try "#!/bin/sh\necho 'title=Cups'\n".writeScript(to: spots.appendingPathComponent("cups.spot/cups.sh"), toml: "title = 'Cups'\ntest = 'echo two cups short >&2; exit 1'")
+
+        let answer = try await call(["spot", "publish", "cups", store.path])
+
+        XCTAssertEqual(answer.code, 1)
+        XCTAssertEqual(answer.errors, "The tests of Cups failed: two cups short\n")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.path))
+        let asked = await app.asked
+        XCTAssertEqual(asked, [])
+    }
+
+    func testPublishRunsTheTestsAfterTheBuild() async throws {
+        try signIn()
+        let script = spots.appendingPathComponent("cups.spot/cups.sh")
+        try "#!/bin/sh\necho 'title=Cups'\n".writeScript(to: script, toml: "title = 'Cups'\nbuild = 'touch built'\ntest = 'test -f built'")
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -3600)], ofItemAtPath: script.path)
+
+        let answer = try await call(["spot", "publish", "cups", store.path])
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+    }
+
     func testPublishNeedsAnAccountAndTheApp() async throws {
         let none = try await call(["spot", "publish", "cups", store.path])
         let api = CommandAPI(mac: Mac(), places: places)

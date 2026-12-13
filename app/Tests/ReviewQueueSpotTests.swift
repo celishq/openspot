@@ -9,7 +9,7 @@ final class ReviewQueueSpotTests: RepoSpotsCase {
 
     override func setUp() async throws {
         folder = try temporaryFolder()
-        let waiting = #"[{"event":"e2","spot":"mugs","title":"Mugs","version":"1","author":"@bob","created":2000},{"event":"e1","spot":"cups","title":"Cups","version":"3","author":"@alice","created":1000}]"#
+        let waiting = #"[{"event":"e2","spot":"mugs","title":"Mugs","version":"1","author":"@bob","created":2000},{"event":"e1","spot":"cups","title":"Cups","version":"3","author":"@alice","created":1000,"tests":true}]"#
         try Data(waiting.utf8).write(to: folder.appendingPathComponent("waiting.json"))
         try """
         #!/bin/sh
@@ -37,7 +37,7 @@ final class ReviewQueueSpotTests: RepoSpotsCase {
 
         XCTAssertTrue(shown.hasPrefix("frame=\ndetail=2 waiting\n") && shown.contains("number=count\nvalue=2\n"), shown)
         XCTAssertLessThan(try XCTUnwrap(shown.range(of: "item=e2")).lowerBound, try XCTUnwrap(shown.range(of: "item=e1")).lowerBound)
-        XCTAssertTrue(shown.contains("title=Cups 3\ndetail=") && shown.contains(" ago · @alice\n"), shown)
+        XCTAssertTrue(shown.contains("title=Cups 3\ndetail=") && shown.contains(" ago · @alice · Tests\n") && shown.contains(" ago · @bob · No tests\n"), shown)
     }
 
     func testAnApprovedReleaseKeepsItsPlaceWithAMarkUntilTheNextOpen() throws {

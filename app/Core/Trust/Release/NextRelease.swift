@@ -16,6 +16,7 @@ public struct NextRelease: Sendable {
             let isFork = SpotProof(installedIn: place).map { $0.last.account != owner } ?? false
             if isFork || build.isDue() { try await build.run() }
         }
+        _ = try await SpotTest(folder: place).run()
         if let fault = MachProgram.fault(of: spot.url, name: spot.name, manifest: Manifest(folder: place)) { throw SpotError.failed(1, fault) }
         let id = try Manifest.spotID(in: place)
         let package = try SpotPackage(sharing: spot, from: folder.scan())

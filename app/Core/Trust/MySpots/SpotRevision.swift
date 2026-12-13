@@ -59,7 +59,7 @@ public struct SpotRevision: Comparable, Hashable, Sendable {
         return inner.filter { path in
             let parts = path.split(separator: "/")
             var isFolder: ObjCBool = false
-            return parts.first.map(String.init) != SpotPackage.testsFolder && !parts.contains { $0.hasPrefix(".") } && !SpotDigest.isBuilt(path)
+            return !parts.contains { $0.hasPrefix(".") } && !SpotDigest.isBuilt(path)
                 && FileManager.default.fileExists(atPath: spot.appendingPathComponent(path).path, isDirectory: &isFolder) && !isFolder.boolValue
         }.map { "\(root)/\($0)" }
     }
