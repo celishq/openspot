@@ -28,6 +28,15 @@ final class ReviewSpotTests: XCTestCase {
         return text
     }
 
+    func testItSaysEachHostTheSpotSignsInToAsYouWithItsReason() throws {
+        let review = try review("[sign-in]\n\"openspot.sh\" = \"Reads your team's usage.\"\n")
+
+        XCTAssertTrue(review.sentences.contains(ReviewSentence(symbol: "person.badge.key", words: "Signs in to openspot.sh as you", detail: "Reads your team's usage.")), "\(review.sentences)")
+        XCTAssertTrue(review.canDo.contains("Signs in to openspot.sh as you"), "\(review.canDo)")
+        let text = try shown(review)
+        XCTAssertTrue(text.contains("Signs in as you to\nopenspot.sh\n"), text)
+    }
+
     func testItShowsAllOfTheTextOfEachFile() throws {
         let review = try ReviewSpot(
             spot: spot([("home.spot/home.sh", "#!/bin/sh\necho one\\two\n", true), ("home.spot/spot.toml", "title = 'Home'", false), ("home.spot/lib.sh", "lib code\n", false)]),

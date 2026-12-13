@@ -115,6 +115,10 @@ struct Account: Sendable {
         try store.key().map(RelaySignIn.init)
     }
 
+    func requestSignIn() throws -> RequestSignIn? {
+        try store.key().map(RequestSignIn.init)
+    }
+
     func choices(at places: [Int]) throws -> [[String]] {
         guard let key = try store.key(), key.words != nil else { throw SpotError.failed(1, Self.noWords) }
         return places.map { key.choices(at: $0) }

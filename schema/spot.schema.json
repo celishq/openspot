@@ -227,6 +227,12 @@
           },
           "type" : "object"
         },
+        "sign-in" : {
+          "additionalProperties" : {
+            "type" : "string"
+          },
+          "type" : "object"
+        },
         "size" : {
           "enum" : [
             "small",
@@ -343,6 +349,9 @@
         "attachment" : {
           "type" : "string"
         },
+        "bluetooth" : {
+          "type" : "string"
+        },
         "browser" : {
           "type" : "string"
         },
@@ -356,6 +365,9 @@
           "type" : "string"
         },
         "context" : {
+          "type" : "string"
+        },
+        "display" : {
           "type" : "string"
         },
         "full-access" : {
@@ -469,6 +481,12 @@
             "$ref" : "#/$defs/setting"
           }
         ]
+      },
+      "type" : "object"
+    },
+    "sign-in" : {
+      "additionalProperties" : {
+        "type" : "string"
       },
       "type" : "object"
     },

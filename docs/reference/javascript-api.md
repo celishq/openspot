@@ -78,7 +78,7 @@ printed, and throws when the command fails. A command needs its [use](spot-toml.
 | <a id="envnotify"></a>`env.notify()` | `openspot notify`, such as `env.notify("Uploading 3 files.", { id: "upload" })`. An array of blocks in place of the words draws a frame. |
 | <a id="envbindingaction"></a>`env.<binding>.<action>()` | An action of a spot you [bind](spot-toml.md#bindings), with an object of its inputs. It gives back its `out=` block as an object, or `null` when people close what it shows. |
 | <a id="envemit"></a>`env.emit()` | `openspot emit`: sends one of your spot's [events](spot-toml.md#eventsname), such as `env.emit("streak", { days: 3 })`. |
-| <a id="envfetch"></a>`env.fetch` | The web, as a browser's `fetch`: `env.fetch(url, { method, headers, body })`. It needs `network` in [`[uses]`](spot-toml.md#uses). |
+| <a id="envfetch"></a>`env.fetch` | The web, as a browser's `fetch`: `env.fetch(url, { method, headers, body })`. It needs `network` in [`[uses]`](spot-toml.md#uses). A fetch to a host of [`[sign-in]`](spot-toml.md#sign-in) carries the person's signature. |
 | <a id="envcache"></a>`env.cache` | `env.cache.get(name)` and `env.cache.set(name, value)` read and write your spot's [cache](../remember/cache.md), at once and with no `await`. `get` returns `{ value, age }`, with the age in seconds, or `null`. |
 | <a id="envopen"></a>`env.open()` | `openspot spot open`: opens the panel on a spot, by its id. |
 | <a id="envwords-envgroup-envitem"></a>`env.words()`, `env.group()`, `env.item()` | The blocks that [the shell helper](protocol.md#the-shell-helper) prints, as an array to spread into your answer. |
