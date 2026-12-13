@@ -9,35 +9,6 @@ openspot timer add 2026-11-24T09:25:00+01:00 remind
 openspot timeline list
 ```
 
-| Command | What it does |
-| --- | --- |
-| [`setting get`](#setting-get) | Prints a setting. |
-| [`setting set`](#setting-set) | Keeps or removes a setting. |
-| [`setting list`](#setting-list) | Prints a record for each row of Settings. |
-| [`setting change`](#setting-change) | Runs the action of a setting. |
-| [`setting remove`](#setting-remove) | Removes a value, a secret too. |
-| [`file open`](#file-open) | Opens files in their app or Finder. |
-| [`file read`](#file-read) | Prints the text of a file. |
-| [`file write`](#file-write) | Writes stdin as the whole file. |
-| [`file remove`](#file-remove) | Moves a file to the Trash. |
-| [`folder pick`](#folder-pick) | Prints the folder people pick. |
-| [`cache get`](#cache-get) | Prints a kept value, filled when needed. |
-| [`cache age`](#cache-age) | Prints the seconds since a value was kept. |
-| [`cache set`](#cache-set) | Keeps stdin as a value. |
-| [`timer add`](#timer-add) | Runs an action at a time. |
-| [`timer list`](#timer-list) | Prints each timer of your spot. |
-| [`timer remove`](#timer-remove) | Removes a timer. |
-| [`timeline add`](#timeline-add) | Adds an entry to your spot's timeline. |
-| [`timeline get`](#timeline-get) | Prints the whole value of an entry. |
-| [`timeline list`](#timeline-list) | Prints each entry, newest first. |
-| [`timeline forget`](#timeline-forget) | Takes an entry out. |
-| [`timeline restore`](#timeline-restore) | Brings back an entry within 10 minutes. |
-| [`timeline tag`](#timeline-tag) | Adds a tag to an entry. |
-| [`timeline untag`](#timeline-untag) | Takes a tag away from an entry. |
-| [`timeline keep`](#timeline-keep) | Sets how many days entries stay. |
-| [`timeline pause`](#timeline-pause) | Adds nothing to any timeline for a while. |
-| [`timeline resume`](#timeline-resume) | Ends a pause of the timeline. |
-
 ## Paths
 
 - A relative path is in the spot's data folder, which `file write` creates.
@@ -46,18 +17,30 @@ openspot timeline list
 - Outside the data folder and the temp folders, `file write` and `file remove` need the folder in
   [`files`](spot-toml.md#files).
 
+<details>
+<summary><code>setting get</code> — Prints a setting.</summary>
+
 ## setting get
 
 `openspot setting get [--spot <id>] <key>`
+
+Needs no use. Works in a read. Any spot can run it.
 
 Prints a setting, such as a `secret`, which never comes on stdin, or nothing.
 
 - A secret prints as `•••`, except to a run of its own spot.
 - `--spot` reads another spot's setting, which needs `spots`.
 
+</details>
+
+<details>
+<summary><code>setting set</code> — Keeps or removes a setting.</summary>
+
 ## setting set
 
 `openspot setting set [--spot <id>] <key> [value]`
+
+Needs no use. Works in a read. Any spot can run it.
 
 Keeps a setting, or removes it with no value.
 
@@ -68,85 +51,161 @@ Keeps a setting, or removes it with no value.
 - A spot can't set [`files`](spot-toml.md#files). Only you change it, under Folders it writes to in the spot's
   Settings, or in Terminal.
 
+</details>
+
+<details>
+<summary><code>setting list</code> — Prints a record for each row of Settings.</summary>
+
 ## setting list
 
 `openspot setting list [--spot <id>] [--json]`
 
-Prints a record for each row of Settings, of the app and of each spot, or of one spot, `openspot` for the app. Needs
-`spots`.
+Needs `spots`. Works in a read. Any spot can run it.
+
+Prints a record for each row of Settings, of the app and of each spot, or of one spot, `openspot` for the app.
 
 - Each record has `item=`, `spot=`, `name=` (the spot's name), `key=` (what `setting set` takes), `title=`, `value=`
   (`set` for a secret), `kind=`, `section=`, `icon=` and `detail=`.
 - A choice also has its `options=` and `default=`.
 
+</details>
+
+<details>
+<summary><code>setting change</code> — Runs the action of a setting.</summary>
+
 ## setting change
 
 `openspot setting change [--spot <id>] <key>`
 
-Runs the action of the setting in the panel, which can ask with a form. Fails in a read.
+Needs no use. Fails in a read. Any spot can run it.
+
+Runs the action of the setting in the panel, which can ask with a form.
 
 - A `text` setting with the name of one of the spot's `[actions]` shows Choose… on its row, in place of a text field.
   Choose… runs this change, and its form opens as a sheet of the Hub window.
 - A form whose one field is a choice sends each tick at once, and Done closes it.
 
+</details>
+
+<details>
+<summary><code>setting remove</code> — Removes a value, a secret too.</summary>
+
 ## setting remove
 
 `openspot setting remove [--spot <id>] <key>`
 
-Removes a value, a secret too. Only you can run it, in Settings or in Terminal.
+Needs `spots`. Fails in a read. Only you can run it.
+
+Removes a value, a secret too. You can also remove one in Settings.
+
+</details>
+
+<details>
+<summary><code>file open</code> — Opens files in their app or Finder.</summary>
 
 ## file open
 
 `openspot file open <path>... [--reveal]`
 
-Opens each file in its app, or with `--reveal` shows them in Finder. Fails in a read.
+Needs no use. Fails in a read. Any spot can run it.
+
+Opens each file in its app, or with `--reveal` shows them in Finder.
+
+</details>
+
+<details>
+<summary><code>file read</code> — Prints the text of a file.</summary>
 
 ## file read
 
 `openspot file read <path>`
 
+Needs no use. Works in a read. Any spot can run it.
+
 Prints the text of a file.
+
+</details>
+
+<details>
+<summary><code>file write</code> — Writes stdin as the whole file.</summary>
 
 ## file write
 
 `openspot file write <path>`
 
-Writes stdin as the whole file, in a folder that is there already. Fails in a read.
+Needs no use. Fails in a read. Any spot can run it.
+
+Writes stdin as the whole file, in a folder that is there already.
 
 - From JavaScript, call `openspot.call(["file", "write", path], text)`.
+
+</details>
+
+<details>
+<summary><code>file remove</code> — Moves a file to the Trash.</summary>
 
 ## file remove
 
 `openspot file remove <path> [--force]`
 
-Moves a file to the Trash, or with `--force` deletes it. Fails in a read.
+Needs no use. Fails in a read. Any spot can run it.
+
+Moves a file to the Trash, or with `--force` deletes it.
 
 - It removes no folder.
+
+</details>
+
+<details>
+<summary><code>folder pick</code> — Prints the folder people pick.</summary>
 
 ## folder pick
 
 `openspot folder pick`
 
-Prints the folder people pick, or nothing after Cancel. Fails in a read.
+Needs no use. Fails in a read. Any spot can run it.
+
+Prints the folder people pick, or nothing after Cancel.
+
+</details>
+
+<details>
+<summary><code>cache get</code> — Prints a kept value, filled when needed.</summary>
 
 ## cache get
 
 `openspot cache get <name>`
+
+Needs no use. Works in a read. Any spot can run it.
 
 Prints the value your spot keeps as `<name>`, and runs its filler when it's missing or old.
 
 - The filler is the word `openspot.cache.<name>`, which runs in the background, one run at a time.
 - Nothing runs on a clock, so a cache that no one reads never fills.
 
+</details>
+
+<details>
+<summary><code>cache age</code> — Prints the seconds since a value was kept.</summary>
+
 ## cache age
 
 `openspot cache age <name>`
 
+Needs no use. Works in a read. Any spot can run it.
+
 Prints the seconds since your spot kept `<name>`, or nothing.
+
+</details>
+
+<details>
+<summary><code>cache set</code> — Keeps stdin as a value.</summary>
 
 ## cache set
 
 `openspot cache set <name>`
+
+Needs no use. Works in a read. Any spot can run it.
 
 Keeps stdin as `<name>`. When the value changed, Openspot asks your spot again for the panel's search, and shows its
 open sheet again.
@@ -155,32 +214,60 @@ open sheet again.
 - The cache lives in Openspot's caches folder and lasts through a restart. Openspot may drop it from memory when the
   Mac runs low, and macOS may clear the folder.
 
+</details>
+
+<details>
+<summary><code>timer add</code> — Runs an action at a time.</summary>
+
 ## timer add
 
 `openspot timer add <time> <action> [<name>=<value>...]`
 
-Runs an action of your spot at an ISO 8601 time, or `someday`, and prints the timer's id. Needs `timer`.
+Needs `timer`. Works in a read. Any spot can run it.
+
+Runs an action of your spot at an ISO 8601 time, or `someday`, and prints the timer's id.
 
 - [Run once, at a time](../react/on-a-schedule.md#run-once-at-a-time) shows it at work.
+
+</details>
+
+<details>
+<summary><code>timer list</code> — Prints each timer of your spot.</summary>
 
 ## timer list
 
 `openspot timer list`
 
+Needs `timer`. Works in a read. Any spot can run it.
+
 Prints an item for each timer of your spot: its id, its action as the title, its time in `at`, and each input as
-`input.<name>`. Needs `timer`.
+`input.<name>`.
+
+</details>
+
+<details>
+<summary><code>timer remove</code> — Removes a timer.</summary>
 
 ## timer remove
 
 `openspot timer remove <id>`
 
-Removes a timer of your spot. Needs `timer`.
+Needs `timer`. Works in a read. Any spot can run it.
+
+Removes a timer of your spot.
+
+</details>
+
+<details>
+<summary><code>timeline add</code> — Adds an entry to your spot's timeline.</summary>
 
 ## timeline add
 
 `openspot timeline add [<key>=<value>...]`
 
-Adds an [entry](../remember/timeline.md) to your spot's timeline and prints its id. Needs `timeline`. Works in a read.
+Needs `timeline`. Works in a read. Any spot can run it.
+
+Adds an [entry](../remember/timeline.md) to your spot's timeline and prints its id.
 
 - An entry holds one value: `text=`, `url=`, or `file=` once for each file. The command takes it as words or as lines
   on stdin, and adds nothing without one.
@@ -192,62 +279,127 @@ Adds an [entry](../remember/timeline.md) to your spot's timeline and prints its 
   [Who may call](spot-toml.md#who-may-call) says which buttons it keeps. By default, a peek over 8 KB fails, and the
   entry is kept without it.
 
+</details>
+
+<details>
+<summary><code>timeline get</code> — Prints the whole value of an entry.</summary>
+
 ## timeline get
 
 `openspot timeline get <id>`
 
-Prints the whole value of an entry: its text, its link, or a line for each file. Needs `timeline`.
+Needs `timeline`. Works in a read. Any spot can run it.
+
+Prints the whole value of an entry: its text, its link, or a line for each file.
+
+</details>
+
+<details>
+<summary><code>timeline list</code> — Prints each entry, newest first.</summary>
 
 ## timeline list
 
 `openspot timeline list [flags]`
 
-Prints an item for each entry of your spot's timeline, newest first. Needs `timeline`.
+Needs `timeline`. Works in a read. Any spot can run it.
+
+Prints an item for each entry of your spot's timeline, newest first.
 
 - Each item holds its `kind` and its kept peek.
 - While a spot that read a timeline has its sheet open, another spot's add to that timeline runs its `show` again.
 - [The timeline guide](timeline-and-sessions.md) has every flag and search word.
 
+</details>
+
+<details>
+<summary><code>timeline forget</code> — Takes an entry out.</summary>
+
 ## timeline forget
 
 `openspot timeline forget <id>`
 
-Takes an entry out. Needs `timeline`.
+Needs `timeline`. Works in a read. Any spot can run it.
+
+Takes an entry out.
+
+</details>
+
+<details>
+<summary><code>timeline restore</code> — Brings back an entry within 10 minutes.</summary>
 
 ## timeline restore
 
 `openspot timeline restore <id>`
 
-Brings back an entry that `timeline forget` took out, within 10 minutes. Needs `timeline`.
+Needs `timeline`. Works in a read. Any spot can run it.
+
+Brings back an entry that `timeline forget` took out, within 10 minutes.
+
+</details>
+
+<details>
+<summary><code>timeline tag</code> — Adds a tag to an entry.</summary>
 
 ## timeline tag
 
 `openspot timeline tag <id> <tag>`
 
-Adds a tag to an entry, such as `pinned`, which Keep for never removes. Needs `timeline`.
+Needs `timeline`. Works in a read. Any spot can run it.
+
+Adds a tag to an entry, such as `pinned`, which Keep for never removes.
 
 - `failure` and `session` are Openspot's, and fail with exit code 2.
+
+</details>
+
+<details>
+<summary><code>timeline untag</code> — Takes a tag away from an entry.</summary>
 
 ## timeline untag
 
 `openspot timeline untag <id> <tag>`
 
-Takes a tag away from an entry. Needs `timeline`.
+Needs `timeline`. Works in a read. Any spot can run it.
+
+Takes a tag away from an entry.
+
+</details>
+
+<details>
+<summary><code>timeline keep</code> — Sets how many days entries stay.</summary>
 
 ## timeline keep
 
 `openspot timeline keep <days>`
 
-Keeps each entry for the days, 30 by default, and drops what is older. Only you can run it.
+Needs `timeline`. Works in a read. Only you can run it.
+
+Keeps each entry for the days, 30 by default, and drops what is older.
+
+</details>
+
+<details>
+<summary><code>timeline pause</code> — Adds nothing to any timeline for a while.</summary>
 
 ## timeline pause
 
 `openspot timeline pause <age>`
 
-Adds nothing to any timeline for the age, such as `1h`. Only you can run it.
+Needs `timeline`. Works in a read. Only you can run it.
+
+Adds nothing to any timeline for the age, such as `1h`.
+
+</details>
+
+<details>
+<summary><code>timeline resume</code> — Ends a pause of the timeline.</summary>
 
 ## timeline resume
 
 `openspot timeline resume`
 
-Ends a pause of the timeline. Only you can run it.
+Needs `timeline`. Works in a read. Only you can run it.
+
+Ends a pause of the timeline.
+
+</details>

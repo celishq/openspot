@@ -10,7 +10,7 @@ final class CommandFactsTests: XCTestCase {
 
     private func entries() throws -> [Entry] {
         try RepoDoc.pages().filter { $0.path.hasPrefix("docs/reference/commands-") }.flatMap { doc -> [Entry] in
-            let found = RepoDoc.matches(#"(?m)^### ([^\n]+)\n\n`openspot [^`\n]*`\n\n([^\n]*)"#, in: doc.text).map { match in
+            let found = RepoDoc.matches(#"(?m)^#{2,3} ([^\n]+)\n\n`openspot [^`\n]*`\n\n([^\n]*)"#, in: doc.text).map { match in
                 Entry(page: doc.path, command: match[1], facts: match[2].hasPrefix("Needs ") ? match[2] : nil)
             }
             return found.contains { $0.facts != nil } ? found : []
@@ -18,9 +18,12 @@ final class CommandFactsTests: XCTestCase {
     }
 
     private func rule(of command: String) -> CallRule? {
-        for noun in CommandNoun.all {
-            for verb in noun.verbs where ([noun.name] + verb.words).joined(separator: " ") == command {
-                return verb.rule
+        let words = command.split(separator: " ").map(String.init)
+        for count in stride(from: words.count, to: 0, by: -1) {
+            for noun in CommandNoun.all {
+                for verb in noun.verbs where [noun.name] + verb.words == Array(words.prefix(count)) {
+                    return verb.rule
+                }
             }
         }
         return nil
