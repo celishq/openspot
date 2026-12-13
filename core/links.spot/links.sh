@@ -60,33 +60,25 @@ checked() {
   }
 }
 
-# A stop of the call that fetches ends this process: the half-copied icon goes with it.
-trap 'rm -f "$icons"/.*."$$"; exit 143' TERM INT
-
-# Copies the icon that openspot link read finds for a site to the host's icon file, or marks a site that has none. A
-# site that can't be reached is tried again at the next save.
-fetch_icon() {
-  answer=$(openspot link read "$1/" 2>/dev/null) || return 0
-  mkdir -p "$icons"
-  found=$(printf '%s\n' "$answer" | sed -n 's/^icon=//p')
-  if [ -n "$found" ] && cp "$found" "$icons/.$2.$$" && mv "$icons/.$2.$$" "$icons/$2.png"; then
-    return 0
-  fi
-  rm -f "$icons/.$2.$$"
-  touch "$icons/$2.none"
+# Reads the saved link once, inside the call that saved it, so that Openspot keeps the icon of its site and ends the
+# read with the call.
+read_link() {
+  printf '%s' "$1" | jq -r '.url | select(test("^https?://"))' | while read -r url; do
+    openspot link read "$url" >/dev/null 2>&1
+  done
 }
 
-# Looks for the icon of the saved link's site when it has none, inside the call that saved the link, so that Openspot
-# ends the fetch with the call. A site with no icon is tried again at a save of a link to it a week or more after the
-# last try.
-fetch_missing() {
-  printf '%s' "$1" | jq -r '.url | capture("^(?<origin>https?://(?<host>[^/?#]+))") | "\(.origin) \(.host)"' |
-    while read -r origin host; do
-      [ -d "$icons" ] && find "$icons" -name "$host.none" -mtime +7 -delete
-      if [ ! -e "$icons/$host.png" ] && [ ! -e "$icons/$host.none" ]; then
-        fetch_icon "$origin" "$host"
-      fi
-    done
+# Prints the icon that Openspot kept for each saved web link, as one JSON object by link, from one read that asks the
+# network nothing.
+kept_icons() {
+  urls=$(jq -r '.[].url | select(test("^https?://"))' "$data")
+  set --
+  while IFS= read -r url; do [ -n "$url" ] && set -- "$@" "$url"; done <<EOF
+$urls
+EOF
+  [ $# -gt 0 ] || { echo '{}'; return; }
+  openspot link read --cached "$@" 2>/dev/null | jq -Rs '[split("\n\n")[] | [split("\n")[] | select(contains("="))
+    | {key: .[:index("=")], value: .[index("=") + 1:]}] | from_entries | select(.icon) | {(.url): .icon}] | add // {}'
 }
 
 # Prints the form of this action, with this title and these values.
@@ -109,7 +101,7 @@ keep_link() {
   keep_values=$(checked) || exit 1
   keep_id=$(uuidgen)
   load | jq -c --arg id "$keep_id" --argjson v "$keep_values" '. + [{id: $id, title: $v.title, url: $v.url}]' | store
-  fetch_missing "$keep_values" >/dev/null 2>&1 </dev/null
+  read_link "$keep_values" </dev/null
   openspot select "$keep_id"
 }
 
@@ -127,14 +119,15 @@ case "$1" in
     printf 'button=new\ntitle=New link\nshortcut=cmd+n\nscope=spot\nclose=false\nplaceholder=Link to add\n\n'
     [ -s "$data" ] || exit 0
     set --
+    kept=$(kept_icons)
     for icon in "$icons"/*.png; do [ -e "$icon" ] && set -- "$@" "${icon##*/}"; done
-    jq -r --arg icons "$icons" --arg home "$HOME" "$esc"'$ARGS.positional as $found | .[]
+    jq -r --arg icons "$icons" --arg home "$HOME" --argjson kept "$kept" "$esc"'$ARGS.positional as $found | .[]
       | if (.url | test("^[/~]")) then
           "item=\(.id | esc)\ntitle=\(.title | esc)\ndetail=\(.url | esc)\nicon=\(.url | if startswith("~") then $home + .[1:] else . end | esc)\n"
         else
           (.url | sub("^[a-zA-Z][a-zA-Z0-9+.-]*:(//)?"; "") | sub("[/?#].*$"; "")) as $host
           | "item=\(.id | esc)\ntitle=\(.title | esc)\ndetail=\($host | esc)\nhides=reveal\n"
-          + (if ($found | index($host + ".png")) then "icon=\("\($icons)/\($host).png" | esc)\n" else "icon=link\n" end)
+          + (if $kept[.url] then "icon=\($kept[.url] | esc)\n" elif ($found | index($host + ".png")) then "icon=\("\($icons)/\($host).png" | esc)\n" else "icon=link\n" end)
         end' "$data" --args "$@"
     ;;
   add)
@@ -155,7 +148,7 @@ case "$1" in
     fi
     values=$(checked) || exit 1
     load | jq -c --arg id "$item" --argjson v "$values" 'map(if .id == $id then .title = $v.title | .url = $v.url else . end)' | store
-    fetch_missing "$values" >/dev/null 2>&1 </dev/null
+    read_link "$values" </dev/null
     openspot select "$item"
     ;;
   delete)

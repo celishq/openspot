@@ -104,18 +104,30 @@ class RepoSpotsCase: XCTestCase {
           'timeline add') printf '%s\\n' "$3" >> '\(folder.path)/timeline-added'; echo added ;;
           'timeline forget') printf '%s\\n' "$3" >> '\(folder.path)/forgotten' ;;
           'link read')
-            printf '%s\\n' "$3" >> '\(folder.path)/fetched'
-            [ -f '\(folder.path)/read-pause' ] && /bin/sleep 1
-            case "$3" in
-              https://icons.test/)
-                mkdir -p '\(folder.path)/link-cache'
-                echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' | base64 -D > '\(folder.path)/link-cache/icons.test.png'
-                printf 'url=%s\\nicon=%s\\n' "$3" '\(folder.path)/link-cache/icons.test.png'
-                ;;
-              https://slow.test/) echo $$ > '\(folder.path)/read.pid'; exec /bin/sleep 600 ;;
-              https://unreachable.test/) echo 'Openspot cannot read unreachable.test: A server with the specified hostname could not be found.' >&2; exit 1 ;;
-              *) printf 'url=%s\\n' "$3" ;;
-            esac
+            shift 2
+            cached=
+            [ "$1" = --cached ] && { cached=1; shift; }
+            failed=0
+            for url; do
+              host=${url#*://}
+              host=${host%%/*}
+              if [ -z "$cached" ]; then
+                printf '%s\\n' "$url" >> '\(folder.path)/fetched'
+                [ -f '\(folder.path)/read-pause' ] && /bin/sleep 1
+                case "$host" in
+                  icons.test)
+                    mkdir -p '\(folder.path)/link-cache'
+                    echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' | base64 -D > "\(folder.path)/link-cache/$host.png"
+                    ;;
+                  slow.test) echo $$ > '\(folder.path)/read.pid'; exec /bin/sleep 600 ;;
+                  unreachable.test) echo "Openspot cannot read $host: A server with the specified hostname could not be found." >&2; failed=1 ;;
+                esac
+              fi
+              printf 'url=%s\\n' "$url"
+              [ -f "\(folder.path)/link-cache/$host.png" ] && printf 'icon=%s\\n' "\(folder.path)/link-cache/$host.png"
+              printf '\\n'
+            done
+            exit $failed
             ;;
         esac
         """

@@ -22,28 +22,21 @@ final class LinksSpotTests: RepoSpotsCase {
         }
     }
 
-    func testLinksShowsTheIconThatLinkReadFindsForItsSite() async throws {
+    func testLinksShowsTheIconThatOpenspotKeptForItsSite() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
             try await self.savedLink("https://icons.test/deep/page", in: links)
-            let expected = folder.appendingPathComponent(".config/openspot/data/links/icons/icons.test.png").path
-
-            try await self.wait("the icon") { FileManager.default.fileExists(atPath: expected) }
             let items = try await links.items(timeout: 60).items
             let site = items.first { $0.title == "Site" }
 
-            XCTAssertEqual(site?.image, expected)
+            XCTAssertEqual(site?.image, folder.appendingPathComponent("link-cache/icons.test.png").path)
             XCTAssertEqual(site?.subtitle, "icons.test")
         }
     }
-
-    func testLinksKeepsItsGlyphAndDoesNotAskAgainWhenASiteHasNoIcon() async throws {
+    func testLinksKeepsItsGlyphWhenASiteHasNoIconAndAReadAsksTheWebNothing() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
             try await self.savedLink("https://none.test", in: links)
-            let marker = folder.appendingPathComponent(".config/openspot/data/links/icons/none.test.none").path
-
-            try await self.wait("the icon") { FileManager.default.fileExists(atPath: marker) }
             let before = try self.read("fetched", in: folder)
             let items = try await links.items(timeout: 60).items
             let site = items.first { $0.title == "Site" }
@@ -51,11 +44,11 @@ final class LinksSpotTests: RepoSpotsCase {
 
             XCTAssertNil(site?.image)
             XCTAssertEqual(site?.symbol, "link")
+            XCTAssertEqual(before, "https://none.test\n")
             XCTAssertEqual(try self.read("fetched", in: folder), before)
         }
     }
-
-    func testAReadStartsOnlyJqAndAsksTheWebNothing() async throws {
+    func testAReadStartsNoCatOrLsAndAsksTheWebNothing() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
             let data = folder.appendingPathComponent(".config/openspot/data/links")
@@ -74,23 +67,21 @@ final class LinksSpotTests: RepoSpotsCase {
         }
     }
 
-    func testASaveTriesAgainASiteThatHadNoIconAWeekAgo() async throws {
+    func testAnIconThatAnOlderLinksKeptStillShows() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
-            let icons = folder.appendingPathComponent(".config/openspot/data/links/icons")
-            try FileManager.default.createDirectory(at: icons, withIntermediateDirectories: true)
-            let marker = icons.appendingPathComponent("icons.test.none")
-            FileManager.default.createFile(atPath: marker.path, contents: Data())
-            try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-8 * 86400)], ofItemAtPath: marker.path)
+            let data = folder.appendingPathComponent(".config/openspot/data/links")
+            let icon = data.appendingPathComponent("icons/old.test.png")
+            try FileManager.default.createDirectory(at: icon.deletingLastPathComponent(), withIntermediateDirectories: true)
+            FileManager.default.createFile(atPath: icon.path, contents: Data("png".utf8))
+            try #"[{"id":"1","title":"Old","url":"https://old.test/a"}]"#.write(to: data.appendingPathComponent("links.json"), atomically: true, encoding: .utf8)
 
-            try await self.savedLink("https://icons.test/page", in: links)
+            let items = try await links.items(timeout: 60).items
 
-            XCTAssertFalse(links.triggers.events.contains(EventName.appLaunch))
-            XCTAssertTrue(FileManager.default.fileExists(atPath: icons.appendingPathComponent("icons.test.png").path))
+            XCTAssertEqual(items.first?.image, icon.path)
         }
     }
-
-    func testASaveFetchesOnlyTheIconOfTheSiteItSaved() async throws {
+    func testASaveReadsOnlyTheLinkItSaved() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
             let data = folder.appendingPathComponent(".config/openspot/data/links")
@@ -99,49 +90,43 @@ final class LinksSpotTests: RepoSpotsCase {
 
             try await self.savedLink("https://icons.test", in: links)
 
-            XCTAssertTrue(FileManager.default.fileExists(atPath: data.appendingPathComponent("icons/icons.test.png").path))
-            XCTAssertFalse(try self.read("fetched", in: folder).contains("other.test"))
+            XCTAssertEqual(try self.read("fetched", in: folder), "https://icons.test\n")
         }
     }
-
-    func testASaveFetchesTheIconInsideItsCall() async throws {
+    func testASaveReadsTheLinkInsideItsCall() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
             FileManager.default.createFile(atPath: folder.appendingPathComponent("read-pause").path, contents: Data())
 
             try await self.savedLink("https://icons.test", in: links)
 
-            XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent(".config/openspot/data/links/icons/icons.test.png").path))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("link-cache/icons.test.png").path))
         }
     }
-
-    func testAStopDuringTheReadLeavesNoIconAndNoMark() async throws {
+    func testAStopDuringTheReadEndsTheSave() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
-            let icons = folder.appendingPathComponent(".config/openspot/data/links/icons")
             let save = ScriptProcess(url: links.url, arguments: ["new"], mode: .once(input: "input.title=Slow\ninput.url=https://slow.test\n"), stopPause: 0.5, dataName: links.dataName, base: TestEnvironment.values)
             let frames = save.start()
 
             try await self.wait("the read") { FileManager.default.fileExists(atPath: folder.appendingPathComponent("read.pid").path) }
             save.stop()
             for try await _ in frames {}
-            try await self.wait("the end of the save") { !save.isRunning }
 
-            XCTAssertEqual((try? FileManager.default.contentsOfDirectory(atPath: icons.path)) ?? [], [])
+            try await self.wait("the end of the save") { !save.isRunning }
         }
     }
-
-    func testASiteThatCannotBeReachedIsTriedAgainAtTheNextSave() async throws {
+    func testALinkThatCannotBeReachedIsSavedAndReadAgainAtTheNextSave() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
             try await self.savedLink("https://unreachable.test/a", in: links)
             try await self.savedLink("https://unreachable.test/b", in: links)
+            let items = try await links.items(timeout: 60).items
 
-            XCTAssertEqual(try self.read("fetched", in: folder), "https://unreachable.test/\nhttps://unreachable.test/\n")
-            XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent(".config/openspot/data/links/icons/unreachable.test.none").path))
+            XCTAssertEqual(try self.read("fetched", in: folder), "https://unreachable.test/a\nhttps://unreachable.test/b\n")
+            XCTAssertEqual(items.suffix(2).map(\.symbol), ["link", "link"])
         }
     }
-
     private func readsEnded(of spot: Spot) async throws {
         try await wait("the end of each read of \(spot.name)", seconds: 60) {
             let pgrep = Process()
@@ -154,7 +139,7 @@ final class LinksSpotTests: RepoSpotsCase {
         }
     }
 
-    func testAnEditFetchesTheIconOfItsSite() async throws {
+    func testAnEditReadsItsNewLink() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
             let edit = try await action("edit", of: links)
@@ -163,12 +148,10 @@ final class LinksSpotTests: RepoSpotsCase {
             let row = SpotItem(title: "Site", run: "1")
             var draft = FormDraft(form: try await links.form(edit, item: row, timeout: 60))
             draft.set("https://icons.test", for: "url")
-            let expected = data.appendingPathComponent("icons/icons.test.png").path
 
             _ = try await links.submit(edit, item: row, draft: draft, timeout: 60)
-            try await self.wait("the icon") { FileManager.default.fileExists(atPath: expected) }
 
-            XCTAssertTrue(FileManager.default.fileExists(atPath: expected))
+            XCTAssertEqual(try self.read("fetched", in: folder), "https://icons.test\n")
         }
     }
 
