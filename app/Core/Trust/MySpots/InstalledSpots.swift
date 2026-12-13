@@ -1,6 +1,6 @@
 import Foundation
 
-public struct SpotUpdate: Sendable {
+public struct InstalledSpots: Sendable {
     public enum State: String, Sendable {
         case current, update, edited
     }
@@ -18,12 +18,12 @@ public struct SpotUpdate: Sendable {
     }
 
     public static func state(of entry: SpotLock.Entry, in spots: URL, lock: SpotLock) -> (state: State, revision: SpotRevision)? {
-        guard let revision = entry.revision.flatMap(SpotRevision.init(text:)), let path = entry.paths.first else { return nil }
+        guard let revision = lock.revision(of: entry), let path = entry.paths.first else { return nil }
         guard (try? SpotRevisions.kept.hash(of: spots.appendingPathComponent(path))) == revision.hash else { return (.edited, revision) }
         return (lock.update(of: entry) == nil ? .current : .update, revision)
     }
 
-    public func run(_ id: String?, isConfirmed: Bool, reviewed: String? = nil, seen: [String: String]? = nil) async throws -> String {
+    public func update(_ id: String?, isConfirmed: Bool, reviewed: String? = nil, seen: [String: String]? = nil) async throws -> String {
         guard let id else { return try await all(isConfirmed: isConfirmed, seen: seen) }
         let entry = try entry(id)
         let name = name(of: entry)
@@ -45,20 +45,18 @@ public struct SpotUpdate: Sendable {
         let entry = try entry(id)
         let name = name(of: entry)
         guard Self.state(of: entry, in: spots, lock: lock)?.state == .edited else { return "\(name) has no edit to revert.\n" }
-        let origin = lock.origin(of: entry)
-        guard let source = lock.find(entry), let path = entry.paths.first else {
+        guard let release = lock.relaySpot(of: entry), let path = entry.paths.first else {
             throw SpotError.failed(1, "Openspot cannot find the store of \(name), so it kept your edit.")
         }
         _ = try await lock.add(
-            origin, to: spots, isConfirmed: isConfirmed, replaces: [path], reviewed: reviewed, naming: path, updating: "openspot store revert \(id) --yes", discard: trash
+            release.source, to: spots, isConfirmed: isConfirmed, replaces: [path], reviewed: reviewed, naming: path, updating: "openspot store revert \(id) --yes",
+            succeeding: entry.source, discard: trash
         )
-        return "Reverted \(name) to its version of \(try day(of: source)). Your edited copy is in the Trash.\n"
+        return "Reverted \(name) to its version of \(try day(of: release.folder)). Your edited copy is in the Trash.\n"
     }
 
     public func fetch(_ id: String) async throws {
-        guard let update = lock.update(of: try entry(id)), case .relay(let event, _) = update, let store = lock.relayStore(for: update), let listing = store.copy.listing(event: event) else { return }
-        guard let network = lock.network else { throw StoreFault.noNetwork }
-        try await store.copy.get(listing.folder, network: network)
+        try await lock.relaySpot(of: try entry(id))?.fetch(network: lock.network)
     }
 
     public func readOffers() -> [String: String] {
@@ -132,18 +130,17 @@ public struct SpotUpdate: Sendable {
     }
 
     private func offer(of entry: SpotLock.Entry) -> String? {
-        lock.update(of: entry)?.text
+        lock.update(of: entry)?.source.text
     }
 
     private func offered(_ entry: SpotLock.Entry) -> URL? {
-        let source = lock.update(of: entry) ?? lock.origin(of: entry)
-        return source.find(in: lock.relayStore(for: source))
+        lock.relaySpot(of: entry)?.find()
     }
 
     private func take(_ entry: SpotLock.Entry, named name: String, isConfirmed: Bool, command: String, reviewed: String? = nil) async throws -> String {
-        guard let offered = lock.update(of: entry), let source = offered.find(in: lock.relayStore(for: offered)), let path = entry.paths.first else { return "" }
+        guard let offered = lock.update(of: entry), let source = offered.find(), let path = entry.paths.first else { return "" }
         _ = try await lock.add(
-            offered, to: spots, isConfirmed: isConfirmed, reviewed: reviewed, naming: path, updating: command, succeeding: entry.source, discard: trash
+            offered.source, to: spots, isConfirmed: isConfirmed, reviewed: reviewed, naming: path, updating: command, succeeding: entry.source, discard: trash
         )
         return "Updated \(name) to its version of \(try day(of: source)).\n"
     }

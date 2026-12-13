@@ -71,8 +71,9 @@ In JavaScript, `env.picker.pick()` runs the same action.
 
 ## Pipe through another spot
 
-An action can work on bytes, such as a picture, and pass them on, like a command in a shell pipeline. Optimize, a spot
-that makes a picture smaller, takes the picture as a `pipe` input and gives it back as a `pipe` output:
+An action can work on bytes, such as a picture, and pass them on, like a command in a shell pipeline. Optimize, an example
+in `examples/optimize.spot`, makes a picture smaller. Its `optimize` action takes the picture as a `pipe` input and gives it
+back as a `pipe` output:
 
 ```toml
 [actions.optimize]
@@ -84,7 +85,8 @@ outputs.picture = { type = "pipe" }
 ```
 
 Your program's own stdin and stdout carry its calls, so it reads the `pipe` input with `openspot pipe in` and sends
-the `pipe` output with `openspot pipe out`. A shell spot that shrinks a PNG with `pngquant` does it in one line:
+the `pipe` output with `openspot pipe out`. Optimize does it in Swift, in `examples/optimize.spot/main.swift`. A shell spot that
+shrinks a PNG with `pngquant` does it in one line:
 
 ```sh norun
 #!/bin/sh

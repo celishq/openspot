@@ -60,8 +60,8 @@ extension Store {
 
     @concurrent
     nonisolated static func read(_ places: AppPlaces, opened: StoreSource?, orders: [StorePlace: [String]], now: Date) async -> StoreRead {
-        let update = SpotUpdate(places: places)
-        let tookUpdates = await update.takeEachWithNoNewPower()
+        let yours = InstalledSpots(places: places)
+        let tookUpdates = await yours.takeEachWithNoNewPower()
         let config = places.config.read()
         let sources = sources(in: places, config: config, opened: opened)
         let account = (try? places.account.record())?.account
@@ -86,7 +86,7 @@ extension Store {
         let states = sources.map { source in (source, source.state(of: source.relay.flatMap { copies[$0] }, hasSpots: cards[.source(source)]?.isEmpty == false)) }
         return StoreRead(
             sources: sources, states: Dictionary(states.filter { $0.1 != .ready }) { first, _ in first }, copies: copies, shelves: cards.mapValues { SearchList($0) { $0.readSearchText() } },
-            tookUpdates: tookUpdates, offers: update.readOffers()
+            tookUpdates: tookUpdates, offers: yours.readOffers()
         )
     }
 
