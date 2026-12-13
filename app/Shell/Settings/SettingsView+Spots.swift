@@ -93,7 +93,7 @@ extension SettingsView {
             Button {
                 book.startRecording(row)
             } label: {
-                Text(isRecording ? "Type Shortcut" : caps.isEmpty ? "Record Shortcut" : caps.joined())
+                Text(isRecording ? (row.isSpotKey ? "Type Shortcut or Shake" : "Type Shortcut") : caps.isEmpty ? "Record Shortcut" : caps.joined())
                     .font(caps.isEmpty || isRecording ? SpotType.settingsLine : SpotType.settingsCap)
                     .foregroundStyle(ink)
                     .lineLimit(1)
@@ -104,7 +104,7 @@ extension SettingsView {
             }
             .buttonStyle(.plain)
             .modifier(SpotShake(count: { [book] in book.clashes(of: row.item) }))
-            .help(isRecording ? "Press Esc to keep the shortcut, or Delete to remove it" : "Record a new shortcut")
+            .help(isRecording ? "Press Esc to keep the shortcut, or Delete to remove it" : row.isSpotKey ? "Record a shortcut, a tap of one key such as ⌥, or a shake of the mouse" : "Record a new shortcut")
             if !caps.isEmpty, !isRecording {
                 Button { act { await $0.remove(row) } } label: {
                     Image(systemName: "xmark.circle.fill")

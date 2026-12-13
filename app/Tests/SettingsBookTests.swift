@@ -488,6 +488,22 @@ final class SettingsBookTests: PanelCase {
         XCTAssertNotNil(book.recording)
     }
 
+    func testAShakeBecomesTheKeyOfASpotButNotOfTheApp() async throws {
+        try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
+        await read()
+
+        XCTAssertTrue(try row("cups/open").isSpotKey)
+        XCTAssertFalse(try row("openspot/panel-key").isSpotKey)
+        book.startRecording(try row("cups/open"))
+        XCTAssertTrue(book.recordShake())
+        try await wait("the shake") { (try? self.row("cups/open").value) == "shake" }
+        XCTAssertNil(book.recording)
+
+        book.startRecording(try row("openspot/panel-key"))
+        XCTAssertFalse(book.recordShake())
+        XCTAssertNotNil(book.recording)
+    }
+
     func testBackspaceWhileRecordingRemovesTheKeyOfASpotAndOfTheApp() async throws {
         try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
         await read()

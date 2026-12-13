@@ -16,6 +16,7 @@ struct SettingsView: PageView {
     @State var isUnsetFolded = true
     @State var wallpaper: CGImage?
     @State var placeRows = PlaceRows()
+    @State private var shakeWatch: SpotShakeWatch?
     @State private var scroll = PageScroll()
 
     var book: SettingsBook {
@@ -30,8 +31,16 @@ struct SettingsView: PageView {
             guard let screen = NSScreen.main else { return }
             wallpaper = await DesktopPicture.small(for: screen)
         }
-        .onChange(of: book.recording == nil) { _, isIdle in HotKey.pause(!isIdle) }
-        .onDisappear { HotKey.pause(false) }
+        .onChange(of: book.recording == nil) { _, isIdle in
+            HotKey.pause(!isIdle)
+            shakeWatch?.stop()
+            shakeWatch = isIdle ? nil : SpotShakeWatch { [book] in book.recordShake() }
+        }
+        .onDisappear {
+            HotKey.pause(false)
+            shakeWatch?.stop()
+            shakeWatch = nil
+        }
         .pageSheet(isPresented: $isAboutShown) { about }
         .pageSheet(isPresented: $isThemeAsked) { themeForm }
         .pageSheet(isPresented: Binding(get: { model.settingsForm != nil }, set: { if !$0 { model.cancelSettingsForm() } })) {
