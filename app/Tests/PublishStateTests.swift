@@ -39,6 +39,15 @@ final class PublishStateTests: XCTestCase {
         XCTAssertEqual(item.publishState, .changed(since: 3, next: 4))
     }
 
+    func testAnApprovalNotSeenYetNeedsYouUntilItsPageOpens() {
+        var item = yours(published: .approved(3), version: 3, isEdited: false)
+        let seen = item
+        item.isVerdictNew = true
+
+        XCTAssertEqual(item.mark, .needsYou)
+        XCTAssertNil(seen.mark)
+    }
+
     func testARejectedReleaseNeedsAChangeBeforeItPublishesAgain() {
         let rejected = yours(published: .rejected(3, reason: "It reads the clipboard."), version: 3, isEdited: false)
         let fixed = yours(published: .rejected(3, reason: "It reads the clipboard."), version: 3, isEdited: true)

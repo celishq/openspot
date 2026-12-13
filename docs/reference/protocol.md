@@ -131,6 +131,9 @@ An event that runs `show` is a read, and an event with a handler of its own is a
 | `openspot.app.launch`       | act  | Once when Openspot starts. |
 | `openspot.access.change`    | act  | When a macOS permission turns on or off, once Openspot has read it before. |
 | `openspot.spot.install`     | act  | Once after an install; see [After an install](#after-an-install). |
+| `openspot.store.verdict`    | act  | When an admin approves or rejects your release, once this Mac has read your releases before. |
+| `openspot.store.update`     | act  | When the Store has a new update of a spot you installed from it. |
+| `openspot.store.release`    | act  | When someone proposes a release to the Store; only an admin sees one. |
 | `openspot.screen.wake`      | act  | When the screen wakes. |
 | `openspot.system.load`      | act  | Every 5 seconds by default. |
 | `openspot.power.change`     | act  | When the power source or the battery's percent changes. |
@@ -184,6 +187,8 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 | `openspot.app.front`      | `value`, the app's bundle ID.                                    |
 | `openspot.attachment.pick` | `value`, the front app's bundle ID.                             |
 | `openspot.app.update`     | `value`, the new version.                                        |
+| `openspot.store.verdict`  | `value`, the ID of your spot; `openspot store mine` says the verdict. |
+| `openspot.store.update`   | `value`, how many of your spots have an update.                  |
 | `openspot.access.change`  | `value`, the permission, such as `screen`.                       |
 | `openspot.power.change`   | `value`: `ac`, `battery` or `ups`.                               |
 | `openspot.disk.mount`     | `value`, its path.                                               |
@@ -214,7 +219,7 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 
 An event of the Mac reaches your spot only while it shows. These always come:
 
-- `openspot.app.launch`, `openspot.app.update` and `openspot.spot.install`;
+- `openspot.app.launch`, `openspot.app.update`, `openspot.spot.install` and the three `openspot.store` events;
 - an event of a spot you bind;
 - every event, for a spot with the use `timeline`.
 

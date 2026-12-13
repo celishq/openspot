@@ -118,7 +118,10 @@ extension SpotsModel {
             case .publish:
                 guard let store = hubStore, !item.isOfferRunning else { return }
                 let account = account
-                Task { await store.publish(item.id, by: account) }
+                Task {
+                    await store.publish(item.id, by: account)
+                    self.storeWatch?.wake()
+                }
             case .openInSpots: openPage(ofSpot: item.id)
             case nil: break
             }
@@ -337,6 +340,7 @@ extension SpotsModel {
                 if card?.ownership == .yours { item.inStore = hubStore?.published[entry.id] ?? .notPublished }
                 item.isOfferRunning = hubStore?.running.contains(entry.id) == true
                 item.isWaiting = waiting[entry.id] != nil
+                item.isVerdictNew = card?.ownership == .yours && storeWatch?.unseen.contains(entry.id) == true
                 item.standing = HubStanding(panel: placed.contains(entry.id) ? .on : arranges(entry) ? .off : .none, hasUpdate: updates.contains(entry.id), fix: waiting[entry.id] ?? nil)
                 item.canRemove = canRemove(entry.id)
                 item.search = Self.foundItem(entry).searchText
@@ -383,6 +387,7 @@ extension SpotsModel {
         case .spot:
             settingsBook.show(page ?? .spotOf(item.id))
             readAbout(item.id)
+            storeWatch?.see(item.id)
         case .store: showAbout(item.id)
         }
     }

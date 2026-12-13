@@ -171,7 +171,10 @@ public final class SettingsBook {
         }
         if next.rows != rows { rows = next.rows }
         if next.looks != looks { looks = next.looks }
-        if next.account != account { account = next.account }
+        if next.account != account {
+            account = next.account
+            model?.storeWatch?.wake()
+        }
         if next.listDefaults != listDefaults { listDefaults = next.listDefaults }
         if !isIndexed { index = nextIndex }
         take(rows: rows.all)

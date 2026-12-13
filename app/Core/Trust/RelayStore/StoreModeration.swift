@@ -25,13 +25,22 @@ struct StoreModeration: Sendable {
 
     func proposed(_ form: PrintForm) async throws -> String {
         guard let signIn = try account.relaySignIn() else { throw Self.noAccount }
+        let proposed = try await proposed(signedIn: signIn)
+        guard form == .json || !proposed.isEmpty else { return "\(store.name) shows no proposed release to your key \(signIn.key.publicKey). Only an admin of the Store sees them.\n" }
+        return try form.text(of: proposed.map(Proposal.init))
+    }
+
+    func proposed() async throws -> Set<String> {
+        guard let signIn = try account.relaySignIn() else { return [] }
+        return Set(try await proposed(signedIn: signIn).map(\.id))
+    }
+
+    private func proposed(signedIn signIn: RelaySignIn) async throws -> [StoreRelease] {
         let relay = network.relay(store.relay)
         let releases = try await relay.events(RelayFilter(kinds: [StoreRelease.kind]), signedIn: signIn).compactMap { try? StoreRelease(event: $0) }
         let labels = try await relay.events(RelayFilter(kinds: [StoreVerdict.kind]), signedIn: signIn)
         let judged = Set(labels.filter { StoreVerdict(label: $0) != nil }.compactMap { $0.value(of: "e") })
-        let proposed = releases.filter { !judged.contains($0.id) }.sorted { ($0.event.createdAt, $0.id) > ($1.event.createdAt, $1.id) }
-        guard form == .json || !proposed.isEmpty else { return "\(store.name) shows no proposed release to your key \(signIn.key.publicKey). Only an admin of the Store sees them.\n" }
-        return try form.text(of: proposed.map(Proposal.init))
+        return releases.filter { !judged.contains($0.id) }.sorted { ($0.event.createdAt, $0.id) > ($1.event.createdAt, $1.id) }
     }
 
     func published() async throws -> [String: PublishState] {

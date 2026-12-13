@@ -89,6 +89,10 @@ public struct SpotUpdate: Sendable {
     }
 
     @discardableResult
+    public func readUpdates() -> Set<String> {
+        Set((try? lock.entries())?.filter { Self.state(of: $0, in: spots, lock: lock)?.state == .update }.map { SpotID(path: $0.paths.first ?? $0.source).name } ?? [])
+    }
+
     public func takeEachWithNoNewPower() async -> Bool {
         let before = try? lock.entries()
         for entry in before ?? [] where Self.state(of: entry, in: spots, lock: lock)?.state == .update {
