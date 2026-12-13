@@ -14,19 +14,28 @@ final class SpotSignInTests: XCTestCase {
         return try XCTUnwrap(SpotFile(file: url, id: "usage")?.spots.first)
     }
 
+    private func host(_ text: String) throws -> SignInHost {
+        try XCTUnwrap(SignInHost(text: text))
+    }
+
     private func asked(_ url: String) -> URLRequest? {
         FakeWeb.asked.withLock { $0.last { $0.url?.absoluteString == url } }
     }
 
-    func testASpotSignsInOnlyToAnHttpsHostItNames() throws {
+    func testAHostIsANameWithItsPortAndAnHttpsLinkNamesItsHost() throws {
+        XCTAssertEqual(SignInHost(text: "Usage.Test")?.text, "usage.test")
+        XCTAssertEqual(SignInHost(text: "local.test:8790")?.text, "local.test:8790")
+        XCTAssertNil(SignInHost(text: "https://usage.test"))
+        XCTAssertNil(SignInHost(text: "usage"))
+        XCTAssertEqual(SignInHost(url: try XCTUnwrap(URL(string: "https://usage.test/analytics/sql?day=1"))), try host("usage.test"))
+        XCTAssertEqual(SignInHost(url: try XCTUnwrap(URL(string: "https://local.test:8790/sql"))), try host("local.test:8790"))
+        XCTAssertNil(SignInHost(url: try XCTUnwrap(URL(string: "http://usage.test/analytics/sql"))))
+    }
+
+    func testASpotHoldsTheHostsOfItsSignInWithTheirReasons() throws {
         let spot = try spot("[sign-in]\n\"usage.test\" = \"Reads your usage.\"\n\"local.test:8790\" = \"\"\n")
 
-        XCTAssertEqual(spot.signIns, ["usage.test": "Reads your usage.", "local.test:8790": ""])
-        XCTAssertTrue(spot.signsIn(to: try XCTUnwrap(URL(string: "https://usage.test/analytics/sql?day=1"))))
-        XCTAssertTrue(spot.signsIn(to: try XCTUnwrap(URL(string: "https://local.test:8790/sql"))))
-        XCTAssertFalse(spot.signsIn(to: try XCTUnwrap(URL(string: "http://usage.test/analytics/sql"))))
-        XCTAssertFalse(spot.signsIn(to: try XCTUnwrap(URL(string: "https://other.test/analytics/sql"))))
-        XCTAssertFalse(spot.signsIn(to: try XCTUnwrap(URL(string: "https://usage.test.other.test/"))))
+        XCTAssertEqual(spot.signInHosts, [try host("usage.test"): "Reads your usage.", try host("local.test:8790"): ""])
     }
 
     func testASignInThatNamesALinkInPlaceOfAHostIsAFault() throws {
@@ -38,24 +47,38 @@ final class SpotSignInTests: XCTestCase {
         }
     }
 
-    func testAFetchToAHostItNamesCarriesTheSignatureOfTheAccountAndNoOtherFetchDoes() async throws {
+    func testThePolicySignsOnlyAnHttpsLinkToAHostItNamesThatCarriesNoAuthorization() throws {
         let key = try DemoAccount.alice.key()
-        let env = SpotEnv(spot: try spot("[sign-in]\n\"usage.test\" = \"Reads your usage.\"\n"), cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration)) { RequestSignIn(key: key) }
-        for url in ["https://usage.test/analytics/sql", "https://other.test/analytics/sql", "https://usage.test/own"] {
-            FakeWeb.answers.withLock { $0[url] = .init(status: 200, body: Data("rows".utf8), headers: [:]) }
-        }
+        let policy = SignInPolicy(hosts: [try host("usage.test")]) { key }
+        let url = try XCTUnwrap(URL(string: "https://usage.test/analytics/sql"))
 
-        _ = await env.fetch("https://usage.test/analytics/sql", method: "post", headers: [:], body: "SELECT 1")
-        _ = await env.fetch("https://other.test/analytics/sql", method: "POST", headers: [:], body: "SELECT 1")
-        _ = await env.fetch("https://usage.test/own", method: "GET", headers: ["authorization": "Bearer own"], body: nil)
+        let signed = try policy.signed(["Accept": "json"], to: url, method: "post", body: Data("SELECT 1".utf8))
 
-        let header = try XCTUnwrap(asked("https://usage.test/analytics/sql")?.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertEqual(signed["Accept"], "json")
+        let header = try XCTUnwrap(signed["Authorization"])
         let event = try NostrEvent(line: String(decoding: try XCTUnwrap(Data(base64Encoded: String(header.dropFirst("Nostr ".count)))), as: UTF8.self))
         XCTAssertEqual(event.publicKey, key.publicKey)
         XCTAssertEqual(event.value(of: "u"), "https://usage.test/analytics/sql")
         XCTAssertEqual(event.value(of: "method"), "POST")
         XCTAssertTrue(event.isAuthentic)
-        XCTAssertNil(asked("https://other.test/analytics/sql")?.value(forHTTPHeaderField: "Authorization"))
-        XCTAssertEqual(asked("https://usage.test/own")?.value(forHTTPHeaderField: "Authorization"), "Bearer own")
+        XCTAssertEqual(try policy.signed([:], to: try XCTUnwrap(URL(string: "https://other.test/")), method: "GET", body: nil), [:])
+        XCTAssertEqual(try policy.signed([:], to: try XCTUnwrap(URL(string: "http://usage.test/")), method: "GET", body: nil), [:])
+        XCTAssertEqual(try policy.signed(["authorization": "Bearer own"], to: url, method: "GET", body: nil), ["authorization": "Bearer own"])
+    }
+
+    func testAFetchToAHostItNamesCarriesTheSignatureAndFailsWithNoAccountInPlaceOfGoingUnsigned() async throws {
+        let key = try DemoAccount.alice.key()
+        let spot = try spot("[sign-in]\n\"usage.test\" = \"Reads your usage.\"\n")
+        let hosts = Set(spot.signInHosts.keys)
+        let signed = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), signIn: SignInPolicy(hosts: hosts) { key })
+        let signedOut = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), signIn: SignInPolicy(hosts: hosts) { nil })
+        FakeWeb.answers.withLock { $0["https://usage.test/analytics/sql"] = .init(status: 200, body: Data("rows".utf8), headers: [:]) }
+
+        _ = await signed.fetch("https://usage.test/analytics/sql", method: "POST", headers: [:], body: "SELECT 1")
+        let refused = await signedOut.fetch("https://usage.test/analytics/sql", method: "POST", headers: [:], body: "SELECT 2")
+
+        XCTAssertTrue(asked("https://usage.test/analytics/sql")?.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Nostr ") == true)
+        guard case .failed(.unavailable, let reason) = refused else { return XCTFail("\(refused)") }
+        XCTAssertTrue(reason.contains("no account to sign in to usage.test"), reason)
     }
 }

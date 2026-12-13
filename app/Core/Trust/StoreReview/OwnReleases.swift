@@ -10,7 +10,7 @@ struct OwnReleases: Sendable {
     }
 
     func read() async throws -> [OwnRelease] {
-        guard let signIn = try account.relaySignIn() else { return [] }
+        guard let signIn = try account.signInKey().map(RelaySignIn.init) else { return [] }
         let relay = network.relay(store.relay)
         let own = try await relay.events(RelayFilter(kinds: [StoreRelease.kind]), signedIn: signIn)
             .filter { $0.publicKey == signIn.key.publicKey }.compactMap { try? StoreRelease(event: $0) }

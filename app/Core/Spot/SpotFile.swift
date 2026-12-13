@@ -119,7 +119,7 @@ public struct SpotFile: Equatable, Sendable {
         command.actions = isDraft ? [] : actions
         command.actionUses = actionUses
         command.reasons = reasons
-        command.signIns = manifest.signIns
+        command.signInHosts = manifest.signInHosts
         command.bindings = isDraft ? [] : manifest.bindings
         command.events = manifest.events
         command.isDraft = isDraft

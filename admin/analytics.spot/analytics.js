@@ -9,8 +9,13 @@ FORMAT JSON`
 
 export default {
   async show(_, env) {
-    const answer = await env.fetch("https://openspot.sh/analytics/sql", { method: "POST", body: SQL })
-    if (!answer.ok) throw new Error(`openspot.sh answered ${answer.status}: ${(await answer.text()).split("\n")[0]}`)
+    let answer
+    try {
+      answer = await env.fetch("https://openspot.sh/analytics/sql", { method: "POST", body: SQL })
+    } catch (error) {
+      return [{ item: "fault", title: "Can't read the usage", detail: error.message }]
+    }
+    if (!answer.ok) return [{ item: "fault", title: `openspot.sh answered ${answer.status}`, detail: (await answer.text()).split("\n")[0] }]
     const { data } = await answer.json()
     if (!data.length) return [{ item: "none", title: "No usage yet" }]
     return data.map((row) => ({ item: row.event, title: row.event, detail: `${row.today} today, ${row.month} in 30 days` }))

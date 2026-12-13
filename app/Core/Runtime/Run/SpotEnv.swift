@@ -12,11 +12,11 @@ final class SpotEnv: Sendable {
     private let fetching: Fetch
     private let locale: Locale
     private let clock: RunClock
-    private let signIn: @Sendable () throws -> RequestSignIn?
+    private let signIn: SignInPolicy
     nonisolated(unsafe) private weak var runs: SpotRuns?
     private let session = Mutex<URLSession?>(nil)
 
-    init(spot: Spot, cache: SpotCache, fetch: Fetch = Fetch(), locale: Locale = .autoupdatingCurrent, runs: SpotRuns? = nil, clock: RunClock = RunClock(), signIn: @escaping @Sendable () throws -> RequestSignIn? = { nil }) {
+    init(spot: Spot, cache: SpotCache, fetch: Fetch = Fetch(), locale: Locale = .autoupdatingCurrent, runs: SpotRuns? = nil, clock: RunClock = RunClock(), signIn: SignInPolicy = .none) {
         self.clock = clock
         self.signIn = signIn
         self.spot = spot
@@ -61,8 +61,10 @@ final class SpotEnv: Sendable {
         }
         if let use = Fetch.use { tell { [spot] in $0.used(use, by: spot) } }
         var headers = headers
-        if let address = URL(string: url), spot.signsIn(to: address), !headers.keys.contains(where: { $0.lowercased() == "authorization" }), let signIn = try? signIn() {
-            headers["Authorization"] = try? signIn.header(of: address, method: method, body: body.map { Data($0.utf8) })
+        do {
+            if let address = URL(string: url) { headers = try signIn.signed(headers, to: address, method: method, body: body.map { Data($0.utf8) }) }
+        } catch {
+            return .failed(.unavailable, (error as? SpotError)?.reason ?? error.localizedDescription)
         }
         let session = session.withLock { kept in
             if let kept { return kept }
