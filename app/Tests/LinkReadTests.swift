@@ -12,7 +12,7 @@ final class LinkReadTests: XCTestCase {
         func read(_ url: URL, wait: TimeInterval, icon: Bool) async throws -> LinkPage {
             lock.withLock { kept.append("\(url.absoluteString) \(Int(wait))\(icon ? " icon" : "")") }
             if let failure { throw failure }
-            return LinkPage(url: url.absoluteString, title: "Every way to cook", icon: Data("icon of \(url.host() ?? "")".utf8), image: Data("image of \(url.path())".utf8))
+            return LinkPage(url: url.absoluteString, title: "Every way to cook", icon: Data("icon of \(url.host() ?? "")".utf8))
         }
     }
 
@@ -39,14 +39,13 @@ final class LinkReadTests: XCTestCase {
         String(decoding: try Data(contentsOf: URL(fileURLWithPath: try XCTUnwrap(path))), as: UTF8.self)
     }
 
-    func testReadPrintsTheTitleAndKeepsTheIconOfTheSiteAndThePictureOfThePage() throws {
+    func testReadPrintsTheTitleAndKeepsTheIconOfTheSite() throws {
         let answer = try read(["https://www.youtube.com/watch?v=1"])
 
         XCTAssertEqual(answer.code, 0, answer.errors)
         XCTAssertEqual(answer.block?.value("url"), "https://www.youtube.com/watch?v=1")
         XCTAssertEqual(answer.block?.value("title"), "Every way to cook")
         XCTAssertEqual(try bytes(at: answer.block?.value("icon")), "icon of www.youtube.com")
-        XCTAssertEqual(try bytes(at: answer.block?.value("image")), "image of /watch")
         XCTAssertEqual(links.asked, ["https://www.youtube.com/watch?v=1 10 icon"])
     }
 

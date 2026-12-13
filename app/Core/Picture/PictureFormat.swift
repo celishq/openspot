@@ -60,4 +60,23 @@ public enum PictureFormat: String, Equatable, Sendable {
         guard CGImageDestinationFinalize(destination) else { return nil }
         return data as Data
     }
+
+    public static func png(of bytes: Data, side: Int) -> Data? {
+        guard let source = CGImageSourceCreateWithData(bytes as CFData, nil), CGImageSourceGetCount(source) > 0 else { return nil }
+        let largest = (0..<CGImageSourceGetCount(source)).max { width(at: $0, in: source) < width(at: $1, in: source) } ?? 0
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: side
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, largest, options as CFDictionary) else { return nil }
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data as CFMutableData, png.rawValue as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(destination, image, nil)
+        return CGImageDestinationFinalize(destination) ? data as Data : nil
+    }
+
+    private static func width(at index: Int, in source: CGImageSource) -> Int {
+        (CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any])?[kCGImagePropertyPixelWidth] as? Int ?? 0
+    }
 }

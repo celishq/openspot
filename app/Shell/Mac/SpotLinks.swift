@@ -1,5 +1,4 @@
 import Foundation
-import ImageIO
 import LinkPresentation
 import OpenspotCore
 import UniformTypeIdentifiers
@@ -7,7 +6,6 @@ import UniformTypeIdentifiers
 struct SpotLinks: MacLinks {
     static let capability = Capability(name: "links", limit: 60)
     private static let iconSide = 256
-    private static let imageSide = 1200
 
     private struct Request: Codable {
         let url: URL
@@ -43,12 +41,12 @@ struct SpotLinks: MacLinks {
     }
 
     private static func answer(to request: Request) async -> Answer {
-        var page = (try? await preview(of: request.url, wait: request.wait, image: true)) ?? LinkPage(url: request.url.absoluteString)
+        var page = (try? await preview(of: request.url, wait: request.wait)) ?? LinkPage(url: request.url.absoluteString)
         guard request.icon else {
             page.icon = nil
             return Answer(page: page)
         }
-        if let home = home(of: request.url), home != request.url, let icon = try? await preview(of: home, wait: request.wait, image: false).icon {
+        if let home = home(of: request.url), home != request.url, let icon = try? await preview(of: home, wait: request.wait).icon {
             page.icon = icon
         }
         guard page.icon == nil else { return Answer(page: page) }
@@ -66,13 +64,12 @@ struct SpotLinks: MacLinks {
     }
 
     @MainActor
-    private static func preview(of url: URL, wait: TimeInterval, image: Bool) async throws -> LinkPage {
+    private static func preview(of url: URL, wait: TimeInterval) async throws -> LinkPage {
         let provider = LPMetadataProvider()
         provider.timeout = wait
         let metadata = try await provider.startFetchingMetadata(for: url)
-        let icon = await picture(from: metadata.iconProvider, side: iconSide)
-        let picture = image ? await picture(from: metadata.imageProvider, side: imageSide) : nil
-        return LinkPage(url: (metadata.url ?? url).absoluteString, title: metadata.title, icon: icon, image: picture)
+        let icon = await picture(from: metadata.iconProvider)
+        return LinkPage(url: (metadata.url ?? url).absoluteString, title: metadata.title, icon: icon)
     }
 
     private static func favicon(of url: URL, wait: TimeInterval) async throws -> Data? {
@@ -81,38 +78,15 @@ struct SpotLinks: MacLinks {
         request.setValue("Mozilla/5.0 (Macintosh) Openspot", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession(configuration: .ephemeral).data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
-        return png(of: data, side: iconSide)
+        return PictureFormat.png(of: data, side: iconSide)
     }
 
-    private static func picture(from provider: NSItemProvider?, side: Int) async -> Data? {
+    private static func picture(from provider: NSItemProvider?) async -> Data? {
         guard let provider, provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) else { return nil }
         let data: Data? = await withCheckedContinuation { done in
             provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in done.resume(returning: data) }
         }
-        return data.flatMap { png(of: $0, side: side) }
-    }
-
-    private static func png(of data: Data, side: Int) -> Data? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: side
-        ]
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, largestIndex(in: source), options as CFDictionary) else { return nil }
-        let output = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(output, UTType.png.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(destination, image, nil)
-        return CGImageDestinationFinalize(destination) ? output as Data : nil
-    }
-
-    private static func largestIndex(in source: CGImageSource) -> Int {
-        (0..<CGImageSourceGetCount(source)).max { width(at: $0, in: source) < width(at: $1, in: source) } ?? 0
-    }
-
-    private static func width(at index: Int, in source: CGImageSource) -> Int {
-        let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
-        return properties?[kCGImagePropertyPixelWidth] as? Int ?? 0
+        return data.flatMap { PictureFormat.png(of: $0, side: iconSide) }
     }
 
     private static func encoded(_ answer: Answer) -> Data {
