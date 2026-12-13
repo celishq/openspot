@@ -294,7 +294,8 @@ Each use opens these calls of the `openspot` command:
 - `attachment`: `attachment add`.
 - `context`: `front app`, `browser tab`, `browser tabs`, `selection read`, `access list` and `access ask`.
 - `browser`: `browser open` and `browser close`.
-- `network` and `full-access` open no call.
+- `network`: `link read`.
+- `full-access` opens no call.
 
 Some uses also change when your spot runs or what it reaches:
 

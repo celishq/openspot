@@ -23,6 +23,7 @@ final class SpotMac: MacEvents {
             screen: SpotScreen(),
             translation: SpotTranslation(),
             images: SpotImages(),
+            links: SpotLinks(),
             events: self,
             power: SpotPower(),
             accesses: SpotAccesses(),

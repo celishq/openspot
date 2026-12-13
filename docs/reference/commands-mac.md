@@ -1,6 +1,6 @@
 # The Mac
 
-These commands reach the Mac's permissions, calendars, reminders, screen, windows and power, and read pictures:
+These commands reach the Mac's permissions, calendars, reminders, screen, windows and power, and read pictures and links:
 
 ```sh
 openspot calendar events --days 2
@@ -243,3 +243,19 @@ from stdin with `-` or no file, so `openspot screen shot - | openspot image text
 
 Prints a block for each QR code and barcode in a picture, with its `code=` and its `kind=`, such as `qr`.
 It reads the picture as `image text` does.
+
+## link read
+
+`openspot link read <url> [--wait seconds]`
+
+Prints a block for a web page: its `url=`, its `title=`, and the paths of a PNG of its site's `icon=` and of its
+preview `image=`. It reads the page as Messages reads a link, and leaves out each line it doesn't find. Needs `network`.
+
+```text
+openspot link read https://www.youtube.com/watch?v=dQw4w9WgXcQ
+```
+
+- Openspot keeps what it reads. A link it has read answers at once, and each page of a site shares the site's icon.
+- `--wait` is the most seconds it waits for the page, 10 unless you give it. With `--wait 0` it answers only from what
+  it kept, so it prints `url=` and the site's icon when it has read the site before, and asks the network nothing.
+- It fails when the site can't be reached, and says why.

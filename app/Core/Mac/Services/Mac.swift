@@ -8,6 +8,7 @@ public struct Mac: Sendable {
     public var screen: (any MacScreen)?
     public var translation: (any MacTranslation)?
     public var images: (any MacImages)?
+    public var links: (any MacLinks)?
     public var events: (any MacEvents)?
     public var power: (any MacPower)?
     public var reads: (any MacReads)?
@@ -33,6 +34,7 @@ public struct Mac: Sendable {
         screen: (any MacScreen)? = nil,
         translation: (any MacTranslation)? = nil,
         images: (any MacImages)? = nil,
+        links: (any MacLinks)? = nil,
         events: (any MacEvents)? = nil,
         power: (any MacPower)? = nil,
         reads: (any MacReads)? = nil,
@@ -58,6 +60,7 @@ public struct Mac: Sendable {
         self.screen = screen
         self.translation = translation
         self.images = images
+        self.links = links
         self.events = events
         self.power = power
         self.reads = reads
