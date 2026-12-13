@@ -50,8 +50,7 @@ struct SettingsListGroup: View {
                     .disabled(!isComplete)
             }
         } header: {
-            Text(row.title)
-                .modifier(GroupHead())
+            GroupHead(row.title)
         } footer: {
             if let detail = row.detail {
                 Text(detail)

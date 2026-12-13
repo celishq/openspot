@@ -20,17 +20,7 @@ struct HubAbout: PageView {
                     }
                 }
             } header: {
-                VStack(alignment: .leading, spacing: SpotTokens.settingsTitleGap) {
-                    Text("About")
-                        .modifier(GroupHead())
-                    if let summary = page.summary {
-                        Text(summary)
-                            .font(SpotType.settingsPageLine)
-                            .foregroundStyle(.primary)
-                            .textCase(nil)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
+                GroupHead("About", line: page.summary)
             }
             canDoGroup(page)
         }

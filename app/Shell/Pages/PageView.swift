@@ -88,40 +88,32 @@ extension PageView {
         }
     }
 
-    func group<Rows: View>(_ title: String?, @ViewBuilder _ rows: () -> Rows) -> some View {
+    func group<Rows: View, Link: View>(_ title: String?, @ViewBuilder _ rows: () -> Rows, @ViewBuilder link: () -> Link = { EmptyView() }) -> some View {
         Section {
             rows()
         } header: {
             if let title {
-                Text(title)
-                    .modifier(GroupHead())
+                GroupHead(title, link: link)
             }
         }
     }
 
     func folding<Item: Identifiable, Line: View>(_ title: String, _ items: [Item], isFolded: Binding<Bool>, @ViewBuilder _ line: @escaping (Item) -> Line) -> some View {
-        Section {
+        group(title) {
             ForEach(isFolded.wrappedValue ? Array(items.prefix(SpotTokens.foldedRows)) : items) { line($0) }
-        } header: {
-            HStack(alignment: .firstTextBaseline) {
-                Text(title)
-                Spacer(minLength: SpotTokens.settingsValueGap)
-                if items.count > SpotTokens.foldedRows {
-                    Button {
-                        withAnimation(SpotMotion.fade(isShown: isFolded.wrappedValue)) { isFolded.wrappedValue.toggle() }
-                    } label: {
-                        ZStack(alignment: .trailing) {
-                            Text("Show All").spotShown(isFolded.wrappedValue)
-                            Text("Show Less").spotShown(!isFolded.wrappedValue)
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(isFolded.wrappedValue ? "Show All" : "Show Less")
+        } link: {
+            if items.count > SpotTokens.foldedRows {
+                GroupLink {
+                    withAnimation(SpotMotion.fade(isShown: isFolded.wrappedValue)) { isFolded.wrappedValue.toggle() }
+                } label: {
+                    ZStack(alignment: .trailing) {
+                        Text("Show All").spotShown(isFolded.wrappedValue)
+                        Text("Show Less").spotShown(!isFolded.wrappedValue)
                     }
-                    .buttonStyle(.link)
-                    .foregroundStyle(Color.accentColor)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(isFolded.wrappedValue ? "Show All" : "Show Less")
                 }
             }
-            .modifier(GroupHead())
         }
     }
 

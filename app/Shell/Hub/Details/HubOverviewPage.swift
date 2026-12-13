@@ -32,22 +32,15 @@ struct HubOverviewPage: PageView {
                 }
             }
             if !overview.picks.isEmpty {
-                Section {
+                group("From the Store") {
                     lines(overview.picks) { item in
                         line(item) {
                             Button("Get") { model.openStorePage(item.id) }
                                 .buttonBorderShape(.capsule)
                         }
                     }
-                } header: {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("From the Store")
-                        Spacer(minLength: SpotTokens.settingsValueGap)
-                        Button("See All") { model.show(tab: .store) }
-                            .buttonStyle(.link)
-                            .foregroundStyle(SpotTheme.accent)
-                    }
-                    .modifier(GroupHead())
+                } link: {
+                    GroupLink("See All") { model.show(tab: .store) }
                 }
             }
         }

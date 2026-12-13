@@ -6,8 +6,7 @@ struct HubSectionTitle: View {
     let model: SpotsModel
 
     var body: some View {
-        HStack(spacing: SpotTokens.hubRowPadding) {
-            Text(group.title)
+        GroupHead(group.title) {
             if let note = group.note {
                 SettingsInfo(text: note)
             }
@@ -15,14 +14,10 @@ struct HubSectionTitle: View {
                 Text("\(count)")
                     .monospacedDigit()
             }
-            Spacer(minLength: 0)
+        } link: {
             if group.updatesAll {
-                Button("Update All") { model.updateAll() }
-                    .buttonStyle(.link)
-                    .foregroundStyle(SpotTheme.accent)
-                    .fixedSize()
+                GroupLink("Update All") { model.updateAll() }
             }
         }
-        .modifier(GroupHead())
     }
 }
