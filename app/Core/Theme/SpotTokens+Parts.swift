@@ -366,6 +366,9 @@ extension SpotTokens {
     public static let pageRecordClear: CGFloat = 5
     public static let pageRecordCorner: CGFloat = 5
     public static let pageFieldWidth: CGFloat = 220
+    public static let pageFieldHeight: CGFloat = 24
+    public static let pageSecretInset: CGFloat = 4
+    public static let pageTitleMinWidth: CGFloat = 120
     public static let pageTableHeight: CGFloat = 120
     public static let pageTableButton: CGFloat = 22
     public static let pageUseGap: CGFloat = 6

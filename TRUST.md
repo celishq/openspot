@@ -78,7 +78,8 @@ When a spot tries a use it didn't name, the call fails. Openspot tells you once 
 permission in Settings until you allow it; see [Let a spot use what it was refused](#let-a-spot-use-what-it-was-refused).
 
 - A secret setting, such as a token, stays in the Keychain. Only its own spot can read it, and only its row in Settings
-  can change it. Openspot removes it when it removes the spot.
+  can change it. The row shows it to you after Touch ID or your password, which holds for 5 minutes, and a copy of it
+  leaves the clipboard after 1 minute. Openspot removes it when it removes the spot.
 - [The table of uses](docs/reference/spot-toml.md#uses) lists exactly what each use allows,
   and [Who may call](docs/reference/spot-toml.md#who-may-call) which programs can reach Openspot.
 

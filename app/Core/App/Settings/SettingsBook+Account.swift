@@ -36,6 +36,26 @@ extension SettingsBook {
         }
     }
 
+    public func reveal(secret row: SettingRow) async {
+        guard let model, await model.allows("show the \(row.title) of \(row.name)"),
+              let value = model.files.secrets.values(of: row.spot)[row.key], shown[row.item] != value else { return }
+        shown[row.item] = value
+    }
+
+    public func hide(secret row: SettingRow) {
+        if shown[row.item] != nil { shown[row.item] = nil }
+    }
+
+    func hideChangedSecrets() {
+        guard !shown.isEmpty, let secrets = model?.files.secrets else { return }
+        let still = shown.filter { item, value in rows.row(item).map { secrets.values(of: $0.spot)[$0.key] == value } ?? false }
+        if still != shown { shown = still }
+    }
+
+    public func copy(secret text: String, of row: SettingRow) {
+        lend(text, saying: "Copied the \(row.title). Openspot clears it from the clipboard in 1 minute.")
+    }
+
     public func words() async -> (words: [String], failure: String?) {
         guard let keyAccount else { return ([], nil) }
         do {
@@ -46,18 +66,22 @@ extension SettingsBook {
     }
 
     public func copy(words: [String]) {
+        lend(words.joined(separator: " "), saying: "Copied your words. Openspot clears them from the clipboard in 1 minute.")
+    }
+
+    private func lend(_ secret: String, saying words: String) {
         guard let model, let board = model.runs.api?.mac.clipboard else { return }
         do {
-            copiedWords = try Clipboard(board: board).copy(secret: words.joined(separator: " "), clock: model.runs.clock)
-            say("Copied your words. Openspot clears them from the clipboard in 1 minute.")
+            copiedSecret = try Clipboard(board: board).copy(secret: secret, clock: model.runs.clock)
+            say(words)
         } catch {
             model.toast(.failure(Self.reason(error)))
         }
     }
 
-    func forgetCopiedWords() {
-        if let loan = copiedWords { _ = model?.runs.api?.mac.clipboard?.end(loan) }
-        copiedWords = nil
+    func forgetCopiedSecret() {
+        if let loan = copiedSecret { _ = model?.runs.api?.mac.clipboard?.end(loan) }
+        copiedSecret = nil
     }
 
     public func choices(at places: [Int]) -> [[String]] {
