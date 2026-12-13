@@ -625,3 +625,25 @@ Needs `account`. Fails in a read. Any spot can run it.
 Keeps the account key in iCloud Keychain; `off` keeps it only on this Mac. Only Openspot's own spots can run it.
 
 </details>
+
+<details>
+<summary><code>account authorization</code> — Prints the header that signs one request as your account.</summary>
+
+### account authorization
+
+`openspot account authorization [--method method] [--body file] <url>`
+
+Needs `network`. Works in a read. Any spot can run it.
+
+Prints the `Authorization` header that signs one request to an `https` link as your account, a
+[NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) event. Give it the method and the body that you send.
+
+- A spot gets it only for a host of its [`[sign-in]`](spot-toml.md#sign-in), with no prompt.
+- Outside a spot, such as in Terminal, it asks for Touch ID or your password first.
+
+```sh norun
+curl -H "Authorization: $(openspot account authorization --method POST --body q.sql https://openspot.sh/analytics/sql)" \
+  --data-binary @q.sql https://openspot.sh/analytics/sql
+```
+
+</details>

@@ -62,7 +62,7 @@ final class SpotEnv: Sendable {
         if let use = Fetch.use { tell { [spot] in $0.used(use, by: spot) } }
         var headers = headers
         do {
-            if let address = URL(string: url) { headers = try signIn.signed(headers, to: address, method: method, body: body.map { Data($0.utf8) }) }
+            if let address = URL(string: url) { headers = try await signIn.signed(headers, to: address, method: method, body: body.map { Data($0.utf8) }) }
         } catch {
             return .failed(.unavailable, (error as? SpotError)?.reason ?? error.localizedDescription)
         }

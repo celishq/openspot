@@ -47,12 +47,12 @@ final class SpotSignInTests: XCTestCase {
         }
     }
 
-    func testThePolicySignsOnlyAnHttpsLinkToAHostItNamesThatCarriesNoAuthorization() throws {
+    func testThePolicySignsOnlyAnHttpsLinkToAHostItNamesThatCarriesNoAuthorization() async throws {
         let key = try DemoAccount.alice.key()
         let policy = SignInPolicy(hosts: [try host("usage.test")]) { key }
         let url = try XCTUnwrap(URL(string: "https://usage.test/analytics/sql"))
 
-        let signed = try policy.signed(["Accept": "json"], to: url, method: "post", body: Data("SELECT 1".utf8))
+        let signed = try await policy.signed(["Accept": "json"], to: url, method: "post", body: Data("SELECT 1".utf8))
 
         XCTAssertEqual(signed["Accept"], "json")
         let header = try XCTUnwrap(signed["Authorization"])
@@ -61,9 +61,12 @@ final class SpotSignInTests: XCTestCase {
         XCTAssertEqual(event.value(of: "u"), "https://usage.test/analytics/sql")
         XCTAssertEqual(event.value(of: "method"), "POST")
         XCTAssertTrue(event.isAuthentic)
-        XCTAssertEqual(try policy.signed([:], to: try XCTUnwrap(URL(string: "https://other.test/")), method: "GET", body: nil), [:])
-        XCTAssertEqual(try policy.signed([:], to: try XCTUnwrap(URL(string: "http://usage.test/")), method: "GET", body: nil), [:])
-        XCTAssertEqual(try policy.signed(["authorization": "Bearer own"], to: url, method: "GET", body: nil), ["authorization": "Bearer own"])
+        let other = try await policy.signed([:], to: try XCTUnwrap(URL(string: "https://other.test/")), method: "GET", body: nil)
+        let plain = try await policy.signed([:], to: try XCTUnwrap(URL(string: "http://usage.test/")), method: "GET", body: nil)
+        let own = try await policy.signed(["authorization": "Bearer own"], to: url, method: "GET", body: nil)
+        XCTAssertEqual(other, [:])
+        XCTAssertEqual(plain, [:])
+        XCTAssertEqual(own, ["authorization": "Bearer own"])
     }
 
     func testAFetchToAHostItNamesCarriesTheSignatureAndFailsWithNoAccountInPlaceOfGoingUnsigned() async throws {

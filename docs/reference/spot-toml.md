@@ -221,7 +221,7 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). | `attachment add` | Nothing | Your spot runs when the panel opens, to put a value in the field. It stays off the panel unless it has a sheet. |
 | `context`     | Read the front tab, the files selected in Finder, and the selected text. | `front app`, `browser tab`, `browser tabs`, `browser page`, `selection read`, `access list`, `access ask` | Automation for the browser calls; Accessibility or Automation for `selection read`, for the selected text or Finder | A read from `show` never asks macOS. It fails while Openspot doesn't have the permission yet. |
 | `browser`     | Open a page, and close a browser's front tab. | `browser open`, `browser close` | Automation of the browser | |
-| `network`     | Reach the network. | `link read` | Nothing | A fetch reads 32 MB at most. |
+| `network`     | Reach the network. | `link read`, `account authorization` | Nothing | A fetch reads 32 MB at most. |
 | `full-access` | Run outside the sandbox. | None | Each permission people gave Openspot | The Store warns people before they install such a spot. |
 
 A program of the Mac, such as `open <url>`, needs no use, and [The sandbox](../../TRUST.md#the-sandbox) says what `network`
@@ -274,6 +274,7 @@ A secret setting is read only by its own spot, with `setting get`, and changed o
 - Each key is a host, with its port when it has one, such as `"localhost:8790"`.
 - `env.fetch` to an `https` address of that host carries an `Authorization: Nostr …` header. It's a [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) event that the person's account signs.
 - A fetch that sets its own `Authorization` header keeps it.
+- A shell spot gets the same header from [`openspot account authorization`](commands-panel.md#account-authorization), such as for `curl`.
 - People see "Signs in to openspot.sh as you" and your words when they add your spot. An update that adds a host asks again.
 
 The server checks the header and decides what the key may do.

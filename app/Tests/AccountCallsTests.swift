@@ -72,6 +72,51 @@ final class AccountCallsTests: XCTestCase {
         XCTAssertEqual(asked, [])
     }
 
+    private func event(of header: String) throws -> NostrEvent {
+        XCTAssertTrue(header.hasPrefix("Nostr "), header)
+        let line = try XCTUnwrap(Data(base64Encoded: String(header.dropFirst("Nostr ".count).dropLast())))
+        return try NostrEvent(line: String(decoding: line, as: UTF8.self))
+    }
+
+    func testASpotGetsTheAuthorizationOfARequestOnlyToAHostOfItsSignInWithNoPrompt() async throws {
+        let key = try store.keyMadeOnce()
+        try "SELECT 1".write(to: folder.appendingPathComponent("q.sql"), atomically: true, encoding: .utf8)
+        var signing = spot(uses: [.network], isBuiltIn: false)
+        signing.signInHosts = [try XCTUnwrap(SignInHost(text: "usage.test")): "Reads your usage."]
+
+        let signed = try await call(["account", "authorization", "--method", "post", "--body", "q.sql", "https://usage.test/analytics/sql"], from: signing)
+        let other = try await call(["account", "authorization", "https://other.test/"], from: signing)
+        let plain = try await call(["account", "authorization", "http://usage.test/"], from: signing)
+        let unused = try await call(["account", "authorization", "https://usage.test/"], from: spot(uses: [], isBuiltIn: false))
+
+        let event = try event(of: signed.output)
+        XCTAssertEqual(event.publicKey, key.publicKey)
+        XCTAssertEqual(event.tags, [["u", "https://usage.test/analytics/sql"], ["method", "POST"], ["payload", "e004ebd5b5532a4b85984a62f8ad48a81aa3460c1ca07701f386135d72cdecf5"]])
+        XCTAssertTrue(event.isAuthentic)
+        XCTAssertEqual(other.code, 1)
+        XCTAssertEqual(other.errors, "Account names no [sign-in] host other.test. Add \"other.test\" to its [sign-in] table.\n")
+        XCTAssertEqual(plain.code, 2)
+        XCTAssertNotEqual(unused.code, 0)
+        XCTAssertEqual(unused.output, "")
+        let asked = await app.asked
+        XCTAssertEqual(asked, [])
+    }
+
+    func testOutsideASpotTheAuthorizationOfARequestNeedsTouchID() async throws {
+        let key = try store.keyMadeOnce()
+        await app.set(allows: false)
+        let refused = try await call(["account", "authorization", "https://usage.test/"])
+        await app.set(allows: true)
+
+        let signed = try await call(["account", "authorization", "https://usage.test/"])
+
+        XCTAssertNotEqual(refused.code, 0)
+        XCTAssertEqual(refused.output, "")
+        XCTAssertEqual(try event(of: signed.output).publicKey, key.publicKey)
+        let asked = await app.asked
+        XCTAssertEqual(asked, ["sign in to usage.test as you", "sign in to usage.test as you"])
+    }
+
     func testOnlyOpenspotsOwnSpotsChangeTheAccount() async throws {
         for caller in [nil, spot(uses: [.account], isBuiltIn: false), spot(uses: [.app], isBuiltIn: true)] {
             for arguments in [["account", "new", "tony"], ["account", "sign-out"], ["account", "sync", "off"]] {
