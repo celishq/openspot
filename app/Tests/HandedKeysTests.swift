@@ -1,7 +1,7 @@
 import XCTest
 @testable import OpenspotCore
 
-final class SwitchSheetKeysTests: PanelCase {
+final class HandedKeysTests: PanelCase {
     private let lights = """
     frame=\\nclass=gap-inner\\n\\nbox=list\\nrole=list\\n\\n\
     item=lights\\nparent=list\\ntitle=Lights\\nclose=false\\n\\n\
