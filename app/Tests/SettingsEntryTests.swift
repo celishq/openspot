@@ -155,7 +155,7 @@ final class SettingsEntryTests: PanelCase {
         let row = try XCTUnwrap(model.visible.first { $0.item?.run == "weather/city" })
         XCTAssertEqual(row.item?.title, "Home city")
         XCTAssertEqual(row.item?.place, "Weather")
-        XCTAssertEqual(row.state.subtitle, "Openspot › Weather")
+        XCTAssertEqual(row.state.subtitle, "Settings › Weather")
         model.selected = try XCTUnwrap(model.visible.firstIndex { $0.item?.run == "weather/city" })
         model.runSelected()
         XCTAssertEqual(model.arranging, .hub)
@@ -175,20 +175,22 @@ final class SettingsEntryTests: PanelCase {
         XCTAssertFalse(model.visible.contains { $0.spot.id == SettingsBook.searchSpot.id && $0.item?.title == "Reset" }, "\(model.visible.map(\.id))")
     }
 
-    func testSettingsItselfIsFoundInThePanelsSearch() async throws {
+    func testTheSettingsSpotIsFoundByItsNameAndLendsItToTheRowsOfSettings() async throws {
         takeCalls()
+        let folder = core.appendingPathComponent("openspot.spot", isDirectory: true)
+        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("settings.sh"))
+        try "[scripts.settings]\nmain = 'settings.sh'\ntitle = 'Settings'\nicon = 'gearshape'\ndetail = 'Openspot'\n".write(to: folder.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
+        try script("weather", toml: "title = 'Weather'\n[settings]\ncity = { type = 'text', title = 'Home city' }", "")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
-        try await wait("the rows") { !self.book.searchRows.all.isEmpty }
+        try await wait("the rows") { self.book.searchRows.all.contains { $0.run == "weather/city" } }
 
         model.search("settings")
 
-        let found = try XCTUnwrap(model.visible.firstIndex { $0.spot.id == SettingsBook.searchSpot.id && $0.item?.title == "Settings" })
-        XCTAssertEqual(model.visible[found].item?.picture, .file(Bundle.main.bundlePath))
-        model.selected = found
-        model.runSelected()
-        XCTAssertEqual(model.arranging, .hub)
-        XCTAssertEqual(book.page, .general)
+        XCTAssertTrue(model.visible.contains { $0.id == "openspot/settings" && $0.item == nil }, "\(model.visible.map(\.id))")
+        XCTAssertFalse(model.visible.contains { $0.spot.id == "openspot/settings" && $0.item?.title == "Settings" })
+        model.search("home city")
+        XCTAssertEqual(model.visible.first { $0.item?.run == "weather/city" }?.state.subtitle, "Settings › Weather")
     }
 }

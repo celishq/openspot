@@ -236,6 +236,17 @@ uses = { app = "Puts the panel back in its place." }
 title = "Reset"
 close = false
 
+[scripts.settings]
+main = "settings.sh"
+title = "Settings"
+icon = "gearshape"
+detail = "Openspot"
+keywords = ["preferences", "access", "keys", "look", "account"]
+
+[scripts.settings.actions.settings]
+title = "Open Settings"
+close = false
+
 [scripts.spots]
 main = "spots.sh"
 title = "Spots"
