@@ -43,32 +43,6 @@ struct StoreModeration: Sendable {
         return releases.filter { !judged.contains($0.id) }.sorted { ($0.event.createdAt, $0.id) > ($1.event.createdAt, $1.id) }
     }
 
-    func published() async throws -> [String: PublishState] {
-        Dictionary(uniqueKeysWithValues: try await mine().map { ($0.spot, $0.state) })
-    }
-
-    func mine(_ form: PrintForm) async throws -> String {
-        try form.text(of: try await mine())
-    }
-
-    func mine() async throws -> [OwnRelease] {
-        guard let signIn = try account.relaySignIn() else { return [] }
-        let relay = network.relay(store.relay)
-        let own = try await relay.events(RelayFilter(kinds: [StoreRelease.kind]), signedIn: signIn)
-            .filter { $0.publicKey == signIn.key.publicKey }.compactMap { try? StoreRelease(event: $0) }
-        let labels = try await relay.events(RelayFilter(kinds: [StoreVerdict.kind]), signedIn: signIn)
-        var newest: [String: StoreRelease] = [:]
-        for release in own where newest[release.last.spot].map({ ($0.last.version, $0.event.createdAt) < (release.last.version, release.event.createdAt) }) ?? true {
-            newest[release.last.spot] = release
-        }
-        return newest.values.sorted { $0.last.spot < $1.last.spot }.map { release in
-            let version = release.last.version
-            let label = StoreVerdict.newest(of: release.id, in: labels)
-            let state: PublishState = label.map { StoreVerdict(label: $0) == .approved ? .approved(version) : .rejected(version, reason: $0.content) } ?? .waiting(version)
-            return OwnRelease(spot: release.last.spot, title: release.title, event: release.id, state: state)
-        }
-    }
-
     func fetch(_ event: String, into folder: URL) async throws -> URL {
         guard let signIn = try account.relaySignIn() else { throw Self.noAccount }
         let found = try await network.relay(store.relay).events(RelayFilter(ids: [event], kinds: [StoreRelease.kind]), signedIn: signIn)

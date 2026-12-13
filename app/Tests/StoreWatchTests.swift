@@ -36,7 +36,7 @@ final class StoreWatchTests: XCTestCase {
         let places = places(mac)
         return StoreWatch(
             places: places, clock: clock.value, account: { Account(store: places.account, allows: { _ in true }) },
-            hears: { [unowned self] in hears }, raise: { [unowned self] name, value in raised.append([name, value].compactMap { $0 }.joined(separator: " ")) }
+            hearsProposals: { [unowned self] in hears }, raise: { [unowned self] name, value in raised.append([name, value].compactMap { $0 }.joined(separator: " ")) }
         )
     }
 
@@ -64,6 +64,7 @@ final class StoreWatchTests: XCTestCase {
         let next = await watch.check()
         XCTAssertEqual(raised, ["openspot.store.verdict cups"])
         XCTAssertEqual(watch.unseen, ["cups"])
+        XCTAssertEqual(watch.releases["cups"]?.status, .approved)
         XCTAssertEqual(next, clock.time.addingTimeInterval(StoreWatch.storeEvery))
 
         watch.see("cups")
@@ -98,7 +99,7 @@ final class StoreWatchTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: StoreWatch.file(in: places("author")).path))
     }
 
-    func testAnAdminWhoseSpotHearsReleasesLearnsOfANewOneEveryFiveMinutes() async throws {
+    func testAnAdminWhoseSpotHearsProposalsLearnsOfANewOneEveryFiveMinutes() async throws {
         hears = true
         let watch = watch(on: "admin")
         let first = await watch.check()
@@ -107,7 +108,7 @@ final class StoreWatchTests: XCTestCase {
         _ = await watch.check()
 
         XCTAssertEqual(first, clock.time.addingTimeInterval(StoreWatch.queueEvery))
-        XCTAssertEqual(raised, ["openspot.store.release"])
+        XCTAssertEqual(raised, ["openspot.store.proposal"])
     }
 
     func testTheWatchSleepsUntilItsDueAndChecksAgain() async throws {

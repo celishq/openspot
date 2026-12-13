@@ -133,7 +133,7 @@ An event that runs `show` is a read, and an event with a handler of its own is a
 | `openspot.spot.install`     | act  | Once after an install; see [After an install](#after-an-install). |
 | `openspot.store.verdict`    | act  | When an admin approves or rejects your release, once this Mac has read your releases before. |
 | `openspot.store.update`     | act  | When the Store has a new update of a spot you installed from it. |
-| `openspot.store.release`    | act  | When someone proposes a release to the Store; only an admin sees one. |
+| `openspot.store.proposal`   | act  | When someone proposes a release to the Store; only an admin sees one. |
 | `openspot.screen.wake`      | act  | When the screen wakes. |
 | `openspot.system.load`      | act  | Every 5 seconds by default. |
 | `openspot.power.change`     | act  | When the power source or the battery's percent changes. |

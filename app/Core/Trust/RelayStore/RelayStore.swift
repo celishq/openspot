@@ -93,14 +93,14 @@ public struct RelayStore: Hashable, Sendable {
     }
 
     @discardableResult
-    public func refresh(network: StoreNetwork, now: Date, force: Bool = false, within limit: TimeInterval = checkEvery) async throws -> Bool {
+    public func refresh(network: StoreNetwork, now: Date, within limit: TimeInterval = checkEvery) async throws -> Bool {
         try FileManager.default.createDirectory(at: lockURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         let lock = open(lockURL.path, O_RDWR | O_CREAT | O_CLOEXEC, 0o644)
         guard lock >= 0 else { throw CocoaError(.fileWriteNoPermission, userInfo: [NSFilePathErrorKey: lockURL.path]) }
         defer { close(lock) }
         while flock(lock, LOCK_EX | LOCK_NB) != 0 { try await Task.sleep(for: Self.lockPause) }
         let record = readRecord()
-        if !force, holdsCopy(), let record, abs(now.timeIntervalSince(record.checked)) < limit { return false }
+        if holdsCopy(), let record, abs(now.timeIntervalSince(record.checked)) < limit { return false }
         let events = try await network.relay(relay).events(RelayFilter(kinds: [StoreRelease.kind]), signedIn: nil)
         let releases = Self.newest(events.compactMap { try? StoreRelease(event: $0) })
         let listings = try await keep(releases, from: network.blobs(blossom), over: record)

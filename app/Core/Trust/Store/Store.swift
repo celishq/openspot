@@ -27,7 +27,6 @@ public final class Store {
     public private(set) var shown: SampleChoice?
     public private(set) var fetching: Set<String> = []
     public private(set) var proposal: StoreProposalPage?
-    public internal(set) var published: [String: PublishState] = [:]
     public internal(set) var running: Set<String> = []
     @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var orders: [StorePlace: [String]] = [:]

@@ -1,26 +1,12 @@
 import Foundation
 
-struct OwnRelease: PrintedRecord, Equatable, Sendable {
+struct OwnRelease: PrintedRecord, Codable, Hashable, Sendable {
     let spot, title, event: String
-    let state: PublishState
-
-    var version: Int {
-        switch state {
-        case .waiting(let version), .approved(let version), .rejected(let version, _): version
-        case .notPublished, .changed: 0
-        }
-    }
-
-    var word: String {
-        switch state {
-        case .approved: "approved"
-        case .rejected: "rejected"
-        case .waiting, .notPublished, .changed: "waiting"
-        }
-    }
+    let version: Int
+    let status: ReleaseStatus
 
     var blocks: [[(String, String?)]] {
-        [[("spot", spot), ("title", title), ("version", String(version)), ("state", word), ("event", event), ("reason", state.reason)]]
+        [[("spot", spot), ("title", title), ("version", String(version)), ("state", status.word), ("event", event), ("reason", status.reason)]]
     }
 
     private enum Key: String, CodingKey {
@@ -32,8 +18,30 @@ struct OwnRelease: PrintedRecord, Equatable, Sendable {
         try box.encode(spot, forKey: .spot)
         try box.encode(title, forKey: .title)
         try box.encode(version, forKey: .version)
-        try box.encode(word, forKey: .state)
+        try box.encode(status.word, forKey: .state)
         try box.encode(event, forKey: .event)
-        try box.encodeIfPresent(state.reason, forKey: .reason)
+        try box.encodeIfPresent(status.reason, forKey: .reason)
+    }
+
+    init(spot: String, title: String, event: String, version: Int, status: ReleaseStatus) {
+        self.spot = spot
+        self.title = title
+        self.event = event
+        self.version = version
+        self.status = status
+    }
+
+    init(from decoder: any Decoder) throws {
+        let box = try decoder.container(keyedBy: Key.self)
+        spot = try box.decode(String.self, forKey: .spot)
+        title = try box.decode(String.self, forKey: .title)
+        event = try box.decode(String.self, forKey: .event)
+        version = try box.decode(Int.self, forKey: .version)
+        let reason = try box.decodeIfPresent(String.self, forKey: .reason)
+        status = switch try box.decode(String.self, forKey: .state) {
+        case "approved": .approved
+        case "rejected": .rejected(reason: reason ?? "")
+        default: .waiting
+        }
     }
 }

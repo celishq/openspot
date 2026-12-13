@@ -10,7 +10,7 @@ spots = "Opens a release in the Store, and signs your approval or rejection."
 
 [on]
 "openspot.panel.open" = true
-"openspot.store.release" = true
+"openspot.store.proposal" = true
 
 [actions.approve]
 title = "Approve"

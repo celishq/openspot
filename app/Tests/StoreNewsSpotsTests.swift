@@ -90,7 +90,7 @@ final class StoreNewsSpotsTests: RepoSpotsCase {
     func testTheAdminReleasesSpotReadsTheQueueOnANewReleaseNotOnAClock() throws {
         let spot = try XCTUnwrap(try SpotsFolder(url: Repo.root.appendingPathComponent("admin")).scan().spots.first { $0.name == "Releases" })
 
-        XCTAssertTrue(spot.triggers.events.contains(EventName.storeRelease))
+        XCTAssertTrue(spot.triggers.events.contains(EventName.storeProposal))
         XCTAssertNil(spot.triggers.every)
     }
 }

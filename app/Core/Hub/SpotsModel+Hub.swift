@@ -337,7 +337,7 @@ extension SpotsModel {
                 item.updated = card?.updated
                 item.isEdited = card?.mark == .edited
                 item.isRunning = entry.isActive
-                if card?.ownership == .yours { item.inStore = hubStore?.published[entry.id] ?? .notPublished }
+                if card?.ownership == .yours { item.inStore = storeWatch?.releases[entry.id].map { .released($0.version, $0.status) } ?? .notPublished }
                 item.isOfferRunning = hubStore?.running.contains(entry.id) == true
                 item.isWaiting = waiting[entry.id] != nil
                 item.isVerdictNew = card?.ownership == .yours && storeWatch?.unseen.contains(entry.id) == true

@@ -6,8 +6,6 @@ extension SpotsModel {
         let next = storeAhead ?? makeStore()
         storeAhead = nil
         hubStore = next
-        let account = account
-        Task { [weak next] in await next?.readPublished(by: account) }
         storeWatch?.wake()
         guard next.reads == 0 else {
             next.openHome()
