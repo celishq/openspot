@@ -12,8 +12,7 @@ public enum SpotSource: Equatable, Sendable {
     private static let git = URL(fileURLWithPath: "/usr/bin/git")
 
     public init(text: String, place: URL) {
-        let expanded = (text as NSString).expandingTildeInPath
-        let url = expanded.hasPrefix("/") ? URL(fileURLWithPath: expanded) : place.appendingPathComponent(expanded)
+        let url = URL(typed: text, in: place)
         var isFolder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) else {
             self = .git(text)

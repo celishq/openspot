@@ -62,7 +62,7 @@ Writes a spot folder that works, from the kind `button`, `list`, `number` or `fo
 
 ## spot build
 
-`openspot spot build <id>`
+`openspot spot build <id | folder>`
 
 Runs the `build` of a spot's `spot.toml` when a file of its folder is newer than its program. Needs `spots`.
 
