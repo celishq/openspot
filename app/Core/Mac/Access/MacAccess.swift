@@ -76,10 +76,6 @@ public enum MacAccess: String, CaseIterable, Sendable {
         }
     }
 
-    var switchLine: String? {
-        opensSettings ? "Turn on Openspot in System Settings › \(place)." : nil
-    }
-
     private var anchor: String {
         switch self {
         case .screen: "ScreenCapture"
