@@ -68,7 +68,7 @@ Runs one call for each line of stdin, its words split at spaces, and prints `---
 </details>
 
 <details>
-<summary><code>schema</code> — Prints the JSON Schema of `spot.toml`.</summary>
+<summary><code>schema</code> — Prints the JSON Schema of <code>spot.toml</code>.</summary>
 
 ## schema
 
@@ -110,7 +110,7 @@ Writes a spot folder that works, from the kind `button`, `list`, `number` or `fo
 </details>
 
 <details>
-<summary><code>spot build</code> — Runs a spot's `build` when it's due.</summary>
+<summary><code>spot build</code> — Runs a spot's <code>build</code> when it's due.</summary>
 
 ## spot build
 
