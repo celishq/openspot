@@ -13,7 +13,7 @@ Each card on the panel is a spot, such as Clipboard or Links.
 ## Make it yours
 
 - [Arrange the panel](docs/use/the-panel.md): choose which spots sit on the panel, and where.
-- [Get spots in the Store](docs/use/store.md): find, install and update spots, and hear back about the ones you publish.
+- [Get spots in the Store](docs/use/store.md): find, install, update and publish spots.
 - [Change Settings](docs/use/change-settings.md): change a shortcut, a setting or a permission.
 - [Change the look of Openspot](docs/use/themes.md): choose a theme, or make your own.
 - [Back up Openspot and move it to another Mac](docs/use/back-up.md): keep a copy, and restore it.

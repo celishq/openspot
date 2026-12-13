@@ -77,11 +77,13 @@ openspot store approve <event>
 openspot store reject <event> "It reads your clipboard without saying so."
 ```
 
-Then the Store tab lists Ports, and Get installs it. Openspot tells you of the verdict within about 15 minutes, even
-when the Hub is closed. To see each of your releases and its state, run `openspot store releases`. The Store keeps a copy of its list, so it shows while your Mac is
-offline. To add a store of your own, type its relay and its Blossom server in Settings › Developer › Stores, and the
-Store shows it in its own section. To replace the default store, add `default = true` to its `[[stores]]` table in
-`config.toml`, or run Openspot with `OPENSPOT_RELAY` and `OPENSPOT_BLOSSOM`.
+Then the Store tab lists Ports, and Get installs it. Openspot tells you when an admin approves or rejects your spot. To
+see the state of each of your releases, run `openspot store releases`.
+
+The Store keeps a copy of its list, so it shows while your Mac is offline. To add a store of your own, type its relay
+and its Blossom server in Settings › Developer › Stores, and the Store shows it in its own section. To replace the
+default store, add `default = true` to its `[[stores]]` table in `config.toml`, or run Openspot with `OPENSPOT_RELAY`
+and `OPENSPOT_BLOSSOM`.
 
 ## Add a shared spot
 

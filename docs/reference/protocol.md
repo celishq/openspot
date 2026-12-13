@@ -131,9 +131,9 @@ An event that runs `show` is a read, and an event with a handler of its own is a
 | `openspot.app.launch`       | act  | Once when Openspot starts. |
 | `openspot.access.change`    | act  | When a macOS permission turns on or off, once Openspot has read it before. |
 | `openspot.spot.install`     | act  | Once after an install; see [After an install](#after-an-install). |
-| `openspot.store.verdict`    | act  | When an admin approves or rejects your release, once this Mac has read your releases before. |
-| `openspot.store.update`     | act  | When the Store has a new update of a spot you installed from it. |
-| `openspot.store.proposal`   | act  | When someone proposes a release to the Store; only an admin sees one. |
+| `openspot.store.verdict`    | act  | When an admin approves or rejects your release. |
+| `openspot.store.update`     | act  | When the Store has an update of a spot you have. |
+| `openspot.store.proposal`   | act  | When someone proposes a release. Only an admin gets it. |
 | `openspot.screen.wake`      | act  | When the screen wakes. |
 | `openspot.system.load`      | act  | Every 5 seconds by default. |
 | `openspot.power.change`     | act  | When the power source or the battery's percent changes. |
@@ -147,6 +147,7 @@ An event that runs `show` is a read, and an event with a handler of its own is a
   ago or more.
 - `openspot.calendar.change` and `openspot.reminders.change` come once after a burst of changes, such as a sync. They
   come only once people allow Openspot to read Calendar or Reminders.
+- A Mac you just signed in on gets no `openspot.store.verdict` for an older verdict.
 - A cron line of `schedule` missed while the Mac slept runs once when it wakes.
 
 ### How often search comes

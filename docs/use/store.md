@@ -79,15 +79,15 @@ Updates, near the top of the list, lists each spot whose newer version waits for
 new version adds, and Update All, beside the title of Updates, updates each one. A spot that updated keeps its row
 until you open the Hub again.
 
-Openspot checks the Store for updates a few times a day, even when the Hub is closed, and tells you when one waits.
-To update them all, click the notification.
+Openspot tells you when your spots have updates. To update them all, click the notification.
 
 ### Hear back about a spot you publish
 
-When you publish a spot to the Store, an admin approves or rejects it. Openspot tells you when that happens, even when
-the Hub is closed, and marks the spot with `!` in the Hub until you open its page. A rejection shows the admin's reason,
-and its mark stays until you publish a new version. Your Releases, on the panel, lists each spot that still waits for
-review.
+An admin reviews each spot you publish to the Store. Openspot tells you when they approve or reject it.
+
+- The spot shows `!` in the Hub until you open its page.
+- A rejection says why. Fix the spot and publish it again.
+- To see what still waits for review, look at Your Releases on the panel.
 
 ### Go back to the store's version
 

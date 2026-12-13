@@ -250,9 +250,11 @@ release. `--json` prints them as JSON, each with `created`, the time it was prop
 
 `openspot store releases [--json]`
 
-Prints the newest release of each of your spots in the Store, with its `spot`, `title`, `version`, `state` and `event`.
-The state is `waiting`, `approved` or `rejected`, and a rejection ends with the admin's `reason`. Your account signs in to
-the Store's relay, with no Touch ID.
+Prints the newest release of each of your spots: its `spot`, `title`, `version`, `state` and `event`.
+
+- `state` is `waiting`, `approved` or `rejected`.
+- A rejection adds `reason`, the admin's words.
+- It needs no Touch ID.
 
 ### store approve
 
