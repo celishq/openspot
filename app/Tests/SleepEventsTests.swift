@@ -239,7 +239,7 @@ final class SleepEventsTests: SpotRunsCase {
 
         let spot = try sheet().spot
 
-        XCTAssertEqual(spot.triggers.acts, [EventName.displayWake])
+        XCTAssertEqual(spot.triggers.aloneEvents, [EventName.displayWake])
         XCTAssertEqual(spot.triggers.events, [])
         XCTAssertTrue(spot.triggers.runsAlone)
     }

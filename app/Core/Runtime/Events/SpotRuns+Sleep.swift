@@ -1,7 +1,7 @@
 import Foundation
 
 extension SpotRuns {
-    private static let sleepNames = SpotEvent.all.filter(\.acts).map(\.name)
+    private static let sleepNames = SpotEvent.all.filter(\.runsAlone).map(\.name)
 
     var watchesSleep: Bool {
         sleepWatch != nil
