@@ -70,7 +70,7 @@ you open a pull request.
 
 ## Roadmap
 
-Openspot is in beta, and we use it every day.
+Openspot is in beta, and any feedback is valuable.
 
 |  #  | Step                                                    | Status |
 | :-: | ------------------------------------------------------- | :----: |
