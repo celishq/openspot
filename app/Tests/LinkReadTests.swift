@@ -49,10 +49,10 @@ final class LinkReadTests: XCTestCase {
         XCTAssertEqual(links.asked, ["https://www.youtube.com/watch?v=1 10 icon"])
     }
 
-    func testAReadPageAnswersFromTheCacheAndAnotherPageOfItsSiteFindsItsIconWithNoWait() throws {
+    func testAReadPageAnswersFromTheCacheAndAnotherPageOfItsSiteFindsItsIconInTheCache() throws {
         let first = try read(["https://www.youtube.com/watch?v=1"])
-        let again = try read(["https://www.youtube.com/watch?v=1", "--wait", "3"])
-        let other = try read(["https://www.youtube.com/watch?v=2", "--wait", "0"])
+        let again = try read(["--wait", "3", "https://www.youtube.com/watch?v=1"])
+        let other = try read(["--cached", "https://www.youtube.com/watch?v=2"])
 
         XCTAssertEqual(again.block, first.block)
         XCTAssertEqual(other.block?.value("url"), "https://www.youtube.com/watch?v=2")
@@ -71,8 +71,8 @@ final class LinkReadTests: XCTestCase {
         XCTAssertEqual(links.asked, ["https://www.youtube.com/watch?v=1 10 icon", "https://www.youtube.com/watch?v=2 10"])
     }
 
-    func testNoWaitOnAnUnreadSitePrintsOnlyTheLinkAndAsksNothing() throws {
-        let answer = try read(["https://example.com/a", "--wait", "0"])
+    func testCachedOnAnUnreadSitePrintsOnlyTheLinkAndAsksNothing() throws {
+        let answer = try read(["--cached", "https://example.com/a"])
 
         XCTAssertEqual(answer.code, 0, answer.errors)
         XCTAssertEqual(answer.block?.fields, [.init(key: "url", value: "https://example.com/a")])
@@ -89,6 +89,27 @@ final class LinkReadTests: XCTestCase {
         XCTAssertTrue(failed.errors.contains("example.com did not answer in 10 seconds."), failed.errors)
         XCTAssertEqual(next.block?.value("title"), "Every way to cook")
         XCTAssertEqual(links.asked.count, 2)
+    }
+
+    func testReadPrintsABlockForEachLinkInTheOrderGiven() throws {
+        let answer = try client.run(["link", "read", "https://b.test/2", "https://a.test/1"])
+        let blocks = TextBlock.blocks(in: answer.output)
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        XCTAssertEqual(blocks.map { $0.value("url") }, ["https://b.test/2", "https://a.test/1"])
+        XCTAssertEqual(try blocks.map { try bytes(at: $0.value("icon")) }, ["icon of b.test", "icon of a.test"])
+    }
+
+    func testABatchWithALinkThatFailsPrintsTheOthersAndSaysWhy() throws {
+        links.failure = SpotError.fault("Openspot cannot read down.test: A server with the specified hostname could not be found.")
+        let answer = try client.run(["link", "read", "--cached", "https://a.test/1", "https://down.test/a"])
+        let failed = try client.run(["link", "read", "https://down.test/a", "https://down.test/b"])
+
+        XCTAssertEqual(answer.code, 0)
+        XCTAssertEqual(TextBlock.blocks(in: answer.output).map { $0.value("url") }, ["https://a.test/1", "https://down.test/a"])
+        XCTAssertEqual(failed.code, 1)
+        XCTAssertEqual(TextBlock.blocks(in: failed.output).map { $0.fields.map(\.key) }, [["url"], ["url"]])
+        XCTAssertEqual(failed.errors, String(repeating: "Openspot cannot read down.test: A server with the specified hostname could not be found.\n", count: 2))
     }
 
     func testReadTakesOnlyAWebLink() throws {

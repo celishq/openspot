@@ -246,16 +246,18 @@ It reads the picture as `image text` does.
 
 ## link read
 
-`openspot link read <url> [--wait seconds]`
+`openspot link read [--cached] [--wait seconds] <url>...`
 
-Prints a block for a web page: its `url=`, its `title=`, and the paths of a PNG of its site's `icon=` and of its
-preview `image=`. It reads the page as Messages reads a link, and leaves out each line it doesn't find. Needs `network`.
+Prints a block for each link, in the order you give them: its `url=`, its `title=`, and the path of a PNG of its site's
+`icon=`. It reads the page as Messages reads a link, and leaves out each line it doesn't find. Needs `network`.
 
 ```text
 openspot link read https://www.youtube.com/watch?v=dQw4w9WgXcQ
 ```
 
 - Openspot keeps what it reads. A link it has read answers at once, and each page of a site shares the site's icon.
-- `--wait` is the most seconds it waits for the page, 10 unless you give it. With `--wait 0` it answers only from what
-  it kept, so it prints `url=` and the site's icon when it has read the site before, and asks the network nothing.
-- It fails when the site can't be reached, and says why.
+- With `--cached` it answers only from what it kept and asks the network nothing, so it prints `url=`, and the site's
+  icon when it has read the site before. Use it for a list that shows many links.
+- `--wait` is the most seconds it waits for each page, 10 unless you give it.
+- Openspot may remove a kept icon to make room. To keep one for good, copy the file into your spot's data.
+- When it can't reach a site, it still prints that link's `url=`, says why, and ends with code 1.

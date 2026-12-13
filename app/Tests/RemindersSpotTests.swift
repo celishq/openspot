@@ -19,7 +19,7 @@ final class RemindersSpotTests: XCTestCase {
         var openspot = {
           call: (words, stdin) => {
             asked.push(words.join(" "))
-            if (words[0] === "link") return words.length === 3 ? { stdout: "url=" + words[2] + "\\nicon=/cache/youtube.png\\n", stderr: "", code: 0 } : { stdout: "url=" + words[2] + "\\n", stderr: "", code: 0 }
+            if (words[0] === "link") return { stdout: "url=" + words[words.length - 1] + (words.includes("--cached") ? "" : "\\nicon=/cache/youtube.png") + "\\n", stderr: "", code: 0 }
             if (words[0] !== "date") return { stdout: "", stderr: "", code: 0 }
             const blocks = String(stdin || "").split("\\n").filter(Boolean).map((line) => `words=${line}\\n` + (reads[line] ? `item=x\\ntime=true\\nat=${reads[line]}\\n` : ""))
             return { stdout: blocks.join("\\n"), stderr: "", code: 0 }
@@ -49,7 +49,7 @@ final class RemindersSpotTests: XCTestCase {
         XCTAssertNil(context.exception)
         XCTAssertEqual(TextBlock.blocks(in: sheet).first?.value("icon"), "/cache/youtube.png")
         XCTAssertEqual(TextBlock.blocks(in: row).first?.value("icon"), "link")
-        XCTAssertEqual(asked, "link read https://www.youtube.com/watch?v=1 | link read https://www.youtube.com/watch?v=1 --wait 0")
+        XCTAssertEqual(asked, "link read https://www.youtube.com/watch?v=1 | link read --cached https://www.youtube.com/watch?v=1")
     }
 
     func testEachTileIsTheMomentOfItsWordsAsDateReadReadsThemWithTheChoices() throws {
