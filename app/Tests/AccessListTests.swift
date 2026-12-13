@@ -94,7 +94,7 @@ final class AccessListTests: XCTestCase {
         let banner = try XCTUnwrap(SpotStanding(spot, statuses: [.accessibility: .denied], last: [:], refused: [:]).banner)
 
         XCTAssertEqual(banner.title, "Typist needs permission")
-        XCTAssertEqual(banner.line, "It would like to control your Mac.")
+        XCTAssertEqual(banner.line, "Reads selected text, types for you and moves windows.")
     }
 
     func testAccessListPrintsEachOfTheTenAccessesWithTheSpotsThatNeedItAndNeverAsks() async throws {
