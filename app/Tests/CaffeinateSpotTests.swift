@@ -175,9 +175,9 @@ final class CaffeinateSpotTests: XCTestCase {
         try await pick("0", in: sheet)
         try await wait("caffeinate") { self.running().count == 1 }
 
-        try await wait("the hold running") { self.runs.runningSummary == "Caffeinate is running" && self.runs.actSpot == "caffeinate" }
+        try await wait("the hold running") { self.runs.runningSummary == "Caffeinate is running" && self.runs.runningSpot == "caffeinate" }
         try await pick("off", in: sheet)
-        try await wait("the hold off") { self.runs.runningSummary == nil && self.runs.actSpot == nil }
+        try await wait("the hold off") { self.runs.runningSummary == nil && self.runs.runningSpot == nil }
     }
 
     func testTheRunningDurationShowsTheTimeItHasLeft() async throws {

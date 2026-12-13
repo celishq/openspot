@@ -252,7 +252,7 @@ final class SpotRunStateTests: XCTestCase {
         clock.advance(by: 1)
         try await wait("the summary") { self.runs.runningSummary == "Script is running" }
         XCTAssertEqual(told, 1)
-        XCTAssertEqual(runs.actSpot, "script")
+        XCTAssertEqual(runs.runningSpot, "script")
         await link.end(link.sent[0])
 
         XCTAssertNil(runs.runningSummary)

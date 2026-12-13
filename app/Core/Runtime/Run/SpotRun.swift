@@ -232,18 +232,21 @@ public final class SpotRun {
             } else {
                 withMutation(keyPath: \.state) { keptState = newValue }
             }
-            if (newValue.active ?? hasJob) != isOn { isOn = newValue.active ?? hasJob }
+            settleOn()
             if newValue.subtitle != old.subtitle { settle() }
             onReport(.listChange)
         }
     }
     public private(set) var isOn = false {
-        didSet { runs.showActs() }
+        didSet { runs.showRunning() }
     }
     @ObservationIgnored var hasJob = false {
-        didSet {
-            if (keptState.active ?? hasJob) != isOn { isOn = keptState.active ?? hasJob }
-        }
+        didSet { settleOn() }
+    }
+
+    private func settleOn() {
+        let on = keptState.active ?? hasJob
+        if on != isOn { isOn = on }
     }
     public internal(set) var reading: MetricReading {
         didSet { runs.showMarks(of: spot.id) }
