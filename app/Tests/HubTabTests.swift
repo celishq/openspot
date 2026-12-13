@@ -51,6 +51,19 @@ final class HubTabTests: PanelCase {
         XCTAssertEqual(hub.listStart, .offset(40))
     }
 
+    func testAnOpenThatNamesNoTabReopensTheTabYouLeft() async throws {
+        try await arrange()
+        model.show(tab: .store)
+        model.endArranging(moving: false)
+
+        model.reopenHub(at: nil)
+
+        XCTAssertEqual(hub.tab, .store)
+        model.endArranging(moving: false)
+        model.reopenHub(at: .settings)
+        XCTAssertEqual(hub.tab, .settings)
+    }
+
     func testBackReturnsToTheTabYouLeftAndAStorePageOpensInTheStoreTab() async throws {
         try await arrange()
         model.pick("beta")

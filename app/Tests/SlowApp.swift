@@ -21,7 +21,7 @@ struct SlowApp: RunningApp {
     func review(_ id: String) async -> Bool { true }
     func act(_ act: CardAct, on id: String) async -> Bool { true }
     func choose(for id: String) async -> Bool { true }
-    func arrange() async {}
+    func arrange(at tab: HubTab?) async {}
     func reveal(_ id: String) async -> Bool { true }
     func playground(at place: PlaygroundPlace?) async -> Bool { true }
 

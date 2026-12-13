@@ -17,6 +17,10 @@ extension SpotsModel {
         }
     }
 
+    public func reopenHub(at tab: HubTab?) {
+        arrange(at: tab ?? hub.tab)
+    }
+
     public func focusHub() -> Bool {
         guard isHubOpen else { return false }
         host.focusHub()

@@ -129,6 +129,17 @@ keep = { type = "choice", title = "Backups to keep", icon = "square.stack.3d.up"
 [scripts.backup.actions.restore]
 confirm = "Restoring this backup."
 
+[scripts.hub]
+main = "hub.sh"
+title = "Hub"
+icon = "macwindow"
+detail = "Settings, your spots and the Store"
+keywords = ["hub", "manage", "library"]
+
+[scripts.hub.actions.hub]
+title = "Open Hub"
+close = false
+
 [scripts.icon]
 main = "icon.sh"
 title = "Icon"
