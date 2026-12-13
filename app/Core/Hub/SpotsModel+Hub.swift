@@ -325,8 +325,8 @@ extension SpotsModel {
     }
 
     public func openSettingsPage(_ page: SettingsPage) {
-        guard case .accessOf = page else { return showSettings(at: .page(page)) }
         asOnePress {
+            guard case .accessOf = page else { return showSettings(at: .page(page)) }
             guard isHubOpen else { return }
             hub.go(to: page)
         }
