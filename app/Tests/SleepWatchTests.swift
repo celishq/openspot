@@ -110,4 +110,15 @@ final class SleepWatchTests: XCTestCase {
         XCTAssertEqual(watch.wakes(at: at(20), lit: [studio]), [.wake])
         XCTAssertEqual(watch.looks(at: at(27), lit: [studio], idle: 27), [])
     }
+
+    func testAChangeOfTheDisplaysIsLookedAtSoonAndASleepLooksEachHalfSecond() {
+        var watch = SleepWatch(lit: [studio])
+        watch.lookSoon(at: at(0))
+
+        XCTAssertEqual(watch.nextLook(at: at(0)), at(0.1))
+        _ = watch.looks(at: at(0.1), lit: [studio], idle: 0)
+        XCTAssertEqual(watch.nextLook(at: at(0.1)), at(0.5))
+        _ = watch.sleeps(at: at(0.2))
+        XCTAssertEqual(watch.nextLook(at: at(0.2)), at(0.7))
+    }
 }

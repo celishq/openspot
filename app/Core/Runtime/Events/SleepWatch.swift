@@ -19,6 +19,7 @@ struct SleepWatch: Equatable {
     private(set) var sleptAt: Date?
     private(set) var cutAt: Date?
     private var sawDark = false
+    private var lookTimes: [Date] = []
     private var lit: [UInt32: String]
 
     init(lit: [MacDisplay]) {
@@ -29,7 +30,17 @@ struct SleepWatch: Equatable {
         cutAt?.addingTimeInterval(Self.finishLead)
     }
 
+    mutating func lookSoon(at time: Date) {
+        lookTimes = Self.looks.map(time.addingTimeInterval)
+    }
+
+    func nextLook(at time: Date) -> Date? {
+        let poll = sleptAt == nil ? nil : time.addingTimeInterval(Self.poll)
+        return ([poll, finishesAt, lookTimes.first] as [Date?]).compactMap { $0 }.min()
+    }
+
     mutating func sleeps(at time: Date) -> [Event] {
+        lookTimes = []
         guard isFullyAwake else { return [] }
         start(at: time)
         return [.sleep(isHeld: true)]
@@ -43,6 +54,7 @@ struct SleepWatch: Equatable {
     }
 
     mutating func looks(at time: Date, lit shown: [MacDisplay], idle: TimeInterval) -> [Event] {
+        lookTimes.removeAll { $0 <= time }
         if let cut = cutAt, time >= cut.addingTimeInterval(Self.finishLead) {
             cutAt = nil
             if !Self.hadInput(elapsed: time.timeIntervalSince(cut), idle: idle) {

@@ -15,7 +15,6 @@ extension SpotRuns {
 
     func stopSleepWatch() {
         sleepWatch = nil
-        sleepLooks = []
         sleepLook.stop()
         allowSleep()
     }
@@ -27,7 +26,6 @@ extension SpotRuns {
         }
         let events = watch.sleeps(at: clock.now())
         sleepWatch = watch
-        sleepLooks = []
         if events.isEmpty {
             source?.allowSleep()
         } else {
@@ -50,16 +48,13 @@ extension SpotRuns {
 
     func lookAtDisplays() {
         guard sleepWatch != nil else { return }
-        let time = clock.now()
-        sleepLooks = SleepWatch.looks.map(time.addingTimeInterval)
+        sleepWatch?.lookSoon(at: clock.now())
         planLook()
     }
 
     private func look() {
         guard var watch = sleepWatch, let source else { return }
-        let time = clock.now()
-        sleepLooks.removeAll { $0 <= time }
-        let events = watch.looks(at: time, lit: source.readDisplays(), idle: source.inputIdleSeconds)
+        let events = watch.looks(at: clock.now(), lit: source.readDisplays(), idle: source.inputIdleSeconds)
         sleepWatch = watch
         tell(events)
         planLook()
@@ -67,10 +62,7 @@ extension SpotRuns {
 
     private func planLook() {
         guard let watch = sleepWatch else { return }
-        let time = clock.now()
-        let poll = watch.sleptAt == nil ? nil : time.addingTimeInterval(SleepWatch.poll)
-        let next = ([poll, watch.finishesAt, sleepLooks.first] as [Date?]).compactMap { $0 }.min()
-        sleepLook.wait(until: next) { [weak self] in self?.look() }
+        sleepLook.wait(until: watch.nextLook(at: clock.now())) { [weak self] in self?.look() }
     }
 
     private func release(_ hold: SleepHold) {

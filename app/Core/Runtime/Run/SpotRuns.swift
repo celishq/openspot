@@ -69,7 +69,6 @@ public final class SpotRuns {
     @ObservationIgnored var sleepWatch: SleepWatch?
     @ObservationIgnored let sleepLook: DueWatch
     @ObservationIgnored let sleepLimit: DueWatch
-    @ObservationIgnored var sleepLooks: [Date] = []
     @ObservationIgnored var sleepHold: SleepHold?
     @ObservationIgnored public var onHeldRun: (String) -> Void = { _ in }
     @ObservationIgnored var pushed = PushedRuns()
