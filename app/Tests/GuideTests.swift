@@ -56,6 +56,12 @@ final class GuideTests: XCTestCase {
         XCTAssertFalse(clipboard.output.contains("\n#"))
     }
 
+    func testTheGuidePrintsAFoldAsItsSummaryAndItsTextWithNoTag() {
+        let guide = Guide(text: "# Page\n\n<details>\n<summary><code>openspot spot allow &lt;id&gt;</code></summary>\n\n### spot allow\n\nLets a spot use more.\n\n</details>\n")
+
+        XCTAssertEqual(guide.text, "# Page\n\n`openspot spot allow <id>`\n\n### spot allow\n\nLets a spot use more.\n\n")
+    }
+
     func testTheGuideIsTheMapThenEachPageWithNoLinkToARepoFile() throws {
         let guideText = try Self.guideBuild.get()
         XCTAssertTrue(guideText.hasPrefix("# How Openspot works"))

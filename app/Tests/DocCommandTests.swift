@@ -7,7 +7,8 @@ final class DocCommandTests: XCTestCase {
             line.split(separator: " ").prefix { !$0.hasPrefix("<") && !$0.hasPrefix("[") && !$0.hasPrefix("-") }.map(String.init)
         }
         for doc in try ["SPOTS.md", "MANUAL.md"].map(RepoDoc.init) + RepoDoc.all().filter({ $0.path.hasPrefix("docs/") }) {
-            let named = RepoDoc.matches("`(openspot [^`]*)`", in: doc.prose).map { $0[1] }
+            let summaries = RepoDoc.matches("<summary><code>(openspot [^<]*)</code></summary>", in: doc.prose).map { $0[1].replacingOccurrences(of: "&lt;", with: "<").replacingOccurrences(of: "&gt;", with: ">").replacingOccurrences(of: "&amp;", with: "&") }
+            let named = RepoDoc.matches("`(openspot [^`]*)`", in: doc.prose).map { $0[1] } + summaries
                 + doc.fences.filter { $0.language == "sh" }.flatMap { RepoDoc.matches(#"(?m)^(openspot [^"&|\n]*)"#, in: $0.text).map { $0[1] } }
             for command in named {
                 let filled = command.replacingOccurrences(of: #"\[[^\]]*\]"#, with: "", options: .regularExpression)

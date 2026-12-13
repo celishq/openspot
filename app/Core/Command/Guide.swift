@@ -5,9 +5,18 @@ struct Guide: Sendable {
     let topics: [GuideTopic]
 
     init(text: String) {
-        let text = text.replacingOccurrences(of: #"\[([^\]\n]+)\]\(#([^)\s]+)\)"#, with: "$1 (`openspot guide $2`)", options: .regularExpression)
+        let text = Self.unfolded(text).replacingOccurrences(of: #"\[([^\]\n]+)\]\(#([^)\s]+)\)"#, with: "$1 (`openspot guide $2`)", options: .regularExpression)
         self.text = text
         topics = GuideTopic.all(in: text)
+    }
+
+    private static func unfolded(_ text: String) -> String {
+        text.split(separator: "\n", omittingEmptySubsequences: false).compactMap { line -> String? in
+            if line == "<details>" || line == "</details>" { return nil }
+            guard line.hasPrefix("<summary><code>"), line.hasSuffix("</code></summary>") else { return String(line) }
+            let code = line.dropFirst("<summary><code>".count).dropLast("</code></summary>".count)
+            return "`" + code.replacingOccurrences(of: "&lt;", with: "<").replacingOccurrences(of: "&gt;", with: ">").replacingOccurrences(of: "&amp;", with: "&") + "`"
+        }.joined(separator: "\n")
     }
 
     func topic(_ name: String) -> GuideTopic? {

@@ -46,9 +46,10 @@ Use is the [use](spot-toml.md#uses) that a spot needs for the command, In a read
 `run` and `emit` need the other spot in your `[bindings]`; see [Talk to other spots](../connect/other-spots.md).
 `pipe in` and `pipe out` run in the action that `run` calls, or that people run on an attachment or a drop.
 
-### run
+<details>
+<summary><code>openspot run &lt;binding&gt;.&lt;action&gt; [&lt;name&gt;=&lt;value&gt;...] [--out &lt;name&gt;] [--stdin &lt;name&gt;]</code></summary>
 
-`openspot run <binding>.<action> [<name>=<value>...] [--out <name>] [--stdin <name>]`
+### run
 
 Runs an action of a spot you bind, waits, and prints its [`out=` block](protocol.md#the-answer).
 
@@ -65,17 +66,23 @@ Runs an action of a spot you bind, waits, and prints its [`out=` block](protocol
 - When the action has a `pipe` output, its bytes go to your stdout in place of the `out=` block.
 - [Pipe through another spot](../connect/other-spots.md#pipe-through-another-spot) shows both at work.
 
-### pipe in
+</details>
 
-`openspot pipe in`
+<details>
+<summary><code>openspot pipe in</code></summary>
+
+### pipe in
 
 Prints the bytes of the action's [`pipe` input](spot-toml.md#inputsname), byte for byte.
 
 - It runs only in an action that `run`, an attachment or a drop called, and exits 2 in an action with no `pipe` input.
 
-### pipe out
+</details>
 
-`openspot pipe out`
+<details>
+<summary><code>openspot pipe out</code></summary>
+
+### pipe out
 
 Sends its stdin, byte for byte, as the action's [`pipe` output](spot-toml.md#outputsname) to the stdout of `run`, or
 to the clipboard after an attachment or a drop.
@@ -83,18 +90,24 @@ to the clipboard after an attachment or a drop.
 - It runs only in an action that `run`, an attachment or a drop called, and exits 2 in an action with no `pipe` output.
 - When the reader of that stdout quits early, it exits 141, as a command that a broken pipe ends does.
 
-### emit
+</details>
 
-`openspot emit <event> [<name>=<value>...]`
+<details>
+<summary><code>openspot emit &lt;event&gt; [&lt;name&gt;=&lt;value&gt;...]</code></summary>
+
+### emit
 
 Sends one of your spot's [events](spot-toml.md#eventsname) and returns at once.
 [Tell other spots what happened](../connect/other-spots.md#tell-other-spots-what-happened) shows it at work.
 
+</details>
+
 ## Spots and the Store
 
-### spot list
+<details>
+<summary><code>openspot spot list [--core] [--json]</code></summary>
 
-`openspot spot list [--core] [--json]`
+### spot list
 
 Prints an `item=<id>` record for each spot that the app loads.
 
@@ -113,9 +126,12 @@ Prints an `item=<id>` record for each spot that the app loads.
 | `access.<use>=` | The permissions that the calls of a use need.                             |
 | `maybe.<use>=`  | The permissions that the calls of a use may need.                         |
 
-### spot add
+</details>
 
-`openspot spot add [git url | folder | file.spot | link to one spot] [--yes] [--replace | --keep-both]`
+<details>
+<summary><code>openspot spot add [git url | folder | file.spot | link to one spot] [--yes] [--replace | --keep-both]</code></summary>
+
+### spot add
 
 Adds a spot to your spots folder and records it in `spots.lock`.
 
@@ -131,75 +147,108 @@ Adds a spot to your spots folder and records it in `spots.lock`.
   `https://github.com/owner/spots/tree/main/clock.spot`. Openspot adds it only when someone signed it, leaves it off
   the panel, and fetches it once. To take a newer version, add the link again.
 
-### spot allow
+</details>
 
-`openspot spot allow <id> <use>`
+<details>
+<summary><code>openspot spot allow &lt;id&gt; &lt;use&gt;</code></summary>
+
+### spot allow
 
 Lets a spot that `spot add` added make the calls of a use that its `spot.toml` doesn't name, and records the use in
 `spots.lock`, as an update with `--yes` does.
 
-### spot remove
+</details>
 
-`openspot spot remove <id>`
+<details>
+<summary><code>openspot spot remove &lt;id&gt;</code></summary>
+
+### spot remove
 
 Moves a spot that `spot add` or `store get` added to the Trash, and drops it from `spots.lock`. Its data stays.
 
-### spot delete
+</details>
 
-`openspot spot delete <id>`
+<details>
+<summary><code>openspot spot delete &lt;id&gt;</code></summary>
+
+### spot delete
 
 Moves a spot's folder to the Trash, as Remove in its ⌘K menu does. Its data stays.
 
-### spot stop
+</details>
 
-`openspot spot stop <id>`
+<details>
+<summary><code>openspot spot stop &lt;id&gt;</code></summary>
+
+### spot stop
 
 Ends the program that a spot left running in the background, as Stop in its ⌘K menu does.
 
-### spot edit
+</details>
 
-`openspot spot edit <id>`
+<details>
+<summary><code>openspot spot edit &lt;id&gt;</code></summary>
+
+### spot edit
 
 Opens the Edit sheet of a spot, as Edit in its ⌘K menu does, or a file that doesn't load in the text editor.
 
-### spot prompt
+</details>
 
-`openspot spot prompt <id>`
+<details>
+<summary><code>openspot spot prompt &lt;id&gt;</code></summary>
+
+### spot prompt
 
 Copies a prompt that asks a coding agent to change a spot.
 
 - A spot that comes with Openspot refuses it, and `spot edit`, `spot delete`, `spot remove` and `prompt change` too.
 
-### spot share
+</details>
 
-`openspot spot share <id>`
+<details>
+<summary><code>openspot spot share &lt;id&gt;</code></summary>
+
+### spot share
 
 Shares a spot, as Share in its ⌘K menu does.
 
-### spot choose
+</details>
 
-`openspot spot choose <id>`
+<details>
+<summary><code>openspot spot choose &lt;id&gt;</code></summary>
+
+### spot choose
 
 Asks for files, and drops the chosen ones on a spot that takes them, as a press of its card does.
 
-### spot review
+</details>
 
-`openspot spot review <id>`
+<details>
+<summary><code>openspot spot review &lt;id&gt;</code></summary>
+
+### spot review
 
 Shows the whole text of a spot that comes with the app, and what of it runs by itself. For a spot of a store, it opens
 its page in the Store, which shows the same review above its Install.
 
-### spot verify
+</details>
 
-`openspot spot verify <file.spot | folder>`
+<details>
+<summary><code>openspot spot verify &lt;file.spot | folder&gt;</code></summary>
+
+### spot verify
 
 Checks the proof of a spot: that each file is the one its last release signed, and that each release and account event
 is signed and follows the one before. It prints who signed it, its version and what it was forked from, or the first
 fault.
 
-### spot publish
+</details>
 
-`openspot spot publish <id | folder> [<folder>] [--store]`
+<details>
+<summary><code>openspot spot publish &lt;id | folder&gt; [&lt;folder&gt;] [--store]</code></summary>
+
+### spot publish
 
 Signs a spot, by its id or its folder, as Share does, with the account of the app, and writes its signed folder into a
 folder, such as one that your friends import, in place of an older copy.
@@ -212,9 +261,12 @@ folder, such as one that your friends import, in place of an older copy.
   [Publish to the Store](../further/share.md#publish-to-the-store).
 - Its own folder keeps only the id that Share writes.
 
-### store list
+</details>
 
-`openspot store list [--json]`
+<details>
+<summary><code>openspot store list [--json]</code></summary>
+
+### store list
 
 Prints each spot of the store and its `step=`: `get`, or `added` once you have it. `--json` prints JSON.
 
@@ -222,9 +274,12 @@ Prints each spot of the store and its `step=`: `get`, or `added` once you have i
 - First it updates each spot that `store get` installed and you didn't edit, when its store has a newer version that
   asks for nothing new.
 
-### store get
+</details>
 
-`openspot store get <id> [--yes] [--replace] [--keep-both]`
+<details>
+<summary><code>openspot store get &lt;id&gt; [--yes] [--replace] [--keep-both]</code></summary>
+
+### store get
 
 Installs a spot of a store: copies its folder into your spots folder, where search finds it, and leaves it off the
 panel.
@@ -238,9 +293,12 @@ panel.
 - A spot of the Store comes from its relay's approved release. Openspot fetches each of its files by its sha256, reuses
   the ones this Mac has, checks each hash and the proof, and records `store:<relay>#<event id>` in `spots.lock`.
 
-### store update
+</details>
 
-`openspot store update [<id>] [--yes]`
+<details>
+<summary><code>openspot store update [&lt;id&gt;] [--yes]</code></summary>
+
+### store update
 
 Updates a spot that `store get` installed, or each such spot with no id. `store list` shows `copy=update` on each spot
 with an update.
@@ -257,9 +315,12 @@ with an update.
   the folder or asks GitHub nothing.
 - A spot you edited takes no update.
 
-### store revert
+</details>
 
-`openspot store revert <id> [--yes]`
+<details>
+<summary><code>openspot store revert &lt;id&gt; [--yes]</code></summary>
+
+### store revert
 
 Moves a spot you edited to the Trash and installs the version of its store in its place. Its data stays.
 
@@ -267,16 +328,22 @@ Moves a spot you edited to the Trash and installs the version of its store in it
 | ------- | ----------------------------------------------------------------------------- |
 | `--yes` | Takes a version that asks for a new use, binding or power. Without it, it prints only what the version adds. |
 
-### store add
+</details>
 
-`openspot store add <folder or link>`
+<details>
+<summary><code>openspot store add &lt;folder or link&gt;</code></summary>
+
+### store add
 
 Adds nothing, since the relay store is Openspot's only store. It fails and says to import the spots of the folder or
 the GitHub link with `openspot store open --file <folder or link>`.
 
-### store open
+</details>
 
-`openspot store open [<id> | <event>] [--search <query>] [--file <folder or link>]`
+<details>
+<summary><code>openspot store open [&lt;id&gt; | &lt;event&gt;] [--search &lt;query&gt;] [--file &lt;folder or link&gt;]</code></summary>
+
+### store open
 
 Opens the Store tab of the Hub.
 
@@ -293,9 +360,12 @@ Opens the Store tab of the Hub.
   GitHub link once, and lists each spot folder in it, at any depth. Get installs a spot after its review. Openspot
   never reads the folder or checks the link for an update.
 
-### store proposed
+</details>
 
-`openspot store proposed [--json]`
+<details>
+<summary><code>openspot store proposed [--json]</code></summary>
+
+### store proposed
 
 Prints each proposed release of the Store, one that no admin approved or rejected yet, with its event id, spot, title,
 version and author.
@@ -307,9 +377,12 @@ version and author.
 - Your account signs in to the Store's relay, with no Touch ID, since only an admin sees a proposed release. A key that
   isn't an admin's sees only its own releases.
 
-### store releases
+</details>
 
-`openspot store releases [--json]`
+<details>
+<summary><code>openspot store releases [--json]</code></summary>
+
+### store releases
 
 Prints the newest release of each of your spots: its `spot`, `title`, `version`, `state` and `event`. `--json` prints
 JSON.
@@ -317,9 +390,12 @@ JSON.
 - `state` is `waiting`, `approved` or `rejected`. A rejection adds `reason`, the admin's words.
 - It needs no Touch ID.
 
-### store approve
+</details>
 
-`openspot store approve <event>`
+<details>
+<summary><code>openspot store approve &lt;event&gt;</code></summary>
+
+### store approve
 
 Approves a release by the event id that `store proposed` prints, signed by your account after Touch ID, so the Store
 lists it.
@@ -327,12 +403,18 @@ lists it.
 - Only an admin of the Store can. For any other key, it prints the relay's refusal.
 - An approval after a rejection lists the release again, since the newest label of a release decides.
 
-### store reject
+</details>
 
-`openspot store reject <event> <reason>`
+<details>
+<summary><code>openspot store reject &lt;event&gt; &lt;reason&gt;</code></summary>
+
+### store reject
 
 Rejects a release by its event id, signed by your account after Touch ID, so the Store doesn't list it. Its author
 reads the reason.
 
 - Only an admin of the Store can. For any other key, it prints the relay's refusal.
 - A rejection after an approval takes the release off the Store.
+
+</details>
+
