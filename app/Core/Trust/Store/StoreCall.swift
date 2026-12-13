@@ -34,7 +34,7 @@ enum StoreCall: NounCall {
             guard let fit = words.fit, fit.rest.count <= 1, fit.rest.isEmpty || fit.value("--file") == nil else { return nil }
             return Self.open(fit.rest.first, search: fit.value("--search"), file: fit.value("--file"))
         },
-        CommandVerb("proposed", "[--json]", "Prints each proposed release of the Store, one that no admin approved or rejected yet, with its event id, spot, title, version and author. Your account signs in to the Store's relay, since only an admin sees a proposed release. --json prints them as JSON, each with the time it was proposed.", rule: CallRule(use: .spots, used: "read the proposed releases of the Store", flags: .needsApp)) { words in
+        CommandVerb("proposed", "[--json]", "Prints each proposed release of the Store, one that no admin approved or rejected yet, with its event id, spot, title, version, author and whether it has tests. Your account signs in to the Store's relay, since only an admin sees a proposed release. --json prints them as JSON, each with the time it was proposed.", rule: CallRule(use: .spots, used: "read the proposed releases of the Store", flags: .needsApp)) { words in
             words.form.map(Self.proposed)
         },
         CommandVerb("releases", "[--json]", "Prints the newest release of each of your spots in the Store, with its spot, title, version, state and event id: waiting, approved, or rejected with the admin's reason last. Your account signs in to the Store's relay, with no Touch ID.", rule: CallRule(use: .spots, used: "read your releases in the Store", flags: .needsApp)) { words in

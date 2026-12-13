@@ -4,9 +4,10 @@ struct StoreModeration: Sendable {
     private struct Proposal: PrintedRecord {
         let event, spot, title, version, author: String
         let created: Int
+        let tests: Bool
 
         var blocks: [[(String, String?)]] {
-            [[("event", event), ("spot", spot), ("title", title), ("version", version), ("author", author)]]
+            [[("event", event), ("spot", spot), ("title", title), ("version", version), ("author", author), ("tests", tests ? "yes" : "no")]]
         }
 
         init(_ release: StoreRelease) {
@@ -16,6 +17,7 @@ struct StoreModeration: Sendable {
             version = String(release.last.version)
             author = release.last.handle.map { "@\($0)" } ?? release.proof.owner.id
             created = release.event.createdAt
+            tests = Manifest(text: release.manifest, folder: SpotID(release.last.spot).folderName).test != nil
         }
     }
 

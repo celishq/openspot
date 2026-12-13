@@ -28,7 +28,7 @@ case "$1" in
     printf 'button=approve\nparent=items\ntitle=Approve\nshortcut=cmd+return\n\nbutton=reject\nparent=items\ntitle=Reject\nshortcut=cmd+backspace\n\nbutton=reveal\nparent=items\ntitle=Show in Finder\nshortcut=cmd+shift+r\n\n'
     { printf '%s' "$list" | jq -c '.[]'; [ -f "$judged" ] && cat "$judged"; } | jq -s -r "$defs"'
       unique_by(.event) | sort_by(-.created) | .[]
-      | "item=\(.event)\nparent=items\ntitle=\("\(.title) \(.version)" | esc)\ndetail=\("\(.created | ago) · \(.author)" | esc)"
+      | "item=\(.event)\nparent=items\ntitle=\("\(.title) \(.version)" | esc)\ndetail=\("\(.created | ago) · \(.author) · \(if .tests then "Tests" else "No tests" end)" | esc)"
         + "\nicon=\({approved: "checkmark.circle", rejected: "xmark.circle"}[.verdict // ""] // "shippingbox")"
         + ({approved: "\ncolor=good", rejected: "\ncolor=bad"}[.verdict // ""] // "") + "\n"'
     ;;
