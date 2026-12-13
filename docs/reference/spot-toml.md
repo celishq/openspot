@@ -258,6 +258,7 @@ gone, but it drops each button that would run the spot.
 A secret setting is read only by its own spot, with `setting get`, and changed only from its row in Settings:
 
 - For another spot or Terminal, `setting get` prints `•••`, `setting list` prints `set`, and `setting set` fails.
+- Its row in Settings shows it to you after Touch ID or your password, which holds for 5 minutes.
 - Openspot keeps the secret in the Keychain, under the spot's id and the setting's key, never in the config.
 - It removes the secret with the spot.
 

@@ -6,6 +6,7 @@ struct SettingsValueTable: View {
     let book: SettingsBook
     @State private var selected: String?
     @State private var draft = ""
+    @FocusState private var isTyping: Bool
 
     var body: some View {
         let values = book.items(of: row)
@@ -45,7 +46,13 @@ struct SettingsValueTable: View {
                 TextField("", text: $draft, prompt: Text(row.default ?? "Add a value"))
                     .textFieldStyle(.plain)
                     .padding(.horizontal, SpotTokens.pageTrailingGap)
+                    .focused($isTyping)
                     .onSubmit(add)
+                    .onKeyPress(.escape) {
+                        draft = ""
+                        isTyping = false
+                        return .handled
+                    }
             }
             .buttonStyle(.borderless)
         }

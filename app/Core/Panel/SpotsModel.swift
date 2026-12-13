@@ -707,7 +707,7 @@ public final class SpotsModel {
     }
 
     public func quit() {
-        settingsBook.forgetCopiedWords()
+        settingsBook.forgetCopiedSecret()
         runs.quit()
         switch changeAtQuit {
         case .forget: try? AppState(places: files).forget()

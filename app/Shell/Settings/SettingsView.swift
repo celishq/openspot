@@ -12,6 +12,7 @@ struct SettingsView: PageView {
     @State var themeWish = ""
     @State var isThemeCopied = false
     @State var drafts: [String: String] = [:]
+    @FocusState var field: String?
     @State var step: SettingsAccountSheet.Step?
     @State var isUnsetFolded = true
     @State var wallpaper: CGImage?

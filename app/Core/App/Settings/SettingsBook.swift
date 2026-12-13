@@ -21,6 +21,7 @@ public final class SettingsBook {
     public private(set) var target: String?
     public private(set) var recording: String?
     public internal(set) var note: SettingsNote?
+    public internal(set) var shown: [String: String] = [:]
     private var clashCounts: [String: Int] = [:]
     var pending: [String: String] = [:]
     public private(set) var isOpen = false
@@ -34,7 +35,7 @@ public final class SettingsBook {
     @ObservationIgnored private var building: Task<Void, Never>?
     @ObservationIgnored private(set) var builds = 0
     @ObservationIgnored private var isAhead = false
-    @ObservationIgnored var copiedWords: ClipboardLoan?
+    @ObservationIgnored var copiedSecret: ClipboardLoan?
 
     public init() {}
 
@@ -60,6 +61,7 @@ public final class SettingsBook {
 
     public func closed() {
         isOpen = false
+        if !shown.isEmpty { shown = [:] }
         recording = nil
         landing = nil
         if reading != nil || building != nil { isAhead = false }
@@ -170,6 +172,7 @@ public final class SettingsBook {
             model?.takeHubItems()
         }
         if next.rows != rows { rows = next.rows }
+        hideChangedSecrets()
         if next.looks != looks { looks = next.looks }
         if next.account != account {
             account = next.account
