@@ -58,6 +58,7 @@ final class HubDetailsTests: PanelCase {
         model.setOnPanel(false, of: ["beta"])
         XCTAssertEqual(hub.pickedItem?.offer, .publish(nil))
         XCTAssertEqual(hub.pickedItem?.panelAct, .add)
+        model.show(tab: .settings)
         model.pick("openspot:general")
         XCTAssertNil(hub.pickedItem?.offer)
     }
@@ -99,6 +100,7 @@ final class HubDetailsTests: PanelCase {
 
     func testAnOpenspotSpotShowsItsPageAndLivesInOpenspot() async throws {
         try await arrange()
+        model.show(tab: .settings)
 
         model.pick("openspot:general")
 

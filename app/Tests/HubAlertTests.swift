@@ -23,20 +23,20 @@ final class HubAlertTests: XCTestCase {
     func testNeedsYouWithItsCountAndUpdatesLeadTheListAndHoldTheirSpotsAlone() {
         let book = book()
 
-        XCTAssertEqual(book.groups.map(\.title), ["Openspot", "Needs You", "Updates", "On the Panel"])
-        XCTAssertEqual(book.groups.map(\.count), [nil, 2, nil, nil])
-        XCTAssertEqual(book.groups[1].items.map(\.id), ["b", "d"])
-        XCTAssertEqual(book.groups[2].items.map(\.id), ["c"])
-        XCTAssertEqual(book.groups[3].items.map(\.id), ["a"])
+        XCTAssertEqual(book.groups.map(\.title), ["Needs You", "Updates", "On the Panel"])
+        XCTAssertEqual(book.groups.map(\.count), [2, nil, nil])
+        XCTAssertEqual(book.groups[0].items.map(\.id), ["b", "d"])
+        XCTAssertEqual(book.groups[1].items.map(\.id), ["c"])
+        XCTAssertEqual(book.groups[2].items.map(\.id), ["a"])
     }
 
     func testEachGroupingKeepsTheAlertSectionsFirstAndASearchKeepsThemWithTheirMatches() {
         let book = book()
 
         book.show(HubGrouping.location)
-        XCTAssertEqual(book.groups.map(\.title), ["Openspot", "Needs You", "Updates", "Your Spots"])
+        XCTAssertEqual(book.groups.map(\.title), ["Needs You", "Updates", "Your Spots"])
         book.show(HubGrouping.none)
-        XCTAssertEqual(book.groups.map(\.title), ["Openspot", "Needs You", "Updates", ""])
+        XCTAssertEqual(book.groups.map(\.title), ["Needs You", "Updates", ""])
         book.search("d", settings: SettingsIndex())
         XCTAssertEqual(book.groups.map(\.title), ["Needs You"])
         XCTAssertEqual(book.groups.map(\.count), [1])

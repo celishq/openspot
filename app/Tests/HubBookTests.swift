@@ -146,8 +146,9 @@ final class HubBookTests: PanelCase {
         XCTAssertEqual(hub.title, "Hub")
     }
 
-    func testTheAccountAndEachOfOpenspotsSettingsFollowEveryGroupAndFilter() async throws {
+    func testTheSettingsTabListsTheAccountAndEachOfOpenspotsSettingsUnderEveryGroup() async throws {
         try await arrange()
+        model.show(tab: .settings)
         let pinned = ["account", "openspot:general", "openspot:keyboard", "openspot:look", "openspot:access", "openspot:context-menu", "openspot:developer"]
 
         XCTAssertEqual(Array(hub.items.map(\.id).prefix(7)), pinned)
@@ -159,6 +160,7 @@ final class HubBookTests: PanelCase {
 
     func testEachOfOpenspotsSettingsIsItsOwnRowWithItsOwnPage() async throws {
         try await arrange()
+        model.show(tab: .settings)
 
         model.pick("openspot:keyboard")
 
@@ -171,6 +173,7 @@ final class HubBookTests: PanelCase {
 
     func testASearchKeepsOnlyThePinnedRowsThatMatchIt() async throws {
         try await arrange()
+        model.show(tab: .settings)
 
         model.searchHub("keyboard")
 
@@ -204,6 +207,7 @@ final class HubBookTests: PanelCase {
 
     func testTheAccountIsARowOfTheList() async throws {
         try await arrange()
+        model.show(tab: .settings)
 
         model.pick("account")
 

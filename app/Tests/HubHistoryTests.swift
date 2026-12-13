@@ -113,9 +113,9 @@ final class HubHistoryTests: PanelCase {
     func testBackGoesThroughTheOpenPathSoItUnfoldsTheRowAndShowsItsPage() async throws {
         _ = try await arrange()
         model.pick("beta")
-        model.pick("account")
         let group = try XCTUnwrap(hub.groups.first { $0.items.contains { $0.id == "beta" } })
         model.fold(group.id)
+        model.openSettingsPage(.account)
 
         model.goBack()
 
@@ -127,6 +127,7 @@ final class HubHistoryTests: PanelCase {
     func testASettingsLinkInsideAHubPageShowsTheLinkedPageAndBackReturns() async throws {
         _ = try await arrange()
         let access = SpotsModel.item(of: .access)
+        model.show(tab: .settings)
         model.pick(access)
 
         model.openSettingsPage(.accessOf(.screen))

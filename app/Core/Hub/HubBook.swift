@@ -340,14 +340,15 @@ public final class HubBook {
     }
 
     var firstListed: String? {
-        let ids = Set(pinned.map(\.id))
-        return (items.first { !ids.contains($0.id) } ?? items.first)?.id
+        items.first?.id
     }
 
     private func reshelve() {
         HubMeter.meter?.shelves += 1
         let listed: [HubGroup]
         switch tab {
+        case .settings:
+            listed = pinned.isEmpty ? [] : [HubGroup(id: HubGroup.pinned, title: "", items: pinned)]
         case .spots:
             listed = [
                 HubGroup(title: "Needs You", items: installed.filter(\.needsYou), isCounted: true),
@@ -356,8 +357,7 @@ public final class HubBook {
         case .store:
             listed = HubShelf.groups(of: store, updates: heldUpdates, stores: stores)
         }
-        let pins = tab != .spots || pinned.isEmpty ? [] : [HubGroup(id: HubGroup.pinned, title: "Openspot", items: pinned)]
-        sections = pins + listed.filter { !$0.items.isEmpty || $0.state != nil }
+        sections = listed.filter { !$0.items.isEmpty || $0.state != nil }
         let updates = installed.filter(\.hasUpdate).count
         if updates != updateCount { updateCount = updates }
         let nextOverview = HubOverview(installed: installed, store: store)
@@ -365,20 +365,19 @@ public final class HubBook {
     }
 
     func regroup() {
-        let settings = tab == .spots && isSearching ? [HubGroup(title: HubGroup.settings, items: found.settings).narrowed(to: found.settings, of: found.settingsCount)] : []
+        let settings = tab == .settings && isSearching ? [HubGroup(title: HubGroup.settings, items: found.settings).narrowed(to: found.settings, of: found.settingsCount)] : []
         let shown = ((isSearching ? sections.map(narrowed) : sections) + settings).filter { !$0.items.isEmpty || !isSearching && $0.state != nil }
         let next = shown.map { group in
             var group = group
             group.isFolded = !group.title.isEmpty && folded.contains(group.id)
             return group
         }
-        let other = !isSearching ? 0 : tab == .spots ? found.store.count : found.yours.count + found.settingsCount + found.pinned.count
-        let nextElsewhere = other > 0 ? HubElsewhere(tab: tab == .spots ? .store : .spots, count: other) : nil
+        let nextElsewhere = isSearching ? found.elsewhere(than: tab) : nil
         if nextElsewhere != elsewhere { elsewhere = nextElsewhere }
         if next != groups { groups = next }
         let flat = next.flatMap(\.items)
         if flat != items { items = flat }
-        let none = !next.contains { $0.id != HubGroup.pinned }
+        let none = next.isEmpty
         if none != isEmpty { isEmpty = none }
     }
 

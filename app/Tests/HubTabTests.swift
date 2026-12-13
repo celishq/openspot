@@ -67,19 +67,27 @@ final class HubTabTests: PanelCase {
         XCTAssertEqual(hub.tab, .spots)
     }
 
-    func testTheHubListsOpenspotsSettingsUnfoldedFirstThenYourSpotsAndASettingsPageUnfoldsThem() async throws {
+    func testSettingsIsItsOwnTabOfTheAccountAndOpenspotsPagesAndOpenspotsSettingsOpenThereWhileASpotsOpensInSpots() async throws {
         try await arrange()
+        let pages = ["account", "openspot:general", "openspot:keyboard", "openspot:look", "openspot:access", "openspot:context-menu", "openspot:developer"]
 
-        XCTAssertEqual(hub.groups.map(\.title), ["Openspot", "On the Panel"])
-        XCTAssertEqual(hub.groups.first?.isFolded, false)
-        XCTAssertEqual(hub.groups.first?.items.first?.id, "account")
-        XCTAssertFalse(hub.items.contains { if case .store = $0.kind { true } else { false } })
-        XCTAssertEqual(hub.picked, "alpha")
-        model.fold("pinned")
-        XCTAssertEqual(hub.groups.first?.isFolded, true)
+        XCTAssertEqual(HubTab.allCases, [.settings, .spots, .store])
+        XCTAssertEqual(hub.groups.map(\.title), ["On the Panel"])
+        XCTAssertFalse(hub.items.contains { pages.contains($0.id) })
+        model.show(tab: .settings)
+        XCTAssertEqual(hub.items.map(\.id), pages)
+        XCTAssertEqual(hub.groups.map(\.title), [""])
+        model.show(tab: .spots)
+        model.endArranging(moving: false)
         XCTAssertTrue(model.openSettings())
+        XCTAssertEqual(hub.tab, .settings)
         XCTAssertEqual(hub.picked, "openspot:general")
-        XCTAssertEqual(hub.groups.first?.isFolded, false)
+        XCTAssertTrue(model.openSettings(at: .spotOf("alpha")))
+        XCTAssertEqual(hub.tab, .spots)
+        XCTAssertEqual(hub.picked, "alpha")
+        model.openSettingsPage(.account)
+        XCTAssertEqual(hub.tab, .settings)
+        XCTAssertEqual(hub.picked, "account")
     }
 
     func testImportAddsAFolderOfSpotsToTheStoreTab() async throws {
@@ -95,17 +103,30 @@ final class HubTabTests: PanelCase {
     func testASearchEndsWithTheCountOfMatchesInTheOtherTabWhichSwitchesWithTheSameQuery() async throws {
         try await arrange()
 
-        model.searchHub("a")
+        model.searchHub("paste")
 
         XCTAssertEqual(hub.elsewhere, HubElsewhere(tab: .store, count: 1))
         XCTAssertEqual(hub.elsewhere?.title, "1 Result in the Store")
         model.show(tab: .store)
-        XCTAssertEqual(hub.query, "a")
+        XCTAssertEqual(hub.query, "paste")
         XCTAssertEqual(hub.items.map(\.id), ["paste"])
+        model.searchHub("beta")
         XCTAssertEqual(hub.elsewhere?.tab, .spots)
         XCTAssertEqual(hub.elsewhere?.title.hasSuffix("in Your Spots"), true)
         model.searchHub("")
         XCTAssertNil(hub.elsewhere)
+    }
+
+    func testASearchInSpotsCountsTheMatchesOfSettingsWhichListsThemInItsTab() async throws {
+        try await arrange()
+        await model.settingsBook.read()
+
+        model.searchHub("keyboard")
+
+        XCTAssertEqual(hub.elsewhere?.tab, .settings)
+        XCTAssertEqual(hub.elsewhere?.title.hasSuffix("in Settings"), true)
+        model.show(tab: .settings)
+        XCTAssertEqual(hub.items.first?.id, "openspot:keyboard")
     }
 
     func testTheListHidesAndShowsOnTheMoveMotion() async throws {
