@@ -237,7 +237,9 @@ public final class SpotRun {
             onReport(.listChange)
         }
     }
-    public private(set) var isOn = false
+    public private(set) var isOn = false {
+        didSet { runs.showActs() }
+    }
     @ObservationIgnored var hasJob = false {
         didSet {
             if (keptState.active ?? hasJob) != isOn { isOn = keptState.active ?? hasJob }
