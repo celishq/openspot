@@ -35,7 +35,6 @@ extension SettingsView {
                 menu(account)
             }
             .padding(.horizontal, -SpotTokens.pageTileBleed)
-            .padding(.bottom, SpotTokens.settingsHeadingGap)
         }
         group("Backup") {
             if let sync = account.sync {

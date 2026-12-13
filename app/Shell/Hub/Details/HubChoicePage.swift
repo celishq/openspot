@@ -11,7 +11,6 @@ struct HubChoicePage: PageView {
             bare {
                 Text("\(choice.count) Spots")
                     .font(SpotType.settingsHero)
-                    .padding(.bottom, SpotTokens.settingsHeadingGap)
             }
             Section {
                 act("Add to Panel", "plus.rectangle.on.rectangle", isOn: choice.adds) { model.setOnPanel(true) }

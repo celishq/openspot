@@ -13,7 +13,6 @@ struct HubHero: PageView {
             case .stage:
                 stage
                     .padding(.horizontal, -SpotTokens.pageTileBleed)
-                    .padding(.bottom, SpotTokens.hubHeroGap)
             default:
                 VStack(alignment: .leading, spacing: SpotTokens.hubHeroGap) {
                     ViewThatFits(in: .horizontal) {
@@ -34,7 +33,6 @@ struct HubHero: PageView {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .padding(.bottom, SpotTokens.settingsHeadingGap)
             }
         }
     }

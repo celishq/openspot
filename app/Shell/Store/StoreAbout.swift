@@ -8,7 +8,6 @@ struct StoreAbout: PageView {
     var body: some View {
         bare {
             ReadmeView(blocks: page.shown, readme: page.readme.text, name: page.spot.name)
-                .padding(.bottom, SpotTokens.settingsHeadingGap)
         }
         if let warning = page.warning {
             Section {

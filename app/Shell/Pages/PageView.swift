@@ -8,27 +8,22 @@ extension PageView {
     func title<Icon: View, Actions: View>(_ style: PageTitle, _ icon: Icon, _ title: String, _ line: String, link: PageLink? = nil, @ViewBuilder actions: () -> Actions) -> some View {
         switch style {
         case .heading:
-            Section {} header: {
+            bare {
                 VStack(alignment: .leading, spacing: SpotTokens.settingsTitleGap) {
                     Text(title)
                         .font(SpotType.settingsTitle)
-                        .foregroundStyle(.primary)
                     if !line.isEmpty {
                         Text(line)
                             .font(SpotType.settingsPageLine)
                             .foregroundStyle(.secondary)
                     }
                 }
-                .padding(.bottom, SpotTokens.settingsHeadingGap)
-                .textCase(nil)
             }
         case .lead:
             if !line.isEmpty || link != nil {
-                Section {} header: {
+                bare {
                     lineText(line, link)
                         .font(SpotType.settingsPageLine)
-                        .textCase(nil)
-                        .padding(.bottom, SpotTokens.settingsHeadingGap)
                 }
             }
         case .card:
@@ -77,6 +72,7 @@ extension PageView {
             content()
                 .textCase(nil)
                 .foregroundStyle(.primary)
+                .padding(.bottom, SpotTokens.settingsHeadingGap)
         }
     }
 
