@@ -49,7 +49,7 @@ It also takes a frame on stdin, with the same lines that `show` prints.
 ## Find the command you need
 
 Each use lets your spot run one family of commands, such as `clipboard` or `timer`;
-[The commands of each use](../reference/spot-toml.md#the-commands-of-each-use) lists them. To see the verbs of a family,
+[The table of uses](../reference/spot-toml.md#uses) lists them. To see the verbs of a family,
 run `openspot help` with its name:
 
 ```sh
@@ -62,7 +62,7 @@ openspot help screen
 
 Some commands also need a permission that macOS gives Openspot, such as Accessibility for
 `clipboard paste`. People allow it in Settings.
-[The permissions each call needs](../reference/spot-toml.md#the-permissions-each-call-needs) lists them all.
+[The table of uses](../reference/spot-toml.md#uses) lists them all.
 
 ## Know what your spot can't reach
 

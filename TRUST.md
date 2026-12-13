@@ -79,7 +79,7 @@ permission in Settings until you allow it; see [Let a spot use what it was refus
 
 - A secret setting, such as a token, stays in the Keychain. Only its own spot can read it, and only its row in Settings
   can change it. Openspot removes it when it removes the spot.
-- [The commands of each use](docs/reference/spot-toml.md#the-commands-of-each-use) lists exactly what each use allows,
+- [The table of uses](docs/reference/spot-toml.md#uses) lists exactly what each use allows,
   and [Who may call](docs/reference/spot-toml.md#who-may-call) which programs can reach Openspot.
 
 ## What macOS gives Openspot
@@ -87,8 +87,7 @@ permission in Settings until you allow it; see [Let a spot use what it was refus
 macOS grants each permission, such as Screen Recording, to Openspot as a whole. Openspot passes it on only to the spots
 whose calls need it.
 
-[The permissions each call needs](docs/reference/spot-toml.md#the-permissions-each-call-needs) lists the permission of
-each call.
+[The table of uses](docs/reference/spot-toml.md#uses) lists the permissions that the calls of each use need.
 
 When only one action of a spot needs a permission, such as Paste, the spot still opens. The action shows a lock in its
 `⌘K` menu until macOS grants the permission. When you press the action, it asks for the permission and runs nothing.

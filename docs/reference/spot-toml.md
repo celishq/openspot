@@ -188,83 +188,31 @@ timer = "Reminds you at the time you pick."
 People see each use and its words when they add your spot. Openspot also shows the words when it asks people for the
 macOS permission that the use needs.
 
-| Use           | Lets your spot                                                 |
-| ------------- | -------------------------------------------------------------- |
-| `app`         | Quit or update Openspot, and change its theme, keys or menu bar. |
-| `spots`       | Add, remove, change and run other spots, and read their logs, timelines and settings. |
-| `screen`      | Take a screenshot or a recording.                              |
-| `windows`     | Read and move the windows of other apps.                       |
-| `color`       | Pick a colour on the screen.                                   |
-| `clipboard`   | Copy to and read the clipboard.                                |
-| `paste`       | Type the clipboard into the front app.                         |
-| `calendar`    | Read and add calendar entries.                                 |
-| `reminders`   | Read, add and tick reminders.                                  |
-| `power`       | Keep the Mac awake with its lid closed.                        |
-| `timer`       | Add, list and remove its timers.                               |
-| `timeline`    | Keep and read its [timeline](../remember/timeline.md).         |
-| `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). |
-| `context`     | Read the front tab, the files selected in Finder, and the selected text. |
-| `browser`     | Open a page, and close a browser's front tab.                  |
-| `network`     | Reach the network.                                             |
-| `full-access` | Run outside the sandbox.                                       |
+Each row gives all that one use opens: the calls of `openspot` it allows, what macOS asks for, and what else changes.
 
-A program of the Mac, such as `open <url>`, needs no use. [The permissions each call needs](#the-permissions-each-call-needs)
-lists what macOS asks for, and [The sandbox](../../TRUST.md#the-sandbox) says what `network` and `files` open.
+| Use           | Lets your spot | Calls it opens | macOS asks for | Also |
+| ------------- | -------------- | -------------- | -------------- | ---- |
+| `app`         | Quit or update Openspot, and change its theme, keys or menu bar. | `app quit`, `app restart`, `state backup`, `state restore`, `update check`, `update install`, `theme new`, `theme duplicate`, `theme rename`, `theme delete`, `theme open`, `theme reload`, `theme use`, `panel open`, `panel close`, `panel reset`, `panel type`, `panel key`, `panel press`, and `setting set` of `menubar`, `open`, `float`, `key.<action>` or of the spot `openspot` | Nothing | |
+| `spots`       | Add, remove, change and run other spots, and read their logs, timelines and settings. | `spot add`, `spot remove`, `spot allow`, `spot edit`, `spot prompt`, `spot share`, `spot delete`, `spot new`, `spot build`, `spot run`, `spot stop`, `spot log`, `spot publish`, `access grant`, `store list`, `store get`, `store update`, `store revert`, `store add`, `store proposed`, `store releases`, `store approve`, `store reject`, `setting list`, `setting remove`, `setting get`, `set` or `change` of another spot, and `timeline list` of another spot or of every spot | Nothing | |
+| `screen`      | Take a screenshot or a recording. | `screen sources`, `screen shot`, `screen record start`, `screen record stop`, `screen record status` | Screen Recording for `screen shot` and `screen record start`; Camera, Microphone or Input Monitoring when a recording takes the camera, the microphone or the keys and clicks | |
+| `windows`     | Read and move the windows of other apps. | `window frame`, `window move` | Accessibility | |
+| `color`       | Pick a colour on the screen. | `color pick` | Nothing | |
+| `clipboard`   | Copy to and read the clipboard. | `clipboard copy`, `clipboard read` | Nothing | |
+| `paste`       | Type the clipboard into the front app. | `clipboard paste` | Accessibility | |
+| `calendar`    | Read and add calendar entries. | `calendar events`, `calendar calendars`, `calendar add`, `calendar show` | Calendars; Automation for `calendar show` | |
+| `reminders`   | Read, add and tick reminders. | `reminders due`, `reminders lists`, `reminders in`, `reminders add`, `reminders move`, `reminders done`, `reminders remove`, `reminders show` | Reminders | |
+| `power`       | Keep the Mac awake with its lid closed. | `power lid-closed` | Keep-awake helper | |
+| `timer`       | Add, list and remove its timers. | `timer add`, `timer list`, `timer remove` | Nothing | |
+| `timeline`    | Keep and read its [timeline](../remember/timeline.md). | `timeline add`, `timeline get`, `timeline list`, `timeline tag`, `timeline untag`, `timeline forget`, `timeline restore`, and `timeline keep`, `timeline pause` and `timeline resume`, which only people make | Nothing | Your spot hears the events of its `[on]` also while the panel is closed. |
+| `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). | `attachment add` | Nothing | Your spot runs when the panel opens, to put a value in the field. It stays off the panel unless it has a sheet. |
+| `context`     | Read the front tab, the files selected in Finder, and the selected text. | `front app`, `browser tab`, `browser tabs`, `browser page`, `selection read`, `access list`, `access ask` | Automation for the browser calls; Accessibility or Automation for `selection read`, for the selected text or Finder | A read from `show` never asks macOS. It fails while Openspot doesn't have the permission yet. |
+| `browser`     | Open a page, and close a browser's front tab. | `browser open`, `browser close` | Automation of the browser | |
+| `network`     | Reach the network. | `link read` | Nothing | A fetch reads 32 MB at most. |
+| `full-access` | Run outside the sandbox. | None | Each permission people gave Openspot | The Store warns people before they install such a spot. |
 
-### The commands of each use
-
-Each use opens these calls of the `openspot` command:
-
-- `app`: `app quit`, `app restart`, `state backup` and `state restore`; `update check` and `update install`; each call of
-  `theme` but `theme list`; `panel open`, `close`, `reset`, `type`, `key` and `press`; and `setting set` of `menubar`,
-  `open`, `float`, `key.<action>` or of the spot `openspot`.
-- `spots`: `spot add`, `remove`, `allow`, `edit`, `prompt`, `share`, `delete`, `new`, `build`, `run`, `log` and
-  `publish`; `access grant`; `store list`, `get`, `update`, `revert`, `add`, `remove` and `folders`; `setting list`;
-  and `setting get`, `set` or `change` of another spot. It also opens `timeline list` of another spot, or of every spot.
-- `screen`: `screen sources`, `screen shot` and `screen record`.
-- `windows`: `window frame` and `window move`.
-- `color`: `color pick`.
-- `clipboard`: `clipboard copy` and `clipboard read`.
-- `paste`: `clipboard paste`.
-- `calendar`: each call of `calendar`.
-- `reminders`: each call of `reminders`.
-- `power`: `power lid-closed`.
-- `timer`: each call of `timer`.
-- `timeline`: each call of `timeline` on its own timeline, but `keep`, `pause` and `resume`, which only people make.
-- `attachment`: `attachment add`.
-- `context`: `front app`, `browser tab`, `browser tabs`, `selection read`, `access list` and `access ask`.
-- `browser`: `browser open` and `browser close`.
-- `network`: `link read`.
-- `full-access` opens no call.
-
-Some uses also change when your spot runs or what it reaches:
-
-- With `timeline`, your spot hears the events of its `[on]` also while the panel is closed.
-- With `attachment`, your spot runs when the panel opens, to put a value in the field. It stays off the panel unless it
-  has a sheet.
-- A read of `context` from `show` never asks macOS for permission. It fails while Openspot doesn't have it yet.
-- `browser open` and `browser close` ask macOS for the Automation permission of the browser, as a read of its tabs
-  does.
-- `network` reaches the network. A fetch reads 32 MB at most.
-- `full-access` runs the spot outside the sandbox, with each permission people gave Openspot. The Store warns people
-  before they install such a spot.
-
-### The permissions each call needs
-
-| Permission        | The calls that need it                                   | The calls that may need it              |
-| ----------------- | -------------------------------------------------------- | --------------------------------------- |
-| Accessibility     | `clipboard paste`, `window frame` and `window move`      | `selection read`, for the selected text |
-| Automation        | `browser tab` and `browser tabs`                         | `selection read`, for Finder, and `calendar show` |
-| Screen Recording  | `screen shot` and `screen record start`                  |                                         |
-| Calendars         | `calendar events`, `calendar calendars` and `calendar add` |                                       |
-| Reminders         | `reminders due`, `reminders lists`, `reminders add` and `reminders done` |                         |
-| Camera            |                                                          | `screen record start` with the camera   |
-| Microphone        |                                                          | `screen record start` with the microphone |
-| Input Monitoring  |                                                          | `screen record start` that records keys and clicks |
-| Keep-awake helper | `power lid-closed`                                       |                                         |
-
-A spot needs a permission when a call of one of its own uses needs it. For example, `paste` needs Accessibility. When a
-call only may need a permission, Openspot asks for it at the first use, and it never stops the spot.
+A program of the Mac, such as `open <url>`, needs no use, and [The sandbox](../../TRUST.md#the-sandbox) says what `network`
+and `files` open. A spot needs a permission when a call of one of its own uses needs it. When a call only may need a
+permission, Openspot asks for it at the first use, and it never stops the spot.
 
 ### account
 
