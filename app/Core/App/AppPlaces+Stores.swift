@@ -23,7 +23,7 @@ extension AppPlaces {
 
     @concurrent
     @discardableResult
-    public func refreshStores(now: Date, within limit: TimeInterval = RelayCopy.checkEvery) async -> StoreRefresh {
+    public func refreshStores(now: Date, within limit: TimeInterval = RelayCopy.checkEvery) async -> StoreFault? {
         let found = foundStores(in: config.read())
         var failure: StoreFault?
         for store in found.compactMap(\.relay) {
@@ -33,15 +33,11 @@ extension AppPlaces {
                 failure = StoreFault(error)
             }
         }
-        return StoreRefresh(failure: failure)
+        return failure
     }
 
-    public func readStoreMarks() -> StoreMarks {
-        let stores = relayStores(in: config.read())
-        return StoreMarks(
-            stamps: Dictionary(stores.compactMap { store in store.copy.read().map { (store, $0.checked) } }) { first, _ in first },
-            failures: Dictionary(stores.compactMap { store in relayCopies.failure(of: store.copy).map { (store, $0) } }) { first, _ in first }
-        )
+    func readCopyStates(in config: Config) -> [RelayStore: RelayCopyState] {
+        Dictionary(foundStores(in: config).compactMap(\.relay).map { ($0, relayCopies.readState(of: $0.copy)) }) { first, _ in first }
     }
 
     @concurrent

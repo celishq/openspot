@@ -12,8 +12,9 @@ public final class RelayCopies: Sendable {
         running.withLock { $0[copy.folder] != nil }
     }
 
-    public func failure(of copy: RelayCopy) -> StoreFault? {
-        failures.withLock { $0[copy.folder] }
+    func readState(of copy: RelayCopy) -> RelayCopyState {
+        if let failure = failures.withLock({ $0[copy.folder] }) { return .failed(failure) }
+        return copy.read().map { .kept($0.checked) } ?? .missing
     }
 
     func refresh(_ copy: RelayCopy, network: StoreNetwork?, now: Date, within limit: TimeInterval) async throws {
