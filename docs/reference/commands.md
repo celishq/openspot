@@ -45,6 +45,12 @@ A notification or a failure line says what happened and what to do next, in one 
 - The title says what happened, and the detail adds one fact or the next step.
 - A failure line of an attachment source shows in three short lines at most.
 - Keep it under 90 characters, since Openspot cuts a longer one.
+
+<details>
+<summary>Examples</summary>
+
 - Instead of `Oops! Something went wrong.`, write `Openspot cannot find a screenshot.`
 - Instead of `Error 1: osascript failed.`, write
   ``Copied, but Openspot cannot paste. Press `⌘V`, or allow Openspot in Accessibility.``
+
+</details>

@@ -8,6 +8,36 @@ openspot spot list
 openspot store update
 ```
 
+| Command | What it does |
+| --- | --- |
+| [`run`](#run) | Runs an action of a spot you bind. |
+| [`pipe in`](#pipe-in) | Prints the bytes of the pipe input. |
+| [`pipe out`](#pipe-out) | Sends stdin as the pipe output. |
+| [`emit`](#emit) | Sends one of your spot's events. |
+| [`spot list`](#spot-list) | Lists each spot that the app loads. |
+| [`spot add`](#spot-add) | Adds a spot to your spots folder. |
+| [`spot allow`](#spot-allow) | Lets an added spot make one more use. |
+| [`spot remove`](#spot-remove) | Moves an added spot to the Trash. |
+| [`spot delete`](#spot-delete) | Moves a spot's folder to the Trash. |
+| [`spot stop`](#spot-stop) | Ends a spot's program in the background. |
+| [`spot edit`](#spot-edit) | Opens the Edit sheet of a spot. |
+| [`spot prompt`](#spot-prompt) | Copies a prompt that changes a spot. |
+| [`spot share`](#spot-share) | Shares a spot. |
+| [`spot choose`](#spot-choose) | Drops chosen files on a spot. |
+| [`spot review`](#spot-review) | Shows the whole text of a spot. |
+| [`spot verify`](#spot-verify) | Checks the proof of a spot. |
+| [`spot publish`](#spot-publish) | Signs a spot and writes or uploads it. |
+| [`store list`](#store-list) | Lists each spot of the store. |
+| [`store get`](#store-get) | Installs a spot of a store. |
+| [`store update`](#store-update) | Updates the spots that store get installed. |
+| [`store revert`](#store-revert) | Puts the store's version in place of yours. |
+| [`store add`](#store-add) | Fails: the relay is the only store. |
+| [`store open`](#store-open) | Opens the Store tab of the Hub. |
+| [`store proposed`](#store-proposed) | Lists the proposed releases of the Store. |
+| [`store releases`](#store-releases) | Lists the newest release of each spot. |
+| [`store approve`](#store-approve) | Approves a proposed release. |
+| [`store reject`](#store-reject) | Rejects a proposed release. |
+
 ## Talk to another spot
 
 `run` and `emit` need the other spot in your `[bindings]`; see [Talk to other spots](../connect/other-spots.md).
@@ -19,6 +49,9 @@ openspot store update
 
 Runs an action of a spot you bind, waits, and prints its [`out=` block](protocol.md#the-answer).
 
+<details>
+<summary>Details</summary>
+
 - `--out <name>` prints only that output, one value a line.
 - It works in a read, but the action it runs can't show a view there.
 - When the action answers with a view, the view shows over your sheet. Until the run ends, each call of that view has
@@ -27,6 +60,8 @@ Runs an action of a spot you bind, waits, and prints its [`out=` block](protocol
 - When the action has a `pipe` output, its bytes go to your stdout in place of the `out=` block. `--out <name>`
   still prints that output after the bytes.
 - [Pipe through another spot](../connect/other-spots.md#pipe-through-another-spot) shows both at work.
+
+</details>
 
 ### pipe in
 
@@ -61,6 +96,9 @@ Sends one of your spot's [events](spot-toml.md#eventsname) and returns at once.
 
 Prints an `item=<id>` record for each spot that the app loads.
 
+<details>
+<summary>Details</summary>
+
 - Each has its `state=` (`ready`, `access` or `review`) and its `uses=`.
 - `needs=` names each macOS permission it needs that is denied or not asked yet, and `refused=` the uses it was
   refused.
@@ -68,11 +106,16 @@ Prints an `item=<id>` record for each spot that the app loads.
   need, and `maybe.<use>=` those they may need.
 - `--core` prints each spot that comes with Openspot, with `own=` when a spot of your spots folder takes its place.
 
+</details>
+
 ### spot add
 
 `openspot spot add [git url | folder | file.spot | link to one spot] [--yes] [--replace | --keep-both]`
 
 Adds a spot to your spots folder and records it in `spots.lock`. Needs `spots`. Fails in a read.
+
+<details>
+<summary>Details</summary>
 
 - A git spot comes at its newest commit. A source that `spots.lock` has already updates its spot.
 - A link to one spot is an https address of a `.spot` file, or a GitHub link to a `.spot` folder, such as
@@ -82,6 +125,8 @@ Adds a spot to your spots folder and records it in `spots.lock`. Needs `spots`. 
 - When your spots have its id, `--replace` moves yours to the Trash first, and `--keep-both` adds it under a new id.
 - With no source, it adds each spot of `spots.lock` that is missing, at its commit.
 - An update that needs a new use also needs `--yes`.
+
+</details>
 
 ### spot allow
 
@@ -182,11 +227,16 @@ Prints each spot of the store and its `step=`: `get`, or `added` once you have i
 Installs a spot of a store: copies its folder into your spots folder, where search finds it, and leaves it off the
 panel. Needs `spots`. Fails in a read.
 
+<details>
+<summary>Details</summary>
+
 - A spot that the review would warn of prints the review and installs only with `--yes`.
 - A spot of the Store comes from its relay's approved release. Openspot fetches each of its files by its sha256, reuses
   the ones this Mac has, checks each hash and the proof, and records `store:<relay>#<event id>` in `spots.lock`.
 - When your spots have its id, `--replace` moves yours to the Trash first, and `--keep-both` installs it under a new
   id, such as `ports-2`, and its own `openspot spot run ports` runs the copy.
+
+</details>
 
 ### store update
 
@@ -194,6 +244,9 @@ panel. Needs `spots`. Fails in a read.
 
 To update a spot that `store get` installed, run `openspot store update <id>`. With no id, it updates each such spot.
 `store list` shows `copy=update` on each spot with an update. Needs `spots`. Fails in a read.
+
+<details>
+<summary>Details</summary>
 
 - When a newer version of a spot of the Store is approved, it's an update. It must come from the same account, and
   its proof must hold each release you have. A release by another account, a fork, or one not yet approved is no update.
@@ -204,6 +257,8 @@ To update a spot that `store get` installed, run `openspot store update <id>`. W
   the folder or asks GitHub nothing.
 - An update that asks for a new use, binding or power prints only what it adds and needs `--yes`.
 - A spot you edited takes no update.
+
+</details>
 
 ### store revert
 
@@ -227,6 +282,9 @@ the GitHub link with `openspot store open --file <folder or link>`.
 
 Opens the Store tab of the Hub when given nothing. Fails in a read.
 
+<details>
+<summary>Details</summary>
+
 - An id opens the page of a spot, and `--search` puts its words in the search.
 - An event id that `store proposed` prints opens the page of that release. Openspot signs in to the relay with no Touch
   ID, fetches the release's files, checks its signatures, and prints the folder that holds them. The page offers Approve
@@ -235,6 +293,8 @@ Opens the Store tab of the Hub when given nothing. Fails in a read.
   GitHub repository or a folder in it, such as `https://github.com/celishq/openspot/tree/main/examples`. Openspot reads
   a folder or fetches a GitHub link once, and lists each spot folder in it, at any depth. Get installs a spot after its
   review. Openspot never reads the folder or checks the link for an update.
+
+</details>
 
 ### store proposed
 
@@ -252,9 +312,14 @@ release. `--json` prints them as JSON, each with `created`, the time it was prop
 
 Prints the newest release of each of your spots: its `spot`, `title`, `version`, `state` and `event`.
 
+<details>
+<summary>Details</summary>
+
 - `state` is `waiting`, `approved` or `rejected`.
 - A rejection adds `reason`, the admin's words.
 - It needs no Touch ID.
+
+</details>
 
 ### store approve
 

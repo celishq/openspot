@@ -8,6 +8,41 @@ openspot reminders due
 openspot screen shot
 ```
 
+| Command | What it does |
+| --- | --- |
+| [`access list`](#access-list) | Lists each permission and its state. |
+| [`access ask`](#access-ask) | Asks macOS for a permission. |
+| [`access grant`](#access-grant) | Walks people through each missing permission. |
+| [`calendar events`](#calendar-events) | Lists the events that have not ended. |
+| [`calendar calendars`](#calendar-calendars) | Lists each calendar. |
+| [`calendar add`](#calendar-add) | Adds an event from words. |
+| [`calendar show`](#calendar-show) | Opens Calendar on the day of an event. |
+| [`reminders due`](#reminders-due) | Lists late, due and done reminders. |
+| [`reminders lists`](#reminders-lists) | Lists each list of reminders. |
+| [`reminders in`](#reminders-in) | Lists the open reminders of a list. |
+| [`reminders add`](#reminders-add) | Adds a reminder from words. |
+| [`reminders move`](#reminders-move) | Moves a reminder to a new time. |
+| [`reminders done`](#reminders-done) | Ticks a reminder, or opens it again. |
+| [`reminders remove`](#reminders-remove) | Deletes a reminder. |
+| [`reminders show`](#reminders-show) | Opens Reminders on a reminder. |
+| [`screen sources`](#screen-sources) | Lists each display, window, microphone and camera. |
+| [`screen shot`](#screen-shot) | Takes a picture of the screen. |
+| [`screen record start`](#screen-record-start) | Starts a recording of the screen. |
+| [`screen record stop`](#screen-record-stop) | Ends the recording. |
+| [`screen record status`](#screen-record-status) | Prints whether a recording runs. |
+| [`window frame`](#window-frame) | Prints the frame of the front window. |
+| [`window move`](#window-move) | Moves the front window to a frame. |
+| [`color pick`](#color-pick) | Prints the colour people pick. |
+| [`power lid-closed`](#power-lid-closed) | Keeps the Mac awake with its lid closed. |
+| [`power readings`](#power-readings) | Prints one sample of the chip's power. |
+| [`emoji list`](#emoji-list) | Lists each emoji. |
+| [`symbols list`](#symbols-list) | Lists each symbol of the Character Viewer. |
+| [`translate text`](#translate-text) | Translates the text on stdin. |
+| [`translate languages`](#translate-languages) | Lists the languages it translates. |
+| [`image text`](#image-text) | Prints the text in a picture. |
+| [`image codes`](#image-codes) | Prints the codes and barcodes in a picture. |
+| [`link read`](#link-read) | Prints the title and icon of each link. |
+
 ## access list
 
 `openspot access list`
@@ -15,12 +50,17 @@ openspot screen shot
 Prints an `item=<id>` record for each macOS permission that a spot can need, then `app=`, `path=` and `access=` for
 each app that Openspot reads. Needs `context`.
 
+<details>
+<summary>Details</summary>
+
 - The permissions are `accessibility`, `automation`, `screen`, `calendars`, `reminders`, `camera`, `microphone`,
   `input` and `helper`.
 - Each has its `title=`, its `access=`, the `spots=` that are on and need it for a call they make, and as `maybe=` the
   spots that need it only for some forms of a call.
 - A permission is `allowed`, `denied`, `unasked`, or `unknown`, as for an app that is closed.
 - The record of the selected text has `app=accessibility`.
+
+</details>
 
 ## access ask
 
@@ -36,6 +76,9 @@ record. Needs `context`. Fails in a read.
 Opens the ask in the panel, which walks people through each macOS permission that a spot lacks, one at a time. Needs
 `spots`.
 
+<details>
+<summary>Details</summary>
+
 - With a permission, such as `screen`, it walks them through that one.
 - `--next` takes the step the ask waits on: it asks macOS, which shows its own question or its switch in System
   Settings, or restarts Openspot for a step that needs it.
@@ -45,6 +88,8 @@ Opens the ask in the panel, which walks people through each macOS permission tha
 - Then it prints an `item=<access>` block for each step, with `title=`, the `icon=` and `color=` it has in Settings,
   `state=` (`done`, `now` or `next`), the `place=` of its switch in System Settings, `how=`, the line that says where
   to turn it on when it turns on only there, and `why=` the spot needs it.
+
+</details>
 
 ## calendar events
 
@@ -255,9 +300,14 @@ Prints a block for each link, in the order you give them: its `url=`, its `title
 openspot link read https://www.youtube.com/watch?v=dQw4w9WgXcQ
 ```
 
+<details>
+<summary>Details</summary>
+
 - Openspot keeps what it reads. A link it has read answers at once, and each page of a site shares the site's icon.
 - With `--cached` it answers only from what it kept and asks the network nothing, so it prints `url=`, and the site's
   icon when it has read the site before. Use it for a list that shows many links.
 - `--wait` is the most seconds it waits for each page, 10 unless you give it.
 - Openspot may remove a kept icon to make room. To keep one for good, copy the file into your spot's data.
 - When it can't reach a site, it still prints that link's `url=`, says why, and ends with code 1.
+
+</details>

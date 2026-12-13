@@ -8,6 +8,53 @@ openspot panel state
 openspot app status
 ```
 
+| Command | What it does |
+| --- | --- |
+| [`panel open`](#panel-open) | Opens the panel. |
+| [`panel close`](#panel-close) | Closes the panel. |
+| [`panel reset`](#panel-reset) | Puts the panel back in the middle. |
+| [`panel type`](#panel-type) | Types text into the field. |
+| [`panel key`](#panel-key) | Presses keys as the keyboard does. |
+| [`panel press`](#panel-press) | Presses a part of the open sheet. |
+| [`panel state`](#panel-state) | Prints what the panel shows. |
+| [`panel wait`](#panel-wait) | Waits until the panel shows each fact. |
+| [`panel edit`](#panel-edit) | Opens the Hub. |
+| [`panel list`](#panel-list) | Lists your spots, on and off the panel. |
+| [`panel top`](#panel-top) | Puts a spot first on the panel. |
+| [`panel off`](#panel-off) | Takes a spot off the panel. |
+| [`search list`](#search-list) | Lists the spots that join the search. |
+| [`search order`](#search-order) | Puts the items of spots first. |
+| [`search on`](#search-on) | Puts a spot back in the search. |
+| [`search off`](#search-off) | Keeps a spot out of the search. |
+| [`search hide`](#search-hide) | Keeps one item out of the search. |
+| [`search unhide`](#search-unhide) | Puts a hidden item back in the search. |
+| [`search hidden`](#search-hidden) | Lists the items hidden from the search. |
+| [`session open`](#session-open) | Opens the session of a timeline entry again. |
+| [`session back`](#session-back) | Goes to the session before. |
+| [`session forward`](#session-forward) | Goes to the session after. |
+| [`app status`](#app-status) | Prints the state of the app. |
+| [`app settings`](#app-settings) | Opens the Hub at a place. |
+| [`app quit`](#app-quit) | Ends the running app. |
+| [`app restart`](#app-restart) | Ends the app and starts it again. |
+| [`state forget`](#state-forget) | Makes the next start a first start. |
+| [`state backup`](#state-backup) | Writes a backup of Openspot. |
+| [`state backups`](#state-backups) | Lists the backups in a folder. |
+| [`state restore`](#state-restore) | Replaces Openspot's state with a backup. |
+| [`update check`](#update-check) | Asks for a new version now. |
+| [`update install`](#update-install) | Restarts the app into its update. |
+| [`theme list`](#theme-list) | Lists each theme with its colours. |
+| [`theme use`](#theme-use) | Draws Openspot with a theme. |
+| [`theme new`](#theme-new) | Makes a theme from the built-in one. |
+| [`theme duplicate`](#theme-duplicate) | Copies a theme and uses the copy. |
+| [`theme rename`](#theme-rename) | Renames a theme. |
+| [`theme delete`](#theme-delete) | Moves a theme to the Trash. |
+| [`theme open`](#theme-open) | Opens a theme's file in the editor. |
+| [`theme reload`](#theme-reload) | Reads the theme in use again. |
+| [`account show`](#account-show) | Prints the public facts of the account. |
+| [`account new`](#account-new) | Makes the account key with a handle. |
+| [`account sign-out`](#account-sign-out) | Removes the account key from this Mac. |
+| [`account sync`](#account-sync) | Keeps the account key in iCloud, or not. |
+
 ## The panel
 
 ### panel open
@@ -194,9 +241,14 @@ Ends the running app and starts it again. Needs `app`. Fails in a read.
 Moves the settings, spots, data and caches of Openspot to the Trash, removes its account key and the secrets of its
 spots from the Keychain, then quits, so its next start is a first start. Fails in a read.
 
+<details>
+<summary>Details</summary>
+
 - The app stays.
 - It asks for Touch ID or your password first.
 - Only you, in Terminal, and Openspot's own spots can run it.
+
+</details>
 
 ### state backup
 
@@ -205,9 +257,14 @@ spots from the Keychain, then quits, so its next start is a first start. Fails i
 Writes a backup of the settings, spots and data of Openspot into the folder, and prints its path. Needs `app`. Fails in
 a read.
 
+<details>
+<summary>Details</summary>
+
 - With `--keep`, it then moves all but the newest backups of the folder to the Trash.
 - The backup leaves out the secrets, the clipboard history and the logs.
 - Only you, in Terminal, and Openspot's own spots can run it.
+
+</details>
 
 ### state backups
 
@@ -222,10 +279,15 @@ Prints an item for each backup in the folder, newest first: its `path`, when it 
 Replaces the settings, spots and data of Openspot with those of a backup, then starts again. Needs `app`. Fails in a
 read.
 
+<details>
+<summary>Details</summary>
+
 - What it replaces goes to the Trash.
 - It asks for Touch ID or your password first.
 - It refuses a backup of a newer Openspot.
 - Only you, in Terminal, and Openspot's own spots can run it.
+
+</details>
 
 ### update check
 

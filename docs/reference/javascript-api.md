@@ -73,10 +73,21 @@ What a function returns decides what Openspot shows:
 `env` is the second argument of each function. Each method that runs a command waits, gives back what the command
 printed, and throws when the command fails. A command needs its [use](spot-toml.md#uses), as in a script.
 
-### env.\<noun\>.\<verb\>()
+| Method | What it does |
+| ------ | ------------ |
+| <a id="envnounverb"></a>`env.<noun>.<verb>()` | An `openspot` command: its words in order, then an object of its inputs, then its flags, such as `env.timer.add(t, "remind", { words: "Stand-up" })`. |
+| <a id="envnotify"></a>`env.notify()` | `openspot notify`, such as `env.notify("Uploading 3 files.", { id: "upload" })`. An array of blocks in place of the words draws a frame. |
+| <a id="envbindingaction"></a>`env.<binding>.<action>()` | An action of a spot you [bind](spot-toml.md#bindings), with an object of its inputs. It gives back its `out=` block as an object, or `null` when people close what it shows. |
+| <a id="envemit"></a>`env.emit()` | `openspot emit`: sends one of your spot's [events](spot-toml.md#eventsname), such as `env.emit("streak", { days: 3 })`. |
+| <a id="envfetch"></a>`env.fetch` | The web, as a browser's `fetch`: `env.fetch(url, { method, headers, body })`. It needs `network` in [`[uses]`](spot-toml.md#uses). |
+| <a id="envcache"></a>`env.cache` | `env.cache.get(name)` and `env.cache.set(name, value)` read and write your spot's [cache](../remember/cache.md), at once and with no `await`. `get` returns `{ value, age }`, with the age in seconds, or `null`. |
+| <a id="envopen"></a>`env.open()` | `openspot spot open`: opens the panel on a spot, by its id. |
+| <a id="envwords-envgroup-envitem"></a>`env.words()`, `env.group()`, `env.item()` | The blocks that [the shell helper](protocol.md#the-shell-helper) prints, as an array to spread into your answer. |
+| <a id="envlocale-envcurrency"></a>`env.locale`, `env.currency` | The language and region of the Mac, such as `en-US`, and its currency, such as `USD`. |
+| <a id="envsettings"></a>`env.settings` | Your spot's settings, by name; see [Inputs](#inputs). |
 
-An `openspot` command: its words in order, then an object of its inputs, then its flags, such as
-`env.timer.add(t, "remind", { words: "Stand-up" })`.
+<details>
+<summary><code>env.&lt;noun&gt;.&lt;verb&gt;()</code>: verbs, commands of one word, stdin and bytes</summary>
 
 - A verb of two words is in camelCase, such as `env.screen.recordStop()`.
 - A command of one word is a method of `env`, such as `env.notify()`.
@@ -88,30 +99,19 @@ const picture = await env.screen.shot("area", "-", { bytes: true })
 await env.clipboard.copy(undefined, { stdin: picture })
 ```
 
-### env.notify()
+</details>
 
-`openspot notify`, such as `env.notify("Uploading 3 files.", { id: "upload" })`.
-
-An array of blocks in place of the words draws a frame.
-
-### env.\<binding\>.\<action\>()
-
-An action of a spot you [bind](spot-toml.md#bindings), with an object of its inputs.
-
-It gives back its `out=` block as an object, or `null` when people close what it shows.
+<details>
+<summary><code>env.&lt;binding&gt;.&lt;action&gt;()</code>: streams of bytes</summary>
 
 - A `Uint8Array` as the value of its [`pipe` input](spot-toml.md#inputsname) is the stream of that input.
 - `{ bytes: true }` after the inputs gives back its [`pipe` output](spot-toml.md#outputsname) as a `Uint8Array`, such as
   `await env.optimizer.optimize({ picture }, { bytes: true })`.
 
-### env.emit()
+</details>
 
-`openspot emit`: sends one of your spot's [events](spot-toml.md#eventsname), such as `env.emit("streak", { days: 3 })`.
-
-### env.fetch
-
-The web, as a browser's `fetch`: `env.fetch(url, { method, headers, body })`. It needs `network` in
-[`[uses]`](spot-toml.md#uses).
+<details>
+<summary><code>env.fetch</code>: its answer, its limits and why it fails</summary>
 
 - It takes `http` and `https` addresses.
 - Its answer has `ok`, `status`, `url`, `headers.get(name)`, `text()` and `json()`.
@@ -127,42 +127,28 @@ Otherwise the promise rejects with an error whose `cause` says why:
 | `refused`     | The spot has no `network` in `[uses]`.                     |
 | `unavailable` | The address can't be reached, or isn't `http` or `https`.  |
 
-### env.cache
+</details>
 
-`env.cache.get(name)` and `env.cache.set(name, value)` read and write your spot's
-[cache](../remember/cache.md), at once and with no `await`. `get` returns `{ value, age }`, with the age in seconds, or
-`null`.
-
-### env.open()
-
-`openspot spot open`: opens the panel on a spot, by its id.
-
-### env.words(), env.group(), env.item()
-
-The blocks that [the shell helper](protocol.md#the-shell-helper) prints, as an array to spread into your answer:
+<details>
+<summary><code>env.words()</code>, <code>env.group()</code> and <code>env.item()</code>: their arguments</summary>
 
 - `env.words(id, words, detail, { parent, class })` gives the words over a detail.
 - `env.group(id, title, parent)` gives a group of a list.
 - `env.item(block, press)` gives an item with its `button=press`.
 
-### env.locale, env.currency
-
-The language and region of the Mac, such as `en-US`, and its currency, such as `USD`.
-
-### env.settings
-
-Your spot's settings, by name; see [Inputs](#inputs).
+</details>
 
 ## openspot
 
 `openspot` is a global of the file.
 
-### openspot.call()
+| Call | What it does |
+| ---- | ------------ |
+| <a id="openspotcall"></a>`openspot.call()` | `openspot.call(words, stdin)` runs a command at once, so the function can answer in the same keystroke. It gives back `{ stdout, stderr, code }`. Use it also for a command that reads stdin, such as `clipboard copy`. |
+| <a id="openspotblocks"></a>`openspot.blocks()` | `openspot.blocks(text)` reads what a command printed as one object per block. Each value is unescaped, and a repeated key, such as `file`, becomes a list. |
 
-`openspot.call(words, stdin)` runs a command at once, so the function can answer in the same keystroke. It gives back
-`{ stdout, stderr, code }`.
-
-Use it also for a command that reads stdin, such as `clipboard copy`.
+<details>
+<summary><code>openspot.call()</code>: stdin and bytes</summary>
 
 `stdin` is a string or a `Uint8Array`, and a command gets the bytes of a `Uint8Array` unchanged. `stdout` is a string.
 To get it as a `Uint8Array`, such as the bytes of a picture, pass `{ bytes: true }` after `stdin`:
@@ -172,12 +158,7 @@ const picture = openspot.call(["screen", "shot", "area", "-"], null, { bytes: tr
 openspot.call(["clipboard", "copy"], picture)
 ```
 
-### openspot.blocks()
-
-`openspot.blocks(text)` reads what a command printed as one object per block.
-
-- Each value is unescaped.
-- A repeated key, such as `file`, becomes a list.
+</details>
 
 ## Limits
 

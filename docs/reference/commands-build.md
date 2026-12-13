@@ -10,6 +10,34 @@ openspot check spots
 
 [Build and check a spot](../build-and-check-a-spot.md) shows how these commands work together.
 
+| Command | What it does |
+| --- | --- |
+| [`guide`](#guide) | Prints the docs map, or one part. |
+| [`help`](#help) | Prints the verbs, or those of a noun. |
+| [`version`](#version) | Prints the version of Openspot. |
+| [`batch`](#batch) | Runs one call for each line of stdin. |
+| [`schema`](#schema) | Prints the JSON Schema of `spot.toml`. |
+| [`types`](#types) | Writes the types for a spot. |
+| [`spot new`](#spot-new) | Writes a spot folder that works. |
+| [`spot build`](#spot-build) | Runs a spot's `build` when it's due. |
+| [`spot run`](#spot-run) | Runs one word of a spot, checked. |
+| [`spot actions`](#spot-actions) | Prints the actions of a spot, with schemas. |
+| [`spot log`](#spot-log) | Prints the last calls of a spot. |
+| [`spot stats`](#spot-stats) | Prints what each spot cost and used. |
+| [`check spots`](#check-spots) | Builds, loads and runs each spot once. |
+| [`check sheet`](#check-sheet) | Reports the faults of a sheet on stdin. |
+| [`render sheet`](#render-sheet) | Draws the sheet on stdin to a picture. |
+| [`render card`](#render-card) | Draws the card of a sheet. |
+| [`render spot`](#render-spot) | Draws the sheet or card of a spot. |
+| [`render panel`](#render-panel) | Draws the panel, or the Hub window. |
+| [`render settings`](#render-settings) | Draws a page of Settings. |
+| [`render playground`](#render-playground) | Draws the Playground window. |
+| [`render store`](#render-store) | Draws the Store page of a spot. |
+| [`playground open`](#playground-open) | Opens the Playground at a page. |
+| [`prompt new`](#prompt-new) | Prints a prompt to build a spot. |
+| [`prompt change`](#prompt-change) | Prints a prompt to change a spot. |
+| [`prompt theme`](#prompt-theme) | Prints a prompt to change a theme. |
+
 ## guide
 
 `openspot guide [address | --all | --find <words>...]`
@@ -139,6 +167,8 @@ Draws the sheet of an installed spot, or with `--card` its card, in the dark app
 
 Draws the panel with each installed spot on it, dark or light.
 
+<details><summary>Details</summary>
+
 - `--search` alone draws what a search finds.
 - `--hold` draws the panel while `⌘` is held.
 - `--arrange` draws the Hub window, with the words of `--search` in its search. These flags then change what it
@@ -157,6 +187,8 @@ Draws the panel with each installed spot on it, dark or light.
   - `--zoom` draws the panel in the pane at `fit`, `half`, `threeQuarters` or `full` size.
   - `--place` puts the pointer on the row of Open It that it names, such as `search` or `search-items`, and
     draws its preview.
+
+</details>
 
 ## render settings
 

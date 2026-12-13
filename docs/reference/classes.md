@@ -35,11 +35,16 @@ The classes come in five families:
 | [Fills, edges and corners](#fills-edges-and-corners) | Fills, lines, blur and corners.          |
 | [Prefixes](#prefixes)                                | A class for one place or state.          |
 
+<details>
+<summary>Names, theme and unlisted classes</summary>
+
 - The names are those of Tailwind CSS.
 - Each size and colour comes from the theme people choose.
 - The Tailwind column says yes for a class Tailwind has, none for one of Openspot's own, such as `text-primary`, or
   Tailwind's name for it.
 - Openspot skips a class that isn't listed, such as `w-[120px]`, and `openspot check spots` names it.
+
+</details>
 
 ## Layout
 
@@ -72,10 +77,15 @@ The classes come in five families:
 | `min-w-<z>`, `max-w-<z>`                                  | yes          | The least and the most width.                          |
 | `min-h-<z>`                                               | yes          | The least height.                                      |
 
+<details>
+<summary>The steps of <code>&lt;s&gt;</code> and <code>&lt;z&gt;</code></summary>
+
 - `<s>` is a step of Tailwind's scale, each 4 points: `0`, `0.5`, `1`, `1.5`, `2`, `2.5`, `3`, `3.5`, `4` to `12`,
   then `14`, `16`, `20` and on by 4 to `64`, then `72`, `80` and `96`.
 - `<z>` is a step, `full`, `px` for one line, or a share: `1/2`, `1/3`, `2/3`, `1/4` or `3/4`.
 - A block keeps its `min-h-<z>` when its box lacks room.
+
+</details>
 
 ## Words
 
@@ -123,12 +133,17 @@ The classes come in five families:
 | `rounded-tile`                                            | none         | An icon tile's corner, as in Settings, at any size.    |
 | `rounded-full`, `rounded-none`                            | yes          | A round end, and a square corner.                      |
 
+<details>
+<summary>Colours, steps and edges</summary>
+
 - Words on `bg-accent`, `bg-good`, `bg-warn` or `bg-bad` are white unless a `text-` class says.
 - `bg-current` takes the colour of the words when the block has no `color`.
 - `<p>` goes in steps of 5.
 - `overflow-y-auto` scrolls only when the blocks need more height.
 - `rounded-full` on a button makes a chip, or a round button of its `icon` when it has no `title`.
 - A field's look, such as `slider`, is its [`variant`](blocks.md#fields), not a class.
+
+</details>
 
 ## Prefixes
 
@@ -144,7 +159,12 @@ A prefix applies a class only in a place or a state, such as `card:hidden` or `h
 | `focus:`                                         | yes                 | While it has the keys.                           |
 | `dark:`, `light:`                                | `dark:`, none       | In the Mac's dark or light look.                 |
 
+<details>
+<summary>How prefixes combine, and the menu bar</summary>
+
 - Prefixes combine, as in `card:hover:bg-tile`.
 - With no block of `menubar:flex`, the menu bar shows the spot's icon. There, a ring shows as a small ring, a
   `variant=series` as its last 8 bars, and an item as its title after a dot of its `color`.
 - A class with more prefixes wins over one with fewer.
+
+</details>
