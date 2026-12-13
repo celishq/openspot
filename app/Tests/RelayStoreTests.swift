@@ -232,13 +232,13 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(listedAgain, ["cups"])
     }
 
-    func testMineListsEachOfYourReleasesWithItsStateAndTheReasonOfARejection() async throws {
+    func testReleasesListsEachOfYourReleasesWithItsStateAndTheReasonOfARejection() async throws {
         let release = try await published()
 
-        let waiting = try await call(["store", "mine", "--json"], on: "author")
+        let waiting = try await call(["store", "releases", "--json"], on: "author")
         _ = try await call(["store", "reject", release.id, "It reads the clipboard | without saying so."], on: "admin")
-        let rejected = try await call(["store", "mine"], on: "author")
-        let stranger = try await call(["store", "mine", "--json"], on: "reader")
+        let rejected = try await call(["store", "releases"], on: "author")
+        let stranger = try await call(["store", "releases", "--json"], on: "reader")
         let rows = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(waiting.output.utf8)) as? [[String: Any]], waiting.output + waiting.errors)
 
         XCTAssertEqual(rows.count, 1)

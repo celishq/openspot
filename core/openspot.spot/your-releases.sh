@@ -18,7 +18,7 @@ tell() {
 
 case "$1" in
   show | openspot.store.verdict)
-    list=$(openspot store mine --json 2> /dev/null) || list=
+    list=$(openspot store releases --json 2> /dev/null) || list=
     [ -n "$list" ] || list='[]'
     [ "$1" = show ] || tell "$list" "$(value openspot.value)"
     count=$(printf '%s' "$list" | jq '[.[] | select(.state == "waiting")] | length')

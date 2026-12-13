@@ -285,13 +285,13 @@ uses = { app = "Updates Openspot." }
 title = "Update"
 confirm = "Updating Openspot."
 
-[scripts.releases]
-main = "releases.sh"
+[scripts.your-releases]
+main = "your-releases.sh"
 title = "Your Releases"
 icon = "checkmark.seal"
 uses = { spots = "Reads your releases in the Store and their verdicts." }
 
-[scripts.releases.on]
+[scripts.your-releases.on]
 "openspot.store.verdict" = true
 
 [scripts.store-updates]

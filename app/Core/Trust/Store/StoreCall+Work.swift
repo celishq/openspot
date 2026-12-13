@@ -49,8 +49,8 @@ extension StoreCall {
             open(id, search: search, file: file, in: context)
         case .proposed(let form):
             moderate(in: context, as: "store proposed") { try await $0.proposed(form) }
-        case .mine(let form):
-            moderate(in: context, as: "store mine") { try await OwnReleases(store: $0.store, network: $0.network, account: $0.account).text(form) }
+        case .releases(let form):
+            moderate(in: context, as: "store releases") { try await OwnReleases(store: $0.store, network: $0.network, account: $0.account).text(form) }
         case .approve(let event):
             moderate(in: context, as: "store approve \(event)") { try await $0.judge(event, .approved) }
         case .reject(let event, let reason):

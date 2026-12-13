@@ -14,7 +14,7 @@ final class StoreNewsSpotsTests: RepoSpotsCase {
               store)
                 [ -f '\(f)/fail' ] && { echo 'Openspot isn’t running.' >&2; exit 1; }
                 case "$2" in
-                  mine) cat '\(f)/mine.json' ;;
+                  releases) cat '\(f)/mine.json' ;;
                   list) cat '\(f)/list.json' ;;
                   *) echo "$*" >> '\(f)/calls' ;;
                 esac
@@ -42,7 +42,7 @@ final class StoreNewsSpotsTests: RepoSpotsCase {
         """
 
     func testAnApprovalOfYourSpotNotifiesYouAndTheCardListsWhatStillWaits() throws {
-        let answer = try run("releases", "openspot.store.verdict", value: "cups", mine: releases)
+        let answer = try run("your-releases", "openspot.store.verdict", value: "cups", mine: releases)
 
         XCTAssertEqual(answer.calls, ["notify --icon checkmark.seal --detail Version 2 is in the Store Cups is approved"])
         XCTAssertTrue(answer.output.hasPrefix("frame=\ntitle=Your Releases\ndetail=1 waiting for review\nshown=true\n"), answer.output)
@@ -51,13 +51,13 @@ final class StoreNewsSpotsTests: RepoSpotsCase {
     }
 
     func testARejectionNotifiesYouWithTheAdminsWholeReason() throws {
-        let answer = try run("releases", "openspot.store.verdict", value: "inks", mine: releases)
+        let answer = try run("your-releases", "openspot.store.verdict", value: "inks", mine: releases)
 
         XCTAssertEqual(answer.calls, ["notify --icon xmark.seal --detail It reads | the clipboard. Inks was rejected"])
     }
 
     func testAShowNotifiesNothingAndHidesTheCardWhenNothingWaits() throws {
-        let answer = try run("releases", "show", mine: #"[{"spot":"cups","title":"Cups","version":2,"state":"approved","event":"e1"}]"#)
+        let answer = try run("your-releases", "show", mine: #"[{"spot":"cups","title":"Cups","version":2,"state":"approved","event":"e1"}]"#)
 
         XCTAssertEqual(answer.calls, [])
         XCTAssertEqual(answer.output, "frame=\ntitle=Your Releases\ndetail=None waiting for review\nshown=false\n")
@@ -66,7 +66,7 @@ final class StoreNewsSpotsTests: RepoSpotsCase {
     func testACardStaysHiddenWhenTheStoreCannotBeRead() throws {
         FileManager.default.createFile(atPath: folder.appendingPathComponent("fail").path, contents: Data())
 
-        let releases = try run("releases", "show")
+        let releases = try run("your-releases", "show")
         let updates = try run("store-updates", "show")
 
         XCTAssertTrue(releases.output.hasSuffix("shown=false\n"), releases.output)
@@ -80,7 +80,7 @@ final class StoreNewsSpotsTests: RepoSpotsCase {
         let none = try run("store-updates", "show", list: #"[{"id":"pens","step":"added"}]"#)
         let update = try run("store-updates", "update")
 
-        XCTAssertEqual(event.calls, ["notify --icon arrow.down.circle --action update --detail 1 of your spots Updates in the Store"])
+        XCTAssertEqual(event.calls, ["notify --icon arrow.down.circle --action update --detail Click to update all from the Store. 1 of your spots has an update"])
         XCTAssertEqual(show.calls, [])
         XCTAssertEqual(show.output, "frame=\ntitle=Store Updates\ndetail=1 of your spots\nshown=true\n")
         XCTAssertTrue(none.output.hasSuffix("shown=false\n"), none.output)

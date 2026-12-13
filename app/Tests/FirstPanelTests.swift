@@ -11,7 +11,7 @@ final class FirstPanelTests: PanelCase {
         Repo.root.appendingPathComponent("app/defaults.toml")
     }
 
-    private let news: Set<String> = ["openspot/updates", "openspot/releases", "openspot/store-updates"]
+    private let news: Set<String> = ["openspot/updates", "openspot/your-releases", "openspot/store-updates"]
 
     func testANewMacOpensToTheStartingPanelInOrder() async throws {
         await model.beginFirstLaunch()

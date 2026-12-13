@@ -187,7 +187,7 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 | `openspot.app.front`      | `value`, the app's bundle ID.                                    |
 | `openspot.attachment.pick` | `value`, the front app's bundle ID.                             |
 | `openspot.app.update`     | `value`, the new version.                                        |
-| `openspot.store.verdict`  | `value`, the ID of your spot; `openspot store mine` says the verdict. |
+| `openspot.store.verdict`  | `value`, the ID of your spot; `openspot store releases` says the verdict. |
 | `openspot.store.update`   | `value`, how many of your spots have an update.                  |
 | `openspot.access.change`  | `value`, the permission, such as `screen`.                       |
 | `openspot.power.change`   | `value`: `ac`, `battery` or `ups`.                               |

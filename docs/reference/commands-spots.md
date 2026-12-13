@@ -246,9 +246,9 @@ release. `--json` prints them as JSON, each with `created`, the time it was prop
 
 - A key that isn't an admin's sees only its own releases.
 
-### store mine
+### store releases
 
-`openspot store mine [--json]`
+`openspot store releases [--json]`
 
 Prints the newest release of each of your spots in the Store, with its `spot`, `title`, `version`, `state` and `event`.
 The state is `waiting`, `approved` or `rejected`, and a rejection ends with the admin's `reason`. Your account signs in to
