@@ -84,7 +84,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSMinimumSystemVersion: "26.0"
         LSUIElement: true
-        SUFeedURL: https://github.com/celishq/openspot/releases/latest/download/appcast.xml
+        SUFeedURL: https://openspot.sh/appcast.xml
         SUPublicEDKey: $(UPDATE_PUBLIC_KEY)
         SUEnableAutomaticChecks: true
         SUAutomaticallyUpdate: true
