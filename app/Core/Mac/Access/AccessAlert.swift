@@ -8,11 +8,11 @@ public struct AccessAlert: Equatable, Sendable {
     init(_ grant: AccessGrant) {
         let left = grant.steps.filter { !grant.done.contains($0) }
         let step = left.first
-        title = grant.question
-        let how = left.count > 1
-            ? "You’ll be asked for \(left.map(\.title).joined(separator: ", then "))."
-            : step?.switchLine
-        message = [step.map(grant.reason(of:)), how].compactMap { $0 }.joined(separator: "\n\n")
+        title = step.map { grant.reason(of: $0).trimmingCharacters(in: CharacterSet(charactersIn: ".")) } ?? grant.question
+        let how = left.count == 1 && step?.opensSettings == true
+            ? "turn on Openspot in System Settings › \(step?.place ?? "")"
+            : "allow \(left.map(\.title).joined(separator: ", then "))"
+        message = step == nil ? "" : "To do this, \(how)."
         allow = grant.allow
     }
 }

@@ -349,7 +349,7 @@ final class AccessGrantTests: PanelCase {
         await model.settingsBook.allow("standup")
 
         XCTAssertEqual(model.grant?.spot, "standup")
-        XCTAssertEqual(host.alerts.map(\.title), ["Standup would like to access your calendars and record your screen"])
+        XCTAssertEqual(host.alerts.map(\.title), ["Reads the meeting you are in"])
         XCTAssertNotEqual(model.openSheetID, ask)
     }
 
@@ -360,7 +360,14 @@ final class AccessGrantTests: PanelCase {
 
         let alert = try XCTUnwrap(host.alerts.last)
         XCTAssertEqual(alert.allow, "Allow")
-        XCTAssertEqual(alert.message, "Reads the meeting you are in.\n\nYou’ll be asked for Calendars, then Screen Recording.")
+        XCTAssertEqual(alert.message, "To do this, allow Calendars, then Screen Recording.")
+    }
+
+    func testTheAlertOfAStepInSettingsNamesItsSwitch() {
+        let alert = AccessAlert(AccessGrant(spot: "improve", steps: [.accessibility]))
+
+        XCTAssertEqual(alert.title, "Reads selected text, types for you and moves windows")
+        XCTAssertEqual(alert.message, "To do this, turn on Openspot in System Settings › \(MacAccess.accessibility.place).")
     }
 
     func testAllowOfTheAlertAsksMacOSForItsStep() async throws {
