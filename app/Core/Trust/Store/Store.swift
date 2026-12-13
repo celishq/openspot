@@ -127,7 +127,7 @@ public final class Store {
             self.checking = nil
             let failed = refresh.failure != self.failure
             self.failure = refresh.failure
-            if refresh.changed || failed { await self.read(checking: false) }
+            if refresh.changed || failed || self.states.values.contains(.loading) { await self.read(checking: false) }
         }
     }
 

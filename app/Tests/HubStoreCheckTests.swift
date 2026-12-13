@@ -39,4 +39,24 @@ final class HubStoreCheckTests: PanelCase {
         model.arrange()
         try await wait("the Hub asks again past 30 s", until: { store.readRecord()?.checked == start.addingTimeInterval(31) })
     }
+
+    func testAnOpenStoreShowsTheCopyThatAnotherRefreshKeptWhileItsCheckWaited() async throws {
+        let relayStore = places().defaultStore(in: Config())
+        let stores = relayStore.folder.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: stores, withIntermediateDirectories: true)
+        let lock = open(stores.appendingPathComponent(".relay.lock").path, O_RDWR | O_CREAT | O_CLOEXEC, 0o644)
+        XCTAssertEqual(flock(lock, LOCK_EX), 0)
+        model.arrange()
+        try await wait("the open Hub reads its store") { (self.model.hubStore?.reads ?? 0) > 0 }
+        let store = try XCTUnwrap(model.hubStore)
+        let source = try XCTUnwrap(store.sources.first { $0.relay != nil })
+        XCTAssertEqual(store.state(of: source), .loading)
+
+        try FileManager.default.createDirectory(at: relayStore.folder, withIntermediateDirectories: true)
+        let record = RelayStore.Record(blossom: relayStore.blossom.absoluteString, listings: [], checked: clock.time)
+        try JSONEncoder().encode(record).write(to: stores.appendingPathComponent(".relay.json"))
+        close(lock)
+
+        try await wait("the store shows the kept copy as empty") { store.state(of: source) == .empty }
+    }
 }
