@@ -101,7 +101,7 @@ final class SpotBluetoothCentral: NSObject, CBCentralManagerDelegate, CBPeripher
 
     private static func value(_ outcome: Outcome, of characteristic: String, device: String) -> BluetoothValue {
         switch outcome {
-        case .value(let bytes): BluetoothValue(device: device, characteristic: characteristic, value: BluetoothAsk.hex(of: bytes))
+        case .value(let bytes): BluetoothValue(device: device, characteristic: characteristic, value: bytes.hex)
         case .failure(let words): BluetoothValue(device: device, characteristic: characteristic, failure: words)
         }
     }

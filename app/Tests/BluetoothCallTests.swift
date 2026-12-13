@@ -125,4 +125,12 @@ final class BluetoothCallTests: XCTestCase {
         XCTAssertEqual(BluetoothAnswer(data: answer.data), answer)
         XCTAssertNotNil(BluetoothAnswer(data: Data("no".utf8)).fault)
     }
+
+    func testAWriteTurnsItsHexIntoItsBytes() throws {
+        let write = try XCTUnwrap(BluetoothAsk.Write("2A19=0aFF"))
+
+        XCTAssertEqual(write.value, "0aff")
+        XCTAssertEqual(write.bytes, Data([0x0a, 0xff]))
+        XCTAssertEqual(write.bytes.hex, "0aff")
+    }
 }

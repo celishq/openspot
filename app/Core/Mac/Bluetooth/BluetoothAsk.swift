@@ -21,13 +21,7 @@ public struct BluetoothAsk: Equatable, Codable, Sendable {
         }
 
         public var bytes: Data {
-            var bytes = Data()
-            var rest = Substring(value)
-            while rest.count >= 2 {
-                bytes.append(UInt8(rest.prefix(2), radix: 16) ?? 0)
-                rest = rest.dropFirst(2)
-            }
-            return bytes
+            Data(hex: value) ?? Data()
         }
     }
 
@@ -73,9 +67,5 @@ public struct BluetoothAsk: Equatable, Codable, Sendable {
     static func hex(_ word: String) -> String? {
         guard !word.isEmpty, word.count.isMultiple(of: 2), word.allSatisfy({ $0.isASCII && $0.isHexDigit }) else { return nil }
         return word.lowercased()
-    }
-
-    public static func hex(of bytes: Data) -> String {
-        bytes.map { String(format: "%02x", $0) }.joined()
     }
 }
