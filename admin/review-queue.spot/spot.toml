@@ -1,5 +1,5 @@
-main = "releases.sh"
-title = "Releases"
+main = "review-queue.sh"
+title = "Review Queue"
 icon = "checkmark.seal"
 detail = "Store releases to review"
 places = ["card", "menubar"]

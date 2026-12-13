@@ -63,7 +63,7 @@ public struct SpotUpdate: Sendable {
 
     public func readOffers() -> [String: String] {
         var offers: [String: String] = [:]
-        for entry in (try? lock.entries()) ?? [] where Self.state(of: entry, in: spots, lock: lock)?.state == .update {
+        for entry in (try? updatable()) ?? [] {
             offers[SpotID(path: entry.paths.first ?? entry.source).name] = offer(of: entry)
         }
         return offers
@@ -89,13 +89,13 @@ public struct SpotUpdate: Sendable {
     }
 
     public func readUpdates() -> Set<String> {
-        Set((try? lock.entries())?.filter { Self.state(of: $0, in: spots, lock: lock)?.state == .update }.map { SpotID(path: $0.paths.first ?? $0.source).name } ?? [])
+        Set(readOffers().keys)
     }
 
     @discardableResult
     public func takeEachWithNoNewPower() async -> Bool {
         let before = try? lock.entries()
-        for entry in before ?? [] where Self.state(of: entry, in: spots, lock: lock)?.state == .update {
+        for entry in (try? updatable()) ?? [] {
             _ = try? await take(entry, named: name(of: entry), isConfirmed: false, command: "")
         }
         return (try? lock.entries()) != before
@@ -104,7 +104,7 @@ public struct SpotUpdate: Sendable {
     private func all(isConfirmed: Bool, seen: [String: String]?) async throws -> String {
         var said = ""
         var faults = ""
-        for entry in try lock.entries() where Self.state(of: entry, in: spots, lock: lock)?.state == .update {
+        for entry in try updatable() {
             let id = SpotID(path: entry.paths.first ?? entry.source).name
             let name = name(of: entry)
             if let seen, seen[id] != offer(of: entry) {
@@ -121,6 +121,10 @@ public struct SpotUpdate: Sendable {
         }
         if !faults.isEmpty { throw StoreFault.other((said + faults).trimmingCharacters(in: .newlines)) }
         return said.isEmpty ? "Each spot is up to date.\n" : said
+    }
+
+    private func updatable() throws -> [SpotLock.Entry] {
+        try lock.entries().filter { Self.state(of: $0, in: spots, lock: lock)?.state == .update }
     }
 
     private func changed(_ name: String) -> String {
