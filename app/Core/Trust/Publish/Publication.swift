@@ -60,6 +60,10 @@ final class Publication: Equatable, Sendable {
         let found = place.map { place in scan.spots.first { $0.url.deletingLastPathComponent().standardizedFileURL == place.standardizedFileURL } }
             ?? scan.spots.first { $0.id == id }
         guard let spot = found else {
+            let named = place.map { Manifest(folder: $0).id ?? $0.deletingPathExtension().lastPathComponent } ?? id
+            if let refusal = scan.refused.first(where: { $0.file == named }) {
+                throw SpotError.failed(1, "Openspot can't publish \(named): \(refusal.reason)")
+            }
             throw SpotError.failed(1, "Openspot has no spot \(id). Run `openspot spot list` to see each one.")
         }
         return (spot, folder)
