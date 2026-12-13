@@ -15,7 +15,7 @@ extension SettingsView {
                         }
                         openLine(row, item)
                             .disabled(row.place == .searchItems && rows.contains { $0.place == .search && $0.toggle.map { !book.value(of: $0).isOn } == true })
-                            .padding(.vertical, SpotTokens.settingsPlaceLineInset)
+                            .padding(.vertical, SpotTokens.pagePlaceLineInset)
                             .onGeometryChange(for: ClosedRange<CGFloat>.self, of: { $0.frame(in: .named(Self.placesSpace)).minY...$0.frame(in: .named(Self.placesSpace)).maxY }) { range in
                                 if let place = row.place, place != .panel { placeRows.keep(place, at: range) }
                             }
@@ -29,19 +29,19 @@ extension SettingsView {
                     case .ended: model.previewPlace(nil)
                     }
                 }
-                .padding(.vertical, -SpotTokens.settingsPlaceLineInset)
+                .padding(.vertical, -SpotTokens.pagePlaceLineInset)
             }
         }
     }
 
     private func openLine(_ row: SpotOpenRow, _ item: HubListItem) -> some View {
-        HStack(spacing: SpotTokens.settingsValueGap) {
+        HStack(spacing: SpotTokens.pageValueGap) {
             Text(row.title)
                 .lineLimit(1)
             if let info = row.place?.info {
                 SettingsInfo(text: info)
             }
-            Spacer(minLength: SpotTokens.settingsTrailingGap)
+            Spacer(minLength: SpotTokens.pageTrailingGap)
             if row.place == .float, let key = row.key {
                 Button("Try") { model.float(key.spot) }
             }

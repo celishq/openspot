@@ -14,7 +14,7 @@ struct HubFootLabel: View {
             }
             if let title {
                 Text(title)
-                    .font(SpotType.settingsLine)
+                    .font(SpotType.pageLine)
             }
             if isMenu {
                 Image(systemName: "chevron.down")

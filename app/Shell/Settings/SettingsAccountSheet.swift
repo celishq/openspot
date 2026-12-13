@@ -21,7 +21,7 @@ struct SettingsAccountSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SpotTokens.settingsSheetGap) {
+        VStack(alignment: .leading, spacing: SpotTokens.pageSheetGap) {
             switch shown {
             case .handle: AccountRenameStep(book: book, step: $step)
             case .signIn: AccountSignInStep(book: book, step: $step)

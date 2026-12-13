@@ -10,7 +10,7 @@ struct HubSlotOffer: View {
         VStack(alignment: .leading, spacing: SpotTokens.hubRowGap) {
             if let note = offer?.note {
                 Text(note)
-                    .font(SpotType.settingsPageLine)
+                    .font(SpotType.pageLead)
                 Button("Open the Store") { model.showStoreFromSlot() }
                     .buttonStyle(.link)
             } else {

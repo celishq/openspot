@@ -7,14 +7,14 @@ struct HubDropCover: View {
 
     var body: some View {
         HubCover(shown: model.hubDrop, area: model.hub.dropArea(in: size)) { drop in
-            VStack(spacing: SpotTokens.settingsHeroGap) {
+            VStack(spacing: SpotTokens.pageHeroGap) {
                 Image(systemName: drop.symbol)
-                    .font(SpotType.settingsEmptySymbol)
+                    .font(SpotType.pageEmptySymbol)
                 Text(drop.title)
-                    .font(SpotType.settingsHero)
+                    .font(SpotType.pageHero)
                 if let detail = drop.detail {
                     Text(detail)
-                        .font(SpotType.settingsLine)
+                        .font(SpotType.pageLine)
                         .foregroundStyle(.secondary)
                 }
             }

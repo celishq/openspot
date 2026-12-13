@@ -12,7 +12,7 @@ struct HubRow: View {
                     .lineLimit(1)
             } icon: {
                 HubItemIcon(model: model, item: item, side: SpotTokens.hubListIcon)
-                    .modifier(HubLiftedSlot(hub: model.hub, id: item.id, shape: SpotRoundShape(radius: SpotTokens.hubListIcon * SpotTokens.settingsTileCorner)))
+                    .modifier(HubLiftedSlot(hub: model.hub, id: item.id, shape: SpotRoundShape(radius: SpotTokens.hubListIcon * SpotTokens.pageTileCorner)))
             }
             Spacer(minLength: SpotTokens.hubRowPadding)
             if let mark = item.mark {

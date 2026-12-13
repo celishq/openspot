@@ -11,11 +11,11 @@ struct AccountKeyStep: AccountStep {
             Text(book.account?.shortNpub ?? "")
                 .font(.body.monospaced())
                 .textSelection(.enabled)
-            Spacer(minLength: SpotTokens.settingsValueGap)
+            Spacer(minLength: SpotTokens.pageValueGap)
             Button("Copy") { book.copyPublicKey() }
         }
-        .padding(SpotTokens.settingsPhrasePadding)
-        .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: SpotRoundShape(radius: SpotTokens.settingsPhraseCorner))
+        .padding(SpotTokens.pagePhrasePadding)
+        .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: SpotRoundShape(radius: SpotTokens.pagePhraseCorner))
         buttons(leading: { Button("Replace Key…") { step = .replace } }, cancel: "Close") {
             EmptyView()
         }

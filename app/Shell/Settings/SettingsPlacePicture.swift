@@ -9,8 +9,8 @@ struct SettingsPlacePicture: View {
 
     var body: some View {
         Color.clear
-            .frame(minWidth: SpotTokens.settingsPlaceMinWidth, idealWidth: SpotTokens.settingsPlaceMinWidth, maxWidth: .infinity)
-            .frame(height: SpotTokens.settingsPlaceHeight)
+            .frame(minWidth: SpotTokens.pagePlaceMinWidth, idealWidth: SpotTokens.pagePlaceMinWidth, maxWidth: .infinity)
+            .frame(height: SpotTokens.pagePlaceHeight)
             .overlay { picture }
             .clipped()
             .background { SettingsThemeGround(look: theme, wallpaper: wallpaper) }
@@ -26,7 +26,7 @@ struct SettingsPlacePicture: View {
     }
 
     private func fieldStrip(typed: String = "", @ViewBuilder _ end: () -> some View) -> some View {
-        HStack(spacing: SpotTokens.settingsPlaceSymbol) {
+        HStack(spacing: SpotTokens.pagePlaceSymbol) {
             SpotFieldPrompt.glyph
             Text(typed)
                 .lineLimit(1)
@@ -34,7 +34,7 @@ struct SettingsPlacePicture: View {
             end()
         }
         .padding(.horizontal, SpotTokens.attachmentReach)
-        .frame(width: SpotTokens.settingsPlaceFieldWidth, height: SpotTokens.layout.fieldHeight)
+        .frame(width: SpotTokens.pagePlaceFieldWidth, height: SpotTokens.layout.fieldHeight)
         .background { SpotRoundShape(SurfaceEdge(card: .strip)).fill(SpotTheme.attachmentFace) }
     }
 
@@ -42,23 +42,23 @@ struct SettingsPlacePicture: View {
         fieldStrip {
             SpotAttachmentCard(look: look)
         }
-        .scaleEffect(SpotTokens.settingsPlaceScale)
+        .scaleEffect(SpotTokens.pagePlaceScale)
     }
 
     private var search: some View {
-        VStack(spacing: SpotTokens.settingsPlaceSymbol) {
-            fieldStrip(typed: String(spot.name.prefix(SpotTokens.settingsPlaceTyped))) { EmptyView() }
+        VStack(spacing: SpotTokens.pagePlaceSymbol) {
+            fieldStrip(typed: String(spot.name.prefix(SpotTokens.pagePlaceTyped))) { EmptyView() }
             HStack(spacing: SpotTokens.attachmentReach) {
-                SettingsSpotIcon(spot: spot, side: SpotTokens.settingsPlaceWindowIcon)
+                SettingsSpotIcon(spot: spot, side: SpotTokens.pagePlaceWindowIcon)
                 Text(spot.name)
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
-            .frame(height: SpotTokens.settingsPlaceWindowIcon)
-            .padding(SpotTokens.settingsPlaceSymbol)
-            .frame(width: SpotTokens.settingsPlaceFieldWidth)
-            .background { SpotRoundShape(radius: SpotTokens.settingsPlaceRadius).fill(SpotTheme.attachmentFace) }
+            .frame(height: SpotTokens.pagePlaceWindowIcon)
+            .padding(SpotTokens.pagePlaceSymbol)
+            .frame(width: SpotTokens.pagePlaceFieldWidth)
+            .background { SpotRoundShape(radius: SpotTokens.pagePlaceRadius).fill(SpotTheme.attachmentFace) }
         }
-        .scaleEffect(SpotTokens.settingsPlaceScale)
+        .scaleEffect(SpotTokens.pagePlaceScale)
     }
 }

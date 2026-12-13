@@ -23,7 +23,7 @@ struct PageWindow<Sidebar: View, Detail: View>: View {
                         .frame(height: SpotTokens.pageHeader)
                     sidebar()
                 }
-                .frame(width: SpotTokens.settingsSidebarIdeal)
+                .frame(width: SpotTokens.pageSidebarIdeal)
                 Divider()
             }
             VStack(spacing: 0) {

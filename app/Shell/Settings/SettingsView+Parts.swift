@@ -5,8 +5,8 @@ extension SettingsView {
     func settingLine(_ row: SettingRow) -> some View {
         Group {
             if row.kind == .files || row.kind == .list {
-                VStack(alignment: .leading, spacing: SpotTokens.settingsTrailingGap) {
-                    HStack(spacing: SpotTokens.settingsValueGap) {
+                VStack(alignment: .leading, spacing: SpotTokens.pageTrailingGap) {
+                    HStack(spacing: SpotTokens.pageValueGap) {
                         rowTile(row)
                         titled(row.title, row.detail ?? "")
                     }
@@ -26,19 +26,19 @@ extension SettingsView {
     @ViewBuilder
     func rowTile(_ row: SettingRow) -> some View {
         if row.isOfApp, row.kind == .key {
-            AppIconTile(side: SpotTokens.settingsRowTile)
+            AppIconTile(side: SpotTokens.pageRowTile)
         } else if let spot = book.spots.standing(row.spot)?.spot, row.icon == spot.picture {
-            SettingsSpotIcon(spot: spot, side: SpotTokens.settingsRowTile)
+            SettingsSpotIcon(spot: spot, side: SpotTokens.pageRowTile)
         } else {
-            SettingsTile(symbol: row.icon, color: row.section.map(SpotTheme.settings) ?? SpotTheme.settingsSpot(row.spot, symbol: book.spots.standing(row.spot)?.spot.symbol), side: SpotTokens.settingsRowTile)
+            SettingsTile(symbol: row.icon, color: row.section.map(SpotTheme.settings) ?? SpotTheme.settingsSpot(row.spot, symbol: book.spots.standing(row.spot)?.spot.symbol), side: SpotTokens.pageRowTile)
         }
     }
 
     private func valueLine(_ row: SettingRow) -> some View {
-        HStack(spacing: SpotTokens.settingsValueGap) {
+        HStack(spacing: SpotTokens.pageValueGap) {
             rowTile(row)
             titled(row.title, row.detail ?? "")
-            Spacer(minLength: SpotTokens.settingsValueGap)
+            Spacer(minLength: SpotTokens.pageValueGap)
             if book.value(of: row) == .unread {
                 SettingsWaitMark()
             } else {
@@ -58,7 +58,7 @@ extension SettingsView {
             TextField("", text: draft(row), prompt: Text(row.default ?? SettingValue.unset.word))
                 .labelsHidden()
                 .textFieldStyle(.roundedBorder)
-                .frame(width: SpotTokens.settingsFieldWidth)
+                .frame(width: SpotTokens.pageFieldWidth)
                 .onSubmit { submit(row, drafts[row.item] ?? row.value ?? "") }
         case .choice where row.isSegmented:
             SpotSegments(row.title, selection: choice(row), choices: row.choices)
@@ -75,7 +75,7 @@ extension SettingsView {
         case .secret:
             SecureField(book.value(of: row).word, text: draft(row, blank: true))
                 .textFieldStyle(.roundedBorder)
-                .frame(width: SpotTokens.settingsFieldWidth)
+                .frame(width: SpotTokens.pageFieldWidth)
                 .onSubmit { keep(row) }
                 .onKeyPress(.delete) {
                     guard (drafts[row.item] ?? "").isEmpty, book.value(of: row) != .unset else { return .ignored }

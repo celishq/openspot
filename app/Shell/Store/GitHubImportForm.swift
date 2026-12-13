@@ -40,7 +40,7 @@ struct GitHubImportForm: View {
     @ViewBuilder
     private var status: some View {
         if isFetching, let reading {
-            HStack(spacing: SpotTokens.settingsValueGap) {
+            HStack(spacing: SpotTokens.pageValueGap) {
                 ProgressView()
                     .controlSize(.small)
                 Text("Fetching \(reading.summary)…")

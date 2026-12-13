@@ -8,7 +8,7 @@ struct SettingsSpotMark: View {
         if readiness == .unread {
             SettingsWaitMark()
         } else if readiness.lacks {
-            Circle().fill(SpotTheme.settingsLate).frame(width: SpotTokens.settingsDot, height: SpotTokens.settingsDot)
+            Circle().fill(SpotTheme.settingsLate).frame(width: SpotTokens.pageDot, height: SpotTokens.pageDot)
             Text(readiness.word)
         }
     }

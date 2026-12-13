@@ -9,7 +9,7 @@ struct HubHideDrop: View {
         HubCover(shown: model.hub.session.showsHideDrop ? true : nil, area: model.hub.dropArea(in: size)) { _ in
             let isOver = model.isOverHideDrop
             Label("Drop to Hide", systemImage: "eye.slash")
-                .font(SpotType.settingsPageTitle)
+                .font(SpotType.pageToolbarTitle)
                 .foregroundStyle(isOver ? SpotTheme.onAccent.color : .primary)
                 .padding(.horizontal, SpotTokens.pageMargin)
                 .padding(.vertical, SpotTokens.hubRowPadding)

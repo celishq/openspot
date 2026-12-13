@@ -11,36 +11,36 @@ struct SettingsExplainer: View {
     var done: (() -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SpotTokens.settingsSheetGap) {
-            VStack(spacing: SpotTokens.settingsTitleGap) {
-                SettingsTile(symbol: symbol, color: color, side: SpotTokens.settingsExplainerIcon)
-                    .padding(.bottom, SpotTokens.settingsTitleGap)
+        VStack(alignment: .leading, spacing: SpotTokens.pageSheetGap) {
+            VStack(spacing: SpotTokens.pageTitleGap) {
+                SettingsTile(symbol: symbol, color: color, side: SpotTokens.pageExplainerIcon)
+                    .padding(.bottom, SpotTokens.pageTitleGap)
                 Text(title)
-                    .font(SpotType.settingsTitle)
+                    .font(SpotType.pageTitle)
                 Text(line)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity)
-            VStack(alignment: .leading, spacing: SpotTokens.settingsSheetGap) {
+            VStack(alignment: .leading, spacing: SpotTokens.pageSheetGap) {
                 ForEach(facts, id: \.self) { fact in
                     self.fact(fact)
                 }
             }
             if !states.isEmpty {
-                VStack(alignment: .leading, spacing: SpotTokens.settingsRowGap) {
+                VStack(alignment: .leading, spacing: SpotTokens.pageRowGap) {
                     ForEach(states, id: \.self) { state in
-                        HStack(spacing: SpotTokens.settingsRowGap) {
-                            Circle().fill(SpotTheme.settingsState(state)).frame(width: SpotTokens.settingsDot, height: SpotTokens.settingsDot)
-                                .frame(width: SpotTokens.settingsFactSymbol)
+                        HStack(spacing: SpotTokens.pageRowGap) {
+                            Circle().fill(SpotTheme.settingsState(state)).frame(width: SpotTokens.pageDot, height: SpotTokens.pageDot)
+                                .frame(width: SpotTokens.pageFactSymbol)
                             Text("\(Text(state.word).fontWeight(.medium))  \(Text(state.line).foregroundStyle(.secondary))")
                         }
                     }
                 }
-                .padding(SpotTokens.settingsRowGap)
+                .padding(SpotTokens.pageRowGap)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: SpotRoundShape(radius: SpotTokens.settingsPlaceRadius))
+                .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: SpotRoundShape(radius: SpotTokens.pagePlaceRadius))
             }
             if let done {
                 HStack {
@@ -50,18 +50,18 @@ struct SettingsExplainer: View {
                         .keyboardShortcut(.defaultAction)
                 }
                 .controlSize(.large)
-                .padding(.top, SpotTokens.settingsSheetTop)
+                .padding(.top, SpotTokens.pageSheetTop)
             }
         }
     }
 
     private func fact(_ fact: SettingsFact) -> some View {
-        HStack(alignment: .top, spacing: SpotTokens.settingsRowGap) {
+        HStack(alignment: .top, spacing: SpotTokens.pageRowGap) {
             Image(systemName: fact.symbol)
-                .font(SpotType.settingsFact)
+                .font(SpotType.pageFact)
                 .foregroundStyle(fact.isWarning ? SpotTheme.settingsLate : color)
-                .frame(width: SpotTokens.settingsFactSymbol)
-            VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
+                .frame(width: SpotTokens.pageFactSymbol)
+            VStack(alignment: .leading, spacing: SpotTokens.pageLineGap) {
                 Text(fact.text)
                     .fontWeight(fact.detail.isEmpty ? .regular : .semibold)
                 if !fact.detail.isEmpty {

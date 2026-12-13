@@ -15,17 +15,17 @@ struct HubTile: View {
                 .padding(SpotTokens.storeTilePadding)
                 .overlay { HubItemStage(model: model, item: item) }
             VStack(alignment: .leading, spacing: SpotTokens.hubRowGap) {
-                HStack(alignment: .firstTextBaseline, spacing: SpotTokens.settingsGroupGap) {
+                HStack(alignment: .firstTextBaseline, spacing: SpotTokens.pageGroupGap) {
                     Text(item.title)
                         .font(SpotType.strong)
                         .lineLimit(1)
                     Spacer(minLength: 0)
                     marks
-                        .font(SpotType.settingsCap)
+                        .font(SpotType.pageCap)
                         .fixedSize()
                 }
                 Text(item.line)
-                    .font(SpotType.settingsLine)
+                    .font(SpotType.pageLine)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -35,7 +35,7 @@ struct HubTile: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .background(SpotTheme.hubTileFace, in: shape)
         .clipShape(shape)
-        .overlay(shape.strokeBorder(SpotTheme.ink.opacity(SpotTheme.settingsRim), lineWidth: SpotTokens.settingsRim))
+        .overlay(shape.strokeBorder(SpotTheme.ink.opacity(SpotTheme.settingsRim), lineWidth: SpotTokens.pageRim))
         .overlay(shape.strokeBorder(isPicked ? SpotTheme.settingsSelection : .clear, lineWidth: SpotTokens.hubTileRing))
         .contentShape(shape)
         .onTapGesture { Self.click(item.id, in: model) }

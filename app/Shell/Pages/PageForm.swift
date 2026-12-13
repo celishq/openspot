@@ -18,7 +18,7 @@ struct PageForm<Content: View>: View {
                     content()
                 }
                 .formStyle(.grouped)
-                .contentMargins(.horizontal, max(margin - SpotTokens.pageFormInset, (space.size.width - SpotTokens.settingsFormWidth) / 2), for: .scrollContent)
+                .contentMargins(.horizontal, max(margin - SpotTokens.pageFormInset, (space.size.width - SpotTokens.pageFormWidth) / 2), for: .scrollContent)
                 .scrollPosition($position)
                 .id(showsBar ? shown : "")
                 .onAppear { show(target, in: proxy, at: .center) }

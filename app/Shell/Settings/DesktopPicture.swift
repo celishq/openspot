@@ -5,7 +5,7 @@ import OpenspotCore
 enum DesktopPicture {
     @MainActor
     static func small(for screen: NSScreen) async -> CGImage? {
-        await image(for: screen, share: SpotTokens.settingsLookWallShare) { $0 }
+        await image(for: screen, share: SpotTokens.pageLookWallShare) { $0 }
     }
 
     @MainActor
