@@ -1,19 +1,32 @@
 import Foundation
 
 struct SignInPolicy: Sendable {
+    enum Reach: Sendable {
+        case hosts(Set<SignInHost>)
+        case anyHost
+    }
+
     static let header = "Authorization"
-    static let none = SignInPolicy(hosts: [], key: { nil })
 
-    let hosts: Set<SignInHost>?
-    let key: @Sendable () async throws -> AccountKey?
+    let reach: Reach
+    let key: @Sendable (SignInHost) async throws -> AccountKey?
 
-    static func anyHost(key: @escaping @Sendable () async throws -> AccountKey?) -> SignInPolicy {
-        SignInPolicy(hosts: nil, key: key)
+    init(reach: Reach, key: @escaping @Sendable (SignInHost) async throws -> AccountKey?) {
+        self.reach = reach
+        self.key = key
+    }
+
+    init(caller: Spot?, account: Account?) {
+        if let caller {
+            self.init(reach: .hosts(Set(caller.signInHosts.keys))) { _ in try account?.signInKey() }
+        } else {
+            self.init(reach: .anyHost) { host in try await account?.signing(to: "sign in to \(host.text) as you") }
+        }
     }
 
     func header(to url: URL, method: String, body: Data?) async throws -> String? {
-        guard let host = SignInHost(url: url), hosts?.contains(host) ?? true else { return nil }
-        guard let key = try await key() else { throw SpotError.fault("Openspot has no account to sign in to \(host.text) with. Make one in Settings.") }
+        guard let host = SignInHost(url: url), reaches(host) else { return nil }
+        guard let key = try await key(host) else { throw SpotError.fault("Openspot has no account to sign in to \(host.text) with. Make one in Settings.") }
         return try RequestSignIn(key: key).header(of: url, method: method, body: body)
     }
 
@@ -22,5 +35,12 @@ struct SignInPolicy: Sendable {
         var signed = headers
         signed[Self.header] = header
         return signed
+    }
+
+    private func reaches(_ host: SignInHost) -> Bool {
+        switch reach {
+        case .hosts(let hosts): hosts.contains(host)
+        case .anyHost: true
+        }
     }
 }

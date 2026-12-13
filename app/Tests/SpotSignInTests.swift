@@ -49,7 +49,7 @@ final class SpotSignInTests: XCTestCase {
 
     func testThePolicySignsOnlyAnHttpsLinkToAHostItNamesThatCarriesNoAuthorization() async throws {
         let key = try DemoAccount.alice.key()
-        let policy = SignInPolicy(hosts: [try host("usage.test")]) { key }
+        let policy = SignInPolicy(reach: .hosts([try host("usage.test")])) { _ in key }
         let url = try XCTUnwrap(URL(string: "https://usage.test/analytics/sql"))
 
         let signed = try await policy.signed(["Accept": "json"], to: url, method: "post", body: Data("SELECT 1".utf8))
@@ -73,8 +73,8 @@ final class SpotSignInTests: XCTestCase {
         let key = try DemoAccount.alice.key()
         let spot = try spot("[sign-in]\n\"usage.test\" = \"Reads your usage.\"\n")
         let hosts = Set(spot.signInHosts.keys)
-        let signed = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), signIn: SignInPolicy(hosts: hosts) { key })
-        let signedOut = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), signIn: SignInPolicy(hosts: hosts) { nil })
+        let signed = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), signIn: SignInPolicy(reach: .hosts(hosts)) { _ in key })
+        let signedOut = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), signIn: SignInPolicy(reach: .hosts(hosts)) { _ in nil })
         FakeWeb.answers.withLock { $0["https://usage.test/analytics/sql"] = .init(status: 200, body: Data("rows".utf8), headers: [:]) }
 
         _ = await signed.fetch("https://usage.test/analytics/sql", method: "POST", headers: [:], body: "SELECT 1")

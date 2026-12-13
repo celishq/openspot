@@ -12,11 +12,11 @@ final class SpotEnv: Sendable {
     private let fetching: Fetch
     private let locale: Locale
     private let clock: RunClock
-    private let signIn: SignInPolicy
+    private let signIn: SignInPolicy?
     nonisolated(unsafe) private weak var runs: SpotRuns?
     private let session = Mutex<URLSession?>(nil)
 
-    init(spot: Spot, cache: SpotCache, fetch: Fetch = Fetch(), locale: Locale = .autoupdatingCurrent, runs: SpotRuns? = nil, clock: RunClock = RunClock(), signIn: SignInPolicy = .none) {
+    init(spot: Spot, cache: SpotCache, fetch: Fetch = Fetch(), locale: Locale = .autoupdatingCurrent, runs: SpotRuns? = nil, clock: RunClock = RunClock(), signIn: SignInPolicy? = nil) {
         self.clock = clock
         self.signIn = signIn
         self.spot = spot
@@ -60,19 +60,13 @@ final class SpotEnv: Sendable {
             return .failed(.refused, refusal.lines.trimmingCharacters(in: .newlines))
         }
         if let use = Fetch.use { tell { [spot] in $0.used(use, by: spot) } }
-        var headers = headers
-        do {
-            if let address = URL(string: url) { headers = try await signIn.signed(headers, to: address, method: method, body: body.map { Data($0.utf8) }) }
-        } catch {
-            return .failed(.unavailable, (error as? SpotError)?.reason ?? error.localizedDescription)
-        }
         let session = session.withLock { kept in
             if let kept { return kept }
             let made = fetching.session()
             kept = made
             return made
         }
-        return await fetching.answer(url, method: method, headers: headers, body: body, in: session, limit: Fetch.mostLimit)
+        return await fetching.answer(url, method: method, headers: headers, body: body, in: session, limit: Fetch.mostLimit, signIn: signIn)
     }
 
     private func tell(_ change: @escaping @MainActor @Sendable (SpotRuns) -> Void) {

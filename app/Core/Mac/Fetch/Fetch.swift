@@ -18,14 +18,21 @@ public struct Fetch: Sendable {
         URLSession(configuration: configuration)
     }
 
-    public func answer(_ url: String, method: String, headers: [String: String], body: String?, in session: URLSession, limit: Int = byteLimit) async -> FetchAnswer {
+    func answer(_ url: String, method: String, headers: [String: String], body: String?, in session: URLSession, limit: Int = byteLimit, signIn: SignInPolicy? = nil) async -> FetchAnswer {
         guard let address = URL(string: url), ["http", "https"].contains(address.scheme?.lowercased() ?? "") else {
             return .failed(.unavailable, "Openspot fetches only an http or https address: \(url).")
+        }
+        let bytes = body.map { Data($0.utf8) }
+        var headers = headers
+        do {
+            if let signIn { headers = try await signIn.signed(headers, to: address, method: method, body: bytes) }
+        } catch {
+            return .failed(.unavailable, (error as? SpotError)?.reason ?? error.localizedDescription)
         }
         var request = URLRequest(url: address, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: wait)
         request.httpMethod = method.uppercased()
         for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
-        request.httpBody = body.map { Data($0.utf8) }
+        request.httpBody = bytes
         let sent = request
         return await withTaskGroup(of: FetchAnswer.self) { group in
             group.addTask { await read(sent, in: session, limit: limit) }
