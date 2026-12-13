@@ -65,6 +65,6 @@ file, such as `main = "snooze.sh"`, and it takes the keys and tables of the top 
 `TMPDIR` or `/tmp` outside `mktemp`. `scripts/breaks/spot-clocks.txt` and `scripts/breaks/spot-state.txt` list
 today's breaks. The comment and motion checks scan only `app/` and `scripts/`.
 
-A spot's tests of its own code live in its `tests` folder, with a `run.sh` that builds and runs them. `make verify` runs
-each one through `scripts/spot-tests.sh`. A test that drives a spot through Openspot stays in `app/Tests`. The `tests`
-folder is not part of the spot: the app's copy of the spots and a share leave it out.
+A spot's tests of its own code live in its `tests` folder, and its `test` names the command that runs them, such as
+`sh tests/run.sh`. `make verify` runs each one through `scripts/spot-tests.sh`. A test that drives a spot through Openspot
+stays in `app/Tests`. A share signs the `tests` folder with the rest, and Openspot never runs it on its own.

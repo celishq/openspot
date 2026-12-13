@@ -1,5 +1,6 @@
 id = "calculator"
 main = "calculator.js"
+test = "sh tests/run.sh"
 title = "Calculator"
 icon = "equal.square"
 detail = "Calculate anything as you type"
