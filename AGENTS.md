@@ -36,7 +36,7 @@
   for each made-up state, and `SpotSamplesTests` fails when they differ.
 - `examples/` holds spots that show a feature, such as a view. The app does not ship them, and a test checks them.
   `make examples` copies them into the spots of a Debug build.
-- `admin/` holds the spots of an admin of the Store, such as Releases, which counts the proposed releases and approves or
+- `admin/` holds the spots of an admin of the Store, such as Review Queue, which counts the proposed releases and approves or
   rejects each. The app does not ship them, and a test checks them. `make admin` copies them into the spots of a Debug build.
 - `plans/` holds design plans. It is git-ignored.
 - `.temp/` holds throwaway mock-ups and screenshots. It is git-ignored.

@@ -16,6 +16,9 @@ public enum EventName {
     public static let spotWant = "openspot.spot.want"
     public static let spotChange = "openspot.spot.change"
     public static let spotInstall = "openspot.spot.install"
+    public static let storeVerdict = "openspot.store.verdict"
+    public static let storeUpdate = "openspot.store.update"
+    public static let storeProposal = "openspot.store.proposal"
 
     public static let sheetOpen = "openspot.sheet.open"
     public static let panelOpen = "openspot.panel.open"

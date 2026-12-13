@@ -79,6 +79,16 @@ Updates, near the top of the list, lists each spot whose newer version waits for
 new version adds, and Update All, beside the title of Updates, updates each one. A spot that updated keeps its row
 until you open the Hub again.
 
+Openspot tells you when your spots have updates. To update them all, click the notification.
+
+### Hear back about a spot you publish
+
+An admin reviews each spot you publish to the Store. Openspot tells you when they approve or reject it.
+
+- The spot shows `!` in the Hub until you open its page.
+- A rejection says why. Fix the spot and publish it again.
+- To see what still waits for review, look at Your Releases on the panel.
+
 ### Go back to the store's version
 
 Once you edit a spot, the Store says "Edited, updates paused". To go back to the store's version, choose Revert… under

@@ -7,7 +7,7 @@ final class HubAlertTests: XCTestCase {
         var item = HubListItem(id: id, kind: .page(.general), title: id, line: "")
         item.location = .yours
         item.panel = onPanel ? .on : .none
-        item.isWaiting = needsYou
+        item.attention = needsYou ? .permission : nil
         item.standing.hasUpdate = hasUpdate
         return item
     }

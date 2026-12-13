@@ -109,7 +109,7 @@ final class RelayStoreTests: XCTestCase {
 
     private func listed(on mac: String) async throws -> [String] {
         let places = places(mac)
-        try await places.defaultStore(in: places.config.read()).refresh(network: XCTUnwrap(places.network), now: Date(), force: true)
+        try await places.defaultStore(in: places.config.read()).refresh(network: XCTUnwrap(places.network), now: Date(), within: 0)
         return StoreSource.relay(places.defaultStore(in: places.config.read())).spots().map(\.id)
     }
 
@@ -232,6 +232,25 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(listedAgain, ["cups"])
     }
 
+    func testReleasesListsEachOfYourReleasesWithItsStateAndTheReasonOfARejection() async throws {
+        let release = try await published()
+
+        let waiting = try await call(["store", "releases", "--json"], on: "author")
+        _ = try await call(["store", "reject", release.id, "It reads the clipboard | without saying so."], on: "admin")
+        let rejected = try await call(["store", "releases"], on: "author")
+        let stranger = try await call(["store", "releases", "--json"], on: "reader")
+        let rows = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(waiting.output.utf8)) as? [[String: Any]], waiting.output + waiting.errors)
+
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertEqual(rows.first?["spot"] as? String, "cups")
+        XCTAssertEqual(rows.first?["title"] as? String, "Cups")
+        XCTAssertEqual(rows.first?["version"] as? Int, 1)
+        XCTAssertEqual(rows.first?["state"] as? String, "waiting")
+        XCTAssertEqual(rows.first?["event"] as? String, release.id)
+        XCTAssertEqual(rejected.output, "spot=cups\ntitle=Cups\nversion=1\nstate=rejected\nevent=\(release.id)\nreason=It reads the clipboard | without saying so.\n\n", rejected.errors)
+        XCTAssertEqual(stranger.output, "[]\n", stranger.errors)
+    }
+
     func testStoreOpenOfAnEventChecksTheReleaseOpensItsPageAndPrintsTheFolderOfItsFiles() async throws {
         let release = try await published()
         let app = FakeRunningApp()
@@ -275,25 +294,24 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(listedNow, ["cups"])
     }
 
-    func testTheAuthorReadsTheStandingOfItsNewestReleaseWithNoTouchID() async throws {
+    func testTheAuthorReadsTheStatusOfItsNewestReleaseWithNoTouchID() async throws {
         let release = try await published()
-        let store = Store(places: places("author"))
-        let author = Account(store: places("author").account, allows: { _ in false })
+        let places = places("author")
+        let own = OwnReleases(store: places.defaultStore(in: places.config.read()), network: try XCTUnwrap(places.network), account: Account(store: places.account, allows: { _ in false }))
 
-        await store.readPublished(by: author)
-        let waiting = store.published["cups"]
+        let waiting = try await own.read().first?.status
         _ = try await call(["store", "reject", release.id, "It reads the clipboard without saying so."], on: "admin")
-        await store.readPublished(by: author)
-        let rejected = store.published["cups"]
+        let rejected = try await own.read().first?.status
         _ = try await approve(release)
-        await store.readPublished(by: author)
+        let approved = try await own.read().first
 
-        XCTAssertEqual(waiting, .waiting(1))
-        XCTAssertEqual(rejected, .rejected(1, reason: "It reads the clipboard without saying so."))
-        XCTAssertEqual(store.published["cups"], .approved(1))
+        XCTAssertEqual(waiting, .waiting)
+        XCTAssertEqual(rejected, .rejected(reason: "It reads the clipboard without saying so."))
+        XCTAssertEqual(approved?.status, .approved)
+        XCTAssertEqual(approved?.version, 1)
     }
 
-    func testTheStorePublishesASpotOnceAndReadsItsStandingAfter() async throws {
+    func testTheStorePublishesASpotOnce() async throws {
         let store = Store(places: places("author"))
         let author = Account(store: places("author").account, allows: { _ in true })
 
@@ -303,7 +321,6 @@ final class RelayStoreTests: XCTestCase {
 
         XCTAssertEqual(said.compactMap { $0?.prefix(46) }, ["Published Cups Version 1 to relay.openspot.sh."])
         XCTAssertEqual(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).count, 1)
-        XCTAssertEqual(store.published["cups"], .waiting(1))
         XCTAssertTrue(store.running.isEmpty)
     }
 
@@ -464,7 +481,7 @@ final class RelayStoreTests: XCTestCase {
         let release = try await approve(StoreRelease(event: XCTUnwrap(other.stored(RelayFilter(kinds: [StoreRelease.kind])).last)))
         let places = places("reader")
 
-        await places.refreshStores(now: Date(), force: true)
+        await places.refreshStores(now: Date(), within: 0)
         let found = places.foundStores(in: places.config.read())
         let answer = try await call(["store", "get", "cups", "--yes"], on: "reader")
 

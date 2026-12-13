@@ -626,6 +626,9 @@ Openspot sends these events. [The words](protocol.md#the-words) says when each w
 | `openspot.app.launch`       |
 | `openspot.access.change`    |
 | `openspot.spot.install`     |
+| `openspot.store.verdict`    |
+| `openspot.store.update`     |
+| `openspot.store.proposal`   |
 | `openspot.screen.wake`      |
 | `openspot.system.load`      |
 | `openspot.power.change`     |

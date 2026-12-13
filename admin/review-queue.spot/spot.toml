@@ -1,5 +1,5 @@
-main = "releases.sh"
-title = "Releases"
+main = "review-queue.sh"
+title = "Review Queue"
 icon = "checkmark.seal"
 detail = "Store releases to review"
 places = ["card", "menubar"]
@@ -10,7 +10,7 @@ spots = "Opens a release in the Store, and signs your approval or rejection."
 
 [on]
 "openspot.panel.open" = true
-every = 300
+"openspot.store.proposal" = true
 
 [actions.approve]
 title = "Approve"

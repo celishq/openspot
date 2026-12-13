@@ -6,8 +6,7 @@ extension SpotsModel {
         let next = storeAhead ?? makeStore()
         storeAhead = nil
         hubStore = next
-        let account = account
-        Task { [weak next] in await next?.readPublished(by: account) }
+        storeWatch?.wake()
         guard next.reads == 0 else {
             next.openHome()
             return next.check()
@@ -26,7 +25,7 @@ extension SpotsModel {
 
     private func makeStore() -> Store {
         Store(
-            places: files, changed: { [weak self] in await self?.spotsChanged() },
+            places: files, clock: runs.clock, changed: { [weak self] in await self?.spotsChanged() },
             installed: { [weak self] id, cell in
                 if case .placed(let off) = self?.showInstalled(id, at: cell) { return off } else { return [] }
             },

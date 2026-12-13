@@ -137,6 +137,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         showListener = SpotShowLink.listen { [weak self] id in await self?.model.reveal(id) ?? false }
         let isFirstLaunch = await Self.isFirstLaunch(model.folder, config: model.files.config)
         model.runs.launched()
+        model.watchStore()
         Task { await model.claimHandle() }
         let settle = { [weak self] in
             self?.update?.start()

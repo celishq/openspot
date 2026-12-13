@@ -246,6 +246,16 @@ release. `--json` prints them as JSON, each with `created`, the time it was prop
 
 - A key that isn't an admin's sees only its own releases.
 
+### store releases
+
+`openspot store releases [--json]`
+
+Prints the newest release of each of your spots: its `spot`, `title`, `version`, `state` and `event`.
+
+- `state` is `waiting`, `approved` or `rejected`.
+- A rejection adds `reason`, the admin's words.
+- It needs no Touch ID.
+
 ### store approve
 
 `openspot store approve <event>`

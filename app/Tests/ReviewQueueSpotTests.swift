@@ -1,10 +1,10 @@
 import XCTest
 @testable import OpenspotCore
 
-final class ReleasesSpotTests: RepoSpotsCase {
+final class ReviewQueueSpotTests: RepoSpotsCase {
     private var folder: URL!
     private var script: URL {
-        Repo.root.appendingPathComponent("admin").spotFile("releases")
+        Repo.root.appendingPathComponent("admin").spotFile("review-queue")
     }
 
     override func setUp() async throws {
