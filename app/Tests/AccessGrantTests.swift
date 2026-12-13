@@ -115,7 +115,7 @@ final class AccessGrantTests: PanelCase {
 
         let answer = try await call(["access", "grant"])
 
-        XCTAssertEqual(answer.output, "item=grant\nspot=standup\ntitle=Standup\nask=Takes screenshots and screen recordings\nmessage=To do this, turn on Openspot in System Settings › Privacy & Security › Screen & System Audio Recording.\nstep=screen\nallow=Quit & Reopen\n\nitem=calendars\ntitle=Calendars\nicon=calendar\ncolor=#ff3b30\nstate=done\nplace=\(MacAccess.calendars.place)\nwhy=Reads the meeting you are in.\n\nitem=screen\ntitle=Screen Recording\nicon=record.circle\ncolor=#a64ff0\nstate=now\nplace=Privacy & Security › Screen & System Audio Recording\nhow=Turn on Openspot in System Settings › Privacy & Security › Screen & System Audio Recording.\nwhy=\(MacAccess.screen.purpose)\n")
+        XCTAssertEqual(answer.output, "item=grant\nspot=standup\ntitle=Standup\nask=Takes screenshots and screen recordings\nmessage=To do this, turn on Openspot in System Settings › Privacy & Security › Screen & System Audio Recording.\nstep=screen\nallow=Quit & Reopen\n")
     }
 
     func testAChangeOfAnAccessReachesAHiddenSpotOnlyWhenItKeepsTheTimeline() async throws {

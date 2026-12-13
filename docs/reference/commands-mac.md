@@ -60,9 +60,6 @@ Opens the ask in the panel, which walks people through each macOS permission tha
 - With no id, it prints the guided grant that runs, or nothing when none runs. `--end` ends it.
 - That print is an `item=grant` block with `spot=`, `title=`, the `ask=` title that says what the step it waits on does for
   people, the `message=` line under it that says what to allow or turn on, the `step=` it waits on and the `allow=` words of its main button.
-- Then it prints an `item=<access>` block for each step, with `title=`, the `icon=` and `color=` it has in Settings,
-  `state=` (`done`, `now` or `next`), the `place=` of its switch in System Settings, `how=`, the line that says where
-  to turn it on when it turns on only there, and `why=` the spot needs it.
 
 </details>
 
