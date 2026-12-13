@@ -28,7 +28,6 @@ public enum SettingsPlace: Hashable, Sendable {
         case ("search", let words): self = .search(words ?? "")
         case ("keys", nil): self = .page(.top(.keyboard))
         case ("spot", nil): self = .general
-        case ("account", nil): self = .account
         case (let word?, nil):
             guard let section = SettingsPage.Section.allCases.first(where: { $0.rawValue == word || $0.title.lowercased() == word }) else { return nil }
             self = .page(.top(section))

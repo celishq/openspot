@@ -146,16 +146,18 @@ final class HubBookTests: PanelCase {
         XCTAssertEqual(hub.title, "Hub")
     }
 
-    func testTheSettingsTabListsTheAccountAndEachOfOpenspotsSettingsUnderEveryGroup() async throws {
+    func testTheSettingsTabListsTheAccountThenOpenspotsSettingsInGroupsByWhatTheyDecide() async throws {
         try await arrange()
         model.show(tab: .settings)
-        let pages = ["account", "openspot:general", "openspot:keyboard", "openspot:look", "openspot:access", "openspot:context-menu", "openspot:developer"]
+        let pages = [["openspot:account"], ["openspot:general", "openspot:look"], ["openspot:keyboard", "openspot:context-menu"], ["openspot:access"], ["openspot:developer"]]
 
-        XCTAssertEqual(Array(hub.items.map(\.id).prefix(7)), pages)
-        XCTAssertEqual(Array(hub.items.map(\.title).prefix(7)), ["Account", "General", "Keyboard", "Appearance", "Privacy", "Context Menu", "Developer"])
-        XCTAssertFalse(hub.installed.contains { $0.id == "account" })
+        XCTAssertEqual(hub.groups.map { $0.items.map(\.id) }, pages)
+        XCTAssertEqual(hub.groups.map(\.title), ["", "", "", "", ""])
+        XCTAssertEqual(Array(hub.items.map(\.title)), ["Sign In", "General", "Appearance", "Keyboard", "Context Menu", "Privacy", "Developer"])
+        XCTAssertEqual(hub.items.first?.line, "Openspot Account")
+        XCTAssertFalse(hub.installed.contains { $0.id == "openspot:account" })
         model.show(grouping: .location)
-        XCTAssertEqual(hub.groups.first?.items.map(\.id), pages)
+        XCTAssertEqual(hub.groups.map { $0.items.map(\.id) }, pages)
     }
 
     func testEachOfOpenspotsSettingsIsItsOwnRowWithItsOwnPage() async throws {
@@ -178,9 +180,9 @@ final class HubBookTests: PanelCase {
         model.searchHub("keyboard")
 
         XCTAssertTrue(hub.items.contains { $0.id == "openspot:keyboard" })
-        XCTAssertFalse(hub.items.contains { $0.id == "openspot:general" || $0.id == "account" })
+        XCTAssertFalse(hub.items.contains { $0.id == "openspot:general" || $0.id == "openspot:account" })
         model.searchHub("")
-        XCTAssertEqual(hub.items.first?.id, "account")
+        XCTAssertEqual(hub.items.first?.id, "openspot:account")
         XCTAssertTrue(hub.items.contains { $0.id == "openspot:context-menu" })
     }
 
@@ -209,9 +211,9 @@ final class HubBookTests: PanelCase {
         try await arrange()
         model.show(tab: .settings)
 
-        model.pick("account")
+        model.pick("openspot:account")
 
-        XCTAssertEqual(hub.picked, "account")
+        XCTAssertEqual(hub.picked, "openspot:account")
         XCTAssertEqual(model.settingsBook.page, .account)
     }
 

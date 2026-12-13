@@ -11,7 +11,9 @@ struct HubList: View {
         List(selection: Binding(get: { hub.chosen }, set: { model.choose($0, isKey: NSApp.currentEvent?.type == .keyDown) })) {
             ForEach(hub.groups) { group in
                 if group.title.isEmpty {
-                    rows(of: group)
+                    Section {
+                        rows(of: group)
+                    }
                 } else {
                     Section(isExpanded: Binding(get: { !group.isFolded }, set: { if $0 == group.isFolded { model.fold(group.id) } })) {
                         rows(of: group)

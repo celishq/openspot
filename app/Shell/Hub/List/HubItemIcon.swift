@@ -8,10 +8,10 @@ struct HubItemIcon: View {
 
     var body: some View {
         switch item.kind {
+        case .page(.account):
+            HubAccountIcon(model: model, side: side)
         case .page(let section):
             SettingsTile(symbol: section.symbol, color: SpotTheme.settings(section), side: side)
-        case .account:
-            HubAccountIcon(model: model, side: side)
         case .spot(let spot), .store(let spot):
             SettingsSpotIcon(spot: spot, side: side)
         case .row(let row):

@@ -96,14 +96,14 @@ final class HubTabTests: PanelCase {
 
     func testSettingsIsItsOwnTabOfTheAccountAndOpenspotsPagesAndOpenspotsSettingsOpenThereWhileASpotsOpensInSpots() async throws {
         try await arrange()
-        let pages = ["account", "openspot:general", "openspot:keyboard", "openspot:look", "openspot:access", "openspot:context-menu", "openspot:developer"]
+        let pages = ["openspot:account", "openspot:general", "openspot:look", "openspot:keyboard", "openspot:context-menu", "openspot:access", "openspot:developer"]
 
         XCTAssertEqual(HubTab.allCases, [.settings, .spots, .store])
         XCTAssertEqual(hub.groups.map(\.title), ["On the Panel"])
         XCTAssertFalse(hub.items.contains { pages.contains($0.id) })
         model.show(tab: .settings)
         XCTAssertEqual(hub.items.map(\.id), pages)
-        XCTAssertEqual(hub.groups.map(\.title), [""])
+        XCTAssertEqual(hub.groups.map(\.title), ["", "", "", "", ""])
         model.show(tab: .spots)
         model.endArranging(moving: false)
         XCTAssertTrue(model.openSettings())
@@ -114,7 +114,7 @@ final class HubTabTests: PanelCase {
         XCTAssertEqual(hub.picked, "alpha")
         model.openSettingsPage(.account)
         XCTAssertEqual(hub.tab, .settings)
-        XCTAssertEqual(hub.picked, "account")
+        XCTAssertEqual(hub.picked, "openspot:account")
     }
 
     func testImportAddsAFolderOfSpotsToTheStoreTab() async throws {

@@ -50,7 +50,7 @@ extension SpotsModel {
             return entry(item.id).map { CardFit(size: $0.size, in: box, room: room) }
         case .store(let spot):
             return CardFit(size: storeCard(of: spot, id: item.id).size, in: box, room: room)
-        case .page, .account, .row:
+        case .page, .row:
             return nil
         }
     }

@@ -56,6 +56,8 @@ extension SpotTokens {
     public static let hubRowGap: CGFloat = 2
     public static let hubListIcon: CGFloat = 22
     public static let hubListRow: CGFloat = hubListIcon
+    public static let hubAccountIcon: CGFloat = 40
+    public static let hubAccountRow: CGFloat = hubAccountIcon + hubRowPadding
     public static let hubDot: CGFloat = 7
     public static let hubHeadTop: CGFloat = 14
     public static let groupGap: CGFloat = 8

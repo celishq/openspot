@@ -60,7 +60,7 @@ extension SpotTheme {
         case .attention: .orange
         case .access: .blue
         case .look: Color(white: 0.15)
-        case .general: .gray
+        case .general, .account: .gray
         case .keyboard: .indigo
         case .contextMenu: .teal
         case .developer: .brown

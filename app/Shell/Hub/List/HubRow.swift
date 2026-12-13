@@ -6,13 +6,17 @@ struct HubRow: View {
     let item: HubListItem
 
     var body: some View {
+        let isAccount = item.kind == .page(.account)
         HStack(spacing: 0) {
-            Label {
-                Text(item.title)
-                    .lineLimit(1)
-            } icon: {
-                HubItemIcon(model: model, item: item, side: SpotTokens.hubListIcon)
-                    .modifier(HubLiftedSlot(hub: model.hub, id: item.id, shape: SpotRoundShape(radius: SpotTokens.hubListIcon * SpotTokens.pageTileCorner)))
+            if isAccount {
+                HubAccountLabel(item: item, icon: icon(side: SpotTokens.hubAccountIcon))
+            } else {
+                Label {
+                    Text(item.title)
+                        .lineLimit(1)
+                } icon: {
+                    icon(side: SpotTokens.hubListIcon)
+                }
             }
             Spacer(minLength: SpotTokens.hubRowPadding)
             if let mark = item.mark {
@@ -20,7 +24,7 @@ struct HubRow: View {
                     .fixedSize()
             }
         }
-        .frame(height: SpotTokens.hubListRow)
+        .frame(height: isAccount ? SpotTokens.hubAccountRow : SpotTokens.hubListRow)
         .modifier(HubItemDrag(model: model, id: item.id))
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model, item] rect in
             model.hub.keep(row: item.id, at: rect)
@@ -28,5 +32,10 @@ struct HubRow: View {
         .onDisappear { [model, item] in model.hub.keep(row: item.id, at: nil) }
         .help(item.note ?? "")
         .accessibilityLabel(item.title)
+    }
+
+    private func icon(side: CGFloat) -> some View {
+        HubItemIcon(model: model, item: item, side: side)
+            .modifier(HubLiftedSlot(hub: model.hub, id: item.id, shape: SpotRoundShape(radius: side * SpotTokens.pageTileCorner)))
     }
 }
