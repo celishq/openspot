@@ -228,9 +228,19 @@ public final class SettingsBook {
 
     @discardableResult
     public func recordTap(_ modifier: Shortcut.Modifiers) -> Bool {
-        guard let id = recording, let row = rows.row(id), row.spot != ReservedSetting.appSpot, let word = modifier.word else { return false }
+        guard let word = modifier.word else { return false }
+        return recordSpotKey(word)
+    }
+
+    @discardableResult
+    public func recordShake() -> Bool {
+        recordSpotKey(Trigger.shake.text)
+    }
+
+    private func recordSpotKey(_ value: String) -> Bool {
+        guard let id = recording, let row = rows.row(id), row.isSpotKey else { return false }
         recording = nil
-        Task { await set(row, to: word) }
+        Task { await set(row, to: value) }
         return true
     }
 
