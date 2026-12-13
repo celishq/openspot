@@ -148,10 +148,10 @@ final class HubBookTests: PanelCase {
 
     func testTheAccountAndEachOfOpenspotsSettingsFollowEveryGroupAndFilter() async throws {
         try await arrange()
-        let pinned = ["account", "openspot:general", "openspot:keyboard", "openspot:look", "openspot:access", "openspot:context-menu"]
+        let pinned = ["account", "openspot:general", "openspot:keyboard", "openspot:look", "openspot:access", "openspot:context-menu", "openspot:developer"]
 
-        XCTAssertEqual(Array(hub.items.map(\.id).prefix(6)), pinned)
-        XCTAssertEqual(Array(hub.items.map(\.title).prefix(6)), ["Account", "General", "Keyboard", "Appearance", "Privacy", "Context Menu"])
+        XCTAssertEqual(Array(hub.items.map(\.id).prefix(7)), pinned)
+        XCTAssertEqual(Array(hub.items.map(\.title).prefix(7)), ["Account", "General", "Keyboard", "Appearance", "Privacy", "Context Menu", "Developer"])
         XCTAssertFalse(hub.installed.contains { $0.id == "account" })
         model.show(grouping: .location)
         XCTAssertEqual(hub.groups.first?.items.map(\.id), pinned)
