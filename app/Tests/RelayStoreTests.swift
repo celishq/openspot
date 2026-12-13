@@ -109,7 +109,7 @@ final class RelayStoreTests: XCTestCase {
 
     private func listed(on mac: String) async throws -> [String] {
         let places = places(mac)
-        try await places.defaultStore(in: places.config.read()).refresh(network: XCTUnwrap(places.network), now: Date(), within: 0)
+        try await places.defaultStore(in: places.config.read()).copy.refresh(network: XCTUnwrap(places.network), now: Date(), within: 0)
         return StoreSource.relay(places.defaultStore(in: places.config.read())).spots().map(\.id)
     }
 
@@ -580,7 +580,7 @@ final class RelayStoreTests: XCTestCase {
 
         store.fetch("cups")
 
-        try await wait("the hovered spot is fetched") { !RelayStore.isCard(card) }
+        try await wait("the hovered spot is fetched") { !RelayCopy.isCard(card) }
         XCTAssertNil(store.page)
         XCTAssertTrue(try places("reader").lock.entries().isEmpty)
     }
@@ -740,11 +740,11 @@ final class RelayStoreTests: XCTestCase {
         let hidden = try await hide([next])
         await store.read()
         for blob in hidden { server.keep(blob.data, as: blob.hash) }
-        let wasCard = RelayStore.isCard(card)
+        let wasCard = RelayCopy.isCard(card)
 
         await store.update("cups")
         guard case .update? = store.ask else { return XCTFail("No ask of the update") }
-        let isCard = RelayStore.isCard(card)
+        let isCard = RelayCopy.isCard(card)
         try change("cups", to: "Cups 3", asking: true)
         _ = try await approve(publish())
         _ = try await listed(on: "reader")

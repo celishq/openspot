@@ -66,9 +66,10 @@ Waits until `panel state` shows each fact, for 10 s or the age of `--within`, an
 
 ### panel edit
 
-`openspot panel edit`
+`openspot panel edit [--tab <tab>]`
 
-Opens the Hub, where you pin your spots to the panel and take them off. Fails in a read.
+Opens the Hub, where you pin your spots to the panel and take them off, at the tab you left it on, or at the tab that
+`--tab` names: `settings`, `spots` or `store`. Fails in a read.
 
 ### panel list
 

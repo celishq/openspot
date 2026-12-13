@@ -134,8 +134,8 @@ actor FakeRunningApp: RunningApp {
         return id != "gone"
     }
 
-    func arrange() {
-        opened.append("grid")
+    func arrange(at tab: HubTab?) {
+        opened.append(tab.map { "grid at \($0.rawValue)" } ?? "grid")
     }
 
     func take(_ act: PanelAct) -> Bool {

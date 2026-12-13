@@ -101,7 +101,7 @@ extension SpotsModel {
         }
         return asOnePress {
             let wasOpen = settingsBook.isOpen
-            arrange()
+            arrange(at: hubTab(of: place ?? .general))
             settingsBook.open(at: place ?? .general, reads: wasOpen)
             showSettings(at: place ?? .general)
             return true

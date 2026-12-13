@@ -19,7 +19,7 @@ public protocol RunningApp: Sendable {
     func review(_ id: String) async -> Bool
     func act(_ act: CardAct, on id: String) async -> Bool
     func choose(for id: String) async -> Bool
-    func arrange() async
+    func arrange(at tab: HubTab?) async
     func panelSpots() async -> [ArrangedSpot]
     func top(_ id: String, selects: Bool) async -> PanelPlace
     func takeOff(_ id: String) async -> Bool

@@ -12,11 +12,15 @@ extension SpotsModel {
     static let spotNames = Spot(id: "openspot/spots", name: "Spots", url: URL(fileURLWithPath: "/"), kind: .list, symbol: "square.grid.2x2", subtitle: "Your spots, by their names", isFound: false, isOnPanel: false)
 
     private func orderedSearchSources() -> [SearchSource] {
-        let spots = [Self.spotNames] + entries.filter { $0.item == nil && $0.spot.joinsSearch }.map(\.spot) + [SettingsBook.searchSpot]
+        let spots = [loaded(Self.spotNames)] + entries.filter { $0.item == nil && $0.spot.joinsSearch }.map(\.spot) + [loaded(SettingsBook.searchSpot)]
         let byID = Dictionary(spots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return Self.ordered(spots.map(\.id), by: searchOrder).compactMap { byID[$0] }.map {
             SearchSource(id: $0.id, name: $0.name, spot: $0, isOn: isInSearch($0.id), hidden: config.search.hidden(of: $0.id))
         }
+    }
+
+    private func loaded(_ builtIn: Spot) -> Spot {
+        entry(builtIn.id)?.spot ?? builtIn
     }
 
     func list(of source: SearchSource) -> ItemList {

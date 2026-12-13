@@ -18,24 +18,26 @@ extension AppPlaces {
     }
 
     public func foundStores(in config: Config) -> [StoreSource] {
-        relayStores(in: config).filter { network != nil || $0.holdsCopy() }.map(StoreSource.relay)
+        relayStores(in: config).filter { network != nil || $0.copy.holds() }.map(StoreSource.relay)
     }
 
     @concurrent
     @discardableResult
-    public func refreshStores(now: Date, within limit: TimeInterval = RelayStore.checkEvery) async -> StoreRefresh {
-        var changed = false
+    public func refreshStores(now: Date, within limit: TimeInterval = RelayCopy.checkEvery) async -> StoreFault? {
         let found = foundStores(in: config.read())
         var failure: StoreFault?
         for store in found.compactMap(\.relay) {
             do {
-                guard let network else { throw StoreFault.noNetwork }
-                if try await store.refresh(network: network, now: now, within: limit) { changed = true }
+                try await relayCopies.refresh(store.copy, network: network, now: now, within: limit)
             } catch {
                 failure = StoreFault(error)
             }
         }
-        return StoreRefresh(changed: changed, failure: failure)
+        return failure
+    }
+
+    func readCopyStates(in config: Config) -> [RelayStore: RelayCopyState] {
+        Dictionary(foundStores(in: config).compactMap(\.relay).map { ($0, relayCopies.readState(of: $0.copy)) }) { first, _ in first }
     }
 
     @concurrent
@@ -50,7 +52,7 @@ extension AppPlaces {
         guard let store = holding.first, let folder = StoreSource.relay(store).find(id) else { return }
         guard let network else { throw StoreFault.noNetwork }
         let proofs = proofs
-        try await store.get(folder.lastPathComponent, network: network) { proofs.readBlob($0) }
+        try await store.copy.get(folder.lastPathComponent, network: network) { proofs.readBlob($0) }
     }
 
     public func readStartingSet() -> StartingSet {

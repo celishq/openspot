@@ -165,16 +165,22 @@ extension SpotsModel {
     }
 
     public func showStore(source text: String) async -> Bool {
+        let wasOpen = isHubOpen
         arrange()
         guard let store = hubStore, await store.show(source: text), let id = store.page?.id else { return false }
-        openStorePage(id)
-        return hub.picked == id
+        return openFresh(id, wasOpen: wasOpen)
     }
 
     public func showStore(proposal: StoreProposal) async -> Bool {
+        let wasOpen = isHubOpen
         arrange()
         guard let store = hubStore, await store.show(proposal: proposal), let id = store.page?.id else { return false }
+        return openFresh(id, wasOpen: wasOpen)
+    }
+
+    private func openFresh(_ id: String, wasOpen: Bool) -> Bool {
         openStorePage(id)
+        if !wasOpen { hub.forgetTrail() }
         return hub.picked == id
     }
 
@@ -288,33 +294,41 @@ extension SpotsModel {
     func showSettings(at place: SettingsPlace) {
         asOnePress {
             guard isHubOpen else { return }
+            let tab = hubTab(of: place)
             switch place {
-            case .page(.top(.attention)): hub.open(picking: hub.installed.first(where: \.needsYou)?.id)
-            case .page(.top(let section)): hub.open(picking: Self.item(of: section))
+            case .page(.top(.attention)): hub.open(picking: hub.installed.first(where: \.needsYou)?.id, in: tab)
+            case .page(.top(let section)): hub.open(picking: Self.item(of: section), in: tab)
             case .page(.accessOf(let id)):
-                hub.open(picking: Self.item(of: .access))
+                hub.open(picking: Self.item(of: .access), in: tab)
                 hub.go(to: .accessOf(id))
-            case .page(.account): hub.open(picking: Self.accountItem)
-            case .page(.spotOf(let id)): hub.open(picking: id)
+            case .page(.account): hub.open(picking: Self.accountItem, in: tab)
+            case .page(.spotOf(let id)): hub.open(picking: id, in: tab)
             case .row(let item):
-                guard let row = settingsBook.rows.row(item) else { return hub.open(picking: Self.item(of: .general)) }
-                hub.open(picking: row.spot == ReservedSetting.appSpot ? Self.item(of: row.section ?? .general) : settingsBook.spots.standing(row.spot) == nil ? Self.item(of: .general) : row.spot)
+                guard let row = settingsBook.rows.row(item) else { return hub.open(picking: Self.item(of: .general), in: tab) }
+                hub.open(picking: tab == .spots ? row.spot : Self.item(of: row.spot == ReservedSetting.appSpot ? row.section ?? .general : .general), in: tab)
                 takePick()
                 settingsBook.point(at: row)
-            case .search(let words): searchHub(words)
+            case .search(let words):
+                hub.show(tab)
+                searchHub(words)
             }
+        }
+    }
+
+    func hubTab(of place: SettingsPlace) -> HubTab {
+        switch place {
+        case .page(.top(.attention)), .page(.spotOf): .spots
+        case .row(let item):
+            settingsBook.rows.row(item).map { $0.spot != ReservedSetting.appSpot && settingsBook.spots.standing($0.spot) != nil } == true ? .spots : .settings
+        case .page, .search: .settings
         }
     }
 
     public func openSettingsPage(_ page: SettingsPage) {
         asOnePress {
+            guard case .accessOf = page else { return showSettings(at: .page(page)) }
             guard isHubOpen else { return }
-            switch page {
-            case .top(let section): hub.open(picking: Self.item(of: section))
-            case .account: hub.open(picking: Self.accountItem)
-            case .spotOf(let id): hub.open(picking: id)
-            case .accessOf: hub.go(to: page)
-            }
+            hub.go(to: page)
         }
     }
 
@@ -361,7 +375,7 @@ extension SpotsModel {
             return item
         }
         let settings = Self.sections.map { HubListItem(id: Self.item(of: $0), kind: .page($0), title: $0.title, line: $0.summary) }
-        hub.take(installed: yours, store: offered, pinned: [accountItem] + settings, stores: hubStore?.stores ?? [])
+        hub.take(installed: yours, store: offered, pages: [accountItem] + settings, stores: hubStore?.stores ?? [])
         if pressDepth == 0 { takePick() }
     }
 

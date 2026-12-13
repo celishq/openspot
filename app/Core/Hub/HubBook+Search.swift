@@ -14,7 +14,7 @@ extension HubBook {
     }
 
     func narrowed(_ group: HubGroup) -> HubGroup {
-        let ranks = found.ranks(of: group, in: tab)
+        let ranks = found.ranks(in: tab)
         let matched = group.items.enumerated()
             .compactMap { offset, item in ranks[item.id].map { (tier: SearchQuery.tier(of: $0), rank: $0, offset: offset, item: item) } }
             .sorted { ($0.tier, $0.rank, $0.offset) < ($1.tier, $1.rank, $1.offset) }
@@ -34,7 +34,7 @@ extension HubBook {
             HubMeter.meter?.queryFolds += 1
             next.yours = yours.ranks(words) { $0.id }
             next.store = offered.ranks(words) { $0.id }
-            next.pinned = pins.ranks(words) { $0.id }
+            next.pages = pageList.ranks(words) { $0.id }
             findSettings(words, in: &next)
         }
         found = next

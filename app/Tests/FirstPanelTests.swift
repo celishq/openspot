@@ -26,7 +26,7 @@ final class FirstPanelTests: PanelCase {
             XCTAssertEqual(kept.size(of: card.id), card.size, card.id)
         }
         XCTAssertNil(kept.isOnPanel(of: "openspot/updates"))
-        for id in ["openspot/your-releases", "openspot/store-updates", "emoji", "snippets", "apps", "files", "links", "openspot/timeline"] {
+        for id in ["openspot/your-releases", "openspot/store-updates", "openspot/hub", "emoji", "snippets", "apps", "files", "links", "openspot/timeline"] {
             XCTAssertTrue(model.entries.contains { $0.spot.id == id }, id)
             XCTAssertEqual(kept.isOnPanel(of: id), false, id)
         }
