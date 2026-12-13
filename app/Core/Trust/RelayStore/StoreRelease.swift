@@ -8,7 +8,8 @@ public struct StoreRelease: Equatable, Sendable {
 
     public let event: NostrEvent
     public let proof: SpotProof
-    public let manifest: String
+    public let manifestText: String
+    public let manifest: Manifest
 
     public static func sign(proof: SpotProof, manifest: String, blossom: URL, by key: AccountKey, at date: Date = Date()) throws -> StoreRelease {
         let text = proof.text
@@ -39,7 +40,8 @@ public struct StoreRelease: Equatable, Sendable {
         }
         self.event = event
         self.proof = proof
-        self.manifest = manifest
+        manifestText = manifest
+        self.manifest = Manifest(text: manifest, folder: SpotID(proof.last.spot).folderName)
     }
 
     public var id: String {
@@ -51,6 +53,6 @@ public struct StoreRelease: Equatable, Sendable {
     }
 
     public var title: String {
-        Manifest(text: manifest, folder: SpotID(last.spot).folderName).title ?? last.spot
+        manifest.title ?? last.spot
     }
 }

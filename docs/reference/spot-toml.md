@@ -166,6 +166,27 @@ A share ships the built program, so a Mac with no developer tools runs it.
 - A fork runs the same `build`.
 - Openspot builds each view itself.
 
+### Tests
+
+`test` names the command that runs your spot's tests. It's optional:
+
+```toml
+main = "ports"
+build = "make"
+test = "sh tests/run.sh"
+```
+
+`/bin/sh` runs it in the spot's folder, and a test fails when the command exits with an error. To run it, do:
+
+```sh norun
+openspot spot test ports
+```
+
+- Keep your tests in the `tests` folder. A share ships them and signs them with the rest, so the next author of a fork
+  can run them.
+- A share and `openspot spot publish` run your tests after the build, and share nothing when they fail.
+- Openspot never runs them on its own, and a person who installs your spot doesn't need them.
+
 ## [uses]
 
 `[uses]` lists the [commands](commands.md) of Openspot that your spot may call. Each key is one use, and its value says
@@ -184,7 +205,7 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | Use           | Lets your spot | Calls it opens | macOS asks for | Also |
 | ------------- | -------------- | -------------- | -------------- | ---- |
 | `app`         | Quit or update Openspot, and change its theme, keys or menu bar. | `app quit`, `app restart`, `state backup`, `state restore`, `update check`, `update install`, `theme new`, `theme duplicate`, `theme rename`, `theme delete`, `theme open`, `theme reload`, `theme use`, `panel open`, `panel close`, `panel reset`, `panel type`, `panel key`, `panel press`, and `setting set` of `menubar`, `open`, `float`, `key.<action>` or of the spot `openspot` | Nothing | |
-| `spots`       | Add, remove, change and run other spots, and read their logs, timelines and settings. | `spot add`, `spot remove`, `spot allow`, `spot edit`, `spot prompt`, `spot share`, `spot delete`, `spot new`, `spot build`, `spot run`, `spot stop`, `spot log`, `spot publish`, `access grant`, `store list`, `store get`, `store update`, `store revert`, `store add`, `store proposed`, `store releases`, `store approve`, `store reject`, `setting list`, `setting remove`, `setting get`, `set` or `change` of another spot, and `timeline list` of another spot or of every spot | Nothing | |
+| `spots`       | Add, remove, change and run other spots, and read their logs, timelines and settings. | `spot add`, `spot remove`, `spot allow`, `spot edit`, `spot prompt`, `spot share`, `spot delete`, `spot new`, `spot build`, `spot test`, `spot run`, `spot stop`, `spot log`, `spot publish`, `access grant`, `store list`, `store get`, `store update`, `store revert`, `store add`, `store proposed`, `store releases`, `store approve`, `store reject`, `setting list`, `setting remove`, `setting get`, `set` or `change` of another spot, and `timeline list` of another spot or of every spot | Nothing | |
 | `screen`      | Take a screenshot or a recording. | `screen sources`, `screen shot`, `screen record start`, `screen record stop`, `screen record status` | Screen Recording for `screen shot` and `screen record start`; Camera, Microphone or Input Monitoring when a recording takes the camera, the microphone or the keys and clicks | |
 | `windows`     | Read and move the windows of other apps. | `window frame`, `window move` | Accessibility | |
 | `color`       | Pick a colour on the screen. | `color pick` | Nothing | |

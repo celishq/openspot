@@ -167,7 +167,6 @@ targets:
           rm -rf "$core"
           mkdir -p "$(dirname "$core")"
           cp -RL "$SRCROOT/../core" "$core"
-          rm -rf "$core"/*.spot/tests
           cp "$SRCROOT/defaults.toml" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/defaults.toml"
       - name: Build the views and sign the programs of the core spots
         basedOnDependencyAnalysis: false

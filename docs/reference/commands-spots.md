@@ -434,7 +434,7 @@ Opens the Store tab of the Hub.
 Needs `spots`. Works in a read. Any spot can run it.
 
 Prints each proposed release of the Store, one that no admin approved or rejected yet, with its event id, spot, title,
-version and author.
+version, author and `tests`, whether it has tests.
 
 | Flag     | Does                                                                         |
 | -------- | ---------------------------------------------------------------------------- |

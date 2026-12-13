@@ -208,6 +208,20 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(rows.first?["title"] as? String, "Cups")
         XCTAssertEqual(rows.first?["author"] as? String, "@alice")
         XCTAssertEqual(rows.first?["created"] as? Int, release.event.createdAt)
+        XCTAssertEqual(rows.first?["tests"] as? Bool, false)
+    }
+
+    func testProposedSaysThatAReleaseHasTests() async throws {
+        try "#!/bin/sh\necho 'title=Cups'\n".writeScript(to: spots(of: "author").appendingPathComponent("cups.spot/cups.sh"), toml: "title = 'Cups'\ntest = 'sh tests/run.sh'")
+        try "#!/bin/sh\ntrue\n".writeScript(to: spots(of: "author").appendingPathComponent("cups.spot/tests/run.sh"))
+        _ = try await published()
+
+        let json = try await call(["store", "proposed", "--json"], on: "admin")
+        let text = try await call(["store", "proposed"], on: "admin")
+        let rows = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.output.utf8)) as? [[String: Any]], json.output + json.errors)
+
+        XCTAssertEqual(rows.first?["tests"] as? Bool, true)
+        XCTAssertTrue(text.output.contains("tests=yes"), text.output)
     }
 
     func testARejectionHoldsAReleaseBackWithItsReasonAndAnApprovalAfterItListsIt() async throws {

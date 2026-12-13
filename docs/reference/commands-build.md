@@ -114,11 +114,25 @@ Writes a spot folder that works, from the kind `button`, `list`, `number` or `fo
 
 ## spot build
 
-`openspot spot build <id>`
+`openspot spot build <id | folder>`
 
 Needs `spots`. Works in a read. Any spot can run it.
 
 Runs the `build` of a spot's `spot.toml` when a file of its folder is newer than its program.
+
+</details>
+
+<details>
+<summary><code>spot test</code> — Runs a spot's tests.</summary>
+
+## spot test
+
+`openspot spot test <id | folder>`
+
+Needs `spots`. Works in a read. Any spot can run it.
+
+Runs the `test` of a spot's `spot.toml` in its folder, and fails with the last line of a test that fails. A spot with no
+`test` passes.
 
 </details>
 

@@ -60,7 +60,7 @@ final class SpotPackageTests: XCTestCase {
         return try SpotPackage(contentsOf: zip)
     }
 
-    func testAShareLeavesOutTheTestsOfTheSpot() throws {
+    func testAShareShipsTheTestsOfTheSpot() throws {
         try script("weather.spot/weather.sh", "#!/bin/sh\necho\n")
         try manifest("weather.spot", "title = \"Weather\"\n")
         try script("weather.spot/tests/run.sh", "#!/bin/sh\nexit 1\n")
@@ -72,7 +72,7 @@ final class SpotPackageTests: XCTestCase {
 
         XCTAssertEqual(scan.spots.map(\.id), ["weather"])
         XCTAssertEqual(scan.refused.map(\.file), [])
-        XCTAssertEqual(shared.files.map(\.path).sorted(), ["weather.spot/more/tests/kept.txt", "weather.spot/spot.toml", "weather.spot/weather.sh"])
+        XCTAssertEqual(shared.files.map(\.path).sorted(), ["weather.spot/more/tests/kept.txt", "weather.spot/spot.toml", "weather.spot/tests/WeatherTests.swift", "weather.spot/tests/run.sh", "weather.spot/weather.sh"])
     }
 
     func testAScriptKeepsItsBytesAndItsExecutableMarkThroughTheZip() throws {

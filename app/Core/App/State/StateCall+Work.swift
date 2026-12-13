@@ -19,7 +19,7 @@ extension StateCall {
                     version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
                     mac: Host.current().localizedName ?? ""
                 )
-                let target = Self.url(of: folder, in: place)
+                let target = URL(typed: folder, in: place)
                 let backup = try AppState(places: places).backup(into: target, facts: facts)
                 if let keep { try Backup.keep(keep, in: target, trash: places.trash) }
                 return backup.url.path + "\n"
@@ -27,7 +27,7 @@ extension StateCall {
         case .restore(let path):
             guard let app else { return CommandAnswer.notRunning("state restore") }
             return CommandAnswer.work {
-                let backup = Backup(url: Self.url(of: path, in: place))
+                let backup = Backup(url: URL(typed: path, in: place))
                 _ = try backup.facts()
                 guard await app.allows("restore a backup") else { throw SpotError.failed(1, "Touch ID didn't pass, so Openspot restores nothing.") }
                 guard await app.end(with: .restore(backup)) else { throw SpotError.failed(1, "This copy of Openspot cannot start again by itself, so it restores nothing.") }
@@ -35,12 +35,8 @@ extension StateCall {
             }
         case .backups(let folder, let form):
             return CommandAnswer.work {
-                try form.text(of: try Backup.list(in: Self.url(of: folder, in: place)).map(BackupItem.init))
+                try form.text(of: try Backup.list(in: URL(typed: folder, in: place)).map(BackupItem.init))
             }
         }
-    }
-
-    private static func url(of path: String, in place: URL) -> URL {
-        URL(fileURLWithPath: (path as NSString).expandingTildeInPath, relativeTo: place).standardizedFileURL
     }
 }
