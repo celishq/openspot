@@ -312,38 +312,42 @@ public final class Store {
     }
 
     public func update(_ id: String) async {
-        let update = SpotUpdate(places: places, clock: clock)
-        if case .failure(let error) = await Self.run({ try await update.fetch(id) }) {
-            toast(.failure("Openspot did not update \((try? update.name(of: id)) ?? id). \(SpotsModel.reason(error))"))
-            await read()
-            return
-        }
+        guard await fetch(id, "update") else { return }
         await ask(id, as: StoreAsk.update)
     }
 
     public func update(_ ids: [String]) async {
-        let update = SpotUpdate(places: places, clock: clock)
+        let yours = InstalledSpots(places: places, clock: clock)
         let seen = offers
         _ = await act {
             var said = ""
-            for id in ids { said += try await update.run(id, isConfirmed: false, seen: seen) }
+            for id in ids { said += try await yours.update(id, isConfirmed: false, seen: seen) }
             return said
         }
     }
 
     public func updateAll() async {
-        let update = SpotUpdate(places: places, clock: clock)
+        let yours = InstalledSpots(places: places, clock: clock)
         let seen = offers
-        _ = await act { try await update.run(nil, isConfirmed: false, seen: seen) }
+        _ = await act { try await yours.update(nil, isConfirmed: false, seen: seen) }
     }
 
     public func revert(_ id: String) async {
+        guard await fetch(id, "revert") else { return }
         await ask(id, as: StoreAsk.revert)
     }
 
+    private func fetch(_ id: String, _ verb: String) async -> Bool {
+        let yours = InstalledSpots(places: places, clock: clock)
+        guard case .failure(let error) = await Self.run({ try await yours.fetch(id) }) else { return true }
+        toast(.failure("Openspot did not \(verb) \((try? yours.name(of: id)) ?? id). \(SpotsModel.reason(error))"))
+        await read()
+        return false
+    }
+
     private func ask(_ id: String, as make: (StoreChange) -> StoreAsk) async {
-        let update = SpotUpdate(places: places, clock: clock)
-        switch await Self.run({ try StoreChange(id: id, name: update.name(of: id), powers: update.powers(id), reviewed: update.readSourceHash(id)) }) {
+        let yours = InstalledSpots(places: places, clock: clock)
+        switch await Self.run({ try StoreChange(id: id, name: yours.name(of: id), powers: yours.powers(id), reviewed: yours.readSourceHash(id)) }) {
         case .success(let change): ask = make(change)
         case .failure(let error): toast(.failure(SpotsModel.reason(error)))
         }
@@ -351,7 +355,7 @@ public final class Store {
 
     public func confirm(_ clash: SpotClash? = nil) async {
         guard let ask else { return }
-        let update = SpotUpdate(places: places, clock: clock)
+        let yours = InstalledSpots(places: places, clock: clock)
         switch ask {
         case .clash(let review):
             guard let clash else { return }
@@ -359,10 +363,10 @@ public final class Store {
             await act(landing: review.install.landing(clash), at: clashCell) { try await review.install.run(clash, isConfirmed: true) }
         case .update(let change):
             self.ask = nil
-            if !(await act { try await update.run(change.id, isConfirmed: true, reviewed: change.reviewed) }) { await read() }
+            if !(await act { try await yours.update(change.id, isConfirmed: true, reviewed: change.reviewed) }) { await read() }
         case .revert(let change):
             self.ask = nil
-            await act { try await update.revert(change.id, isConfirmed: true, reviewed: change.reviewed) }
+            await act { try await yours.revert(change.id, isConfirmed: true, reviewed: change.reviewed) }
         }
     }
 

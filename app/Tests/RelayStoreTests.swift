@@ -855,6 +855,63 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(store.mine["cups"]?.mark, .edited)
     }
 
+    private func formerBuiltIn(_ id: String) throws -> URL {
+        let folder = spots(of: "reader").appendingPathComponent("\(id).spot", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: spots(of: "author").appendingPathComponent("\(id).spot"), to: folder)
+        let entry = SpotLock.Entry(source: "openspot:\(id).spot", commit: nil, paths: ["\(id).spot"], hash: nil, uses: [], revision: "2026-12-07T10:16Z-772cccc")
+        let lock = places("reader").lock.url
+        try FileManager.default.createDirectory(at: lock.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode([entry]).write(to: lock)
+        return folder
+    }
+
+    func testASpotOfTheFormerBuiltInStoreIsNotEditedWhenItMatchesItsRelayRelease() async throws {
+        _ = try await approve(published())
+        _ = try formerBuiltIn("cups")
+        _ = try await listed(on: "reader")
+        let store = Store(places: places("reader"))
+
+        await store.read()
+
+        XCTAssertNotNil(store.mine["cups"])
+        XCTAssertNotEqual(store.mine["cups"]?.mark, .edited)
+    }
+
+    func testASpotOfTheFormerBuiltInStoreShowsTheDayOfItsRelayRelease() async throws {
+        let release = try await approve(published())
+        _ = try formerBuiltIn("cups")
+        _ = try await listed(on: "reader")
+        let store = Store(places: places("reader"))
+
+        await store.read()
+
+        let day = SpotRevision(date: Date(timeIntervalSince1970: TimeInterval(release.event.createdAt)), hash: "0000000").day(now: Date())
+        XCTAssertEqual(store.mine["cups"]?.updated, day)
+        XCTAssertNotEqual(day, SpotRevision(text: "2026-12-07T10:16Z-772cccc")?.day(now: Date()))
+    }
+
+    func testRevertOfAnEditedSpotOfTheFormerBuiltInStoreInstallsItsRelayRelease() async throws {
+        let release = try await approve(published())
+        let folder = try formerBuiltIn("cups")
+        let script = folder.appendingPathComponent("cups.sh")
+        try "#!/bin/sh\necho mine\n".write(to: script, atomically: true, encoding: .utf8)
+        _ = try await listed(on: "reader")
+        var toasts: [String] = []
+        let store = Store(places: places("reader"), toast: { toasts.append($0.words) })
+        await store.read()
+        let mark = store.mine["cups"]?.mark
+
+        await store.revert("cups")
+        guard case .revert? = store.ask else { return XCTFail("No ask of the revert: \(toasts)") }
+        await store.confirm()
+
+        XCTAssertEqual(mark, .edited)
+        XCTAssertEqual(try String(contentsOf: script, encoding: .utf8), "#!/bin/sh\necho 'title=Cups'\n", toasts.joined(separator: "\n"))
+        XCTAssertEqual(try source(of: "cups"), "store:wss://relay.openspot.sh#\(release.id)")
+        XCTAssertNotEqual(store.mine["cups"]?.mark, .edited)
+    }
+
     func testAnEditedCopyIsAForkThatTakesNoUpdate() async throws {
         _ = try await approve(published())
         _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
