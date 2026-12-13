@@ -101,7 +101,7 @@ extension SpotRuns {
     }
 
     private func askHeld() {
-        heldAsks.sorted().forEach(onScheduleAsk)
+        heldAsks.sorted().forEach(onHeldRun)
         heldAsks = []
     }
 
@@ -109,7 +109,7 @@ extension SpotRuns {
         if !schedule.isRead { schedule.read() }
         for sheet in byID.values where sheet.spot.triggers.runs(name, value: value) {
             let id = sheet.spot.id
-            guard !unreviewed.contains(id) || schedule.isAllowed(id) else {
+            guard mayRunAlone(id) else {
                 heldAsks.insert(id)
                 if name != EventName.macSleep, name != EventName.displaySleep { askHeld() }
                 continue

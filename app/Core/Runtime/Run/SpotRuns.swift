@@ -71,7 +71,7 @@ public final class SpotRuns {
     @ObservationIgnored let sleepLimit: DueWatch
     @ObservationIgnored var sleepLooks: [Date] = []
     @ObservationIgnored var sleepHold: SleepHold?
-    @ObservationIgnored public var onScheduleAsk: (String) -> Void = { _ in }
+    @ObservationIgnored public var onHeldRun: (String) -> Void = { _ in }
     @ObservationIgnored var pushed = PushedRuns()
     @ObservationIgnored var runWaits: [String: Int] = [:]
     @ObservationIgnored var wanted: Set<String> = []

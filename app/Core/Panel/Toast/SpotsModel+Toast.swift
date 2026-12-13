@@ -27,7 +27,7 @@ extension SpotsModel {
         }
     }
 
-    func askSchedule(of id: String) {
+    func askHeldRun(of id: String) {
         let name = runs.byID[id]?.spot.name ?? id
         let moment = runs.byID[id]?.spot.triggers.schedule.isEmpty == false ? "on a schedule" : "when the Mac sleeps or a display changes"
         toast(ToastNote(words: "\(name) runs by itself \(moment), so Openspot held its first run. Click to allow it.", fix: .schedule(id)), of: id)

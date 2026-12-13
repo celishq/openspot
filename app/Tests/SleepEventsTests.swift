@@ -101,7 +101,7 @@ final class SleepEventsTests: SpotRunsCase {
         let scan = try scanned()
         runs.take(scan, unreviewed: ["script"])
         nonisolated(unsafe) var asked: [String] = []
-        runs.onScheduleAsk = { asked.append($0) }
+        runs.onHeldRun = { asked.append($0) }
         runs.listen(to: mac)
         return { asked }
     }

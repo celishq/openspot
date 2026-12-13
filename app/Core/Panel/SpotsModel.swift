@@ -406,7 +406,7 @@ public final class SpotsModel {
         attachmentEnd = Delay(clock: runs.clock)
         self.runs.secrets = files.secrets
         self.runs.onReport = { [weak self] id, report in self?.take(report, of: id) }
-        self.runs.onScheduleAsk = { [weak self] id in self?.askSchedule(of: id) }
+        self.runs.onHeldRun = { [weak self] id in self?.askHeldRun(of: id) }
         self.runs.partsArrival = { [weak self] id, movesLayout, bring in
             guard let self else { return bring() }
             if movesLayout, !(transition.id == id && transition.isOpen) { return change(isShown && openSheetID == id ? .move : nil, bring) }
