@@ -1,14 +1,12 @@
 import Foundation
 import Synchronization
 
-public final class RelayCopies: Sendable {
+final class RelayCopies: Sendable {
     private let running = Mutex<[URL: Task<Void, Error>]>([:])
     private let failures = Mutex<[URL: StoreFault]>([:])
     private let listeners = Mutex<[UUID: AsyncStream<Void>.Continuation]>([:])
 
-    public init() {}
-
-    public func isRunning(_ copy: RelayCopy) -> Bool {
+    func isRunning(_ copy: RelayCopy) -> Bool {
         running.withLock { $0[copy.folder] != nil }
     }
 
@@ -37,7 +35,7 @@ public final class RelayCopies: Sendable {
         try await task.value
     }
 
-    public func ends() -> AsyncStream<Void> {
+    func ends() -> AsyncStream<Void> {
         let (stream, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
         let id = UUID()
         listeners.withLock { $0[id] = continuation }

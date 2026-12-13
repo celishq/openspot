@@ -15,7 +15,7 @@ public struct AppPlaces: Sendable {
     public let lock: SpotLock
     public let fetch: Fetch
     public let network: StoreNetwork?
-    public let relayCopies = RelayCopies()
+    let relayCopies = RelayCopies()
     let configFolder: URL
 
     public init(

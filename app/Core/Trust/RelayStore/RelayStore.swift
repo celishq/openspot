@@ -54,7 +54,7 @@ public struct RelayStore: Hashable, Sendable {
         relay.host() ?? relay.absoluteString
     }
 
-    public var copy: RelayCopy {
+    var copy: RelayCopy {
         RelayCopy(relay: relay, blossom: blossom, folder: folder)
     }
 }
