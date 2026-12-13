@@ -16,8 +16,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var location = HubLocation.openspot
     public var size: SpotSize?
     public var isRunning = false
-    public var isWaiting = false
-    public var isVerdictNew = false
+    public var attention: HubAttention?
     public var standing = HubStanding()
     public var isInstalled = false
     public var proposal: String?
@@ -64,8 +63,12 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         }
     }
 
+    public var need: HubAttention? {
+        attention == .permission || publishState?.reason == nil ? attention : .rejected
+    }
+
     public var needsYou: Bool {
-        isWaiting || isVerdictNew || publishState?.reason != nil
+        need != nil
     }
 
     public var publishState: PublishState? {
@@ -100,7 +103,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var mark: HubMark? {
         switch kind {
         case .store: hasUpdate ? .update : isInstalled ? .installed : .get
-        case .spot: needsYou ? .needsYou : hasUpdate ? .update : isChanged ? .changed : isRunning ? .running : nil
+        case .spot: need.map(HubMark.needsYou) ?? (hasUpdate ? .update : isChanged ? .changed : isRunning ? .running : nil)
         case .page, .account, .row: nil
         }
     }

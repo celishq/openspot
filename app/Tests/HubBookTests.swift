@@ -43,7 +43,7 @@ final class HubBookTests: PanelCase {
             HubListItem(id: id, kind: kind ?? .spot(Spot(id: id, name: id, url: url)), title: id, line: "")
         }
         var waiting = item("waiting")
-        waiting.isWaiting = true
+        waiting.attention = .permission
         var old = item("old")
         old.standing.hasUpdate = true
         var wide = Spot(id: "wide", name: "Wide", url: url)

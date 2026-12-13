@@ -42,10 +42,20 @@ final class PublishStateTests: XCTestCase {
     func testAnApprovalNotSeenYetNeedsYouUntilItsPageOpens() {
         var item = yours(published: .released(3, .approved), version: 3, isEdited: false)
         let seen = item
-        item.isVerdictNew = true
+        item.attention = .newVerdict
 
-        XCTAssertEqual(item.mark, .needsYou)
+        XCTAssertEqual(item.mark, .needsYou(.newVerdict))
         XCTAssertNil(seen.mark)
+    }
+
+    func testARowNeedsYouForOneReasonPermissionFirstThenARejection() {
+        var rejected = yours(published: .released(3, .rejected(reason: "No.")), version: 3, isEdited: false)
+        rejected.attention = .newVerdict
+        var lacking = rejected
+        lacking.attention = .permission
+
+        XCTAssertEqual(rejected.mark, .needsYou(.rejected))
+        XCTAssertEqual(lacking.mark, .needsYou(.permission))
     }
 
     func testARejectedReleaseNeedsAChangeBeforeItPublishesAgain() {
@@ -53,7 +63,7 @@ final class PublishStateTests: XCTestCase {
         let fixed = yours(published: .released(3, .rejected(reason: "It reads the clipboard.")), version: 3, isEdited: true)
 
         XCTAssertEqual(rejected.publishState?.title, "Version 3 rejected")
-        XCTAssertTrue(rejected.needsYou)
+        XCTAssertEqual(rejected.need, .rejected)
         XCTAssertFalse(fixed.needsYou)
         XCTAssertEqual(rejected.publishState?.reason, "It reads the clipboard.")
         XCTAssertNil(rejected.offer)

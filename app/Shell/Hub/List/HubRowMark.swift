@@ -17,14 +17,14 @@ struct HubRowMark: View {
             Text("Installed")
                 .font(SpotType.settingsCap)
                 .foregroundStyle(.secondary)
-        case .needsYou:
+        case .needsYou(let need):
             Text("!")
                 .font(SpotType.settingsBadge)
                 .foregroundStyle(SpotTheme.settingsBadgeInk)
                 .frame(width: SpotTokens.settingsBadge, height: SpotTokens.settingsBadge)
                 .background(SpotTheme.settingsBadge, in: Circle())
-                .help("Needs You")
-                .accessibilityLabel("Needs You")
+                .help(need.title)
+                .accessibilityLabel(need.title)
         case .update:
             Image(systemName: "arrow.down.circle")
                 .foregroundStyle(.secondary)
