@@ -16,6 +16,7 @@ final class PagePreviewTests: PanelCase {
     }
 
     private func show(_ section: SettingsPage.Section) {
+        model.show(tab: .settings)
         model.pick("openspot:\(section.rawValue)")
     }
 
