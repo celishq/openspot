@@ -64,7 +64,6 @@ public final class HubBook {
     @ObservationIgnored var isPickStale = false
     @ObservationIgnored var yours = SearchList<HubListItem>()
     @ObservationIgnored var offered = SearchList<HubListItem>()
-    @ObservationIgnored private var pages: [HubListItem] = []
     @ObservationIgnored private var pageGroups: [[HubListItem]] = []
     @ObservationIgnored var pageList = SearchList<HubListItem>()
     @ObservationIgnored var followsSearch = false
@@ -107,12 +106,11 @@ public final class HubBook {
                 HubMeter.meter?.listBuilds += 1
             }
             pageGroups = nextPageGroups
-            pages = nextPageGroups.flatMap(\.self)
             holdUpdates()
             reshelve()
             regroup()
         }
-        let listed = Set((installed + store + pages).map(\.id))
+        let listed = Set((installed + store + pageGroups.flatMap(\.self)).map(\.id))
         rows = rows.filter { listed.contains($0.key) }
         mark(marked.filter { id in items.contains { $0.id == id } })
         return settle()
