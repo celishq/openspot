@@ -103,6 +103,32 @@ class RepoSpotsCase: XCTestCase {
           'timeline list') cat '\(folder.path)/timeline' 2>/dev/null ;;
           'timeline add') printf '%s\\n' "$3" >> '\(folder.path)/timeline-added'; echo added ;;
           'timeline forget') printf '%s\\n' "$3" >> '\(folder.path)/forgotten' ;;
+          'link read')
+            shift 2
+            cached=
+            [ "$1" = --cached ] && { cached=1; shift; }
+            failed=0
+            for url; do
+              host=${url#*://}
+              host=${host%%/*}
+              if [ -z "$cached" ]; then
+                printf '%s\\n' "$url" >> '\(folder.path)/fetched'
+                [ -f '\(folder.path)/read-pause' ] && /bin/sleep 1
+                case "$host" in
+                  icons.test)
+                    mkdir -p '\(folder.path)/link-cache'
+                    echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' | base64 -D > "\(folder.path)/link-cache/$host.png"
+                    ;;
+                  slow.test) echo $$ > '\(folder.path)/read.pid'; exec /bin/sleep 600 ;;
+                  unreachable.test) echo "Openspot cannot read $host: A server with the specified hostname could not be found." >&2; failed=1 ;;
+                esac
+              fi
+              printf 'url=%s\\n' "$url"
+              [ -f "\(folder.path)/link-cache/$host.png" ] && printf 'icon=%s\\n' "\(folder.path)/link-cache/$host.png"
+              printf '\\n'
+            done
+            exit $failed
+            ;;
         esac
         """
     }
@@ -128,36 +154,9 @@ class RepoSpotsCase: XCTestCase {
 
     static func fakeCurl(log: String) -> String {
         """
-        out=""
-        for a; do
-          [ "$previous" = "-o" ] && out=$a
-          previous=$a
-          url=$a
-        done
+        for a; do url=$a; done
         echo "$url" >> '\(log)'
-        case "$url" in
-          https://icons.test/)
-            echo '<head><link href="/a.png" rel="icon"></head>'
-            ;;
-          https://icons.test/a.png)
-            echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' | base64 -D > "$out"
-            printf 'image/png'
-            ;;
-          https://vector.test/)
-            echo '<head><link rel="icon" href="/a.png" sizes="16x16"><link rel="icon" type="image/svg+xml" href="/b.svg" data-base-href="/b"></head>'
-            ;;
-          https://vector.test/a.png)
-            echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' | base64 -D > "$out"
-            printf 'image/png'
-            ;;
-          https://vector.test/b.svg)
-            echo '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="8"/></svg>' > "$out"
-            printf 'image/svg+xml'
-            ;;
-          *)
-            exit 22
-            ;;
-        esac
+        exit 22
         """
     }
 

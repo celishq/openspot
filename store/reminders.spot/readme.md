@@ -4,4 +4,4 @@ Keeps a link or a text in your reminders, and brings it back at the time you pic
 - **Add a reminder.** Type what and when, such as `call mom tomorrow at 10 /remind`, and press Return.
 - **See what waits.** Each one is in the Openspot list of Reminders, so it waits on your iPhone too. Press Return on the Reminders card to see them. Return on one opens it again, and `⌘⌫` removes it.
 
-It asks for access to Reminders on its first use, and it sends nothing over the network.
+It asks for access to Reminders on its first use. It reaches the network only to read the icon of a link's site.

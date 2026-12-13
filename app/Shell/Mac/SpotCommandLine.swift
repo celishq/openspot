@@ -56,6 +56,8 @@ enum SpotCommandLine {
             SpotTranslation.serve()
         case HelperCall.capability(SpotImages.capability.name) as HelperCall:
             SpotImages.serve()
+        case HelperCall.capability(SpotLinks.capability.name) as HelperCall:
+            SpotLinks.serve()
         case HelperCall.capability(SpotRecording.capability.name) as HelperCall:
             SpotRecording.serve()
         case HelperCall.glyphs(let side, let fontSize, let path) as HelperCall:
