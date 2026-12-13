@@ -10,8 +10,7 @@ struct HubChoicePage: PageView {
         PageForm(scroll: scroll, page: "choice", visit: 0, target: nil) {
             bare {
                 Text("\(choice.count) Spots")
-                    .font(SpotType.settingsHero)
-                    .padding(.bottom, SpotTokens.settingsHeadingGap)
+                    .font(SpotType.pageHero)
             }
             Section {
                 act("Add to Panel", "plus.rectangle.on.rectangle", isOn: choice.adds) { model.setOnPanel(true) }

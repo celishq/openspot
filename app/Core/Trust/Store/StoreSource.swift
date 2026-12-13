@@ -96,11 +96,13 @@ public enum StoreSource: Hashable, Sendable {
         if case .file = self { true } else { false }
     }
 
-    public func readState(failure: StoreFault? = nil, hasSpots: Bool = true) -> StoreState {
-        guard let relay else { return .ready }
-        if let failure { return .failed(failure) }
-        guard relay.holdsCopy() else { return .loading }
-        return hasSpots ? .ready : .empty
+    func state(of copy: RelayCopyState?, hasSpots: Bool) -> StoreState {
+        guard relay != nil else { return .ready }
+        switch copy ?? .missing {
+        case .failed(let fault): return .failed(fault)
+        case .missing: return .loading
+        case .kept: return hasSpots ? .ready : .empty
+        }
     }
 
     public func spots() -> [SpotFile] {
@@ -132,7 +134,7 @@ public enum StoreSource: Hashable, Sendable {
         case .github(let store): return .github(store, spot: spot.lastPathComponent)
         case .file(let url, _): return .file(url)
         case .relay(let store):
-            guard let listing = store.listing(named: spot.lastPathComponent) else {
+            guard let listing = store.copy.listing(named: spot.lastPathComponent) else {
                 throw SpotError.failed(1, "The store lists no release of \(name), so Openspot installed nothing. Open the Store again, then try again.")
             }
             return .relay(event: listing.event, store: store.relay.absoluteString)

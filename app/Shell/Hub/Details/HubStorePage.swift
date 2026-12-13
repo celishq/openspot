@@ -23,7 +23,6 @@ struct HubStorePage: PageView {
                                 Divider()
                             }
                             .padding(.horizontal, -SpotTokens.pageTileBleed)
-                            .padding(.bottom, SpotTokens.settingsHeadingGap)
                         }
                     case .about:
                         StoreAbout(store: store, page: page)

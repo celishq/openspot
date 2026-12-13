@@ -20,29 +20,29 @@ struct HubFactStrip: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.vertical, SpotTokens.settingsGroupGap)
+        .padding(.vertical, SpotTokens.pageGroupGap)
     }
 
     @ViewBuilder
     private var author: some View {
-        let cell = VStack(spacing: SpotTokens.settingsLineGap) {
+        let cell = VStack(spacing: SpotTokens.pageLineGap) {
             Text("Author")
-                .font(SpotType.settingsCap)
+                .font(SpotType.pageCap)
                 .foregroundStyle(.secondary)
             HStack(spacing: SpotTokens.hubRowPadding) {
                 ForEach(facts.signers, id: \.account) { signer in
                     ChopFace(key: signer.account, chop: signer.chop, side: SpotTokens.chopFactSide, showsSeal: false, tilts: false)
                 }
                 Text(facts.author)
-                    .font(SpotType.settingsGroup)
+                    .font(SpotType.pageGroup)
                     .lineLimit(1)
             }
             Text(facts.isSigned ? "Signed" : "")
-                .font(SpotType.settingsLine)
+                .font(SpotType.pageLine)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
-        .padding(.horizontal, SpotTokens.settingsGroupGap)
+        .padding(.horizontal, SpotTokens.pageGroupGap)
         .frame(maxWidth: .infinity)
         if facts.isSigned {
             Button { model.showSigners(of: id) } label: { cell.contentShape(Rectangle()) }
@@ -54,20 +54,20 @@ struct HubFactStrip: View {
     }
 
     private func cell(_ name: String, _ value: String, _ line: String, wraps: Bool = false) -> some View {
-        VStack(spacing: SpotTokens.settingsLineGap) {
+        VStack(spacing: SpotTokens.pageLineGap) {
             Text(name)
-                .font(SpotType.settingsCap)
+                .font(SpotType.pageCap)
                 .foregroundStyle(.secondary)
             Text(value)
-                .font(SpotType.settingsGroup)
+                .font(SpotType.pageGroup)
                 .lineLimit(1)
             Text(line)
-                .font(SpotType.settingsLine)
+                .font(SpotType.pageLine)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .lineLimit(wraps ? nil : 1)
         }
-        .padding(.horizontal, SpotTokens.settingsGroupGap)
+        .padding(.horizontal, SpotTokens.pageGroupGap)
         .frame(maxWidth: .infinity)
     }
 }

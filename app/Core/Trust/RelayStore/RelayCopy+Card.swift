@@ -1,6 +1,6 @@
 import Foundation
 
-extension RelayStore {
+extension RelayCopy {
     static func writeCard(of release: StoreRelease, to place: URL, from server: BlobServer) async throws {
         let named = Dictionary(release.last.files.map { ($0.path, $0) }) { first, _ in first }
         var files = [Manifest.fileName: Data(release.manifest.utf8), SpotProof.folder + "/" + SpotProof.fileName: Data(release.proof.text.utf8)]

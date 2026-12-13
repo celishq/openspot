@@ -29,7 +29,7 @@ struct ChopBarrelLines: View, @preconcurrency Animatable {
                 if run.isOwner { OwnerMark() }
             }
             Text(run.line)
-                .font(SpotType.settingsPageLine)
+                .font(SpotType.pageLead)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }

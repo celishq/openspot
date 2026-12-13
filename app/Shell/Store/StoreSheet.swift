@@ -8,8 +8,8 @@ struct StoreSheet<Content: View, Buttons: View>: View {
     @ViewBuilder let buttons: Buttons
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SpotTokens.settingsSheetGap) {
-            VStack(alignment: .leading, spacing: SpotTokens.settingsTitleGap) {
+        VStack(alignment: .leading, spacing: SpotTokens.pageSheetGap) {
+            VStack(alignment: .leading, spacing: SpotTokens.pageTitleGap) {
                 Text(title)
                     .font(SpotType.strong)
                 Text(line)
@@ -17,13 +17,13 @@ struct StoreSheet<Content: View, Buttons: View>: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             content
-            HStack(spacing: SpotTokens.settingsRowGap) { buttons }
+            HStack(spacing: SpotTokens.pageRowGap) { buttons }
                 .controlSize(.large)
-                .padding(.top, SpotTokens.settingsSheetTop)
+                .padding(.top, SpotTokens.pageSheetTop)
         }
         .font(SpotType.body)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(SpotTokens.settingsSheetPadding)
-        .frame(width: SpotTokens.settingsSheetWidth, alignment: .leading)
+        .padding(SpotTokens.pageSheetPadding)
+        .frame(width: SpotTokens.pageSheetWidth, alignment: .leading)
     }
 }

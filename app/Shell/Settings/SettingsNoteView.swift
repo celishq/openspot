@@ -9,12 +9,12 @@ struct SettingsNoteView: View {
         Group {
             if let note {
                 Text(note.words)
-                    .font(SpotType.settingsLine)
-                    .padding(.horizontal, SpotTokens.settingsNotePadding)
-                    .padding(.vertical, SpotTokens.settingsLineGap)
+                    .font(SpotType.pageLine)
+                    .padding(.horizontal, SpotTokens.pageNotePadding)
+                    .padding(.vertical, SpotTokens.pageLineGap)
                     .background(.regularMaterial, in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.primary.opacity(SpotTheme.settingsRim), lineWidth: SpotTokens.settingsRim))
-                    .padding(.bottom, SpotTokens.settingsNotePadding)
+                    .overlay(Capsule().strokeBorder(Color.primary.opacity(SpotTheme.settingsRim), lineWidth: SpotTokens.pageRim))
+                    .padding(.bottom, SpotTokens.pageNotePadding)
                     .transition(.opacity)
                     .task(id: note.id) {
                         try? await Task.sleep(for: .seconds(MotionTokens.noteHold), tolerance: .seconds(MotionTokens.noteHold / 4))

@@ -19,7 +19,7 @@ struct SettingsValueTable: View {
                 }
             }
             .listStyle(.bordered(alternatesRowBackgrounds: true))
-            .frame(height: SpotTokens.settingsTableHeight)
+            .frame(height: SpotTokens.pageTableHeight)
             .overlay {
                 if values.isEmpty {
                     Text("No Values").foregroundStyle(.secondary)
@@ -27,24 +27,24 @@ struct SettingsValueTable: View {
             }
             HStack(spacing: 0) {
                 Button(action: add) {
-                    Image(systemName: "plus").frame(width: SpotTokens.settingsTableButton, height: SpotTokens.settingsTableButton)
+                    Image(systemName: "plus").frame(width: SpotTokens.pageTableButton, height: SpotTokens.pageTableButton)
                 }
                 .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
                 .accessibilityLabel("Add Value")
-                Divider().frame(height: SpotTokens.settingsTableButton)
+                Divider().frame(height: SpotTokens.pageTableButton)
                 Button {
                     guard let value = selected else { return }
                     selected = nil
                     Task { await book.remove(value, from: row) }
                 } label: {
-                    Image(systemName: "minus").frame(width: SpotTokens.settingsTableButton, height: SpotTokens.settingsTableButton)
+                    Image(systemName: "minus").frame(width: SpotTokens.pageTableButton, height: SpotTokens.pageTableButton)
                 }
                 .disabled(selected == nil)
                 .accessibilityLabel("Remove Value")
-                Divider().frame(height: SpotTokens.settingsTableButton)
+                Divider().frame(height: SpotTokens.pageTableButton)
                 TextField("", text: $draft, prompt: Text(row.default ?? "Add a value"))
                     .textFieldStyle(.plain)
-                    .padding(.horizontal, SpotTokens.settingsTrailingGap)
+                    .padding(.horizontal, SpotTokens.pageTrailingGap)
                     .onSubmit(add)
             }
             .buttonStyle(.borderless)

@@ -11,7 +11,7 @@ struct HubOverviewPage: PageView {
             if overview.isEmpty {
                 bare {
                     Text("Nothing waits for you")
-                        .font(SpotType.settingsLine)
+                        .font(SpotType.pageLine)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -32,33 +32,25 @@ struct HubOverviewPage: PageView {
                 }
             }
             if !overview.picks.isEmpty {
-                Section {
+                group("From the Store") {
                     lines(overview.picks) { item in
                         line(item) {
                             Button("Get") { model.openStorePage(item.id) }
                                 .buttonBorderShape(.capsule)
                         }
                     }
-                } header: {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("From the Store")
-                            .font(SpotType.settingsGroup)
-                            .foregroundStyle(.primary)
-                        Spacer(minLength: SpotTokens.settingsValueGap)
-                        Button("See All") { model.show(tab: .store) }
-                            .buttonStyle(.link)
-                            .foregroundStyle(SpotTheme.accent)
-                    }
+                } link: {
+                    GroupLink("See All") { model.show(tab: .store) }
                 }
             }
         }
     }
 
     private func line(_ item: HubListItem, @ViewBuilder _ action: () -> some View) -> some View {
-        HStack(spacing: SpotTokens.settingsRowGap) {
-            HubItemIcon(model: model, item: item, side: SpotTokens.settingsRowTile)
+        HStack(spacing: SpotTokens.pageRowGap) {
+            HubItemIcon(model: model, item: item, side: SpotTokens.pageRowTile)
             titled(item.title, item.line)
-            Spacer(minLength: SpotTokens.settingsTrailingGap)
+            Spacer(minLength: SpotTokens.pageTrailingGap)
             action()
         }
     }

@@ -36,6 +36,6 @@ struct HubRow: View {
 
     private func icon(side: CGFloat) -> some View {
         HubItemIcon(model: model, item: item, side: side)
-            .modifier(HubLiftedSlot(hub: model.hub, id: item.id, shape: SpotRoundShape(radius: side * SpotTokens.settingsTileCorner)))
+            .modifier(HubLiftedSlot(hub: model.hub, id: item.id, shape: SpotRoundShape(radius: side * SpotTokens.pageTileCorner)))
     }
 }

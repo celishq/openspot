@@ -10,7 +10,7 @@ extension RelayStore {
             try spot.signSpot()
             try FileManager.default.createDirectory(at: spot.appendingPathComponent(SpotProof.folder).appendingPathComponent(SpotProof.blobsName), withIntermediateDirectories: true)
         }
-        let record = Record(blossom: blossom.absoluteString, listings: names.map { StoreListing(folder: $0, event: FileHash.hex(of: Data($0.utf8))) }, checked: checked)
+        let record = RelayCopy.Record(blossom: blossom.absoluteString, listings: names.map { StoreListing(folder: $0, event: FileHash.hex(of: Data($0.utf8))) }, checked: checked)
         try JSONEncoder().encode(record).write(to: folder.deletingLastPathComponent().appendingPathComponent(".\(folder.lastPathComponent).json"))
     }
 }

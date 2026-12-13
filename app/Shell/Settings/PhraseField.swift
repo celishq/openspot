@@ -7,9 +7,9 @@ struct PhraseField: View {
     var body: some View {
         TextEditor(text: $phrase)
             .font(.body.monospaced())
-            .frame(height: SpotTokens.settingsPhraseHeight)
+            .frame(height: SpotTokens.pagePhraseHeight)
             .scrollContentBackground(.hidden)
-            .padding(SpotTokens.settingsPhrasePadding)
-            .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: SpotRoundShape(radius: SpotTokens.settingsPhraseCorner))
+            .padding(SpotTokens.pagePhrasePadding)
+            .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: SpotRoundShape(radius: SpotTokens.pagePhraseCorner))
     }
 }

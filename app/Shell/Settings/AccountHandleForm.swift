@@ -23,10 +23,10 @@ struct AccountHandleForm: View {
     }
 
     private func form(_ draft: AccountDraft) -> some View {
-        VStack(spacing: SpotTokens.settingsPagePadding) {
-            VStack(spacing: SpotTokens.settingsUseGap) {
-                HStack(spacing: SpotTokens.settingsUseGap) {
-                    Text("Choose your handle").font(SpotType.settingsTitle)
+        VStack(spacing: SpotTokens.pagePadding) {
+            VStack(spacing: SpotTokens.pageUseGap) {
+                HStack(spacing: SpotTokens.pageUseGap) {
+                    Text("Choose your handle").font(SpotType.pageTitle)
                     Button { isHowShown.toggle() } label: { Image(systemName: "info.circle") }
                         .buttonStyle(.borderless)
                         .foregroundStyle(.secondary)
@@ -52,13 +52,13 @@ struct AccountHandleForm: View {
                         .disabled(draft.isBusy)
                         .onSubmit { create(draft) }
                 }
-                .overlay(alignment: .trailing) { mark(draft).offset(x: SpotTokens.settingsBadge + SpotTokens.settingsUseGap) }
+                .overlay(alignment: .trailing) { mark(draft).offset(x: SpotTokens.pageBadge + SpotTokens.pageUseGap) }
             } lines: {
                 line(draft)
             } actions: {
                 EmptyView()
             }
-            VStack(spacing: SpotTokens.settingsValueGap) {
+            VStack(spacing: SpotTokens.pageValueGap) {
                 Button { create(draft) } label: {
                     Text("Create Account").frame(maxWidth: .infinity)
                 }
@@ -69,11 +69,11 @@ struct AccountHandleForm: View {
                 Button("Sign in with your recovery words", action: signIn)
                     .buttonStyle(.link)
                     .foregroundStyle(Color.accentColor)
-                    .font(SpotType.settingsLine)
+                    .font(SpotType.pageLine)
             }
         }
         .frame(width: SpotTokens.accountCardWidth)
-        .padding(.top, SpotTokens.settingsPagePadding)
+        .padding(.top, SpotTokens.pagePadding)
         .task(id: draft.handle) {
             try? await Task.sleep(for: SpotTokens.accountCheckPause)
             guard !Task.isCancelled else { return }
@@ -86,7 +86,7 @@ struct AccountHandleForm: View {
         if draft.isBusy {
             ProgressView().controlSize(.small)
         } else if let remark = draft.remark, let symbol = remark.symbol, remark.tone != .quiet {
-            Image(systemName: symbol).font(SpotType.settingsLine).foregroundStyle(SpotTheme.settingsTone(remark.tone))
+            Image(systemName: symbol).font(SpotType.pageLine).foregroundStyle(SpotTheme.settingsTone(remark.tone))
         }
     }
 
