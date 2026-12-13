@@ -7,7 +7,6 @@
 data="$OPENSPOT_DATA/links.json"
 icons="$OPENSPOT_DATA/icons"
 . "$OPENSPOT_SH"
-agent="Mozilla/5.0 (Macintosh) Openspot"
 
 # Makes a jq value safe for one line of a text block.
 esc='def esc: gsub("\\\\"; "\\\\") | gsub("\n"; "\\n");'
@@ -61,58 +60,20 @@ checked() {
   }
 }
 
-# A stop of the call that fetches ends this process: the half-fetched image goes with it.
-trap 'rm -f "$icons"/.*."$$" "$icons"/.*."$$".svg; exit 143' TERM INT
+# A stop of the call that fetches ends this process: the half-copied icon goes with it.
+trap 'rm -f "$icons"/.*."$$"; exit 143' TERM INT
 
-# Saves one image from the address to a host's icon file, a vector image at 256 pixels. Fails when the address gives
-# no image Openspot can read.
-save_icon() {
-  file="$icons/.$2.$$"
-  png="$icons/.$2.png.$$"
-  kind=$(curl -fsSL -m 5 -A "$agent" -o "$file" -w '%{content_type}' "$1" 2>/dev/null) || kind=""
-  size=
-  case "$kind" in image/svg*) mv "$file" "$file.svg" && file="$file.svg" size=256 ;; esac
-  case "$kind" in
-    image/*)
-      if sips -s format png ${size:+-Z "$size"} "$file" --out "$png" >/dev/null 2>&1 && mv "$png" "$icons/$2.png"; then
-        rm -f "$file"
-        return 0
-      fi
-      rm -f "$png"
-      ;;
-  esac
-  rm -f "$file"
-  return 1
-}
-
-# Finds a site's icon on its page, a vector icon first, then the largest kind, or else at the usual address.
+# Copies the icon that openspot link read finds for a site to the host's icon file, or marks a site that has none. A
+# site that can't be reached is tried again at the next save.
 fetch_icon() {
-  origin=$1
-  host=$2
+  answer=$(openspot link read "$1/" 2>/dev/null) || return 0
   mkdir -p "$icons"
-  tags=$(curl -fsSL -m 5 -A "$agent" "$origin/" 2>/dev/null | tr '>' '\n' | grep -i '<link')
-  hrefs=$(
-    for kind in 'svg' 'apple-touch-icon' '(shortcut )?icon'; do
-      rel=$kind type=.
-      [ "$kind" = svg ] && rel='(shortcut )?icon' type=svg
-      printf '%s\n' "$tags" \
-        | grep -iE "rel=[\"']?$rel[\"' ]" \
-        | grep -i "$type" \
-        | grep -i 'href=' \
-        | sed -E "s/.*[[:space:]][hH][rR][eE][fF]=[\"']?([^\"' ]+).*/\\1/; s/&amp;/\\&/g"
-    done
-  )
-  for href in $hrefs "$origin/favicon.ico"; do
-    case "$href" in
-      data:*) continue ;;
-      http://*|https://*) address=$href ;;
-      //*) address="https:$href" ;;
-      /*) address="$origin$href" ;;
-      *) address="$origin/$href" ;;
-    esac
-    save_icon "$address" "$host" && return 0
-  done
-  touch "$icons/$host.none"
+  found=$(printf '%s\n' "$answer" | sed -n 's/^icon=//p')
+  if [ -n "$found" ] && cp "$found" "$icons/.$2.$$" && mv "$icons/.$2.$$" "$icons/$2.png"; then
+    return 0
+  fi
+  rm -f "$icons/.$2.$$"
+  touch "$icons/$2.none"
 }
 
 # Looks for the icon of the saved link's site when it has none, inside the call that saved the link, so that Openspot

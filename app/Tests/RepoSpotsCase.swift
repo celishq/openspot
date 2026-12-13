@@ -103,6 +103,20 @@ class RepoSpotsCase: XCTestCase {
           'timeline list') cat '\(folder.path)/timeline' 2>/dev/null ;;
           'timeline add') printf '%s\\n' "$3" >> '\(folder.path)/timeline-added'; echo added ;;
           'timeline forget') printf '%s\\n' "$3" >> '\(folder.path)/forgotten' ;;
+          'link read')
+            printf '%s\\n' "$3" >> '\(folder.path)/fetched'
+            [ -f '\(folder.path)/read-pause' ] && /bin/sleep 1
+            case "$3" in
+              https://icons.test/)
+                mkdir -p '\(folder.path)/link-cache'
+                echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' | base64 -D > '\(folder.path)/link-cache/icons.test.png'
+                printf 'url=%s\\nicon=%s\\n' "$3" '\(folder.path)/link-cache/icons.test.png'
+                ;;
+              https://slow.test/) echo $$ > '\(folder.path)/read.pid'; exec /bin/sleep 600 ;;
+              https://unreachable.test/) echo 'Openspot cannot read unreachable.test: A server with the specified hostname could not be found.' >&2; exit 1 ;;
+              *) printf 'url=%s\\n' "$3" ;;
+            esac
+            ;;
         esac
         """
     }
@@ -128,36 +142,9 @@ class RepoSpotsCase: XCTestCase {
 
     static func fakeCurl(log: String) -> String {
         """
-        out=""
-        for a; do
-          [ "$previous" = "-o" ] && out=$a
-          previous=$a
-          url=$a
-        done
+        for a; do url=$a; done
         echo "$url" >> '\(log)'
-        case "$url" in
-          https://icons.test/)
-            echo '<head><link href="/a.png" rel="icon"></head>'
-            ;;
-          https://icons.test/a.png)
-            echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' | base64 -D > "$out"
-            printf 'image/png'
-            ;;
-          https://vector.test/)
-            echo '<head><link rel="icon" href="/a.png" sizes="16x16"><link rel="icon" type="image/svg+xml" href="/b.svg" data-base-href="/b"></head>'
-            ;;
-          https://vector.test/a.png)
-            echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' | base64 -D > "$out"
-            printf 'image/png'
-            ;;
-          https://vector.test/b.svg)
-            echo '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="8"/></svg>' > "$out"
-            printf 'image/svg+xml'
-            ;;
-          *)
-            exit 22
-            ;;
-        esac
+        exit 22
         """
     }
 
